@@ -210,26 +210,64 @@
         </select>
         <p class="help-block">{l s='Only an approved, verified and active cooperative may own an active offer.' d='Modules.Twizasolidarity.Admin'}</p>
       </div>
+      {*
+        Searchable product selector.
+
+        Every product in the catalogue is reachable here: the search queries
+        id, translated name, reference, EAN and UPC, and is paginated. The
+        hidden `id_product` field is what the form actually submits, and the
+        server revalidates it — a client-side selection is a convenience, never
+        an authorisation.
+
+        Without JavaScript the id field is still editable directly, so the form
+        degrades to "type the product id" rather than becoming unusable.
+      *}
       <div class="col-lg-3">
-        <label>{l s='Product' d='Modules.Twizasolidarity.Admin'} <sup class="ts-required">*</sup></label>
-        <select class="form-control" name="id_product" required>
-          <option value="">—</option>
-          {foreach from=$ts_products item=p}
-            <option value="{$p.id_product|intval}"{if $ts_edit && $ts_edit.id_product == $p.id_product} selected="selected"{/if}>
-              #{$p.id_product|intval} {$p.name|escape:'html':'UTF-8'}{if !$p.active} ({l s='disabled' d='Modules.Twizasolidarity.Admin'}){/if}
-            </option>
-          {/foreach}
-        </select>
-        {if $ts_products_truncated}
-          <p class="help-block">
-            {l s='Showing the first products only. A searchable selector is required before the catalogue grows.' d='Modules.Twizasolidarity.Admin'}
-            ({$ts_products|@count} / {$ts_products_total|intval})
+        <label for="ts-product-search">{l s='Product' d='Modules.Twizasolidarity.Admin'} <sup class="ts-required">*</sup></label>
+
+        <input type="hidden" name="id_product" id="ts-product-id"
+               value="{if $ts_edit}{$ts_edit.id_product|intval}{/if}" />
+
+        <div id="ts-product-chosen" class="ts-chosen"{if !$ts_selected_product} style="display:none"{/if}>
+          <strong id="ts-product-chosen-label">
+            {if $ts_selected_product}{$ts_selected_product.display_label|escape:'html':'UTF-8'}{/if}
+          </strong>
+          <span id="ts-product-chosen-meta" class="ts-chosen-meta">
+            {if $ts_selected_product}
+              {if $ts_selected_product.has_reference}
+                {l s='Reference' d='Modules.Twizasolidarity.Admin'}: {$ts_selected_product.reference|escape:'html':'UTF-8'}
+              {else}
+                <em>{l s='No reference' d='Modules.Twizasolidarity.Admin'}</em>
+              {/if}
+              {if !$ts_selected_product.active}
+                <span class="ts-badge ts-info">{l s='disabled' d='Modules.Twizasolidarity.Admin'}</span>
+              {/if}
+            {/if}
+          </span>
+          <button type="button" class="btn btn-default btn-xs" id="ts-product-clear">
+            {l s='Change' d='Modules.Twizasolidarity.Admin'}
+          </button>
+        </div>
+
+        <div id="ts-product-picker"{if $ts_selected_product} style="display:none"{/if}>
+          <input type="text" class="form-control" id="ts-product-search" autocomplete="off"
+                 role="combobox" aria-expanded="false" aria-controls="ts-product-results"
+                 placeholder="{l s='Search by id, name or reference' d='Modules.Twizasolidarity.Admin'}" />
+          <p class="help-block" id="ts-product-status" aria-live="polite">
+            {l s='Type at least two characters, or an exact product id.' d='Modules.Twizasolidarity.Admin'}
           </p>
-        {/if}
+          <ul class="ts-results" id="ts-product-results" role="listbox"></ul>
+          <p class="help-block">
+            <button type="button" class="btn btn-default btn-xs" id="ts-product-prev">&laquo;</button>
+            <span id="ts-product-pageinfo"></span>
+            <button type="button" class="btn btn-default btn-xs" id="ts-product-next">&raquo;</button>
+          </p>
+        </div>
       </div>
+
       <div class="col-lg-3">
-        <label>{l s='Combination' d='Modules.Twizasolidarity.Admin'}</label>
-        <select class="form-control" name="id_product_attribute">
+        <label for="ts-combination">{l s='Combination' d='Modules.Twizasolidarity.Admin'}</label>
+        <select class="form-control" name="id_product_attribute" id="ts-combination">
           <option value="{$ts_no_combination|intval}">{l s='Whole product' d='Modules.Twizasolidarity.Admin'}</option>
           {foreach from=$ts_edit_combinations item=k}
             <option value="{$k.id_product_attribute|intval}"{if $ts_edit && $ts_edit.id_product_attribute == $k.id_product_attribute} selected="selected"{/if}>
@@ -237,7 +275,9 @@
             </option>
           {/foreach}
         </select>
-        <p class="help-block">{l s='A combination offer is the more specific one for that combination. Save the offer first to load the combination list.' d='Modules.Twizasolidarity.Admin'}</p>
+        <p class="help-block" id="ts-combination-status">
+          {l s='A combination offer is the more specific one for that combination. Choosing a different product clears this.' d='Modules.Twizasolidarity.Admin'}
+        </p>
       </div>
     </div>
 
@@ -363,6 +403,193 @@
     </button>
   </form>
 </div>
+
+{*
+  Selector behaviour.
+
+  This is a CONVENIENCE. It fills a hidden field; the server revalidates the
+  product, the combination and their relationship on every save. Deleting this
+  block would make the form harder to use and would not weaken a single rule.
+
+  Keyboard: ArrowUp/ArrowDown move through results, Enter selects, Escape
+  returns to the input. Results are a listbox with aria-selected, so a screen
+  reader announces the active option.
+*}
+{assign var='ts_js_whole_product' value="{l s='Whole product' d='Modules.Twizasolidarity.Admin'}"}
+{assign var='ts_js_no_combinations' value="{l s='This product has no combinations.' d='Modules.Twizasolidarity.Admin'}"}
+<script type="text/javascript">
+(function () {
+  var url = {$ts_search_url|@json_encode nofilter};
+  var textWholeProduct = {$ts_js_whole_product|@json_encode nofilter};
+  var textNoCombinations = {$ts_js_no_combinations|@json_encode nofilter};
+  var minLength = {$ts_min_search_length|intval};
+  var noCombination = {$ts_no_combination|intval};
+
+  var idField = document.getElementById('ts-product-id');
+  var search = document.getElementById('ts-product-search');
+  var results = document.getElementById('ts-product-results');
+  var status = document.getElementById('ts-product-status');
+  var pageInfo = document.getElementById('ts-product-pageinfo');
+  var prev = document.getElementById('ts-product-prev');
+  var next = document.getElementById('ts-product-next');
+  var chosen = document.getElementById('ts-product-chosen');
+  var chosenLabel = document.getElementById('ts-product-chosen-label');
+  var chosenMeta = document.getElementById('ts-product-chosen-meta');
+  var clear = document.getElementById('ts-product-clear');
+  var picker = document.getElementById('ts-product-picker');
+  var combination = document.getElementById('ts-combination');
+  var combinationStatus = document.getElementById('ts-combination-status');
+
+  if (!idField || !search || !results) { return; }
+
+  var page = 1, pages = 0, timer = null, active = -1, rows = [];
+
+  function ajax(action, params, done) {
+    var query = url + '&ajax=1&action=' + encodeURIComponent(action);
+    for (var key in params) {
+      if (Object.prototype.hasOwnProperty.call(params, key)) {
+        query += '&' + key + '=' + encodeURIComponent(params[key]);
+      }
+    }
+    var request = new XMLHttpRequest();
+    request.open('GET', query, true);
+    request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    request.onreadystatechange = function () {
+      if (request.readyState !== 4) { return; }
+      if (request.status !== 200) { status.textContent = '⚠'; return; }
+      try { done(JSON.parse(request.responseText)); } catch (e) { status.textContent = '⚠'; }
+    };
+    request.send();
+  }
+
+  function render(data) {
+    rows = data.products || [];
+    pages = data.pages || 0;
+    active = -1;
+    results.innerHTML = '';
+    search.setAttribute('aria-expanded', rows.length > 0 ? 'true' : 'false');
+
+    if (data.rejected === 'too_short') {
+      status.textContent = '…';
+      pageInfo.textContent = '';
+      return;
+    }
+
+    status.textContent = data.total + '';
+    pageInfo.textContent = pages > 0 ? (data.page + '/' + pages) : '0';
+
+    rows.forEach(function (product, index) {
+      var item = document.createElement('li');
+      item.setAttribute('role', 'option');
+      item.setAttribute('id', 'ts-product-opt-' + index);
+      item.className = 'ts-result';
+      item.tabIndex = -1;
+
+      var label = document.createElement('span');
+      label.textContent = product.display_label;
+      item.appendChild(label);
+
+      var meta = document.createElement('small');
+      meta.textContent = ' ' + (product.has_reference ? product.reference : '—')
+        + (product.active ? '' : ' •')
+        + (product.combination_count > 0 ? ' [' + product.combination_count + ']' : '');
+      item.appendChild(meta);
+
+      item.addEventListener('click', function () { choose(product); });
+      results.appendChild(item);
+    });
+  }
+
+  function highlight(index) {
+    var items = results.children;
+    for (var i = 0; i < items.length; i++) {
+      items[i].setAttribute('aria-selected', i === index ? 'true' : 'false');
+      items[i].className = i === index ? 'ts-result ts-result-active' : 'ts-result';
+    }
+    active = index;
+    if (index >= 0 && items[index]) {
+      search.setAttribute('aria-activedescendant', items[index].id);
+      items[index].scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function choose(product) {
+    var previous = parseInt(idField.value, 10) || 0;
+    idField.value = product.id_product;
+
+    chosenLabel.textContent = product.display_label;
+    chosenMeta.textContent = (product.has_reference ? product.reference : '—')
+      + (product.active ? '' : ' •');
+    chosen.style.display = '';
+    picker.style.display = 'none';
+    results.innerHTML = '';
+    search.value = '';
+    search.setAttribute('aria-expanded', 'false');
+
+    /* Changing the product invalidates any combination chosen for the old
+       one — keeping it would submit a combination of another product, which
+       the server would reject anyway. */
+    if (previous !== product.id_product) {
+      loadCombinations(product.id_product, 0);
+    }
+  }
+
+  function loadCombinations(idProduct, keepSelected) {
+    ajax('TsProductCombinations', { id_product: idProduct }, function (data) {
+      var list = data.combinations || [];
+      combination.innerHTML = '';
+
+      var whole = document.createElement('option');
+      whole.value = noCombination;
+      whole.textContent = textWholeProduct;
+      combination.appendChild(whole);
+
+      list.forEach(function (row) {
+        var option = document.createElement('option');
+        option.value = row.id_product_attribute;
+        option.textContent = row.display_label + (row.has_reference ? ' — ' + row.reference : '');
+        if (keepSelected && parseInt(keepSelected, 10) === row.id_product_attribute) {
+          option.selected = true;
+        }
+        combination.appendChild(option);
+      });
+
+      combinationStatus.textContent = list.length === 0
+        ? textNoCombinations
+        : (list.length + '');
+    });
+  }
+
+  function run() {
+    var term = search.value.trim();
+    if (term === '') { render({ products: [], total: 0, pages: 0, page: 1 }); return; }
+    ajax('TsSearchProducts', { q: term, page: page }, render);
+  }
+
+  search.addEventListener('input', function () {
+    page = 1;
+    clearTimeout(timer);
+    timer = setTimeout(run, 200);
+  });
+
+  search.addEventListener('keydown', function (event) {
+    if (event.key === 'ArrowDown') { event.preventDefault(); highlight(Math.min(active + 1, rows.length - 1)); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); highlight(Math.max(active - 1, 0)); }
+    else if (event.key === 'Enter') {
+      if (active >= 0 && rows[active]) { event.preventDefault(); choose(rows[active]); }
+    } else if (event.key === 'Escape') { results.innerHTML = ''; search.setAttribute('aria-expanded', 'false'); }
+  });
+
+  prev.addEventListener('click', function () { if (page > 1) { page--; run(); } });
+  next.addEventListener('click', function () { if (page < pages) { page++; run(); } });
+
+  clear.addEventListener('click', function () {
+    chosen.style.display = 'none';
+    picker.style.display = '';
+    search.focus();
+  });
+})();
+</script>
 
 {* ═══════════════════════ Price history ═══════════════════════ *}
 

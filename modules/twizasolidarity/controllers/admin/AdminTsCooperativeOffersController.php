@@ -63,6 +63,121 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
         parent::initContent();
     }
 
+    /* ═══════════════════ Back Office search endpoints ═══════════════════ */
+
+    /**
+     * Product search for the offer form.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  BACK OFFICE ONLY. THIS IS NOT AN API.                            │
+     * │                                                                   │
+     * │  It is an action on `ModuleAdminController`, so PrestaShop has    │
+     * │  already required an authenticated employee and a valid admin     │
+     * │  token before this method is reached — an anonymous request never │
+     * │  arrives here. There is no front controller, and adding one would │
+     * │  expose the catalogue to the public internet.                     │
+     * │                                                                   │
+     * │  It is read-only: GET is correct, and it writes nothing.          │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * Returns no price, no cost, no stock quantity and no supplier — only
+     * what is needed to choose a product.
+     */
+    public function ajaxProcessTsSearchProducts(): void
+    {
+        if (!$this->viewAccess()) {
+            $this->respondJson(['error' => 'forbidden'], 403);
+
+            return;
+        }
+
+        $term = (string) Tools::getValue('q', '');
+        $page = (int) Tools::getValue('page', 1);
+        $idLang = (int) $this->context->language->id;
+
+        $result = $this->catalogue->searchProducts($term, $idLang, $page);
+
+        $this->respondJson([
+            'products' => $result['products'],
+            'total' => $result['total'],
+            'page' => $result['page'],
+            'pages' => $result['pages'],
+            'limit' => $result['limit'],
+            'rejected' => $result['rejected'],
+            'min_length' => ProductCatalogue::MIN_SEARCH_LENGTH,
+        ]);
+    }
+
+    /**
+     * Combinations of ONE product, for the offer form.
+     *
+     * The product id is revalidated here: the response can only ever contain
+     * combinations of the product asked for, so a tampered request cannot
+     * enumerate another product's combinations — and the offer validator
+     * checks ownership again at save time regardless.
+     */
+    public function ajaxProcessTsProductCombinations(): void
+    {
+        if (!$this->viewAccess()) {
+            $this->respondJson(['error' => 'forbidden'], 403);
+
+            return;
+        }
+
+        $idProduct = (int) Tools::getValue('id_product', 0);
+        $idLang = (int) $this->context->language->id;
+
+        if ($idProduct <= 0 || !$this->catalogue->productExists($idProduct)) {
+            $this->respondJson([
+                'id_product' => $idProduct,
+                'combinations' => [],
+                'product_found' => false,
+            ]);
+
+            return;
+        }
+
+        $this->respondJson([
+            'id_product' => $idProduct,
+            'product_found' => true,
+            'combinations' => $this->catalogue->combinationsForSelector($idProduct, $idLang),
+        ]);
+    }
+
+    /**
+     * Describe one already-selected product, so the edit form can show a
+     * product no search term would surface.
+     */
+    public function ajaxProcessTsDescribeProduct(): void
+    {
+        if (!$this->viewAccess()) {
+            $this->respondJson(['error' => 'forbidden'], 403);
+
+            return;
+        }
+
+        $idProduct = (int) Tools::getValue('id_product', 0);
+        $product = $this->catalogue->describeProduct($idProduct, (int) $this->context->language->id);
+
+        $this->respondJson([
+            'product_found' => $product !== null,
+            'product' => $product,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function respondJson(array $payload, int $status = 200): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        http_response_code($status);
+
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     public function postProcess()
     {
         $writeActions = [
@@ -328,16 +443,23 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             }
         }
 
-        $catalogue = $this->catalogue->listProducts($idLang);
+        /* The selected product is described directly rather than searched for:
+           an offer may reference a product no search term would surface, and
+           the edit form must still show it (P4.5.2). */
+        $selectedProduct = null;
+        if ($edit !== null) {
+            $selectedProduct = $this->catalogue->describeProduct((int) $edit['id_product'], $idLang);
+        }
+
         $cascade = new CooperativeStateCascade();
 
         $this->context->smarty->assign([
             'ts_offers' => $rows,
             'ts_count' => count($rows),
             'ts_cooperatives' => $this->cooperatives->search($idLang, []),
-            'ts_products' => $catalogue['products'],
-            'ts_products_total' => $catalogue['total'],
-            'ts_products_truncated' => $catalogue['truncated'],
+            'ts_selected_product' => $selectedProduct,
+            'ts_min_search_length' => ProductCatalogue::MIN_SEARCH_LENGTH,
+            'ts_search_url' => $this->context->link->getAdminLink('AdminTsCooperativeOffers'),
             'ts_supply_modes' => $this->options(SupplyMode::labels()),
             'ts_statuses' => $this->options(OfferStatus::labels()),
             'ts_eligibilities' => $this->options(OfferEligibility::labels()),
