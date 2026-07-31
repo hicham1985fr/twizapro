@@ -92,7 +92,7 @@ page. Neither was visible to static tests.
 
 ---
 
-## P2 — Cooperatives and geography
+## P2 — Cooperatives and geography ✅ *done — 2026-07-31*
 
 - **Goal.** Manage cooperatives as commercial counterparties, with region/province/city.
 - **Scope.** `TsCooperative` + geography reference tables (seeded with Morocco's 12 regions and
@@ -108,6 +108,26 @@ page. Neither was visible to static tests.
   the link status explicitly.
 - **Gate.** The 9 existing editorial cooperatives are reviewed and either linked or deliberately
   left unlinked.
+
+### P2 outcome
+
+Delivered at module **0.3.0**, schema **2**. Eight business tables (region / province / city /
+cooperative, each with a `_lang` table), the 12 Moroccan regions seeded with FR/AR/EN names, two
+child admin tabs, full cooperative CRUD, geography administration and twelve read-only integrity
+checks. Still **zero hooks** and **zero front-office output**.
+
+The upgrade 0.2.0 → 0.3.0 ran on the live store, was proven idempotent by a second run, and survived
+a standard uninstall → reinstall with **every business row retained and nothing duplicated**. Store
+counters were unchanged at all five snapshots, and no pre-existing table was altered — including
+`cooperativemaker`s.
+
+Six ADRs recorded: geographic hierarchy with an optional province (024), no FK to the legacy module
+(025), geography disabled never deleted (026), cooperatives archived never deleted (027), seed only
+the 12 regions (028), and **no ownership mode on Cooperative** (029, which supersedes a field the
+P0 domain model had sketched).
+
+**Gate still open:** the 9 legacy cooperatives are surveyed in `P2_LEGACY_COOPERATIVE_REVIEW.md`
+but **none has been linked** — that is a human review task, deliberately not automated.
 
 ---
 

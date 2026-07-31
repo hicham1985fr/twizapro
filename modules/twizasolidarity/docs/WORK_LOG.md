@@ -449,3 +449,116 @@ Final: **131 assertions, 131 passed, 0 failed.**
 - **No tax, product, order or customer data changed.** No mass update.
 - **No destructive purge implemented or executed.**
 - **Nothing pushed to any git remote** — no remote is configured.
+
+---
+
+## Session — 2026-07-31 — P2 Cooperatives and Geographic Reference Data
+
+Trigger: `P1` accepted, P2 authorised. Mode: implementation + controlled migration verification.
+**P3 not started. No sales point, storage location, offer, price or stock created.**
+
+### 1. Preflight (all confirmed)
+
+| Check | Result |
+| --- | --- |
+| Path / PS / PHP / MariaDB / prefix | as baselined ✅ |
+| Branch / HEAD | `master` / **`e3480f72`** — matches expected ✅ |
+| Working tree | only `M modules/orderdeliverydocs` (known gitlink, R-05) ✅ |
+| Module | installed, enabled, **0.2.0**, schema **1** ✅ |
+| P1 tests | 131/131 ✅ |
+| HTTP | front 200 · admin 200 ✅ |
+| Counters | orders 595 · customers 1071 · products 69 · stock 77 rows / 19 582 units ✅ |
+| `quickorder` / core / theme / overrides | `git diff` against `820ba63e` empty for all ✅ |
+
+**Fresh backup:** `/home/u811419378/twiza-backups/twiza-db-20260731-164906.sql.gz` — **6 251 933
+bytes**, outside `public_html`, `0600`, `gzip -t` PASS, trailer `-- Dump completed on 2026-07-31
+16:49:08`, not tracked by git, no credential printed.
+
+### 2. What was implemented
+
+Module **0.2.0 → 0.3.0**, schema **1 → 2**.
+
+- **8 business tables**: `ts_geo_region`, `ts_geo_province`, `ts_geo_city`, `ts_cooperative`,
+  each with a `_lang` table. No foreign keys, no cascades.
+- **Domain layer**: `AreaType`, `GeographyValidator`, `CooperativeStatus`, `VerificationStatus`,
+  `ExternalLink`, `CooperativeValidator` — pure PHP, no I/O, fully testable without a database.
+- **Persistence**: `GeographyRepository`, `CooperativeRepository`, `IntegrityRepository`.
+- **Installation**: `RegionSeeder` (12 regions), extended `SchemaInstaller` and `TabInstaller`.
+- **Migration**: `upgrade/upgrade-0.3.0.php`.
+- **Back office**: `AdminTsGeography`, `AdminTsCooperatives` + two templates.
+- **Diagnostics**: 12 read-only integrity checks on the health page.
+- **Translations**: FR and AR extended to **255 units each**.
+- **Tests**: 13 → **24 tests**, 131 → **364 assertions**.
+
+`src/Application/` deliberately **not created** — P2's use cases are thin, and P2.7 forbids empty
+layers built for appearance.
+
+### 3. Controlled migration verification
+
+Five snapshots. Full matrix in `P2_MIGRATION.md` §5.
+
+Upgrade → re-run (idempotency) → CRUD → standard uninstall → reinstall. All succeeded.
+
+- **Uninstall retained everything**: 9 tables, 12 regions, 36 translations, 1 province, 1 city,
+  1 cooperative, 2 schema-history rows, `TS_SCHEMA_VERSION`. Removed: 3 tabs, 2 config keys.
+- **Reinstall duplicated nothing**: still 12 regions (not 24), 2 history rows (not 3), 3 tabs.
+- **Store counters identical at all five snapshots.** Total tables 373 → 381 (+8), never further.
+- **Schema fingerprints identical in all five phases** for `orders`, `order_detail`, `customer`,
+  `product`, `stock_available`, `qo_notifications` **and the three legacy `cooperative*` tables**.
+
+CRUD verification: province and city created; a city whose province sat in another region was
+correctly refused; cooperative created with no validation errors; **activation refused while
+`draft`**; allowed after `approved`; deactivated; archived (record retained, `active = 0`); no
+`delete()` method exists on either repository.
+
+Integrity report: **0 problems across all 12 checks.**
+
+### 4. Verification records left on the store — documented, not hidden
+
+| Record | Identifier | State |
+| --- | --- | --- |
+| Province | `TEST-KHEMISSET` | **disabled** |
+| City | `TEST-TIFLET` | **disabled** |
+| Cooperative | `TEST-COOP-01` | **archived**, inactive |
+
+They are retained rather than deleted because deleting them would require exactly the destructive
+path this design refuses to build (ADR-026, ADR-027). All three are inert. Recorded in
+`P2_MIGRATION.md` §9.
+
+### 5. Legacy review (read-only, no import)
+
+Surveyed all 9 `cooperativemaker` records. Findings: **9 of 9 Arabic names are byte-identical to the
+French** (titles were never translated, though descriptions were); **8 of 9 names carry whitespace
+damage**; casing is inconsistent; **no duplicates**; all 9 share `id_territoire = 11`, which is a
+**CMS page id, not a geographic entity**; no legal name, ICE, phone, email or address exists in the
+source at all.
+
+Conclusion recorded in `P2_LEGACY_COOPERATIVE_REVIEW.md`: only the French name, the descriptions and
+a *probable* region (`MA-04`) can be carried across with any confidence. **No link was created** —
+that is the human review task the P2 gate asks for.
+
+### 6. Issues encountered
+
+| # | Issue | Severity | Handling |
+| --- | --- | --- | --- |
+| 30 | `Module::initUpgradeModule()` returned false despite a clear version gap: it gates on `$module->installed` and `$module->database_version`, which the Back Office populates when building the module list and a bare CLI bootstrap leaves null | Important | Same class of CLI-harness gap as P1's kernel issue. The harness now sets both from the module table before delegating to PrestaShop's own machinery. Documented in `P2_MIGRATION.md` §7. **Not a module defect** |
+| 31 | The CRUD harness could not resolve module classes | Minor | The module's PSR-4 autoloader registers only when the module class loads; the harness now instantiates the module first |
+| 32 | Test 22 initially failed: `CREATE TABLE` counted 10, not 9 | Minor | **Real flaw in my test.** The SQL file header describes the `IF NOT EXISTS` rule in prose. Fixed by stripping SQL block comments before counting |
+| 33 | Test 22 initially failed on `array_keys(TABLES_BY_SCHEMA_VERSION)` returning ints | Minor | **Wrong assumption in my test.** PHP normalises numeric-string array keys to integers. Corrected, and an extra assertion now proves a string lookup still resolves |
+| 34 | The AR translation catalogue silently gained 0 units on the first generation run while FR gained 179 | Minor | Detected by a parity check, not assumed. Regenerated from an explicit map; both catalogues now hold 255 units with 0 empty targets and 254 Arabic-script targets |
+
+### 7. Explicitly NOT done in P2
+
+- **No sales point, storage location, warehouse, offer, purchase price, ownership mode, stock,
+  batch, movement, reservation, inventory sync, quality inspection, availability, cart context,
+  allocation, fulfilment, replenishment, settlement, badge or kiosk.**
+- **Zero hooks registered** — unchanged from P1.
+- **No customer-facing output.** No front controller, no front template.
+- **No import from `cooperativemaker`**, no automatic link, and no modification or deletion of any
+  legacy row. Their schema fingerprints were identical before and after.
+- **No foreign key** to any legacy table.
+- **No hard delete** implemented for any entity.
+- **`quickorder` not modified** — not one byte.
+- **PrestaShop core, theme, other modules and overrides unchanged.**
+- **No destructive purge** implemented or executed.
+- **Nothing pushed to any git remote.**

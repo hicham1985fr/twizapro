@@ -1,6 +1,6 @@
 # Installation
 
-> Module `twizasolidarity` **0.2.0**, schema version **1**, PrestaShop 8.2.0 / PHP 8.1 / MariaDB.
+> Module `twizasolidarity` **0.3.0**, schema version **2**, PrestaShop 8.2.0 / PHP 8.1 / MariaDB.
 
 ---
 
@@ -45,11 +45,13 @@ Exactly this, and nothing else:
 | Kind | Identifier | Note |
 | --- | --- | --- |
 | Table | `<prefix>ts_schema_version` | Technical registry. **No business data** |
+| Tables | `ts_geo_region`, `ts_geo_province`, `ts_geo_city`, `ts_cooperative` + a `_lang` table each | Business data (schema 2) |
+| Reference data | the **12** Moroccan regions, with FR/AR/EN names | Seeded once; existing codes are skipped |
 | Configuration | `TS_MODULE_VERSION` | Mirror of the installed module version |
 | Configuration | `TS_SCHEMA_VERSION` | Fallback mirror of the schema version |
 | Configuration | `TS_LOG_LEVEL` | Minimum log severity; default `2` (warning) |
-| Tab | `AdminTwizaSolidarity` | One top-level tab, `id_parent = 0` |
-| Hooks | *(none)* | P1 registers zero hooks by design |
+| Tabs | `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography` | Three tabs; children carry their own employee permissions |
+| Hooks | *(none)* | Still zero hooks by design (ADR-023) |
 
 No PrestaShop core file, no other module, no theme and no existing table is touched.
 
@@ -85,8 +87,11 @@ SELECT id_tab, class_name, active FROM <prefix>tab WHERE class_name = 'AdminTwiz
 SELECT * FROM <prefix>ts_schema_version ORDER BY id_ts_schema_version;
 ```
 
-Expected after a healthy install: **1** module row (active), **1** `ts_*` table, **3** configuration
-rows, **1** tab row, **1** schema-history row, **0** hook registrations.
+Expected after a healthy install: **1** module row (active), **9** `ts_*` tables, **3** configuration
+rows, **3** tab rows, **1–2** schema-history rows, **12** regions, **0** hook registrations.
+
+A reinstall onto retained schema keeps the existing history rows rather than adding one — see
+`P2_MIGRATION.md` §5.
 
 ## 7. If installation fails
 

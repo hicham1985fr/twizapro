@@ -30,12 +30,13 @@ and needs no justification.
 ### Installation state
 
 Module installed · module enabled · schema registry present · schema history entry count · retained
-tables · Back Office tab row count · autoloading · registered hook count · destructive purge
-availability.
+tables · Back Office tab row counts (**per tab**, flagged as an error if any is missing or
+duplicated) · autoloading · registered hook count · destructive purge availability · reference-data
+counters.
 
-Two of these are assertions rather than facts: the **tab row count** is flagged as an error when it
-exceeds 1 (that would be a duplication bug), and **autoloading** is an error when PSR-4 fails to
-resolve the module's own classes.
+Two of these are assertions rather than facts: the **per-tab row counts** are flagged as an error if
+any tab is missing or appears more than once (either would be an installation bug), and
+**autoloading** is an error when PSR-4 fails to resolve the module's own classes.
 
 ### Environment checks
 
@@ -63,10 +64,23 @@ Full detail in `EXISTING_SYSTEM_RISKS.md`.
 
 Each key with its presence, value, owner and uninstall disposition. See `docs/INSTALLATION.md` §4.
 
+### Data integrity (added in P2)
+
+Twelve read-only checks covering translation completeness, geography consistency, external-link
+health and code uniqueness. Each reports a count, a severity, sample identifiers and the admin
+screen where it is corrected by hand. **Nothing is repaired automatically.**
+
+Full rule list and rationale: `P2_INTEGRITY_RULES.md` §8.
+
+### Reference-data counters (added in P2)
+
+Seeded regions (against the expected 12), provinces/prefectures, cities and cooperatives. The
+region counter warns when it does not read 12 / 12.
+
 ### Schema history and hooks
 
-The full append-only history from `ts_schema_version`, and the list of registered hooks — which in
-P1 is empty, stated explicitly rather than left blank.
+The full append-only history from `ts_schema_version`, and the list of registered hooks — still
+empty at the end of P2, stated explicitly rather than left blank.
 
 ## 3. Status vocabulary
 

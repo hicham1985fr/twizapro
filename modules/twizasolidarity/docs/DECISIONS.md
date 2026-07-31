@@ -30,6 +30,12 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
 | 021 | Uninstall policy (three levels) | **accepted (new in P0.5)** |
 | 022 | Schema registry table vs configuration-only | **accepted (new in P1)** |
 | 023 | Zero hooks in P1 | **accepted (new in P1)** |
+| 024 | Geographic hierarchy, province optional | **accepted (new in P2)** |
+| 025 | No database FK to the legacy module | **accepted (new in P2)** |
+| 026 | Geography is disabled, never deleted | **accepted (new in P2)** |
+| 027 | Cooperatives are archived, never deleted | **accepted (new in P2)** |
+| 028 | Seed only the 12 regions in P2 | **accepted (new in P2)** |
+| 029 | No ownership mode on Cooperative | **accepted (new in P2)** |
 
 ---
 
@@ -635,3 +641,174 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
   needs `actionValidateOrder`, adding it will be a visible, reviewable change against a baseline of
   zero.
 - **Status.** **accepted** — implemented and verified in P1
+
+---
+
+### ADR-024 — Geographic hierarchy: region → province/prefecture → city, with the middle level optional
+
+- **Date.** 2026-07-31 (P2).
+- **Context.** Principle 5 binds a cooperative to a city, province and region.
+  Morocco has 12 regions, ~75 provinces **and prefectures**, and thousands of
+  localities. Real cooperative addresses frequently name a douar or small town
+  and a region, with no clean province.
+- **Decision.** Three levels, with `id_ts_geo_region` **required** everywhere and
+  `id_ts_geo_province` **optional** on both city and cooperative. Province and
+  prefecture share one table, discriminated by `area_type`, because they sit at
+  the same administrative level.
+  When a province *is* given it must belong to the same region — enforced at save
+  and re-checked continuously by diagnostics.
+- **Alternatives.**
+  (a) *Make the province mandatory.* Rejected: operators would invent a value to
+  get past the form, which is worse than a null — a wrong province is
+  indistinguishable from a right one, whereas a null is honestly unknown.
+  (b) *Two entities, `Province` and `Prefecture`.* Rejected: near-identical
+  tables, duplicated queries and a pointless union in every join, for a
+  distinction that is a label.
+  (c) *Flatten to region + free-text city.* Rejected: it cannot express "which
+  cooperatives are in this province", which regional reporting will need.
+  (d) *Reuse PrestaShop's `state` / `country` tables.* Rejected: `state` is
+  tax-and-address machinery tied to carrier zones, and writing TWIZA geography
+  into it would entangle two unrelated concerns.
+- **Consequences.** The model tolerates partial knowledge, which is what real
+  data looks like. Cost: reports grouped by province will silently exclude
+  cooperatives that have none, so any such report must say so explicitly.
+- **Status.** **accepted** — implemented and verified in P2
+
+---
+
+### ADR-025 — No database foreign key to the legacy `cooperativemaker` module
+
+- **Date.** 2026-07-31 (P2).
+- **Context.** `cooperativemaker` owns `<prefix>cooperative` (9 rows). Its
+  `sql/uninstall.sql` executes an unconditional `DROP TABLE` on all three of its
+  tables (`EXISTING_SYSTEM_RISKS.md` R-03). TWIZA wants to record which legacy
+  record a cooperative came from.
+- **Decision.** Record the provenance as a loose, **informational** pair —
+  `external_source VARCHAR(64) NULL` + `external_id INT UNSIGNED NULL` — with a
+  unique index on the pair and **no foreign key of any kind**. A dangling link is
+  legal and is reported as a *warning*, never an error. Nothing is imported
+  automatically, and the legacy record is never modified or deleted.
+- **Alternatives.**
+  (a) *A real FK with `ON DELETE RESTRICT`.* It would make `cooperativemaker`'s
+  uninstall fail with an opaque SQL error — TWIZA would be silently holding
+  another module hostage.
+  (b) *A real FK with `ON DELETE CASCADE`.* Catastrophic: uninstalling an
+  **editorial** module would delete TWIZA cooperatives, and from P12 their
+  settlement history.
+  (c) *Copy the legacy rows into TWIZA on install.* Rejected — P2 forbids
+  automatic import, and the legacy data is not fit to copy: all 9 Arabic names
+  are untranslated duplicates of the French, 8 carry whitespace damage, and there
+  is no legal name, ICE or address to carry across.
+  (d) *No link at all.* Loses the provenance a human needs during review.
+- **Consequences.** The two modules are genuinely independent: either can be
+  uninstalled without touching the other. Cost: referential integrity for this
+  link is not a database guarantee, so it needs the *broken link* and *duplicate
+  link* diagnostics — which exist.
+- **Status.** **accepted** — implemented and verified in P2
+
+---
+
+### ADR-026 — Geography records are disabled, never deleted
+
+- **Date.** 2026-07-31 (P2).
+- **Context.** A region, province or city can be referenced by cooperatives
+  today, and from P3 by sales points, from P5 by stock batches. Someone will
+  eventually want to remove a mistaken entry.
+- **Decision.** **No delete action exists** for any geography record. The only
+  removal-like operation is `active = 0`. The admin screen shows a live usage
+  count per row. Disabling a referenced row is **allowed** — it is the correct
+  move during a reorganisation — but it warns, and the standing check *"Active
+  cooperatives sitting on disabled geography"* keeps reporting the situation
+  until it is resolved.
+- **Alternatives.**
+  (a) *Delete when unused.* Superficially reasonable, but "unused" is a moving
+  target: it is true until P3 adds sales points, and the guard must then be
+  updated in lockstep or it silently under-reports. A rule that must be revisited
+  on every future phase is a rule that will eventually be wrong.
+  (b) *Delete with cascade.* Would destroy business data from a geography screen.
+  (c) *Delete with a DB-level RESTRICT.* Turns a preventable UX problem into an
+  SQL error, and still needs FKs (ADR-025 argues against them here).
+- **Consequences.** Geography accumulates rows that are never removed. At the
+  scale of Moroccan administrative divisions that is a few hundred rows at most —
+  irrelevant. In exchange, no screen in this module can ever destroy a reference.
+- **Status.** **accepted** — implemented and verified in P2
+
+---
+
+### ADR-027 — Cooperatives are archived, never hard-deleted
+
+- **Date.** 2026-07-31 (P2).
+- **Context.** A cooperative is a supply counterparty. From P5 it will be
+  referenced by stock batches carrying frozen acquisition prices; from P12 by
+  settlement lines recording what it is owed.
+- **Decision.** **No delete method exists** — not in the repository, not in the
+  controller, not in the UI. `archive()` is the removal operation: it sets
+  `status = archived` and forces `active = 0`, and the record with all its
+  history remains. `archived → draft` is a legal transition, so mis-archiving is
+  correctable without touching the database by hand.
+- **Alternatives.**
+  (a) *Hard delete while no stock or settlement references exist.* This is true
+  **today** and false from P5. Building the capability now guarantees someone
+  uses it later, when the guard has quietly stopped being sufficient.
+  (b) *Soft-delete flag separate from `status`.* A second, redundant axis of
+  "goneness" that every query must then remember to filter on. `archived` is
+  already a status the domain understands.
+  (c) *Delete plus an audit trail.* The audit trail is the settlement data being
+  deleted; a copy of it in another table is not obviously safer.
+- **Consequences.** `ts_cooperative` only ever grows. That is the intent — a
+  cooperative that supplied goods in 2026 must still be nameable in 2029 when its
+  settlements are audited. Cost: the listing needs a status filter so archived
+  records do not clutter daily work, which it has.
+- **Status.** **accepted** — implemented and verified in P2
+
+---
+
+### ADR-028 — Seed only the 12 regions in P2
+
+- **Date.** 2026-07-31 (P2).
+- **Context.** P2.3 permits seeding provinces and cities **only** from a
+  documented, reviewed reference file. No such file exists in this project.
+- **Decision.** Seed **exactly the 12 Moroccan regions**, using official ISO
+  3166-2:MA codes with French, Arabic and English names. Provinces, prefectures
+  and cities are added from the back office as the business needs them.
+  **Geographic completeness is explicitly not a P2 acceptance criterion.**
+- **Alternatives.**
+  (a) *Seed all ~75 provinces and prefectures.* Rejected: I have no reviewed
+  source for the current list, and administrative divisions change. Unverified
+  data in a migration is worse than no data — it looks authoritative, gets built
+  on, and is awkward to correct once referenced.
+  (b) *Seed a "top N cities" list.* Same objection, plus an arbitrary cutoff.
+  (c) *Seed nothing at all.* Rejected: the 12 regions are stable, officially
+  coded, and required on every cooperative — making an operator type them by hand
+  invites typos in a mandatory field.
+- **Consequences.** The store starts with a correct, minimal, official skeleton
+  and grows deliberately. The seeder skips any code already present, so
+  administrator corrections survive every reinstall. Cost: entering provinces and
+  cities is manual, with no bulk import — acceptable while the network is small.
+- **Status.** **accepted** — implemented and verified in P2
+
+---
+
+### ADR-029 — No ownership mode on the Cooperative entity
+
+- **Date.** 2026-07-31 (P2).
+- **Context.** Principle 8 defines three ownership models — `consignment`,
+  `purchased`, `made_to_order`. It is tempting to put a default on the
+  cooperative, since one cooperative often works one way.
+- **Decision.** **No ownership field on `ts_cooperative`**, not even a default.
+  Ownership is a property of the **offer** (P4) and, authoritatively, of the
+  **stock batch** (P5, ADR-020). The validator actively rejects a payload
+  carrying `ownership_mode`, and a test asserts the column does not exist.
+- **Alternatives.**
+  (a) *A `default_ownership_model` column, as sketched in `DOMAIN_MODEL.md`.*
+  Rejected on reflection: a default that is only *usually* right is the most
+  dangerous kind of data. The same cooperative can supply one product on
+  consignment and another outright, and once a default exists, P4 will read it
+  when the offer is silent — producing a settlement computed from a guess.
+  (b) *Store it and ignore it until P4.* An unused column that looks authoritative
+  is exactly how wrong data gets trusted.
+- **Consequences.** Ownership lives in one place: the batch, where the money is
+  decided. P4 must therefore require it explicitly on every offer, with no
+  fallback — which is the correct pressure. This **supersedes** the
+  `default_ownership_model` field listed for Cooperative in `DOMAIN_MODEL.md` §1.
+- **Status.** **accepted** — implemented and verified in P2

@@ -159,6 +159,8 @@ See `DECISIONS.md` — ADR-001 … ADR-016, all currently **proposed**.
 
 ## 8. TWIZA Solidarity module — as built in P1 (2026-07-31)
 
+> Superseded by section 9 below. Kept for the P1 audit trail.
+
 | Item | Value |
 | --- | --- |
 | Module version | **0.2.0** (`TwizaSolidarity::MODULE_VERSION`) |
@@ -192,3 +194,45 @@ PrestaShop core, `quickorder` (v1.4.1, files last modified 2026-05-05 / 2026-06-
 theme, every other module, all five pre-existing overrides, and every pre-existing table —
 schema fingerprints of `orders`, `order_detail`, `customer`, `product`, `stock_available`,
 `qo_notifications` and `cooperative` were identical before and after the full lifecycle test.
+
+---
+
+## 9. TWIZA Solidarity module — as built in P2 (2026-07-31)
+
+| Item | Value |
+| --- | --- |
+| Module version | **0.3.0** |
+| Schema version | **2** |
+| Installed / enabled | Yes / Yes |
+| Owned tables | **9** — 1 technical (`ts_schema_version`) + 8 business |
+| Business tables | `ts_geo_region(_lang)`, `ts_geo_province(_lang)`, `ts_geo_city(_lang)`, `ts_cooperative(_lang)` |
+| Foreign keys / cascades | **none** — application-enforced, diagnostics-verified (ADR-025, ADR-026) |
+| Seeded reference data | the **12** Moroccan regions, ISO 3166-2:MA codes, FR/AR/EN names |
+| Configuration keys | **3** — unchanged from P1 |
+| Admin tabs | **3** — `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography` |
+| Registered hooks | **0** — unchanged (ADR-023) |
+| Front-office output | **None** |
+| Overrides added | **0** |
+| Translations | FR + AR XLIFF, **255 units each**, no empty target |
+| Tests | **24 tests / 364 assertions**, no database access |
+| Integrity checks | **12**, strictly read-only |
+
+### Layers now built
+
+`src/Domain/Geography/` (AreaType, GeographyValidator) · `src/Domain/Cooperative/`
+(CooperativeStatus, VerificationStatus, ExternalLink, CooperativeValidator) ·
+`src/Infrastructure/Persistence/` (SchemaVersionRepository, GeographyRepository,
+CooperativeRepository, IntegrityRepository) · `src/Infrastructure/Installation/` (Installer,
+SchemaInstaller, TabInstaller, ConfigurationInstaller, InstallJournal, UninstallPolicy,
+RegionSeeder) · `src/Infrastructure/PrestaShop/` (Logger) · `src/Service/` (DiagnosticsService).
+
+`src/Application/` is still **not created**: P2s use cases are thin enough that the controllers
+orchestrate domain + repository directly, and P1.2/P2.7 forbid empty layers built for appearance.
+It arrives when a use case genuinely spans several repositories — most likely at P5.
+
+### Confirmed unchanged by P2
+
+PrestaShop core, `quickorder`, the `twiza` theme, every other module, all five pre-existing
+overrides, and every pre-existing table. Schema fingerprints of `orders`, `order_detail`,
+`customer`, `product`, `stock_available`, `qo_notifications` **and the legacy `cooperative`,
+`cooperative_lang`, `cooperative_product`** were identical across all five migration phases.

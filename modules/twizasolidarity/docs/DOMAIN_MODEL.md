@@ -3,6 +3,19 @@
 > **No tables are created in P0.** This document fixes vocabulary, responsibilities, relations,
 > states and invariants so that P1+ implementation is mechanical rather than exploratory.
 >
+> **Implementation status (updated 2026-07-31, end of P2).**
+> Implemented: **Cooperative** and the geography entities (Region, Province/Prefecture, City),
+> which P0 had folded into the Cooperative record rather than modelling separately.
+> Everything else remains conceptual.
+>
+> Two P2 decisions supersede text below:
+> - **`default_ownership_model` is NOT a Cooperative field** (ADR-029). Ownership belongs to the
+>   offer and, authoritatively, to the stock batch. The entry in §1 is superseded.
+> - **`id_cm_cooperative` is not a foreign key.** It is implemented as the informational pair
+>   `external_source` + `external_id`, with no database FK at all (ADR-025).
+> - Geography is a first-class three-level hierarchy, not three columns on the cooperative
+>   (ADR-024). See `P2_GEOGRAPHY.md`.
+>
 > Naming convention proposed for P1: tables `PREFIX_ts_<entity>`, ObjectModel classes
 > `Ts<Entity>`, PSR-4 namespace `Twiza\Solidarity\`.
 
@@ -16,7 +29,7 @@
 
 ---
 
-## 1. Cooperative — *V1*
+## 1. Cooperative — *V1* — ✅ **implemented in P2** (see `P2_COOPERATIVES.md`)
 
 **Responsibility.** The legal and commercial counterparty that supplies goods and receives
 settlements. Distinct from the *editorial* cooperative already owned by `cooperativemaker`.
@@ -437,7 +450,9 @@ CartContext ──1:N── CartItemPlan ─ ─ ─(commit)─ ─ ─► Order
 
 | Entity | V1 | Note |
 | --- | --- | --- |
-| Cooperative, CooperativeProduct | ✅ | Core |
+| Cooperative | ✅ **done (P2)** | `ts_cooperative` + `_lang` |
+| Geography: Region / Province / City | ✅ **done (P2)** | Not in the original P0 list; extracted from Cooperative |
+| CooperativeProduct | ✅ | Core — P4 |
 | SalesPoint, StorageLocation | ✅ | Warehouse folded into SalesPoint |
 | StockBatch, StockMovement, StockReservation | ✅ | Core |
 | CartContext, CartItemPlan | ✅ | The quick-order bridge |

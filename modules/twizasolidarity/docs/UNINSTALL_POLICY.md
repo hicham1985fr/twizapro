@@ -37,8 +37,8 @@ Verified live: `active` moved 1 → 0 → 1 with every other counter unchanged.
 
 | Item | Detail |
 | --- | --- |
-| Hook registrations | Owned by this module. P1 registers none, so this is currently a no-op |
-| Tab `AdminTwizaSolidarity` | Removed by `TabInstaller::remove()`; idempotent when already absent |
+| Hook registrations | Owned by this module. P1 and P2 register none, so this is currently a no-op |
+| Tabs `AdminTwizaSolidarity`, `AdminTsCooperatives`, `AdminTsGeography` | Removed by `TabInstaller::remove()`, children first; idempotent when already absent. Guarded against removing a tab this module does not own |
 | `TS_MODULE_VERSION` | Marked `remove` in the configuration inventory |
 | `TS_LOG_LEVEL` | Marked `remove` |
 | The module row | Handled by PrestaShop core via `parent::uninstall()` |
@@ -47,7 +47,7 @@ Verified live: `active` moved 1 → 0 → 1 with every other counter unchanged.
 
 | Item | Why |
 | --- | --- |
-| **Every business table and row** | Principle 19. P1 has none; P2+ will |
+| **Every business table and row** | Principle 19. **P2 has 8** — geography and cooperatives. Verified live: 12 regions, 36 translations, 1 province, 1 city and 1 archived cooperative all survived a standard uninstall |
 | `<prefix>ts_schema_version` **and its history** | It is the retained-schema signal. Deleting it would make a later reinstall believe it is starting fresh and re-apply migrations |
 | `TS_SCHEMA_VERSION` | Fallback mirror, so schema state survives even if the table is later lost |
 | Employee permissions | Where PrestaShop keeps them |
@@ -62,8 +62,9 @@ Verified live: `active` moved 1 → 0 → 1 with every other counter unchanged.
 - **Failures are reported, not swallowed.** Every failure adds a module error and `uninstall()`
   returns false.
 
-Verified live: after uninstall the module row and tab were gone, `TS_MODULE_VERSION` and
-`TS_LOG_LEVEL` were gone, and `ts_schema_version` (1 row) plus `TS_SCHEMA_VERSION` survived.
+Verified live (P1 and again in P2): after uninstall the module row and all three tabs were gone,
+`TS_MODULE_VERSION` and `TS_LOG_LEVEL` were gone, and **all 9 tables** — the schema registry with its
+2 history rows plus every geography and cooperative row — survived, along with `TS_SCHEMA_VERSION`.
 
 ## Level 3 — Destructive purge — NOT IMPLEMENTED
 
@@ -97,9 +98,10 @@ whitelist guard and the shape check, and that no other file contains `TRUNCATE`,
 
 ---
 
-## How this policy applies once business tables exist (P2+)
+## How this policy applies to business tables
 
-P1 has no business tables, so the rules below are fixed **now**, before there is data to lose.
+These rules were fixed in P1, before there was data to lose. **P2 is the first phase they actually
+bind**, and the live uninstall/reinstall cycle confirmed every one of them holds.
 
 1. A **business table** is any table holding cooperative, sales point, offer, batch, movement,
    reservation, fulfilment or settlement data.
@@ -114,8 +116,10 @@ P1 has no business tables, so the rules below are fixed **now**, before there is
    financial record of what a cooperative is owed.
 7. Migrations remain **additive only**: no `DROP COLUMN`, no `DROP TABLE`, no destructive `UPDATE`.
 
-New business tables are added to `SchemaInstaller::BUSINESS_TABLES` (empty in P1), which is what the
-uninstall path consults to know what it must never touch.
+New business tables are added to `SchemaInstaller::BUSINESS_TABLES`, which is what the uninstall
+path consults to know what it must never touch. **P2 populated it with all 8 tables**; the technical
+registry is deliberately excluded from that list, since it is infrastructure rather than business
+data (though it is retained too, for retained-schema detection).
 
 ---
 
