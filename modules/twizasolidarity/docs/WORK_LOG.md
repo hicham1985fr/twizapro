@@ -769,3 +769,100 @@ Final: **71 tests / 899 assertions, all passing.**
 - **No modification of `quickorder`, core, the theme, `cooperativemaker`,
   `orderdeliverydocs`, or any existing override.**
 - **Nothing pushed to any remote.**
+
+---
+
+# P3.5 — Sales Point Architecture Conformance Closure
+
+**Date.** 2026-07-31 · **Module** 0.4.0 (unchanged) · **Schema** 3 (unchanged)
+**Branch.** `master`, from `2e68a843`. **Nothing pushed to any remote.**
+
+## 1. Preflight
+
+All fourteen required checks passed: HEAD `2e68a843`, module 0.4.0 / schema 3,
+installed and enabled, 71 tests / 899 assertions, FO and BO both HTTP 200, 0
+sales points, 0 storage locations, 0 `TEST-` fixtures, 0 hooks, working tree
+clean except the authorised `modules/orderdeliverydocs`. A fresh backup was taken
+and verified (`twiza-db-20260731-222813.sql.gz`, gzip OK, 386 tables).
+
+Counters were read from the actual post-order baseline, not reset to P2 values:
+orders **596**, `qo_notifications` **541**, `stock_available` 77 rows / **19,581**
+units, customers 1071, products 69 — the state left by real order #900.
+
+## 2. The finding
+
+The review asked whether four concerns each had one authoritative representation.
+`SHOW CREATE TABLE` answered all four:
+
+- `ts_sales_point` — 25 columns, **no** `is_default_fulfilment`, no
+  `is_default_fulfillment`, no equivalent boolean;
+- `ts_storage_location` — 8 columns, **no** `is_sellable`;
+- `ts_sales_point_hours` — 7 columns, relational, **no JSON or TEXT column**;
+- `TS_DEFAULT_SALES_POINT_ID` present in configuration, empty, nullable.
+
+**The schema was already right.** The contradiction was in `DOMAIN_MODEL.md`,
+which still listed the rejected P0 design under **Key fields** and
+**Invariants**. In P3 I had added a corrective note *above* that text instead of
+rewriting it — which is precisely the "ambiguous caveat" this phase forbids, and
+it is what the reviewer read. The sketch has now been replaced by the built
+schema, with the rejected design kept as a short labelled history note.
+
+## 3. No corrective migration
+
+P3.5.2 lays out a migration path *if the column exists*: 0.4.1 / schema 4, an ADR
+for the destructive exception, a verified backup, proof nothing depends on the
+column. **The column does not exist**, so none of it applies. Creating a schema 4
+that drops nothing would be a migration to run, verify and carry forever in
+exchange for zero change. The module stays 0.4.0 / schema 3.
+
+What replaces it is enforcement, in two layers that fail differently: tests
+assert the absences against `install.sql`; four new diagnostics assert them
+against `SHOW COLUMNS` on the live database. A test cannot see a column somebody
+adds by hand after deployment. The diagnostic can.
+
+## 4. Two real code drifts
+
+| # | What | Why it mattered | Fix |
+| --- | --- | --- | --- |
+| 49 | The BO computed a derived view variable named `is_sellable` | Nothing persisted it, but the name is indistinguishable from a column and would be the first thing a future reader tried to add to the schema | Renamed `sellable_by_type`; `sellable_eligible_now` added alongside it, backed by the new `SellableEligibility` domain class |
+| 50 | `PointType::suggestedCapabilities()` was documented as pre-filling the create form — **nothing in production called it**, only a test did | Documentation described behaviour that did not exist. Worse, dead code shaped exactly like "type grants capabilities" is what someone eventually wires into the save path | Wired as an explicit client-side preset button, create form only. The save path still reads only submitted checkboxes; test 81 asserts it never consults the presets |
+| 51 | 24 Back Office strings had no FR/AR translation unit — a gap I left in P3 | Both locales fell back to English on the sales points screen | All 26 added (24 pre-existing + 2 new); catalogues now 402 units each, 0 empty targets |
+
+## 5. Test-boundary audit — one guarantee had been weakened
+
+Reconstructed the seven P3-rescoped tests from `git show 42afd033:…`. Six moved a
+*measurement* without weakening a *guarantee*. One did not:
+
+**Test 20** had asserted `no "ts_sales_point" table is owned in P2`. P3 removed
+that clause, correctly — the table now exists — but nothing then asserted *when*
+it became legitimate. **Test 36** lost the same boundary when it was retitled
+from the P2.5/P3 guard to the P3/P4 guard.
+
+Restored by new tests 86 and 87, which pin the schema-1 and schema-2 slices and
+assert every table belongs to exactly one schema version. Stated that way, the
+boundary survives the phase that creates the table — where "X does not exist
+yet" expires and gets deleted, "X belongs to schema 3" does not.
+
+Test 22's hard-coded `assertSame(9, $creates)` now derives its expectation from
+the schema map, so the next migration cannot make it pass by editing a literal.
+
+## 6. Defects in my own new tests
+
+| # | What | Resolution |
+| --- | --- | --- |
+| 52 | Tests 74 and 77 flagged `SalesPointIntegrityRepository.php` for *naming* the forbidden columns | **My test was crude.** That file's job is to hunt for those names. Exempted — but only after adding an assertion that pins every mention to inside the detector method, so the exemption cannot hide a real use |
+| 53 | Test 80 flagged `SalesPointValidator` and `salespoints.tpl` for "branching on point_type" — those are `isValid()` and the `<select>` marking its current option | **My test was crude**, and would have forbidden two uses the brief explicitly allows. Replaced with a scan for a type-conditional whose body *assigns a capability*, plus a positive assertion that validation and filtering are still present — so it cannot pass by nothing reading the type at all |
+| 54 | Test 96 flagged `DECISIONS.md` and the as-built audit for quoting the rejected designs | **My test was crude.** A document must be able to write down what was rejected. Now scans per line with a rejection-marker exemption, over a two-line window because prose wraps |
+
+## 7. Explicitly NOT done in P3.5
+
+- **No corrective migration**, because there was nothing to correct in the schema.
+- **No schema version 4.** Still 3.
+- **No module version bump.** Still 0.4.0.
+- **No P4 entity**, no hook, no front-office output.
+- **No `point_type`/capability mismatch diagnostic** — deliberately. A "shop"
+  that cannot sell in store is unusual, not broken, and flagging it would
+  reintroduce the coupling ADR-034 removed.
+- **No modification of `quickorder`, core, the theme, `cooperativemaker`,
+  `orderdeliverydocs`, or any existing override.**
+- **Nothing pushed to any remote.**

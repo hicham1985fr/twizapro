@@ -14,7 +14,7 @@ Module `twizasolidarity` 0.3.0 → 0.4.0 · schema 2 → 3 · 2026-07-31
 | Business tables | 8 | **13** |
 | Back Office tabs | 3 | **4** |
 | Configuration keys | 3 | **4** |
-| Integrity checks | 18 | **37** |
+| Integrity checks | 18 | **41** (37 business + 4 schema conformance, added in P3.5) |
 | Registered hooks | 0 | **0** |
 
 Five tables are added. **Nothing is dropped, altered, renamed or deleted.**
@@ -118,7 +118,7 @@ On the production database, 2026-07-31:
 - migration 2 → 3 applied successfully; a second run was a no-op
 - 14 `ts_*` tables present, 386 tables total
 - 4 tabs, 4 configuration keys, **0 hooks**
-- 37 integrity checks, 0 problems
+- 41 integrity checks, 0 problems
 - schema fingerprints (MD5 of the table definitions) identical before and after
   for every store table
 - store data untouched by the module: customers 1071, products 69, legacy

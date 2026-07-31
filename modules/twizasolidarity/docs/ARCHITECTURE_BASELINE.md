@@ -213,9 +213,9 @@ schema fingerprints of `orders`, `order_detail`, `customer`, `product`, `stock_a
 | Registered hooks | **0** — unchanged (ADR-023) |
 | Front-office output | **None** |
 | Overrides added | **0** |
-| Translations | FR + AR XLIFF, **372 units each**, no empty target |
-| Tests | **71 tests / 899 assertions**, no database access |
-| Integrity checks | **37**, strictly read-only |
+| Translations | FR + AR XLIFF, **402 units each**, no empty target |
+| Tests | **96 tests / 1370 assertions**, no database access |
+| Integrity checks | **41**, strictly read-only — 37 business, 4 schema conformance |
 
 ### P3 additions
 

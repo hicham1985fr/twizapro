@@ -21,6 +21,14 @@ Basic weekly opening hours for a sales point. **One interval per weekday.**
 `UNIQUE (id_ts_sales_point, weekday)` — the database refuses a second interval
 on the same day, so no code path can create one. See [ADR-037](DECISIONS.md).
 
+**These rows are the only authoritative schedule** ([ADR-040](DECISIONS.md)).
+There is no `opening_hours` JSON column, on this table or any other, and none
+may be added. JSON is legitimate as form input, as an API or view payload, and
+in test fixtures — never as the stored schedule. `opens_at` and `closes_at` are
+`TIME` columns, so they cannot hold a document even by accident, and the
+`schema_hours_json_column` diagnostic reports any JSON or TEXT column that
+appears on the hours table.
+
 A sales point with no hours rows at all is valid. Hours are optional
 information; nothing in P3, P4 or P5 computes against them.
 

@@ -68,6 +68,27 @@ otherwise; `quarantine`, `damaged` and `returns` are **never** sellable and a
 later phase must not. Stating it as data rather than as a comment means P4 cannot
 make quarantined stock available by forgetting to check.
 
+**There is no `is_sellable` column, and there must never be one**
+([ADR-040](DECISIONS.md)). `location_type` is the single authoritative source.
+
+### Four questions that are easy to conflate
+
+| Question | Answered by | Where it lives |
+|---|---|---|
+| Is this *kind* of place sellable? | `LocationType::isSellable()` | `location_type` |
+| Is this particular place in use? | the `active` flag | `ts_storage_location.active` |
+| Could sellable stock live here **right now**? | `SellableEligibility::isEligible()` | **derived** — never stored |
+| Is there actually stock here? | **P4** | nothing in P3 stores a quantity |
+
+`SellableEligibility` requires all four of: the type is `sellable`, the location
+is active, its sales point is active, and its sales point can store stock. It
+returns *every* failing reason rather than the first, so the operator sees the
+whole gap. It is recomputed on every read and never written back — caching it
+into a column would create the second representation ADR-040 forbids.
+
+The Back Office shows both, under names that cannot be mistaken for columns:
+`sellable_by_type` and `sellable_eligible_now`.
+
 ---
 
 ## 4. The MAIN location

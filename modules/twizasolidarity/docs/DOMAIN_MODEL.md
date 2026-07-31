@@ -84,78 +84,95 @@ under ownership model M." The bridge between the national catalogue and a specif
 
 ## 3. SalesPoint — *V1* — ✅ **implemented in P3** (see `P3_SALES_POINTS.md`)
 
-> **As built, P3 corrected three things in the sketch below.**
->
-> - `opening_hours` is **not** a JSON column. It is `ts_sales_point_hours`, one
->   row per (point, weekday), validated — a JSON blob cannot be checked
->   ([ADR-037](DECISIONS.md)).
-> - `is_default_fulfilment` is **not** a column. The default lives in the single
->   configuration key `TS_DEFAULT_SALES_POINT_ID`, so "exactly one" is structural
->   rather than an invariant to enforce ([ADR-039](DECISIONS.md)).
-> - `type` does **not** decide anything. It is descriptive; six explicit
->   capabilities (`can_sell_in_store`, `can_store_stock`, `can_fulfill_orders`,
->   `can_receive_stock`, `can_handle_pickup`, `can_handle_returns`) are what later
->   phases read ([ADR-034](DECISIONS.md)). A fourth type, `hybrid`, was added.
->
-> Status is five-valued (`draft`, `active`, `temporarily_closed`, `suspended`,
-> `archived`), not two. Only `active` may carry `active = 1`. There is no delete:
-> a sales point is archived ([ADR-036](DECISIONS.md)).
+**Responsibility.** A physical place in TWIZA's network: where it is, what it is
+equipped to do, and where things are stored inside it.
 
-### Original sketch (P0)
+**Key fields** — as built, verified against `SHOW CREATE TABLE` on 2026-07-31:
 
-**Responsibility.** A physical regional location that holds stock, serves walk-in customers and
-acts as a fulfilment node.
+`id_ts_sales_point`, `code` (UNIQUE), `point_type`, `legal_name`, `phone`,
+`email`, `address_line1`, `address_line2`, `postal_code`, `id_ts_geo_region`,
+`id_ts_geo_province`, `id_ts_geo_city`, `latitude`, `longitude`, `timezone`,
+`can_sell_in_store`, `can_store_stock`, `can_fulfill_orders`,
+`can_receive_stock`, `can_handle_pickup`, `can_handle_returns`, `status`,
+`active`, `created_at`, `updated_at`. Multilingual (`ts_sales_point_lang`):
+`name`, `short_description`, `customer_instructions`.
 
-**Key fields.** `id_ts_sales_point`, `code`, `id_city`, `id_province`, `id_region`, `address`,
-`latitude`, `longitude`, `phone`, `opening_hours` (JSON), `type` (`shop` | `depot` |
-`pickup_point`), `is_default_fulfilment` (bool), `active`. Multilingual: `name`, `directions`.
+Opening hours are **relational rows** in `ts_sales_point_hours`, one per
+(sales point, weekday) — not a field on this table.
 
-**Relations.** 1–N `StorageLocation`, 1–N `StockBatch` (through storage), 1–N `KioskDevice`,
-1–N `OrderFulfillment`.
+**Relations.** 1–N `StorageLocation`, 1–N opening-hours rows. From later phases:
+1–N `StockBatch` (through storage), 1–N `KioskDevice`, 1–N `OrderFulfillment`.
 
-**States.** `active` / `closed`.
+**States.** `draft`, `active`, `temporarily_closed`, `suspended`, `archived`.
 
 **Invariants.**
-- Exactly one sales point may be `is_default_fulfilment` (the online-order origin).
-- A sales point with non-zero stock cannot be `closed` without a transfer or write-off.
-- A sales point is **not** a PrestaShop shop and has no price list (see ADR-002).
+- **Only a point whose status is `active` may carry `active = 1`.**
+- `point_type` is **descriptive**. It grants nothing. What a point may do is
+  decided by the six capability booleans, and by them alone (ADR-034, ADR-040).
+- `can_fulfill_orders` and `can_receive_stock` each require `can_store_stock`.
+- At least one capability must be enabled.
+- **There is no default-fulfilment column.** The default sales point is the
+  single configuration key `TS_DEFAULT_SALES_POINT_ID`, so "exactly one" is
+  structural rather than an invariant anything has to maintain (ADR-039,
+  ADR-040).
+- There is **no delete**. A sales point is archived, and archiving always forces
+  it inactive (ADR-036).
+- A sales point is **not** a PrestaShop shop, **not** a `ps_store` row, and has
+  no price list (ADR-002, ADR-033).
+
+> **Superseded P0 sketch.** The original model proposed `opening_hours` as a
+> JSON column, `is_default_fulfilment` as a boolean, and a three-value `type`
+> that implied what a point could do. None of the three was built, and none is
+> permitted: see ADR-034, ADR-037, ADR-039 and ADR-040 for why each was
+> rejected. This note records the history — the fields above are the schema.
 
 ---
 
 ## 4. StorageLocation — *V1-min* — ✅ **implemented in P3** (see `P3_STORAGE_LOCATIONS.md`)
 
-> **As built, P3 corrected two things in the sketch below.**
->
-> - `is_sellable` is **not** a boolean. It is `location_type`, one of seven
->   values, of which **only `sellable` is sellable** — and `quarantine`,
->   `damaged` and `returns` are listed as **never** sellable, so a later phase
->   cannot make quarantined stock available by forgetting to check
->   ([ADR-035](DECISIONS.md)).
-> - The default location is created **eagerly**, inside the same transaction as
->   the sales point, not "on demand". Creating it lazily would hide a write in a
->   read path and leave the operator unable to see it ([ADR-038](DECISIONS.md)).
->   Its code is `MAIN` and it is not protected: it may be renamed, deactivated or
->   deleted once nothing references it.
->
-> The entity holds **no quantity** — that is P4's, in its own table keyed by
-> (location, product, batch), with movements.
+**Responsibility.** A named place inside a sales point where stock will live:
+the sellable shelf, the receiving bay, the quarantine bin.
 
-### Original sketch (P0)
+**Key fields** — as built, verified against `SHOW CREATE TABLE` on 2026-07-31:
 
-**Responsibility.** A subdivision inside a sales point (`sales floor`, `back room`, `cold
-storage`). Keeps "sellable on the spot" separate from "present but not on display".
+`id_ts_storage_location`, `id_ts_sales_point`, `code` (UNIQUE within the point),
+`location_type`, `active`, `position`, `created_at`, `updated_at`.
+Multilingual (`ts_storage_location_lang`): `name`, `description`.
 
-**Key fields.** `id_ts_storage_location`, `id_ts_sales_point`, `code`, `label`,
-`is_sellable` (bool — counts toward immediate availability), `active`.
+**No quantity, no product, no batch, no price** — and no `is_sellable` column.
 
-**Relations.** N–1 `SalesPoint`, 1–N `StockBatch`.
+**Relations.** N–1 `SalesPoint`. From P4: 1–N `StockBatch`.
 
 **Invariants.**
-- Every sales point auto-owns one `default` location with `is_sellable = 1`, created on demand.
-- Only `is_sellable = 1` locations contribute to *immediate* availability.
+- **Sellability is decided by `location_type` and nothing else** (ADR-035,
+  ADR-040). Exactly one of the seven types — `sellable` — qualifies.
+  `quarantine`, `damaged` and `returns` are declared **never** sellable, so a
+  later phase cannot make them available by forgetting to check.
+- A location may only exist under a point with `can_store_stock`.
+- Every storage-capable sales point gets one `MAIN` location, type `sellable`,
+  created **eagerly in the same transaction as the point** and exactly once
+  (ADR-038). `MAIN` is a starting point, not a fixture: it may be renamed,
+  deactivated, retyped or deleted once nothing references it.
+- A location may be deleted only when nothing references it, re-checked inside
+  the transaction under `SELECT … FOR UPDATE`.
 
-> **Warehouse is deliberately NOT a separate entity in V1.** A central warehouse is simply a
-> `SalesPoint` of type `depot` with `is_sellable = 0` locations. See ADR-003.
+**Three questions that are easy to conflate**, kept apart deliberately and
+modelled by `SellableEligibility` (derived, never stored):
+
+| Question | Answered by |
+| --- | --- |
+| Is this *kind* of place one where sellable stock may live? | `location_type` |
+| Is this particular place in use? | `active` |
+| Could sellable stock operationally live here *right now*? | type + location active + point active + point can store stock |
+| Is there actually stock here? | **P4.** P3 stores no quantity at all. |
+
+> **Warehouse is deliberately NOT a separate entity in V1.** A central warehouse
+> is a `SalesPoint` whose capabilities include `can_store_stock` and
+> `can_receive_stock` but not `can_sell_in_store`, holding non-`sellable`
+> locations. See ADR-003. (The P0 sketch described this as "type `depot` with
+> `is_sellable = 0` locations"; the capability set is what actually decides, and
+> the location type is what actually governs sellability.)
+
 
 ---
 

@@ -179,6 +179,41 @@ but **none has been linked** — that is a human review task, deliberately not a
 
 ---
 
+## P3.5 — Sales point architecture conformance closure ✅ *done — 2026-07-31*
+
+- **Trigger.** `P3 PARTIALLY ACCEPTED — ARCHITECTURE CONFORMANCE CLOSURE REQUIRED.`
+  The review could not tell, from the documents, whether four operational
+  concerns had one authoritative representation or two.
+- **Finding.** The **database and the executable code were already correct on all
+  four counts.** No contradictory column existed. The ambiguity came from
+  `DOMAIN_MODEL.md`, which still listed the rejected P0 design —
+  `opening_hours (JSON)`, `is_default_fulfilment (bool)`, `is_sellable (bool)` —
+  under **Key fields** and **Invariants**, with corrections bolted on above
+  rather than applied to the text.
+- **Therefore no corrective migration was created.** The module stays at
+  **0.4.0 / schema 3**. Inventing schema 4 to drop a column that does not exist
+  would add a migration to be run, verified and carried forever, in exchange for
+  nothing.
+- **Two real code drifts were fixed.** A derived view variable literally named
+  `is_sellable` (renamed `sellable_by_type`, joined by `sellable_eligible_now`);
+  and `PointType::suggestedCapabilities()`, documented as pre-filling the create
+  form but never called by production code — now genuinely wired as an explicit
+  client-side preset the administrator confirms.
+- **Delivered.** `SellableEligibility` (derived, never stored); 4 read-only
+  schema-conformance diagnostics (**41** checks total); **25 new tests (96 /
+  1370 assertions)**; 26 missing FR/AR translation units (**402** each);
+  `docs/P3_5_AS_BUILT_AUDIT.md`; `docs/P3_5_TEST_BOUNDARY_AUDIT.md`; ADR-040.
+- **Test-boundary audit.** Of the seven tests P3 rescoped, **one guarantee had
+  genuinely been weakened** — the P2/P3 boundary, lost when test 20 dropped its
+  "no `ts_sales_point` table is owned" clause. Restored by new tests 86 and 87,
+  which pin the schema-1 and schema-2 slices, rather than by reverting the
+  current-schema test.
+- **Decisions.** ADR-040; ADR-034 amended.
+- **Gate.** Architecture conformance is now asserted three ways: by the schema,
+  by the suite, and by the health page.
+
+---
+
 ## P4 — Cooperative product offers
 
 - **Goal.** "Which cooperative can supply which product, at what default acquisition price, under

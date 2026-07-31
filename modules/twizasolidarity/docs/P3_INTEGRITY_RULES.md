@@ -3,6 +3,7 @@
 Module `twizasolidarity` 0.4.0 · schema 3 · 2026-07-31
 
 P3 adds **19 read-only checks** to the health page, taking it from 18 to **37**.
+P3.5 adds **4 schema-conformance checks**, taking it to **41**.
 
 ---
 
@@ -91,6 +92,43 @@ An unset default is **not** a problem: P3 requires no fulfilment decision.
 A verification fixture left in production is a trap for whoever reads the data
 next. See [ADR-032](DECISIONS.md) and the CLI cleaner in
 [DIAGNOSTICS.md](DIAGNOSTICS.md).
+
+---
+
+### Schema conformance (added in P3.5)
+
+Four checks that the **schema** still matches the architecture. Each operational
+concern has exactly one authoritative representation ([ADR-040](DECISIONS.md));
+a second, contradicting one is not a data problem but a structural one, and it
+would silently outrank the correct source the moment something read it.
+
+| Key | Severity | Reports |
+|---|---|---|
+| `schema_obsolete_default_column` | error | an `is_default_fulfilment` / `is_default_fulfillment` / equivalent column on `ts_sales_point` — the default belongs in `TS_DEFAULT_SALES_POINT_ID` |
+| `schema_obsolete_sellable_column` | error | an `is_sellable` / `sellable` column on `ts_storage_location` — sellability belongs to `location_type` |
+| `schema_hours_table_missing` | error | `ts_sales_point_hours` is absent — the relational schedule is the only authoritative one |
+| `schema_hours_json_column` | error | an `opening_hours` / `hours_json` / `schedule` column, or any JSON/TEXT column on the hours table |
+
+Two things make these different from the other 37:
+
+**They run unconditionally.** The business checks return an empty set when
+`ts_sales_point` is missing. The conformance checks run *before* that guard —
+a broken schema is exactly when they are needed, so skipping them there would
+disable them precisely when they matter.
+
+**They read the live database, not `install.sql`.** Tests assert the same
+absences against the schema definition, but a test cannot see a column added to
+a production database by hand or by a future migration. `SHOW COLUMNS` can.
+
+Column names are matched **exactly**, not by substring: the hours table's own
+primary key is `id_ts_sales_point_hours`, which contains "hours" and is
+perfectly correct.
+
+There is deliberately **no** "point type disagrees with capabilities" check. A
+"shop" that cannot sell in store is an unusual sales point, not a broken one.
+Reporting it would smuggle the type-implies-capability coupling that
+[ADR-034](DECISIONS.md) removed back in through the health page. A test asserts
+no check reads `point_type`.
 
 ---
 

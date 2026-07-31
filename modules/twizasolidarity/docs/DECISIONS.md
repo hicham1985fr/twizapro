@@ -46,6 +46,7 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
 | 037 | One opening interval per weekday | **accepted (new in P3)** |
 | 038 | Every storage-capable point gets a MAIN location, once | **accepted (new in P3)** |
 | 039 | The default fulfilment point is configuration, not a column | **accepted (new in P3)** |
+| 040 | Single authoritative representation for operational decisions | **accepted (new in P3.5)** |
 
 > ADR-002 (*SalesPoint independent from Multistore*, P0) stated the principle.
 > **ADR-033 is its implemented form**, and extends it to `ps_store`, which P0 had
@@ -1094,11 +1095,18 @@ CLI only, and its own approval.
     `can_fulfill_orders`, `can_receive_stock`, `can_handle_pickup`,
     `can_handle_returns` — which are the **only** thing later phases read.
 
-  `PointType::suggestedCapabilities()` exists purely to pre-fill the creation
-  form. The operator may change every box afterwards, and the saved capabilities
-  win. Two rules bind the set: at least one capability must be enabled, and
+  `PointType::suggestedCapabilities()` is a **form preset and nothing else**. On
+  the create form only, a button ticks the boxes a human would typically expect
+  for the chosen type; the administrator sees the result and submits it. The
+  save path reads only the submitted checkboxes and never consults the type.
+  Two rules bind the set: at least one capability must be enabled, and
   `can_fulfill_orders` and `can_receive_stock` each require `can_store_stock` —
   a point cannot pick from, or receive into, stock it does not hold.
+
+  > **Amended in P3.5.** This paragraph originally said the helper pre-filled
+  > the creation form. It did not: nothing in production called it, and only a
+  > test did. The behaviour now exists as described, as an explicit client-side
+  > preset, and test 81 asserts `processSave()` never reads it. See ADR-040.
 
 - **Alternatives.**
   (a) *Type implies capabilities.* Rejected as above: the first hybrid case
@@ -1319,3 +1327,103 @@ CLI only, and its own approval.
   `DefaultFulfilmentService` rather than in the schema, which is why they are
   re-checked under a lock rather than trusted.
 - **Status.** **accepted** — implemented and verified in P3.
+
+---
+
+### ADR-040 — Single authoritative representation for operational decisions
+
+- **Date.** 2026-07-31 (P3.5).
+- **Status.** **accepted** — verified against the live schema and the executable
+  code in P3.5, not against documentation.
+
+- **Context.** The P3 review could not answer four questions from the documents
+  alone: is the default fulfilment point a column or a configuration key, is
+  sellability a boolean or a type, does the point type grant capabilities, and
+  are opening hours JSON or rows. That the questions were *askable* is the
+  problem this ADR exists to close.
+
+  The audit found the code and schema already correct on all four counts
+  (`docs/P3_5_AS_BUILT_AUDIT.md`). The ambiguity came from `DOMAIN_MODEL.md`,
+  which still listed the **rejected** P0 design — `opening_hours` (JSON),
+  `is_default_fulfilment` (bool), `is_sellable` (bool) — under **Key fields**
+  and **Invariants**, with the corrections added as a note above rather than
+  applied to the text. A reader looking for the schema found the sketch.
+
+  Two smaller drifts were found in the executable code, described below.
+
+- **Decision.** Every operational decision has **exactly one authoritative
+  representation**. Where a second one could exist, its absence is asserted by a
+  test *and* watched at run time by a diagnostic.
+
+  | Decision | Authoritative source | Nothing else may represent it |
+  | --- | --- | --- |
+  | Which point fulfils by default | `TS_DEFAULT_SALES_POINT_ID` (configuration) | no `is_default*` column on any table |
+  | Whether a location may hold sellable stock | `location_type` via `LocationType` | no `is_sellable` column |
+  | What a sales point may do | the six `can_*` capability columns | `point_type` grants nothing |
+  | When a sales point is open | `ts_sales_point_hours` rows | no serialised schedule column |
+
+  Three rules follow, and they are what makes the table above enforceable:
+
+  1. **A descriptive attribute may never grant a permission.** `point_type` may
+     be validated, displayed, filtered on, used for analytics, and used to
+     *pre-fill a form the administrator then confirms*. It may not decide
+     storage, fulfilment, pickup, returns, in-store selling, or order routing.
+  2. **A derived value must be named as derived and must not be stored.**
+     `SellableEligibility` computes operational eligibility from four facts,
+     each stored exactly once elsewhere. Caching it into a column would create
+     the second representation this ADR forbids.
+  3. **Serialisation is for transport, never for storage.** JSON is legitimate
+     as form input, as an API or view payload, and in test fixtures. It is not a
+     persisted schedule.
+
+- **What P3.5 actually changed.** The schema needed nothing: there was no
+  contradictory column to migrate away, so **no corrective migration was
+  created** and the module stays at 0.4.0 / schema 3. Inventing a schema 4 to
+  drop a column that does not exist would have been theatre. Two code drifts and
+  one documentation defect were fixed:
+
+  - the Back Office computed a view variable literally named `is_sellable`,
+    which reads exactly like the forbidden column even though nothing persisted
+    it. Renamed to `sellable_by_type`, and joined by `sellable_eligible_now` so
+    the two questions are visibly different;
+  - `PointType::suggestedCapabilities()` was documented as pre-filling the
+    creation form but was **never called by production code**. It is now wired
+    as an explicit, browser-side preset button on the create form only — the
+    administrator sees the resulting checkboxes and submits them. The save path
+    still reads only submitted values, and a test asserts it never consults the
+    presets;
+  - `DOMAIN_MODEL.md` §3 and §4 were rewritten to state the built schema. The
+    rejected design is kept as a short, labelled historical note.
+
+- **Alternatives.**
+  (a) *Leave it as documentation.* Rejected — that is exactly the state that
+  produced this review. A guarantee no test enforces is a comment.
+  (b) *Assert only in tests.* Rejected. Tests read `install.sql`; they cannot
+  see a column added to a live database by hand or by a future migration. Hence
+  the four run-time schema-conformance diagnostics, which read the actual
+  `SHOW COLUMNS` output and run **before** the "does the sales point table
+  exist" guard, so a broken schema is described rather than skipped.
+  (c) *Also report a point type that disagrees with its capabilities.* Rejected,
+  and deliberately so: a "shop" that cannot sell in store is unusual, not
+  broken. Flagging it would smuggle the type-implies-capability coupling back in
+  through the health page. A test asserts no diagnostic reads `point_type`.
+  (d) *Invent schema 4 to formalise the closure.* Rejected — a migration that
+  changes nothing still has to be run, verified and lived with forever.
+
+- **Consequences.** Each of the four questions now has one answer, and the
+  answer can be checked three ways: by reading the schema, by running the suite,
+  and by loading the health page. Cost: two named concepts where a reader might
+  expect one (`sellable_by_type` versus `sellable_eligible_now`), which is the
+  price of not letting them be confused. Cost: four diagnostics that will read
+  `ok` for the lifetime of the project if nothing goes wrong — which is what a
+  smoke detector does.
+
+  This ADR **binds later phases**. P4 adds quantity in its own table and must
+  ask both `LocationType::isSellable()` *and* the stock ledger; neither answers
+  the other's question. P5 reads `TS_DEFAULT_SALES_POINT_ID` and must not add a
+  column for speed.
+
+- **Relationship to ADR-034, ADR-035, ADR-037, ADR-039.** Those four decided the
+  individual representations and remain accurate — the audit confirmed each is
+  implemented as written. ADR-040 does not supersede them. It states the
+  principle they share, and adds the enforcement they lacked.

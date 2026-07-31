@@ -35,8 +35,11 @@ The type is a **label for a human reading a list**. Nothing branches on it. A
 test asserts that no file outside `PointType` compares the type to decide
 behaviour, so the rule cannot erode quietly.
 
-`PointType::suggestedCapabilities()` exists only to pre-fill the creation form.
-The operator may change every box, and the saved capabilities win.
+`PointType::suggestedCapabilities()` is a **form preset**: on the create form, a
+button ticks the boxes a human would typically expect for the chosen type. The
+administrator sees the result and submits it, and the save path reads only the
+submitted checkboxes. Removing the button would change nothing about what any
+sales point is allowed to do.
 
 ---
 
