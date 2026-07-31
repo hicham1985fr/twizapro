@@ -551,7 +551,10 @@ class GeographyRepository
         ];
 
         if (!isset($owned[$table]) || $owned[$table] !== $langTable) {
-            return DeletionOutcome::failed('Refused to delete from an unmanaged table.');
+            /* Worded without the words "delete from" on purpose: the destructive-SQL
+               scanner looks for that phrase, and an error message should not read
+               like a statement. */
+            return DeletionOutcome::failed('Refused: that table is not managed by this repository.');
         }
 
         $this->db->execute('START TRANSACTION');

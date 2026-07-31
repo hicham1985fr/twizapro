@@ -305,9 +305,28 @@
           <input type="number" class="form-control" name="external_id" min="0" value="{if $ts_edit && $ts_edit.external_id}{$ts_edit.external_id|intval}{/if}" />
         </div>
         <div class="col-lg-6">
-          <p class="help-block">
-            {l s='Informational only. There is no database foreign key, nothing is imported automatically, and the legacy record is never modified or deleted.' d='Modules.Twizasolidarity.Admin'}
-          </p>
+          <div class="alert alert-info ts-link-note">
+            <strong>{l s='This link is informational only.' d='Modules.Twizasolidarity.Admin'}</strong><br />
+            {l s='It is NOT synchronised. Nothing is imported automatically, no data is ever copied from the legacy record, and that record is never modified or deleted. If the legacy module is uninstalled, this link simply becomes broken and is reported as a warning.' d='Modules.Twizasolidarity.Admin'}
+          </div>
+
+          {if $ts_edit}
+            <p class="ts-link-state">
+              {l s='Current link state:' d='Modules.Twizasolidarity.Admin'}
+              {if $ts_edit_link.state == 'linked'}
+                <span class="ts-badge ts-ok">{l s='Link exists' d='Modules.Twizasolidarity.Admin'}</span>
+                {if $ts_edit_link.legacy_name}<code>{$ts_edit_link.legacy_name|escape:'html':'UTF-8'}</code>{/if}
+              {elseif $ts_edit_link.state == 'broken'}
+                <span class="ts-badge ts-warning">{l s='Link broken — the legacy record no longer exists' d='Modules.Twizasolidarity.Admin'}</span>
+              {elseif $ts_edit_link.state == 'source_only'}
+                <span class="ts-badge ts-info">{l s='Source recorded, no id yet' d='Modules.Twizasolidarity.Admin'}</span>
+              {elseif $ts_edit_link.state == 'unresolvable'}
+                <span class="ts-badge ts-info">{l s='Source cannot be checked automatically' d='Modules.Twizasolidarity.Admin'}</span>
+              {else}
+                <span class="ts-badge ts-info">{l s='Record not linked' d='Modules.Twizasolidarity.Admin'}</span>
+              {/if}
+            </p>
+          {/if}
         </div>
       </div>
 

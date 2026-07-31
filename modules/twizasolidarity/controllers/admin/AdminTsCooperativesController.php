@@ -166,6 +166,17 @@ class AdminTsCooperativesController extends ModuleAdminController
             $this->errors[] = $this->module->t($error);
         }
 
+        /* External-link uniqueness, reported before the insert fails on the
+           unique index so the operator learns WHICH record already claims it. */
+        $linkOwner = $this->repository->idByExternalLink($data['external_source'], $data['external_id']);
+        if ($linkOwner > 0 && $linkOwner !== $id) {
+            $owner = $this->repository->find($linkOwner);
+            $this->errors[] = sprintf(
+                $this->module->t('This external link is already used by cooperative "%s".'),
+                $owner !== null ? (string) $owner['code'] : ('#' . $linkOwner)
+            );
+        }
+
         /* Status transitions are checked only when editing an existing record. */
         if ($id > 0) {
             $current = $this->repository->find($id);
@@ -267,11 +278,16 @@ class AdminTsCooperativesController extends ModuleAdminController
         /* Edit form data */
         $edit = null;
         $editTranslations = [];
+        $editLink = ['state' => 'not_linked', 'legacy_name' => ''];
         $editId = (int) Tools::getValue('edit');
         if ($editId > 0) {
             $edit = $this->repository->find($editId);
             if ($edit !== null) {
                 $editTranslations = $this->repository->translations($editId);
+                $editLink = $this->repository->resolveExternalLink(
+                    $edit['external_source'],
+                    $edit['external_id']
+                );
             }
         }
 
@@ -304,6 +320,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             'ts_filters' => $filters,
             'ts_edit' => $edit,
             'ts_edit_translations' => $editTranslations,
+            'ts_edit_link' => $editLink,
             'ts_show_form' => $edit !== null || Tools::getValue('add') !== false,
             'ts_can_edit' => (bool) $this->tabAccess['edit'],
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,

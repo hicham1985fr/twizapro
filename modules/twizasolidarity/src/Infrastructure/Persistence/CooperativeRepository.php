@@ -139,6 +139,85 @@ class CooperativeRepository
         return $out;
     }
 
+    /**
+     * Which cooperative already claims this external link? 0 when free.
+     *
+     * The database enforces uniqueness on (external_source, external_id); this
+     * lets the form report the clash before the insert fails, and name the
+     * offending record.
+     */
+    public function idByExternalLink(?string $source, $externalId): int
+    {
+        $normalised = ExternalLink::normalise($source, $externalId);
+
+        if ($normalised['source'] === null || $normalised['id'] === null) {
+            return 0;
+        }
+
+        return (int) $this->db->getValue(
+            'SELECT `id_ts_cooperative` FROM `' . $this->t(self::TABLE) . '`'
+            . ' WHERE `external_source` = \'' . pSQL($normalised['source']) . '\''
+            . ' AND `external_id` = ' . (int) $normalised['id']
+        );
+    }
+
+    /**
+     * Resolve the live state of an external link, for display on the form.
+     *
+     * Returns one of:
+     *   not_linked      — no source recorded
+     *   linked          — points at a legacy record that exists
+     *   broken          — points at a legacy record that is gone
+     *   unresolvable    — a source we cannot check (e.g. 'manual')
+     *   source_only     — a source with no id yet
+     *
+     * @return array{state:string, legacy_name:string}
+     */
+    public function resolveExternalLink(?string $source, $externalId): array
+    {
+        $normalised = ExternalLink::normalise($source, $externalId);
+
+        if ($normalised['source'] === null) {
+            return ['state' => 'not_linked', 'legacy_name' => ''];
+        }
+
+        if ($normalised['id'] === null) {
+            return ['state' => 'source_only', 'legacy_name' => ''];
+        }
+
+        if (!ExternalLink::isResolvable($normalised['source'], $normalised['id'])) {
+            return ['state' => 'unresolvable', 'legacy_name' => ''];
+        }
+
+        $legacy = _DB_PREFIX_ . 'cooperative';
+
+        if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($legacy) . '\'')) {
+            return ['state' => 'broken', 'legacy_name' => ''];
+        }
+
+        $idLang = (int) \Configuration::get('PS_LANG_DEFAULT');
+
+        $name = $this->db->getValue(
+            'SELECT l.`name` FROM `' . $legacy . '` c'
+            . ' LEFT JOIN `' . _DB_PREFIX_ . 'cooperative_lang` l'
+            . '   ON l.`id_cooperative` = c.`id_cooperative` AND l.`id_lang` = ' . $idLang
+            . ' WHERE c.`id_cooperative` = ' . (int) $normalised['id']
+        );
+
+        if ($name === false || $name === null) {
+            /* The row may exist without a translation in this language. */
+            $exists = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $legacy . '` WHERE `id_cooperative` = ' . (int) $normalised['id']
+            );
+
+            return $exists > 0
+                ? ['state' => 'linked', 'legacy_name' => '']
+                : ['state' => 'broken', 'legacy_name' => ''];
+        }
+
+        return ['state' => 'linked', 'legacy_name' => trim((string) $name)];
+    }
+
     /** Which cooperative owns this code? 0 when free. */
     public function idByCode(string $code): int
     {

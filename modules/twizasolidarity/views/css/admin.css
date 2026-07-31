@@ -154,3 +154,19 @@
 
 /* Wide admin tables scroll inside their panel instead of widening the page. */
 .ts-health .table-responsive { overflow-x: auto; }
+
+/* ── P2.5: external-link state and guarded delete ─────────────────────────── */
+
+.ts-health .ts-link-note {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    line-height: 1.6;
+}
+
+.ts-health .ts-link-state {
+    margin: 0;
+    line-height: 2;
+}
+
+/* A destructive action must not sit flush against a benign one. */
+.ts-health .ts-row-actions .btn-danger { margin-inline-start: 4px; }
