@@ -55,6 +55,32 @@ class RegionSeeder
         return count(self::regions());
     }
 
+    /**
+     * Codes of the seeded reference regions.
+     *
+     * These are **protected from deletion** (ADR-030). They are the official
+     * reference set, every cooperative depends on their stability, and an
+     * operator has no legitimate reason to remove one from a back-office screen.
+     * A region that is genuinely wrong is corrected by editing its name, not by
+     * deleting the row other records point at.
+     *
+     * @return string[]
+     */
+    public static function protectedCodes(): array
+    {
+        return array_map(
+            static function (array $region) {
+                return $region['code'];
+            },
+            self::regions()
+        );
+    }
+
+    public static function isProtectedCode(?string $code): bool
+    {
+        return $code !== null && in_array($code, self::protectedCodes(), true);
+    }
+
     /** @var GeographyRepository */
     private $repository;
 

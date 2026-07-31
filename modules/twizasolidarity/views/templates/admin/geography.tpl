@@ -1,7 +1,8 @@
 {*
  * TWIZA Solidarity — geography administration.
  * Regions, provinces/prefectures and cities. No map, no geocoding.
- * Records are disabled, never deleted.
+ * Records are disabled by default; an UNUSED record may be permanently deleted
+ * through the guarded path. Seeded regions are never deletable.
  *}
 
 <div class="ts-health ts-geo">
@@ -9,7 +10,7 @@
   <div class="panel">
     <div class="panel-heading"><i class="icon-globe"></i> {l s='Geography' d='Modules.Twizasolidarity.Admin'}</div>
     <p class="ts-intro">
-      {l s='Regions are seeded with the 12 Moroccan regions. Provinces, prefectures and cities are added here as you need them. Records are never deleted — disable them instead.' d='Modules.Twizasolidarity.Admin'}
+      {l s='Regions are seeded with the 12 Moroccan regions and cannot be deleted. Provinces, prefectures and cities are added here as you need them: a record that is still referenced can only be disabled, while one nothing points at can be permanently deleted.' d='Modules.Twizasolidarity.Admin'}
     </p>
   </div>
 
@@ -32,7 +33,10 @@
         <tbody>
         {foreach from=$ts_regions item=r}
           <tr>
-            <td><code>{$r.code|escape:'html':'UTF-8'}</code></td>
+            <td>
+              <code>{$r.code|escape:'html':'UTF-8'}</code>
+              {if in_array($r.code, $ts_protected_region_codes)}<span class="ts-badge ts-info">{l s='seeded' d='Modules.Twizasolidarity.Admin'}</span>{/if}
+            </td>
             <td>{$r.name|escape:'html':'UTF-8'}</td>
             <td>{$r.position|intval}</td>
             <td>
@@ -64,6 +68,17 @@
                   <input type="hidden" name="active" value="{if $r.active}0{else}1{/if}" />
                   <button type="submit" name="submitTsToggle" class="btn btn-default btn-xs">
                     {if $r.active}{l s='Disable' d='Modules.Twizasolidarity.Admin'}{else}{l s='Enable' d='Modules.Twizasolidarity.Admin'}{/if}
+                  </button>
+                </form>
+              {/if}
+              {if $ts_can_delete && !$r.is_used && !in_array($r.code, $ts_protected_region_codes)}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form"
+                      onsubmit="return confirm('{l s='Permanently delete this record? This is only possible because nothing references it.' d='Modules.Twizasolidarity.Admin' js=1}');">
+                  <input type="hidden" name="kind" value="region" />
+                  <input type="hidden" name="id" value="{$r.id_ts_geo_region|intval}" />
+                  <input type="hidden" name="confirm_delete" value="1" />
+                  <button type="submit" name="submitTsDelete" class="btn btn-danger btn-xs">
+                    <i class="icon-trash"></i> {l s='Delete' d='Modules.Twizasolidarity.Admin'}
                   </button>
                 </form>
               {/if}
@@ -172,6 +187,17 @@
                     {if $p.active}{l s='Disable' d='Modules.Twizasolidarity.Admin'}{else}{l s='Enable' d='Modules.Twizasolidarity.Admin'}{/if}
                   </button>
                 </form>
+                {if $ts_can_delete && !$p.is_used}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form"
+                        onsubmit="return confirm('{l s='Permanently delete this record? This is only possible because nothing references it.' d='Modules.Twizasolidarity.Admin' js=1}');">
+                    <input type="hidden" name="kind" value="province" />
+                    <input type="hidden" name="id" value="{$p.id_ts_geo_province|intval}" />
+                    <input type="hidden" name="confirm_delete" value="1" />
+                    <button type="submit" name="submitTsDelete" class="btn btn-danger btn-xs">
+                      <i class="icon-trash"></i> {l s='Delete' d='Modules.Twizasolidarity.Admin'}
+                    </button>
+                  </form>
+                {/if}
               {/if}
             </td>
           </tr>
@@ -276,6 +302,17 @@
                     {if $c.active}{l s='Disable' d='Modules.Twizasolidarity.Admin'}{else}{l s='Enable' d='Modules.Twizasolidarity.Admin'}{/if}
                   </button>
                 </form>
+                {if $ts_can_delete && !$c.is_used}
+                  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form"
+                        onsubmit="return confirm('{l s='Permanently delete this record? This is only possible because nothing references it.' d='Modules.Twizasolidarity.Admin' js=1}');">
+                    <input type="hidden" name="kind" value="city" />
+                    <input type="hidden" name="id" value="{$c.id_ts_geo_city|intval}" />
+                    <input type="hidden" name="confirm_delete" value="1" />
+                    <button type="submit" name="submitTsDelete" class="btn btn-danger btn-xs">
+                      <i class="icon-trash"></i> {l s='Delete' d='Modules.Twizasolidarity.Admin'}
+                    </button>
+                  </form>
+                {/if}
               {/if}
             </td>
           </tr>

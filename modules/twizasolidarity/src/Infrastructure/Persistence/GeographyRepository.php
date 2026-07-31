@@ -14,6 +14,7 @@
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Geography\AreaType;
+use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -439,6 +440,206 @@ class GeographyRepository
         }
 
         return false;
+    }
+
+    /* ═══════════════════════ Guarded deletion (P2.5) ═══════════════════════ */
+
+    /**
+     * Delete a province ONLY when nothing references it.
+     *
+     * The usage count is re-checked **inside the transaction**, not just before
+     * it: between an operator reading the screen and clicking delete, someone
+     * else can attach a city or a cooperative. Re-checking under the same
+     * transaction that performs the delete is what closes that window.
+     *
+     * There is no cascade. If anything references the row, nothing is deleted.
+     */
+    public function deleteProvince(int $id): DeletionOutcome
+    {
+        return $this->guardedDelete(
+            self::TABLE_PROVINCE,
+            self::TABLE_PROVINCE_LANG,
+            'id_ts_geo_province',
+            $id,
+            function (int $id) {
+                return $this->provinceUsage($id);
+            }
+        );
+    }
+
+    /**
+     * Delete a city ONLY when no cooperative references it.
+     */
+    public function deleteCity(int $id): DeletionOutcome
+    {
+        return $this->guardedDelete(
+            self::TABLE_CITY,
+            self::TABLE_CITY_LANG,
+            'id_ts_geo_city',
+            $id,
+            function (int $id) {
+                return $this->cityUsage($id);
+            }
+        );
+    }
+
+    /**
+     * Delete a region ONLY when it is not seeded reference data AND nothing
+     * references it.
+     *
+     * The 12 Moroccan regions are protected unconditionally: they are the
+     * official reference set, other records depend on their stability, and an
+     * operator has no legitimate reason to remove one from a back-office screen
+     * (ADR-030).
+     *
+     * @param string[] $protectedCodes seeded codes that may never be deleted
+     */
+    public function deleteRegion(int $id, array $protectedCodes): DeletionOutcome
+    {
+        $region = $this->getRegion($id);
+
+        if ($region === null) {
+            return DeletionOutcome::notFound();
+        }
+
+        $code = (string) $region['code'];
+
+        if (in_array($code, $protectedCodes, true)) {
+            return DeletionOutcome::protectedSeed($code);
+        }
+
+        return $this->guardedDelete(
+            self::TABLE_REGION,
+            self::TABLE_REGION_LANG,
+            'id_ts_geo_region',
+            $id,
+            function (int $id) {
+                return $this->regionUsage($id);
+            },
+            $protectedCodes
+        );
+    }
+
+    /**
+     * The shared, transactional deletion path.
+     *
+     * Order matters: the row is verified to exist, usage is re-checked under the
+     * transaction, then translations are removed and finally the record itself.
+     * Any failure rolls the whole thing back, so a half-deleted record with
+     * orphan translations cannot exist.
+     *
+     * @param callable(int): array<string,int> $usageResolver
+     * @param string[]                         $protectedCodes
+     */
+    private function guardedDelete(
+        string $table,
+        string $langTable,
+        string $primaryKey,
+        int $id,
+        callable $usageResolver,
+        array $protectedCodes = []
+    ): DeletionOutcome {
+        if ($id <= 0) {
+            return DeletionOutcome::notFound();
+        }
+
+        /* Only tables this class owns may ever be passed here. */
+        $owned = [
+            self::TABLE_REGION => self::TABLE_REGION_LANG,
+            self::TABLE_PROVINCE => self::TABLE_PROVINCE_LANG,
+            self::TABLE_CITY => self::TABLE_CITY_LANG,
+        ];
+
+        if (!isset($owned[$table]) || $owned[$table] !== $langTable) {
+            return DeletionOutcome::failed('Refused to delete from an unmanaged table.');
+        }
+
+        $this->db->execute('START TRANSACTION');
+
+        try {
+            /* Re-read under the transaction — the row may have vanished.
+               executeS() is used rather than getValue()/getRow(): PrestaShop
+               appends "LIMIT 1" to those, which is a syntax error after
+               FOR UPDATE. */
+            $locked = $this->db->executeS(
+                'SELECT `' . bqSQL($primaryKey) . '` FROM `' . $this->t($table) . '`'
+                . ' WHERE `' . bqSQL($primaryKey) . '` = ' . (int) $id . ' FOR UPDATE'
+            );
+
+            $exists = is_array($locked) ? count($locked) : 0;
+
+            if ($exists === 0) {
+                $this->db->execute('ROLLBACK');
+
+                return DeletionOutcome::notFound();
+            }
+
+            /* Protection is re-verified here too: a caller could pass an id whose
+               code is seeded without going through deleteRegion(). */
+            if ($protectedCodes !== []) {
+                $code = (string) $this->db->getValue(
+                    'SELECT `code` FROM `' . $this->t($table) . '`'
+                    . ' WHERE `' . bqSQL($primaryKey) . '` = ' . (int) $id
+                );
+
+                if (in_array($code, $protectedCodes, true)) {
+                    $this->db->execute('ROLLBACK');
+
+                    return DeletionOutcome::protectedSeed($code);
+                }
+            }
+
+            /* THE guard: usage re-checked inside the transaction. */
+            $usage = $usageResolver($id);
+
+            if (self::isUsed($usage)) {
+                $this->db->execute('ROLLBACK');
+
+                return DeletionOutcome::blocked($usage);
+            }
+
+            $langDeleted = $this->db->delete($langTable, '`' . bqSQL($primaryKey) . '` = ' . (int) $id);
+            $rowDeleted = $this->db->delete($table, '`' . bqSQL($primaryKey) . '` = ' . (int) $id);
+
+            if ($langDeleted === false || $rowDeleted === false) {
+                $this->db->execute('ROLLBACK');
+
+                return DeletionOutcome::failed('The delete statement failed.');
+            }
+
+            $this->db->execute('COMMIT');
+
+            return DeletionOutcome::deleted();
+        } catch (\Throwable $e) {
+            $this->db->execute('ROLLBACK');
+
+            return DeletionOutcome::failed($e->getMessage());
+        }
+    }
+
+    /* ═══════════════════════ Integrity support ═══════════════════════ */
+
+    /**
+     * Translation rows whose parent record no longer exists.
+     * Read-only; used by diagnostics to prove deletion left nothing behind.
+     */
+    public function orphanTranslationCount(): int
+    {
+        $total = 0;
+
+        foreach ([
+            [self::TABLE_REGION_LANG, self::TABLE_REGION, 'id_ts_geo_region'],
+            [self::TABLE_PROVINCE_LANG, self::TABLE_PROVINCE, 'id_ts_geo_province'],
+            [self::TABLE_CITY_LANG, self::TABLE_CITY, 'id_ts_geo_city'],
+        ] as [$langTable, $table, $key]) {
+            $total += (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t($langTable) . '` l'
+                . ' LEFT JOIN `' . $this->t($table) . '` p ON p.`' . bqSQL($key) . '` = l.`' . bqSQL($key) . '`'
+                . ' WHERE p.`' . bqSQL($key) . '` IS NULL'
+            );
+        }
+
+        return $total;
     }
 
     /* ═══════════════════════════ Internals ═══════════════════════════ */

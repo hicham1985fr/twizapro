@@ -5,15 +5,21 @@
  * Regions, provinces/prefectures and cities. No map, no geocoding, no external
  * API (P2.10).
  *
- * Deletion is deliberately absent: a geography row that anything references can
- * only be deactivated (ADR-026). The controller holds no SQL — every read and
- * write goes through GeographyRepository (P2.7).
+ * Deletion is **guarded**, not absent (ADR-030, refining ADR-026): a record can
+ * be deleted only when nothing references it, seeded regions never, and the
+ * usage count is re-checked inside the deletion transaction. A referenced record
+ * can still only be deactivated.
+ *
+ * The controller holds no SQL — every read and write goes through
+ * GeographyRepository (P2.7).
  *
  * @license Proprietary
  */
 
 use Twiza\Solidarity\Domain\Geography\AreaType;
+use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Domain\Geography\GeographyValidator;
+use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -66,7 +72,9 @@ class AdminTsGeographyController extends ModuleAdminController
             || Tools::isSubmit('submitTsCity')
             || Tools::isSubmit('submitTsToggle');
 
-        if ($isWrite) {
+        $isDelete = Tools::isSubmit('submitTsDelete');
+
+        if ($isWrite || $isDelete) {
             if (!$this->viewAccess() || !$this->tabAccess['edit']) {
                 $this->errors[] = $this->module->t('You do not have permission to edit this.');
 
@@ -80,6 +88,22 @@ class AdminTsGeographyController extends ModuleAdminController
             }
         }
 
+        /* Deletion additionally requires the delete permission and an explicit
+           typed confirmation, not merely the edit right. */
+        if ($isDelete) {
+            if (empty($this->tabAccess['delete'])) {
+                $this->errors[] = $this->module->t('You do not have permission to delete this.');
+
+                return parent::postProcess();
+            }
+
+            if ((string) Tools::getValue('confirm_delete') !== '1') {
+                $this->errors[] = $this->module->t('Deletion was not confirmed.');
+
+                return parent::postProcess();
+            }
+        }
+
         if (Tools::isSubmit('submitTsRegion')) {
             $this->processRegion();
         } elseif (Tools::isSubmit('submitTsProvince')) {
@@ -88,6 +112,8 @@ class AdminTsGeographyController extends ModuleAdminController
             $this->processCity();
         } elseif (Tools::isSubmit('submitTsToggle')) {
             $this->processToggle();
+        } elseif ($isDelete) {
+            $this->processDelete();
         }
 
         return parent::postProcess();
@@ -351,6 +377,82 @@ class AdminTsGeographyController extends ModuleAdminController
             : $this->module->t('Record disabled.');
     }
 
+    /**
+     * Guarded deletion of an UNUSED reference record (ADR-030).
+     *
+     * The controller decides nothing about safety — it delegates to the
+     * repository, which re-checks usage inside the deletion transaction and
+     * reports which of the four outcomes occurred. All this method does is
+     * translate that outcome into a message.
+     */
+    private function processDelete(): void
+    {
+        $kind = (string) Tools::getValue('kind');
+        $id = (int) Tools::getValue('id');
+
+        switch ($kind) {
+            case 'province':
+                $outcome = $this->repository->deleteProvince($id);
+                $label = $this->module->t('Province');
+                break;
+
+            case 'city':
+                $outcome = $this->repository->deleteCity($id);
+                $label = $this->module->t('City');
+                break;
+
+            case 'region':
+                $outcome = $this->repository->deleteRegion($id, RegionSeeder::protectedCodes());
+                $label = $this->module->t('Region');
+                break;
+
+            default:
+                $this->errors[] = $this->module->t('Unknown record type.');
+
+                return;
+        }
+
+        switch ($outcome->status()) {
+            case DeletionOutcome::DELETED:
+                $this->confirmations[] = sprintf(
+                    $this->module->t('%s deleted. It was not referenced by anything.'),
+                    $label
+                );
+                break;
+
+            case DeletionOutcome::BLOCKED_IN_USE:
+                $parts = [];
+                foreach ($outcome->blockingDependencies() as $dependency => $count) {
+                    $parts[] = $count . ' ' . $this->module->t($dependency);
+                }
+                $this->errors[] = sprintf(
+                    $this->module->t('%s cannot be deleted: it is still referenced by %s. Disable it instead.'),
+                    $label,
+                    implode(', ', $parts)
+                );
+                break;
+
+            case DeletionOutcome::PROTECTED_SEED:
+                $this->errors[] = sprintf(
+                    $this->module->t('%s "%s" is seeded reference data and cannot be deleted.'),
+                    $label,
+                    $outcome->detail()
+                );
+                break;
+
+            case DeletionOutcome::NOT_FOUND:
+                $this->errors[] = sprintf($this->module->t('%s not found.'), $label);
+                break;
+
+            default:
+                $this->errors[] = sprintf(
+                    $this->module->t('%s could not be deleted: %s'),
+                    $label,
+                    $outcome->detail()
+                );
+        }
+    }
+
     /* ═══════════════════════════ Rendering ═══════════════════════════ */
 
     public function renderView()
@@ -433,6 +535,8 @@ class AdminTsGeographyController extends ModuleAdminController
             'ts_edit_province' => $editProvince,
             'ts_edit_city' => $editCity,
             'ts_can_edit' => (bool) $this->tabAccess['edit'],
+            'ts_can_delete' => !empty($this->tabAccess['delete']),
+            'ts_protected_region_codes' => RegionSeeder::protectedCodes(),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
         ]);
 
