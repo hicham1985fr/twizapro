@@ -29,6 +29,17 @@ final class OfferRepository
     public const TABLE = 'ts_cooperative_product_offer';
     public const TABLE_PRICE_HISTORY = 'ts_offer_price_history';
 
+    /**
+     * The actor recorded when no Back Office employee made the change.
+     *
+     * `changed_by_employee = 0` means "not a logged-in employee" — a CLI run,
+     * a migration, or an automated process. It is a documented sentinel, not a
+     * missing value: employee ids start at 1, so 0 can never collide with a
+     * real one, and a reader of the journal can tell a human change from a
+     * system one without guessing.
+     */
+    public const ACTOR_SYSTEM = 0;
+
     /** @var \Db */
     private $db;
 
