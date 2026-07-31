@@ -32,6 +32,8 @@ use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\OfferValidator;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
+use Twiza\Solidarity\Infrastructure\Catalogue\ProductCatalogue;
+use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
 use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
 use Twiza\Solidarity\Domain\SalesPoint\LocationType;
 use Twiza\Solidarity\Domain\SalesPoint\OpeningHours;
@@ -4444,6 +4446,611 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
             $r->assert(isset($units[$source]) && $units[$source] !== '', '"' . $source . '" is translated into ' . $locale);
         }
     }
+});
+
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   P4.5 — Offer administration and migration safety closure
+
+   Four closures: every product selectable, the selector secured, migration
+   failure paths non-fatal and observable, and price history provably
+   append-only.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** The offers controller source, comments stripped. */
+$offersController = static function (string $moduleDir): string {
+    return strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php'
+    ));
+};
+
+/** The catalogue service source, comments stripped. */
+$catalogueSource = static function (string $moduleDir): string {
+    return strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Catalogue/ProductCatalogue.php'
+    ));
+};
+
+/* ── 124. the whole catalogue is reachable ────────────────────────────── */
+$r->test('124. Every product is reachable, not just the first page', function (TestRunner $r) use ($moduleDir, $catalogueSource) {
+    $code = $catalogueSource($moduleDir);
+
+    /* Search is paginated: a bounded page is fine, a bounded *catalogue* is
+       not. The old form offered listProducts() alone, which returned 50 of 69
+       and left 19 products unselectable. */
+    $r->assert(strpos($code, 'function searchProducts') !== false, 'searchProducts() exists');
+    $r->assert(strpos($code, "'pages' =>") !== false, 'and reports how many pages exist');
+    $r->assert(strpos($code, 'OFFSET') !== false, 'so later pages can be fetched');
+
+    /* An exact id bypasses the minimum length, which is what makes every
+       product reachable regardless of how its name is spelled. */
+    preg_match('/function searchProducts\(.*?\n    \}/s', $code, $m);
+    $body = $m[0] ?? '';
+    $r->assert($body !== '', 'searchProducts() is parseable');
+    $r->assert(
+        strpos($body, 'ctype_digit') !== false,
+        'an exact numeric id is treated as a lookup'
+    );
+    $idPos = strpos($body, 'ctype_digit');
+    $lengthPos = strpos($body, 'MIN_SEARCH_LENGTH');
+    $r->assert($idPos !== false && $lengthPos !== false, 'both branches are present');
+    $r->assert($idPos < $lengthPos, 'and the id lookup is tried BEFORE the length rule rejects it');
+
+    /* describeProduct() is how the edit form shows a product no search term
+       would surface. */
+    $r->assert(strpos($code, 'function describeProduct') !== false, 'a single product can be described directly');
+});
+
+/* ── 125. the search returns the documented shape ─────────────────────── */
+$r->test('125. Search results carry what the selector needs and nothing sensitive', function (TestRunner $r) use ($moduleDir, $catalogueSource) {
+    $code = $catalogueSource($moduleDir);
+
+    preg_match('/private function decorate\(array \$row\): array\s*\{(.*?)\n    \}/s', $code, $m);
+    $body = $m[1] ?? '';
+    $r->assert($body !== '', 'decorate() shapes every result');
+
+    foreach (['id_product', 'name', 'reference', 'active', 'combination_count', 'display_label'] as $field) {
+        $r->assert(strpos($body, "'" . $field . "'") !== false, 'it returns ' . $field);
+    }
+
+    /* A missing reference must be expressible, so the form can show a
+       placeholder rather than an empty gap. */
+    $r->assert(strpos($body, "'has_reference'") !== false, 'and says whether a reference exists');
+
+    /* Nothing sensitive. A Back Office search endpoint should return what is
+       needed to choose a product and stop there. */
+    foreach (['price', 'wholesale_price', 'cost', 'quantity', 'stock', 'margin', 'supplier'] as $forbidden) {
+        $r->assert(
+            strpos($body, $forbidden) === false,
+            'it never returns ' . $forbidden
+        );
+    }
+});
+
+/* ── 126. the search cannot be widened or unbounded ───────────────────── */
+$r->test('126. Search input is bounded, escaped and deterministically ordered', function (TestRunner $r) use ($moduleDir, $catalogueSource) {
+    $code = $catalogueSource($moduleDir);
+
+    /* A page size the caller cannot exceed. */
+    $r->assert(
+        preg_match('/\$limit\s*=\s*max\(1,\s*min\(\$limit,\s*self::SEARCH_LIMIT\)\)/', $code) === 1,
+        'the page size is clamped to SEARCH_LIMIT whatever was asked'
+    );
+    $r->assertSame(50, ProductCatalogue::SEARCH_LIMIT, 'the hard ceiling is 50');
+    $r->assertSame(20, ProductCatalogue::PAGE_SIZE, 'the default page is 20');
+    $r->assertSame(2, ProductCatalogue::MIN_SEARCH_LENGTH, 'and a search needs two characters');
+
+    /* LIKE wildcards inside a user term are neutralised, or "%" would match
+       the entire catalogue and "_" far more than was typed. */
+    $r->assert(strpos($code, 'function escapeLikeWildcards') !== false, 'LIKE wildcards are escaped');
+    $r->assert(
+        preg_match("/ESCAPE\s*\\\\'!\\\\'/", $code) === 1,
+        'and an escape character is declared to MySQL'
+    );
+
+    /* Deterministic ordering. Without a unique tiebreaker two products sharing
+       a name can swap between pages, so the same row is returned twice — or
+       skipped. */
+    $r->assert(
+        strpos($code, 'ORDER BY p.`active` DESC, pl.`name` ASC, p.`id_product` ASC') !== false,
+        'ordering ends with the primary key, so pagination cannot duplicate or skip'
+    );
+});
+
+/* ── 127. the endpoints are Back Office only ──────────────────────────── */
+$r->test('127. The selector endpoints are Back Office actions, not an API', function (TestRunner $r) use ($moduleDir, $offersController) {
+    $code = $offersController($moduleDir);
+
+    foreach (['ajaxProcessTsSearchProducts', 'ajaxProcessTsProductCombinations', 'ajaxProcessTsDescribeProduct'] as $action) {
+        $r->assert(strpos($code, 'function ' . $action) !== false, $action . '() exists');
+    }
+
+    /* `ajaxProcess*` on a ModuleAdminController is only reachable through the
+       Back Office dispatcher, which has already required an authenticated
+       employee and a valid admin token. */
+    $r->assert(
+        strpos($code, 'class AdminTsCooperativeOffersController extends ModuleAdminController') !== false,
+        'they live on a Back Office controller'
+    );
+
+    /* Every action checks permission itself as well. */
+    $checks = preg_match_all('/function ajaxProcessTs[A-Za-z]+\(\): void\s*\{\s*if \(!\$this->viewAccess\(\)\)/', $code);
+    $r->assertSame(3, $checks, 'all three re-check viewAccess() before doing anything');
+
+    $r->assert(
+        substr_count($code, "'error' => 'forbidden'") === 3,
+        'and each refuses with 403 rather than returning data'
+    );
+
+    /* No front controller may expose any of this. */
+    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
+    $r->assertSame([], $frontFiles, 'there is no front controller at all');
+
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $source = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/extends\s+ModuleFrontController/', $source)) {
+            $offenders[] = basename($path);
+        }
+    }
+    $r->assertSame([], $offenders, 'and no class extends ModuleFrontController');
+});
+
+/* ── 128. combination lookup is scoped to one product ─────────────────── */
+$r->test('128. Combination lookup can only return the asked-for product', function (TestRunner $r) use ($moduleDir, $offersController, $catalogueSource) {
+    $catalogue = $catalogueSource($moduleDir);
+
+    preg_match('/function combinationsForSelector\(int \$idProduct, int \$idLang\): array\s*\{(.*?)\n    \}/s', $catalogue, $m);
+    $body = $m[1] ?? '';
+    $r->assert($body !== '', 'combinationsForSelector() exists');
+    $r->assert(
+        strpos($body, '$this->combinations($idProduct, $idLang)') !== false,
+        'it delegates to the product-scoped query'
+    );
+
+    /* The underlying query filters on the product id and nothing else, so a
+       foreign combination has no path into the result. */
+    preg_match('/function combinations\(int \$idProduct, int \$idLang\): array\s*\{(.*?)\n    \}/s', $catalogue, $c);
+    $r->assert(
+        strpos($c[1] ?? '', 'WHERE pa.`id_product` = \' . (int) $idProduct') !== false,
+        'and that query is filtered by the product id'
+    );
+
+    /* The endpoint revalidates the product before answering. */
+    $controller = $offersController($moduleDir);
+    preg_match('/function ajaxProcessTsProductCombinations\(\): void\s*\{(.*?)\n    \}/s', $controller, $e);
+    $endpoint = $e[1] ?? '';
+    $r->assert(strpos($endpoint, 'productExists') !== false, 'the endpoint revalidates the product id');
+    $r->assert(strpos($endpoint, "'combinations' => []") !== false, 'and returns an empty set for an unknown product');
+
+    /* And the validator refuses a foreign combination at save time regardless
+       of what any client sent. */
+    $errors = OfferValidator::validate(
+        ['code' => 'X1', 'id_ts_cooperative' => 1, 'id_product' => 42, 'id_product_attribute' => 5,
+         'purchase_price' => '1.000000', 'currency_iso' => 'MAD', 'minimum_quantity' => 1,
+         'preparation_days_min' => 0, 'preparation_days_max' => 0,
+         'default_supply_mode' => SupplyMode::CONSIGNMENT, 'status' => OfferStatus::DRAFT,
+         'eligibility_status' => OfferEligibility::UNCHECKED, 'active' => false],
+        ['id' => 0, 'code_taken_by' => 0, 'pair_taken_by' => 0, 'product_exists' => true,
+         'product_has_combinations' => true, 'combination_product_id' => 99,
+         'cooperative_exists' => true, 'cooperative_status' => CooperativeStatus::APPROVED,
+         'cooperative_verification' => VerificationStatus::VERIFIED, 'cooperative_active' => true]
+    );
+    $r->assert(
+        in_array('The selected combination belongs to a different product.', $errors, true),
+        'a foreign combination is refused server-side'
+    );
+});
+
+/* ── 129. the client never decides ────────────────────────────────────── */
+$r->test('129. Server-side validation stays authoritative', function (TestRunner $r) use ($moduleDir, $offersController) {
+    $controller = $offersController($moduleDir);
+
+    /* The form posts an id; the controller rebuilds the whole context from the
+       database and validates against that. A JavaScript selection is a
+       convenience, never an authorisation. */
+    preg_match('/function buildContext\(int \$id, array \$data\): array\s*\{(.*?)\n    \}/s', $controller, $m);
+    $context = $m[1] ?? '';
+    $r->assert($context !== '', 'buildContext() is present');
+    $r->assert(strpos($context, 'productExists') !== false, 'the product is re-checked against the catalogue');
+    $r->assert(strpos($context, 'combinationProductId') !== false, 'and the combination ownership is re-derived');
+
+    preg_match('/function processSave\(\).*?\n    \}/s', $controller, $s);
+    $save = $s[0] ?? '';
+    $r->assert(strpos($save, 'OfferValidator::validate($data, $this->buildContext(') !== false, 'processSave() validates against it');
+
+    /* The form's product field is a plain submitted value, so removing the
+       JavaScript cannot bypass anything. */
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/offers.tpl');
+    $r->assert(
+        strpos($template, 'name="id_product" id="ts-product-id"') !== false,
+        'the product id is a submitted form field'
+    );
+    $r->assert(
+        strpos($template, 'name="id_product_attribute" id="ts-combination"') !== false,
+        'and so is the combination'
+    );
+});
+
+/* ── 130. the edit form keeps its selection ───────────────────────────── */
+$r->test('130. Editing an offer retains and displays its product', function (TestRunner $r) use ($moduleDir, $offersController) {
+    $controller = $offersController($moduleDir);
+
+    $r->assert(
+        strpos($controller, '$selectedProduct = $this->catalogue->describeProduct((int) $edit[\'id_product\'], $idLang)') !== false,
+        'the selected product is described directly rather than searched for'
+    );
+    $r->assert(strpos($controller, "'ts_selected_product' => \$selectedProduct") !== false, 'and passed to the template');
+
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/offers.tpl');
+    $r->assert(strpos($template, '$ts_selected_product') !== false, 'the template renders it');
+    $r->assert(
+        strpos($template, 'value="{if $ts_edit}{$ts_edit.id_product|intval}{/if}"') !== false,
+        'and the hidden id field is pre-filled when editing'
+    );
+
+    /* A product with no reference must render a placeholder rather than a gap. */
+    $r->assert(
+        strpos($template, "l s='No reference'") !== false,
+        'a missing reference shows a clear placeholder'
+    );
+    /* Product status is shown as information, not as a blocker. */
+    $r->assert(
+        strpos($template, "l s='disabled'") !== false,
+        'a disabled product is flagged without preventing selection'
+    );
+});
+
+/* ── 131. no direct access to the protected error property ────────────── */
+$r->test('131. Nothing outside the module class touches $_errors', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    foreach (p3_source_files($moduleDir) as $path) {
+        /* The module class itself may use its own protected property. */
+        if (basename($path) === 'twizasolidarity.php') {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (preg_match('/->_errors/', $code)) {
+            $offenders[] = basename($path) . ':property-access';
+        }
+        /* A reflection workaround would defeat the point entirely. */
+        if (preg_match('/ReflectionProperty|setAccessible/', $code)) {
+            $offenders[] = basename($path) . ':reflection';
+        }
+    }
+
+    $r->assertSame([], $offenders, 'no file reaches into the protected property');
+
+    /* Every migration uses the public collector instead. */
+    foreach (['0.3.0', '0.4.0', '0.5.0'] as $version) {
+        $source = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/upgrade/upgrade-' . $version . '.php'
+        ));
+        $r->assert(strpos($source, '_errors[]') === false, 'upgrade-' . $version . ' writes to no protected property');
+        $r->assert(strpos($source, 'addUpgradeError') !== false, 'upgrade-' . $version . ' uses the public collector');
+    }
+
+    /* And the collector exists, is public, and deduplicates. */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(
+        preg_match('/public function addUpgradeError\(string \$message\): void/', $main) === 1,
+        'the collector is public and typed'
+    );
+    $r->assert(
+        strpos($main, 'in_array($message, $this->_errors, true)') !== false,
+        'and it deduplicates, so a rollback does not repeat the message that caused it'
+    );
+});
+
+/* ── 132. migration failure paths are non-fatal and observable ─────────── */
+$r->test('132. Every migration reports failure instead of dying', function (TestRunner $r) use ($moduleDir) {
+    foreach (['0.3.0', '0.4.0', '0.5.0'] as $version) {
+        $code = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/upgrade/upgrade-' . $version . '.php'
+        ));
+
+        /* Every failure branch collects a message AND returns false. */
+        $collects = substr_count($code, 'addUpgradeError');
+        $returns = substr_count($code, 'return false');
+        $r->assert($collects > 0, 'upgrade-' . $version . ' collects messages');
+        $r->assert($returns > 0, 'and returns false on failure');
+        $r->assert(
+            $collects >= $returns,
+            'with at least one message per failure branch (' . $version . ': ' . $collects . ' messages, ' . $returns . ' returns)'
+        );
+
+        /* Nothing is swallowed: a throw is caught, reported and turned into a
+           false return rather than allowed to escape or vanish. */
+        $r->assert(strpos($code, 'catch (\Throwable $e)') !== false, 'upgrade-' . $version . ' catches Throwable');
+        $r->assert(
+            preg_match('/catch \(\\\\Throwable \$e\) \{[^}]*addUpgradeError/s', $code) === 1,
+            'and reports what it caught rather than swallowing it'
+        );
+
+        /* Credentials must never reach an operator-facing message. */
+        foreach (['_DB_PASSWD_', '_DB_USER_', '_COOKIE_KEY_'] as $secret) {
+            $r->assert(strpos($code, $secret) === false, 'upgrade-' . $version . ' never names ' . $secret);
+        }
+
+        /* The created/adopted distinction that makes rollback safe. */
+        $r->assert(strpos($code, 'recordAdopted') !== false, 'pre-existing structures are journalled as adopted');
+        $r->assert(
+            preg_match('/if \(!isset\(\$preExisting\[\$table\]\) && \$schemaInstaller->tableExists\(\$table\)\) \{\s*\$createdTables\[\] = \$table;/s', $code) === 1,
+            'and only tables this run created are ever queued for rollback'
+        );
+    }
+});
+
+/* ── 133. nullable values reach the database as NULL ──────────────────── */
+$r->test('133. Optional values are written as SQL NULL, not a misleading zero', function (TestRunner $r) use ($moduleDir) {
+    /* PrestaShop writes '' for a PHP null unless $null_values = true, and ''
+       becomes 0 in an INT, 0.000000 in a DECIMAL and 00:00:00 in a TIME. Each
+       reads as a real value rather than an absent one. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    /* Which tables actually have a nullable column? */
+    $nullableTables = [];
+    preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`(.*?);/s', $sql, $tables, PREG_SET_ORDER);
+    foreach ($tables as $table) {
+        if (preg_match('/`[a-z0-9_]+`[^,\n]*\bNULL\b(?!\s*NOT)/i', $table[2])
+            && preg_match('/DEFAULT NULL/i', $table[2])) {
+            $nullableTables[] = $table[1];
+        }
+    }
+    $r->assert($nullableTables !== [], 'some tables carry nullable columns');
+
+    /* Each payload write that can carry a NULL is asserted by name below.
+       A status-only update — `active`, `status`, `updated_at` — touches no
+       nullable column, so the flag is irrelevant there and its absence is not
+       a defect. The audit document lists every column and its write path. */
+    $offerRepo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+    $r->assert(
+        strpos($offerRepo, 'insert(self::TABLE, $row, true)') !== false,
+        'the offer insert passes $null_values = true'
+    );
+    $r->assert(
+        preg_match('/update\(\s*self::TABLE,\s*\$row,[^;]*?0,\s*true\s*\)/s', $offerRepo) === 1,
+        'and so does the offer update'
+    );
+    $r->assert(
+        preg_match('/insert\(self::TABLE_PRICE_HISTORY.*?\], true\);/s', $offerRepo) === 1,
+        'the price-history insert passes it too, so old_price is really NULL'
+    );
+
+    $salesPointRepo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+    $r->assert(
+        preg_match('/insert\(self::TABLE_HOURS.*?\], true\);/s', $salesPointRepo) === 1,
+        'the opening-hours insert passes it, so a closed day is NULL and not 00:00:00'
+    );
+    $r->assert(
+        strpos($salesPointRepo, 'insert(self::TABLE, $row, true)') !== false,
+        'the sales point insert passes it, so optional geography and coordinates stay NULL'
+    );
+
+    $cooperativeRepo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CooperativeRepository.php'
+    ));
+    $r->assert(
+        strpos($cooperativeRepo, 'insert(self::TABLE, $row, true)') !== false,
+        'the cooperative insert passes it, so an absent external id stays NULL'
+    );
+
+    $geographyRepo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/GeographyRepository.php'
+    ));
+    $r->assert(
+        strpos($geographyRepo, 'insert(self::TABLE_CITY, $data, true)') !== false,
+        'the city insert passes it, so an absent province and coordinates stay NULL'
+    );
+
+    /* The audit document exists and records each field. */
+    $r->assert(is_file($moduleDir . '/docs/P4_5_NULL_PERSISTENCE_AUDIT.md'), 'the null-persistence audit is written down');
+});
+
+/* ── 134. the product-attribute sentinel is not a lost NULL ───────────── */
+$r->test('134. Product-attribute 0 remains an intentional sentinel', function (TestRunner $r) use ($moduleDir, $tableBody) {
+    $r->assertSame(0, OfferValidator::NO_COMBINATION, 'the sentinel is 0');
+
+    $body = $tableBody($moduleDir, 'ts_cooperative_product_offer');
+    $r->assert(
+        preg_match('/`id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0/i', $body) === 1,
+        'the column is NOT NULL DEFAULT 0 — it is a value, not an absence'
+    );
+
+    /* The diagnostic that hunts for lost NULLs must NOT flag it. */
+    $integrity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferIntegrityRepository.php'
+    ));
+    preg_match('/function intendedNullPersistedAsZero\(\): array\s*\{(.*?)\n    \}/s', $integrity, $m);
+    $check = $m[1] ?? '';
+    $r->assert($check !== '', 'the lost-NULL diagnostic exists');
+    $r->assert(
+        strpos($check, 'id_product_attribute') === false,
+        'and it deliberately does not treat product-attribute 0 as a lost NULL'
+    );
+
+    /* It does check the fields where zero is genuinely meaningless. */
+    $r->assert(strpos($check, 'maximum_quantity') !== false, 'a maximum quantity of 0 is reported');
+    $r->assert(strpos($check, 'production_capacity_quantity') !== false, 'a capacity of 0 is reported');
+    $r->assert(strpos($check, 'is_closed') !== false, 'a closed day carrying times is reported');
+});
+
+/* ── 135. price history has no mutation API ───────────────────────────── */
+$r->test('135. Price history is append-only through every application path', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+
+    /* No update, ever. */
+    $r->assert(
+        !preg_match('/update\(\s*self::TABLE_PRICE_HISTORY/', $repo),
+        'there is no update against the price-history table'
+    );
+
+    /* Exactly one delete, and it is the fixture-cleanup dependency. */
+    $deletes = preg_match_all('/delete\(\s*\n?\s*self::TABLE_PRICE_HISTORY/', $repo);
+    $r->assertSame(1, $deletes, 'exactly one delete exists');
+    preg_match('/function deleteOffer\(int \$id\): DeletionOutcome\s*\{(.*?)\n    \}/s', $repo, $m);
+    $r->assert(
+        strpos($m[1] ?? '', 'TABLE_PRICE_HISTORY') !== false,
+        'and it lives inside deleteOffer(), which the fixture cleaner alone reaches'
+    );
+
+    /* The controller offers no route to either. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php'
+    ));
+    $r->assert(strpos($controller, 'TABLE_PRICE_HISTORY') === false, 'the controller never names the table');
+    $r->assert(strpos($controller, 'deleteOffer') === false, 'and never calls deleteOffer()');
+
+    /* The template offers no control either. */
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/offers.tpl');
+    $r->assert(
+        !preg_match('/name="submitTs(PriceHistory|DeleteHistory|EditHistory)/', $template),
+        'the Back Office has no edit or delete control for history'
+    );
+    $r->assert(strpos($template, 'Append-only') !== false, 'and says so on the page');
+
+    /* Uninstall retains it: an acquisition-price journal is financial history. */
+    $r->assert(
+        in_array('ts_offer_price_history', SchemaInstaller::BUSINESS_TABLES, true),
+        'a standard uninstall retains the price history'
+    );
+
+    /* The system actor is a documented sentinel, not a missing value. */
+    $r->assertSame(0, OfferRepository::ACTOR_SYSTEM, 'a non-employee change is recorded as actor 0');
+    $r->assert(
+        strpos($repo, 'ACTOR_SYSTEM') !== false,
+        'and the constant is named rather than a bare literal'
+    );
+});
+
+/* ── 136. history is written exactly when the price changes ───────────── */
+$r->test('136. One row per actual price change, and none otherwise', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+
+    preg_match('/function save\(int \$id, array \$data.*?\n    \}/s', $repo, $m);
+    $save = $m[0] ?? '';
+    $r->assert($save !== '', 'save() is present');
+
+    /* The opening row is expressed by a NULL old price. */
+    $r->assert(strpos($save, '$oldPrice = null;') !== false, 'a new offer starts with no previous price');
+
+    /* The append is conditional on the price actually differing. */
+    $r->assert(
+        strpos($save, 'if ($oldPrice === null || $oldPrice !== $newPrice)') !== false,
+        'history is appended only when the price is new or changed'
+    );
+
+    /* Both are formatted the same way before comparison, so 12.5 and 12.500000
+       are not mistaken for a change. */
+    $r->assert(
+        substr_count($save, 'OfferValidator::formatPrice') >= 2,
+        'old and new prices are normalised identically before being compared'
+    );
+
+    /* The whole thing is one transaction: an offer can never be saved with its
+       journal entry missing. */
+    $r->assert(strpos($save, "START TRANSACTION") !== false, 'the write is transactional');
+    $r->assert(
+        preg_match('/\$historyOk === false.*?ROLLBACK/s', $save) === 1,
+        'and a failed journal insert rolls the offer back with it'
+    );
+
+    /* Two diagnostics keep the invariant visible at run time. */
+    $integrity = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferIntegrityRepository.php'
+    );
+    $r->assert(strpos($integrity, 'offer_missing_initial_price_history') !== false, 'a missing opening row is reported');
+    $r->assert(strpos($integrity, 'offer_price_history_out_of_sync') !== false, 'and a price changed outside save() is reported');
+});
+
+/* ── 137. the P4.5 diagnostics ────────────────────────────────────────── */
+$r->test('137. Three conformance diagnostics watch the P4.5 closures', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferIntegrityRepository.php'
+    ));
+
+    foreach ([
+        'offer_product_selector_unavailable',
+        'offer_migration_error_collector_missing',
+        'offer_intended_null_stored_as_zero',
+    ] as $key) {
+        $r->assert(strpos($code, $key) !== false, $key . ' is reported');
+    }
+
+    $labels = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    foreach ([
+        'offer_product_selector_unavailable',
+        'offer_migration_error_collector_missing',
+        'offer_intended_null_stored_as_zero',
+    ] as $key) {
+        $r->assert(strpos($labels, "'" . $key . "'") !== false, $key . ' has a label');
+    }
+
+    /* The selector check reads the controller from disk. PrestaShop only
+       autoloads an admin controller when it dispatches to one, so asking the
+       class would report every action missing on every other page. */
+    $r->assert(
+        strpos($code, 'is_readable($controller)') !== false,
+        'the selector check reads the controller source rather than the loaded class'
+    );
+
+    /* Still read-only, still no repair. */
+    foreach (['INSERT', 'UPDATE ', 'DELETE', 'ALTER', 'DROP', 'TRUNCATE', 'REPLACE'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the repository contains no ' . trim($write));
+    }
+    $r->assert(!preg_match('/function (repair|fix|autoFix|heal)/i', $code), 'nothing repairs anything');
+});
+
+/* ── 138. P4.5 introduced nothing it was not asked to ─────────────────── */
+$r->test('138. P4.5 adds no stock entity, hook, front-office output or schema change', function (TestRunner $r) use ($moduleDir) {
+    /* No schema change: P4.5 is a behaviour closure. */
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'4'/", $main) === 1, 'the schema version is still 4');
+    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'still 16 owned tables');
+    $r->assertSame(
+        [1, 2, 3, 4],
+        array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
+        'and no new schema version'
+    );
+
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    foreach (['ts_stock', 'ts_stock_batch', 'ts_stock_movement', 'ts_reservation', 'ts_inventory'] as $stock) {
+        $r->assert(strpos($sql, '`PREFIX_' . $stock . '`') === false, 'no ' . $stock . ' table exists');
+    }
+
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/->registerHook\s*\(/', $code)) {
+            $offenders[] = basename($path) . ':hook';
+        }
+        if (preg_match('/public function hook[A-Z]/', $code)) {
+            $offenders[] = basename($path) . ':handler';
+        }
+        /* quickorder and the other protected modules stay untouched. */
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,160}(qo_notifications|quickorder|cooperativemaker|orderdeliverydocs)/i', $code)) {
+            $offenders[] = basename($path) . ':protected-module-write';
+        }
+        /* And no catalogue table is ever written. */
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)\s+`?\'?\s*\.?\s*_DB_PREFIX_\s*\.\s*\'(product|product_lang|product_attribute)[a-z_]*\'/i', $code)) {
+            $offenders[] = basename($path) . ':catalogue-write';
+        }
+    }
+    $r->assertSame([], array_values(array_unique($offenders)), 'no hook, no protected-module write, no catalogue write');
+
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
 });
 
 

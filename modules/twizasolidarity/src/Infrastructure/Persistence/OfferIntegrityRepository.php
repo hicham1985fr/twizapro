@@ -85,7 +85,125 @@ final class OfferIntegrityRepository
             $this->productWithoutDefaultName(),
             $this->productWithoutReference(),
             $this->productWithTaxQualityWarning(),
+            /* P4.5 — administration and persistence conformance. */
+            $this->productSelectorUnavailable(),
+            $this->migrationErrorCollectorUnavailable(),
+            $this->intendedNullPersistedAsZero(),
         ];
+    }
+
+    /* ═══════════════════ P4.5 conformance ═══════════════════ */
+
+    /**
+     * The offer form cannot select a product without these.
+     *
+     * A missing search method would leave the form silently unable to reach
+     * most of the catalogue — the exact failure P4.5 was opened to close, and
+     * one that produces no error, just an empty list.
+     */
+    private function productSelectorUnavailable(): array
+    {
+        $missing = [];
+
+        foreach (['searchProducts', 'describeProduct', 'combinationsForSelector', 'combinationCount'] as $method) {
+            if (!method_exists(\Twiza\Solidarity\Infrastructure\Catalogue\ProductCatalogue::class, $method)) {
+                $missing[] = $method . '()';
+            }
+        }
+
+        /* The controller is read from disk, not via method_exists(): PrestaShop
+           only autoloads an admin controller when it dispatches to one, so
+           asking the class would report every action missing on every other
+           page — a false alarm on the health page itself. */
+        $controller = _PS_MODULE_DIR_ . 'twizasolidarity/controllers/admin/AdminTsCooperativeOffersController.php';
+        $source = is_readable($controller) ? (string) file_get_contents($controller) : '';
+
+        if ($source === '') {
+            $missing[] = 'AdminTsCooperativeOffersController.php';
+        } else {
+            foreach (['ajaxProcessTsSearchProducts', 'ajaxProcessTsProductCombinations', 'ajaxProcessTsDescribeProduct'] as $action) {
+                if (strpos($source, 'function ' . $action) === false) {
+                    $missing[] = $action . '()';
+                }
+            }
+        }
+
+        return $this->staticResult(
+            'offer_product_selector_unavailable',
+            self::SEVERITY_ERROR,
+            count($missing),
+            implode(', ', $missing)
+        );
+    }
+
+    /**
+     * Migrations must be able to report a failure without fatalling.
+     *
+     * `ModuleCore::$_errors` is protected, so an upgrade script writing to it
+     * directly dies on its own failure path. This checks the public collector
+     * is still there.
+     */
+    private function migrationErrorCollectorUnavailable(): array
+    {
+        $available = method_exists('TwizaSolidarity', 'addUpgradeError');
+
+        return $this->staticResult(
+            'offer_migration_error_collector_missing',
+            self::SEVERITY_ERROR,
+            $available ? 0 : 1,
+            $available ? '' : 'TwizaSolidarity::addUpgradeError() is missing'
+        );
+    }
+
+    /**
+     * An intended NULL that reached the database as a misleading zero.
+     *
+     * PrestaShop writes `''` for a PHP null unless `$null_values = true`, and
+     * `''` becomes `0` in an INT, `0.000000` in a DECIMAL and `00:00:00` in a
+     * TIME. Each of those reads as a real value rather than an absent one:
+     * a closed day would appear to open at midnight, and an offer with no
+     * maximum would appear to have a maximum of zero.
+     *
+     * Product-attribute `0` is deliberately NOT checked — it is an intentional
+     * sentinel meaning "the whole product" (ADR-043).
+     */
+    private function intendedNullPersistedAsZero(): array
+    {
+        $found = [];
+
+        /* An order limit of zero is never meaningful: the minimum is at least
+           1, so a maximum of 0 can only be a lost NULL. */
+        $zeroMax = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . $this->offers() . '` WHERE `maximum_quantity` = 0'
+        );
+        if ($zeroMax > 0) {
+            $found[] = 'maximum_quantity=0 x' . $zeroMax;
+        }
+
+        $zeroCapacity = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . $this->offers() . '` WHERE `production_capacity_quantity` = 0'
+        );
+        if ($zeroCapacity > 0) {
+            $found[] = 'production_capacity_quantity=0 x' . $zeroCapacity;
+        }
+
+        /* A closed day that carries 00:00:00 rather than NULL. */
+        if ($this->tableExists('ts_sales_point_hours')) {
+            $zeroHours = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_sales_point_hours`
+                 WHERE `is_closed` = 1 AND (`opens_at` IS NOT NULL OR `closes_at` IS NOT NULL)'
+            );
+            if ($zeroHours > 0) {
+                $found[] = 'closed days carrying times x' . $zeroHours;
+            }
+        }
+
+        return $this->staticResult(
+            'offer_intended_null_stored_as_zero',
+            self::SEVERITY_ERROR,
+            count($found),
+            implode(', ', $found)
+        );
     }
 
     private function tableExists(string $table): bool
