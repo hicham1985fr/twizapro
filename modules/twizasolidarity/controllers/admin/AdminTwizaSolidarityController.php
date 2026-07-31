@@ -57,11 +57,13 @@ class AdminTwizaSolidarityController extends ModuleAdminController
         if ($this->diagnostics === null) {
             $module = $this->module;
 
+            /* ModuleCore::trans() is protected — go through the module's public
+               helper rather than reaching into it from controller scope. */
             $this->diagnostics = new DiagnosticsService(
                 $module,
                 $module->getInstaller(),
-                function ($id) use ($module) {
-                    return $module->trans($id, [], 'Modules.Twizasolidarity.Admin');
+                static function ($id) use ($module) {
+                    return $module->t((string) $id);
                 }
             );
         }

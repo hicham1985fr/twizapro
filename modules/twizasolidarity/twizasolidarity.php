@@ -107,6 +107,18 @@ class TwizaSolidarity extends Module
         return $this->logger;
     }
 
+    /**
+     * Public translation helper for this module's admin domain.
+     *
+     * ModuleCore::trans() is protected, so collaborators outside the class
+     * (the admin controller, the diagnostics service) cannot call it directly.
+     * This exposes it once, with the domain fixed in a single place.
+     */
+    public function t(string $id, array $parameters = []): string
+    {
+        return $this->trans($id, $parameters, 'Modules.Twizasolidarity.Admin');
+    }
+
     /* ══════════════════════════ Lifecycle ══════════════════════════ */
 
     /**
@@ -121,7 +133,37 @@ class TwizaSolidarity extends Module
      */
     public function install()
     {
-        if (!parent::install()) {
+        /**
+         * parent::install() can THROW rather than return false — it registers
+         * the module row first and only later calls enable(), which needs the
+         * Symfony container. If it throws after writing the row, an orphan row
+         * survives and every later install is refused with "already installed".
+         * Catching it here keeps the failed-install rollback promise intact.
+         */
+        try {
+            $baseInstalled = parent::install();
+        } catch (\Throwable $e) {
+            $this->_errors[] = $this->trans(
+                'PrestaShop base installation failed: %error%',
+                ['%error%' => $e->getMessage()],
+                'Modules.Twizasolidarity.Admin'
+            );
+
+            /* Remove the partially-written module row, if one was created. */
+            try {
+                parent::uninstall();
+            } catch (\Throwable $cleanup) {
+                $this->_errors[] = $this->trans(
+                    'Cleanup after a failed base installation also failed: %error%',
+                    ['%error%' => $cleanup->getMessage()],
+                    'Modules.Twizasolidarity.Admin'
+                );
+            }
+
+            return false;
+        }
+
+        if (!$baseInstalled) {
             $this->_errors[] = $this->trans(
                 'PrestaShop refused the base module installation.',
                 [],
