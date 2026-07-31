@@ -24,7 +24,14 @@ use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 use Twiza\Solidarity\Domain\Geography\AreaType;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
+use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Domain\Geography\GeographyValidator;
+use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
+use Twiza\Solidarity\Domain\SalesPoint\LocationType;
+use Twiza\Solidarity\Domain\SalesPoint\OpeningHours;
+use Twiza\Solidarity\Domain\SalesPoint\PointType;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointValidator;
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Maintenance\FixtureCleaner;
@@ -141,8 +148,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('0.3.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.3.0');
-    $r->assertSame('2', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 2');
+    $r->assertSame('0.4.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.4.0');
+    $r->assertSame('3', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 3');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -192,9 +199,13 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(3, count(TabInstaller::tabs()), 'three tabs: parent + cooperatives + geography');
+    $r->assertSame(4, count(TabInstaller::tabs()), 'four tabs: parent + cooperatives + geography + sales points');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
-    $r->assertSame(["AdminTwizaSolidarity","AdminTsCooperatives","AdminTsGeography"], TabInstaller::tabClasses(), 'tab classes are stable and ordered parent-first');
+    $r->assertSame(
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints'],
+        TabInstaller::tabClasses(),
+        'tab classes are stable and ordered parent-first'
+    );
     foreach (TabInstaller::labelsByTab() as $cls => $lbl) {
         foreach (["fr","ar","en"] as $iso) {
             $r->assert(!empty($lbl[$iso]), $cls . ' has a ' . $iso . ' label');
@@ -211,7 +222,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
 $r->test('7. Configuration inventory is deterministic and well-formed', function (TestRunner $r) {
     $keys = ConfigurationInstaller::keys();
     $r->assertSame($keys, ConfigurationInstaller::keys(), 'keys() is deterministic');
-    $r->assertSame(3, count($keys), 'exactly three technical keys in P1');
+    $r->assertSame(4, count($keys), 'exactly four keys: three technical from P1, plus the P3 default fulfilment pointer');
 
     foreach ($keys as $key) {
         $r->assert(strpos($key, 'TS_') === 0, $key . ' uses the TS_ prefix');
@@ -377,8 +388,8 @@ $r->test('10. Uninstall policy retains business data by design', function (TestR
     $removesText = strtolower(implode(' ', $scope['removes']));
     $r->assert(strpos($removesText, 'drop') === false, 'nothing in the remove list drops a table');
 
-    $r->assertSame(8, count(SchemaInstaller::BUSINESS_TABLES), 'P2 declares its 8 business tables');
-    $r->assertSame(9, count(SchemaInstaller::OWNED_TABLES), 'P2 owns 9 tables: 1 technical + 8 business');
+    $r->assertSame(13, count(SchemaInstaller::BUSINESS_TABLES), 'P3 declares 13 business tables: 8 from P2, 5 from P3');
+    $r->assertSame(14, count(SchemaInstaller::OWNED_TABLES), 'the module owns 14 tables: 1 technical + 13 business');
     $r->assertSame('ts_schema_version', SchemaInstaller::OWNED_TABLES[0], 'the technical table is the schema registry');
     $r->assert(!in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true), 'the registry is NOT classified as business data');
     $r->assert(UninstallPolicy::futureBusinessDataRule() !== [], 'the future business-data rule is documented');
@@ -710,13 +721,20 @@ $r->test('20. Cooperative has no ownership mode, price or product relation', fun
     sort($found);
     $r->assertSame(['iban', 'ownership_mode', 'purchase_price'], $found, 'the validator rejects forbidden payload keys');
 
-    /* No product, stock or sales-point table exists yet. */
-    foreach (['ts_product', 'ts_offer', 'ts_stock', 'ts_batch', 'ts_sales_point', 'ts_storage', 'ts_settlement'] as $table) {
+    /* No product, stock or settlement table exists yet. P3 added sales points
+       and storage locations, but neither carries a cooperative or a product,
+       which is what this test is about. */
+    foreach (['ts_product', 'ts_offer', 'ts_stock', 'ts_batch', 'ts_settlement'] as $table) {
         $r->assert(
             !in_array($table, SchemaInstaller::OWNED_TABLES, true),
-            'no "' . $table . '" table is owned in P2'
+            'no "' . $table . '" table is owned'
         );
     }
+
+    $salesPointStart = strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_ts_sales_point`');
+    $salesPointEnd = strpos($sql, 'CREATE TABLE', $salesPointStart + 10);
+    $salesPoint = strtolower(substr($sql, $salesPointStart, $salesPointEnd === false ? null : $salesPointEnd - $salesPointStart));
+    $r->assert(strpos($salesPoint, 'id_ts_cooperative') === false, 'the P3 sales point carries no cooperative relation');
 });
 
 /* ── 21. No hard delete for a cooperative ─────────────────────────────── */
@@ -802,16 +820,23 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guards = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
     $r->assertSame($creates, $guards, 'every CREATE TABLE is guarded by IF NOT EXISTS');
-    $r->assertSame(9, $creates, 'schema 2 defines exactly 9 tables');
+
+    /* install.sql carries the cumulative schema, so this count grows with each
+       migration. What 0.3.0 owns is the schema-2 slice below. */
+    $cumulative = 0;
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION as $tables) {
+        $cumulative += count($tables);
+    }
+    $r->assertSame($cumulative, $creates, 'install.sql defines exactly the tables the registry maps');
 
     /* Schema-version table mapping is explicit.
        PHP normalises numeric-string array keys to integers, so array_keys()
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2],
+        [1, 2, 3],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1 and 2'
+        'tables are mapped to schema versions 1, 2 and 3'
     );
     $r->assertSame(
         8,
@@ -1289,24 +1314,25 @@ $r->test('35. Nothing imports or links legacy records automatically', function (
 });
 
 /* ── 36. Still no P3 entity, no hook, no front-office output ──────────── */
-$r->test('36. P2.5 introduced no P3 entity, hook or front-office output', function (TestRunner $r) use ($moduleDir) {
-    /* No P3 table. */
+$r->test('36. No P4 entity, hook or front-office output has appeared', function (TestRunner $r) use ($moduleDir) {
+    /* No P4 table. ts_sales_point and ts_storage_location are P3 deliverables
+       and are asserted in tests 39 and 63; everything below belongs to a later
+       phase and must not exist yet. */
     foreach ([
-        'ts_sales_point', 'ts_storage_location', 'ts_warehouse', 'ts_stock',
-        'ts_stock_batch', 'ts_stock_movement', 'ts_reservation', 'ts_offer',
-        'ts_cooperative_product', 'ts_fulfillment', 'ts_settlement', 'ts_kiosk',
+        'ts_warehouse', 'ts_stock', 'ts_stock_batch', 'ts_stock_movement',
+        'ts_reservation', 'ts_offer', 'ts_fulfillment', 'ts_settlement', 'ts_kiosk',
     ] as $table) {
         $r->assert(
             !in_array($table, SchemaInstaller::OWNED_TABLES, true),
             'no "' . $table . '" table is owned'
         );
     }
-    $r->assertSame(9, count(SchemaInstaller::OWNED_TABLES), 'still exactly 9 owned tables');
-    $r->assertSame(8, count(SchemaInstaller::BUSINESS_TABLES), 'still exactly 8 business tables');
+    $r->assertSame(14, count(SchemaInstaller::OWNED_TABLES), 'exactly 14 owned tables after P3');
+    $r->assertSame(13, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 13 business tables after P3');
     $r->assertSame(
-        [1, 2],
+        [1, 2, 3],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version 3 was introduced'
+        'no schema version beyond 3 was introduced'
     );
 
     /* No hook. */
@@ -1376,6 +1402,1134 @@ $r->test('37. quickorder and cooperativemaker are never written to', function (T
     $integrity = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/IntegrityRepository.php');
     $r->assert(strpos($integrity, 'legacyCooperatives') !== false, 'the legacy survey exists');
     $r->assert(strpos($integrity, 'SELECT') !== false, 'and it only selects');
+});
+
+
+
+/* ── helpers shared by the P3 tests ───────────────────────────────────── */
+
+/**
+ * Strip comments and doc blocks from PHP source.
+ *
+ * Several checks below scan for forbidden constructs. Without this, a comment
+ * that merely *describes* the rule would be read as a violation of it — a
+ * mistake this suite made once already.
+ */
+function strip_php_comments(string $source): string
+{
+    $out = '';
+
+    foreach (token_get_all($source) as $token) {
+        if (is_array($token)) {
+            if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $out .= $token[1];
+
+            continue;
+        }
+        $out .= $token;
+    }
+
+    return $out;
+}
+
+/** The same idea for SQL: `--` lines and block comments carry prose. */
+function strip_sql_comments(string $sql): string
+{
+    $sql = preg_replace('#/\*.*?\*/#s', '', $sql) ?? $sql;
+
+    return preg_replace('/^\s*--.*$/m', '', $sql) ?? $sql;
+}
+
+/**
+ * Every shipped source file: PHP, SQL and templates, excluding the test suite
+ * and the documentation, which discuss forbidden constructs by name.
+ *
+ * @return string[]
+ */
+function p3_source_files(string $moduleDir): array
+{
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir));
+
+    foreach ($iterator as $fileInfo) {
+        if (!$fileInfo->isFile() || !in_array($fileInfo->getExtension(), ['php', 'sql', 'tpl'], true)) {
+            continue;
+        }
+
+        $path = $fileInfo->getPathname();
+
+        if (strpos($path, '/tests/') !== false || strpos($path, '/docs/') !== false) {
+            continue;
+        }
+
+        $files[] = $path;
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   P3 — Sales points and storage locations
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * A payload that passes validation, so each test below can break exactly one
+ * rule and attribute the resulting error to that rule alone.
+ *
+ * @return array<string, mixed>
+ */
+$validPoint = static function (array $overrides = []): array {
+    return array_merge([
+        'code' => 'SP-BASE',
+        'point_type' => PointType::SHOP,
+        'status' => SalesPointStatus::DRAFT,
+        'active' => false,
+        'id_ts_geo_region' => 4,
+        'id_ts_geo_province' => 0,
+        'id_ts_geo_city' => 0,
+        'timezone' => 'Africa/Casablanca',
+        Capabilities::CAN_SELL_IN_STORE => true,
+        Capabilities::CAN_STORE_STOCK => false,
+        Capabilities::CAN_FULFILL_ORDERS => false,
+        Capabilities::CAN_RECEIVE_STOCK => false,
+        Capabilities::CAN_HANDLE_PICKUP => false,
+        Capabilities::CAN_HANDLE_RETURNS => false,
+    ], $overrides);
+};
+
+/** The matching context: everything referenced exists and nothing collides. */
+$validContext = static function (array $overrides = []): array {
+    return array_merge([
+        'id' => 0,
+        'code_taken_by' => 0,
+        'region_exists' => true,
+        'province_region_id' => 0,
+        'city_region_id' => 0,
+        'city_province_id' => 0,
+    ], $overrides);
+};
+
+$names = static function (string $name = 'Point de vente'): array {
+    return [1 => $name, 2 => $name];
+};
+
+/* ── 38. the migration to schema 3 ────────────────────────────────────── */
+$r->test('38. Schema 3 arrives through an additive, self-contained migration', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/upgrade/upgrade-0.4.0.php';
+    $r->assert(file_exists($path), 'upgrade-0.4.0.php exists');
+
+    $source = (string) file_get_contents($path);
+    $code = strip_php_comments($source);
+
+    $r->assert(strpos($code, 'upgrade_module_0_4_0') !== false, 'it declares the function PrestaShop calls');
+    $r->assert(strpos($code, "recordVersion") !== false || strpos($code, "'3'") !== false, 'and records schema 3');
+
+    /* Additive only: nothing in the migration removes a structure or a row. */
+    foreach (['DROP TABLE', 'DROP COLUMN', 'TRUNCATE', 'DELETE FROM', 'ALTER TABLE'] as $forbidden) {
+        $r->assert(
+            stripos($code, $forbidden) === false,
+            'the migration contains no ' . $forbidden
+        );
+    }
+});
+
+/* ── 39. a fresh install lands on schema 3 too ────────────────────────── */
+$r->test('39. A fresh install creates the same 14 tables as an upgraded one', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    $created = [];
+    preg_match_all('/CREATE TABLE IF NOT EXISTS\s+`PREFIX_([a-z0-9_]+)`/i', $sql, $matches);
+    $created = $matches[1];
+
+    $r->assertSame(14, count($created), 'install.sql creates 14 tables');
+    $r->assertSame(count($created), count(array_unique($created)), 'with no duplicate definition');
+
+    /* Every table the schema registry knows about must be in install.sql, or a
+       fresh install and an upgraded install would diverge. */
+    $registered = [];
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION as $tables) {
+        foreach ($tables as $table) {
+            $registered[] = $table;
+        }
+    }
+
+    $missing = array_diff($registered, $created);
+    $r->assertSame([], array_values($missing), 'every registered table is created by a fresh install');
+
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION['3'] as $table) {
+        $r->assert(in_array($table, $created, true), $table . ' is part of a fresh install');
+    }
+});
+
+/* ── 40. re-running the migration changes nothing ─────────────────────── */
+$r->test('40. The migration is idempotent by construction', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    $creates = preg_match_all('/CREATE TABLE/i', $sql);
+    $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
+    $r->assertSame($creates, $guarded, 'every CREATE TABLE is guarded by IF NOT EXISTS');
+
+    /* The schema registry is append-only: a version already recorded is not
+       recorded twice. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SchemaVersionRepository.php'
+    ));
+    $r->assert(strpos($repo, 'hasVersion') !== false, 'the registry can be asked whether a version is present');
+
+    /* The MAIN location is created through an existence check, not blindly. */
+    $points = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+    $r->assert(strpos($points, 'ensureMainLocation') !== false, 'the default location is ensured, not inserted twice');
+    $r->assert(strpos($points, 'locationIdByCode') !== false, 'and the check is by (sales point, code)');
+});
+
+/* ── 41. no destructive SQL anywhere in P3 ────────────────────────────── */
+$r->test('41. No P3 file contains destructive SQL', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (preg_match('/\b(DROP\s+DATABASE|TRUNCATE\s+TABLE|TRUNCATE\s+`)/i', $code)) {
+            $offenders[] = basename($path) . ':truncate-or-drop-database';
+        }
+        /* An unqualified DELETE would erase a whole table. */
+        if (preg_match('/DELETE\s+FROM\s+`[^`]+`\s*(\'|")?\s*[;\)]/i', $code)) {
+            $offenders[] = basename($path) . ':unqualified-delete';
+        }
+        if (preg_match('/UPDATE\s+`[^`]+`\s+SET[^;]{0,200}?(?<!WHERE)[;\)]\s*$/im', $code)
+            && !preg_match('/WHERE/i', $code)) {
+            $offenders[] = basename($path) . ':unqualified-update';
+        }
+    }
+
+    $r->assertSame([], $offenders, 'P3 introduces no destructive statement');
+});
+
+/* ── 42. sales point codes are unique ─────────────────────────────────── */
+$r->test('42. A sales point code cannot be reused', function (TestRunner $r) use ($validPoint, $validContext, $names) {
+    $clean = SalesPointValidator::validate($validPoint(), $names(), 1, $validContext());
+    $r->assertSame([], $clean, 'the baseline payload is valid');
+
+    $taken = SalesPointValidator::validate(
+        $validPoint(),
+        $names(),
+        1,
+        $validContext(['code_taken_by' => 7])
+    );
+    $r->assert(in_array('This code is already used by another sales point.', $taken, true), 'a code held by another point is refused');
+
+    /* Editing the point that already owns the code is not a collision. */
+    $self = SalesPointValidator::validate(
+        $validPoint(),
+        $names(),
+        1,
+        $validContext(['id' => 7, 'code_taken_by' => 7])
+    );
+    $r->assertSame([], $self, 'a point keeping its own code is accepted');
+
+    $r->assert(
+        SalesPointValidator::validate($validPoint(['code' => '']), $names(), 1, $validContext()) !== [],
+        'an empty code is refused'
+    );
+    $r->assert(
+        SalesPointValidator::validate($validPoint(['code' => 'a b']), $names(), 1, $validContext()) !== [],
+        'a malformed code is refused'
+    );
+
+    /* The database enforces it as well, so a race cannot create a duplicate. */
+    global $moduleDir;
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(
+        strpos($sql, 'uq_ts_sales_point_code') !== false,
+        'and a UNIQUE index backs the rule in the schema'
+    );
+});
+
+/* ── 43. a name in the default language is required ───────────────────── */
+$r->test('43. A sales point needs a name in the store default language', function (TestRunner $r) use ($validPoint, $validContext) {
+    $missing = SalesPointValidator::validate($validPoint(), [2 => 'Nom'], 1, $validContext());
+    $r->assert(
+        in_array('A name is required for the store default language.', $missing, true),
+        'a translation in another language alone is not enough'
+    );
+
+    $blank = SalesPointValidator::validate($validPoint(), [1 => '   '], 1, $validContext());
+    $r->assert($blank !== [], 'whitespace is not a name');
+
+    $ok = SalesPointValidator::validate($validPoint(), [1 => 'Nom'], 1, $validContext());
+    $r->assertSame([], $ok, 'the default language name satisfies the rule');
+});
+
+/* ── 44. geography must be internally consistent ──────────────────────── */
+$r->test('44. Region, province and city must agree', function (TestRunner $r) use ($validPoint, $validContext, $names) {
+    $noRegion = SalesPointValidator::validate($validPoint(['id_ts_geo_region' => 0]), $names(), 1, $validContext());
+    $r->assert(in_array('A region is required.', $noRegion, true), 'a region is mandatory');
+
+    $ghost = SalesPointValidator::validate($validPoint(), $names(), 1, $validContext(['region_exists' => false]));
+    $r->assert(in_array('The selected region does not exist.', $ghost, true), 'a region that does not exist is refused');
+
+    $wrongProvince = SalesPointValidator::validate(
+        $validPoint(['id_ts_geo_province' => 5]),
+        $names(),
+        1,
+        $validContext(['province_region_id' => 9])
+    );
+    $r->assert(
+        in_array('The selected province does not belong to the selected region.', $wrongProvince, true),
+        'a province from another region is refused'
+    );
+
+    $wrongCity = SalesPointValidator::validate(
+        $validPoint(['id_ts_geo_city' => 3]),
+        $names(),
+        1,
+        $validContext(['city_region_id' => 9])
+    );
+    $r->assert(
+        in_array('The selected city does not belong to the selected region.', $wrongCity, true),
+        'a city from another region is refused'
+    );
+
+    $cityVsProvince = SalesPointValidator::validate(
+        $validPoint(['id_ts_geo_province' => 5, 'id_ts_geo_city' => 3]),
+        $names(),
+        1,
+        $validContext(['province_region_id' => 4, 'city_region_id' => 4, 'city_province_id' => 8])
+    );
+    $r->assert(
+        in_array('The selected city does not belong to the selected province.', $cityVsProvince, true),
+        'a city from another province is refused'
+    );
+
+    $consistent = SalesPointValidator::validate(
+        $validPoint(['id_ts_geo_province' => 5, 'id_ts_geo_city' => 3]),
+        $names(),
+        1,
+        $validContext(['province_region_id' => 4, 'city_region_id' => 4, 'city_province_id' => 5])
+    );
+    $r->assertSame([], $consistent, 'a consistent chain is accepted');
+});
+
+/* ── 45. the status / active invariant ────────────────────────────────── */
+$r->test('45. Only an "active" status may carry an active flag', function (TestRunner $r) use ($validPoint, $validContext, $names) {
+    foreach (SalesPointStatus::all() as $status) {
+        $errors = SalesPointValidator::validate(
+            $validPoint(['status' => $status, 'active' => true]),
+            $names(),
+            1,
+            $validContext()
+        );
+        $expected = $status === SalesPointStatus::ACTIVE;
+        $r->assertSame(
+            $expected,
+            $errors === [],
+            'status "' . $status . '" with active=1 is ' . ($expected ? 'accepted' : 'refused')
+        );
+        $r->assertSame($expected, SalesPointStatus::canBeActive($status), 'canBeActive() agrees for "' . $status . '"');
+    }
+
+    $r->assert(
+        SalesPointValidator::validate($validPoint(['status' => 'nonsense']), $names(), 1, $validContext()) !== [],
+        'an unknown status is refused'
+    );
+});
+
+/* ── 46. archiving forces the point inactive ──────────────────────────── */
+$r->test('46. Archiving a sales point forces it inactive', function (TestRunner $r) use ($moduleDir) {
+    $r->assert(SalesPointStatus::isArchived(SalesPointStatus::ARCHIVED), 'archived is recognised');
+    $r->assert(!SalesPointStatus::canBeActive(SalesPointStatus::ARCHIVED), 'an archived point may not be active');
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+
+    /* archive() must write both columns, not just the status. */
+    $r->assert(
+        preg_match('/function archive\(.*?\}\n    \}/s', $repo, $m) === 1,
+        'archive() is present'
+    );
+    $body = $m[0] ?? '';
+    $r->assert(strpos($body, "'active'") !== false || strpos($body, '`active`') !== false, 'and it clears the active flag');
+    $r->assert(strpos($body, SalesPointStatus::ARCHIVED) !== false || strpos($body, 'ARCHIVED') !== false, 'and sets the archived status');
+
+    /* Archiving is reversible: archived can go back to draft. */
+    $r->assert(
+        SalesPointStatus::canTransition(SalesPointStatus::ARCHIVED, SalesPointStatus::DRAFT),
+        'an archived point can be returned to draft'
+    );
+    $r->assert(
+        !SalesPointStatus::canTransition(SalesPointStatus::ARCHIVED, SalesPointStatus::ACTIVE),
+        'but not reactivated in one step'
+    );
+});
+
+/* ── 47. at least one capability ──────────────────────────────────────── */
+$r->test('47. A sales point must declare at least one capability', function (TestRunner $r) use ($validPoint, $validContext, $names) {
+    $none = array_fill_keys(Capabilities::all(), false);
+    $errors = Capabilities::validate($none);
+    $r->assert($errors !== [], 'a point with no capability is refused');
+
+    $payload = $validPoint($none);
+    $r->assert(
+        SalesPointValidator::validate($payload, $names(), 1, $validContext()) !== [],
+        'and the refusal reaches the validator'
+    );
+
+    foreach (Capabilities::all() as $capability) {
+        $single = array_merge($none, [$capability => true]);
+        $expected = in_array($capability, [Capabilities::CAN_FULFILL_ORDERS, Capabilities::CAN_RECEIVE_STOCK], true);
+        $r->assertSame(
+            $expected,
+            Capabilities::validate($single) !== [],
+            $capability . ' alone is ' . ($expected ? 'refused (it depends on storage)' : 'sufficient')
+        );
+    }
+});
+
+/* ── 48. fulfilment and reception depend on storage ───────────────────── */
+$r->test('48. Fulfilling and receiving both require the ability to store stock', function (TestRunner $r) {
+    $dependencies = Capabilities::dependencies();
+    $r->assertSame(
+        Capabilities::CAN_STORE_STOCK,
+        $dependencies[Capabilities::CAN_FULFILL_ORDERS] ?? null,
+        'fulfilling depends on storage'
+    );
+    $r->assertSame(
+        Capabilities::CAN_STORE_STOCK,
+        $dependencies[Capabilities::CAN_RECEIVE_STOCK] ?? null,
+        'receiving depends on storage'
+    );
+
+    $base = array_fill_keys(Capabilities::all(), false);
+
+    $fulfilOnly = array_merge($base, [Capabilities::CAN_FULFILL_ORDERS => true]);
+    $r->assert(Capabilities::validate($fulfilOnly) !== [], 'fulfilling without storage is refused');
+
+    $receiveOnly = array_merge($base, [Capabilities::CAN_RECEIVE_STOCK => true]);
+    $r->assert(Capabilities::validate($receiveOnly) !== [], 'receiving without storage is refused');
+
+    $withStorage = array_merge($base, [
+        Capabilities::CAN_STORE_STOCK => true,
+        Capabilities::CAN_FULFILL_ORDERS => true,
+        Capabilities::CAN_RECEIVE_STOCK => true,
+    ]);
+    $r->assertSame([], Capabilities::validate($withStorage), 'with storage enabled both are accepted');
+
+    /* Removing storage from a saved point must name what it would break. */
+    $dangling = Capabilities::dependantsLeftDangling(
+        array_merge($withStorage, [Capabilities::CAN_STORE_STOCK => false])
+    );
+    $r->assert($dangling !== [], 'withdrawing storage reports the capabilities left dangling');
+});
+
+/* ── 49. the point type never grants a capability ─────────────────────── */
+$r->test('49. The point type is descriptive: it grants nothing on its own', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame(4, count(PointType::all()), 'four point types exist');
+
+    foreach (PointType::all() as $type) {
+        $suggested = PointType::suggestedCapabilities($type);
+        foreach (array_keys($suggested) as $capability) {
+            $r->assert(Capabilities::isValid($capability), $type . ' suggests only real capabilities');
+        }
+    }
+
+    /* Nothing outside the form pre-fill may branch on the type to decide what
+       a point is allowed to do. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        if (basename($path) === 'PointType.php') {
+            continue;
+        }
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/PointType::(SHOP|DEPOT|PICKUP_POINT|HYBRID)\s*(===|==|!==|!=)/', $code)) {
+            $offenders[] = basename($path);
+        }
+    }
+    $r->assertSame([], $offenders, 'no file decides behaviour by comparing the point type');
+});
+
+/* ── 50. the MAIN location only for storage-capable points ────────────── */
+$r->test('50. A default storage location is created only when the point can store stock', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+
+    $r->assert(
+        preg_match('/function ensureMainLocation\(int \$idSalesPoint\): int\s*\{(.*?)\n    \}/s', $repo, $m) === 1,
+        'ensureMainLocation() is present'
+    );
+    /* The gate sits in save(), the only caller: a point that cannot store
+       stock never reaches the creation at all. */
+    preg_match('/function save\(int \$id, array \$data, array \$translations.*?\n    \}/s', $repo, $saveMatch);
+    $save = $saveMatch[0] ?? '';
+    $r->assert($save !== '', 'save() is present');
+    $r->assert(
+        preg_match('/if\s*\(\s*\$capabilities\[Capabilities::CAN_STORE_STOCK\]\s*\)\s*\{\s*\$this->ensureMainLocation/s', $save) === 1,
+        'and it creates the default location only when the point can store stock'
+    );
+
+    /* A location may not be attached to a point that cannot store stock. */
+    $errors = SalesPointValidator::validateLocation(
+        ['code' => 'MAIN', 'location_type' => LocationType::SELLABLE, 'active' => true],
+        [1 => 'Stock principal'],
+        1,
+        ['id' => 0, 'code_taken_by' => 0, 'point_can_store_stock' => false, 'point_is_archived' => false]
+    );
+    $r->assert(
+        in_array('This sales point cannot store stock, so it cannot have storage locations.', $errors, true),
+        'the validator refuses a location on a non-storing point'
+    );
+});
+
+/* ── 51. the MAIN location is created exactly once ────────────────────── */
+$r->test('51. The default storage location is never created twice', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+
+    preg_match('/function ensureMainLocation\(int \$idSalesPoint\): int\s*\{(.*?)\n    \}/s', $repo, $m);
+    $body = $m[1] ?? '';
+
+    $r->assert(
+        preg_match('/SELECT `id_ts_storage_location`.*?`id_ts_sales_point` = .*?`code` = /s', $body) === 1,
+        'it looks the location up by (sales point, code) first'
+    );
+    $r->assert(
+        preg_match('/if\s*\(\s*\$existing\s*>\s*0\s*\)/', $body) === 1,
+        'and returns early when the location already exists'
+    );
+
+    /* The uniqueness is also enforced by the schema, so a concurrent save
+       cannot produce a second MAIN. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(
+        strpos($sql, 'uq_ts_storage_point_code') !== false,
+        'and a UNIQUE (sales point, code) index backs it'
+    );
+});
+
+/* ── 52. location codes are unique within their point ─────────────────── */
+$r->test('52. A storage location code is unique within its sales point', function (TestRunner $r) {
+    $context = ['id' => 0, 'code_taken_by' => 0, 'point_can_store_stock' => true, 'point_is_archived' => false];
+
+    $clean = SalesPointValidator::validateLocation(
+        ['code' => 'QUAR', 'location_type' => LocationType::QUARANTINE, 'active' => true],
+        [1 => 'Quarantaine'],
+        1,
+        $context
+    );
+    $r->assertSame([], $clean, 'a fresh code is accepted');
+
+    $taken = SalesPointValidator::validateLocation(
+        ['code' => 'QUAR', 'location_type' => LocationType::QUARANTINE, 'active' => true],
+        [1 => 'Quarantaine'],
+        1,
+        array_merge($context, ['code_taken_by' => 12])
+    );
+    $r->assert(
+        in_array('This code is already used by another storage location at this sales point.', $taken, true),
+        'a code held by a sibling location is refused'
+    );
+
+    $self = SalesPointValidator::validateLocation(
+        ['code' => 'QUAR', 'location_type' => LocationType::QUARANTINE, 'active' => true],
+        [1 => 'Quarantaine'],
+        1,
+        array_merge($context, ['id' => 12, 'code_taken_by' => 12])
+    );
+    $r->assertSame([], $self, 'a location keeping its own code is accepted');
+
+    $missingName = SalesPointValidator::validateLocation(
+        ['code' => 'QUAR', 'location_type' => LocationType::QUARANTINE, 'active' => true],
+        [2 => 'Quarantaine'],
+        1,
+        $context
+    );
+    $r->assert($missingName !== [], 'a location also needs a default-language name');
+});
+
+/* ── 53. unknown location types are refused ───────────────────────────── */
+$r->test('53. An unknown storage location type is refused', function (TestRunner $r) {
+    $context = ['id' => 0, 'code_taken_by' => 0, 'point_can_store_stock' => true, 'point_is_archived' => false];
+
+    $errors = SalesPointValidator::validateLocation(
+        ['code' => 'X1', 'location_type' => 'warehouse_of_dreams', 'active' => true],
+        [1 => 'Inconnu'],
+        1,
+        $context
+    );
+    $r->assert(in_array('Unknown storage location type.', $errors, true), 'an invented type is refused');
+
+    $r->assert(!LocationType::isValid(null), 'a missing type is invalid');
+    $r->assert(!LocationType::isValid(''), 'an empty type is invalid');
+
+    foreach (LocationType::all() as $type) {
+        $r->assert(LocationType::isValid($type), $type . ' is a recognised type');
+    }
+    $r->assertSame(7, count(LocationType::all()), 'seven location types exist');
+});
+
+/* ── 54. only "sellable" is sellable ──────────────────────────────────── */
+$r->test('54. Quarantine, damaged and returns stock is never sellable', function (TestRunner $r) {
+    $r->assertSame([LocationType::SELLABLE], LocationType::sellableTypes(), 'exactly one type is sellable');
+
+    foreach (LocationType::all() as $type) {
+        $r->assertSame(
+            $type === LocationType::SELLABLE,
+            LocationType::isSellable($type),
+            $type . ' is ' . ($type === LocationType::SELLABLE ? 'sellable' : 'not sellable')
+        );
+    }
+
+    foreach (LocationType::neverSellableTypes() as $type) {
+        $r->assert(!LocationType::isSellable($type), $type . ' can never become sellable');
+    }
+
+    $r->assert(
+        in_array(LocationType::QUARANTINE, LocationType::neverSellableTypes(), true),
+        'quarantine is explicitly never sellable'
+    );
+    $r->assert(
+        in_array(LocationType::DAMAGED, LocationType::neverSellableTypes(), true),
+        'damaged is explicitly never sellable'
+    );
+    $r->assert(
+        in_array(LocationType::RETURNS, LocationType::neverSellableTypes(), true),
+        'returns is explicitly never sellable'
+    );
+});
+
+/* ── 55. opening hours validation ─────────────────────────────────────── */
+$r->test('55. Opening hours reject impossible intervals', function (TestRunner $r) {
+    $r->assertSame([1, 2, 3, 4, 5, 6, 7], OpeningHours::weekdays(), 'the week is ISO: Monday is 1, Sunday is 7');
+    $r->assert(!OpeningHours::isValidWeekday(0), 'day 0 does not exist');
+    $r->assert(!OpeningHours::isValidWeekday(8), 'day 8 does not exist');
+
+    $r->assertSame([], OpeningHours::validateRow(1, '09:00', '18:00', false), 'a normal day is accepted');
+    $r->assertSame([], OpeningHours::validateRow(7, null, null, true), 'a closed day with no times is accepted');
+
+    $r->assert(
+        OpeningHours::validateRow(1, '18:00', '09:00', false) !== [],
+        'closing before opening is refused'
+    );
+    $r->assert(
+        OpeningHours::validateRow(1, '09:00', '09:00', false) !== [],
+        'a zero-length day is refused'
+    );
+    $r->assert(
+        OpeningHours::validateRow(1, '22:00', '02:00', false) !== [],
+        'an overnight interval is refused'
+    );
+    $r->assert(
+        OpeningHours::validateRow(2, '09:00', '18:00', true) !== [],
+        'a closed day carrying times is refused'
+    );
+    $r->assert(
+        OpeningHours::validateRow(1, '09:00', null, false) !== [],
+        'an open day missing its closing time is refused'
+    );
+    $r->assert(
+        OpeningHours::validateRow(1, '25:00', '26:00', false) !== [],
+        'an impossible clock time is refused'
+    );
+    $r->assert(
+        OpeningHours::validateRow(9, '09:00', '18:00', false) !== [],
+        'an out-of-range weekday is refused'
+    );
+
+    /* One interval per day: a week is seven rows at most. */
+    $week = [];
+    foreach (OpeningHours::weekdays() as $day) {
+        $week[] = ['weekday' => $day, 'is_closed' => false, 'opens_at' => '09:00', 'closes_at' => '18:00'];
+    }
+    $r->assertSame([], OpeningHours::validateWeek($week), 'a full week of single intervals is accepted');
+
+    $duplicate = $week;
+    $duplicate[] = ['weekday' => 1, 'is_closed' => false, 'opens_at' => '19:00', 'closes_at' => '21:00'];
+    $r->assert(OpeningHours::validateWeek($duplicate) !== [], 'a second interval on the same day is refused');
+});
+
+/* ── 56. the default fulfilment point is validated ────────────────────── */
+$r->test('56. The default fulfilment point must exist, be active and be able to fulfil', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/SalesPoint/DefaultFulfilmentService.php'
+    ));
+
+    foreach (['NOT_FOUND', 'NOT_ACTIVE', 'CANNOT_FULFIL', 'OK'] as $outcome) {
+        $r->assert(strpos($service, $outcome) !== false, 'the service reports "' . $outcome . '"');
+    }
+
+    preg_match('/function evaluate\(int \$id\): string\s*\{(.*?)\n    \}/s', $service, $m);
+    $body = $m[1] ?? '';
+    $r->assert($body !== '', 'evaluate() is present');
+    $r->assert(strpos($body, 'active') !== false, 'evaluate() checks the active flag');
+    $r->assert(strpos($body, 'CAN_FULFILL_ORDERS') !== false, 'and the fulfilment capability');
+
+    /* set() re-checks under a row lock rather than trusting evaluate() alone. */
+    preg_match('/function set\(int \$id\): string\s*\{(.*?)\n    \}/s', $service, $m2);
+    $setBody = $m2[1] ?? '';
+    $r->assert(strpos($setBody, 'FOR UPDATE') !== false, 'set() re-reads the row under a lock');
+    $r->assert(
+        strpos($setBody, 'getValue') === false && strpos($setBody, 'getRow') === false,
+        'and uses executeS(), because getValue()/getRow() append LIMIT 1 and break FOR UPDATE'
+    );
+});
+
+/* ── 57. there is exactly one default ─────────────────────────────────── */
+$r->test('57. Only one default fulfilment point can exist at a time', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/SalesPoint/DefaultFulfilmentService.php'
+    ));
+
+    /* A single configuration key holds a single id: the cardinality is
+       structural, not enforced by a check that could be forgotten. */
+    $r->assertSame(
+        'TS_DEFAULT_SALES_POINT_ID',
+        DefaultFulfilmentService::CFG_KEY,
+        'the default lives in one configuration key'
+    );
+    $r->assert(
+        strpos($service, 'Configuration::updateValue(self::CFG_KEY') !== false,
+        'setting a new default overwrites that key'
+    );
+
+    /* No is_default column exists that could disagree with the key. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'is_default') === false, 'no per-row default column can contradict it');
+
+    $r->assert(strpos($service, 'function clear()') !== false, 'the default can be cleared');
+    $r->assert(strpos($service, 'blocksStatusChange') !== false, 'and it refuses to be silently reassigned');
+});
+
+/* ── 58. a draft or non-fulfilling point cannot be the default ────────── */
+$r->test('58. An inactive or non-fulfilling point is refused as the default', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/SalesPoint/DefaultFulfilmentService.php'
+    ));
+
+    preg_match('/function set\(int \$id\): string\s*\{(.*?)\n    \}/s', $service, $m);
+    $body = $m[1] ?? '';
+
+    /* set() must not write the configuration before the checks have passed. */
+    $checkPos = strpos($body, '$this->evaluate(');
+    $writePos = strpos($body, 'updateValue');
+    $r->assert($checkPos !== false && $writePos !== false, 'set() both checks and writes');
+    $r->assert($checkPos < $writePos, 'and it checks before it writes');
+    $r->assert(
+        preg_match('/\$verdict\s*!==\s*self::OK.*?ROLLBACK/s', $body) === 1,
+        'and an ineligible point rolls back without being stored'
+    );
+
+    /* Losing eligibility must be visible rather than silently ignored. */
+    $r->assert(
+        strpos($service, 'function blocksStatusChange') !== false,
+        'a status change away from active is blocked while the point is the default'
+    );
+
+    /* The health page surfaces a default that has become ineligible. */
+    $integrity = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointIntegrityRepository.php'
+    );
+    $r->assert(strpos($integrity, 'default_fulfilment_inactive') !== false, 'an inactive default is reported');
+    $r->assert(strpos($integrity, 'default_fulfilment_cannot_fulfil') !== false, 'a non-fulfilling default is reported');
+    $r->assert(strpos($integrity, 'default_fulfilment_missing') !== false, 'a missing default is reported');
+});
+
+/* ── 59. geography guards now include sales points ────────────────────── */
+$r->test('59. Geography cannot be deleted while a sales point references it', function (TestRunner $r) use ($moduleDir) {
+    $geo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/GeographyRepository.php'
+    ));
+
+    foreach (['regionUsage', 'provinceUsage', 'cityUsage'] as $method) {
+        preg_match('/function ' . $method . '\(int \$[a-zA-Z]+\): array\s*\{(.*?)\n    \}/s', $geo, $m);
+        $body = $m[1] ?? '';
+        $r->assert($body !== '', $method . '() is present');
+        $r->assert(strpos($body, "'sales_points'") !== false, $method . '() counts sales points');
+    }
+
+    /* The guard must run before the delete, and report rather than cascade. */
+    $r->assert(strpos($geo, 'DeletionOutcome::blocked(') !== false, 'a referenced row is blocked, not deleted');
+    $r->assert(strpos($geo, 'ON DELETE CASCADE') === false, 'and nothing cascades');
+});
+
+/* ── 60. no hard delete in normal CRUD ────────────────────────────────── */
+$r->test('60. Ordinary CRUD never deletes a sales point', function (TestRunner $r) use ($moduleDir) {
+    $controller = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsSalesPointsController.php');
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/salespoints.tpl');
+
+    $r->assert(strpos($controller, 'submitTsSalesPointArchive') !== false, 'the controller offers archiving');
+    $r->assert(
+        !preg_match('/submitTsSalesPointDelete|deleteSalesPoint\s*\(/', $controller),
+        'and no action deletes a sales point'
+    );
+    $r->assert(
+        !preg_match('/submitTsSalesPointDelete/', $template),
+        'the template offers no delete control for a sales point'
+    );
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+    $r->assert(
+        strpos($repo, 'function deleteSalesPoint') === false,
+        'the repository exposes no sales point delete at all'
+    );
+
+    /* Deleting an unused storage location is allowed, but only guarded. */
+    $r->assert(strpos($repo, 'function deleteLocation') !== false, 'an unused storage location can be removed');
+    preg_match('/function deleteLocation\(int \$id\): DeletionOutcome\s*\{(.*?)\n    \}/s', $repo, $m);
+    $body = $m[1] ?? '';
+    $r->assert(strpos($body, 'FOR UPDATE') !== false, 'and the usage is re-checked under a row lock');
+    $r->assert(strpos($body, 'DeletionOutcome::blocked(') !== false, 'a referenced location is refused');
+});
+
+/* ── 61. no quantity or stock level anywhere ──────────────────────────── */
+$r->test('61. P3 stores no quantity and no stock level', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    /* Isolate the P3 tables, then look for any quantity-bearing column. */
+    preg_match_all(
+        '/CREATE TABLE IF NOT EXISTS `PREFIX_(ts_sales_point|ts_sales_point_lang|ts_sales_point_hours|ts_storage_location|ts_storage_location_lang)`(.*?);/s',
+        $sql,
+        $matches,
+        PREG_SET_ORDER
+    );
+    $r->assertSame(5, count($matches), 'the five P3 tables are found');
+
+    foreach ($matches as $match) {
+        foreach (['quantity', 'qty', 'stock_level', 'physical_quantity', 'reserved', 'available'] as $forbidden) {
+            $r->assert(
+                stripos($match[2], '`' . $forbidden) === false,
+                $match[1] . ' has no `' . $forbidden . '` column'
+            );
+        }
+    }
+
+    /* And the validator rejects such a field if a later form ever posts one. */
+    $found = SalesPointValidator::detectForbiddenFields(['code' => 'X', 'quantity' => 10]);
+    $r->assert(in_array('quantity', $found, true), 'a posted quantity field is rejected outright');
+});
+
+/* ── 62. no relation to products or cooperatives ──────────────────────── */
+$r->test('62. P3 creates no link to a product or a cooperative', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    preg_match_all(
+        '/CREATE TABLE IF NOT EXISTS `PREFIX_(ts_sales_point|ts_storage_location)[a-z_]*`(.*?);/s',
+        $sql,
+        $matches,
+        PREG_SET_ORDER
+    );
+
+    foreach ($matches as $match) {
+        foreach (['id_product', 'id_product_attribute', 'id_ts_cooperative', 'id_cooperative', 'id_supplier'] as $forbidden) {
+            $r->assert(
+                strpos($match[2], '`' . $forbidden . '`') === false,
+                $match[1] . ' carries no `' . $forbidden . '` column'
+            );
+        }
+    }
+
+    $found = SalesPointValidator::detectForbiddenFields([
+        'code' => 'X',
+        'id_product' => 3,
+        'id_ts_cooperative' => 4,
+    ]);
+    $r->assert(in_array('id_product', $found, true), 'a posted product id is rejected');
+    $r->assert(in_array('id_ts_cooperative', $found, true), 'a posted cooperative id is rejected');
+});
+
+/* ── 63. no P4 entity has appeared early ──────────────────────────────── */
+$r->test('63. P3 introduces no P4 entity, hook or front-office output', function (TestRunner $r) use ($moduleDir) {
+    /* No stock, movement, batch, transfer or reservation table. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    foreach (['ts_stock', 'ts_movement', 'ts_batch', 'ts_transfer', 'ts_reservation', 'ts_inventory'] as $p4) {
+        $r->assert(strpos($sql, '`PREFIX_' . $p4) === false, 'no ' . $p4 . ' table exists yet');
+    }
+
+    /* No hook is registered: the module is still Back Office only. */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(
+        !preg_match('/registerHook\s*\(\s*[\'"]/', $main),
+        'no hook is registered'
+    );
+    $r->assert(
+        !preg_match('/public function hook[A-Z]/', $main),
+        'and no hook handler is declared'
+    );
+
+    /* No front controller and no front template. */
+    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
+    $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front office template directory');
+
+    /* Every admin controller extends the Back Office base class. */
+    foreach (glob($moduleDir . '/controllers/admin/*.php') ?: [] as $path) {
+        if (basename($path) === 'index.php') {
+            continue;
+        }
+        $code = (string) file_get_contents($path);
+        if (strpos($code, 'class ') === false) {
+            continue;
+        }
+        $r->assert(
+            strpos($code, 'ModuleAdminController') !== false,
+            basename($path) . ' is a Back Office controller'
+        );
+    }
+});
+
+/* ── 64. protected modules stay untouched by P3 ───────────────────────── */
+$r->test('64. P3 writes to no protected module and to no core table', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,160}(qo_notifications|quickorder|cooperativemaker|orderdeliverydocs)/i', $code)) {
+            $offenders[] = basename($path) . ':protected-module-write';
+        }
+
+        /* No write against a PrestaShop core table. */
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)\s+`?\'?\s*\.?\s*_DB_PREFIX_\s*\.\s*\'(product|order|orders|customer|stock_available|address|cart)[a-z_]*\'/i', $code)) {
+            $offenders[] = basename($path) . ':core-write';
+        }
+    }
+
+    $r->assertSame([], $offenders, 'no P3 file writes outside the module tables');
+
+    /* Every table the module touches carries the ts_ prefix. */
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php');
+    preg_match_all('/\$this->t\(\s*\'([a-z0-9_]+)\'/', $repo, $tables);
+    foreach (array_unique($tables[1]) as $table) {
+        $r->assert(strpos($table, 'ts_') === 0, 'the repository only addresses ts_ tables (' . $table . ')');
+    }
+});
+
+/* ── 65. the new diagnostics only read ────────────────────────────────── */
+$r->test('65. The sales point integrity checks are strictly read-only', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Infrastructure/Persistence/SalesPointIntegrityRepository.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    foreach (['INSERT', 'UPDATE ', 'DELETE', 'ALTER', 'DROP', 'TRUNCATE', 'REPLACE'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the integrity repository contains no ' . trim($write));
+    }
+    $r->assert(strpos($code, 'SELECT') !== false, 'it does select');
+    $r->assert(strpos($code, 'execute(') === false, 'and it never calls execute()');
+
+    /* It must survive an install that has not been upgraded to schema 3. */
+    $r->assert(
+        strpos($code, 'SHOW TABLES LIKE') !== false,
+        'it checks the table exists before querying, so the health page survives an older schema'
+    );
+
+    /* No automatic repair: the page reports, the human decides. */
+    $r->assert(
+        !preg_match('/function (repair|fix|autoFix|heal)/i', $code),
+        'nothing repairs anything automatically'
+    );
+});
+
+/* ── 66. controllers hold no SQL ──────────────────────────────────────── */
+$r->test('66. The Back Office controllers contain no SQL', function (TestRunner $r) use ($moduleDir) {
+    foreach (glob($moduleDir . '/controllers/admin/*.php') ?: [] as $path) {
+        if (basename($path) === 'index.php') {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        foreach (['SELECT ', 'INSERT INTO', 'UPDATE ', 'DELETE FROM', '_DB_PREFIX_'] as $sql) {
+            $r->assert(
+                stripos($code, $sql) === false,
+                basename($path) . ' contains no "' . trim($sql) . '"'
+            );
+        }
+
+        $r->assert(
+            !preg_match('/Db::getInstance\(\)/', $code),
+            basename($path) . ' does not reach for the database directly'
+        );
+    }
+});
+
+/* ── 67. destructive actions require a POST and a permission ──────────── */
+$r->test('67. The only deletion in P3 is guarded by a POST, a permission and a confirmation', function (TestRunner $r) use ($moduleDir) {
+    $controller = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsSalesPointsController.php');
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/salespoints.tpl');
+
+    $r->assert(strpos($controller, 'submitTsLocationDelete') !== false, 'a storage location can be deleted');
+
+    preg_match('/submitTsLocationDelete.*?\n    \}/s', $controller, $m);
+    $body = $m[0] ?? '';
+    $r->assert($body !== '', 'the delete branch is present');
+
+    $r->assert(
+        strpos($controller, "Tools::getValue('submitTsLocationDelete')") !== false
+        || strpos($controller, 'Tools::isSubmit') !== false,
+        'it is reached through a submitted form, not a link'
+    );
+    $r->assert(
+        preg_match('/tabAccess\[\s*[\'"]delete[\'"]\s*\]/', $controller) === 1,
+        'and it checks the delete permission'
+    );
+    $r->assert(
+        strpos($controller, "REQUEST_METHOD'] !== 'POST'") !== false,
+        'and refuses anything that is not a POST'
+    );
+    $r->assert(
+        strpos($controller, 'confirm_delete') !== false,
+        'and requires an explicit confirmation token'
+    );
+
+    /* The form itself is a POST carrying a confirmation. */
+    $r->assert(
+        preg_match('/method=[\'"]post[\'"]/i', $template) === 1,
+        'the template posts its forms'
+    );
+    $r->assert(
+        strpos($template, 'onsubmit') !== false || strpos($template, 'confirm') !== false,
+        'and the deletion asks for confirmation'
+    );
+});
+
+/* ── 68. fixtures cannot outlive the phase ────────────────────────────── */
+$r->test('68. Sales point fixtures are removable and real records are not', function (TestRunner $r) use ($moduleDir) {
+    $cleaner = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Maintenance/FixtureCleaner.php'
+    ));
+
+    $r->assert(strpos($cleaner, 'function removeSalesPointFixture') !== false, 'a sales point fixture can be removed');
+    $r->assert(strpos($cleaner, 'function listSalesPointFixtures') !== false, 'and fixtures can be listed');
+
+    preg_match('/function removeSalesPointFixture\(string \$code\): DeletionOutcome\s*\{(.*?)\n    \}/s', $cleaner, $m);
+    $body = $m[1] ?? '';
+    $r->assert($body !== '', 'removeSalesPointFixture() is present');
+    $r->assert(strpos($body, 'isFixtureCode') !== false, 'it refuses any code without the fixture marker');
+
+    /* A real sales point can never match the marker. */
+    $r->assert(FixtureCleaner::isFixtureCode('TEST-SP-01'), 'TEST-SP-01 is a fixture');
+    $r->assert(!FixtureCleaner::isFixtureCode('SP-CASA-01'), 'a real code is not a fixture');
+    $r->assert(!FixtureCleaner::isFixtureCode('MYTEST-01'), 'the marker must be a prefix, not a substring');
+
+    /* The health page reports a fixture that was left behind. */
+    $integrity = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointIntegrityRepository.php'
+    );
+    $r->assert(
+        strpos($integrity, FixtureCleaner::FIXTURE_PREFIX) !== false,
+        'and a leftover fixture is surfaced as an integrity problem'
+    );
+});
+
+/* ── 69. every new screen is translated ───────────────────────────────── */
+$r->test('69. The P3 strings exist in French and in Arabic', function (TestRunner $r) use ($moduleDir) {
+    $catalogues = [];
+
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $path = $moduleDir . '/translations/' . $locale . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf';
+        $r->assert(file_exists($path), $locale . ' catalogue exists');
+
+        $doc = new DOMDocument();
+        $r->assert($doc->load($path), $locale . ' catalogue is valid XML');
+
+        $units = [];
+        foreach ($doc->getElementsByTagName('trans-unit') as $unit) {
+            $target = $unit->getElementsByTagName('target')->item(0);
+            $units[$unit->getAttribute('resname')] = $target ? trim($target->nodeValue) : '';
+        }
+        $catalogues[$locale] = $units;
+
+        $empty = array_filter($units, static function ($value) { return $value === ''; });
+        $r->assertSame(0, count($empty), $locale . ' has no empty translation');
+    }
+
+    $r->assertSame(
+        count($catalogues['fr-FR']),
+        count($catalogues['ar-SA']),
+        'both catalogues carry the same number of units'
+    );
+    $r->assertSame(
+        [],
+        array_values(array_diff(array_keys($catalogues['fr-FR']), array_keys($catalogues['ar-SA']))),
+        'and cover exactly the same source strings'
+    );
+
+    foreach (['Sales points', 'Storage locations', 'Opening hours', 'Capabilities', 'Default fulfilment point'] as $source) {
+        $r->assert(isset($catalogues['fr-FR'][$source]), '"' . $source . '" is translated into French');
+        $r->assert(isset($catalogues['ar-SA'][$source]), '"' . $source . '" is translated into Arabic');
+        $r->assert(
+            preg_match('/[\x{0600}-\x{06FF}]/u', $catalogues['ar-SA'][$source]) === 1,
+            'and the Arabic translation of "' . $source . '" is in Arabic script'
+        );
+    }
+});
+
+/* ── 70. the new tab is labelled in all three languages ───────────────── */
+$r->test('70. The sales points tab is labelled in French, Arabic and English', function (TestRunner $r) use ($moduleDir) {
+    $labels = TabInstaller::labelsByTab();
+    $r->assert(isset($labels['AdminTsSalesPoints']), 'the sales points tab has labels');
+
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(
+            isset($labels['AdminTsSalesPoints'][$iso]) && $labels['AdminTsSalesPoints'][$iso] !== '',
+            'the tab is labelled in ' . $iso
+        );
+    }
+
+    $r->assert(
+        preg_match('/[\x{0600}-\x{06FF}]/u', $labels['AdminTsSalesPoints']['ar']) === 1,
+        'and the Arabic label is in Arabic script'
+    );
+    $r->assert(
+        $labels['AdminTsSalesPoints']['fr'] !== $labels['AdminTsSalesPoints']['en'],
+        'French and English labels are distinct'
+    );
+
+    /* The controller behind the tab exists, or the Back Office would 404. */
+    $r->assert(
+        file_exists($moduleDir . '/controllers/admin/AdminTsSalesPointsController.php'),
+        'and the controller it points at exists'
+    );
+});
+
+/* ── 71. the module declares schema 3 consistently ────────────────────── */
+$r->test('71. Version, schema and migration agree with one another', function (TestRunner $r) use ($moduleDir) {
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+
+    $r->assert(
+        preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1,
+        'the module declares a version'
+    );
+    $r->assert(
+        preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1,
+        'and a schema version'
+    );
+
+    $r->assertSame('0.4.0', $version[1], 'the module version is 0.4.0');
+    $r->assertSame('3', $schema[1], 'the schema version is 3');
+
+    /* The migration filename must match the declared module version, or
+       PrestaShop will never run it. */
+    $r->assert(
+        file_exists($moduleDir . '/upgrade/upgrade-' . $version[1] . '.php'),
+        'a migration file matching the module version exists'
+    );
+
+    /* The registry must know the version the module claims. */
+    $r->assert(
+        array_key_exists((int) $schema[1], SchemaInstaller::TABLES_BY_SCHEMA_VERSION)
+        || array_key_exists($schema[1], SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
+        'the schema registry describes version ' . $schema[1]
+    );
 });
 
 
