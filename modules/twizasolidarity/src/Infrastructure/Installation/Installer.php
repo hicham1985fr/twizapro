@@ -1,0 +1,285 @@
+<?php
+/**
+ * TWIZA Solidarity — installation orchestration.
+ *
+ * All lifecycle logic lives here rather than in twizasolidarity.php, which stays
+ * a thin PrestaShop entry point.
+ *
+ * Guarantees:
+ *   - every step is idempotent; a repeated install duplicates nothing;
+ *   - a failed install undoes ONLY what that attempt created (InstallJournal);
+ *   - structures retained from an earlier install are detected and adopted;
+ *   - unknown structures are never touched; there is no wildcard deletion;
+ *   - no SQL error is silently ignored; every failure produces a module error.
+ *
+ * @license Proprietary
+ */
+
+namespace Twiza\Solidarity\Infrastructure\Installation;
+
+use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class Installer
+{
+    /** @var \Module */
+    private $module;
+
+    /** @var SchemaInstaller */
+    private $schema;
+
+    /** @var TabInstaller */
+    private $tabs;
+
+    /** @var ConfigurationInstaller */
+    private $configuration;
+
+    /** @var SchemaVersionRepository */
+    private $versions;
+
+    /** @var Logger */
+    private $logger;
+
+    /** @var string[] */
+    private $errors = [];
+
+    /** @var InstallJournal|null last attempt's journal, for reporting */
+    private $lastJournal;
+
+    public function __construct(
+        \Module $module,
+        ?SchemaInstaller $schema = null,
+        ?TabInstaller $tabs = null,
+        ?ConfigurationInstaller $configuration = null,
+        ?SchemaVersionRepository $versions = null,
+        ?Logger $logger = null
+    ) {
+        $this->module = $module;
+        $this->schema = $schema ?: new SchemaInstaller(dirname(__DIR__, 3) . '/sql');
+        $this->tabs = $tabs ?: new TabInstaller($module->name);
+        $this->configuration = $configuration ?: new ConfigurationInstaller();
+        $this->versions = $versions ?: new SchemaVersionRepository();
+        $this->logger = $logger ?: new Logger();
+    }
+
+    /** @return string[] */
+    public function getErrors(): array
+    {
+        return $this->errors;
+    }
+
+    public function getLastJournal(): ?InstallJournal
+    {
+        return $this->lastJournal;
+    }
+
+    /* ═════════════════════════════ Install ═════════════════════════════ */
+
+    /**
+     * Run the full installation.
+     *
+     * @param string $moduleVersion e.g. '0.2.0'
+     * @param string $schemaVersion e.g. '1'
+     */
+    public function install(string $moduleVersion, string $schemaVersion): bool
+    {
+        $this->errors = [];
+        $journal = new InstallJournal();
+        $this->lastJournal = $journal;
+
+        $retainedBefore = $this->schema->retainedTables();
+
+        if ($retainedBefore !== []) {
+            $journal->note(sprintf(
+                'Retained schema detected before install: %s',
+                implode(', ', $retainedBefore)
+            ));
+            $this->logger->info('Retained schema detected', ['tables' => implode(',', $retainedBefore)]);
+        }
+
+        $steps = [
+            'schema' => function () use ($journal) {
+                return $this->schema->install($journal);
+            },
+            'configuration' => function () use ($journal, $moduleVersion, $schemaVersion) {
+                return $this->configuration->install($journal, $moduleVersion, $schemaVersion);
+            },
+            'tab' => function () use ($journal) {
+                return $this->tabs->install($journal);
+            },
+            'schema_version_record' => function () use ($schemaVersion, $moduleVersion, $retainedBefore) {
+                $note = $retainedBefore === [] ? 'initial install' : 'reinstall onto retained schema';
+
+                if (!$this->versions->record($schemaVersion, $moduleVersion, $note)) {
+                    $this->errors[] = 'Schema version could not be recorded in the registry.';
+
+                    return false;
+                }
+
+                return true;
+            },
+        ];
+
+        foreach ($steps as $name => $step) {
+            try {
+                $ok = (bool) $step();
+            } catch (\Throwable $e) {
+                $this->errors[] = sprintf('Install step "%s" threw: %s', $name, $e->getMessage());
+                $ok = false;
+            }
+
+            if (!$ok) {
+                $this->collectStepErrors();
+                $journal->note(sprintf('FAILED at step "%s"', $name));
+                $this->logger->error('Installation failed', ['step' => $name]);
+                $this->rollbackFailedInstall($journal);
+
+                return false;
+            }
+
+            $journal->note(sprintf('step "%s" ok', $name));
+        }
+
+        $this->logger->info('Installation completed', [
+            'module_version' => $moduleVersion,
+            'schema_version' => $schemaVersion,
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Undo ONLY what the given attempt created, most recent step first.
+     * Anything the journal marked as adopted is left strictly alone.
+     */
+    public function rollbackFailedInstall(InstallJournal $journal): void
+    {
+        foreach ($journal->undoable() as $entry) {
+            try {
+                switch ($entry['kind']) {
+                    case InstallJournal::KIND_TAB:
+                        $this->tabs->remove();
+                        $journal->note('rolled back tab ' . $entry['identifier']);
+                        break;
+
+                    case InstallJournal::KIND_CONFIGURATION:
+                        $this->configuration->removeKey($entry['identifier']);
+                        $journal->note('rolled back configuration ' . $entry['identifier']);
+                        break;
+
+                    case InstallJournal::KIND_TABLE:
+                        $this->schema->dropCreatedTable($entry['identifier']);
+                        $journal->note('rolled back table ' . $entry['identifier']);
+                        break;
+
+                    case InstallJournal::KIND_HOOK:
+                        if (method_exists($this->module, 'unregisterHook')) {
+                            $this->module->unregisterHook($entry['identifier']);
+                        }
+                        $journal->note('rolled back hook ' . $entry['identifier']);
+                        break;
+
+                    default:
+                        $journal->note('unknown journal kind, skipped: ' . $entry['kind']);
+                }
+            } catch (\Throwable $e) {
+                $this->errors[] = sprintf(
+                    'Rollback of %s "%s" failed: %s',
+                    $entry['kind'],
+                    $entry['identifier'],
+                    $e->getMessage()
+                );
+            }
+        }
+
+        $this->logger->warning('Failed install rolled back', [
+            'undone' => count($journal->undoable()),
+        ]);
+    }
+
+    /* ════════════════════════════ Uninstall ════════════════════════════ */
+
+    /**
+     * Standard uninstall — ADR-021 level 2.
+     *
+     * Removes technical registrations only. Never drops a table. Never removes
+     * a configuration key outside the declared inventory.
+     */
+    public function uninstallStandard(): bool
+    {
+        $this->errors = [];
+        $ok = true;
+
+        if (!$this->tabs->remove()) {
+            $this->errors = array_merge($this->errors, $this->tabs->getErrors());
+            $ok = false;
+        }
+
+        foreach (ConfigurationInstaller::keysRemovedOnUninstall() as $key) {
+            if (!$this->configuration->removeKey($key)) {
+                $this->errors = array_merge($this->errors, $this->configuration->getErrors());
+                $ok = false;
+            }
+        }
+
+        $this->logger->info('Standard uninstall completed', [
+            'retained_tables' => implode(',', $this->schema->retainedTables()),
+            'retained_config' => implode(',', ConfigurationInstaller::keysRetainedOnUninstall()),
+            'success' => $ok,
+        ]);
+
+        return $ok;
+    }
+
+    /* ═══════════════════════════ Inspection ═══════════════════════════ */
+
+    /**
+     * Retained-schema report, used by install and by the health page.
+     *
+     * @return array{tables:string[], registry_exists:bool, current_version:?string, history_rows:int}
+     */
+    public function inspectRetainedSchema(): array
+    {
+        return [
+            'tables' => $this->schema->retainedTables(),
+            'registry_exists' => $this->versions->tableExists(),
+            'current_version' => $this->versions->currentVersion(),
+            'history_rows' => $this->versions->rowCount(),
+        ];
+    }
+
+    public function getSchemaInstaller(): SchemaInstaller
+    {
+        return $this->schema;
+    }
+
+    public function getTabInstaller(): TabInstaller
+    {
+        return $this->tabs;
+    }
+
+    public function getConfigurationInstaller(): ConfigurationInstaller
+    {
+        return $this->configuration;
+    }
+
+    public function getSchemaVersionRepository(): SchemaVersionRepository
+    {
+        return $this->versions;
+    }
+
+    /** Merge errors raised by the individual step services. */
+    private function collectStepErrors(): void
+    {
+        $this->errors = array_merge(
+            $this->errors,
+            $this->schema->getErrors(),
+            $this->tabs->getErrors(),
+            $this->configuration->getErrors()
+        );
+    }
+}

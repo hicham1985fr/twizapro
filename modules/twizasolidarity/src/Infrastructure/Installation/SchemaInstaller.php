@@ -1,0 +1,237 @@
+<?php
+/**
+ * TWIZA Solidarity — schema installation and inspection.
+ *
+ * Responsibilities:
+ *   - execute sql/install.sql idempotently, substituting the REAL prefix;
+ *   - detect schema retained from a previous installation;
+ *   - never drop anything (see UninstallPolicy for why removal lives elsewhere).
+ *
+ * SQL errors are never swallowed: any failing statement produces an explicit
+ * error string that the caller surfaces as a module error.
+ *
+ * @license Proprietary
+ */
+
+namespace Twiza\Solidarity\Infrastructure\Installation;
+
+use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class SchemaInstaller
+{
+    /** Placeholders used inside sql/*.sql — never hard-code a prefix. */
+    public const PREFIX_PLACEHOLDER = 'PREFIX_';
+    public const ENGINE_PLACEHOLDER = 'ENGINE_TYPE';
+
+    /**
+     * Every table this module owns, WITHOUT prefix.
+     * P1 owns exactly one, and it is technical, not business data.
+     *
+     * @var string[]
+     */
+    public const OWNED_TABLES = [
+        SchemaVersionRepository::TABLE,
+    ];
+
+    /**
+     * Tables considered "business data" for uninstall purposes.
+     * Empty in P1 by design — P1 creates no business entity.
+     *
+     * @var string[]
+     */
+    public const BUSINESS_TABLES = [];
+
+    /** @var \Db */
+    private $db;
+
+    /** @var string */
+    private $sqlDir;
+
+    /** @var string[] */
+    private $errors = [];
+
+    public function __construct(string $sqlDir, ?\Db $db = null)
+    {
+        $this->sqlDir = rtrim($sqlDir, '/');
+        $this->db = $db ?: \Db::getInstance();
+    }
+
+    /** @return string[] */
+    public function getErrors(): array
+    {
+        return $this->errors;
+    }
+
+    /**
+     * Apply sql/install.sql.
+     *
+     * Idempotent: the file uses CREATE TABLE IF NOT EXISTS, and tables that
+     * already exist are journalled as *adopted* so they are never rolled back.
+     */
+    public function install(InstallJournal $journal): bool
+    {
+        $file = $this->sqlDir . '/install.sql';
+
+        if (!is_file($file)) {
+            $this->errors[] = sprintf('Schema file is missing: %s', basename($file));
+
+            return false;
+        }
+
+        /* Snapshot which owned tables existed BEFORE we touch anything. */
+        $preExisting = [];
+        foreach (self::OWNED_TABLES as $table) {
+            if ($this->tableExists($table)) {
+                $preExisting[$table] = true;
+                $journal->recordAdopted(InstallJournal::KIND_TABLE, $table);
+            }
+        }
+
+        $sql = file_get_contents($file);
+
+        if ($sql === false || trim($sql) === '') {
+            $this->errors[] = 'Schema file could not be read or is empty.';
+
+            return false;
+        }
+
+        $sql = str_replace(
+            [self::PREFIX_PLACEHOLDER, self::ENGINE_PLACEHOLDER],
+            [_DB_PREFIX_, _MYSQL_ENGINE_],
+            $sql
+        );
+
+        foreach ($this->splitStatements($sql) as $statement) {
+            try {
+                if (!$this->db->execute($statement)) {
+                    $this->errors[] = sprintf(
+                        'Schema statement failed: %s | MySQL: %s',
+                        $this->describeStatement($statement),
+                        $this->db->getMsgError()
+                    );
+
+                    return false;
+                }
+            } catch (\Throwable $e) {
+                $this->errors[] = sprintf(
+                    'Schema statement threw: %s | %s',
+                    $this->describeStatement($statement),
+                    $e->getMessage()
+                );
+
+                return false;
+            }
+        }
+
+        /* Anything owned that exists now but did not before was created by us. */
+        foreach (self::OWNED_TABLES as $table) {
+            if (!isset($preExisting[$table]) && $this->tableExists($table)) {
+                $journal->recordCreated(InstallJournal::KIND_TABLE, $table);
+            }
+        }
+
+        /* Verify the end state rather than trusting the statements. */
+        foreach (self::OWNED_TABLES as $table) {
+            if (!$this->tableExists($table)) {
+                $this->errors[] = sprintf('Expected table "%s" does not exist after installation.', $table);
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Drop ONLY tables this install attempt created. Used exclusively by the
+     * failed-install rollback path — never by uninstall.
+     *
+     * Each name is validated against OWNED_TABLES, so a corrupted journal
+     * cannot be turned into an arbitrary DROP.
+     */
+    public function dropCreatedTable(string $table): bool
+    {
+        if (!in_array($table, self::OWNED_TABLES, true)) {
+            $this->errors[] = sprintf('Refused to drop unknown table "%s".', $table);
+
+            return false;
+        }
+
+        if (!preg_match('/^[a-z0-9_]+$/', $table)) {
+            $this->errors[] = sprintf('Refused to drop malformed table name "%s".', $table);
+
+            return false;
+        }
+
+        try {
+            return (bool) $this->db->execute('DROP TABLE IF EXISTS `' . _DB_PREFIX_ . bqSQL($table) . '`');
+        } catch (\Throwable $e) {
+            $this->errors[] = sprintf('Rollback drop failed for "%s": %s', $table, $e->getMessage());
+
+            return false;
+        }
+    }
+
+    public function tableExists(string $tableWithoutPrefix): bool
+    {
+        $full = _DB_PREFIX_ . $tableWithoutPrefix;
+
+        return (bool) $this->db->executeS('SHOW TABLES LIKE \'' . pSQL($full) . '\'');
+    }
+
+    /**
+     * Owned tables currently present — the retained-schema report.
+     *
+     * @return string[]
+     */
+    public function retainedTables(): array
+    {
+        $retained = [];
+
+        foreach (self::OWNED_TABLES as $table) {
+            if ($this->tableExists($table)) {
+                $retained[] = $table;
+            }
+        }
+
+        return $retained;
+    }
+
+    /**
+     * Split a SQL file into statements, ignoring comments and blank lines.
+     *
+     * @return string[]
+     */
+    private function splitStatements(string $sql): array
+    {
+        /* Strip /* *\/ block comments, which this file uses for its header. */
+        $sql = preg_replace('!/\*.*?\*/!s', '', $sql);
+
+        $statements = [];
+
+        foreach (explode(';', (string) $sql) as $chunk) {
+            $chunk = trim($chunk);
+
+            if ($chunk === '') {
+                continue;
+            }
+
+            $statements[] = $chunk;
+        }
+
+        return $statements;
+    }
+
+    /** First 80 characters of a statement, for error messages. */
+    private function describeStatement(string $statement): string
+    {
+        $flat = preg_replace('/\s+/', ' ', $statement);
+        $flat = (string) $flat;
+
+        return strlen($flat) > 80 ? substr($flat, 0, 77) . '...' : $flat;
+    }
+}
