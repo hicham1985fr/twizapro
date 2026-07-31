@@ -169,7 +169,9 @@ blind spot in an otherwise complete code baseline.
 **Does it affect P1?** **No.** P1 does not touch this module. But it weakens the safety net that
 P0.5 exists to establish, so it is recorded as an open gap rather than a solved problem.
 
-**Recommended operational control (now).** Archive it separately:
+**Recommended operational control (now).** ✅ **Applied in P0.5** —
+`/home/u811419378/twiza-backups/orderdeliverydocs-20260731.tar.gz` (107 entries, verified, 0600).
+Re-run after any change to this module:
 
 ```bash
 tar -czf /home/u811419378/twiza-backups/orderdeliverydocs-$(date +%Y%m%d).tar.gz -C /home/u811419378/domains/twiza.pro/public_html modules/orderdeliverydocs

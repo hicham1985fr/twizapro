@@ -327,6 +327,10 @@ from this baseline.
 It was left untouched on purpose — P0.5 forbids modifying existing modules, and removing its `.git`
 would be exactly that.
 
+**Status: interim control APPLIED in P0.5.** A verified archive now exists at
+`/home/u811419378/twiza-backups/orderdeliverydocs-20260731.tar.gz` (107 entries, `gzip -t` OK,
+mode 0600). The module itself was not modified — `tar` only reads.
+
 **Recommended remediation** (requires explicit approval, not done here): either archive the module
 separately, or — with the owner's consent — remove `modules/orderdeliverydocs/.git` and re-commit
 so its contents join the baseline.
