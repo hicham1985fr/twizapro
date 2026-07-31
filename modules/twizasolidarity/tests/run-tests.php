@@ -25,7 +25,13 @@ use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 use Twiza\Solidarity\Domain\Geography\AreaType;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
+use Twiza\Solidarity\Application\Offer\CooperativeStateCascade;
 use Twiza\Solidarity\Domain\Geography\GeographyValidator;
+use Twiza\Solidarity\Domain\Offer\CapacityPeriod;
+use Twiza\Solidarity\Domain\Offer\OfferEligibility;
+use Twiza\Solidarity\Domain\Offer\OfferStatus;
+use Twiza\Solidarity\Domain\Offer\OfferValidator;
+use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
 use Twiza\Solidarity\Domain\SalesPoint\LocationType;
 use Twiza\Solidarity\Domain\SalesPoint\OpeningHours;
@@ -149,8 +155,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('0.4.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.4.0');
-    $r->assertSame('3', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 3');
+    $r->assertSame('0.5.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.5.0');
+    $r->assertSame('4', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 4');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -200,10 +206,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(4, count(TabInstaller::tabs()), 'four tabs: parent + cooperatives + geography + sales points');
+    $r->assertSame(5, count(TabInstaller::tabs()), 'five tabs: parent + cooperatives + geography + sales points + offers');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -389,8 +395,8 @@ $r->test('10. Uninstall policy retains business data by design', function (TestR
     $removesText = strtolower(implode(' ', $scope['removes']));
     $r->assert(strpos($removesText, 'drop') === false, 'nothing in the remove list drops a table');
 
-    $r->assertSame(13, count(SchemaInstaller::BUSINESS_TABLES), 'P3 declares 13 business tables: 8 from P2, 5 from P3');
-    $r->assertSame(14, count(SchemaInstaller::OWNED_TABLES), 'the module owns 14 tables: 1 technical + 13 business');
+    $r->assertSame(15, count(SchemaInstaller::BUSINESS_TABLES), 'P4 declares 15 business tables: 8 from P2, 5 from P3, 2 from P4');
+    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'the module owns 16 tables: 1 technical + 15 business');
     $r->assertSame('ts_schema_version', SchemaInstaller::OWNED_TABLES[0], 'the technical table is the schema registry');
     $r->assert(!in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true), 'the registry is NOT classified as business data');
     $r->assert(UninstallPolicy::futureBusinessDataRule() !== [], 'the future business-data rule is documented');
@@ -667,7 +673,9 @@ $r->test('18. External link is informational and invariant-checked', function (T
 
 /* ── 19. No database FK to cooperativemaker, ever ─────────────────────── */
 $r->test('19. The schema declares no foreign key to cooperativemaker', function (TestRunner $r) use ($moduleDir) {
-    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    /* Comments stripped: the schema explains in prose that it declares no
+       foreign key, and that sentence is not a foreign key. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
 
     $r->assert(stripos($sql, 'FOREIGN KEY') === false, 'the schema declares no FOREIGN KEY at all');
     $r->assert(stripos($sql, 'REFERENCES') === false, 'the schema declares no REFERENCES clause');
@@ -835,9 +843,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3],
+        [1, 2, 3, 4],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1, 2 and 3'
+        'tables are mapped to schema versions 1, 2, 3 and 4'
     );
     $r->assertSame(
         8,
@@ -1003,7 +1011,7 @@ $r->test('27. Guarded deletion re-checks usage inside the transaction', function
 
 /* ── 28. No cascade is introduced ─────────────────────────────────────── */
 $r->test('28. Guarded deletion introduces no cascade', function (TestRunner $r) use ($moduleDir) {
-    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     $r->assert(stripos($sql, 'ON DELETE') === false, 'the schema declares no ON DELETE clause');
     $r->assert(stripos($sql, 'CASCADE') === false, 'the schema declares no CASCADE');
     $r->assert(stripos($sql, 'FOREIGN KEY') === false, 'the schema still declares no FOREIGN KEY');
@@ -1031,11 +1039,33 @@ $r->test('28. Guarded deletion introduces no cascade', function (TestRunner $r) 
             $code .= $token;
         }
 
-        if (stripos($code, 'CASCADE') !== false) {
-            $offenders[] = $fileInfo->getFilename();
+        /* The construct, not the word.
+
+           `CooperativeStateCascade` is a class whose entire job is to AVOID a
+           database cascade — it deactivates offers explicitly, inside a
+           transaction, deleting nothing — and its name and log messages
+           contain "cascade". Flagging those would be exactly backwards.
+
+           What actually matters is the SQL construct, so that is what is
+           matched: CASCADE in the position where a schema or a query would
+           put it. */
+        if (preg_match('/(ON\s+(DELETE|UPDATE)\s+CASCADE|REFERENCES[^;]{0,80}CASCADE)/i', $code)) {
+            $offenders[] = $fileInfo->getFilename() . ':sql-cascade';
+        }
+
+        /* And no executable file may build a foreign key at all. */
+        if (preg_match('/FOREIGN\s+KEY/i', $code)) {
+            $offenders[] = $fileInfo->getFilename() . ':foreign-key';
         }
     }
-    $r->assertSame([], $offenders, 'no executable code mentions CASCADE');
+    $r->assertSame([], $offenders, 'no executable code declares a database cascade or foreign key');
+
+    /* The scan is not passing merely because the word never occurs: the
+       cascade service exists and is named for what it replaces. */
+    $r->assert(
+        is_file($moduleDir . '/src/Application/Offer/CooperativeStateCascade.php'),
+        'the application-level cascade service exists'
+    );
 });
 
 /* ── 29. Cooperative CRUD still has no hard delete ────────────────────── */
@@ -1315,25 +1345,25 @@ $r->test('35. Nothing imports or links legacy records automatically', function (
 });
 
 /* ── 36. Still no P3 entity, no hook, no front-office output ──────────── */
-$r->test('36. No P4 entity, hook or front-office output has appeared', function (TestRunner $r) use ($moduleDir) {
-    /* No P4 table. ts_sales_point and ts_storage_location are P3 deliverables
-       and are asserted in tests 39 and 63; everything below belongs to a later
-       phase and must not exist yet. */
+$r->test('36. No P5 entity, hook or front-office output has appeared', function (TestRunner $r) use ($moduleDir) {
+    /* No P5 table. The P3 and P4 deliverables are asserted in tests 39, 99
+       and 121; everything below belongs to a later phase and must not exist
+       yet. */
     foreach ([
         'ts_warehouse', 'ts_stock', 'ts_stock_batch', 'ts_stock_movement',
-        'ts_reservation', 'ts_offer', 'ts_fulfillment', 'ts_settlement', 'ts_kiosk',
+        'ts_reservation', 'ts_fulfillment', 'ts_settlement', 'ts_kiosk',
     ] as $table) {
         $r->assert(
             !in_array($table, SchemaInstaller::OWNED_TABLES, true),
             'no "' . $table . '" table is owned'
         );
     }
-    $r->assertSame(14, count(SchemaInstaller::OWNED_TABLES), 'exactly 14 owned tables after P3');
-    $r->assertSame(13, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 13 business tables after P3');
+    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'exactly 16 owned tables after P4');
+    $r->assertSame(15, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 15 business tables after P4');
     $r->assertSame(
-        [1, 2, 3],
+        [1, 2, 3, 4],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 3 was introduced'
+        'no schema version beyond 4 was introduced'
     );
 
     /* No hook. */
@@ -1540,14 +1570,20 @@ $r->test('38. Schema 3 arrives through an additive, self-contained migration', f
 });
 
 /* ── 39. a fresh install lands on schema 3 too ────────────────────────── */
-$r->test('39. A fresh install creates the same 14 tables as an upgraded one', function (TestRunner $r) use ($moduleDir) {
+$r->test('39. A fresh install creates the same tables as an upgraded one', function (TestRunner $r) use ($moduleDir) {
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
 
     $created = [];
     preg_match_all('/CREATE TABLE IF NOT EXISTS\s+`PREFIX_([a-z0-9_]+)`/i', $sql, $matches);
     $created = $matches[1];
 
-    $r->assertSame(14, count($created), 'install.sql creates 14 tables');
+    /* Derived from the registry rather than a literal, so the next migration
+       cannot make this pass by editing a number. */
+    $expected = 0;
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION as $tables) {
+        $expected += count($tables);
+    }
+    $r->assertSame($expected, count($created), 'install.sql creates exactly the registered tables');
     $r->assertSame(count($created), count(array_unique($created)), 'with no duplicate definition');
 
     /* Every table the schema registry knows about must be in install.sql, or a
@@ -2515,8 +2551,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('0.4.0', $version[1], 'the module version is 0.4.0');
-    $r->assertSame('3', $schema[1], 'the schema version is 3');
+    $r->assertSame('0.5.0', $version[1], 'the module version is 0.5.0');
+    $r->assertSame('4', $schema[1], 'the schema version is 4');
 
     /* The migration filename must match the declared module version, or
        PrestaShop will never run it. */
@@ -3233,23 +3269,23 @@ $r->test('89. A fresh install and an upgraded install produce the same schema', 
 });
 
 /* ── 90. the P3/P4 boundary ───────────────────────────────────────────── */
-$r->test('90. P3.5 introduced no P4 entity, hook or front-office output', function (TestRunner $r) use ($moduleDir) {
+$r->test('90. No P5 entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
 
     foreach ([
         'ts_stock', 'ts_stock_batch', 'ts_stock_movement', 'ts_reservation',
-        'ts_offer', 'ts_cooperative_offer', 'ts_fulfillment', 'ts_settlement',
+        'ts_fulfillment', 'ts_settlement', 'ts_settlement_item',
         'ts_kiosk', 'ts_inventory', 'ts_transfer',
-    ] as $p4) {
-        $r->assert(strpos($sql, '`PREFIX_' . $p4 . '`') === false, 'no ' . $p4 . ' table exists');
-        $r->assert(!in_array($p4, SchemaInstaller::OWNED_TABLES, true), $p4 . ' is not owned');
+    ] as $p5) {
+        $r->assert(strpos($sql, '`PREFIX_' . $p5 . '`') === false, 'no ' . $p5 . ' table exists');
+        $r->assert(!in_array($p5, SchemaInstaller::OWNED_TABLES, true), $p5 . ' is not owned');
     }
 
-    $r->assertSame(14, count(SchemaInstaller::OWNED_TABLES), 'still exactly 14 owned tables');
+    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'still exactly 16 owned tables');
     $r->assertSame(
-        [1, 2, 3],
+        [1, 2, 3, 4],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 3'
+        'still no schema version beyond 4'
     );
 
     /* No hook, still. */
@@ -3492,6 +3528,922 @@ $r->test('96. The documentation makes no claim the schema contradicts', function
     /* The two audit documents this phase produced exist. */
     $r->assert(is_file($moduleDir . '/docs/P3_5_AS_BUILT_AUDIT.md'), 'the as-built audit exists');
     $r->assert(is_file($moduleDir . '/docs/P3_5_TEST_BOUNDARY_AUDIT.md'), 'the test-boundary audit exists');
+});
+
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   P4 — Cooperative product offers
+
+   An offer is a SUPPLY ARRANGEMENT. It is not a product, not stock, not a
+   batch, and not a customer-facing price. Most of what follows asserts the
+   absence of those things, because that is what erodes first.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** A payload that validates, so each test can break exactly one rule. */
+$validOffer = static function (array $overrides = []): array {
+    return array_merge([
+        'code' => 'OFF-BASE',
+        'id_ts_cooperative' => 7,
+        'id_product' => 42,
+        'id_product_attribute' => OfferValidator::NO_COMBINATION,
+        'purchase_price' => '12.500000',
+        'currency_iso' => 'MAD',
+        'minimum_quantity' => 1,
+        'maximum_quantity' => 100,
+        'preparation_days_min' => 0,
+        'preparation_days_max' => 2,
+        'production_capacity_quantity' => null,
+        'production_capacity_period' => null,
+        'default_supply_mode' => SupplyMode::CONSIGNMENT,
+        'status' => OfferStatus::APPROVED,
+        'eligibility_status' => OfferEligibility::ELIGIBLE,
+        'active' => true,
+    ], $overrides);
+};
+
+/** The matching context: everything resolves and nothing collides. */
+$offerContext = static function (array $overrides = []): array {
+    return array_merge([
+        'id' => 0,
+        'code_taken_by' => 0,
+        'pair_taken_by' => 0,
+        'product_exists' => true,
+        'product_has_combinations' => false,
+        'combination_product_id' => 0,
+        'cooperative_exists' => true,
+        'cooperative_status' => CooperativeStatus::APPROVED,
+        'cooperative_verification' => VerificationStatus::VERIFIED,
+        'cooperative_active' => true,
+    ], $overrides);
+};
+
+/* ── 97. the migration to schema 4 ────────────────────────────────────── */
+$r->test('97. Schema 4 arrives through an additive, self-contained migration', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/upgrade/upgrade-0.5.0.php';
+    $r->assert(file_exists($path), 'upgrade-0.5.0.php exists');
+
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assert(strpos($code, 'upgrade_module_0_5_0') !== false, 'it declares the function PrestaShop calls');
+    $r->assert(strpos($code, "'4'") !== false, 'and targets schema 4');
+
+    foreach (['DROP TABLE', 'DROP COLUMN', 'TRUNCATE', 'DELETE FROM', 'ALTER TABLE', 'DROP DATABASE'] as $forbidden) {
+        $r->assert(stripos($code, $forbidden) === false, 'the migration contains no ' . $forbidden);
+    }
+
+    $r->assert(strpos($code, 'recordAdopted') !== false, 'pre-existing tables are journalled as adopted');
+    $r->assert(strpos($code, 'dropCreatedTable') !== false, 'and rollback drops only what it created');
+
+    /* The version is recorded last: a part-way failure leaves the registry at
+       3, so the upgrade is retried rather than skipped. */
+    $recordPos = strpos($code, '$versions->record(');
+    $tabPos = strpos($code, '$tabs->install(');
+    $r->assert($recordPos !== false && $tabPos !== false, 'both steps are present');
+    $r->assert($tabPos < $recordPos, 'tabs are installed before the version is recorded');
+
+    /* An upgrade script lives outside the class, and ModuleCore::$_errors is
+       protected — writing to it directly is a fatal Error on the failure path. */
+    $r->assert(
+        strpos($code, '$module->_errors[]') === false,
+        'it does not write to the protected $_errors property'
+    );
+    $r->assert(strpos($code, 'addUpgradeError') !== false, 'it reports errors through the public collector');
+});
+
+/* ── 98. the module version and schema agree ──────────────────────────── */
+$r->test('98. Version, schema and migration agree with one another', function (TestRunner $r) use ($moduleDir) {
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
+
+    $r->assertSame('0.5.0', $version[1], 'the module version is 0.5.0');
+    $r->assertSame('4', $schema[1], 'the schema version is 4');
+
+    $r->assert(
+        file_exists($moduleDir . '/upgrade/upgrade-' . $version[1] . '.php'),
+        'a migration matching the module version exists'
+    );
+    $r->assert(
+        array_key_exists($schema[1], SchemaInstaller::TABLES_BY_SCHEMA_VERSION)
+        || array_key_exists((int) $schema[1], SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
+        'the registry describes version ' . $schema[1]
+    );
+
+    /* Every earlier migration still targets its own schema version. */
+    foreach (['0.3.0' => "'2'", '0.4.0' => "'3'", '0.5.0' => "'4'"] as $file => $target) {
+        $source = (string) file_get_contents($moduleDir . '/upgrade/upgrade-' . $file . '.php');
+        $r->assert(strpos($source, $target) !== false, 'upgrade-' . $file . ' still targets schema ' . trim($target, "'"));
+    }
+});
+
+/* ── 99. fresh install and upgrade converge ───────────────────────────── */
+$r->test('99. A fresh install produces exactly the schema the registry maps', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
+    $created = $m[1];
+
+    $registered = [];
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION as $tables) {
+        foreach ($tables as $table) {
+            $registered[] = $table;
+        }
+    }
+
+    sort($created);
+    sort($registered);
+    $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
+    $r->assertSame(16, count($created), 'sixteen tables after P4');
+
+    $creates = preg_match_all('/CREATE TABLE/i', $sql);
+    $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
+    $r->assertSame($creates, $guarded, 'every CREATE TABLE is guarded by IF NOT EXISTS');
+
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION['4'] as $table) {
+        $r->assert(in_array($table, $created, true), $table . ' is part of a fresh install');
+        $r->assert(in_array($table, SchemaInstaller::BUSINESS_TABLES, true), $table . ' is business data');
+    }
+
+    $owned = SchemaInstaller::OWNED_TABLES;
+    sort($owned);
+    $r->assertSame($registered, $owned, 'OWNED_TABLES matches the schema map');
+});
+
+/* ── 100. offer codes are unique ──────────────────────────────────────── */
+$r->test('100. An offer code cannot be reused', function (TestRunner $r) use ($moduleDir, $validOffer, $offerContext) {
+    $r->assertSame([], OfferValidator::validate($validOffer(), $offerContext()), 'the baseline payload is valid');
+
+    $taken = OfferValidator::validate($validOffer(), $offerContext(['code_taken_by' => 9]));
+    $r->assert(in_array('This code is already used by another offer.', $taken, true), 'a code held by another offer is refused');
+
+    $self = OfferValidator::validate($validOffer(), $offerContext(['id' => 9, 'code_taken_by' => 9]));
+    $r->assertSame([], $self, 'an offer keeping its own code is accepted');
+
+    $r->assert(OfferValidator::validate($validOffer(['code' => '']), $offerContext()) !== [], 'an empty code is refused');
+    $r->assert(OfferValidator::validate($validOffer(['code' => 'a b']), $offerContext()) !== [], 'a malformed code is refused');
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'uq_ts_offer_code') !== false, 'a UNIQUE index backs the rule');
+});
+
+/* ── 101. the (cooperative, product, combination) triple is unique ─────── */
+$r->test('101. One cooperative cannot offer the same product twice', function (TestRunner $r) use ($moduleDir, $validOffer, $offerContext) {
+    $clash = OfferValidator::validate($validOffer(), $offerContext(['pair_taken_by' => 11]));
+    $r->assert(
+        in_array('This cooperative already has an offer for this product and combination.', $clash, true),
+        'a duplicate triple is refused'
+    );
+
+    $self = OfferValidator::validate($validOffer(), $offerContext(['id' => 11, 'pair_taken_by' => 11]));
+    $r->assertSame([], $self, 'editing the offer that owns the triple is fine');
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(
+        strpos($sql, 'UNIQUE KEY `uq_ts_offer_coop_product_attr` (`id_ts_cooperative`, `id_product`, `id_product_attribute`)') !== false,
+        'and a UNIQUE (cooperative, product, combination) index backs it'
+    );
+
+    /* The repository re-checks under a row lock, because a check made before
+       the write cannot stop two concurrent requests. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+    preg_match('/function save\(int \$id, array \$data.*?\n    \}/s', $repo, $m);
+    $save = $m[0] ?? '';
+    $r->assert(strpos($save, 'FOR UPDATE') !== false, 'save() re-checks under a row lock');
+    $r->assert(
+        strpos($save, 'getValue') === false && strpos($save, 'getRow') === false,
+        'and uses executeS(), because getValue()/getRow() append LIMIT 1 and break FOR UPDATE'
+    );
+});
+
+/* ── 102. the general-offer sentinel ──────────────────────────────────── */
+$r->test('102. A product-level offer stores 0, never NULL', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf, $validOffer, $offerContext) {
+    $r->assertSame(0, OfferValidator::NO_COMBINATION, 'the sentinel is 0');
+
+    $body = $tableBody($moduleDir, 'ts_cooperative_product_offer');
+    $r->assert($body !== '', 'the offer table is defined');
+
+    /* NOT NULL with a default of 0. A nullable column would let MariaDB treat
+       every general offer as distinct inside the UNIQUE index, which is
+       exactly the duplicate this design prevents. */
+    $r->assert(
+        preg_match('/`id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0/i', $body) === 1,
+        'id_product_attribute is NOT NULL DEFAULT 0'
+    );
+
+    /* The lookup normalises to the same sentinel, so index and code agree. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+    preg_match('/function idByTriple\(.*?\n    \}/s', $repo, $m);
+    $r->assert(strpos($m[0] ?? '', 'max(0,') !== false, 'idByTriple() normalises the combination to >= 0');
+
+    /* A negative combination reference is nonsense and is refused. */
+    $r->assert(
+        OfferValidator::validate($validOffer(['id_product_attribute' => -1]), $offerContext()) !== [],
+        'a negative combination reference is refused'
+    );
+});
+
+/* ── 103. the combination must belong to the product ──────────────────── */
+$r->test('103. A combination offer must reference a combination of its own product', function (TestRunner $r) use ($validOffer, $offerContext) {
+    $ok = OfferValidator::validate(
+        $validOffer(['id_product' => 42, 'id_product_attribute' => 5]),
+        $offerContext(['product_has_combinations' => true, 'combination_product_id' => 42])
+    );
+    $r->assertSame([], $ok, 'a combination of the same product is accepted');
+
+    $foreign = OfferValidator::validate(
+        $validOffer(['id_product' => 42, 'id_product_attribute' => 5]),
+        $offerContext(['product_has_combinations' => true, 'combination_product_id' => 99])
+    );
+    $r->assert(
+        in_array('The selected combination belongs to a different product.', $foreign, true),
+        "another product's combination is refused"
+    );
+
+    $ghost = OfferValidator::validate(
+        $validOffer(['id_product' => 42, 'id_product_attribute' => 5]),
+        $offerContext(['product_has_combinations' => true, 'combination_product_id' => 0])
+    );
+    $r->assert(
+        in_array('The selected combination does not exist.', $ghost, true),
+        'a combination that does not exist is refused'
+    );
+
+    /* A product with no combinations can only carry a product-level offer. */
+    $flat = OfferValidator::validate(
+        $validOffer(['id_product' => 42, 'id_product_attribute' => 5]),
+        $offerContext(['product_has_combinations' => false, 'combination_product_id' => 0])
+    );
+    $r->assert($flat !== [], 'a combination on a product that has none is refused');
+
+    /* And the same rules gate activation. */
+    $blockers = OfferValidator::activationBlockers(
+        $validOffer(['id_product' => 42, 'id_product_attribute' => 5]),
+        $offerContext(['combination_product_id' => 99])
+    );
+    $r->assert(
+        in_array('The combination is not valid for this product.', $blockers, true),
+        'and an invalid combination blocks activation'
+    );
+});
+
+/* ── 104. the product must exist ──────────────────────────────────────── */
+$r->test('104. An offer needs a product that exists, and no foreign key enforces it', function (TestRunner $r) use ($moduleDir, $validOffer, $offerContext, $tableBody) {
+    $missing = OfferValidator::validate($validOffer(), $offerContext(['product_exists' => false]));
+    $r->assert(
+        in_array('The selected product does not exist in the catalogue.', $missing, true),
+        'a missing product is refused'
+    );
+
+    $none = OfferValidator::validate($validOffer(['id_product' => 0]), $offerContext());
+    $r->assert(in_array('A product is required.', $none, true), 'a product is mandatory');
+
+    $blockers = OfferValidator::activationBlockers($validOffer(), $offerContext(['product_exists' => false]));
+    $r->assert(
+        in_array('The product no longer exists in the catalogue.', $blockers, true),
+        'and a product deleted later blocks activation'
+    );
+
+    /* No FK to a core table: the module never constrains PrestaShop's own
+       schema, so a deleted product leaves a reportable offer rather than a
+       cascade through TWIZA data. */
+    $body = $tableBody($moduleDir, 'ts_cooperative_product_offer');
+    $r->assert(stripos($body, 'FOREIGN KEY') === false, 'the offer table declares no foreign key');
+    $r->assert(stripos($body, 'REFERENCES') === false, 'and references nothing');
+
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(stripos($sql, 'ON DELETE CASCADE') === false, 'nothing in the schema cascades');
+});
+
+/* ── 105. the cooperative must exist and be fit ───────────────────────── */
+$r->test('105. An active offer requires an approved, verified, active cooperative', function (TestRunner $r) use ($validOffer, $offerContext) {
+    $missing = OfferValidator::validate($validOffer(), $offerContext(['cooperative_exists' => false]));
+    $r->assert(in_array('The selected cooperative does not exist.', $missing, true), 'a missing cooperative is refused');
+
+    $none = OfferValidator::validate($validOffer(['id_ts_cooperative' => 0]), $offerContext());
+    $r->assert(in_array('A cooperative is required.', $none, true), 'a cooperative is mandatory');
+
+    /* Each of the three conditions is individually necessary. */
+    $cases = [
+        'not approved' => ['cooperative_status' => CooperativeStatus::PENDING_REVIEW],
+        'not verified' => ['cooperative_verification' => VerificationStatus::PENDING],
+        'not active' => ['cooperative_active' => false],
+    ];
+
+    foreach ($cases as $label => $override) {
+        $blockers = OfferValidator::activationBlockers($validOffer(), $offerContext($override));
+        $r->assert($blockers !== [], 'a cooperative that is ' . $label . ' blocks activation');
+
+        /* And the same payload is refused outright when it asks to be active. */
+        $errors = OfferValidator::validate($validOffer(['active' => true]), $offerContext($override));
+        $r->assert($errors !== [], 'and the validator refuses to save it active');
+    }
+
+    /* A draft offer under an unfit cooperative is fine — that is how an offer
+       is prepared before the cooperative finishes onboarding. */
+    $draft = OfferValidator::validate(
+        $validOffer(['active' => false, 'status' => OfferStatus::DRAFT, 'eligibility_status' => OfferEligibility::UNCHECKED]),
+        $offerContext(['cooperative_status' => CooperativeStatus::PENDING_REVIEW])
+    );
+    $r->assertSame([], $draft, 'but a draft offer under an unapproved cooperative is allowed');
+});
+
+/* ── 106. the cascade keeps offers honest ─────────────────────────────── */
+$r->test('106. Suspending a cooperative deactivates its offers, and deletes nothing', function (TestRunner $r) use ($moduleDir) {
+    $r->assert(
+        CooperativeStateCascade::permitsActiveOffers([
+            'status' => CooperativeStatus::APPROVED,
+            'verification_status' => VerificationStatus::VERIFIED,
+            'active' => 1,
+        ]),
+        'an approved, verified, active cooperative permits active offers'
+    );
+
+    foreach ([
+        'unapproved' => ['status' => CooperativeStatus::SUSPENDED, 'verification_status' => VerificationStatus::VERIFIED, 'active' => 1],
+        'unverified' => ['status' => CooperativeStatus::APPROVED, 'verification_status' => VerificationStatus::PENDING, 'active' => 1],
+        'inactive' => ['status' => CooperativeStatus::APPROVED, 'verification_status' => VerificationStatus::VERIFIED, 'active' => 0],
+    ] as $label => $cooperative) {
+        $r->assert(
+            !CooperativeStateCascade::permitsActiveOffers($cooperative),
+            'a cooperative that is ' . $label . ' does not'
+        );
+    }
+    $r->assert(!CooperativeStateCascade::permitsActiveOffers(null), 'and neither does a missing one');
+
+    $cascade = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Offer/CooperativeStateCascade.php'
+    ));
+
+    /* Deactivate, never delete, and never touch the status: an approved offer
+       stays approved so reinstating is one deliberate action per offer. */
+    $r->assert(strpos($cascade, 'DELETE') === false, 'the cascade deletes nothing');
+    $r->assert(strpos($cascade, '`active` = 0') !== false, 'it clears the active flag');
+    $r->assert(
+        !preg_match('/SET[^;]*`status`\s*=/', $cascade),
+        'and it does not rewrite the offer status'
+    );
+    $r->assert(strpos($cascade, 'FOR UPDATE') !== false, 'the offers are locked before they are read');
+    $r->assert(strpos($cascade, 'notes_internal') !== false, 'and every affected offer records why');
+});
+
+/* ── 107. the activation invariant ────────────────────────────────────── */
+$r->test('107. Active requires approved, eligible and priced', function (TestRunner $r) use ($validOffer, $offerContext) {
+    foreach (OfferStatus::all() as $status) {
+        $expected = $status === OfferStatus::APPROVED;
+        $r->assertSame($expected, OfferStatus::canBeActive($status), 'canBeActive("' . $status . '")');
+
+        $errors = OfferValidator::validate($validOffer(['status' => $status]), $offerContext());
+        $r->assertSame($expected, $errors === [], 'status "' . $status . '" with active=1 is ' . ($expected ? 'accepted' : 'refused'));
+    }
+
+    foreach (OfferEligibility::all() as $eligibility) {
+        $expected = $eligibility === OfferEligibility::ELIGIBLE;
+        $r->assertSame($expected, OfferEligibility::permitsActivation($eligibility), 'permitsActivation("' . $eligibility . '")');
+
+        $errors = OfferValidator::validate($validOffer(['eligibility_status' => $eligibility]), $offerContext());
+        $r->assertSame($expected, $errors === [], 'eligibility "' . $eligibility . '" with active=1 is ' . ($expected ? 'accepted' : 'refused'));
+    }
+
+    $r->assert(
+        OfferValidator::validate($validOffer(['purchase_price' => '0.000000']), $offerContext()) !== [],
+        'an active offer with a zero price is refused'
+    );
+
+    /* A draft may be saved with a zero price — that is what a draft is for. */
+    $draft = OfferValidator::validate(
+        $validOffer(['active' => false, 'status' => OfferStatus::DRAFT, 'eligibility_status' => OfferEligibility::UNCHECKED, 'purchase_price' => '0.000000']),
+        $offerContext()
+    );
+    $r->assertSame([], $draft, 'but an inactive draft with no price yet is accepted');
+});
+
+/* ── 108. archiving forces inactive ───────────────────────────────────── */
+$r->test('108. Archiving an offer forces it inactive, and there is no delete', function (TestRunner $r) use ($moduleDir) {
+    $r->assert(OfferStatus::isArchived(OfferStatus::ARCHIVED), 'archived is recognised');
+    $r->assert(!OfferStatus::canBeActive(OfferStatus::ARCHIVED), 'an archived offer may not be active');
+    $r->assert(OfferStatus::canTransition(OfferStatus::ARCHIVED, OfferStatus::DRAFT), 'archiving is reversible to draft');
+    $r->assert(!OfferStatus::canTransition(OfferStatus::ARCHIVED, OfferStatus::APPROVED), 'but not straight back to approved');
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+
+    preg_match('/function changeStatus\(int \$id, string \$status\): bool\s*\{(.*?)\n    \}/s', $repo, $m);
+    $body = $m[1] ?? '';
+    $r->assert($body !== '', 'changeStatus() is present');
+    $r->assert(
+        strpos($body, 'canBeActive') !== false && strpos($body, "'active'") !== false,
+        'any status that cannot be active clears the flag in the same statement'
+    );
+
+    /* The Back Office offers no delete at all. */
+    $controller = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php');
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/offers.tpl');
+    $r->assert(!preg_match('/submitTsOfferDelete/', $controller), 'the controller has no delete action');
+    $r->assert(!preg_match('/submitTsOfferDelete/', $template), 'the template has no delete control');
+    $r->assert(strpos($controller, 'deleteOffer') === false, 'and it never calls deleteOffer()');
+
+    /* deleteOffer() exists for the CLI fixture cleaner only, and is guarded. */
+    $r->assert(strpos($repo, 'function deleteOffer') !== false, 'the repository can remove a fixture');
+    preg_match('/function deleteOffer\(int \$id\): DeletionOutcome\s*\{(.*?)\n    \}/s', $repo, $d);
+    $deleteBody = $d[1] ?? '';
+    $r->assert(strpos($deleteBody, 'FOR UPDATE') !== false, 'under a row lock');
+    $r->assert(strpos($deleteBody, 'DeletionOutcome::blocked(') !== false, 'and it refuses a referenced offer');
+});
+
+/* ── 109. price semantics ─────────────────────────────────────────────── */
+$r->test('109. The purchase price is decimal, positive and in MAD', function (TestRunner $r) use ($moduleDir, $validOffer, $offerContext, $tableBody) {
+    $body = $tableBody($moduleDir, 'ts_cooperative_product_offer');
+    $r->assert(
+        preg_match('/`purchase_price` DECIMAL\(20,6\)/i', $body) === 1,
+        'purchase_price is DECIMAL(20,6), not a float'
+    );
+    $r->assert(stripos($body, 'FLOAT') === false, 'no FLOAT column exists on the offer');
+    $r->assert(stripos($body, 'DOUBLE') === false, 'and no DOUBLE either');
+
+    /* Six decimal places are preserved exactly. */
+    $r->assertSame('12.500000', OfferValidator::formatPrice('12.5'), 'a price is formatted to six decimals');
+    $r->assertSame('0.000001', OfferValidator::formatPrice('0.0000009'), 'and rounded at the sixth');
+    $r->assertSame(12.345678, OfferValidator::normalisePrice('12.3456784'), 'normalisePrice rounds to scale');
+
+    $r->assert(OfferValidator::validatePrice(null) !== [], 'a missing price is refused');
+    $r->assert(OfferValidator::validatePrice('abc') !== [], 'a non-numeric price is refused');
+    $r->assert(OfferValidator::validatePrice('-1') !== [], 'a negative price is refused');
+    $r->assertSame([], OfferValidator::validatePrice('0'), 'zero is allowed on a draft');
+
+    $r->assertSame('MAD', OfferValidator::CURRENCY, 'V1 is MAD only');
+    $wrong = OfferValidator::validate($validOffer(['currency_iso' => 'EUR']), $offerContext());
+    $r->assert(in_array('Only MAD is supported in this version.', $wrong, true), 'another currency is refused');
+
+    /* No customer-facing price anywhere in the offer. */
+    foreach (['selling_price', 'retail_price', 'price_ttc', 'customer_price'] as $forbidden) {
+        $r->assert(stripos($body, '`' . $forbidden . '`') === false, 'no `' . $forbidden . '` column exists');
+        $r->assert(
+            in_array($forbidden, OfferValidator::detectForbiddenFields([$forbidden => 1]), true),
+            'and a posted ' . $forbidden . ' is rejected'
+        );
+    }
+});
+
+/* ── 110. price history is append-only ────────────────────────────────── */
+$r->test('110. Every price change is journalled, and history is append-only', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    $body = $tableBody($moduleDir, 'ts_offer_price_history');
+    $r->assert($body !== '', 'the price history table exists');
+
+    $columns = $columnsOf($body);
+    foreach (['id_ts_cooperative_product_offer', 'old_price', 'new_price', 'currency_iso', 'changed_by_employee', 'reason', 'changed_at'] as $expected) {
+        $r->assert(in_array($expected, $columns, true), 'it records `' . $expected . '`');
+    }
+
+    /* The opening row is expressed by a NULL old_price, so the column must be
+       nullable — a NOT NULL default of 0 would claim the first price was a
+       change from zero. */
+    $r->assert(preg_match('/`old_price` DECIMAL\(20,6\) NULL/i', $body) === 1, 'old_price is nullable');
+    $r->assert(preg_match('/`new_price` DECIMAL\(20,6\) NOT NULL/i', $body) === 1, 'new_price is not');
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+
+    /* Append only: the sole statement against the history table other than the
+       fixture-cleanup delete is an INSERT. */
+    $r->assert(
+        !preg_match('/update\(\s*self::TABLE_PRICE_HISTORY/', $repo),
+        'nothing updates a history row'
+    );
+    $historyDeletes = preg_match_all('/delete\(\s*\n?\s*self::TABLE_PRICE_HISTORY/', $repo);
+    $r->assertSame(1, $historyDeletes, 'the only delete is the one that removes a fixture with its offer');
+
+    /* PrestaShop writes '' for a PHP null unless told otherwise, and a DECIMAL
+       column silently reads that back as 0. */
+    preg_match('/insert\(self::TABLE_PRICE_HISTORY.*?\], true\);/s', $repo, $m);
+    $r->assert(($m[0] ?? '') !== '', 'the history insert passes $null_values = true so NULL is really stored');
+
+    /* The Back Office cannot edit or delete history. */
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/offers.tpl');
+    $r->assert(
+        !preg_match('/name="(submitTsPriceHistory|deletePriceHistory|editPriceHistory)/', $template),
+        'the template offers no control that edits or removes history'
+    );
+});
+
+/* ── 111. capacity is not stock ───────────────────────────────────────── */
+$r->test('111. Production capacity is planning information, never stock', function (TestRunner $r) use ($validOffer, $offerContext) {
+    $r->assertSame(['day', 'week', 'month'], CapacityPeriod::all(), 'three periods exist');
+
+    /* Optional — and both halves or neither, because a number with no period
+       says nothing and a period with no number says less. */
+    $r->assertSame([], OfferValidator::validateCapacity(['production_capacity_quantity' => null, 'production_capacity_period' => null]), 'capacity may be omitted entirely');
+    $r->assertSame([], OfferValidator::validateCapacity(['production_capacity_quantity' => 200, 'production_capacity_period' => 'month']), 'a complete capacity is accepted');
+    $r->assert(OfferValidator::validateCapacity(['production_capacity_quantity' => 200, 'production_capacity_period' => null]) !== [], 'a quantity without a period is refused');
+    $r->assert(OfferValidator::validateCapacity(['production_capacity_quantity' => null, 'production_capacity_period' => 'month']) !== [], 'a period without a quantity is refused');
+    $r->assert(OfferValidator::validateCapacity(['production_capacity_quantity' => 0, 'production_capacity_period' => 'month']) !== [], 'a zero capacity is refused');
+    $r->assert(OfferValidator::validateCapacity(['production_capacity_quantity' => 5, 'production_capacity_period' => 'fortnight']) !== [], 'an unknown period is refused');
+
+    /* Capacity never gates activation: it is not availability. */
+    $noCapacity = $validOffer(['production_capacity_quantity' => null, 'production_capacity_period' => null]);
+    $r->assertSame([], OfferValidator::activationBlockers($noCapacity, $offerContext()), 'an offer with no capacity can still be active');
+});
+
+/* ── 112. order limits are not stock either ───────────────────────────── */
+$r->test('112. Minimum and maximum quantity are order limits', function (TestRunner $r) use ($validOffer, $offerContext) {
+    $r->assertSame([], OfferValidator::validateQuantities(['minimum_quantity' => 1, 'maximum_quantity' => null]), 'a minimum alone is fine');
+    $r->assert(OfferValidator::validateQuantities(['minimum_quantity' => 0]) !== [], 'a minimum below 1 is refused');
+    $r->assert(OfferValidator::validateQuantities(['minimum_quantity' => -3]) !== [], 'a negative minimum is refused');
+    $r->assert(OfferValidator::validateQuantities(['minimum_quantity' => 5, 'maximum_quantity' => 2]) !== [], 'a maximum below the minimum is refused');
+    $r->assertSame([], OfferValidator::validateQuantities(['minimum_quantity' => 5, 'maximum_quantity' => 5]), 'equal bounds are fine');
+    $r->assert(OfferValidator::validateQuantities(['minimum_quantity' => 1, 'maximum_quantity' => 0]) !== [], 'a zero maximum is refused');
+
+    $r->assert(
+        OfferValidator::validate($validOffer(['minimum_quantity' => 5, 'maximum_quantity' => 2]), $offerContext()) !== [],
+        'and the rule reaches the validator'
+    );
+});
+
+/* ── 113. preparation delay is not a delivery promise ─────────────────── */
+$r->test('113. Preparation delay is a preparation window, not a delivery date', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame([], OfferValidator::validatePreparation(['preparation_days_min' => 0, 'preparation_days_max' => 0, 'default_supply_mode' => SupplyMode::CONSIGNMENT]), 'a stocked offer may prepare in zero days');
+    $r->assertSame([], OfferValidator::validatePreparation(['preparation_days_min' => 1, 'preparation_days_max' => 3, 'default_supply_mode' => SupplyMode::PURCHASED]), 'a normal range is accepted');
+
+    $r->assert(OfferValidator::validatePreparation(['preparation_days_min' => -1, 'preparation_days_max' => 3, 'default_supply_mode' => SupplyMode::PURCHASED]) !== [], 'a negative minimum is refused');
+    $r->assert(OfferValidator::validatePreparation(['preparation_days_min' => 5, 'preparation_days_max' => 2, 'default_supply_mode' => SupplyMode::PURCHASED]) !== [], 'a maximum below the minimum is refused');
+    $r->assert(OfferValidator::validatePreparation(['preparation_days_min' => 1.5, 'preparation_days_max' => 3, 'default_supply_mode' => SupplyMode::PURCHASED]) !== [], 'a fractional day is refused');
+
+    /* Made-to-order goods do not exist until ordered, so they take time. */
+    $r->assert(SupplyMode::requiresPreparationWindow(SupplyMode::MADE_TO_ORDER), 'made-to-order requires a window');
+    $r->assert(!SupplyMode::requiresPreparationWindow(SupplyMode::CONSIGNMENT), 'consignment does not');
+    $r->assert(!SupplyMode::requiresPreparationWindow(SupplyMode::PURCHASED), 'nor does purchased');
+    $r->assert(
+        OfferValidator::validatePreparation(['preparation_days_min' => 0, 'preparation_days_max' => 0, 'default_supply_mode' => SupplyMode::MADE_TO_ORDER]) !== [],
+        'a made-to-order offer with no delay is refused'
+    );
+    $r->assertSame(
+        [],
+        OfferValidator::validatePreparation(['preparation_days_min' => 0, 'preparation_days_max' => 1, 'default_supply_mode' => SupplyMode::MADE_TO_ORDER]),
+        'one day is enough'
+    );
+
+    /* Nothing computes a customer-facing date from these. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/(delivery_date|deliveryDate|estimated_delivery|promise_date|shipping_date)/i', $code)) {
+            $offenders[] = basename($path);
+        }
+    }
+    $r->assertSame([], $offenders, 'no file derives a delivery date from the preparation delay');
+});
+
+/* ── 114. supply mode is a default, and creates no stock ──────────────── */
+$r->test('114. Supply mode is a proposed arrangement that creates no stock', function (TestRunner $r) use ($moduleDir, $tableBody) {
+    $r->assertSame(['consignment', 'purchased', 'made_to_order'], SupplyMode::all(), 'three supply modes exist');
+    $r->assertSame(SupplyMode::CONSIGNMENT, SupplyMode::default(), 'consignment is the default');
+    $r->assert(!SupplyMode::isValid('rental'), 'an invented mode is refused');
+    $r->assert(!SupplyMode::isValid(null), 'a missing mode is refused');
+
+    /* The column name says "default", so nothing reads it as the ownership of
+       a physical batch. P5 copies and freezes it. */
+    $body = $tableBody($moduleDir, 'ts_cooperative_product_offer');
+    $r->assert(strpos($body, '`default_supply_mode`') !== false, 'the column is named default_supply_mode');
+    $r->assert(strpos($body, '`supply_mode`') === false, 'not the more permanent-sounding supply_mode');
+
+    /* No supply mode creates stock, because P4 has no stock at all. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    foreach (['ts_stock', 'ts_stock_batch', 'ts_stock_movement'] as $p5) {
+        $r->assert(strpos($sql, '`PREFIX_' . $p5 . '`') === false, 'no ' . $p5 . ' table exists');
+    }
+});
+
+/* ── 115. an offer stores no quantity and no location ─────────────────── */
+$r->test('115. An offer carries no stock, batch, sales point or storage location', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    foreach (['ts_cooperative_product_offer', 'ts_offer_price_history'] as $table) {
+        $columns = $columnsOf($tableBody($moduleDir, $table));
+        $r->assert($columns !== [], $table . ' parses');
+
+        foreach ([
+            'quantity', 'qty', 'stock', 'stock_level', 'physical_quantity',
+            'quantity_on_hand', 'qty_on_hand', 'qty_reserved', 'available',
+            'id_ts_stock_batch', 'batch_ref', 'lot',
+            'id_ts_sales_point', 'id_ts_storage_location',
+            'id_order', 'id_order_detail',
+        ] as $forbidden) {
+            $r->assert(
+                !in_array($forbidden, $columns, true),
+                $table . ' has no `' . $forbidden . '` column'
+            );
+        }
+    }
+
+    /* `minimum_quantity` and `maximum_quantity` DO exist and are deliberately
+       not in the list above — they bound an order, not an inventory. */
+    $offerColumns = $columnsOf($tableBody($moduleDir, 'ts_cooperative_product_offer'));
+    $r->assert(in_array('minimum_quantity', $offerColumns, true), 'minimum_quantity is an order limit and exists');
+    $r->assert(in_array('maximum_quantity', $offerColumns, true), 'maximum_quantity likewise');
+
+    /* And the validator rejects the forbidden keys if a form ever posts one. */
+    $found = OfferValidator::detectForbiddenFields([
+        'code' => 'X', 'quantity' => 5, 'id_ts_sales_point' => 2,
+        'id_ts_storage_location' => 3, 'id_ts_stock_batch' => 4,
+    ]);
+    foreach (['quantity', 'id_ts_sales_point', 'id_ts_storage_location', 'id_ts_stock_batch'] as $key) {
+        $r->assert(in_array($key, $found, true), 'a posted ' . $key . ' is rejected');
+    }
+});
+
+/* ── 116. the cooperative usage guard counts offers ───────────────────── */
+$r->test('116. The cooperative usage guard counts offers', function (TestRunner $r) use ($moduleDir) {
+    $cleaner = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Maintenance/FixtureCleaner.php'
+    ));
+
+    preg_match('/function cooperativeUsage\(int \$id\): array\s*\{(.*?)\n    \}/s', $cleaner, $m);
+    $body = $m[1] ?? '';
+    $r->assert($body !== '', 'cooperativeUsage() is present');
+    $r->assert(strpos($body, "'offers'") !== false, "it registers an 'offers' count");
+    $r->assert(
+        strpos($body, 'ts_cooperative_product_offer') !== false,
+        'against the offer table'
+    );
+    $r->assert(
+        strpos($body, 'id_ts_cooperative') !== false,
+        'keyed by the cooperative'
+    );
+
+    /* The guard must still tolerate the table not existing, so it keeps
+       working during an upgrade. */
+    $r->assert(strpos($body, 'SHOW TABLES LIKE') !== false, 'and it checks the table exists first');
+
+    /* Removal is blocked by usage, not merely reported. */
+    $r->assert(strpos($cleaner, 'DeletionOutcome::blocked(') !== false, 'a referenced cooperative is blocked');
+
+    /* An offer fixture can be removed, but only through the same guard chain. */
+    $r->assert(strpos($cleaner, 'function removeOfferFixture') !== false, 'offer fixtures can be removed');
+    preg_match('/function removeOfferFixture\(string \$code\): DeletionOutcome\s*\{(.*?)\n    \}/s', $cleaner, $o);
+    $offerBody = $o[1] ?? '';
+    $r->assert(strpos($offerBody, 'isAllowedContext') !== false, 'CLI only');
+    $r->assert(strpos($offerBody, 'isFixtureCode') !== false, 'fixture marker required');
+    $r->assert(strpos($offerBody, 'ARCHIVED') !== false, 'must be archived');
+    $r->assert(strpos($offerBody, "'active'") !== false || strpos($offerBody, 'active') !== false, 'must be inactive');
+});
+
+/* ── 117. the P4 diagnostics ──────────────────────────────────────────── */
+$r->test('117. Twenty-four read-only offer checks exist', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Infrastructure/Persistence/OfferIntegrityRepository.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $keys = [
+        'offer_without_cooperative', 'offer_missing_product', 'offer_invalid_combination',
+        'offer_combination_foreign_product', 'offer_duplicate_triple',
+        'offer_active_cooperative_inactive', 'offer_active_cooperative_unapproved',
+        'offer_active_cooperative_unverified', 'offer_active_invalid_price',
+        'offer_active_invalid_quantities', 'offer_invalid_preparation_range',
+        'offer_made_to_order_without_delay', 'offer_invalid_vocabulary',
+        'offer_archived_still_active', 'offer_active_not_approved', 'offer_active_not_eligible',
+        'offer_missing_initial_price_history', 'offer_price_history_out_of_sync',
+        'offer_test_fixture_records', 'offer_orphan_price_history',
+        'offer_usage_guard_not_registered', 'offer_product_without_default_name',
+        'offer_product_without_reference', 'offer_product_tax_quality_warning',
+    ];
+
+    $r->assertSame(24, count($keys), 'twenty-four checks are expected');
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($code, $key) !== false, $key . ' is reported');
+    }
+
+    /* Every key has a human label on the health page. */
+    $labels = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    foreach ($keys as $key) {
+        $r->assert(strpos($labels, "'" . $key . "'") !== false, $key . ' has a label');
+    }
+
+    /* Read-only, and no automatic repair. */
+    foreach (['INSERT', 'UPDATE ', 'DELETE', 'ALTER', 'DROP', 'TRUNCATE', 'REPLACE'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the repository contains no ' . trim($write));
+    }
+    $r->assert(strpos($code, 'execute(') === false, 'and never calls execute()');
+    $r->assert(!preg_match('/function (repair|fix|autoFix|heal)/i', $code), 'nothing repairs anything');
+
+    /* It survives an installation that has not reached schema 4. */
+    $r->assert(strpos($code, 'tableExists') !== false, 'it checks the table exists before querying');
+});
+
+/* ── 118. the catalogue is read, never written ────────────────────────── */
+$r->test('118. P4 never writes to a PrestaShop catalogue table', function (TestRunner $r) use ($moduleDir) {
+    $catalogue = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Catalogue/ProductCatalogue.php'
+    ));
+
+    /* Match the SQL statement forms, not the bare words: this class legitimately
+       reports whether a result was "truncated", and "truncated" contains
+       "truncate". A scanner that cannot tell prose from a statement gets
+       silenced eventually. */
+    foreach ([
+        '/INSERT\s+INTO/i', '/\bUPDATE\s+`/i', '/DELETE\s+FROM/i',
+        '/ALTER\s+TABLE/i', '/DROP\s+(TABLE|DATABASE|COLUMN)/i',
+        '/TRUNCATE\s+(TABLE|`)/i', '/REPLACE\s+INTO/i',
+    ] as $write) {
+        $r->assert(preg_match($write, $catalogue) !== 1, 'ProductCatalogue contains no ' . trim($write, '/\\bi'));
+    }
+    $r->assert(strpos($catalogue, 'SELECT') !== false, 'it does select');
+    $r->assert(strpos($catalogue, '$this->db->execute(') === false, 'and never calls execute()');
+
+    /* No module file writes to a core catalogue table. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)\s+`?\'?\s*\.?\s*_DB_PREFIX_\s*\.\s*\'(product|product_lang|product_attribute|product_attribute_combination|stock_available|tax_rules_group|orders|customer)[a-z_]*\'/i', $code)) {
+            $offenders[] = basename($path);
+        }
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,160}(qo_notifications|quickorder|cooperativemaker|orderdeliverydocs)/i', $code)) {
+            $offenders[] = basename($path) . ':protected-module';
+        }
+    }
+    $r->assertSame([], array_values(array_unique($offenders)), 'no module file writes to a catalogue or protected table');
+
+    /* The selector is bounded, so it cannot become a full-table scan later. */
+    $r->assert(strpos($catalogue, 'SEARCH_LIMIT') !== false, 'the selector declares a hard limit');
+    $r->assert(strpos($catalogue, 'MIN_SEARCH_LENGTH') !== false, 'and a minimum search length');
+    $r->assert(strpos($catalogue, "'truncated'") !== false, 'and reports when results were truncated');
+});
+
+/* ── 119. catalogue data quality warns but rarely blocks ──────────────── */
+$r->test('119. Catalogue data-quality problems warn; only structural ones block', function (TestRunner $r) use ($moduleDir) {
+    $catalogue = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Catalogue/ProductCatalogue.php'
+    ));
+
+    preg_match('/function qualityWarnings\(.*?\n    \}/s', $catalogue, $m);
+    $body = $m[0] ?? '';
+    $r->assert($body !== '', 'qualityWarnings() is present');
+
+    /* Structural failures block; catalogue hygiene does not. */
+    foreach (['product_missing', 'combination_missing', 'combination_foreign'] as $blocking) {
+        $r->assert(
+            preg_match("/'key' => '" . $blocking . "', 'blocking' => true/", $body) === 1,
+            $blocking . ' blocks activation'
+        );
+    }
+    foreach (['product_inactive', 'product_without_reference', 'product_tax_group_warning', 'product_without_default_name'] as $warning) {
+        $r->assert(
+            preg_match("/'key' => '" . $warning . "', 'blocking' => false/", $body) === 1,
+            $warning . ' warns but does not block'
+        );
+    }
+
+    /* P4 repairs none of them. */
+    $r->assert(
+        !preg_match('/(UPDATE|INSERT|DELETE)[^;]{0,80}tax_rules_group/i', $catalogue),
+        'nothing rewrites a tax rules group'
+    );
+    $r->assert(
+        !preg_match('/(UPDATE|INSERT)[^;]{0,80}(reference|ean13|upc)/i', $catalogue),
+        'nothing fills in a missing reference or barcode'
+    );
+});
+
+/* ── 120. no SQL in the offers controller ─────────────────────────────── */
+$r->test('120. The offers controller contains no SQL', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    foreach (['SELECT ', 'INSERT INTO', 'UPDATE ', 'DELETE FROM', '_DB_PREFIX_'] as $sql) {
+        $r->assert(stripos($code, $sql) === false, 'it contains no "' . trim($sql) . '"');
+    }
+    $r->assert(!preg_match('/Db::getInstance\(\)/', $code), 'and never reaches for the database directly');
+
+    /* Write actions require POST and the edit permission. */
+    $r->assert(strpos($code, "REQUEST_METHOD'] !== 'POST'") !== false, 'writes require a POST');
+    $r->assert(preg_match('/tabAccess\[\s*[\'"]edit[\'"]\s*\]/', $code) === 1, 'and the edit permission');
+});
+
+/* ── 121. no P5 entity, hook or front-office output ───────────────────── */
+$r->test('121. P4 introduces no P5 entity, hook or front-office output', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    foreach ([
+        'ts_stock', 'ts_stock_batch', 'ts_stock_movement', 'ts_reservation',
+        'ts_fulfillment', 'ts_settlement', 'ts_settlement_item', 'ts_kiosk',
+        'ts_inventory', 'ts_transfer', 'ts_quality_inspection', 'ts_shipment',
+    ] as $later) {
+        $r->assert(strpos($sql, '`PREFIX_' . $later . '`') === false, 'no ' . $later . ' table exists');
+        $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
+    }
+
+    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'exactly 16 owned tables after P4');
+    $r->assertSame(15, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 15 business tables');
+    $r->assertSame(
+        [1, 2, 3, 4],
+        array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
+        'no schema version beyond 4'
+    );
+
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/->registerHook\s*\(/', $code)) {
+            $offenders[] = basename($path);
+        }
+        if (preg_match('/public function hook[A-Z]/', $code)) {
+            $offenders[] = basename($path) . ':handler';
+        }
+    }
+    $r->assertSame([], $offenders, 'no hook is registered and no handler declared');
+
+    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
+    $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+});
+
+/* ── 122. no automatic import or cooperative creation ─────────────────── */
+$r->test('122. P4 imports nothing and creates no cooperative automatically', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    foreach (p3_source_files($moduleDir) as $path) {
+        if (strpos($path, '/Maintenance/') !== false) {
+            continue; /* the fixture cleaner legitimately names the legacy table */
+        }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        /* The legacy tables MAY be read — the P2 survey and the external-link
+           resolver both do, deliberately and read-only. What must never appear
+           is a WRITE, or a routine that copies legacy rows into TWIZA. */
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,120}_DB_PREFIX_\s*\.\s*\'cooperative(_lang|_product)?\'/i', $code)) {
+            $offenders[] = basename($path) . ':legacy-write';
+        }
+
+        /* Nothing writes a TWIZA cooperative outside its own repository and
+           the fixture path. */
+        if (!in_array(basename($path), ['CooperativeRepository.php'], true)
+            && preg_match('/(INSERT INTO|insert\()\s*[^;]{0,60}ts_cooperative[^_]/i', $code)) {
+            $offenders[] = basename($path) . ':cooperative-write';
+        }
+
+        if (preg_match('/function\s+(import|autoImport|syncFromLegacy|migrateCooperatives)/i', $code)) {
+            $offenders[] = basename($path) . ':import-routine';
+        }
+    }
+
+    $r->assertSame([], array_values(array_unique($offenders)), 'no automatic import or cooperative creation exists');
+
+    /* The offer form offers no "create cooperative" path. */
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/offers.tpl');
+    $r->assert(
+        !preg_match('/submitTsCooperative/', $template),
+        'the offers screen cannot create a cooperative'
+    );
+});
+
+/* ── 123. the offers tab is labelled in three languages ───────────────── */
+$r->test('123. The offers tab is labelled in French, Arabic and English', function (TestRunner $r) use ($moduleDir) {
+    $labels = TabInstaller::labelsByTab();
+    $r->assert(isset($labels['AdminTsCooperativeOffers']), 'the offers tab has labels');
+
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(
+            isset($labels['AdminTsCooperativeOffers'][$iso]) && $labels['AdminTsCooperativeOffers'][$iso] !== '',
+            'the tab is labelled in ' . $iso
+        );
+    }
+    $r->assert(
+        preg_match('/[\x{0600}-\x{06FF}]/u', $labels['AdminTsCooperativeOffers']['ar']) === 1,
+        'the Arabic label is in Arabic script'
+    );
+
+    $r->assertSame(5, count(TabInstaller::tabs()), 'five tabs after P4');
+    $r->assert(
+        in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
+        'and the offers tab is registered'
+    );
+    $r->assert(
+        file_exists($moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php'),
+        'the controller it points at exists'
+    );
+
+    /* Both catalogues cover the new screen. */
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $path = $moduleDir . '/translations/' . $locale . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf';
+        $doc = new DOMDocument();
+        $r->assert($doc->load($path), $locale . ' catalogue is valid XML');
+
+        $units = [];
+        foreach ($doc->getElementsByTagName('trans-unit') as $unit) {
+            $target = $unit->getElementsByTagName('target')->item(0);
+            $units[$unit->getAttribute('resname')] = $target ? trim($target->nodeValue) : '';
+        }
+
+        foreach (['Cooperative offers', 'Purchase price', 'Supply mode', 'Production capacity', 'Preparation delay'] as $source) {
+            $r->assert(isset($units[$source]) && $units[$source] !== '', '"' . $source . '" is translated into ' . $locale);
+        }
+    }
 });
 
 
