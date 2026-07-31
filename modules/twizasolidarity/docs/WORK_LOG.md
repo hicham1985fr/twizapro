@@ -647,3 +647,117 @@ unchanged · legacy 9/27/12 with `MAX(date_upd)` still `2026-07-13 19:36:06` · 
   any existing override.**
 - **No standard uninstall** — lifecycle behaviour did not change, so there was nothing to re-verify.
 - **Nothing pushed to any remote.**
+
+---
+
+# P3 — Sales Points and Storage Locations
+
+**Date.** 2026-07-31 · **Module** 0.3.0 → **0.4.0** · **Schema** 2 → **3**
+**Branch.** `master`, starting from `42afd033`. **Nothing pushed to any remote.**
+
+## 1. Preflight
+
+Baseline verified against the brief before any change: HEAD `42afd033`, module
+0.3.0, schema 2, 37 tests / 539 assertions, 12 regions, 0 provinces, 0 cities, 0
+cooperatives, 0 `TEST-*` records, 0 hooks. The only working-tree entry was the
+known, authorised `modules/orderdeliverydocs` — not touched at any point.
+
+No drift. A fresh database backup was taken and verified via
+`/home/u811419378/twiza-backups/backup-db.sh` before the first modification.
+
+## 2. What was built
+
+| Layer | Added |
+| --- | --- |
+| Domain | `PointType`, `Capabilities`, `SalesPointStatus`, `LocationType`, `OpeningHours`, `SalesPointValidator` |
+| Application | `DefaultFulfilmentService` — the layer's first inhabitant, and it earned its place |
+| Persistence | `SalesPointRepository`, `SalesPointIntegrityRepository` |
+| Back Office | `AdminTsSalesPointsController`, `salespoints.tpl` |
+| Migration | `upgrade/upgrade-0.4.0.php`, five tables in `sql/install.sql` |
+| Maintenance | `FixtureCleaner::removeSalesPointFixture()`, `--sales-point` / `--location` |
+
+Seven ADRs, 033 to 039. Five new documents. 117 FR and 117 AR translation units.
+
+## 3. The decisions that shaped it
+
+**Capabilities, not type.** The obvious model — a type that implies what a point
+may do — breaks on the first hybrid case, and special cases on a type column are
+how a schema rots. The type is now descriptive and six explicit booleans decide.
+A test asserts nothing outside `PointType` branches on the type, so the
+separation cannot erode quietly.
+
+**No quantity in a storage location.** One column would have been trivially
+useful to P4 and immediately wrong: no product, no unit, no movement history.
+It is refused at the schema, in the validator's forbidden-field list, and in a
+test.
+
+**No delete for a sales point.** Not merely no button — `SalesPointRepository`
+exposes no delete method at all. From P5 a deleted point orphans orders.
+
+**The default fulfilment point is a configuration key.** An `is_default` column
+can be true on two rows; a key cannot. Uniqueness became structural rather than
+an invariant somebody has to maintain.
+
+## 4. Live verification
+
+Every rule was exercised against the production database using `TEST-` fixtures,
+then the fixtures were removed:
+
+- migration 2 → 3 applied; **a second run was a no-op**
+- `MAIN` created exactly once; not resurrected on re-save
+- close-before-open, and a closed day carrying times, both refused
+- duplicate location code refused
+- default fulfilment refused while draft/inactive, accepted once active and
+  fulfil-capable, and it blocked the status change afterwards
+- capability dependencies enforced in both directions
+- region deletion blocked by `{"sales_points":1}`
+- fixture cleanup blocked while active, blocked while locations existed, then
+  succeeded in dependency order
+
+**Store data untouched.** Orders 595, customers 1071, products 69,
+`stock_available` 77 rows / 19,582 units, legacy `cooperative` 9 /
+`cooperative_lang` 27 / `cooperative_product` 12, `qo_notifications` 540 — with
+MD5 schema fingerprints identical before and after.
+
+Final baseline: 0 `TEST-*` records, 12 regions, 0 orphan translations, 37 checks
+/ 0 problems, default fulfilment cleared.
+
+## 5. Defects found and fixed
+
+| # | What | Severity | Resolution |
+| --- | --- | --- | --- |
+| 44 | The P3 strings resolved to English in both locales — the FR/AR catalogues had never received them | Moderate | 117 units added per locale (372 each, no empty target). Found by a render check that printed the resolved string, not by assuming the file was complete |
+| 45 | Even after the catalogues were correct, the strings still resolved to English | Moderate | Symfony caches compiled catalogues in `var/cache/prod/translations` and does **not** re-check resource freshness in prod. Cleared the six regenerable catalogue files; they rebuilt on the next request. Front and admin both returned 200 afterwards |
+| 46 | Test 48 asserted a capability rule that was never actually broken | Minor | **My test was wrong.** `$a + $b` keeps the left operand's key, so withdrawing `can_store_stock` never withdrew it. `array_merge()` |
+| 47 | Tests 50, 51, 56, 58, 59, 60, 67 asserted against method names, parameter names, index names and error strings that differ from the implementation | Minor | **My tests were wrong, seven times.** Each now asserts against the real structure — for example the `MAIN` gate lives in `save()`, its only caller, not inside `ensureMainLocation()` |
+| 48 | Test 63 asserted `controllers/front` does not exist; it does, holding P1's `index.php` guard | Minor | **My test was wrong.** It now asserts the directory holds nothing but that guard — which is the actual guarantee |
+
+## 6. Seven P1/P2 tests were rescoped, deliberately
+
+Tests 3, 6, 7, 10, 20, 22 and 36 pinned the pre-P3 baseline: two versions, the
+tab and configuration inventories, the owned-table counts, the schema-version
+map. They were correct when written and P3 legitimately moved what they measure.
+
+Each was updated to the new baseline with its **intent unchanged**. Test 36 is
+the one worth naming: it read *"P2.5 introduced no P3 entity"*. Since P3 has now
+landed, it now guards the **P3/P4** boundary instead — the same job, one phase
+further on. Test 22's table count is now derived from the schema registry rather
+than hard-coded, so the next migration will not need to touch it.
+
+Final: **71 tests / 899 assertions, all passing.**
+
+## 7. Explicitly NOT done in P3
+
+- **No P4 entity** — no stock, quantity, batch, movement, reservation, offer,
+  fulfilment, settlement, badge or kiosk table. 14 owned tables, 13 business
+  tables, schema **3**.
+- **No relation to a product or a cooperative** — neither P3 table carries
+  `id_product` or `id_ts_cooperative`, and the validator rejects both as posted
+  keys.
+- **No hook.** Still zero.
+- **No front-office output.** No front controller, no front template.
+- **No foreign key and no cascade** — ADR-031 stands.
+- **No P3 fixture left behind.**
+- **No modification of `quickorder`, core, the theme, `cooperativemaker`,
+  `orderdeliverydocs`, or any existing override.**
+- **Nothing pushed to any remote.**

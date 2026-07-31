@@ -39,6 +39,17 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
 | 030 | Guarded deletion of unused reference data | **accepted (new in P2.5)** |
 | 031 | Application-enforced integrity: the no-FK strategy | **accepted (new in P2.5)** |
 | 032 | CLI-only test-fixture cleanup | **accepted (new in P2.5)** |
+| 033 | SalesPoint is not a PrestaShop Store or Multistore shop | **accepted (new in P3)** |
+| 034 | Point type describes; capabilities decide | **accepted (new in P3)** |
+| 035 | A storage location holds no quantity | **accepted (new in P3)** |
+| 036 | A sales point is archived, never deleted | **accepted (new in P3)** |
+| 037 | One opening interval per weekday | **accepted (new in P3)** |
+| 038 | Every storage-capable point gets a MAIN location, once | **accepted (new in P3)** |
+| 039 | The default fulfilment point is configuration, not a column | **accepted (new in P3)** |
+
+> ADR-002 (*SalesPoint independent from Multistore*, P0) stated the principle.
+> **ADR-033 is its implemented form**, and extends it to `ps_store`, which P0 had
+> not considered.
 
 ---
 
@@ -1025,3 +1036,286 @@ CLI only, and its own approval.
   archive-only rule. Cost: one more CLI entry point to keep out of the web root's
   reach — mitigated by the SAPI check, which fails closed.
 - **Status.** **accepted** — implemented and verified in P2.5
+
+---
+
+### ADR-033 — A sales point is not a PrestaShop Store and not a Multistore shop
+
+- **Date.** 2026-07-31 (P3).
+- **Context.** PrestaShop already ships two things that look like a physical
+  location. `ps_store` is the "store locator" entity: an address, a phone number,
+  opening hours as a free-text blob, and a map pin. Multistore's `ps_shop` is a
+  separate storefront with its own catalogue, its own URL and its own
+  configuration. TWIZA needs neither of those. It needs a place that can be told
+  apart by what it is *allowed to do* — sell over the counter, hold stock, pick
+  and pack an order, take a delivery, hand over a pickup, accept a return — and
+  that later phases can attach stock and fulfilment to.
+- **Decision.** `ts_sales_point` is an **independent module entity**. It carries
+  no `id_shop`, no `id_store`, and no foreign key or soft pointer to either.
+  Nothing in P3 reads `ps_store` or `ps_shop`, and nothing writes to them.
+- **Alternatives.**
+  (a) *Extend `ps_store` with the capability columns.* Rejected twice over: it
+  means altering a core table, which this project has forbidden since P0, and it
+  inherits a schema built for a map widget — opening hours as a text blob cannot
+  be validated, and there is no place to hang a storage location.
+  (b) *Model each sales point as a Multistore shop.* Rejected. Multistore
+  partitions the *catalogue and the storefront*; TWIZA's points share one
+  catalogue and one storefront and differ only in physical capability. Turning
+  Multistore on to get thirty rows would change how every existing query in the
+  store resolves its shop context — an enormous blast radius for no gain, on a
+  live shop with 595 orders.
+  (c) *Reference `ps_store` loosely, as an optional `id_store` column.* Rejected
+  as the worst of both: an optional pointer becomes a required one the moment
+  something reads it, and it invites two sources of truth for one address.
+- **Consequences.** TWIZA owns its own geography, its own opening hours and its
+  own capability model, and can validate all three. Cost: a store that already
+  uses the PrestaShop store locator would maintain two lists. That is an
+  acceptable, visible duplication — and the alternative was an invisible
+  coupling. A later phase may add a *display-only* export from sales points to
+  the store locator; nothing in P3 depends on it.
+- **Status.** **accepted** — implemented and verified in P3.
+
+---
+
+### ADR-034 — Point type describes; capabilities decide
+
+- **Date.** 2026-07-31 (P3).
+- **Context.** The obvious model is a type — shop, depot, pickup point — with the
+  rules hanging off it: "a depot can hold stock", "a pickup point cannot sell".
+  It reads well and it is wrong within a phase or two. The real cases do not
+  partition: a shop with a back room holds stock and fulfils web orders; a depot
+  with a counter sells; a pickup point at a partner's premises can take a return
+  but must never appear as sellable stock.
+- **Decision.** Two separate concepts, stored separately:
+
+  - `point_type` — **descriptive only**. It labels the point for a human reading
+    a list. **Nothing branches on it.**
+  - six explicit boolean capabilities — `can_sell_in_store`, `can_store_stock`,
+    `can_fulfill_orders`, `can_receive_stock`, `can_handle_pickup`,
+    `can_handle_returns` — which are the **only** thing later phases read.
+
+  `PointType::suggestedCapabilities()` exists purely to pre-fill the creation
+  form. The operator may change every box afterwards, and the saved capabilities
+  win. Two rules bind the set: at least one capability must be enabled, and
+  `can_fulfill_orders` and `can_receive_stock` each require `can_store_stock` —
+  a point cannot pick from, or receive into, stock it does not hold.
+
+- **Alternatives.**
+  (a) *Type implies capabilities.* Rejected as above: the first hybrid case
+  forces either a new type or a special case, and special cases on a type column
+  are how a schema rots.
+  (b) *Capabilities only, no type.* Rejected for the operator's sake — a list of
+  forty points with six checkboxes each and no label is unreadable.
+  (c) *A free-form permission string or a bitmask.* Rejected: neither can be
+  queried with an index, and both hide the vocabulary from anyone reading the
+  schema.
+- **Consequences.** P4 and P5 ask "may this point hold stock?" and get a direct
+  answer from an indexed boolean, without knowing what a depot is. Adding a
+  seventh capability is an additive migration. Cost: six columns instead of one,
+  and an operator who must think about each box rather than pick a label — which
+  is the point. A test asserts that no file outside `PointType` compares the type
+  to decide behaviour, so the separation cannot erode quietly.
+- **Status.** **accepted** — implemented and verified in P3.
+
+---
+
+### ADR-035 — A storage location holds no quantity
+
+- **Date.** 2026-07-31 (P3).
+- **Context.** A storage location is where stock will live. The temptation is to
+  put the quantity on it now — one column, obviously useful, and P4 would find it
+  waiting. That column would immediately be wrong: it has no product, no unit, no
+  reservation semantics and no movement history, and it would be read by
+  something before P4 defined what it means.
+- **Decision.** `ts_storage_location` describes a **place and its purpose only**:
+  a code unique within its sales point, a type, an active flag, a position and
+  translated names. **No quantity, no product, no batch, no reservation.**
+  `SalesPointValidator::forbiddenFields()` rejects a posted `quantity`,
+  `stock_level`, `id_product`, `id_ts_cooperative` or `batch` key outright, so a
+  later form cannot smuggle one in, and a test asserts no such column exists in
+  any of the five P3 tables.
+
+  The type carries the one rule that matters downstream: **only `sellable` is
+  sellable.** `quarantine`, `damaged` and `returns` are listed explicitly as
+  never sellable, so P4 cannot make stock in a quarantine bin available by
+  forgetting to check.
+
+- **Alternatives.**
+  (a) *Add `quantity` now and fill it in P4.* Rejected: an unused column is a
+  column someone reads. It would also be a lie the moment two products share a
+  location.
+  (b) *Skip storage locations entirely and let P4 create them.* Rejected: the
+  operator needs somewhere to put the stock before there is stock to put, and
+  the sellable/non-sellable distinction is an administrative decision, not a
+  stock-engine one.
+  (c) *A single free-text "zone" field on the sales point.* Rejected: it cannot
+  express that quarantine is not sellable, which is the whole reason the entity
+  exists.
+- **Consequences.** P4 adds quantity in its own table, keyed by (location,
+  product, batch), with movements — the only shape that is actually correct. P3's
+  tables do not change. Cost: P3 ships a structure with no numbers in it, which
+  looks empty until P4 lands.
+- **Status.** **accepted** — implemented and verified in P3.
+
+---
+
+### ADR-036 — A sales point is archived, never deleted
+
+- **Date.** 2026-07-31 (P3).
+- **Context.** ADR-027 made cooperatives archive-only because deleting one would
+  discard history that later phases depend on. A sales point is the same shape of
+  problem and worse: from P4 it will carry stock, and from P5 it will appear on
+  orders. A sales point deleted in year two orphans every order that was picked
+  there.
+- **Decision.** The Back Office offers **no delete control for a sales point**,
+  and `SalesPointRepository` **exposes no delete method** — there is nothing to
+  call, not merely nothing to click. Removal is `archive()`, which sets the
+  status to `archived` and **always** forces `active = 0` in the same statement,
+  so an archived point can never remain live through a half-applied update.
+
+  Archiving is **reversible**: `archived → draft` is a permitted transition.
+  `archived → active` is not — a returning point is re-checked and re-activated
+  deliberately, in two steps. A point that is the configured default fulfilment
+  point cannot be archived or deactivated at all until the default is moved
+  (ADR-039).
+
+  The one deletion P3 permits is a **storage location that nothing references**,
+  and it is guarded exactly like ADR-030: POST only, the delete permission, an
+  explicit confirmation, and usage re-checked *inside* the transaction under
+  `SELECT … FOR UPDATE`.
+
+- **Alternatives.**
+  (a) *Allow deleting a sales point that has no stock and no orders.* Rejected
+  for the reason ADR-032 gives: the guard is sufficient today and insufficient
+  from P5, and by then the button exists.
+  (b) *A single `active` flag with no status.* Rejected: "closed for the summer",
+  "suspended pending a licence" and "gone" are three different operational facts,
+  and collapsing them loses the one the operator needs.
+  (c) *Delete the row, keep a copy in an audit table.* Rejected: two tables that
+  must agree, and every later join has to know about both.
+- **Consequences.** The sales point table only grows. Archived points are hidden
+  from the default list view but remain joinable forever, so a P5 order can always
+  name the point that fulfilled it. Cost: an operator who created a point by
+  mistake must archive it and live with the row. The CLI fixture cleaner removes
+  `TEST-` records for exactly this reason, and it cannot touch anything else.
+- **Status.** **accepted** — implemented and verified in P3.
+
+---
+
+### ADR-037 — One opening interval per weekday
+
+- **Date.** 2026-07-31 (P3).
+- **Context.** Real Moroccan shops close at midday. The honest model is a list of
+  intervals per day, which brings overlap detection, ordering, per-interval
+  editing, and a form that is a small application. P3 needs opening hours for one
+  thing: telling a customer, later, whether a pickup point is open. Nothing in P3,
+  P4 or P5 computes against them.
+- **Decision.** **One interval per weekday**, enforced by a
+  `UNIQUE (id_ts_sales_point, weekday)` index — the database refuses a second
+  row, so no code path can create one. Days are ISO: Monday is 1, Sunday is 7. A
+  day is either closed (`is_closed = 1`, both times NULL) or open with both times
+  set. The closing time must be **strictly later** than the opening time on the
+  same day: a zero-length day is refused, and so is an overnight interval, which
+  in this model would mean "closes yesterday".
+- **Alternatives.**
+  (a) *Multiple intervals per day now.* Rejected as premature: it is a real
+  requirement for some shops but no code reads these values yet, and the migration
+  to add it later is additive — drop the unique index, add a position column.
+  Building it now costs a form and a validator that nothing exercises.
+  (b) *A free-text hours field, as `ps_store` has.* Rejected: it cannot be
+  validated, cannot be translated consistently, and cannot be queried.
+  (c) *Allow overnight intervals by storing a day-crossing flag.* Rejected:
+  nothing in the plan has a sales point open past midnight, and the flag would be
+  a second concept to validate for a case that does not exist.
+- **Consequences.** The hours table is trivial to validate and to render, and a
+  midday-closing shop is currently recorded as one continuous interval or as two
+  points — an acknowledged limitation, written down here rather than discovered
+  later. Split intervals are an additive change when a phase actually needs them.
+- **Status.** **accepted** — implemented and verified in P3.
+
+---
+
+### ADR-038 — Every storage-capable sales point gets a MAIN location, exactly once
+
+- **Date.** 2026-07-31 (P3).
+- **Context.** From P4, stock must land somewhere. If a sales point can hold stock
+  but has no storage location, P4 either fails or invents one silently. Requiring
+  the operator to create the first location by hand guarantees that some points
+  will not have one.
+- **Decision.** When a sales point is saved **with `can_store_stock` enabled**,
+  the repository creates a single default location, code `MAIN`, type `sellable`,
+  in the **same transaction** as the point itself — so a point that exists always
+  has somewhere for stock to go. It is named in each installed language:
+  `Stock principal` (fr), `المخزون الرئيسي` (ar), `Main stock` (en).
+
+  Creation is **idempotent**: `ensureMainLocation()` looks the location up by
+  (sales point, code) and returns early if it is already there, so re-saving a
+  point does not create a second one and does not resurrect a `MAIN` the operator
+  deliberately removed or renamed. `UNIQUE (id_ts_sales_point, code)` backs the
+  rule in the schema, so a concurrent save cannot produce a duplicate either.
+
+  `MAIN` is a **starting point, not a fixture**: it can be renamed, deactivated,
+  retyped, or deleted once nothing references it. Nothing in the module treats the
+  code `MAIN` as special after creation.
+
+- **Alternatives.**
+  (a) *Create it lazily, on first use in P4.* Rejected: it hides a write inside a
+  read path, and the operator never sees the location until stock appears in it.
+  (b) *Force the operator to create the first location.* Rejected: it is a step
+  that adds no decision — of course a stock-holding point has a main stock — and
+  skipping it produces a point P4 cannot use.
+  (c) *Make `MAIN` undeletable.* Rejected: it would be the only protected business
+  row in the module, and a point that stops holding sellable stock has a
+  legitimate reason to remove it. Protection belongs to the usage guard, not to a
+  hard-coded code.
+- **Consequences.** Every storage-capable point is usable by P4 the moment it is
+  created. A point created *without* `can_store_stock`, then granted it later, gets
+  its `MAIN` on that save — the check runs on every save, not only on insert. The
+  health page reports any storage-capable point that has no location at all, which
+  is the case this ADR is designed to make impossible.
+- **Status.** **accepted** — implemented and verified in P3.
+
+---
+
+### ADR-039 — The default fulfilment point is a configuration value, not a column
+
+- **Date.** 2026-07-31 (P3).
+- **Context.** P5 will need a fallback: when nothing else decides which point
+  fulfils an order, one point is the default. The instinct is an `is_default`
+  column on `ts_sales_point`. That column can be true on two rows at once, and
+  keeping it true on exactly one requires a transaction that clears every other
+  row on every change — a write across the whole table to record a single fact.
+- **Decision.** The default lives in **one configuration key**,
+  `TS_DEFAULT_SALES_POINT_ID`, holding one id. Uniqueness is **structural**: a key
+  has one value, so there is no state in which two points are the default and no
+  invariant to enforce. There is deliberately **no `is_default` column** anywhere
+  in the schema that could disagree with it.
+
+  Setting it is validated under a row lock: the target must **exist**, be
+  **active**, and have **`can_fulfill_orders`** — reported as `not_found`,
+  `not_active` and `cannot_fulfil` rather than a bare failure. The re-read inside
+  the transaction uses `executeS()`, not `getValue()`, because PrestaShop appends
+  `LIMIT 1` to `getValue()` and `getRow()`, which is a syntax error after
+  `FOR UPDATE` (the defect found and fixed in P2.5).
+
+  The default is **not silently reassigned**. While a point is the default, it
+  cannot be archived or deactivated: `blocksStatusChange()` refuses, and the
+  operator must move the default first. Having no default at all is permitted —
+  P3 requires no fulfilment decision — and `clear()` is always allowed.
+
+- **Alternatives.**
+  (a) *An `is_default` column.* Rejected as above.
+  (b) *A separate one-row settings table.* Rejected: it is `Configuration` with
+  extra steps, and it would not be covered by the module's existing configuration
+  inventory, uninstall rules or health checks.
+  (c) *Derive the default — for example "the oldest active point that can
+  fulfil".* Rejected: a rule that changes its answer when unrelated data changes
+  is not a default, it is a surprise.
+- **Consequences.** One key, one value, no drift possible, and it is already
+  covered by the configuration inventory and removed on uninstall. Three health
+  checks report a default that has become ineligible — missing, inactive, or no
+  longer able to fulfil — because configuration cannot enforce a rule about a row
+  it does not join to. Cost: the eligibility rules live in
+  `DefaultFulfilmentService` rather than in the schema, which is why they are
+  re-checked under a lock rather than trusted.
+- **Status.** **accepted** — implemented and verified in P3.

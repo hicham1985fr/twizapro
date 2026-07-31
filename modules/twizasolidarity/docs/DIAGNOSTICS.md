@@ -66,11 +66,19 @@ Each key with its presence, value, owner and uninstall disposition. See `docs/IN
 
 ### Data integrity (added in P2)
 
-Twelve read-only checks covering translation completeness, geography consistency, external-link
+Read-only checks covering translation completeness, geography consistency, external-link
 health and code uniqueness. Each reports a count, a severity, sample identifiers and the admin
 screen where it is corrected by hand. **Nothing is repaired automatically.**
 
-Full rule list and rationale: `P2_INTEGRITY_RULES.md` §8.
+**P3 raised the total to 37.** The 19 added checks cover sales points and storage
+locations: broken geography references, the status/active invariant, capability
+dependencies, storage locations without a parent, duplicate location codes,
+invalid opening-hours rows, an ineligible default fulfilment point, and leftover
+`TEST-` fixtures. They return an empty result when `ts_sales_point` is absent, so
+the page still renders on an install that has not been upgraded to schema 3.
+
+Full rule lists and rationale: `P2_INTEGRITY_RULES.md` §8 and
+`P3_INTEGRITY_RULES.md`.
 
 The **test-fixture check is the baseline gate**: a production database must report
 zero. The **orphan-translation check** proves guarded deletion removed a record
@@ -84,7 +92,27 @@ region counter warns when it does not read 12 / 12.
 ### Schema history and hooks
 
 The full append-only history from `ts_schema_version`, and the list of registered hooks — still
-empty at the end of P2, stated explicitly rather than left blank.
+empty at the end of P3, stated explicitly rather than left blank.
+
+### The CLI fixture cleaner (added in P2.5, extended in P3)
+
+`bin/cleanup-fixtures.php` is the only way to remove a verification fixture. It
+refuses any SAPI other than `cli`, is linked from nothing in the Back Office, and
+**cannot touch a record whose code lacks the `TEST-` marker** ([ADR-032](DECISIONS.md)).
+
+```bash
+php modules/twizasolidarity/bin/cleanup-fixtures.php --list
+```
+
+Targets: `--cooperative=CODE`, `--province=ID`, `--city=ID`, `--region=ID`, and
+since P3 `--sales-point=CODE` and `--location=ID`. Add `--dry-run` to report
+without changing anything.
+
+Removing a sales point fixture requires it to be archived, inactive, not the
+default fulfilment point, and to have no storage locations left — so the cleanup
+runs in dependency order or not at all. Every removal re-checks usage inside the
+transaction under `SELECT … FOR UPDATE` and returns a `DeletionOutcome`, not a
+boolean.
 
 ## 3. Status vocabulary
 

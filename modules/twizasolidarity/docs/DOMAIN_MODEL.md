@@ -82,7 +82,26 @@ under ownership model M." The bridge between the national catalogue and a specif
 
 ---
 
-## 3. SalesPoint — *V1*
+## 3. SalesPoint — *V1* — ✅ **implemented in P3** (see `P3_SALES_POINTS.md`)
+
+> **As built, P3 corrected three things in the sketch below.**
+>
+> - `opening_hours` is **not** a JSON column. It is `ts_sales_point_hours`, one
+>   row per (point, weekday), validated — a JSON blob cannot be checked
+>   ([ADR-037](DECISIONS.md)).
+> - `is_default_fulfilment` is **not** a column. The default lives in the single
+>   configuration key `TS_DEFAULT_SALES_POINT_ID`, so "exactly one" is structural
+>   rather than an invariant to enforce ([ADR-039](DECISIONS.md)).
+> - `type` does **not** decide anything. It is descriptive; six explicit
+>   capabilities (`can_sell_in_store`, `can_store_stock`, `can_fulfill_orders`,
+>   `can_receive_stock`, `can_handle_pickup`, `can_handle_returns`) are what later
+>   phases read ([ADR-034](DECISIONS.md)). A fourth type, `hybrid`, was added.
+>
+> Status is five-valued (`draft`, `active`, `temporarily_closed`, `suspended`,
+> `archived`), not two. Only `active` may carry `active = 1`. There is no delete:
+> a sales point is archived ([ADR-036](DECISIONS.md)).
+
+### Original sketch (P0)
 
 **Responsibility.** A physical regional location that holds stock, serves walk-in customers and
 acts as a fulfilment node.
@@ -103,7 +122,25 @@ acts as a fulfilment node.
 
 ---
 
-## 4. StorageLocation — *V1-min*
+## 4. StorageLocation — *V1-min* — ✅ **implemented in P3** (see `P3_STORAGE_LOCATIONS.md`)
+
+> **As built, P3 corrected two things in the sketch below.**
+>
+> - `is_sellable` is **not** a boolean. It is `location_type`, one of seven
+>   values, of which **only `sellable` is sellable** — and `quarantine`,
+>   `damaged` and `returns` are listed as **never** sellable, so a later phase
+>   cannot make quarantined stock available by forgetting to check
+>   ([ADR-035](DECISIONS.md)).
+> - The default location is created **eagerly**, inside the same transaction as
+>   the sales point, not "on demand". Creating it lazily would hide a write in a
+>   read path and leave the operator unable to see it ([ADR-038](DECISIONS.md)).
+>   Its code is `MAIN` and it is not protected: it may be renamed, deactivated or
+>   deleted once nothing references it.
+>
+> The entity holds **no quantity** — that is P4's, in its own table keyed by
+> (location, product, batch), with movements.
+
+### Original sketch (P0)
 
 **Responsibility.** A subdivision inside a sales point (`sales floor`, `back room`, `cold
 storage`). Keeps "sellable on the spot" separate from "present but not on display".

@@ -197,38 +197,54 @@ schema fingerprints of `orders`, `order_detail`, `customer`, `product`, `stock_a
 
 ---
 
-## 9. TWIZA Solidarity module — as built in P2 (2026-07-31)
+## 9. TWIZA Solidarity module — as built in P3 (2026-07-31)
 
 | Item | Value |
 | --- | --- |
-| Module version | **0.3.0** |
-| Schema version | **2** |
+| Module version | **0.4.0** |
+| Schema version | **3** |
 | Installed / enabled | Yes / Yes |
-| Owned tables | **9** — 1 technical (`ts_schema_version`) + 8 business |
-| Business tables | `ts_geo_region(_lang)`, `ts_geo_province(_lang)`, `ts_geo_city(_lang)`, `ts_cooperative(_lang)` |
-| Foreign keys / cascades | **none** — application-enforced, diagnostics-verified (ADR-025, ADR-026) |
+| Owned tables | **14** — 1 technical (`ts_schema_version`) + 13 business |
+| Business tables | `ts_geo_region(_lang)`, `ts_geo_province(_lang)`, `ts_geo_city(_lang)`, `ts_cooperative(_lang)`, `ts_sales_point(_lang)`, `ts_sales_point_hours`, `ts_storage_location(_lang)` |
+| Foreign keys / cascades | **none** — application-enforced, diagnostics-verified (ADR-025, ADR-026, ADR-031) |
 | Seeded reference data | the **12** Moroccan regions, ISO 3166-2:MA codes, FR/AR/EN names |
-| Configuration keys | **3** — unchanged from P1 |
-| Admin tabs | **3** — `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography` |
+| Configuration keys | **4** — 3 technical from P1 + `TS_DEFAULT_SALES_POINT_ID` (ADR-039) |
+| Admin tabs | **4** — `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography`, `AdminTsSalesPoints` |
 | Registered hooks | **0** — unchanged (ADR-023) |
 | Front-office output | **None** |
 | Overrides added | **0** |
-| Translations | FR + AR XLIFF, **255 units each**, no empty target |
-| Tests | **24 tests / 364 assertions**, no database access |
-| Integrity checks | **12**, strictly read-only |
+| Translations | FR + AR XLIFF, **372 units each**, no empty target |
+| Tests | **71 tests / 899 assertions**, no database access |
+| Integrity checks | **37**, strictly read-only |
+
+### P3 additions
+
+`SalesPoint` and `StorageLocation` are independent module entities: no `id_shop`,
+no `id_store`, no link to PrestaShop's Multistore or store locator
+([ADR-033](DECISIONS.md)). A point's type is descriptive; six explicit
+capabilities decide what it may do ([ADR-034](DECISIONS.md)). Storage locations
+hold no quantity ([ADR-035](DECISIONS.md)). A sales point is archived, never
+deleted ([ADR-036](DECISIONS.md)).
 
 ### Layers now built
 
-`src/Domain/Geography/` (AreaType, GeographyValidator) · `src/Domain/Cooperative/`
-(CooperativeStatus, VerificationStatus, ExternalLink, CooperativeValidator) ·
+`src/Domain/Geography/` (AreaType, GeographyValidator, DeletionOutcome) ·
+`src/Domain/Cooperative/` (CooperativeStatus, VerificationStatus, ExternalLink,
+CooperativeValidator) · `src/Domain/SalesPoint/` (PointType, Capabilities,
+SalesPointStatus, LocationType, OpeningHours, SalesPointValidator) ·
+`src/Application/SalesPoint/` (DefaultFulfilmentService) ·
 `src/Infrastructure/Persistence/` (SchemaVersionRepository, GeographyRepository,
-CooperativeRepository, IntegrityRepository) · `src/Infrastructure/Installation/` (Installer,
+CooperativeRepository, SalesPointRepository, IntegrityRepository,
+SalesPointIntegrityRepository) · `src/Infrastructure/Installation/` (Installer,
 SchemaInstaller, TabInstaller, ConfigurationInstaller, InstallJournal, UninstallPolicy,
-RegionSeeder) · `src/Infrastructure/PrestaShop/` (Logger) · `src/Service/` (DiagnosticsService).
+RegionSeeder) · `src/Infrastructure/Maintenance/` (FixtureCleaner) ·
+`src/Infrastructure/PrestaShop/` (Logger) · `src/Service/` (DiagnosticsService).
 
-`src/Application/` is still **not created**: P2s use cases are thin enough that the controllers
-orchestrate domain + repository directly, and P1.2/P2.7 forbid empty layers built for appearance.
-It arrives when a use case genuinely spans several repositories — most likely at P5.
+`src/Application/` **now exists**, with exactly one service. P3 is the point at
+which a use case genuinely stopped fitting in a repository:
+`DefaultFulfilmentService` spans the sales point table, `Configuration`, and the
+status rules, and re-checks eligibility under a row lock. P1.2/P2.7 forbid empty
+layers built for appearance — this one has a reason.
 
 ### Confirmed unchanged by P2
 

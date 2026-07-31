@@ -147,17 +147,34 @@ but **none has been linked** — that is a human review task, deliberately not a
 
 ---
 
-## P3 — Sales points and storage locations
+## P3 — Sales points and storage locations ✅ *done — 2026-07-31*
 
 - **Goal.** Model the physical network.
-- **Scope.** `TsSalesPoint` + `TsStorageLocation`; BO CRUD; geography; opening hours; a `default`
-  sellable location auto-created per sales point; exactly one `is_default_fulfilment` enforced.
-- **Not in scope.** Stock, kiosk, front-office store locator.
-- **Files.** `src/Entity/TsSalesPoint.php`, `src/Entity/TsStorageLocation.php`,
-  `controllers/admin/AdminTsSalesPointsController.php`.
-- **Acceptance.** Create a sales point with locations; the default-fulfilment uniqueness rule holds
-  under concurrent edits; closing a sales point is blocked while dependencies exist.
-- **Risks.** Low.
+- **Delivered.** Module 0.4.0, schema 3. Five new tables. `SalesPoint` with a
+  descriptive type and **six explicit capabilities**; `StorageLocation` with seven
+  types and **no quantity**; weekly opening hours, one interval per weekday; a
+  five-valued status with the *only `active` may be active* invariant;
+  archive-first lifecycle with **no delete path for a sales point**; the `MAIN`
+  location created once per storage-capable point; the default fulfilment point
+  in configuration. Back Office CRUD at `AdminTsSalesPoints`, FR/AR/EN labels,
+  372 translation units per locale, **19 new read-only integrity checks (37
+  total)**, and the CLI fixture cleaner extended to sales points and locations.
+- **Not in scope, and absent.** Stock, quantity, products, cooperatives, kiosk,
+  front-office output, hooks.
+- **Files.** `src/Domain/SalesPoint/` (PointType, Capabilities, SalesPointStatus,
+  LocationType, OpeningHours, SalesPointValidator) ·
+  `src/Application/SalesPoint/DefaultFulfilmentService.php` ·
+  `src/Infrastructure/Persistence/SalesPointRepository.php`,
+  `SalesPointIntegrityRepository.php` ·
+  `controllers/admin/AdminTsSalesPointsController.php` ·
+  `views/templates/admin/salespoints.tpl` · `upgrade/upgrade-0.4.0.php`.
+- **Decisions.** ADR-033 … ADR-039.
+- **Verified.** Migration 2 → 3 applied and re-ran as a no-op; **71 tests / 899
+  assertions**; 37 checks / 0 problems; every store counter unchanged.
+- **Deviations from the P0 sketch.** `is_default_fulfilment` became a
+  configuration key (ADR-039); `opening_hours` JSON became a validated table
+  (ADR-037); `is_sellable` became a seven-value type (ADR-035); the type stopped
+  granting permissions (ADR-034). Each is recorded in `DOMAIN_MODEL.md` §3–§4.
 - **Gate.** The real sales points are entered and validated by operations.
 
 ---
