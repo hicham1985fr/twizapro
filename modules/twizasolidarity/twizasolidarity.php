@@ -136,6 +136,20 @@ class TwizaSolidarity extends Module
      */
     public function addUpgradeError(string $message): void
     {
+        $message = trim($message);
+
+        if ($message === '') {
+            return;
+        }
+
+        /* Deduplicate. A failing step reports its errors, and the rollback it
+           triggers reports the installer's errors again — so the operator
+           would otherwise read the same sentence twice and wonder whether two
+           things went wrong. */
+        if (in_array($message, $this->_errors, true)) {
+            return;
+        }
+
         $this->_errors[] = $message;
     }
 
