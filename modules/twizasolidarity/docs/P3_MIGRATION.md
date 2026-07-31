@@ -119,10 +119,17 @@ On the production database, 2026-07-31:
 - 14 `ts_*` tables present, 386 tables total
 - 4 tabs, 4 configuration keys, **0 hooks**
 - 37 integrity checks, 0 problems
-- store counters unchanged and schema fingerprints identical before and after:
-  orders 595, customers 1071, products 69, `stock_available` 77 rows /
-  19,582 units, legacy `cooperative` 9 / `cooperative_lang` 27 /
-  `cooperative_product` 12, `qo_notifications` 540
+- schema fingerprints (MD5 of the table definitions) identical before and after
+  for every store table
+- store data untouched by the module: customers 1071, products 69, legacy
+  `cooperative` 9 / `cooperative_lang` 27 / `cooperative_product` 12
+
+> **One change was not ours.** During the phase a real customer placed order
+> **#900** through `quickorder` (2026-07-31 22:57). It moved orders 595 → 596,
+> `qo_notifications` 540 → 541 and `stock_available` 19,582 → 19,581 units — the
+> exact signature of a sale on a live shop. TWIZA takes orders while it is being
+> developed, so these three counters are expected to move on their own. No other
+> store counter changed, and nothing in P3 writes to any of them.
 
 A verified database backup was taken before any modification, via
 `/home/u811419378/twiza-backups/backup-db.sh`.

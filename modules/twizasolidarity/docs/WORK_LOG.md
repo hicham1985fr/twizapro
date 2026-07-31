@@ -714,10 +714,18 @@ then the fixtures were removed:
 - fixture cleanup blocked while active, blocked while locations existed, then
   succeeded in dependency order
 
-**Store data untouched.** Orders 595, customers 1071, products 69,
-`stock_available` 77 rows / 19,582 units, legacy `cooperative` 9 /
-`cooperative_lang` 27 / `cooperative_product` 12, `qo_notifications` 540 — with
-MD5 schema fingerprints identical before and after.
+**Store data untouched by the module.** Customers 1071, products 69, legacy
+`cooperative` 9 / `cooperative_lang` 27 / `cooperative_product` 12 — with MD5
+schema fingerprints identical before and after for every store table.
+
+**Three counters moved, and it was a customer, not us.** Order **#900** was
+placed through `quickorder` at 22:57 while P3 was in progress: orders 595 → 596,
+`qo_notifications` 540 → 541, `stock_available` 19,582 → 19,581 units. That is a
+sale on a live shop, and it is worth recording explicitly — a phase report that
+claimed "all counters unchanged" would have been either wrong or the product of
+not looking. Nothing in P3 writes to `orders`, `stock_available` or
+`qo_notifications`, and a test asserts no module file contains a write against
+any of them.
 
 Final baseline: 0 `TEST-*` records, 12 regions, 0 orphan translations, 37 checks
 / 0 problems, default fulfilment cleared.
