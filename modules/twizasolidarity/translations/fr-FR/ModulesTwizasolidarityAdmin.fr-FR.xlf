@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
+  <file source-language="en-US" target-language="fr-FR" datatype="plaintext" original="not.available">
+    <header><tool tool-id="twizasolidarity" tool-name="TWIZA Solidarity"/></header>
+    <body>
+      <trans-unit id="9f3669194b0b0b94b9abab25251a74a7a138b38e" resname="TWIZA Solidarity">
+        <source>TWIZA Solidarity</source>
+        <target>TWIZA Solidarité</target>
+      </trans-unit>
+      <trans-unit id="f320319ef82091adb1a8a045af6f3521dc315d87" resname="Technical infrastructure for the TWIZA solidarity marketplace: module lifecycle, schema versioning and health diagnostics. No business behaviour yet.">
+        <source>Technical infrastructure for the TWIZA solidarity marketplace: module lifecycle, schema versioning and health diagnostics. No business behaviour yet.</source>
+        <target>Infrastructure technique de la place de marché solidaire TWIZA : cycle de vie du module, versionnage du schéma et diagnostics. Aucun comportement métier pour le moment.</target>
+      </trans-unit>
+      <trans-unit id="d03bd9a3075182894b1a5035938aa2ab1d17e6d0" resname="Standard uninstall removes this module's technical registrations only. Business data and the schema registry are retained. Continue?">
+        <source>Standard uninstall removes this module's technical registrations only. Business data and the schema registry are retained. Continue?</source>
+        <target>La désinstallation standard ne supprime que les enregistrements techniques de ce module. Les données métier et le registre de schéma sont conservés. Continuer ?</target>
+      </trans-unit>
+      <trans-unit id="bdc5036fb93cdcef5a2ce5076eceb7e08991d6e3" resname="PrestaShop refused the base module installation.">
+        <source>PrestaShop refused the base module installation.</source>
+        <target>PrestaShop a refusé l'installation de base du module.</target>
+      </trans-unit>
+      <trans-unit id="064a966214b5b37affbbc57c76d52c0ef66408e8" resname="Installation failed for an unreported reason.">
+        <source>Installation failed for an unreported reason.</source>
+        <target>L'installation a échoué pour une raison non signalée.</target>
+      </trans-unit>
+      <trans-unit id="7467cc7a6206640158e08d085a0cadc1ac560230" resname="You do not have permission to view this page.">
+        <source>You do not have permission to view this page.</source>
+        <target>Vous n'avez pas l'autorisation de consulter cette page.</target>
+      </trans-unit>
+      <trans-unit id="e71ae01782974259472955cf6b03443090461d46" resname="This action requires a POST request.">
+        <source>This action requires a POST request.</source>
+        <target>Cette action nécessite une requête POST.</target>
+      </trans-unit>
+      <trans-unit id="05240ee815e7c6b1c544c6ae1446c63874b89e13" resname="Diagnostics completed. No change was made to the database.">
+        <source>Diagnostics completed. No change was made to the database.</source>
+        <target>Diagnostics terminés. Aucune modification de la base de données.</target>
+      </trans-unit>
+      <trans-unit id="1d4ceb7a3fe65bf0ce7fd7a55cd527ac82418516" resname="Module version">
+        <source>Module version</source>
+        <target>Version du module</target>
+      </trans-unit>
+      <trans-unit id="c4ff704a8c10bf35b2b18dae2a31792ddab23d16" resname="Schema version">
+        <source>Schema version</source>
+        <target>Version du schéma</target>
+      </trans-unit>
+      <trans-unit id="926a47ebe90234f24b067a8e8bf0a62c77edb104" resname="PrestaShop version">
+        <source>PrestaShop version</source>
+        <target>Version de PrestaShop</target>
+      </trans-unit>
+      <trans-unit id="55d90e5b31e48e0345036f91f593796d519daedc" resname="PHP version">
+        <source>PHP version</source>
+        <target>Version de PHP</target>
+      </trans-unit>
+      <trans-unit id="72596a0ab4edbd0c01cf194b965a371091035dec" resname="Database server">
+        <source>Database server</source>
+        <target>Serveur de base de données</target>
+      </trans-unit>
+      <trans-unit id="d49fe2c4039438240b6ec3f4f2131e59d5a03981" resname="not installed">
+        <source>not installed</source>
+        <target>non installé</target>
+      </trans-unit>
+      <trans-unit id="2c9c1f79142df1b66d7a9ed0086592e49c8cf16e" resname="Unavailable">
+        <source>Unavailable</source>
+        <target>Indisponible</target>
+      </trans-unit>
+      <trans-unit id="c7b6aa7f534066232ecc3873b82069fa14f5027c" resname="Module installed">
+        <source>Module installed</source>
+        <target>Module installé</target>
+      </trans-unit>
+      <trans-unit id="89b1ed44f4c09edda3e9cd8fb52aab6bc5796cc1" resname="Module enabled">
+        <source>Module enabled</source>
+        <target>Module activé</target>
+      </trans-unit>
+      <trans-unit id="1d7d6166cf1c3e36800bbdcccac73500625f8207" resname="Schema registry table">
+        <source>Schema registry table</source>
+        <target>Table du registre de schéma</target>
+      </trans-unit>
+      <trans-unit id="684e08f83aace5ed7f4ed69fc0366dcf65bfbd60" resname="Schema history entries">
+        <source>Schema history entries</source>
+        <target>Entrées d'historique du schéma</target>
+      </trans-unit>
+      <trans-unit id="d15e01619a9d9887bace31ba8ec406aa4d581083" resname="Retained tables">
+        <source>Retained tables</source>
+        <target>Tables conservées</target>
+      </trans-unit>
+      <trans-unit id="24abea02d640b8ae45eaf748309f372e62f70a53" resname="Back Office tab rows">
+        <source>Back Office tab rows</source>
+        <target>Lignes d'onglet du back-office</target>
+      </trans-unit>
+      <trans-unit id="3fa81ba949fafdad4688aed6d9380f82976ca9d7" resname="Autoloading">
+        <source>Autoloading</source>
+        <target>Chargement automatique</target>
+      </trans-unit>
+      <trans-unit id="8c3ae1e6a911b0c2348d896be14e464d0a85bc41" resname="PSR-4 resolved">
+        <source>PSR-4 resolved</source>
+        <target>PSR-4 résolu</target>
+      </trans-unit>
+      <trans-unit id="93134a892ac5cd9b6e7dc981ab710baf99858462" resname="Registered hooks">
+        <source>Registered hooks</source>
+        <target>Hooks enregistrés</target>
+      </trans-unit>
+      <trans-unit id="ba1ed2871e45fdabc1b1d6539f70a559f0e35646" resname="Destructive purge">
+        <source>Destructive purge</source>
+        <target>Purge destructive</target>
+      </trans-unit>
+      <trans-unit id="5397e0583f14f6c88de06b1ef28f460a1fb5b0ae" resname="Yes">
+        <source>Yes</source>
+        <target>Oui</target>
+      </trans-unit>
+      <trans-unit id="816c52fd2bdd94a63cd0944823a6c0aa9384c103" resname="No">
+        <source>No</source>
+        <target>Non</target>
+      </trans-unit>
+      <trans-unit id="4e9f7a31eef4c69e0aacb643f6856372cd6e3247" resname="Present">
+        <source>Present</source>
+        <target>Présente</target>
+      </trans-unit>
+      <trans-unit id="e92452c8d3e28a9e27abfc9994d2007779e7f4c9" resname="Absent">
+        <source>Absent</source>
+        <target>Absente</target>
+      </trans-unit>
+      <trans-unit id="6eef6648406c333a4035cd5e60d0bf2ecf2606d7" resname="None">
+        <source>None</source>
+        <target>Aucune</target>
+      </trans-unit>
+      <trans-unit id="09fef5d8d9a3c86b2523fef60d512606e7fe0003" resname="Failed">
+        <source>Failed</source>
+        <target>Échec</target>
+      </trans-unit>
+      <trans-unit id="7c62a1424469b1c1cf402f254409a96a0e6770cf" resname="Available">
+        <source>Available</source>
+        <target>Disponible</target>
+      </trans-unit>
+      <trans-unit id="ac15bca5bbea06cd32f056c8cbf634e4f1faea41" resname="Not implemented">
+        <source>Not implemented</source>
+        <target>Non implémentée</target>
+      </trans-unit>
+      <trans-unit id="df174a3f2faa31814e06540acda7af8825403fac" resname="Enabled">
+        <source>Enabled</source>
+        <target>Activé</target>
+      </trans-unit>
+      <trans-unit id="f4f4473df8cb59f0a369aebee3d1509adc0151c6" resname="Disabled">
+        <source>Disabled</source>
+        <target>Désactivé</target>
+      </trans-unit>
+      <trans-unit id="fada508c6b4a5fbb64a605ef0ec2508a640229fd" resname="Quick Order module">
+        <source>Quick Order module</source>
+        <target>Module Quick Order</target>
+      </trans-unit>
+      <trans-unit id="45c5445360801d0c8b5659eba89abf5fc973011f" resname="Installed and enabled">
+        <source>Installed and enabled</source>
+        <target>Installé et activé</target>
+      </trans-unit>
+      <trans-unit id="382f2f709c2d6aac6214065786c9104a53d1e81e" resname="Installed but disabled">
+        <source>Installed but disabled</source>
+        <target>Installé mais désactivé</target>
+      </trans-unit>
+      <trans-unit id="1aab9f182430921df0e1ca8a0a49c741d773617d" resname="Not installed">
+        <source>Not installed</source>
+        <target>Non installé</target>
+      </trans-unit>
+      <trans-unit id="cb1cdf3b3ab13aecc893756eea40c2a855ae3026" resname="Advanced Stock Management">
+        <source>Advanced Stock Management</source>
+        <target>Gestion avancée des stocks</target>
+      </trans-unit>
+      <trans-unit id="c98dd4557a59b9af571a08e44a1ea19db30b6857" resname="Multistore">
+        <source>Multistore</source>
+        <target>Multiboutique</target>
+      </trans-unit>
+      <trans-unit id="80f261b6ba4ad9cd101519ca55f6e50d58c5295e" resname="Development mode">
+        <source>Development mode</source>
+        <target>Mode développement</target>
+      </trans-unit>
+      <trans-unit id="dd4c17731100a4c3ddbad3d9d16f2303459e6984" resname="Writable: %s">
+        <source>Writable: %s</source>
+        <target>Accessible en écriture : %s</target>
+      </trans-unit>
+      <trans-unit id="8b5ecbd6a80567e7d9cfe166e94fd4c9257d6932" resname="Automated test environment">
+        <source>Automated test environment</source>
+        <target>Environnement de tests automatisés</target>
+      </trans-unit>
+      <trans-unit id="1be3f15a0eacbd57263356efdfbbbdd2de91807c" resname="None — verification is manual">
+        <source>None — verification is manual</source>
+        <target>Aucun — la vérification est manuelle</target>
+      </trans-unit>
+      <trans-unit id="6042eea3cb587e63f1c90b6fa20162e6588712b8" resname="Quick Order integration contract">
+        <source>Quick Order integration contract</source>
+        <target>Contrat d'intégration Quick Order</target>
+      </trans-unit>
+      <trans-unit id="c4e881753dc24f38ca69954e34afc7c8c64129d0" resname="Not established — planned for P8">
+        <source>Not established — planned for P8</source>
+        <target>Non établi — prévu en P8</target>
+      </trans-unit>
+      <trans-unit id="1265f724b13eb4b9120a3be04d6728808e809a25" resname="Orphan marketplace override">
+        <source>Orphan marketplace override</source>
+        <target>Override marketplace orphelin</target>
+      </trans-unit>
+      <trans-unit id="11694b25fa84a156985f1b42b97ce404706c2d4e" resname="Present (ets_marketplace)">
+        <source>Present (ets_marketplace)</source>
+        <target>Présent (ets_marketplace)</target>
+      </trans-unit>
+      <trans-unit id="4332ba6f459961307629d2ec327b8ffcb8d9b453" resname="Destructive order modules enabled">
+        <source>Destructive order modules enabled</source>
+        <target>Modules de suppression de commandes activés</target>
+      </trans-unit>
+      <trans-unit id="03b078aeb178d0a657405ba74db82158fe8aba3d" resname="Catalogue tax and reference quality">
+        <source>Catalogue tax and reference quality</source>
+        <target>Qualité des taxes et références du catalogue</target>
+      </trans-unit>
+      <trans-unit id="39c4e95895ef1427c56e53c6786ae3e55471dcde" resname="Business gate — blocks settlements (P12), not infrastructure">
+        <source>Business gate — blocks settlements (P12), not infrastructure</source>
+        <target>Verrou métier — bloque les règlements (P12), pas l'infrastructure</target>
+      </trans-unit>
+      <trans-unit id="31412aa873a4192c4fe58b7badb2feb6770aca8c" resname="TWIZA Solidarity — Health">
+        <source>TWIZA Solidarity — Health</source>
+        <target>TWIZA Solidarité — État de santé</target>
+      </trans-unit>
+      <trans-unit id="4b2468c184f79478a367d8d853f97e9b48a67581" resname="This module currently provides technical infrastructure only: lifecycle, schema versioning, this page and diagnostics. No cooperative, sales point, stock or order behaviour is implemented yet.">
+        <source>This module currently provides technical infrastructure only: lifecycle, schema versioning, this page and diagnostics. No cooperative, sales point, stock or order behaviour is implemented yet.</source>
+        <target>Ce module ne fournit actuellement que l'infrastructure technique : cycle de vie, versionnage du schéma, cette page et les diagnostics. Aucun comportement lié aux coopératives, points de vente, stocks ou commandes n'est encore implémenté.</target>
+      </trans-unit>
+      <trans-unit id="167e1da5fb5d57c8c312e4a162f419fa2bb1f21d" resname="Run non-destructive diagnostics">
+        <source>Run non-destructive diagnostics</source>
+        <target>Lancer les diagnostics non destructifs</target>
+      </trans-unit>
+      <trans-unit id="47039be217ec0930638bf2327400f6f4ffed57b8" resname="Recomputes every check below. Writes nothing to the database.">
+        <source>Recomputes every check below. Writes nothing to the database.</source>
+        <target>Recalcule tous les contrôles ci-dessous. N'écrit rien dans la base de données.</target>
+      </trans-unit>
+      <trans-unit id="d443a1185575c125d61e0af393b044d7b06ef572" resname="Environment">
+        <source>Environment</source>
+        <target>Environnement</target>
+      </trans-unit>
+      <trans-unit id="9392a07920c8232c59865456b1a5da2d91f7df17" resname="Installation state">
+        <source>Installation state</source>
+        <target>État de l'installation</target>
+      </trans-unit>
+      <trans-unit id="e9d0ed979503cc0c8bf51ff10e25cb76ff562f6c" resname="Environment checks">
+        <source>Environment checks</source>
+        <target>Contrôles d'environnement</target>
+      </trans-unit>
+      <trans-unit id="677e6f7577f89b4a5829a4a4d3c84463a99f20c8" resname="Known risks (informational)">
+        <source>Known risks (informational)</source>
+        <target>Risques connus (informatif)</target>
+      </trans-unit>
+      <trans-unit id="dd17217d4a35c1bd9936906850ec64593f136c17" resname="These conditions pre-date this module. It reports them and does not change them.">
+        <source>These conditions pre-date this module. It reports them and does not change them.</source>
+        <target>Ces conditions sont antérieures à ce module. Il les signale et ne les modifie pas.</target>
+      </trans-unit>
+      <trans-unit id="1d9d8b31ade369163afb6fb8c692cd9c9235de44" resname="Configuration keys">
+        <source>Configuration keys</source>
+        <target>Clés de configuration</target>
+      </trans-unit>
+      <trans-unit id="c67dd20ee842986086a0a915ddc2a279490130ed" resname="Key">
+        <source>Key</source>
+        <target>Clé</target>
+      </trans-unit>
+      <trans-unit id="8dce170de238b1feda2ecd9674ea3ca0d068fbcb" resname="Value">
+        <source>Value</source>
+        <target>Valeur</target>
+      </trans-unit>
+      <trans-unit id="89ff31225c5f042fff61e92ec8cf80e417a7140c" resname="Owner">
+        <source>Owner</source>
+        <target>Responsable</target>
+      </trans-unit>
+      <trans-unit id="e101f43d56fb0f45bdff06f755a9419079253c20" resname="On uninstall">
+        <source>On uninstall</source>
+        <target>À la désinstallation</target>
+      </trans-unit>
+      <trans-unit id="4b36e97c66b42f8f88d6dabd7973ee50aac666de" resname="Schema history">
+        <source>Schema history</source>
+        <target>Historique du schéma</target>
+      </trans-unit>
+      <trans-unit id="fa96f1861901e3e9eaca5aa5c034c5d9983ad341" resname="Applied at">
+        <source>Applied at</source>
+        <target>Appliqué le</target>
+      </trans-unit>
+      <trans-unit id="2c924e3088204ee77ba681f72be3444357932fca" resname="Note">
+        <source>Note</source>
+        <target>Note</target>
+      </trans-unit>
+      <trans-unit id="959104a65f9efe412c5e370e7714419f0c50d01d" resname="No schema history recorded.">
+        <source>No schema history recorded.</source>
+        <target>Aucun historique de schéma enregistré.</target>
+      </trans-unit>
+      <trans-unit id="685be5b50eac64cf28178961447ce2329ce6646f" resname="None. This module registers no hook, because it has no behaviour to attach to the store yet.">
+        <source>None. This module registers no hook, because it has no behaviour to attach to the store yet.</source>
+        <target>Aucun. Ce module n'enregistre aucun hook, car il n'a pas encore de comportement à rattacher à la boutique.</target>
+      </trans-unit>
+      <trans-unit id="c756eb0a543b9c2a113a3eb4f3008d777dc60167" resname="Uninstall policy">
+        <source>Uninstall policy</source>
+        <target>Politique de désinstallation</target>
+      </trans-unit>
+      <trans-unit id="c6530f772cc5b0e107d6f077f9b15e6baef1710d" resname="A standard uninstall removes">
+        <source>A standard uninstall removes</source>
+        <target>Une désinstallation standard supprime</target>
+      </trans-unit>
+      <trans-unit id="ee01c4148542f75b63f4e2e727dc89c34409ebce" resname="A standard uninstall retains">
+        <source>A standard uninstall retains</source>
+        <target>Une désinstallation standard conserve</target>
+      </trans-unit>
+      <trans-unit id="4b0028108fca97278ab58dfb364178748a6952d8" resname="Destructive purge:">
+        <source>Destructive purge:</source>
+        <target>Purge destructive :</target>
+      </trans-unit>
+      <trans-unit id="b9c9dc5417a2567592475132163a55e7c20acc5b" resname="Available.">
+        <source>Available.</source>
+        <target>Disponible.</target>
+      </trans-unit>
+    </body>
+  </file>
+</xliff>
