@@ -2,8 +2,8 @@
 /**
  * TWIZA Solidarity — Back Office tab installation.
  *
- * P1 installed one parent tab. P2 adds two children: Cooperatives and Geography.
- * Each carries independent PrestaShop employee permissions.
+ * P1 installed one parent tab. P2 added Cooperatives and Geography; P3 adds
+ * Sales points. Each child carries independent PrestaShop employee permissions.
  *
  * Idempotency: a tab with the same class_name is adopted, never duplicated, so a
  * reinstall preserves the permission rows attached to it.
@@ -23,6 +23,7 @@ class TabInstaller
     public const PARENT_TAB_CLASS = 'AdminTwizaSolidarity';
     public const COOPERATIVES_TAB_CLASS = 'AdminTsCooperatives';
     public const GEOGRAPHY_TAB_CLASS = 'AdminTsGeography';
+    public const SALES_POINTS_TAB_CLASS = 'AdminTsSalesPoints';
 
     /** @var string */
     private $moduleName;
@@ -52,6 +53,7 @@ class TabInstaller
             ['class' => self::PARENT_TAB_CLASS, 'parent' => null, 'icon' => 'store'],
             ['class' => self::COOPERATIVES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'groups'],
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'public'],
+            ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'storefront'],
         ];
     }
 
@@ -89,6 +91,11 @@ class TabInstaller
                 'fr' => 'Géographie',
                 'ar' => 'الجغرافيا',
                 'en' => 'Geography',
+            ],
+            self::SALES_POINTS_TAB_CLASS => [
+                'fr' => 'Points de vente',
+                'ar' => 'نقاط البيع',
+                'en' => 'Sales points',
             ],
         ];
     }

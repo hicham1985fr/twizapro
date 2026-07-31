@@ -3,18 +3,19 @@
  * TWIZA Solidarity — multi-channel solidarity marketplace for Moroccan cooperatives.
  *
  * ┌──────────────────────────────────────────────────────────────────────────┐
- * │  P2 — COOPERATIVES AND GEOGRAPHIC REFERENCE DATA                         │
+ * │  P3 — SALES POINTS AND STORAGE LOCATIONS                                 │
  * │                                                                          │
- * │  Provides: a safe module lifecycle, a schema/version framework, three     │
+ * │  Provides: a safe module lifecycle, a schema/version framework, four      │
  * │  Back Office tabs, a health page, geography (region / province /          │
- * │  prefecture / city) and cooperatives as administrative records.           │
+ * │  prefecture / city), cooperatives, and the physical sales-point network   │
+ * │  with its storage locations and weekly opening hours.                     │
  * │                                                                          │
- * │  Implements NO: product offers, purchase prices, ownership modes, sales   │
- * │  points, storage locations, stock, batches, movements, reservations,      │
+ * │  Implements NO: product offers, purchase prices, ownership modes, stock   │
+ * │  quantities, batches, movements, receiving, reservations, availability,   │
  * │  orders, fulfilment, replenishment, settlements, badges or kiosk.         │
  * │  No front-office output. No quick-order integration. Zero hooks.          │
  * │                                                                          │
- * │  Sales points begin at P3. See docs/ROADMAP.md.                           │
+ * │  Cooperative product offers begin at P4. See docs/ROADMAP.md.             │
  * └──────────────────────────────────────────────────────────────────────────┘
  *
  * Responsibility boundary (docs/PROJECT_CONTEXT.md):
@@ -45,7 +46,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '0.3.0';
+    public const MODULE_VERSION = '0.4.0';
 
     /**
      * Schema version — the database structure revision.
@@ -53,7 +54,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '2';
+    public const SCHEMA_VERSION = '3';
 
     /** @var Installer|null */
     private $installer;
@@ -74,7 +75,7 @@ class TwizaSolidarity extends Module
 
         $this->displayName = $this->trans('TWIZA Solidarity', [], 'Modules.Twizasolidarity.Admin');
         $this->description = $this->trans(
-            'Cooperatives and geographic reference data for the TWIZA solidarity marketplace, on a safe module lifecycle with schema versioning and health diagnostics. No product, stock or order behaviour yet.',
+            'Cooperatives, geography and the physical sales-point network for the TWIZA solidarity marketplace. Administrative records only: no product offers, no stock quantities and no order behaviour yet.',
             [],
             'Modules.Twizasolidarity.Admin'
         );

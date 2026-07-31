@@ -44,6 +44,12 @@ class SchemaInstaller
         'ts_geo_city_lang',
         'ts_cooperative',
         'ts_cooperative_lang',
+        /* schema 3 — sales points and storage locations */
+        'ts_sales_point',
+        'ts_sales_point_lang',
+        'ts_sales_point_hours',
+        'ts_storage_location',
+        'ts_storage_location_lang',
     ];
 
     /**
@@ -63,6 +69,11 @@ class SchemaInstaller
         'ts_geo_city_lang',
         'ts_cooperative',
         'ts_cooperative_lang',
+        'ts_sales_point',
+        'ts_sales_point_lang',
+        'ts_sales_point_hours',
+        'ts_storage_location',
+        'ts_storage_location_lang',
     ];
 
     /**
@@ -82,6 +93,13 @@ class SchemaInstaller
             'ts_geo_city_lang',
             'ts_cooperative',
             'ts_cooperative_lang',
+        ],
+        '3' => [
+            'ts_sales_point',
+            'ts_sales_point_lang',
+            'ts_sales_point_hours',
+            'ts_storage_location',
+            'ts_storage_location_lang',
         ],
     ];
 

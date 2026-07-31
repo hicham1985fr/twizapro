@@ -155,3 +155,95 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_lang` (
   PRIMARY KEY (`id_ts_cooperative`, `id_lang`),
   KEY `idx_ts_cooperative_lang_name` (`id_lang`, `display_name`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v3 — sales points ───────────────────────────────────────────────────── */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_sales_point` (
+  `id_ts_sales_point` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `point_type` VARCHAR(24) NOT NULL DEFAULT 'shop',
+  `legal_name` VARCHAR(255) NULL DEFAULT NULL,
+  `phone` VARCHAR(32) NULL DEFAULT NULL,
+  `email` VARCHAR(255) NULL DEFAULT NULL,
+  `address_line1` VARCHAR(255) NOT NULL DEFAULT '',
+  `address_line2` VARCHAR(255) NULL DEFAULT NULL,
+  `postal_code` VARCHAR(16) NULL DEFAULT NULL,
+  `id_ts_geo_region` INT UNSIGNED NOT NULL,
+  `id_ts_geo_province` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_geo_city` INT UNSIGNED NULL DEFAULT NULL,
+  `latitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `longitude` DECIMAL(10,7) NULL DEFAULT NULL,
+  `timezone` VARCHAR(64) NOT NULL DEFAULT 'Africa/Casablanca',
+  `can_sell_in_store` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `can_store_stock` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `can_fulfill_orders` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `can_receive_stock` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `can_handle_pickup` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `can_handle_returns` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_sales_point`),
+  UNIQUE KEY `uq_ts_sales_point_code` (`code`),
+  KEY `idx_ts_sales_point_region` (`id_ts_geo_region`),
+  KEY `idx_ts_sales_point_province` (`id_ts_geo_province`),
+  KEY `idx_ts_sales_point_city` (`id_ts_geo_city`),
+  KEY `idx_ts_sales_point_status` (`status`),
+  KEY `idx_ts_sales_point_active` (`active`),
+  KEY `idx_ts_sales_point_type` (`point_type`),
+  KEY `idx_ts_sales_point_store` (`can_store_stock`),
+  KEY `idx_ts_sales_point_fulfil` (`can_fulfill_orders`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_sales_point_lang` (
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `short_description` TEXT NULL DEFAULT NULL,
+  `customer_instructions` TEXT NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_sales_point`, `id_lang`),
+  KEY `idx_ts_sales_point_lang_name` (`id_lang`, `name`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v3 — weekly opening hours ───────────────────────────────────────────── */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_sales_point_hours` (
+  `id_ts_sales_point_hours` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `weekday` TINYINT(1) UNSIGNED NOT NULL,
+  `opens_at` TIME NULL DEFAULT NULL,
+  `closes_at` TIME NULL DEFAULT NULL,
+  `is_closed` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id_ts_sales_point_hours`),
+  UNIQUE KEY `uq_ts_hours_point_weekday` (`id_ts_sales_point`, `weekday`),
+  KEY `idx_ts_hours_point` (`id_ts_sales_point`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v3 — storage locations ──────────────────────────────────────────────── */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_storage_location` (
+  `id_ts_storage_location` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `code` VARCHAR(32) NOT NULL,
+  `location_type` VARCHAR(24) NOT NULL DEFAULT 'general',
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_storage_location`),
+  UNIQUE KEY `uq_ts_storage_point_code` (`id_ts_sales_point`, `code`),
+  KEY `idx_ts_storage_point` (`id_ts_sales_point`),
+  KEY `idx_ts_storage_type` (`location_type`),
+  KEY `idx_ts_storage_active` (`active`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_storage_location_lang` (
+  `id_ts_storage_location` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `description` TEXT NULL DEFAULT NULL,
+  PRIMARY KEY (`id_ts_storage_location`, `id_lang`),
+  KEY `idx_ts_storage_lang_name` (`id_lang`, `name`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
