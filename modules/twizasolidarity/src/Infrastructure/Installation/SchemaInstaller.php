@@ -29,21 +29,61 @@ class SchemaInstaller
 
     /**
      * Every table this module owns, WITHOUT prefix.
-     * P1 owns exactly one, and it is technical, not business data.
      *
      * @var string[]
      */
     public const OWNED_TABLES = [
+        /* schema 1 — technical */
         SchemaVersionRepository::TABLE,
+        /* schema 2 — geography and cooperatives */
+        'ts_geo_region',
+        'ts_geo_region_lang',
+        'ts_geo_province',
+        'ts_geo_province_lang',
+        'ts_geo_city',
+        'ts_geo_city_lang',
+        'ts_cooperative',
+        'ts_cooperative_lang',
     ];
 
     /**
-     * Tables considered "business data" for uninstall purposes.
-     * Empty in P1 by design — P1 creates no business entity.
+     * Tables holding BUSINESS data. A standard uninstall must never drop,
+     * truncate or empty any of these (ADR-021).
+     *
+     * Empty in P1; populated in P2 with the first real business entities.
      *
      * @var string[]
      */
-    public const BUSINESS_TABLES = [];
+    public const BUSINESS_TABLES = [
+        'ts_geo_region',
+        'ts_geo_region_lang',
+        'ts_geo_province',
+        'ts_geo_province_lang',
+        'ts_geo_city',
+        'ts_geo_city_lang',
+        'ts_cooperative',
+        'ts_cooperative_lang',
+    ];
+
+    /**
+     * Tables introduced by each schema version, so a failed upgrade can roll
+     * back exactly the tables that upgrade created and nothing else.
+     *
+     * @var array<string, string[]>
+     */
+    public const TABLES_BY_SCHEMA_VERSION = [
+        '1' => [SchemaVersionRepository::TABLE],
+        '2' => [
+            'ts_geo_region',
+            'ts_geo_region_lang',
+            'ts_geo_province',
+            'ts_geo_province_lang',
+            'ts_geo_city',
+            'ts_geo_city_lang',
+            'ts_cooperative',
+            'ts_cooperative_lang',
+        ],
+    ];
 
     /** @var \Db */
     private $db;

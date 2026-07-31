@@ -1,0 +1,482 @@
+<?php
+/**
+ * TWIZA Solidarity — geography persistence.
+ *
+ * ALL geography SQL lives here. Controllers never write SQL (P2.7).
+ *
+ * Deletion is intentionally guarded rather than cascading: a region, province or
+ * city that is referenced by anything can only be deactivated, never removed
+ * (ADR-026). There is no ON DELETE CASCADE anywhere in this module.
+ *
+ * @license Proprietary
+ */
+
+namespace Twiza\Solidarity\Infrastructure\Persistence;
+
+use Twiza\Solidarity\Domain\Geography\AreaType;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class GeographyRepository
+{
+    public const TABLE_REGION = 'ts_geo_region';
+    public const TABLE_REGION_LANG = 'ts_geo_region_lang';
+    public const TABLE_PROVINCE = 'ts_geo_province';
+    public const TABLE_PROVINCE_LANG = 'ts_geo_province_lang';
+    public const TABLE_CITY = 'ts_geo_city';
+    public const TABLE_CITY_LANG = 'ts_geo_city_lang';
+
+    /** @var \Db */
+    private $db;
+
+    public function __construct(?\Db $db = null)
+    {
+        $this->db = $db ?: \Db::getInstance();
+    }
+
+    private function t(string $table): string
+    {
+        return _DB_PREFIX_ . $table;
+    }
+
+    private function now(): string
+    {
+        return date('Y-m-d H:i:s');
+    }
+
+    /* ═══════════════════════════ Regions ═══════════════════════════ */
+
+    /** @return array<int, array<string, mixed>> */
+    public function listRegions(int $idLang, bool $onlyActive = false): array
+    {
+        $sql = 'SELECT r.*, rl.`name`
+                FROM `' . $this->t(self::TABLE_REGION) . '` r
+                LEFT JOIN `' . $this->t(self::TABLE_REGION_LANG) . '` rl
+                    ON rl.`id_ts_geo_region` = r.`id_ts_geo_region` AND rl.`id_lang` = ' . (int) $idLang
+            . ($onlyActive ? ' WHERE r.`active` = 1' : '')
+            . ' ORDER BY r.`position` ASC, r.`id_ts_geo_region` ASC';
+
+        $rows = $this->db->executeS($sql);
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getRegion(int $id): ?array
+    {
+        $row = $this->db->getRow(
+            'SELECT * FROM `' . $this->t(self::TABLE_REGION) . '` WHERE `id_ts_geo_region` = ' . (int) $id
+        );
+
+        return $row ? $row : null;
+    }
+
+    /** @return array<int, string> id_lang => name */
+    public function getRegionNames(int $id): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT `id_lang`, `name` FROM `' . $this->t(self::TABLE_REGION_LANG) . '`
+             WHERE `id_ts_geo_region` = ' . (int) $id
+        );
+
+        $names = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $names[(int) $row['id_lang']] = (string) $row['name'];
+        }
+
+        return $names;
+    }
+
+    /** @return int[] */
+    public function existingRegionIds(): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT `id_ts_geo_region` FROM `' . $this->t(self::TABLE_REGION) . '`'
+        );
+
+        return array_map(
+            static function (array $row) {
+                return (int) $row['id_ts_geo_region'];
+            },
+            is_array($rows) ? $rows : []
+        );
+    }
+
+    public function regionIdByCode(string $code): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT `id_ts_geo_region` FROM `' . $this->t(self::TABLE_REGION) . '`
+             WHERE `code` = \'' . pSQL($code) . '\''
+        );
+    }
+
+    /**
+     * Insert or update a region with its translations.
+     *
+     * @param array<int, string> $namesByLang
+     *
+     * @return int the region id, or 0 on failure
+     */
+    public function saveRegion(int $id, string $code, bool $active, int $position, array $namesByLang): int
+    {
+        $data = [
+            'code' => pSQL($code),
+            'active' => $active ? 1 : 0,
+            'position' => (int) $position,
+            'updated_at' => $this->now(),
+        ];
+
+        if ($id > 0) {
+            if (!$this->db->update(self::TABLE_REGION, $data, '`id_ts_geo_region` = ' . (int) $id)) {
+                return 0;
+            }
+        } else {
+            $data['created_at'] = $this->now();
+            if (!$this->db->insert(self::TABLE_REGION, $data)) {
+                return 0;
+            }
+            $id = (int) $this->db->Insert_ID();
+        }
+
+        $this->saveTranslations(self::TABLE_REGION_LANG, 'id_ts_geo_region', $id, 'name', $namesByLang);
+
+        return $id;
+    }
+
+    /* ═══════════════════════════ Provinces ═══════════════════════════ */
+
+    /** @return array<int, array<string, mixed>> */
+    public function listProvinces(int $idLang, int $idRegion = 0, bool $onlyActive = false): array
+    {
+        $where = [];
+        if ($idRegion > 0) {
+            $where[] = 'p.`id_ts_geo_region` = ' . (int) $idRegion;
+        }
+        if ($onlyActive) {
+            $where[] = 'p.`active` = 1';
+        }
+
+        $sql = 'SELECT p.*, pl.`name`, rl.`name` AS region_name
+                FROM `' . $this->t(self::TABLE_PROVINCE) . '` p
+                LEFT JOIN `' . $this->t(self::TABLE_PROVINCE_LANG) . '` pl
+                    ON pl.`id_ts_geo_province` = p.`id_ts_geo_province` AND pl.`id_lang` = ' . (int) $idLang . '
+                LEFT JOIN `' . $this->t(self::TABLE_REGION_LANG) . '` rl
+                    ON rl.`id_ts_geo_region` = p.`id_ts_geo_region` AND rl.`id_lang` = ' . (int) $idLang
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY p.`position` ASC, p.`id_ts_geo_province` ASC';
+
+        $rows = $this->db->executeS($sql);
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getProvince(int $id): ?array
+    {
+        $row = $this->db->getRow(
+            'SELECT * FROM `' . $this->t(self::TABLE_PROVINCE) . '` WHERE `id_ts_geo_province` = ' . (int) $id
+        );
+
+        return $row ? $row : null;
+    }
+
+    /** @return array<int, string> */
+    public function getProvinceNames(int $id): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT `id_lang`, `name` FROM `' . $this->t(self::TABLE_PROVINCE_LANG) . '`
+             WHERE `id_ts_geo_province` = ' . (int) $id
+        );
+
+        $names = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $names[(int) $row['id_lang']] = (string) $row['name'];
+        }
+
+        return $names;
+    }
+
+    /** Which region does this province belong to? 0 when it does not exist. */
+    public function provinceRegionId(int $idProvince): int
+    {
+        if ($idProvince <= 0) {
+            return 0;
+        }
+
+        return (int) $this->db->getValue(
+            'SELECT `id_ts_geo_region` FROM `' . $this->t(self::TABLE_PROVINCE) . '`
+             WHERE `id_ts_geo_province` = ' . (int) $idProvince
+        );
+    }
+
+    /** @param array<int, string> $namesByLang */
+    public function saveProvince(
+        int $id,
+        int $idRegion,
+        string $code,
+        string $areaType,
+        bool $active,
+        int $position,
+        array $namesByLang
+    ): int {
+        $data = [
+            'id_ts_geo_region' => (int) $idRegion,
+            'code' => pSQL($code),
+            'area_type' => pSQL(AreaType::isValid($areaType) ? $areaType : AreaType::default()),
+            'active' => $active ? 1 : 0,
+            'position' => (int) $position,
+            'updated_at' => $this->now(),
+        ];
+
+        if ($id > 0) {
+            if (!$this->db->update(self::TABLE_PROVINCE, $data, '`id_ts_geo_province` = ' . (int) $id)) {
+                return 0;
+            }
+        } else {
+            $data['created_at'] = $this->now();
+            if (!$this->db->insert(self::TABLE_PROVINCE, $data)) {
+                return 0;
+            }
+            $id = (int) $this->db->Insert_ID();
+        }
+
+        $this->saveTranslations(self::TABLE_PROVINCE_LANG, 'id_ts_geo_province', $id, 'name', $namesByLang);
+
+        return $id;
+    }
+
+    /* ═══════════════════════════ Cities ═══════════════════════════ */
+
+    /** @return array<int, array<string, mixed>> */
+    public function listCities(int $idLang, int $idRegion = 0, int $idProvince = 0, bool $onlyActive = false): array
+    {
+        $where = [];
+        if ($idRegion > 0) {
+            $where[] = 'c.`id_ts_geo_region` = ' . (int) $idRegion;
+        }
+        if ($idProvince > 0) {
+            $where[] = 'c.`id_ts_geo_province` = ' . (int) $idProvince;
+        }
+        if ($onlyActive) {
+            $where[] = 'c.`active` = 1';
+        }
+
+        $sql = 'SELECT c.*, cl.`name`, rl.`name` AS region_name, pl.`name` AS province_name
+                FROM `' . $this->t(self::TABLE_CITY) . '` c
+                LEFT JOIN `' . $this->t(self::TABLE_CITY_LANG) . '` cl
+                    ON cl.`id_ts_geo_city` = c.`id_ts_geo_city` AND cl.`id_lang` = ' . (int) $idLang . '
+                LEFT JOIN `' . $this->t(self::TABLE_REGION_LANG) . '` rl
+                    ON rl.`id_ts_geo_region` = c.`id_ts_geo_region` AND rl.`id_lang` = ' . (int) $idLang . '
+                LEFT JOIN `' . $this->t(self::TABLE_PROVINCE_LANG) . '` pl
+                    ON pl.`id_ts_geo_province` = c.`id_ts_geo_province` AND pl.`id_lang` = ' . (int) $idLang
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY c.`position` ASC, c.`id_ts_geo_city` ASC';
+
+        $rows = $this->db->executeS($sql);
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** @return array<string, mixed>|null */
+    public function getCity(int $id): ?array
+    {
+        $row = $this->db->getRow(
+            'SELECT * FROM `' . $this->t(self::TABLE_CITY) . '` WHERE `id_ts_geo_city` = ' . (int) $id
+        );
+
+        return $row ? $row : null;
+    }
+
+    /** @return array<int, string> */
+    public function getCityNames(int $id): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT `id_lang`, `name` FROM `' . $this->t(self::TABLE_CITY_LANG) . '`
+             WHERE `id_ts_geo_city` = ' . (int) $id
+        );
+
+        $names = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $names[(int) $row['id_lang']] = (string) $row['name'];
+        }
+
+        return $names;
+    }
+
+    /** @return array{region:int, province:int}|null */
+    public function cityGeography(int $idCity): ?array
+    {
+        if ($idCity <= 0) {
+            return null;
+        }
+
+        $row = $this->db->getRow(
+            'SELECT `id_ts_geo_region`, `id_ts_geo_province` FROM `' . $this->t(self::TABLE_CITY) . '`
+             WHERE `id_ts_geo_city` = ' . (int) $idCity
+        );
+
+        if (!$row) {
+            return null;
+        }
+
+        return [
+            'region' => (int) $row['id_ts_geo_region'],
+            'province' => (int) $row['id_ts_geo_province'],
+        ];
+    }
+
+    /**
+     * @param array<int, string>   $namesByLang
+     * @param array<string, mixed> $optional     code, postal_code, latitude, longitude
+     */
+    public function saveCity(
+        int $id,
+        int $idRegion,
+        ?int $idProvince,
+        bool $active,
+        int $position,
+        array $namesByLang,
+        array $optional = []
+    ): int {
+        $data = [
+            'id_ts_geo_region' => (int) $idRegion,
+            'active' => $active ? 1 : 0,
+            'position' => (int) $position,
+            'updated_at' => $this->now(),
+        ];
+
+        $data['id_ts_geo_province'] = ($idProvince !== null && $idProvince > 0) ? (int) $idProvince : null;
+
+        foreach (['code', 'postal_code'] as $field) {
+            $value = isset($optional[$field]) ? trim((string) $optional[$field]) : '';
+            $data[$field] = $value === '' ? null : pSQL($value);
+        }
+
+        foreach (['latitude', 'longitude'] as $field) {
+            $value = $optional[$field] ?? null;
+            $data[$field] = ($value === null || $value === '') ? null : (float) $value;
+        }
+
+        if ($id > 0) {
+            if (!$this->db->update(self::TABLE_CITY, $data, '`id_ts_geo_city` = ' . (int) $id, 0, true)) {
+                return 0;
+            }
+        } else {
+            $data['created_at'] = $this->now();
+            if (!$this->db->insert(self::TABLE_CITY, $data, true)) {
+                return 0;
+            }
+            $id = (int) $this->db->Insert_ID();
+        }
+
+        $this->saveTranslations(self::TABLE_CITY_LANG, 'id_ts_geo_city', $id, 'name', $namesByLang);
+
+        return $id;
+    }
+
+    /* ═══════════════════════════ Usage guards ═══════════════════════════ */
+
+    /**
+     * How many records depend on this geography row?
+     *
+     * Used to refuse deletion. As P3+ adds sales points, this method gains their
+     * counts — the guard is the single place that has to change.
+     *
+     * @return array<string, int> dependency label => count
+     */
+    public function regionUsage(int $idRegion): array
+    {
+        return [
+            'cooperatives' => (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_cooperative`
+                 WHERE `id_ts_geo_region` = ' . (int) $idRegion
+            ),
+            'provinces' => (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_PROVINCE) . '`
+                 WHERE `id_ts_geo_region` = ' . (int) $idRegion
+            ),
+            'cities' => (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_CITY) . '`
+                 WHERE `id_ts_geo_region` = ' . (int) $idRegion
+            ),
+        ];
+    }
+
+    /** @return array<string, int> */
+    public function provinceUsage(int $idProvince): array
+    {
+        return [
+            'cooperatives' => (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_cooperative`
+                 WHERE `id_ts_geo_province` = ' . (int) $idProvince
+            ),
+            'cities' => (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_CITY) . '`
+                 WHERE `id_ts_geo_province` = ' . (int) $idProvince
+            ),
+        ];
+    }
+
+    /** @return array<string, int> */
+    public function cityUsage(int $idCity): array
+    {
+        return [
+            'cooperatives' => (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_cooperative`
+                 WHERE `id_ts_geo_city` = ' . (int) $idCity
+            ),
+        ];
+    }
+
+    public static function isUsed(array $usage): bool
+    {
+        foreach ($usage as $count) {
+            if ((int) $count > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /* ═══════════════════════════ Internals ═══════════════════════════ */
+
+    /**
+     * Replace the translation rows for one record.
+     *
+     * Scoped to a single primary key, so this is not wildcard deletion — it is
+     * how a multilang row is rewritten. Empty values are skipped rather than
+     * stored, so a blank optional language falls back instead of masking.
+     *
+     * @param array<int, string> $valuesByLang
+     */
+    private function saveTranslations(
+        string $table,
+        string $keyColumn,
+        int $id,
+        string $valueColumn,
+        array $valuesByLang
+    ): void {
+        if ($id <= 0) {
+            return;
+        }
+
+        $this->db->delete($table, '`' . bqSQL($keyColumn) . '` = ' . (int) $id);
+
+        foreach ($valuesByLang as $idLang => $value) {
+            $value = trim((string) $value);
+
+            if ($value === '') {
+                continue;
+            }
+
+            $this->db->insert($table, [
+                $keyColumn => (int) $id,
+                'id_lang' => (int) $idLang,
+                $valueColumn => pSQL($value),
+            ]);
+        }
+    }
+}

@@ -111,6 +111,28 @@ class Installer
             'tab' => function () use ($journal) {
                 return $this->tabs->install($journal);
             },
+            'reference_data' => function () use ($journal) {
+                /* Seeds only the 12 Moroccan regions, and only those missing.
+                   Never overwrites a name an administrator has corrected. */
+                $seeder = new RegionSeeder();
+                $result = $seeder->seed();
+
+                if ($seeder->getErrors() !== []) {
+                    foreach ($seeder->getErrors() as $error) {
+                        $this->errors[] = $error;
+                    }
+
+                    return false;
+                }
+
+                $journal->note(sprintf(
+                    'regions seeded: %d created, %d already present',
+                    $result['created'],
+                    $result['skipped']
+                ));
+
+                return true;
+            },
             'schema_version_record' => function () use ($schemaVersion, $moduleVersion, $retainedBefore) {
                 $note = $retainedBefore === [] ? 'initial install' : 'reinstall onto retained schema';
 
