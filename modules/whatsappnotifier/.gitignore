@@ -1,0 +1,13 @@
+# PrestaShop module cache
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Do not commit sensitive config
+config_local.php

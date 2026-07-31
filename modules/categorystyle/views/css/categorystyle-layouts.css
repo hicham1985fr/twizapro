@@ -1,0 +1,65 @@
+/**
+ * Category Style — Layout Overrides
+ *
+ * These classes are added to <body> by the module:
+ *   .layout-full-width
+ *   .layout-sidebar-left
+ *   .layout-sidebar-right
+ *
+ * Theme: PRS01001 — uses #left-column (col-md-3) + #content-wrapper (col-md-6)
+ */
+
+/* ═══════════════════ Full Width (no sidebar) ═══════════════════ */
+
+body.layout-full-width #left-column {
+    display: none !important;
+}
+
+body.layout-full-width #content-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+}
+
+body.layout-full-width #columns_inner {
+    display: block !important;
+}
+
+/* ═══════════════════ Sidebar Left (default-like, ensure visible) ═══════════════════ */
+
+body.layout-sidebar-left #left-column {
+    display: block !important;
+    order: -1;
+    flex: 0 0 25%;
+    max-width: 25%;
+}
+
+body.layout-sidebar-left #content-wrapper {
+    flex: 0 0 75% !important;
+    max-width: 75% !important;
+}
+
+body.layout-sidebar-left #columns_inner {
+    display: flex !important;
+    flex-wrap: wrap !important;
+}
+
+/* ═══════════════════ Sidebar Right ═══════════════════ */
+
+body.layout-sidebar-right #left-column {
+    display: block !important;
+    order: 2;
+    flex: 0 0 25%;
+    max-width: 25%;
+}
+
+body.layout-sidebar-right #content-wrapper {
+    order: 1;
+    flex: 0 0 75% !important;
+    max-width: 75% !important;
+}
+
+body.layout-sidebar-right #columns_inner {
+    display: flex !important;
+    flex-wrap: wrap !important;
+}

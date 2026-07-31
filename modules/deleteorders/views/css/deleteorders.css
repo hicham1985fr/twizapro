@@ -1,0 +1,87 @@
+/**
+ * deleteorders.css — minimal back-office styles
+ * Author: Ali Bouhtak
+ */
+
+/* ── Panel ── */
+.do-panel {
+    border-left: 4px solid #d9534f;
+    margin-top: 20px;
+}
+
+.do-panel .panel-heading {
+    background-color: #fdf2f2;
+    color: #a94442;
+    font-weight: 600;
+    border-bottom: 1px solid #f2dede;
+}
+
+.do-alert-inline {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+}
+
+/* ── Modal header ── */
+.do-modal-header-danger {
+    background-color: #d9534f;
+    color: #fff;
+    border-bottom: none;
+}
+
+.do-modal-header-danger .close {
+    color: #fff;
+    opacity: 0.8;
+    text-shadow: none;
+}
+
+.do-modal-header-danger .close:hover {
+    opacity: 1;
+}
+
+/* ── Delete list ── */
+.do-delete-list {
+    list-style: none;
+    padding-left: 4px;
+    margin-bottom: 16px;
+}
+
+.do-delete-list li {
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+/* ── Customer row ── */
+.do-customer-row {
+    background: #f9f9f9;
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-top: 10px;
+}
+
+.do-customer-row .checkbox {
+    margin: 0;
+}
+
+.do-customer-info {
+    color: #777;
+    font-size: 12px;
+}
+
+.do-help-block {
+    margin: 4px 0 0;
+    color: #a94442;
+}
+
+/* ── Error message ── */
+.do-error-msg {
+    margin-top: 14px;
+    font-size: 13px;
+}
+
+/* ── List banner (injected by JS) ── */
+.do-list-banner {
+    margin: 10px 0;
+    font-size: 13px;
+}

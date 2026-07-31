@@ -1,0 +1,619 @@
+﻿/* ═══════════════════════════════════════════════════
+   Tableau de Bord – KPI Tab  (orderchart-kpi.css)
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Green theme (matches .orderchart-export .btn-refresh) ─── */
+/* Primary: #28a745   Hover/dark: #218838 */
+
+/* ─── Period bar ─── */
+.oc-kpi-period-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #e0e0e0;
+  margin-bottom: 20px;
+}
+
+.oc-period-btn {
+  border: 1px solid #28a745;
+  background: #fff;
+  color: #28a745;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.oc-period-btn:hover { background: #e8f5eb; }
+.oc-period-btn.oc-period-active { background: #28a745; color: #fff; border-color: #28a745; }
+
+.oc-kpi-period-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+}
+.oc-kpi-period-range input[type="date"] {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+/* Appliquer button */
+#oc-kpi-apply {
+  background: #28a745;
+  border-color: #28a745;
+  color: #fff;
+}
+#oc-kpi-apply:hover { background: #218838; border-color: #218838; }
+
+/* ─── Help toggle ─── */
+.oc-kpi-help-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  background: none;
+  border: 1px solid #17a2b8;
+  color: #17a2b8;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.oc-kpi-help-toggle:hover { background: #e8f5eb; }
+
+.oc-kpi-help-panel {
+  margin: 0 20px 20px;
+  background: #d1ecf1;
+  border: 1px solid #bee5eb;
+  border-radius: 8px;
+  padding: 18px 22px;
+  font-size: 13px;
+  color: #0c5460;
+  line-height: 1.7;
+  /* jQuery slideToggle handles show/hide — no display:none needed here */
+}
+.oc-kpi-help-panel h4 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0c5460;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.oc-kpi-help-panel ul { margin: 0 0 10px 20px; padding: 0; }
+.oc-kpi-help-panel li { margin-bottom: 4px; }
+.oc-kpi-help-panel .oc-help-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+}
+@media (max-width: 700px) { .oc-kpi-help-panel .oc-help-cols { grid-template-columns: 1fr; } }
+
+/* ─── KPI cards ─── */
+.oc-kpi-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 0 20px 20px;
+}
+.oc-kpi-card {
+  flex: 1 1 160px;
+  min-width: 160px;
+  background: #fff;
+  border: 1px solid #e8e8e8;
+  border-radius: 10px;
+  padding: 18px 20px 14px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.05);
+  text-align: center;
+  transition: box-shadow 0.2s;
+}
+.oc-kpi-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.10); }
+
+/* Icons — larger and per-card colors */
+.oc-kpi-icon {
+  font-size: 30px;   /* big enough to be clearly visible */
+  margin-bottom: 8px;
+  line-height: 1;
+}
+#oc-kpi-orders-per-day .oc-kpi-icon    { color: #3498db; }   /* blue */
+#oc-kpi-taux-confirmation .oc-kpi-icon { color: #28a745; }   /* green */
+#oc-kpi-taux-livraison .oc-kpi-icon    { color: #17a2b8; }   /* teal */
+#oc-kpi-taux-annulation .oc-kpi-icon   { color: #dc3545; }   /* red */
+#oc-kpi-delay .oc-kpi-icon             { color: #fd7e14; }   /* orange */
+
+.oc-kpi-value { font-size: 28px; font-weight: 700; color: #2c3e50; line-height: 1.1; }
+.oc-kpi-label { font-size: 11px; text-transform: uppercase; color: #888; letter-spacing: 0.5px; margin-top: 6px; }
+.oc-kpi-delta { margin-top: 6px; font-size: 12px; min-height: 18px; }
+.oc-delta { display: inline-block; padding: 2px 7px; border-radius: 10px; font-weight: 600; font-size: 11px; }
+.oc-delta-good { background: #e8f8f0; color: #27ae60; }
+.oc-delta-bad  { background: #fdecea; color: #e74c3c; }
+
+/* ─── Funnel ─── */
+.oc-kpi-funnel { padding: 0 20px 20px; }
+.oc-funnel-row { display: flex; align-items: stretch; background: #f8f9fa; border-radius: 8px; overflow: hidden; }
+.oc-funnel-step { display: flex; flex-direction: column; align-items: center; padding: 14px 10px 10px; min-width: 80px; border-right: 2px solid #fff; }
+.oc-funnel-step:last-child { border-right: none; }
+.oc-funnel-bar { height: 6px; width: 100%; border-radius: 3px; margin-bottom: 8px; }
+.oc-funnel-label { font-size: 11px; color: #666; text-align: center; font-weight: 600; margin-bottom: 4px; }
+.oc-funnel-count { font-size: 13px; color: #2c3e50; text-align: center; }
+
+/* ─── Peak cards ─── */
+.oc-kpi-peak-row { display: flex; gap: 16px; padding: 0 20px 20px; flex-wrap: wrap; }
+.oc-peak-card { display: flex; align-items: center; gap: 12px; background: #fffbea; border: 1px solid #f5e47a; border-radius: 10px; padding: 12px 18px; min-width: 200px; }
+.oc-peak-icon { font-size: 20px; color: #e67e22; }
+.oc-peak-value { font-size: 18px; font-weight: 700; color: #2c3e50; }
+.oc-peak-label { font-size: 12px; color: #888; }
+
+/* ─── Bar chart ─── */
+.oc-kpi-chart-section { padding: 0 20px 20px; }
+.oc-kpi-chart-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.oc-kpi-chart-header h3 { margin: 0; font-size: 14px; font-weight: 700; color: #2c3e50; }
+.oc-kpi-chart-legend { display: none; } /* hidden — single color now */
+
+.oc-kpi-chart-wrap {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: visible; /* allow peak flag to show above */
+}
+
+/* Outer chart layout — left gutter for Y-axis, big bottom for labels */
+.oc-bar-chart-outer {
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  min-width: 300px;
+}
+
+/* Y-axis bottom must match .oc-bar-chart-inner padding-bottom */
+.oc-bar-yaxis {
+  width: 40px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  padding-bottom: 32px;
+  padding-top: 36px;
+  pointer-events: none;
+}
+/* Y-axis ticks — dark and bold so they're clearly readable */
+.oc-bar-ytick {
+  font-size: 10px;
+  color: #333;
+  font-weight: 700;
+  text-align: right;
+  padding-right: 6px;
+  position: relative;
+  line-height: 1;
+}
+.oc-bar-ytick::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 4px;
+  height: 1px;
+  background: #999;
+}
+
+/* Bars area — bottom padding for horizontal date labels (shorter than rotated) */
+.oc-bar-chart-inner {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  flex: 1;
+  padding-bottom: 32px;
+  padding-top: 36px;
+  min-height: 240px;
+  position: relative;
+  overflow: visible;
+  background:
+    repeating-linear-gradient(
+      to top,
+      transparent 0,
+      transparent calc(25% - 0.5px),
+      #e8e8e8 calc(25% - 0.5px),
+      #e8e8e8 calc(25% + 0.5px)
+    );
+}
+
+.oc-bar-col {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  position: relative;
+  flex: 1 1 14px;
+  min-width: 10px;
+  max-width: 48px;
+  cursor: pointer;
+  transition: filter 0.15s;
+  /* IMPORTANT: do not clip-overflow so peak flag is visible */
+  overflow: visible;
+}
+.oc-bar-col:hover { filter: brightness(1.12); }
+
+.oc-bar-seg {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  background: #28a745;   /* green — same as Export CSV */
+  transition: height 0.3s;
+}
+.oc-bar-col.oc-bar-peak > .oc-bar-seg {
+  background: #155724;    /* darker green for peak */
+}
+
+/* Date label: horizontal (no rotation), centered under bar.
+   JS skips labels every N bars to prevent overlap. */
+.oc-bar-label {
+  position: absolute;
+  bottom: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  color: #333;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Peak flag — raised high enough to clear top of bar */
+.oc-bar-peak-flag {
+  position: absolute;
+  top: -30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #155724;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #d4edda;
+  border: 1px solid #c3e6cb;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* ─── Tooltip — follows mouse, always above cursor ─── */
+.oc-kpi-tooltip {
+  position: fixed;  /* fixed so it's never clipped by overflow:hidden parents */
+  background: rgba(30,40,50,0.93);
+  color: #fff;
+  padding: 9px 13px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.7;
+  pointer-events: none;
+  z-index: 9999;
+  min-width: 165px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+.oc-kpi-tooltip hr { border-color: rgba(255,255,255,0.2); margin: 4px 0; }
+
+/* ─── No data ─── */
+.oc-no-data { padding: 40px; text-align: center; color: #aaa; font-style: italic; }
+
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+  .oc-kpi-card { flex: 1 1 130px; }
+  .oc-kpi-period-bar { flex-direction: column; align-items: flex-start; }
+  .oc-kpi-period-range { margin-left: 0; }
+  .oc-kpi-help-toggle { margin-left: 0; margin-top: 4px; }
+}
+
+/* ═══════════════════════════════════════════════════
+   Évolution des statuts – Tab  (oc-evo-*)
+   ═══════════════════════════════════════════════════ */
+
+/* ─── Header ─── */
+.oc-evo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 20px 10px;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 16px;
+}
+.oc-evo-header h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #2c3e50;
+}
+.oc-evo-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: #888;
+}
+
+/* ─── Header right: toggle + month controls aligned ─── */
+.oc-evo-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ─── Ce mois / Tout voir toggle ─── */
+.oc-evo-view-toggle {
+  display: inline-flex;
+  border: 1px solid #d0d0d0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f5f5f5;
+}
+.oc-evo-toggle-btn {
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.oc-evo-toggle-btn:hover {
+  background: #e8e8e8;
+  color: #222;
+}
+.oc-evo-toggle-btn.active {
+  background: #28a745;
+  color: #fff;
+}
+
+/* ─── ‹ Retour drill-back button ─── */
+.oc-evo-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6c757d;
+  background: transparent;
+  border: 1px solid #c8c8c8;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  white-space: nowrap;
+}
+.oc-evo-back-btn:hover {
+  background: #f5f5f5;
+  color: #333;
+  border-color: #999;
+}
+
+/* ─── Drilled month name in h3 title ─── */
+.oc-evo-title-month {
+  font-weight: 800;
+  color: #28a745;
+}
+
+/* ─── Drill cursor on all-time SVG points ─── */
+#oc-evo-chart svg.oc-evo-alltime-svg { cursor: pointer; }
+
+/* ─── Controls (month picker + apply) ─── */
+.oc-evo-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.oc-evo-controls label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  margin: 0;
+}
+.oc-evo-controls input[type="month"] {
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.oc-evo-controls .btn-primary {
+  background: #28a745;
+  border-color: #28a745;
+  font-size: 12px;
+  font-weight: 600;
+}
+.oc-evo-controls .btn-primary:hover { background: #218838; border-color: #218838; }
+/* Appliquer button */
+#oc-evo-apply {
+  background: #28a745;
+  border-color: #28a745;
+  color: #fff;
+}
+#oc-evo-apply:hover { background: #218838; border-color: #218838; }
+
+/* ─── Color legend ─── */
+.oc-evo-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 10px 20px 14px;
+}
+.oc-evo-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #444;
+  cursor: default;
+}
+.oc-evo-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.15);
+}
+
+/* ─── Summary cards row (peak + total side-by-side) ─── */
+.oc-evo-summary-row {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0 20px 14px;
+}
+.oc-evo-peak-overall,
+.oc-evo-total-card {
+  padding: 0;   /* padding now on the row */
+}
+.oc-evo-overall-peak {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: #fffbea;
+  border: 1px solid #f5e47a;
+  border-radius: 10px;
+  padding: 12px 20px;
+}
+.oc-evo-overall-icon {
+  font-size: 22px;
+  color: #e67e22;
+  line-height: 1;
+}
+.oc-evo-overall-label {
+  font-size: 11px;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 3px;
+}
+.oc-evo-overall-value {
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.oc-evo-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ─── Chart section (peak badges + SVG + x-axis stacked) ─── */
+.oc-evo-chart-section {
+  padding: 0 20px 20px;
+}
+
+/* Per-week peak badge row */
+.oc-evo-week-peaks {
+  margin-bottom: 2px;
+  overflow: hidden;   /* matches SVG width */
+}
+.oc-evo-wpeak-row {
+  display: flex;
+}
+.oc-evo-wpeak-cell {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 4px;
+  min-width: 0;
+}
+.oc-evo-wpeak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  border: 1.5px solid;
+  border-radius: 20px;
+  padding: 2px 7px;
+  white-space: nowrap;
+  background: #fff;
+  line-height: 1.4;
+}
+.oc-evo-dot-sm {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* SVG chart wrapper */
+.oc-evo-chart-wrap {
+  overflow-x: auto;
+  overflow-y: visible;
+  background: #fafbfc;
+  border: 1px solid #ebebeb;
+  border-radius: 8px;
+  line-height: 0;   /* remove phantom gap under inline SVG */
+}
+.oc-evo-chart-wrap svg {
+  display: block;
+  min-width: 500px;
+}
+.oc-evo-dot-point {
+  cursor: pointer;
+  transition: r 0.1s;
+}
+.oc-evo-dot-point:hover { r: 6; }
+.oc-evo-hit { cursor: crosshair; }
+
+/* X-axis label row */
+.oc-evo-xaxis {
+  overflow-x: auto;
+  margin-top: 0;
+}
+.oc-evo-xaxis-inner {
+  display: flex;
+  min-width: 500px;
+}
+.oc-evo-xaxis-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 5px;
+  font-size: 11px;
+  color: #555;
+  line-height: 1.3;
+}
+.oc-evo-xaxis-cell strong {
+  font-size: 12px;
+  color: #2c3e50;
+}
+.oc-evo-xaxis-cell span {
+  font-size: 10px;
+  color: #aaa;
+}
+
+/* ─── Utils ─── */
+.oc-hidden-important {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+
+/* ─── Responsive ─── */
+@media (max-width: 768px) {
+  .oc-evo-header { flex-direction: column; align-items: flex-start; }
+  .oc-evo-controls { width: 100%; }
+}
+
+

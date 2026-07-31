@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>deleteorders</name>
+    <displayName><![CDATA[Supprimer les commandes]]></displayName>
+    <version><![CDATA[1.0.0]]></version>
+    <description><![CDATA[Suppression permanente des commandes et toutes les donn&eacute;es associ&eacute;es depuis le back-office.]]></description>
+    <author><![CDATA[Ali Bouhtak]]></author>
+    <tab><![CDATA[administration]]></tab>
+    <is_configurable>0</is_configurable>
+    <need_instance>0</need_instance>
+</module>

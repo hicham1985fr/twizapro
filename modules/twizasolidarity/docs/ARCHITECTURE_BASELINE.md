@@ -1,0 +1,156 @@
+# Architecture Baseline — as observed 2026-07-31
+
+All facts below were read from the live installation. Nothing was modified.
+
+---
+
+## 1. Platform
+
+| Item | Value |
+| --- | --- |
+| Store root | `/home/u811419378/domains/twiza.pro/public_html` |
+| PrestaShop | **8.2.0** (`src/Core/Version.php:35`) |
+| PHP (CLI) | **8.1.34** |
+| Database | **MariaDB 11.8.8**, InnoDB |
+| Table prefix | `qb0j_` |
+| Admin directory | `adminstationa/` |
+| Debug / dev mode | `_PS_MODE_DEV_ = false` (production mode) |
+| Composer | 2.9.8 available on PATH |
+| Version control | **None** — the store root is *not* a git repository |
+| Multistore | **Off** — a single shop (`id_shop = 1`, "My shop") |
+| Active theme | `twiza` (child of `classic`, author Ali Bouhtak, compat from 8.1.0) |
+| Languages | `fr` (id 2) and `ar` (id 3) active; `en` (id 1) inactive. Default lang = **3 (ar)** |
+| Currencies | `MAD` (id 2) active — default; `USD` (id 1) inactive |
+| Country default | 151 (Morocco) |
+| Catalogue size | 69 products, 6 combinations, 15 categories, 41 carriers |
+| Orders / customers | 595 orders, 1071 customers — **live production data** |
+
+### Existing overrides
+
+| File | Owner | Status |
+| --- | --- | --- |
+| `override/classes/PaymentModule.php` | `ets_marketplace` v3.8.6 | Active on disk; adds only `public $errors = []`. The module itself is **installed but inactive** — this is a stale override |
+| `override/classes/display.php` | unknown | Not a PS class name → inert |
+| `override/classes/Cart(1).php` | unknown backup | Filename does not match a class → **not loaded** by the override autoloader |
+| `override/classes/pdf/PDF.php`, `pdf/PDFGenerator.php` | PDF customisation | Active |
+
+`twizasolidarity` adds **no** override.
+
+## 2. Modules that matter
+
+| Module | Version | Active | Relevance |
+| --- | --- | --- | --- |
+| **`quickorder`** | 1.4.1 | ✅ | **The single custom order-creation path.** `QUICKORDER_REPLACE_CART = 1`, so the native Add-to-Cart is hidden and quick order is the primary buying flow |
+| **`cooperativemaker`** | 1.0.1 (code says 1.0.2) | ✅ | **Owns `qb0j_cooperative`, `_lang`, `_product`.** Editorial only: name, description, link_rewrite, `id_territoire` (a CMS page id), product↔coop assignment for badges. 9 cooperatives, 12 product links |
+| `landingpagecod` | 1.3.0 | ✅ | COD landing pages + quantity packs. `quickorder` reads its pack config to apply a cart rule |
+| `orderworkflowphases` | 2.0.0 | ✅ | Order phase engine; hooks `actionOrderStatusUpdate` / `actionOrderStatusPostUpdate`, has `src/EventSubscriber/` + `config/services.yml` |
+| `whatsappnotifier` | 3.0.0 | ✅ | Notifications on `actionOrderStatusPostUpdate` |
+| `whatsappalarm` | 1.0.0 | ✅ | Hooks **`actionValidateOrder`** — proof this hook fires on the quick-order path |
+| `orderdeliverydocs` | 1.0.0 | ✅ | Delivery documents in BO order page |
+| `twizacontent` | 1.0.0 | ✅ | Section-based page builder (`twiza_page`, `twiza_section`) — 0 rows |
+| `ets_marketplace` | 3.8.6 | ❌ | A full classic multi-vendor marketplace, **installed but disabled**, with ~40 `qb0j_ets_mp_*` tables still present and a live override on disk |
+| `thecheckout`, `mdpartners`, `mycards`, `stfeature` | — | ❌ | Inactive |
+| `deleteorders`, `purgeorders` | 1.0.0 | ✅ | **Destructive tooling present in production.** Never invoke |
+
+### Native inventory state
+
+- `PS_ADVANCED_STOCK_MANAGEMENT = 0` — ASM **off**.
+- `PS_STOCK_MANAGEMENT = 1` — simple stock management **on**.
+- `PS_ORDER_OUT_OF_STOCK = 0` — out-of-stock ordering **denied** by default.
+- `qb0j_warehouse` = 0 rows, `qb0j_stock` = 0 rows, `qb0j_warehouse_product_location` unused.
+- `qb0j_stock_available` = 77 rows — the only live stock source.
+- `qb0j_store` (native PrestaShop "physical stores") = **0 rows** — unused, and therefore
+  available, but it carries no stock semantics at all.
+- No stock-related cron, no ERP or carrier integration found.
+
+## 3. Codebase conventions (house style)
+
+Observed in `cooperativemaker`, `twizacontent`, `orderworkflowphases`:
+
+- **Legacy `ObjectModel`** classes under `classes/`, with `public static $definition`.
+- **Legacy `ModuleAdminController`** under `controllers/admin/`, rendered with `HelperList` /
+  `HelperForm`. No module uses `FrameworkBundleAdminController` except two PrestaShop-official
+  modules (`blockwishlist`, `ps_linklist`).
+- `sql/install.sql` + `sql/uninstall.sql` with `PREFIX_` and `ENGINE_TYPE` placeholders.
+- `upgrade/upgrade-X.Y.Z.php` for migrations.
+- Assets via `registerStylesheet()` / `registerJavascript()` on `displayHeader`.
+- Translations as legacy `translations/{fr,ar}.php` files.
+- `config/services.yml` used once (`orderworkflowphases`) with `autowire: false` — Symfony DI is
+  possible but not the norm here.
+- **No test suite exists anywhere** — no `tests/`, no PHPUnit config, no CI.
+
+## 4. Expected integration contract (summary)
+
+Detailed in `INTEGRATION_QUICK_ORDER.md`. In short:
+
+```
+Front (product page / kiosk)
+    │  twizasolidarity annotates availability + fulfilment plan
+    ▼
+POST index.php?fc=module&module=quickorder&controller=submit
+    │  + ts_plan_token  (opaque, server-issued, references a reserved plan)
+    ▼
+quickorder: validateInput → customer → address → cart → validateOrder()
+    │
+    ├─ hook actionValidateOrder(cart, order, customer, orderStatus)
+    │      ▲ twizasolidarity consumes the reservation, writes OrderFulfillment
+    │        + FulfillmentItem + StockMovement, links plan → id_order
+    ▼
+PrestaShop Order (single)
+```
+
+Two integration points are needed that do **not** exist today:
+
+1. A way to carry the plan token from the form to the submit controller — currently `quickorder`
+   reads a fixed whitelist of POST fields and would discard an unknown one.
+2. A pre-commit hook so TWIZA can veto an order *before* `validateOrder()` runs.
+
+Point 1 requires a **~5-line change** in `quickorder`. Point 2 can be avoided entirely by
+reserving stock *before* the POST (see ADR-012).
+
+## 5. Technical constraints
+
+- **PrestaShop 8.2 only.** No PS9 compatibility work in V1.
+- **No core edits, no overrides.** Given a stale `PaymentModule` override already exists from
+  another module, adding a second one risks a class-redefinition conflict.
+- **Production data is live.** 595 orders, 1071 customers. No staging copy was found.
+- **No git.** There is no rollback mechanism for file changes. This is the single largest
+  operational risk of the whole project.
+- Default language is Arabic (RTL) — every BO and kiosk screen must be RTL-correct.
+- Shared hosting: `quickorder` explicitly works around SMTP timeouts; long-running jobs and
+  heavy cron are unsafe assumptions.
+- `MyISAM` is not in use — InnoDB everywhere, so **transactions and row locks are available**.
+
+## 6. Risks
+
+### Critical
+
+| # | Risk | Note |
+| --- | --- | --- |
+| R1 | **No version control at store root** | Any file mistake is unrecoverable. Must be fixed before P1 writes real code |
+| R2 | **`quickorder` has no idempotency guard** | A double-submitted form creates two orders today. Adding stock reservation on top multiplies the damage (double stock consumption) |
+| R3 | **No rollback in `quickorder`** | If `validateOrder()` throws, the customer, address, cart and cart-rule created moments earlier are left orphaned. Stock reservation must therefore be *reversible independently* |
+| R4 | **`Configuration::updateValue('PS_MAIL_METHOD', 3)` during order creation** | `quickorder/controllers/front/submit.php:762` flips a **global** setting for the duration of `validateOrder()`. Concurrent orders/emails from any other flow silently lose their mail during that window |
+
+### Important
+
+| # | Risk | Note |
+| --- | --- | --- |
+| R5 | `qb0j_cooperative` is owned by `cooperativemaker`, whose `uninstall.sql` **drops all three tables** | If TWIZA stores commercial data there, uninstalling the editorial module destroys supply and settlement history |
+| R6 | Stale `ets_marketplace` override + ~40 orphan tables | A dormant classic-marketplace stack conflicts conceptually with the TWIZA model and technically with `PaymentModule` |
+| R7 | 31 order states, several duplicated (three identical "Quick Order – Pending Confirmation", two "Términée") | Fulfilment state mapping will be ambiguous |
+| R8 | `deleteorders` / `purgeorders` active in production | Accidental invocation is catastrophic |
+| R9 | No test suite, no staging | Every verification is manual |
+| R10 | Kiosk auth is a single shared static token in `Configuration` | Acceptable for a display wall, insufficient for an ordering kiosk |
+
+### Deferred
+
+| # | Risk |
+| --- | --- |
+| R11 | `StockAvailable` divergence between the TWIZA ledger and the native aggregate under concurrency |
+| R12 | Fairness algorithm has no real data to be calibrated against yet |
+| R13 | Arabic RTL rendering of new BO grids |
+
+## 7. Decisions requiring approval
+
+See `DECISIONS.md` — ADR-001 … ADR-016, all currently **proposed**.

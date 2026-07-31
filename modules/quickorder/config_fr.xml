@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>quickorder</name>
+    <displayName><![CDATA[Commande Rapide &ndash; Paiement &agrave; la Livraison]]></displayName>
+    <version><![CDATA[1.4.1]]></version>
+    <description><![CDATA[Ajoute un formulaire de commande rapide (paiement &agrave; la livraison) sur les pages produits.]]></description>
+    <author><![CDATA[QuickOrder]]></author>
+    <tab><![CDATA[payments_gateways]]></tab>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

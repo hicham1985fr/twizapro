@@ -1,0 +1,547 @@
+{**
+ * TWIZA Clair — Homepage (bilingual FR/AR)
+ * All visible copy lives in the $T dictionary (keyed by active language) so the
+ * same markup renders on /fr/ and /ar/. RTL handled globally via body.lang-rtl.
+ * Images via {$urls.child_theme_assets}img/twiza/.
+ *}
+{extends file='page.tpl'}
+
+{block name='page_content_container'}
+{if isset($urls.child_theme_assets)}
+  {assign var=img value="`$urls.child_theme_assets`img/twiza/"}
+{else}
+  {assign var=img value="`$urls.theme_assets`img/twiza/"}
+{/if}
+{assign var=isRTL value=($language.iso_code == 'ar')}
+
+{if $isRTL}
+  {assign var=T value=[
+    'hero_eyebrow'=>'تجارة تعاونية مغربية',
+    'hero_h1'=>'الصناعة التقليدية المغربية التي تخلق قيمةً أكبر <em>للمناطق</em>.',
+    'hero_sub'=>'تكشف «تويزا» غنى المناطق عبر تثمين المهارات الحِرفية، ومواكبة الحِرفيين والحِرفيات، وخلق مزيدٍ من الفرص الاقتصادية بفضل نموذجٍ مبتكر للتسويق والبيع التضامني.',
+    'hero_cta1'=>'اكتشف نموذجنا', 'hero_cta2'=>'استكشف منتجاتنا',
+    'trust1'=>'تعاونية', 'trust2'=>'حِرفي', 'trust3'=>'مناطق',
+    'badge_t'=>'100% تضامني', 'badge_d'=>'كل عملية شراءٍ تدعم تعاونية بشكل مباشر.',
+    'model_eyebrow'=>'نموذجنا', 'model_title'=>'شراؤك تضامني.<br>وطريقتنا في البيع كذلك.',
+    'model_desc'=>'تحديد غنى المنطقة، ومواكبة الحِرفيين المنتِجين، وتثمين مهاراتهم، وربطهم بشكلٍ مستدام بالأسواق لتوليد أثرٍ اقتصادي شامل.',
+    'model_link'=>'اعرف المزيد عن نموذجنا',
+    'hub_eyebrow'=>'من أجل المناطق', 'hub_h2'=>'لِمنطقتكم حكاية. ونساعدها على خلق قيمةٍ أكبر.',
+    'hub_nodes'=>[
+      ['t'=>'الحِرفيون','d'=>'مهاراتٌ حيّة'],
+      ['t'=>'المنتجات','d'=>'إبداعاتٌ تحمل روح المنطقة'],
+      ['t'=>'التعاونيات','d'=>'نساءٌ ورجالٌ ملتزمون'],
+      ['t'=>'المتجر الرقمي','d'=>'واجهةٌ رقمية وأسواقٌ مفتوحة'],
+      ['t'=>'المنطقة','d'=>'هويةٌ وتراث'],
+      ['t'=>'الزبناء','d'=>'مشترون واعون وملتزمون']
+    ],
+    'hub_b1'=>'مزيدٌ من الظهور', 'hub_b2'=>'مزيدٌ من المداخيل', 'hub_b3'=>'أثرٌ أكبر للمنطقة',
+    'hub_p1'=>'لديكم حِرفيون وتعاونيات ومهاراتٌ فريدة ومنتجاتٌ تحمل هوية منطقتكم. ما ينقص أحيانًا ليس الإمكانات.',
+    'hub_p2'=>'بل نموذجٌ قادرٌ على الكشف عن هذه الثروات وتثمينها وربطها بشكلٍ مستدام بالأسواق.',
+    'hub_p3'=>'«تويزا» صُمِّمت لهذا الغرض.',
+    'hub_cta'=>'اكتشف كيف يمكننا مساعدتكم على إبراز منطقتكم',
+    'hub_note'=>'الكنوز ليست دائمًا مخفية… أحيانًا تنتظر فقط من يكشفها.',
+    'vs_pill'=>'البيع التضامني', 'vs_h2'=>'البيع التضامني هو طريقتنا في البيع بشكلٍ مختلف.',
+    'vs_p1'=>'في «تويزا»، تُوزَّع الطلبات بالتناوب لمنح الفرصة لجميع الحِرفيين، خاصةً الأكثر حاجةً إليها.',
+    'vs_p2'=>'وهكذا، تساهم كل عملية بيعٍ في نموّ مزيدٍ من الحِرفيين والتعاونيات والمناطق.',
+    'vs_cta'=>'اكتشف الإبداعات وادعم منطقةً بأكملها', 'vs_url'=>'',
+    'vs_note'=>'هنا، كل طلبٍ هو مصافحةٌ بين زبونٍ وحِرفيٍّ ومنطقة.',
+    'vs_info_h'=>'كيف يعمل البيع التضامني في «تويزا»؟', 'vs_sales_lbl'=>'عملية بيع',
+    'vs_imp_h'=>'لشرائك أثر.', 'vs_imp_p'=>'فهو يدعم الحِرفيين والتعاونيات، ويساهم في توزيعٍ أكثر إنصافًا للفرص الاقتصادية.',
+    'steps'=>[
+      ['t'=>'المنطقة','s'=>'الكشف عن الإمكانات','d'=>'نكشف الإمكانات الاقتصادية للمناطق عبر شُعَبها الحِرفية الأكثر رمزية.'],
+      ['t'=>'المواكبة','s'=>'تعزيز الفاعلين','d'=>'نواكب الحِرفيين والتعاونيات لتعزيز كفاءاتهم وتطوير أنشطتهم.'],
+      ['t'=>'التثمين','s'=>'خلق القيمة','d'=>'نثمّن المهارات عبر التصميم والسرد وهوية علامةٍ قوية.'],
+      ['t'=>'التوسيم','s'=>'بناء الثقة','d'=>'نعزّز الثقة عبر معايير الجودة والأصالة والتتبّع.'],
+      ['t'=>'التطوير','s'=>'فتح الأسواق','d'=>'نربط الحِرفيين بالأسواق عبر شبكة تسويقٍ ماديّة-رقمية.'],
+      ['t'=>'البيع التضامني','s'=>'تقاسم الفرص','d'=>'نوزّع الطلبات بشكلٍ أكثر إنصافًا لخلق مزيدٍ من الفرص للحِرفيين والتعاونيات.']
+    ],
+    'vsflow'=>[ ['t'=>'استلام الطلب'],['t'=>'تحليل مستوى نشاط البائعين'],['t'=>'توزيعٌ عادلٌ وتناوبي'],['t'=>'مزيدٌ من الفرص للجميع'] ],
+    'vsart'=>[ ['n'=>'حِرفي أ','c'=>'120','s'=>'أولوية أقل'],['n'=>'حِرفي ب','c'=>'12','s'=>'أولوية ممنوحة'],['n'=>'حِرفي ج','c'=>'45','s'=>'أولوية متوسطة'] ],
+    'uni_eyebrow'=>'استكشف حسب الصنف', 'uni_h2'=>'حِرفٌ فنية، ونفس مستوى الإتقان',
+    'uni1_kick'=>'فن النسيج', 'uni1_title'=>'الزربية الزمّورية', 'uni1_sub'=>'زرابي معقودة يدويًا من الصوف المندوف، بزخارف عريقة من هضاب الخميسات.',
+    'uni2_kick'=>'فن المعادن', 'uni2_title'=>'منتجات نحاسية', 'uni2_sub'=>'أباريق وصواني ومصابيح مطروقة ومحفورة يدويًا على يد معلّمي النحاس.',
+    'uni_link'=>'استكشف الصنف',
+    'sel_eyebrow'=>'مختارات تويزا', 'sel_h2'=>'قطعٌ موقّعة من تعاونياتنا', 'sel_link'=>'عرض كل المنتجات', 'sel_cta'=>'عرض كل المنتجات',
+    'story_eyebrow'=>'مهارة حيّة', 'story_h2'=>'وراء كل إبداع، مهارةٌ حيّة.',
+    'story_p'=>'نساءٌ ورجالٌ يحافظون على مهاراتٍ فريدة عبر جهات المغرب. رسالتنا تحويل هذه المهارات إلى فرصٍ مستدامة عبر المواكبة والهيكلة والولوج إلى السوق.',
+    'story_quote'=>'ما تُتقنه يداي صار له اليوم قيمةٌ حقيقية.',
+    'story_by'=>'خديجة وحِرفيات الخميسات', 'story_role'=>'تعاونية النسيج', 'story_cta'=>'اكتشف رسالتنا',
+    'coops_eyebrow'=>'التعاونيات', 'coops_h2'=>'التعاونيات التي تمنح الحياة لمنتجات «تويزا»', 'coops_link'=>'كل التعاونيات',
+    'coops'=>[
+      ['name'=>'تعاونية تيفاوين','terr'=>'الخميسات','spec'=>'الزربية الزمّورية','txt'=>'خمس عشرة نسّاجة يُحيين النسج التقليدي لصوف هضاب زمّور.','img'=>'market-woman.jpg'],
+      ['name'=>'تعاونية النور','terr'=>'بجعد','spec'=>'نحاس محفور','txt'=>'معلّمو النحاس يصوغون الصواني والأباريق بالمطرقة والإزميل.','img'=>'market-man.jpg'],
+      ['name'=>'تعاونية الصفّارين','terr'=>'فاس','spec'=>'صناعة النحاس','txt'=>'ورشة تاريخية بالمدينة العتيقة، حارسة لصنعة النحاس الفاسي.','img'=>'portrait-man.jpg']
+    ],
+    'coops_cta'=>'اكتشف كل التعاونيات',
+    'terr_eyebrow'=>'استكشف حسب المنطقة', 'terr_h2'=>'كل منتجٍ يحكي جهة', 'terr_region'=>'منطقة',
+    'terr1_name'=>'الخميسات', 'terr1_sub'=>'الزربية الزمّورية — نسيج الصوف',
+    'terr2_name'=>'بجعد', 'terr2_sub'=>'صناعة النحاس المطروق',
+    'terr_soon'=>'مناطق أخرى قريبًا', 'terr_soon_lbl'=>'قيد المواكبة', 'terr_cta'=>'استكشف كل المناطق',
+    'why_eyebrow'=>'لماذا تختار «تويزا»', 'why_h2'=>'تجارةٌ تفي بوعودها',
+    'values'=>[
+      ['t'=>'تعاونيات مُواكَبة','d'=>'متابعة ميدانية مستمرة: هيكلة، وتكوين، ومطابقة للمعايير.'],
+      ['t'=>'جودة مراقَبة','d'=>'تُفحَص كل قطعة وتُوسَم قبل عرضها للبيع.'],
+      ['t'=>'منتجات قابلة للتتبّع','d'=>'المصدر والحِرفي والمنطقة موثّقون لكل طلب.'],
+      ['t'=>'توزيع عادل','d'=>'حصة عادلة تُمنح للحِرفيين، دون وسطاء غامضين.']
+    ],
+    'impact_eyebrow'=>'أثرنا', 'impact_h2'=>'كل عملية شراءٍ تُحدث أثرًا ملموسًا',
+    'impact_p'=>'خلف الأرقام، ورشاتٌ تشتغل ومداخيلُ تبقى في البلد.',
+    'impact_l1'=>'تعاونيات مُواكَبة', 'impact_l2'=>'حِرفيون مشاركون', 'impact_l3'=>'مناطق ممثَّلة', 'impact_l4'=>'منتجات مُثمَّنة',
+    'final_h2'=>'تسوّق بشكلٍ مختلف. ثمّن بشكلٍ مستدام.',
+    'final_p'=>'باختيارك «تويزا»، تدعم نموذجًا يواكب التعاونيات، ويثمّن المهارات، ويخلق مزيدًا من الفرص للمناطق.',
+    'final_cta'=>'استكشف منتجاتنا'
+  ]}
+{else}
+  {assign var=T value=[
+    'hero_eyebrow'=>'Commerce coopératif marocain',
+    'hero_h1'=>"L'artisanat marocain qui crée plus de valeur pour les <em>territoires</em>.",
+    'hero_sub'=>"TWIZA révèle les richesses des territoires en valorisant les savoir-faire artisanaux, en accompagnant les artisans et artisanes et en créant davantage d'opportunités économiques grâce à un modèle innovant de commercialisation et de vente solidaire.",
+    'hero_cta1'=>'Découvrir notre modèle', 'hero_cta2'=>'Explorer nos produits',
+    'trust1'=>'coopératives', 'trust2'=>'artisans', 'trust3'=>'territoires',
+    'badge_t'=>'100% solidaire', 'badge_d'=>'Chaque achat soutient directement une coopérative.',
+    'model_eyebrow'=>'Notre modèle', 'model_title'=>"Votre achat est solidaire.<br>Notre façon de vendre l'est aussi.",
+    'model_desc'=>"Identifier les richesses d'un territoire, accompagner les artisans producteurs, valoriser leurs savoir-faire et les connecter durablement aux marchés pour générer un impact économique inclusif.",
+    'model_link'=>'En savoir plus sur notre modèle',
+    'hub_eyebrow'=>'Pour les territoires', 'hub_h2'=>"Votre territoire a une histoire. Nous l'aidons à créer plus de valeur.",
+    'hub_nodes'=>[
+      ['t'=>'Artisans','d'=>'Des savoir-faire vivants'],
+      ['t'=>'Produits','d'=>"Des créations qui portent l'âme du territoire"],
+      ['t'=>'Coopératives','d'=>'Des femmes et des hommes engagés'],
+      ['t'=>'Marketplace','d'=>'Une vitrine digitale et des marchés ouverts'],
+      ['t'=>'Territoire','d'=>'Une identité, un patrimoine'],
+      ['t'=>'Clients','d'=>'Des acheteurs sensibles et engagés']
+    ],
+    'hub_b1'=>'Plus de visibilité', 'hub_b2'=>'Plus de revenus', 'hub_b3'=>"Plus d'impact pour le territoire",
+    'hub_p1'=>"Vous avez des artisans, des coopératives, des savoir-faire uniques et des produits qui portent l'identité de votre région. Ce qui manque parfois, ce n'est pas le potentiel.",
+    'hub_p2'=>"C'est un modèle capable de révéler ces richesses, de les valoriser et de les connecter durablement aux marchés.",
+    'hub_p3'=>'TWIZA est conçu pour cela.',
+    'hub_cta'=>'Découvrez comment nous pouvons vous aider à faire rayonner votre territoire',
+    'hub_note'=>"Les trésors ne sont pas toujours cachés… parfois, ils attendent simplement d'être révélés.",
+    'vs_pill'=>'Vente solidaire', 'vs_h2'=>"La vente solidaire, c'est notre façon de vendre autrement.",
+    'vs_p1'=>"Chez TWIZA, les commandes sont réparties de manière tournante pour donner leur chance à tous les artisans, surtout ceux qui en ont le plus besoin.",
+    'vs_p2'=>"Ainsi, chaque vente contribue à faire grandir plus d'artisans, plus de coopératives et plus de territoires.",
+    'vs_cta'=>'Découvrez les créations et soutenez tout un territoire', 'vs_url'=>'',
+    'vs_note'=>"Ici, chaque commande est une poignée de main entre un client, un artisan et un territoire.",
+    'vs_info_h'=>'Comment fonctionne la vente solidaire TWIZA ?', 'vs_sales_lbl'=>'ventes réalisées',
+    'vs_imp_h'=>'Votre achat a un impact.', 'vs_imp_p'=>"Il soutient les artisans et coopératives, et contribue à une répartition plus juste des opportunités économiques.",
+    'steps'=>[
+      ['t'=>'Territoire','s'=>'Révéler le potentiel','d'=>'Nous révélons le potentiel économique des territoires à travers leurs filières artisanales les plus emblématiques.'],
+      ['t'=>'Accompagnement','s'=>'Renforcer les acteurs','d'=>'Nous accompagnons les artisans et les coopératives pour renforcer leurs compétences et développer leurs activités.'],
+      ['t'=>'Valorisation','s'=>'Créer de la valeur','d'=>'Nous valorisons les savoir-faire grâce au design, au storytelling et à une identité de marque forte.'],
+      ['t'=>'Labellisation','s'=>'Inspirer confiance','d'=>"Nous renforçons la confiance grâce à des standards de qualité, d'authenticité et de traçabilité."],
+      ['t'=>'Développement','s'=>'Ouvrir les marchés','d'=>'Nous connectons les artisans aux marchés grâce à un réseau de commercialisation phygital.'],
+      ['t'=>'Vente solidaire','s'=>'Partager les opportunités','d'=>"Nous répartissons les commandes de manière plus équitable afin de créer davantage d'opportunités pour les artisans et les coopératives."]
+    ],
+    'vsflow'=>[ ['t'=>'Commande reçue'],['t'=>"Analyse du niveau d'activité des vendeurs"],['t'=>'Répartition équitable et tournante'],['t'=>"Plus d'opportunités pour tous"] ],
+    'vsart'=>[ ['n'=>'Artisan A','c'=>'120','s'=>'Moins prioritaire'],['n'=>'Artisan B','c'=>'12','s'=>'Priorité donnée'],['n'=>'Artisan C','c'=>'45','s'=>'Priorité moyenne'] ],
+    'uni_eyebrow'=>'Explorer par univers', 'uni_h2'=>"Des métiers d'art, une même exigence",
+    'uni1_kick'=>'Art Textile', 'uni1_title'=>'Zarbia Zemmouria', 'uni1_sub'=>'Tapis noués main en laine cardée, motifs ancestraux des plateaux de Khémisset.',
+    'uni2_kick'=>'Art du Métal', 'uni2_title'=>'Produits en cuivre', 'uni2_sub'=>'Théières, plateaux et lampes martelés et gravés à la main par les maâlems du cuivre.',
+    'uni_link'=>"Explorer l'univers",
+    'sel_eyebrow'=>'Sélection TWIZA', 'sel_h2'=>'Pièces signées par nos coopératives', 'sel_link'=>'Voir tous les produits', 'sel_cta'=>'Voir tous les produits',
+    'story_eyebrow'=>'Savoir-faire vivant', 'story_h2'=>'Derrière chaque création, un savoir-faire vivant.',
+    'story_p'=>"Des femmes et des hommes perpétuent des savoir-faire uniques à travers les régions du Maroc. Notre mission est de transformer ces savoir-faire en opportunités durables grâce à l'accompagnement, la structuration et l'accès au marché.",
+    'story_quote'=>"Ce que mes mains savent faire a aujourd'hui une vraie valeur.",
+    'story_by'=>'Khadija & les artisanes de Khémisset', 'story_role'=>'Coopérative de tissage', 'story_cta'=>'Découvrir notre mission',
+    'coops_eyebrow'=>'Les coopératives', 'coops_h2'=>'Les coopératives qui donnent vie aux produits TWIZA', 'coops_link'=>'Toutes les coopératives',
+    'coops'=>[
+      ['name'=>'Coopérative Tifawine','terr'=>'Khémisset','spec'=>'Zarbia Zemmouria','txt'=>'Quinze tisseuses perpétuant le nouage traditionnel de la laine des plateaux Zemmour.','img'=>'market-woman.jpg'],
+      ['name'=>'Coopérative Annour','terr'=>'Bejaâd','spec'=>'Cuivre gravé','txt'=>'Maâlems du cuivre façonnant plateaux et théières au marteau et au ciselet.','img'=>'market-man.jpg'],
+      ['name'=>'Coopérative Seffarine','terr'=>'Fès','spec'=>'Dinanderie','txt'=>'Un atelier historique de la médina, gardien du geste de la dinanderie fassie.','img'=>'portrait-man.jpg']
+    ],
+    'coops_cta'=>'Découvrir toutes les coopératives',
+    'terr_eyebrow'=>'Explorer par territoire', 'terr_h2'=>'Chaque produit raconte une région', 'terr_region'=>'Région',
+    'terr1_name'=>'Khémisset', 'terr1_sub'=>'Zarbia Zemmouria — tissage de laine',
+    'terr2_name'=>'Bejaâd', 'terr2_sub'=>'Artisanat du cuivre martelé',
+    'terr_soon'=>"Bientôt d'autres territoires", 'terr_soon_lbl'=>"En cours d'accompagnement", 'terr_cta'=>'Explorer tous les territoires',
+    'why_eyebrow'=>'Pourquoi choisir TWIZA', 'why_h2'=>'Un commerce qui tient ses promesses',
+    'values'=>[
+      ['t'=>'Coopératives accompagnées','d'=>'Un suivi de terrain continu : structuration, formation et mise aux normes.'],
+      ['t'=>'Qualité contrôlée','d'=>'Chaque pièce est inspectée et labellisée avant sa mise en vente.'],
+      ['t'=>'Produits traçables','d'=>'Origine, artisan et territoire documentés pour chaque commande.'],
+      ['t'=>'Répartition équitable','d'=>'Une part juste reversée aux artisans, sans intermédiaires opaques.']
+    ],
+    'impact_eyebrow'=>'Notre impact', 'impact_h2'=>'Chaque achat crée un impact concret',
+    'impact_p'=>'Derrière les chiffres, des ateliers qui tournent et des revenus qui restent au pays.',
+    'impact_l1'=>'Coopératives accompagnées', 'impact_l2'=>'Artisans impliqués', 'impact_l3'=>'Territoires représentés', 'impact_l4'=>'Produits valorisés',
+    'final_h2'=>'Acheter autrement. Valoriser durablement.',
+    'final_p'=>"En choisissant TWIZA, vous soutenez un modèle qui accompagne les coopératives, valorise les savoir-faire et crée davantage d'opportunités pour les territoires.",
+    'final_cta'=>'Explorer nos produits'
+  ]}
+{/if}
+
+{* ---- image URLs: theme defaults, overridden by BO content (twizacontent) ---- *}
+{assign var=heroImg1 value="`$img`hero-slide-1.jpg"}
+{assign var=heroImg2 value="`$img`hero-slide-2.jpg"}
+{assign var=heroImg3 value="`$img`hero-slide-3.jpg"}
+{assign var=uniImg1 value="`$img`univers-zarbia.jpg"}
+{assign var=uniImg2 value="`$img`univers-cuivre.jpg"}
+{assign var=storyImg value="`$img`savoir-faire.webp"}
+{assign var=storyAvImg value="`$img`portrait-man.jpg"}
+{assign var=terrImg1 value="`$img`zarbia-wall.jpg"}
+{assign var=terrImg2 value="`$img`teapot-cards.jpg"}
+{assign var=hubImg value="`$img`notre-modele-ecosystem.jpg"}
+{assign var=vsartImg value=["`$img`market-woman.jpg", "`$img`market-woman.jpg", "`$img`market-man.jpg"]}
+
+{* ---- swap in Back-Office content when the module provides it (index controller) ---- *}
+{if isset($twiza_content.home) && $twiza_content.home}
+  {assign var=T value=$twiza_content.home}
+  {assign var=heroImg1 value=$T.hero1_img}
+  {assign var=heroImg2 value=$T.hero2_img}
+  {assign var=heroImg3 value=$T.hero3_img}
+  {assign var=uniImg1 value=$T.uni1_img}
+  {assign var=uniImg2 value=$T.uni2_img}
+  {assign var=storyImg value=$T.story_img}
+  {assign var=storyAvImg value=$T.story_av_img}
+  {assign var=terrImg1 value=$T.terr1_img}
+  {assign var=terrImg2 value=$T.terr2_img}
+  {assign var=hubImg value=$T.hub_img}
+  {assign var=vsartImg value=[$T.vsart0_img, $T.vsart1_img, $T.vsart2_img]}
+{/if}
+
+{* fixed value-chain step icons (language-independent) — 1 territoire · 2 accompagnement · 3 valorisation · 4 labellisation · 5 développement · 6 vente solidaire *}
+{assign var=STEPIC value=[
+  '<circle cx="7" cy="7" r="2"></circle><path d="M3 20h18"></path><path d="M3 20l5-8 4 5 3-4 6 7"></path>',
+  '<circle cx="9" cy="8" r="3"></circle><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"></path><circle cx="17.5" cy="9.5" r="2.2"></circle><path d="M16 15c2.5 0 4.5 1.8 4.5 4.5"></path>',
+  '<path d="M8.5 4h7"></path><path d="M9.5 4c0 2-2.5 3.2-2.5 6.5a5 5 0 0 0 10 0C17 7.2 14.5 6 14.5 4"></path><path d="M7.5 20h9"></path><path d="M10 13.5V20M14 13.5V20"></path>',
+  '<path d="M4 12.5 12.5 4H20v7.5L11.5 20 4 12.5Z"></path><circle cx="16" cy="8" r="1.3"></circle>',
+  '<path d="M4 10h16"></path><path d="M4 10 5.5 5h13L20 10"></path><path d="M5 10v9h14v-9"></path><path d="M9 19v-4h6v4"></path>',
+  '<path d="M12 8.4c-.9-1.9-3.6-1.7-3.6.5 0 1.5 2 2.9 3.6 4 1.6-1.1 3.6-2.5 3.6-4 0-2.2-2.7-2.4-3.6-.5Z"></path><path d="M2 14.2 5.5 12l3 2.3v4.2"></path><path d="M22 14.2 18.5 12l-3 2.3v4.2"></path><path d="M8.5 18.5h7"></path>'
+]}
+{* fixed « vente solidaire » flow icons (4): 1 commande · 2 analyse · 3 répartition · 4 opportunités *}
+{assign var=VSFLOWIC value=[
+  '<path d="M6 8h12l-1 11H7L6 8Z"></path><path d="M9 8V6.5a3 3 0 0 1 6 0V8"></path>',
+  '<path d="M4 20V6"></path><path d="M4 20h16"></path><path d="M8 20v-5M12 20v-9M16 20v-3"></path>',
+  '<path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4h-4"></path>',
+  '<circle cx="12" cy="8" r="3.4"></circle><path d="M5.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"></path>'
+]}
+{assign var=CROWNIC value='<path d="M4 18h16"></path><path d="M4 18 3 7l5 4 4-7 4 7 5-4-1 11"></path>'}
+{assign var=HANDHEARTIC value='<path d="M15 8c-.7-1.5-2.9-1.3-2.9.4 0 1.2 1.6 2.3 2.9 3.1 1.3-.8 2.9-1.9 2.9-3.1 0-1.7-2.2-1.9-2.9-.4Z"></path><path d="M11 13.4 8.7 11.1a1.6 1.6 0 0 0-2.2 2.3l3.6 3.6a3 3 0 0 0 2.1.9H18a2 2 0 0 0 0-4h-4"></path>'}
+{assign var=ARROWIC value='<path d="M5 12h13M13 6l6 6-6 6"></path>'}
+{assign var=VALIC value=[
+  '<circle cx="9" cy="8" r="3"></circle><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"></path><circle cx="17.5" cy="9.5" r="2.2"></circle><path d="M16 15c2.5 0 4.5 1.8 4.5 4.5"></path>',
+  '<path d="M12 3l2.4 1.6 2.9-.2.9 2.7 2.4 1.6-1 2.7 1 2.7-2.4 1.6-.9 2.7-2.9-.2L12 21l-2.4-1.5-2.9.2-.9-2.7L2.5 14l1-2.7-1-2.7 2.4-1.6.9-2.7 2.9.2L12 3Z"></path><path d="m9 12 2 2 4-4"></path>',
+  '<circle cx="6" cy="6" r="2.4"></circle><circle cx="18" cy="18" r="2.4"></circle><path d="M8 6h7a3 3 0 0 1 3 3v6"></path><path d="m13 4-2 2 2 2"></path>',
+  '<path d="M12 4v16"></path><path d="M6 8h12"></path><path d="M6 8l-3 5a3 3 0 0 0 6 0L6 8Z"></path><path d="M18 8l-3 5a3 3 0 0 0 6 0l-3-5Z"></path><path d="M8 20h8"></path>'
+]}
+
+{* fixed ecosystem-hub node icons (6, language-independent) — order = hub_nodes order *}
+{assign var=HUBIC value=[
+  '<circle cx="9" cy="8" r="3"></circle><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"></path><circle cx="17.5" cy="9.5" r="2.2"></circle><path d="M16 15c2.5 0 4.5 1.8 4.5 4.5"></path>',
+  '<path d="M8.5 8c-1.2 1.3-2 3.3-2 5.5A5.5 5.5 0 0 0 17.5 13.5c0-2.2-.8-4.2-2-5.5"></path><path d="M8 8h8"></path><path d="M9.5 8V5.5A1.5 1.5 0 0 1 11 4h2a1.5 1.5 0 0 1 1.5 1.5V8"></path><path d="M10 20h4"></path>',
+  '<circle cx="12" cy="7" r="2.6"></circle><path d="M7.5 14.5c0-2.2 2-4 4.5-4s4.5 1.8 4.5 4"></path><circle cx="5" cy="10" r="2"></circle><circle cx="19" cy="10" r="2"></circle><path d="M2.5 17c0-1.8 1.3-3.2 3-3.4M18.5 13.6c1.7.2 3 1.6 3 3.4"></path>',
+  '<path d="M6 8h12l-1 11H7L6 8Z"></path><path d="M9 8V6.5a3 3 0 0 1 6 0V8"></path>',
+  '<path d="M12 21s6.5-5 6.5-10.5A6.5 6.5 0 0 0 5.5 10.5C5.5 16 12 21 12 21Z"></path><circle cx="12" cy="10" r="2.3"></circle>',
+  '<circle cx="12" cy="8" r="3.4"></circle><path d="M5.5 20c0-3.6 2.9-6.2 6.5-6.2s6.5 2.6 6.5 6.2"></path>'
+]}
+{* fixed benefit-bar icons (3) — order = hub_b1, hub_b2, hub_b3 *}
+{assign var=BENIC value=[
+  '<path d="M12 20.5l-1.3-1.2C6 15 3.5 12.6 3.5 9.3 3.5 6.9 5.4 5 7.7 5c1.4 0 2.7.65 3.5 1.7L12 7.6l.8-.9C13.6 5.65 14.9 5 16.3 5 18.6 5 20.5 6.9 20.5 9.3c0 3.3-2.5 5.7-7.2 10L12 20.5Z"></path>',
+  '<path d="M4 19V13"></path><path d="M9 19V9"></path><path d="M14 19v-4"></path><path d="M19 19V6"></path><path d="M3 21h18"></path>',
+  '<circle cx="9" cy="8" r="3"></circle><path d="M3.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"></path><circle cx="17.5" cy="9.5" r="2.2"></circle><path d="M16 15c2.5 0 4.5 1.8 4.5 4.5"></path>'
+]}
+{assign var=hubL value=[0,2,4]}
+{assign var=hubR value=[1,3,5]}
+
+<section id="content" class="page-home twiza-home">
+
+  {* ============================ 1 · HERO ============================ *}
+  <section class="hero bg-cream">
+    <div class="hero__grid">
+      <div class="hero__text">
+        <span class="eyebrow">{$T.hero_eyebrow}</span>
+        <h1>{$T.hero_h1 nofilter}</h1>
+        <p class="hero__sub">{$T.hero_sub}</p>
+        <div class="hero__cta">
+          <a class="btn btn--solid" href="#modele">{$T.hero_cta1}</a>
+          <a class="btn btn--ghost" href="#selection">{$T.hero_cta2}</a>
+        </div>
+        <div class="hero__trust">
+          <div class="t"><b>{$T.n_coops}+</b> {$T.trust1}</div>
+          <span class="sep"></span>
+          <div class="t"><b>{$T.n_artisans}+</b> {$T.trust2}</div>
+          <span class="sep"></span>
+          <div class="t"><b>{$T.n_territoires}+</b> {$T.trust3}</div>
+        </div>
+      </div>
+      <div class="hero__media">
+        <div class="hero__slider" id="tw-hero-slider">
+          <img class="hero__slide is-active" src="{$heroImg1}" alt="{$T.hero_eyebrow}" loading="eager">
+          <img class="hero__slide" src="{$heroImg2}" alt="{$T.hero_eyebrow}" loading="lazy">
+          <img class="hero__slide" src="{$heroImg3}" alt="{$T.hero_eyebrow}" loading="lazy">
+        </div>
+        <div class="hero__dots" id="tw-hero-dots">
+          <button class="hero__dot is-active" type="button" aria-label="1"></button>
+          <button class="hero__dot" type="button" aria-label="2"></button>
+          <button class="hero__dot" type="button" aria-label="3"></button>
+        </div>
+        <div class="hero__badge">
+          <div class="dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-4-6-9a3.2 3.2 0 0 1 6-1.6A3.2 3.2 0 0 1 18 12c0 5-6 9-6 9Z"></path></svg></div>
+          <div class="l"><b>{$T.badge_t}</b>{$T.badge_d}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {* ============================ 2 · MODÈLE ============================ *}
+  <section class="section bg-white" id="modele">
+
+    {* ---- Band A: « Pour les territoires » — texte + schéma écosystème (image BO) ---- *}
+    <div class="wrap tm-terr">
+      <div class="tm-terr__text">
+        <span class="eyebrow">{$T.hub_eyebrow}</span>
+        <h2 class="tm-terr__title">{$T.hub_h2}</h2>
+        <div class="tm-terr__prose">
+          {if $T.hub_p1}<p>{$T.hub_p1}</p>{/if}
+          {if $T.hub_p2}<p>{$T.hub_p2}</p>{/if}
+          {if $T.hub_p3}<p class="tm-terr__strong">{$T.hub_p3}</p>{/if}
+        </div>
+        {if $T.hub_cta}<a class="btn btn--solid tm-cta" href="{$link->getCMSLink(10)}"><span>{$T.hub_cta}</span> <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$ARROWIC nofilter}</svg></a>{/if}
+        {if $T.hub_note}<p class="tm-note">{$T.hub_note}</p>{/if}
+      </div>
+      <div class="tm-terr__media">
+        <img src="{$hubImg}" alt="{$T.hub_h2}" loading="lazy">
+      </div>
+    </div>
+
+    {* ---- Band B: 6 étapes de la chaîne de valeur ---- *}
+    <div class="wrap">
+      <div class="tm-steps">
+        {foreach $T.steps as $s}
+        <article class="tm-step">
+          <div class="tm-step__head">
+            <span class="tm-step__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{if isset($STEPIC[$s@index])}{$STEPIC[$s@index] nofilter}{/if}</svg></span>
+            <span class="tm-step__n">{$s@iteration}</span>
+          </div>
+          <h3 class="tm-step__t">{$s.t}</h3>
+          {if $s.s}<span class="tm-step__s">{$s.s}</span>{/if}
+          <p class="tm-step__d">{$s.d}</p>
+        </article>
+        {/foreach}
+      </div>
+    </div>
+
+    {* ---- Band C: « Vente solidaire » — texte + schéma explicatif (HTML/CSS) ---- *}
+    <div class="wrap tm-vs">
+      <div class="tm-vs__text">
+        <span class="eyebrow">{$T.model_eyebrow}</span>
+        {if $T.vs_pill}<span class="tm-pill">{$T.vs_pill}</span>{/if}
+        <h2 class="tm-vs__title">{$T.vs_h2}</h2>
+        {if $T.vs_p1}<p>{$T.vs_p1}</p>{/if}
+        {if $T.vs_p2}<p>{$T.vs_p2}</p>{/if}
+        {assign var=vsUrl value=$T.vs_url}
+        {if $vsUrl == ''}{if isset($link)}{assign var=vsUrl value=$link->getCategoryLink(134)}{else}{assign var=vsUrl value='#selection'}{/if}{/if}
+        {if $T.vs_cta}<a class="btn btn--solid tm-cta" href="{$vsUrl}"><span>{$T.vs_cta}</span> <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$ARROWIC nofilter}</svg></a>{/if}
+        {if $T.vs_note}<p class="tm-note tm-note--green">{$T.vs_note}</p>{/if}
+      </div>
+
+      <div class="tm-vs__info">
+        {if $T.vs_info_h}<h3 class="tm-info__title">{$T.vs_info_h}</h3>{/if}
+
+        <div class="tm-flow">
+          {foreach $T.vsflow as $f}
+          <div class="tm-flow__step">
+            <span class="tm-flow__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{if isset($VSFLOWIC[$f@index])}{$VSFLOWIC[$f@index] nofilter}{/if}</svg><span class="tm-flow__n">{$f@iteration}</span></span>
+            <span class="tm-flow__t">{$f.t}</span>
+          </div>
+          {if !$f@last}<span class="tm-flow__sep" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{$ARROWIC nofilter}</svg></span>{/if}
+          {/foreach}
+        </div>
+
+        <div class="tm-artists">
+          {foreach $T.vsart as $a}
+          <article class="tm-artist{if $a@index == 1} is-top{/if}">
+            {if $a@index == 1}<span class="tm-artist__crown" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">{$CROWNIC nofilter}</svg></span>{/if}
+            <div class="tm-artist__media">
+              <img src="{if isset($vsartImg[$a@index])}{$vsartImg[$a@index]}{/if}" alt="{$a.n}" loading="lazy">
+              <span class="tm-artist__count"><b>{$a.c}</b><i>{$T.vs_sales_lbl}</i></span>
+            </div>
+            <div class="tm-artist__foot">
+              <span class="tm-artist__name">{$a.n}</span>
+              {if $a.s}<span class="tm-artist__status">{$a.s}</span>{/if}
+            </div>
+          </article>
+          {/foreach}
+        </div>
+
+        {if $T.vs_imp_h || $T.vs_imp_p}
+        <div class="tm-impact">
+          <span class="tm-impact__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$HANDHEARTIC nofilter}</svg></span>
+          <div class="tm-impact__txt">{if $T.vs_imp_h}<b>{$T.vs_imp_h}</b>{/if}{if $T.vs_imp_p}<p>{$T.vs_imp_p}</p>{/if}</div>
+        </div>
+        {/if}
+      </div>
+    </div>
+
+  </section>
+
+  {* ============================ 3 · UNIVERS ============================ *}
+  <section class="section bg-cream" id="univers">
+    <div class="wrap">
+      <div class="section-head" style="margin-bottom:36px">
+        <span class="eyebrow">{$T.uni_eyebrow}</span>
+        <h2>{$T.uni_h2}</h2>
+      </div>
+      <div class="uni-grid">
+        <a class="uni" href="{$link->getCategoryLink(134)}">
+          <img src="{$uniImg1}" alt="{$T.uni1_title}" loading="lazy">
+          <div class="uni__body">
+            <span class="uni__kick">{$T.uni1_kick}</span>
+            <h3 class="uni__title">{$T.uni1_title}</h3>
+            <p class="uni__sub">{$T.uni1_sub}</p>
+            <span class="uni__link">{$T.uni_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+          </div>
+        </a>
+        <a class="uni" href="{$link->getCategoryLink(133)}">
+          <img src="{$uniImg2}" alt="{$T.uni2_title}" loading="lazy">
+          <div class="uni__body">
+            <span class="uni__kick">{$T.uni2_kick}</span>
+            <h3 class="uni__title">{$T.uni2_title}</h3>
+            <p class="uni__sub">{$T.uni2_sub}</p>
+            <span class="uni__link">{$T.uni_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  {* ============================ 4 · SÉLECTION ============================ *}
+  <section class="section bg-white" id="selection">
+    <div class="wrap">
+      <div class="sel__head">
+        <div class="section-head">
+          <span class="eyebrow">{$T.sel_eyebrow}</span>
+          <h2>{$T.sel_h2}</h2>
+        </div>
+        <a class="tlink" href="{$urls.pages.prices_drop}">{$T.sel_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      </div>
+      {widget name='ps_featuredproducts'}
+      <div class="sel__cta"><a class="btn btn--ghost" href="{$urls.pages.prices_drop}">{$T.sel_cta}</a></div>
+    </div>
+  </section>
+
+  {* ============================ 5 · HUMAN STORY ============================ *}
+  <section class="section bg-cream">
+    <div class="wrap story__grid">
+      <div class="story__media">
+        <img src="{$storyImg}" alt="{$T.story_eyebrow}" loading="lazy">
+        <div class="pat"></div>
+      </div>
+      <div>
+        <span class="eyebrow">{$T.story_eyebrow}</span>
+        <h2 class="section-head" style="font-size:clamp(28px,3.2vw,42px);margin-top:16px">{$T.story_h2}</h2>
+        <p style="color:var(--muted);margin-top:18px;font-size:17.5px">{$T.story_p}</p>
+        <p class="story__quote"><span class="mark">«</span> {$T.story_quote} <span class="mark">»</span></p>
+        <div class="story__by">
+          <img class="av" src="{$storyAvImg}" alt="" loading="lazy">
+          <div><b>{$T.story_by}</b><small>{$T.story_role}</small></div>
+        </div>
+        <a class="btn btn--green" href="#cooperatives">{$T.story_cta}</a>
+      </div>
+    </div>
+  </section>
+
+  {* ============================ 6 · COOPÉRATIVES ============================ *}
+  <section class="section bg-white" id="cooperatives">
+    <div class="wrap">
+      <div class="coops__head">
+        <div class="section-head">
+          <span class="eyebrow">{$T.coops_eyebrow}</span>
+          <h2>{$T.coops_h2}</h2>
+        </div>
+        {* CooperativeMaker: route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
+        <a class="tlink" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.coops_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      </div>
+      <div class="coops">
+        {assign var=pin value='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10Z"></path><circle cx="12" cy="11" r="2.2"></circle></svg>'}
+        {* CooperativeMaker: homepage cooperatives now come from the module; static entries stay as fallback. *}
+        {hook h='displayCooperativesHome' fallback=$T.coops fallback_img=$img pin=$pin}
+      </div>
+      {* CooperativeMaker: route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
+      <div class="coops__cta"><a class="btn btn--ghost" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.coops_cta}</a></div>
+    </div>
+  </section>
+
+  {* ============================ 7 · TERRITOIRES ============================ *}
+  <section class="section bg-cream" id="territoires">
+    <div class="wrap">
+      <div class="section-head" style="margin-bottom:36px">
+        <span class="eyebrow">{$T.terr_eyebrow}</span>
+        <h2>{$T.terr_h2}</h2>
+      </div>
+      <div class="terr">
+        <a class="tcard" href="{$link->getCMSLink(11)}">
+          <img src="{$terrImg1}" alt="{$T.terr1_name}" loading="lazy">
+          <div class="tcard__body">
+            <div class="reg">{$T.terr_region}</div>
+            <h3>{$T.terr1_name}</h3>
+            <p>{$T.terr1_sub}</p>
+          </div>
+        </a>
+        <a class="tcard" href="{$link->getCMSLink(12)}">
+          <img src="{$terrImg2}" alt="{$T.terr2_name}" loading="lazy">
+          <div class="tcard__body">
+            <div class="reg">{$T.terr_region}</div>
+            <h3>{$T.terr2_name}</h3>
+            <p>{$T.terr2_sub}</p>
+          </div>
+        </a>
+        <div class="tcard tcard--soon">
+          <div class="tcard__body">
+            <div class="pat"></div>
+            <h3>{$T.terr_soon}</h3>
+            <span class="soonlbl">{$T.terr_soon_lbl}</span>
+          </div>
+        </div>
+      </div>
+      <div class="terr__cta"><a class="btn btn--ghost" href="#territoires">{$T.terr_cta}</a></div>
+    </div>
+  </section>
+
+  {* ============================ 8 · POURQUOI TWIZA ============================ *}
+  <section class="section bg-white">
+    <div class="wrap">
+      <div class="section-head center" style="margin-bottom:50px">
+        <span class="eyebrow center">{$T.why_eyebrow}</span>
+        <h2>{$T.why_h2}</h2>
+      </div>
+      <div class="why">
+        {foreach $T.values as $v}
+        <div class="value"><div class="value__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">{$VALIC[$v@index] nofilter}</svg></div><h3>{$v.t}</h3><p>{$v.d}</p></div>
+        {/foreach}
+      </div>
+    </div>
+  </section>
+
+  {* ============================ 9 · IMPACT ============================ *}
+  <section class="section bg-cream impact">
+    <div class="wrap">
+      <div class="impact__card">
+        <div class="impact__head">
+          <span class="eyebrow center">{$T.impact_eyebrow}</span>
+          <h2>{$T.impact_h2}</h2>
+          <p>{$T.impact_p}</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat__n" data-count="{$T.n_coops}" data-suffix="+">{$T.n_coops}+</div><div class="stat__l">{$T.impact_l1}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{$T.n_artisans}" data-suffix="+">{$T.n_artisans}+</div><div class="stat__l">{$T.impact_l2}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{$T.n_territoires}" data-suffix="+">{$T.n_territoires}+</div><div class="stat__l">{$T.impact_l3}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{$T.n_products}" data-suffix="+">{$T.n_products}+</div><div class="stat__l">{$T.impact_l4}</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {* ============================ 10 · CTA FINAL ============================ *}
+  <section class="section bg-white">
+    <div class="wrap">
+      <div class="final__card">
+        <h2>{$T.final_h2}</h2>
+        <p>{$T.final_p}</p>
+        <a class="btn btn--solid" href="{$urls.pages.prices_drop}">{$T.final_cta}</a>
+      </div>
+    </div>
+  </section>
+
+</section>
+{/block}

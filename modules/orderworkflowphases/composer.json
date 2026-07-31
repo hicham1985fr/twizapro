@@ -1,0 +1,10 @@
+{
+    "name": "custom/orderworkflowphases",
+    "description": "Order Workflow Phases for PrestaShop 8.x",
+    "type": "prestashop-module",
+    "autoload": {
+        "psr-4": {
+            "OrderWorkflowPhases\\": "src/"
+        }
+    }
+}

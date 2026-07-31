@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>twizacontent</name>
+    <displayName><![CDATA[Twiza &mdash; Contenu des pages]]></displayName>
+    <version><![CDATA[1.1.0]]></version>
+    <description><![CDATA[Modifier les textes (FR/AR) et les photos des pages Twiza (Notre mod&egrave;le) depuis le Back Office.]]></description>
+    <author><![CDATA[Twiza]]></author>
+    <tab><![CDATA[front_office_features]]></tab>
+	<confirmUninstall><![CDATA[Désinstaller ce module ? Les textes et photos personnalisés seront conservés en base.]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

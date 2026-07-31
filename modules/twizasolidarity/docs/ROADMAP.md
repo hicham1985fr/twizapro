@@ -1,0 +1,361 @@
+# Roadmap
+
+Each phase is a **stop gate**: work does not continue past it without explicit approval.
+Phases are sized to be reviewable in one sitting and reversible on their own.
+
+Legend for "Files/layers": paths are relative to `modules/twizasolidarity/`.
+
+---
+
+## P0 — Discovery and baseline ✅ *done*
+
+- **Goal.** Understand the store, `quickorder` and the inventory model; fix vocabulary; produce
+  documentation P1+ can be built from mechanically.
+- **Scope.** Read-only audit; docs; non-executable module skeleton.
+- **Not in scope.** Any table, hook, tab, install, or front-office behaviour.
+- **Files.** `twizasolidarity.php` (install-locked), `composer.json`, `docs/*`, empty directories.
+- **Acceptance.** PHP syntax clean; store loads unchanged; no store data modified; no existing
+  module modified.
+- **Risks.** None (read-only).
+- **Gate.** Review of this document set and of `DECISIONS.md`.
+
+---
+
+## P1 — Module skeleton and installation
+
+- **Goal.** A module that installs and uninstalls safely, creating **nothing but its own
+  infrastructure**.
+- **Scope.** Remove the `P0_LOCK`; real `install()`/`uninstall()`; `sql/install.sql` +
+  `sql/uninstall.sql` (uninstall drops **no** business table by default, gated behind an explicit
+  `TS_ALLOW_DESTRUCTIVE_UNINSTALL` configuration flag); a single parent BO tab; PSR-4 autoloading
+  through `config/autoload.php`; a settings screen; FR + AR translation files.
+- **Not in scope.** Any domain entity, any front-office output, any hook that changes behaviour.
+- **Files.** `twizasolidarity.php`, `sql/install.sql`, `sql/uninstall.sql`,
+  `src/Install/Installer.php`, `controllers/admin/AdminTwizaSolidarityController.php`,
+  `translations/{fr,ar}.php`, `upgrade/`.
+- **Acceptance.** Install → uninstall → reinstall leaves the database identical apart from the
+  module's own rows; the front office is byte-identical; no PHP notice in the log; the BO tab
+  appears and renders in Arabic RTL.
+- **Risks.** A bad `install()` on a production store. Mitigation: test the SQL as a dry run first;
+  take a schema-only dump before the first install.
+- **Gate.** Demonstrated clean install/uninstall cycle.
+
+---
+
+## P2 — Cooperatives and geography
+
+- **Goal.** Manage cooperatives as commercial counterparties, with region/province/city.
+- **Scope.** `TsCooperative` + geography reference tables (seeded with Morocco's 12 regions and
+  their provinces); BO CRUD; optional link to the editorial `cooperativemaker` record; a
+  consistency report listing unlinked records on both sides.
+- **Not in scope.** Products, stock, settlements. No change to `cooperativemaker`.
+- **Files.** `src/Entity/TsCooperative.php`, `src/Entity/TsGeoRegion|Province|City.php`,
+  `controllers/admin/AdminTsCooperativesController.php`, `sql/`, `upgrade/upgrade-0.2.0.php`.
+- **Acceptance.** Create/edit/archive a cooperative; geography is mandatory; a cooperative linked
+  to an editorial record survives an (unrelated) `cooperativemaker` reinstall; archiving is blocked
+  when stock exists (trivially true here, re-tested in P5).
+- **Risks.** Duplicating the editorial cooperative confuses operators. Mitigation: the BO list shows
+  the link status explicitly.
+- **Gate.** The 9 existing editorial cooperatives are reviewed and either linked or deliberately
+  left unlinked.
+
+---
+
+## P3 — Sales points and storage locations
+
+- **Goal.** Model the physical network.
+- **Scope.** `TsSalesPoint` + `TsStorageLocation`; BO CRUD; geography; opening hours; a `default`
+  sellable location auto-created per sales point; exactly one `is_default_fulfilment` enforced.
+- **Not in scope.** Stock, kiosk, front-office store locator.
+- **Files.** `src/Entity/TsSalesPoint.php`, `src/Entity/TsStorageLocation.php`,
+  `controllers/admin/AdminTsSalesPointsController.php`.
+- **Acceptance.** Create a sales point with locations; the default-fulfilment uniqueness rule holds
+  under concurrent edits; closing a sales point is blocked while dependencies exist.
+- **Risks.** Low.
+- **Gate.** The real sales points are entered and validated by operations.
+
+---
+
+## P4 — Cooperative product offers
+
+- **Goal.** "Which cooperative can supply which product, at what default acquisition price, under
+  which ownership model."
+- **Scope.** `TsCooperativeProduct`; BO screen both per-cooperative and per-product (via
+  `displayAdminProductsExtra` — already used by `landingpagecod`, so co-existence must be verified);
+  ownership model; lead time; product/combination picker.
+- **Not in scope.** Stock, price changes to the catalogue. **The selling price is never touched.**
+- **Files.** `src/Entity/TsCooperativeProduct.php`,
+  `controllers/admin/AdminTsCooperativeProductsController.php`, `views/templates/admin/`.
+- **Acceptance.** The same product can be offered by two cooperatives at two different prices; the
+  uniqueness constraint holds; no product page or price changes in the front office.
+- **Risks.** Hook collision on `displayAdminProductsExtra` with `landingpagecod`. Mitigation:
+  verify rendering order on a product that has a landing page.
+- **Gate.** A real product offered by two cooperatives is demonstrated.
+
+---
+
+## P5 — Stock batches and the stock ledger
+
+- **Goal.** The core of the system: batch stock with frozen acquisition price, plus an append-only
+  movement ledger.
+- **Scope.** `TsStockBatch`, `TsStockMovement`; a `StockLedgerService` that is the **only** writer
+  of batch quantities, transactional and lock-safe (ADR-006); BO batch list with filters
+  (cooperative, sales point, product, status); manual adjustment with a mandatory reason.
+- **Not in scope.** Reservation, availability publishing, `StockAvailable` sync, orders.
+- **Files.** `src/Entity/TsStockBatch.php`, `src/Entity/TsStockMovement.php`,
+  `src/Service/StockLedgerService.php`, `controllers/admin/AdminTsStockBatchesController.php`.
+- **Acceptance.** Every quantity change produces exactly one movement; `SUM(movements)` reconciles
+  with batch balances; a concurrency test (two parallel decrements of the last unit) never drives a
+  balance negative; acquisition price is immutable after `pending_inspection`.
+- **Risks.** ⚠️ **Highest-risk phase.** Ledger bugs are silent and compound. Mitigation: this is the
+  first phase that gets automated tests (see P1 gate on tooling); reconciliation report from day one.
+- **Gate.** Concurrency and reconciliation evidence reviewed before proceeding.
+
+---
+
+## P6 — Receiving and quality inspection
+
+- **Goal.** Turn a physical arrival into sellable batches.
+- **Scope.** `TsStockShipment` (inbound only) + `TsQualityInspection`; a receiving screen: declare
+  lines → inspect → accept/reject quantities → batches created in `available` or `rejected`;
+  a fixed 4-item checklist.
+- **Not in scope.** Transfers between sales points (P11), configurable criteria, photos-at-scale.
+- **Files.** `src/Entity/TsStockShipment.php`, `src/Entity/TsQualityInspection.php`,
+  `src/Service/ReceivingService.php`, `controllers/admin/AdminTsReceivingController.php`.
+- **Acceptance.** No batch reaches `available` without an inspection; `qty_accepted + qty_rejected
+  = qty_received`; a partially-accepted shipment produces the right batch and the right movements.
+- **Risks.** Operator error at receiving corrupts the acquisition price for the batch's whole life.
+  Mitigation: a confirmation step showing price × quantity before commit; corrections only via a
+  logged adjustment.
+- **Gate.** One real shipment received end-to-end by an operator, not a developer.
+
+---
+
+## P7 — Availability service
+
+- **Goal.** Answer "how many of product P can I have *now* at sales point S, and how many later?"
+  and mirror the aggregate into `StockAvailable`.
+- **Scope.** `AvailabilityService` (immediate = sellable locations at S; national = all sellable;
+  deferred = derivable from lead times); one-way sync into `StockAvailable` via `setQuantity()`
+  (ADR-005); a nightly reconciliation report.
+- **Not in scope.** Reservation, cart, front-office display.
+- **Files.** `src/Service/AvailabilityService.php`, `src/Service/StockAvailableSyncService.php`,
+  `src/Cron/ReconcileStockCommand.php`.
+- **Acceptance.** Aggregate equals `SUM(qty_on_hand − qty_reserved)` over sellable locations after
+  every ledger operation; the existing front office and `quickorder`'s pre-check keep working
+  unchanged; the reconciliation report is empty on a clean dataset.
+- **Risks.** Overwriting `StockAvailable` with a wrong value hides or oversells real products —
+  visible to customers immediately. Mitigation: a dry-run mode that reports the delta without
+  writing, run for several days before enabling writes.
+- **Gate.** Several days of dry-run showing zero unexpected deltas.
+
+---
+
+## P8 — Cart context and the quick-order integration contract
+
+- **Goal.** Establish the token bridge — **without changing `quickorder`**.
+- **Scope.** `TsCartContext`, `TsCartItemPlan`; a front AJAX controller issuing a `plan_token`;
+  injection of the hidden `ts_plan_token` field via `displayProductAdditionalInfo`; a listener on
+  `actionValidateOrder` that, in this phase, **only records** the binding (context → order) and
+  writes no stock effect; a context-expiry garbage collector.
+- **Not in scope.** Reservation, allocation, fulfilment — recording only.
+- **Files.** `src/Entity/TsCartContext.php`, `src/Entity/TsCartItemPlan.php`,
+  `controllers/front/plan.php`, `src/Hook/OrderHookSubscriber.php`.
+- **Acceptance.** A real quick order carries a token end-to-end and binds to the correct
+  `id_order`; an order placed **without** a token still succeeds normally (backward compatibility);
+  the hook never throws, verified by fault injection.
+- **Risks.** The coupling is an implicit POST field name. Mitigation: an integration test asserting
+  the field survives; the explicit `actionQuickOrderPlaced` hook is proposed to `quickorder` here
+  (ADR-011) as separately-approved work.
+- **Gate.** ⚠️ **Contract proven on production traffic in record-only mode before P9 touches stock.**
+
+---
+
+## P9 — Reservations and order allocation
+
+- **Goal.** Reserve stock before the order and convert it to an allocation at order time.
+- **Scope.** `TsStockReservation`; `ReservationService` (transactional, `FOR UPDATE`, deterministic
+  lock order); single-use token consumption by conditional `UPDATE`; expiry GC; a first, simple,
+  explicit allocation policy (FEFO within a sales point, then oldest batch) — **not** the fairness
+  algorithm; the `committed_unallocated` fallback queue in the BO.
+- **Not in scope.** Fair allocation (P17), replenishment (P11), multi-line carts.
+- **Files.** `src/Entity/TsStockReservation.php`, `src/Service/ReservationService.php`,
+  `src/Service/AllocationService.php`, `src/Cron/ReleaseExpiredReservationsCommand.php`.
+- **Acceptance.** Two concurrent last-unit reservations: exactly one succeeds; a duplicate submit
+  consumes the token exactly once; an abandoned reservation is released within its TTL; a
+  deliberately-thrown error inside the hook leaves the PrestaShop order intact and queued for
+  manual allocation.
+- **Risks.** ⚠️ The reservation GC failing sterilises stock invisibly. Mitigation: an alert when
+  `held` reservations older than 2× TTL exist.
+- **Gate.** Fault-injection evidence reviewed. Roll out behind a per-product allowlist first.
+
+---
+
+## P10 — Fulfillment
+
+- **Goal.** Record and operate what actually gets handed over or shipped.
+- **Scope.** `TsOrderFulfillment`, `TsFulfillmentItem`; creation from the allocation at commit; a
+  BO panel on the order page (`displayAdminOrderTabContent`) showing the split; handover / ship /
+  cancel actions; reaction to cancellation and return through `actionOrderStatusPostUpdate` with
+  compensating movements.
+- **Not in scope.** Deferred lines needing supply (P11), settlements (P12).
+- **Files.** `src/Entity/TsOrderFulfillment.php`, `src/Entity/TsFulfillmentItem.php`,
+  `src/Service/FulfillmentService.php`, `views/templates/admin/order_panel.tpl`.
+- **Acceptance.** Sum of fulfilment item quantities equals the order detail quantity; cancelling an
+  order restores batch quantities exactly once (idempotent under repeated status changes); the BO
+  panel renders correctly in Arabic RTL alongside `orderworkflowphases`' own panels.
+- **Risks.** Status-hook double-firing causes double restoration. Mitigation: guard on the
+  fulfilment item's own state, not on the order status transition.
+- **Gate.** A full cancel and a full return demonstrated with a clean ledger.
+
+---
+
+## P11 — Replenishment
+
+- **Goal.** Turn deferred demand into a supply request.
+- **Scope.** `TsReplenishmentRequest`; auto-creation from deferred fulfilment items; manual
+  creation; assignment to a cooperative; transfer-type `TsStockShipment` between sales points;
+  receiving a replenishment closes the loop back to the waiting fulfilment.
+- **Not in scope.** Automatic routing or optimisation, automatic supplier choice.
+- **Files.** `src/Entity/TsReplenishmentRequest.php`, `src/Service/ReplenishmentService.php`,
+  `controllers/admin/AdminTsReplenishmentController.php`.
+- **Acceptance.** A deferred line creates exactly one open request; fulfilling it allocates a batch
+  to the waiting fulfilment item and moves it to `ready`; transfers net to zero across movements.
+- **Risks.** Requests orphaned when their order is cancelled. Mitigation: cascade on cancellation,
+  covered by a test.
+- **Gate.** One deferred order carried end-to-end from promise to handover.
+
+---
+
+## P12 — Cooperative settlements
+
+- **Goal.** Compute and issue what TWIZA owes each cooperative.
+- **Scope.** `TsCooperativeSettlement`, `TsSettlementItem`; period generation from `delivered`
+  consignment fulfilment items; commission; PDF/CSV export; `issued` immutability; negative lines
+  for post-settlement returns.
+- **Not in scope.** Payment execution, general accounting, `purchased`-model invoicing.
+- **Files.** `src/Entity/TsCooperativeSettlement.php`, `src/Entity/TsSettlementItem.php`,
+  `src/Service/SettlementService.php`, `controllers/admin/AdminTsSettlementsController.php`.
+- **Acceptance.** A fulfilment item appears in at most one settlement (DB-enforced); periods do not
+  overlap; an issued settlement cannot be edited; totals reconcile against the ledger.
+- **Risks.** ⚠️ **Blocked by ADR-017**: 65 products currently sit on a US demo tax group, so any
+  HT/TTC-based margin is wrong today. Mitigation: **taxes must be corrected before this phase is
+  accepted.**
+- **Gate.** Tax configuration corrected **and** one settlement reconciled by hand against the ledger.
+
+---
+
+## P13 — Kiosk foundation
+
+- **Goal.** Register and authenticate ordering terminals.
+- **Scope.** `TsKioskDevice`, `TsKioskSession`; per-device hashed secret; pairing flow from the BO;
+  server-side sales-point binding; idle timeout; session reset; `display_wall` vs `order_entry`
+  roles (ADR-013).
+- **Not in scope.** The kiosk catalogue UI, order creation from the kiosk.
+- **Files.** `src/Entity/TsKioskDevice.php`, `src/Entity/TsKioskSession.php`,
+  `controllers/front/kiosk.php`, `controllers/admin/AdminTsKiosksController.php`.
+- **Acceptance.** A device cannot name its own sales point; a revoked device is refused
+  immediately; secrets are never stored or logged in clear; one active session per device.
+- **Risks.** An ordering terminal is a privileged endpoint in a public place. Mitigation: role
+  separation, optional IP allowlist, short session TTL, rate limiting.
+- **Gate.** Security review of the kiosk endpoint before any ordering capability is added.
+
+---
+
+## P14 — Kiosk catalogue and mixed-availability cart
+
+- **Goal.** Let a customer build an order at a kiosk, seeing local availability honestly.
+- **Scope.** RTL/Arabic kiosk UI; catalogue filtered and annotated by the device's sales point;
+  immediate vs deferred badges per product; multi-line cart; explicit acceptance of the split
+  delivery promise; handoff to `quickorder` with the plan token.
+- **Not in scope.** Offline mode, payment capture at the kiosk, customer accounts.
+- **Files.** `controllers/front/kioskcatalog.php`, `views/templates/front/kiosk/*`,
+  `views/js/kiosk.js`, `views/css/kiosk-rtl.css`.
+- **Acceptance.** A mixed cart produces **one** PrestaShop order with correct immediate/deferred
+  fulfilments; the promise acceptance is persisted (ADR-014); idle timeout clears everything and
+  releases reservations; the UI is correct in Arabic RTL on the actual target hardware.
+- **Risks.** ⚠️ **`quickorder` accepts only one product line per order.** A multi-line kiosk cart
+  therefore cannot be submitted through the current submit controller. This is the phase where a
+  real change to `quickorder` becomes unavoidable — it must be **scoped, approved and specified
+  separately** before P14 starts.
+- **Gate.** ⚠️ Explicit decision on multi-line support in `quickorder`. **P14 cannot start without
+  it.**
+
+---
+
+## P15 — In-store workflow
+
+- **Goal.** The clerk's side: pick, hand over, collect.
+- **Scope.** A sales-point operations screen: today's handovers, pending pickups, awaiting supply;
+  handover confirmation; COD collection marking; a printable handover slip.
+- **Not in scope.** A cash register, a till, receipts with fiscal value.
+- **Files.** `controllers/admin/AdminTsSalesPointOpsController.php`, `views/templates/admin/ops/*`.
+- **Acceptance.** A walk-in purchase produces a real PrestaShop order and an immediate handover;
+  the clerk sees only their own sales point; order status transitions respect
+  `orderworkflowphases`' rules rather than fighting them.
+- **Risks.** Conflict with the existing 31-state order workflow. Mitigation: map TWIZA fulfilment
+  states to existing phases explicitly; do not create new order states in V1.
+- **Gate.** One full day of shadow operation at one sales point.
+
+---
+
+## P16 — Badges and certification evidence
+
+- **Goal.** Show trustworthy, evidence-backed distinctions.
+- **Scope.** `TsBadge`, `TsBadgeEvidence`; document upload; expiry; verification workflow; badge
+  display on product and cooperative pages.
+- **Not in scope.** Automatic verification against external registries.
+- **Files.** `src/Entity/TsBadge.php`, `src/Entity/TsBadgeEvidence.php`,
+  `controllers/admin/AdminTsBadgesController.php`.
+- **Acceptance.** A badge with expired evidence stops displaying without any cron run; documents
+  are not publicly reachable by URL guessing.
+- **Risks.** Displaying an unsubstantiated certification claim is a legal and reputational risk.
+  Mitigation: `requires_evidence` enforced at read time.
+- **Gate.** Legal review of the claims being displayed.
+
+---
+
+## P17 — Fair allocation
+
+- **Goal.** Distribute sales fairly across cooperatives holding equivalent stock.
+- **Scope.** A pluggable allocation policy replacing P9's simple rule; candidate criteria — rotation,
+  stock age (FEFO), sales balance over the period, cooperative capacity, distance to the customer;
+  a simulation mode that scores policies against **real historical data**; BO configuration.
+- **Not in scope.** A final, permanent algorithm. **The policy stays configurable.**
+- **Files.** `src/Allocation/AllocationPolicyInterface.php`,
+  `src/Allocation/{Fefo,RoundRobin,BalancedShare}Policy.php`, `src/Service/AllocationSimulator.php`.
+- **Acceptance.** Policies are swappable without touching the ledger; the simulator reproduces past
+  allocations; fairness is measured against a metric agreed **with the cooperatives**, not invented.
+- **Risks.** ⚠️ Defining "fair" prematurely, against no data, embeds a wrong incentive that is hard
+  to undo politically. Mitigation: this phase deliberately comes last, after real sales data exists.
+- **Gate.** Fairness criteria agreed with cooperative representatives before implementation.
+
+---
+
+## P18 — Reporting, hardening and release preparation
+
+- **Goal.** Make it operable and safe to run.
+- **Scope.** Reconciliation reports (ledger vs `StockAvailable`, ledger vs settlements); the
+  duplicate-order suspects list; unallocated-order queue; performance indexes and query review;
+  a security pass on all endpoints; FR/AR translation completeness; an operations runbook;
+  an upgrade and rollback procedure.
+- **Not in scope.** New features.
+- **Files.** `controllers/admin/AdminTsReportsController.php`, `docs/RUNBOOK.md`,
+  `docs/UPGRADE.md`, `tests/`.
+- **Acceptance.** All reconciliation reports are empty on production data; no endpoint is reachable
+  without authorisation; both languages are complete; a documented rollback is rehearsed.
+- **Risks.** Skipping this phase under delivery pressure — the most common failure mode.
+- **Gate.** Go/no-go for the V1 release.
+
+---
+
+## Cross-cutting gates
+
+| Gate | Blocks | Why |
+| --- | --- | --- |
+| **Set up version control at the store root** | **P1** | There is currently no git repository and no rollback for file changes (risk R1) |
+| Isolated test environment or at minimum a schema + data dump procedure | P5 | The ledger cannot be validated safely against production |
+| Correct the tax configuration (65 products on a US demo group) | P12 | Margins and settlements are otherwise arithmetically wrong |
+| Decide multi-line support in `quickorder` | P14 | A kiosk cart with several products cannot be submitted otherwise |
+| Populate product references / EAN | in-store scanning (P15 option) | Zero products currently carry any barcode |
+| Fairness criteria agreed with cooperatives | P17 | Political, not technical |

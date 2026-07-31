@@ -1,0 +1,28 @@
+<?php
+/**
+ * 2012 - 2025 HiPresta
+ *
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License 3.0 (AFL-3.0).
+ * It is also available through the world-wide-web at this URL: https://opensource.org/licenses/AFL-3.0
+ *
+ * @author    HiPresta <support@hipresta.com>
+ * @copyright HiPresta 2025
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License version 3.0
+ *
+ * @website   https://hipresta.com
+ */
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+function upgrade_module_1_2_5($module)
+{
+    Configuration::updateValue('HGR_REMINDER_DAYS', 0);
+
+    $module->hiPrestaClass->addTableColumn('hiemailverification', 'reminded', 'TINYINT', null, 0);
+    $module->hiPrestaClass->addTableColumn('hiemailverification', 'date_add', 'DATETIME');
+
+    return true;
+}

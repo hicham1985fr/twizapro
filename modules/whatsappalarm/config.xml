@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>whatsappalarm</name>
+    <displayName><![CDATA[Alarm System - Whatsapp]]></displayName>
+    <version><![CDATA[1.0.0]]></version>
+    <description><![CDATA[Instant and stale-order WhatsApp alerts for the order confirmation team. Requires whatsappnotifier to be configured.]]></description>
+    <author><![CDATA[Station A corporation]]></author>
+    <tab><![CDATA[administration]]></tab>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+    <limited_countries></limited_countries>
+</module>

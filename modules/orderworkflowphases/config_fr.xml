@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>orderworkflowphases</name>
+    <displayName><![CDATA[Phases du Workflow Commande]]></displayName>
+    <version><![CDATA[2.0.0]]></version>
+    <description><![CDATA[Syst&egrave;me avanc&eacute; de workflow commande avec moteur de cycle de vie, contr&ocirc;le des phases, permissions employ&eacute;s, barres de progression et journal d&#039;audit.]]></description>
+    <author><![CDATA[Custom Module Architect]]></author>
+    <tab><![CDATA[administration]]></tab>
+	<confirmUninstall><![CDATA[Êtes-vous sûr de vouloir désinstaller ? Toutes les données de phases seront définitivement supprimées.]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

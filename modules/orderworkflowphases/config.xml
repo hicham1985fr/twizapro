@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>orderworkflowphases</name>
+    <displayName><![CDATA[Order Workflow Phases]]></displayName>
+    <version><![CDATA[2.0.0]]></version>
+    <description><![CDATA[Advanced order workflow system with full lifecycle engine, phase enforcement, employee permissions, progress bars, and audit logging.]]></description>
+    <author><![CDATA[Custom Module Architect]]></author>
+    <tab><![CDATA[administration]]></tab>
+	<confirmUninstall><![CDATA[Are you sure you want to uninstall? All workflow phase data will be permanently deleted.]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

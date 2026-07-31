@@ -1,0 +1,125 @@
+# =============================================================================
+#  TWIZA — PrestaShop 8.2 filesystem baseline
+#  Purpose of this repository: CODE rollback safety net.
+#  It is deliberately NOT a full-site backup. Business media, uploaded
+#  documents and the database are handled separately — see
+#  modules/twizasolidarity/docs/ROLLBACK_PLAN.md
+# =============================================================================
+
+# ── 1. SECRETS AND CREDENTIALS — never track ────────────────────────────────
+/app/config/parameters.php
+/app/config/parameters.yml
+/app/config/parameters.old.php
+/config/settings.inc.php
+/config/settings.old.php
+/passwords.txt
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+id_rsa
+id_rsa.*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+.htpasswd
+/.api_token
+**/*credential*
+**/*secret*.json
+
+# ── 2. DATABASE DUMPS AND BACKUPS — never track ─────────────────────────────
+*.sql.gz
+*.sql.bz2
+*.sql.xz
+*.dump
+*.dmp
+/backup/
+/backups/
+/admin*/backups/
+/*backup*.zip
+/*backup*.tar.gz
+/dump*.sql
+/db*.sql
+
+# ── 3. CACHE, LOGS, SESSIONS, TEMP — regenerated at runtime ─────────────────
+/var/
+/cache_/
+/app/cache/
+/app/logs/
+/cache/
+/log/
+/logs/
+*.log
+error_log
+/error_log
+**/error_log
+/tmp/
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+/opcache_reset_temp.php
+
+# PrestaShop compiled / generated assets
+/themes/*/assets/cache/
+/themes/*/cache/
+/js/cache/
+/img/tmp/
+/config/xml/
+/translations/export/
+/webservice/
+
+# ── 4. BUSINESS MEDIA AND UPLOADS — backed up separately, NOT in git ────────
+# Rationale: 1.2 GB of product/CMS images and ~170 MB of module uploads are
+# business data, not source code. Versioning them would make the repository
+# unusable and would put customer-supplied files into version control.
+/img/
+/upload/
+/uploads/
+/download/
+/modules/*/uploads/
+/modules/*/upload/
+/adminstationa/export/
+/adminstationa/import/
+
+# ── 5. PERSONAL DATA — must never enter version control ─────────────────────
+# /import/ contains CSV exports including CIN (Moroccan national ID) numbers
+# and customer/seller migration data.
+/import/
+/hicham/
+*.csv
+
+# ── 6. REPRODUCIBLE DEPENDENCIES ────────────────────────────────────────────
+/node_modules/
+**/node_modules/
+package-lock.json.bak
+# NOTE: /vendor/ is intentionally TRACKED. The store root has composer.lock
+# but NO composer.json, so `composer install` cannot regenerate it. Until a
+# root composer.json is restored, vendor/ is NOT reproducible and losing it
+# would break the store irrecoverably.
+
+# ── 7. DEVELOPMENT ARTEFACTS ────────────────────────────────────────────────
+/shots/
+*.zip
+*.tar.gz
+*.tgz
+*.rar
+/.claude/
+**/.claude/
+/node_modules
+/playwright-report/
+/test-results/
+
+# ── 8. HOSTING / CONTROL PANEL NOISE ────────────────────────────────────────
+.well-known/
+cgi-bin/
+.cpanel/
+.trash/
+/php_errorlog
+/.user.ini.bak

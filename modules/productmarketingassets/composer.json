@@ -1,0 +1,19 @@
+{
+    "name": "internal/productmarketingassets",
+    "description": "PrestaShop module — Product Marketing Assets with Google Drive Service Account support",
+    "type": "prestashop-module",
+    "license": "AFL-3.0",
+    "require": {
+        "php": ">=7.4",
+        "google/apiclient": "^2.15"
+    },
+    "autoload": {
+        "classmap": [
+            "classes/"
+        ]
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

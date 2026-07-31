@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>productmarketingassets</name>
+    <displayName><![CDATA[Ressources Marketing Produit]]></displayName>
+    <version><![CDATA[1.0.0]]></version>
+    <description><![CDATA[G&eacute;rez les ressources marketing et cr&eacute;atives (vid&eacute;os, images, documents, briefs, textes publicitaires) par produit. Back Office uniquement.]]></description>
+    <author><![CDATA[Internal Team]]></author>
+    <tab><![CDATA[administration]]></tab>
+	<confirmUninstall><![CDATA[Êtes-vous sûr ? Cela supprimera toutes les données des ressources marketing de la base de données.]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

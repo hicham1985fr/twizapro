@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>hirecaptcha</name>
+    <displayName><![CDATA[Google reCAPTCHA and Security Tools]]></displayName>
+    <version><![CDATA[1.5.3]]></version>
+    <description><![CDATA[Integrate Google reCAPTCHA to your store forms, ban IP address and spam emails. Also you can ask customers to confirm their email addresses.]]></description>
+    <author><![CDATA[hipresta]]></author>
+    <tab><![CDATA[front_office_features]]></tab>
+	<confirmUninstall><![CDATA[Are you sure you want to uninstall?]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

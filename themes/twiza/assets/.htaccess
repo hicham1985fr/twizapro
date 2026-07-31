@@ -1,0 +1,12 @@
+# TWIZA dev: never cache CSS/JS so theme edits load immediately.
+# (Images keep normal caching.) Remove/relax this for production.
+<FilesMatch "\.(css|js)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </IfModule>
+  <IfModule mod_expires.c>
+    ExpiresActive Off
+  </IfModule>
+</FilesMatch>

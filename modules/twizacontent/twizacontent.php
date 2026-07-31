@@ -1,0 +1,3106 @@
+<?php
+/**
+ * TWIZA Content — back-office editor for the bespoke Twiza pages.
+ *
+ * Pilot scope: the "Notre modèle" CMS page (id 10). Lets staff edit every text
+ * block (FR + AR) and swap the page photos from the Back Office, with the
+ * theme's original copy/photos as fallback defaults. The page template reads the
+ * resolved content from $twiza_content.model (assigned in the front hook below).
+ *
+ * Designed schema-first so the same engine can later cover the Territoire pages
+ * and the homepage: add a new page definition + a getXxxContent() resolver.
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+require_once __DIR__ . '/classes/TwizaBuilder.php';
+
+class Twizacontent extends Module
+{
+    /** Image slots for the model page → default theme filename (in themes/twiza/assets/img/twiza/). */
+    const MODEL_IMG_SLOTS = [
+        'hero'     => 'notre-modele-hero.jpg',
+        'team'     => 'zarbia-store.jpg',
+        'vision'   => 'teaset-sun.jpg',
+        'profile0' => 'resp-badre-said.jpg',
+        'profile1' => 'resp-oumaima-yahyai.jpg',
+        'profile2' => 'resp-redouane-agoudal.jpg',
+        'profile3' => 'resp-siham-bouklata.jpg',
+        // Partner logos — no theme default; card falls back to the text name until a logo is uploaded.
+        'partner0' => '',
+        'partner1' => '',
+        'partner2' => '',
+        'partner3' => '',
+        'partner4' => '',
+        'partner5' => '',
+    ];
+
+    /** Territoire pages → CMS id. (11 = Khémisset, 12 = Bejaâd — see cms/page.tpl router.) */
+    const TERR_CMS = ['khemisset' => 11, 'bejaad' => 12];
+
+    /** "Notre univers" experience page → CMS id (see cms/page.tpl router). */
+    const UNIVERS_CMS = 13;
+
+    /** Root marketplace category whose active, non-empty children become the "univers" grid. */
+    const UNIVERS_ROOT_CAT = 2;
+
+    /** Max best-seller products pulled per univers for the "Sélection d'exception" carousel. */
+    const UNIVERS_SEL_LIMIT = 8;
+
+    /** Univers page editable image slots → default theme filename. */
+    const UNIVERS_IMG_SLOTS = [
+        'hero'   => 'univers-zarbia.jpg',
+        'rej'    => 'teaset-sun.jpg',
+        'vstep0' => 'zarbia-wall.jpg',
+        'vstep1' => 'redrug-teaset.jpg',
+        'vstep2' => 'portrait-man.jpg',
+        'vstep3' => 'univers-cuivre.jpg',
+    ];
+
+    /** Image slots per territory → default theme filename (mirrors $CFG in territoire.tpl). */
+    const TERR_IMG_SLOTS = [
+        'bejaad' => [
+            'hero' => 'zarbia-store.jpg', 'fig' => 'loom-zarbia.jpg', 'feat' => 'redrug-teaset.jpg',
+            'gal0' => 'zarbia-shop.jpg', 'gal1' => 'zarbia-hall.jpg', 'gal2' => 'zarbia-wall.jpg', 'gal3' => 'woman-street.jpg',
+            'step0' => 'zarbia-store.jpg', 'step1' => 'loom-zarbia.jpg', 'step2' => 'zarbia-shop.jpg', 'step3' => 'zarbia-hall.jpg', 'step4' => 'zarbia-wall.jpg', 's3c' => 'redrug-teaset.jpg',
+            'arth' => 'loom-zarbia.jpg',
+            'fc0' => 'zarbia-wall.jpg', 'fc1' => 'ceramic.jpg', 'fc2' => 'univers-cuivre.jpg', 'fc3' => 'woman-street.jpg',
+        ],
+        'khemisset' => [
+            'hero' => 'zarbia-wall.jpg', 'fig' => 'loom-zarbia.jpg', 'feat' => 'zarbia-hall.jpg',
+            'gal0' => 'zarbia-store.jpg', 'gal1' => 'redrug-teaset.jpg', 'gal2' => 'zarbia-shop.jpg', 'gal3' => 'woman-street.jpg',
+            'step0' => 'redrug-teaset.jpg', 'step1' => 'loom-zarbia.jpg', 'step2' => 'zarbia-hall.jpg', 'step3' => 'zarbia-wall.jpg', 'step4' => 'zarbia-shop.jpg', 's3c' => 'zarbia-store.jpg',
+            // "Les filières du territoire" icon cards — one photo per filière (paired by index with the `f` list).
+            'fil0' => 'loom-zarbia.jpg', 'fil1' => 'zarbia-wall.jpg', 'fil2' => 'woman-street.jpg', 'fil3' => 'market-woman.jpg',
+            'fil4' => 'lantern-gold.jpg', 'fil5' => 'ceramic.jpg', 'fil6' => 'souk-ceramics.jpg', 'fil7' => 'teaset-sun.jpg',
+        ],
+    ];
+
+    /** Homepage image slots → default theme filename. (Coopérative photos stay owned by CooperativeMaker.) */
+    const HOME_IMG_SLOTS = [
+        'hero1'    => 'hero-slide-1.jpg',
+        'hero2'    => 'hero-slide-2.jpg',
+        'hero3'    => 'hero-slide-3.jpg',
+        'uni1'     => 'univers-zarbia.jpg',
+        'uni2'     => 'univers-cuivre.jpg',
+        'story'    => 'savoir-faire.webp',
+        'story_av' => 'portrait-man.jpg',
+        'terr1'    => 'zarbia-wall.jpg',
+        'terr2'    => 'teapot-cards.jpg',
+        'hub'      => 'notre-modele-ecosystem.jpg',
+        'vsart0'   => 'market-woman.jpg',
+        'vsart1'   => 'market-woman.jpg',
+        'vsart2'   => 'market-man.jpg',
+    ];
+
+    public function __construct()
+    {
+        $this->name = 'twizacontent';
+        $this->tab = 'front_office_features';
+        $this->version = '1.1.0';
+        $this->author = 'Twiza';
+        $this->need_instance = 0;
+        $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => _PS_VERSION_];
+        $this->bootstrap = true;
+
+        parent::__construct();
+
+        $this->displayName = $this->l('Twiza — Contenu des pages');
+        $this->description = $this->l('Modifier les textes (FR/AR) et les photos des pages Twiza (Notre modèle) depuis le Back Office.');
+        $this->confirmUninstall = $this->l('Désinstaller ce module ? Les textes et photos personnalisés seront conservés en base.');
+    }
+
+    public function install()
+    {
+        return parent::install()
+            && $this->registerHook('actionFrontControllerSetMedia')
+            && $this->ensureUploadDir()
+            && $this->ensureUploadDir(TwizaBuilder::UPLOAD_SUB)
+            && TwizaBuilder::installTables()
+            && $this->installTab();
+    }
+
+    public function uninstall()
+    {
+        // Keep stored content on uninstall (non-destructive); just drop the module + its BO tab.
+        $this->uninstallTab();
+        return parent::uninstall();
+    }
+
+    /** Add a "Twiza — Contenu" entry under BO ▸ Apparence (AdminParentThemes). */
+    public function installTab()
+    {
+        if (Tab::getIdFromClassName('AdminTwizaContent')) {
+            return true; // already present
+        }
+        $tab = new Tab();
+        $tab->class_name = 'AdminTwizaContent';
+        $tab->module = $this->name;
+        $tab->icon = 'edit';
+        $tab->id_parent = (int) Tab::getIdFromClassName('AdminParentThemes');
+        foreach (Language::getLanguages(false) as $lang) {
+            $tab->name[(int) $lang['id_lang']] = 'Twiza — Contenu';
+        }
+        return (bool) $tab->add();
+    }
+
+    public function uninstallTab()
+    {
+        $idTab = (int) Tab::getIdFromClassName('AdminTwizaContent');
+        if ($idTab) {
+            $tab = new Tab($idTab);
+            return (bool) $tab->delete();
+        }
+        return true;
+    }
+
+    private function ensureUploadDir($sub = 'model')
+    {
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/' . $sub . '/';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        if (is_dir($dir) && !file_exists($dir . 'index.php')) {
+            @file_put_contents($dir . 'index.php', "<?php\nheader('Location: ../');\n");
+        }
+        return is_dir($dir);
+    }
+
+    /* =====================================================================
+       BACK OFFICE — configuration screen
+       ===================================================================== */
+    public function getContent()
+    {
+        TwizaBuilder::ensureTables();
+
+        $output = '';
+        if (Tools::isSubmit('submitTwizaModel')) {
+            $output .= $this->saveModel();
+        }
+        if (Tools::isSubmit('submitTwizaTerr')) {
+            $terr = Tools::getValue('tw_terr') === 'khemisset' ? 'khemisset' : 'bejaad';
+            $output .= $this->saveTerritoire($terr);
+        }
+        if (Tools::isSubmit('submitTwizaHome')) {
+            $output .= $this->saveHome();
+        }
+        if (Tools::isSubmit('submitTwizaUnivers')) {
+            $output .= $this->saveUnivers();
+        }
+
+        $page = Tools::getValue('tw_page');
+        if (!in_array($page, ['home', 'model', 'univers', 'terr_khemisset', 'terr_bejaad', 'dyn'], true)) {
+            $page = 'home';
+        }
+
+        // The dynamic builder owns its own action routing + rendering.
+        if ($page === 'dyn') {
+            $output .= $this->handleDynamic();
+            $output .= $this->renderPageNav('dyn');
+            $output .= $this->renderDynamic();
+            return $output;
+        }
+
+        $output .= $this->renderPageNav($page);
+
+        if ($page === 'terr_khemisset') {
+            $output .= $this->renderTerritoireForm('khemisset');
+        } elseif ($page === 'terr_bejaad') {
+            $output .= $this->renderTerritoireForm('bejaad');
+        } elseif ($page === 'model') {
+            $output .= $this->renderModelForm();
+        } elseif ($page === 'univers') {
+            $output .= $this->renderUniversForm();
+        } else {
+            $output .= $this->renderHomeForm();
+        }
+        return $output;
+    }
+
+    /** Base configure URL (without the tw_page selector). */
+    private function configureBaseUrl()
+    {
+        return AdminController::$currentIndex . '&configure=' . $this->name
+            . '&token=' . Tools::getAdminTokenLite('AdminModules');
+    }
+
+    /** Tab bar to switch between the editable pages. */
+    private function renderPageNav($active)
+    {
+        $base = $this->configureBaseUrl();
+        $tabs = [
+            'home' => $this->l('Accueil'),
+            'model' => $this->l('Notre modèle'),
+            'univers' => $this->l('Nos univers'),
+            'terr_khemisset' => $this->l('Territoire · Khémisset'),
+            'terr_bejaad' => $this->l('Territoire · Bejaâd'),
+            'dyn' => $this->l('Pages dynamiques'),
+        ];
+        $html = '<ul class="nav nav-tabs" style="margin-bottom:16px">';
+        foreach ($tabs as $key => $label) {
+            $cls = ($key === $active) ? ' class="active"' : '';
+            $html .= '<li' . $cls . '><a href="' . $base . '&tw_page=' . $key . '">'
+                . '<i class="icon icon-file-text-o"></i> ' . $label . '</a></li>';
+        }
+        $html .= '</ul>';
+        return $html;
+    }
+
+    /** Persist text (per language JSON) + uploaded images. */
+    private function saveModel()
+    {
+        $langs = Language::getLanguages(true);
+        $post = Tools::getValue('m'); // nested: m[key][id_lang], m[grp][i][col][id_lang]
+        if (!is_array($post)) {
+            $post = [];
+        }
+
+        $scalarKeys = $this->modelScalarKeys();
+        $repeatables = $this->modelRepeatables(); // grp => [cols]
+
+        $values = [];
+        foreach ($langs as $l) {
+            $id = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($scalarKeys as $k) {
+                $rec[$k] = isset($post[$k][$id]) ? trim($post[$k][$id]) : '';
+            }
+            foreach ($repeatables as $grp => $cols) {
+                $rec[$grp] = [];
+                $rows = isset($post[$grp]) && is_array($post[$grp]) ? $post[$grp] : [];
+                foreach ($rows as $i => $row) {
+                    $r = [];
+                    foreach ($cols as $c) {
+                        $r[$c] = isset($row[$c][$id]) ? trim($row[$c][$id]) : '';
+                    }
+                    $rec[$grp][] = $r;
+                }
+            }
+            // base64 so PrestaShop's SQL/HTML escaping (and HTMLPurifier) never
+            // mangles the JSON — some fields legitimately contain HTML (<em>).
+            $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
+        }
+        Configuration::updateValue('TWIZA_MODEL', $values);
+
+        // images
+        $imgMap = json_decode(Configuration::get('TWIZA_MODEL_IMG'), true) ?: [];
+        $errors = [];
+        $this->ensureUploadDir();
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/model/';
+        foreach (array_keys(self::MODEL_IMG_SLOTS) as $slot) {
+            $field = 'img_' . $slot;
+            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
+                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
+                if ($err) {
+                    $errors[] = $slot . ': ' . $err;
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
+                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
+                $filename = $slot . '-' . time() . '.' . $ext;
+                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
+                    // remove previous file for this slot
+                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                        @unlink($dir . $imgMap[$slot]);
+                    }
+                    $imgMap[$slot] = $filename;
+                } else {
+                    $errors[] = $slot . ': ' . $this->l('upload failed');
+                }
+            }
+            // reset to default
+            if (Tools::getValue('reset_' . $slot)) {
+                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                    @unlink($dir . $imgMap[$slot]);
+                }
+                unset($imgMap[$slot]);
+            }
+        }
+        Configuration::updateValue('TWIZA_MODEL_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
+
+        if ($errors) {
+            return $this->displayError(implode('<br>', $errors));
+        }
+        return $this->displayConfirmation($this->l('Contenu de « Notre modèle » enregistré.'));
+    }
+
+    private function renderModelForm()
+    {
+        $langs = Language::getLanguages(true);
+        // resolved current values per language (defaults overlaid with stored)
+        $perLang = [];
+        foreach ($langs as $l) {
+            $perLang[(int) $l['id_lang']] = $this->getModelContent((int) $l['id_lang']);
+        }
+
+        $groups = $this->modelFormGroups(); // structured field metadata
+        $imgMeta = $this->modelImageMeta();
+        $first = reset($perLang); // image urls are language-neutral
+        // enrich each group's image slot list with {slot,label,url}
+        foreach ($groups as &$g) {
+            $imgs = [];
+            foreach ($g['images'] as $slot) {
+                $imgs[] = [
+                    'slot' => $slot,
+                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
+                    'url' => isset($first[$this->slotKey($slot)]) ? $first[$this->slotKey($slot)] : '',
+                ];
+            }
+            $g['images'] = $imgs;
+        }
+        unset($g);
+
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=model',
+            'tw_langs' => $langs,
+            'tw_ref_lang' => (int) $langs[0]['id_lang'],
+            'tw_groups' => $groups,
+            'tw_values' => $perLang,
+            'tw_page_url' => $this->context->link->getCMSLink(10),
+            'tw_panel_title' => $this->l('Notre modèle'),
+            'tw_submit_name' => 'submitTwizaModel',
+            'tw_terr' => '',
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
+    }
+
+    /** Map an image slot to the resolved url key used in the content array. */
+    private function slotKey($slot)
+    {
+        if (strpos($slot, 'profile') === 0) {
+            return 'profimg' . substr($slot, 7); // profimg0..3 (helper key, see below)
+        }
+        if (strpos($slot, 'partner') === 0) {
+            return 'partimg' . substr($slot, 7); // partimg0..5 (helper key, see getModelContent)
+        }
+        return $slot . '_img';
+    }
+
+    /* =====================================================================
+       FRONT — expose resolved content to the template
+       ===================================================================== */
+    public function hookActionFrontControllerSetMedia()
+    {
+        $controller = isset($this->context->controller) ? $this->context->controller : null;
+        $self = ($controller && isset($controller->php_self)) ? $controller->php_self : '';
+        $idLang = (int) $this->context->language->id;
+
+        // Homepage (not a CMS page): keyed on the index controller.
+        if ($self === 'index') {
+            $this->context->smarty->assign('twiza_content', [
+                'home' => $this->getHomeContent($idLang),
+            ]);
+            return;
+        }
+
+        if ($self !== 'cms') {
+            return;
+        }
+        $idCms = (int) Tools::getValue('id_cms');
+        if (!$idCms && isset($controller->cms) && isset($controller->cms->id)) {
+            $idCms = (int) $controller->cms->id;
+        }
+
+        if ($idCms === 10) {
+            $this->context->smarty->assign('twiza_content', [
+                'model' => $this->getModelContent($idLang),
+            ]);
+            return;
+        }
+        if ($idCms === self::UNIVERS_CMS) {
+            $this->context->smarty->assign('twiza_content', [
+                'univers' => $this->getUniversContent($idLang),
+            ]);
+            return;
+        }
+        // Territoire pages: id 11 = Khémisset, id 12 = Bejaâd.
+        $terr = array_search($idCms, self::TERR_CMS, true);
+        if ($terr !== false) {
+            $this->context->smarty->assign('twiza_content', [
+                'territoire' => $this->getTerritoireContent($idLang, $terr),
+            ]);
+        }
+    }
+
+    /* =====================================================================
+       FRONT — "Notre univers" LIVE data (categories + best-sellers)
+       ===================================================================== */
+
+    /**
+     * Build the live data for the Univers page (CMS id 13):
+     *   - explorer_cats : active direct children of the marketplace root that own
+     *                     at least one active product (grows as you add/activate
+     *                     categories). Each: {id, name, url, img, desc}.
+     *   - selection     : per-univers best-seller products (fallback newest).
+     *   - marketplace_url / contact_url : resolved shop links.
+     * Editable copy (defaults ⊕ BO-stored) + resolved images are merged with the
+     * live keys and returned together; the template overlays the whole set over
+     * its own $T fallback dictionary via array_merge.
+     */
+    public function getUniversContent($idLang)
+    {
+        $idLang = (int) $idLang;
+        $link = $this->context->link;
+
+        // ---- editable static copy (defaults ⊕ stored), converted to template shape ----
+        $data = $this->getUniversStored($idLang);
+        $out = $data;
+        // `trust` is a flat list of strings in the template → unwrap {v} rows.
+        $out['trust'] = [];
+        if (!empty($data['trust']) && is_array($data['trust'])) {
+            foreach ($data['trust'] as $row) { $out['trust'][] = isset($row['v']) ? $row['v'] : ''; }
+        }
+        // stats / vsteps / pillars keep their object shape (template reads .n/.l, .t/.d).
+
+        // ---- resolved images ----
+        $imgMap = json_decode(Configuration::get('TWIZA_UNIVERS_IMG'), true) ?: [];
+        $out['hero_img'] = $this->resolveImg('univers', 'hero', self::UNIVERS_IMG_SLOTS['hero'], $imgMap);
+        $out['rej_img']  = $this->resolveImg('univers', 'rej', self::UNIVERS_IMG_SLOTS['rej'], $imgMap);
+        $out['vstep_img'] = [
+            $this->resolveImg('univers', 'vstep0', self::UNIVERS_IMG_SLOTS['vstep0'], $imgMap),
+            $this->resolveImg('univers', 'vstep1', self::UNIVERS_IMG_SLOTS['vstep1'], $imgMap),
+            $this->resolveImg('univers', 'vstep2', self::UNIVERS_IMG_SLOTS['vstep2'], $imgMap),
+            $this->resolveImg('univers', 'vstep3', self::UNIVERS_IMG_SLOTS['vstep3'], $imgMap),
+        ];
+
+        // ---- live data (categories + best-sellers) ----
+        $cats = $this->universCategories($idLang);
+        $explorer = [];
+        $selection = [];
+
+        foreach ($cats as $cat) {
+            $desc = $this->plainExcerpt($cat['description'], 60);
+            $explorer[] = [
+                'id'   => (int) $cat['id_category'],
+                'name' => $cat['name'],
+                'url'  => $link->getCategoryLink((int) $cat['id_category'], $cat['link_rewrite'], $idLang),
+                'img'  => $this->universCatImage((int) $cat['id_category'], $cat['link_rewrite']),
+                'desc' => $desc,
+            ];
+
+            $products = $this->universBestSellers((int) $cat['id_category'], $idLang);
+            if ($products) {
+                $selection[] = [
+                    'id'       => (int) $cat['id_category'],
+                    'name'     => $cat['name'],
+                    'url'      => $link->getCategoryLink((int) $cat['id_category'], $cat['link_rewrite'], $idLang),
+                    'desc'     => $desc,
+                    'products' => $products,
+                ];
+            }
+        }
+
+        $out['explorer_cats']   = $explorer;
+        $out['selection']       = $selection;
+        $out['marketplace_url'] = $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, $idLang);
+        $out['contact_url']     = $link->getPageLink('contact', true, $idLang);
+
+        return $out;
+    }
+
+    /** Internal object-shaped values (defaults ⊕ stored) for a language — used by front + BO form. */
+    private function getUniversStored($idLang)
+    {
+        $iso = $this->isoOf($idLang);
+        $data = $this->universDefaults($iso);
+
+        $raw = Configuration::get('TWIZA_UNIVERS', (int) $idLang);
+        if ($raw) {
+            $decoded = base64_decode($raw, true);
+            $stored = $decoded ? json_decode($decoded, true) : null;
+            if (is_array($stored)) {
+                $stored = $this->pruneEmpty($stored);
+                $data = array_replace_recursive($data, $stored);
+            }
+        }
+        return $data;
+    }
+
+    /* =====================================================================
+       UNIVERS PAGE — schema + BO form + save
+       ===================================================================== */
+
+    private function universScalarKeys()
+    {
+        return [
+            'hero_eyebrow', 'hero_h1', 'hero_p1', 'hero_p2', 'hero_cta1', 'hero_cta2',
+            'sig_title', 'sig_sub', 'sig_text',
+            'vis_eyebrow', 'vis_h2', 'vis_p', 'vis_quote',
+            'exp_eyebrow', 'exp_h2', 'exp_p', 'card_btn', 'exp_cta_h', 'exp_cta_p', 'cta_market',
+            'sel_eyebrow', 'sel_h2', 'sel_p', 'sel_all', 'sel_by', 'sel_cta_h', 'sel_cta_p',
+            'rej_eyebrow', 'rej_h1', 'rej_p', 'rej_badge_1', 'rej_badge_2',
+            'rej_ban_h1', 'rej_ban_h2', 'rej_ban_script', 'rej_ban_r_h', 'rej_ban_r_p',
+        ];
+    }
+
+    private function universRepeatables()
+    {
+        return [
+            'stats'   => ['n', 'l'],   // hero key figures (icon fixed per position)
+            'vsteps'  => ['t', 'd'],   // 4 vision steps (icon + photo fixed per position)
+            'pillars' => ['t', 'd'],   // 5 "rejoignez-nous" pillars (icon fixed per position)
+            'trust'   => ['v'],        // 3 trust badges (icon fixed per position)
+        ];
+    }
+
+    private function universImageMeta()
+    {
+        return [
+            'hero'   => $this->l('Photo — Héro'),
+            'rej'    => $this->l('Photo — Rejoignez-nous'),
+            'vstep0' => $this->l('Vision — étape 1 (territoire)'),
+            'vstep1' => $this->l('Vision — étape 2 (produit)'),
+            'vstep2' => $this->l('Vision — étape 3 (artisans)'),
+            'vstep3' => $this->l('Vision — étape 4 (univers)'),
+        ];
+    }
+
+    private function universFormGroups()
+    {
+        $text = 'text';
+        $area = 'textarea';
+        return [
+            [
+                'title' => $this->l('1 · Héro'),
+                'scalars' => [
+                    ['hero_eyebrow', $this->l('Surtitre'), $text],
+                    ['hero_h1', $this->l('Titre principal (balise <em> autorisée)'), $area],
+                    ['hero_p1', $this->l('Paragraphe 1 (balise <b> autorisée)'), $area],
+                    ['hero_p2', $this->l('Paragraphe 2'), $area],
+                    ['hero_cta1', $this->l('Bouton 1'), $text],
+                    ['hero_cta2', $this->l('Bouton 2'), $text],
+                    ['sig_title', $this->l('Encart signature — titre'), $text],
+                    ['sig_sub', $this->l('Encart signature — sous-titre'), $text],
+                    ['sig_text', $this->l('Encart signature — texte'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'stats', 'label' => $this->l('Chiffres clés (icône fixe selon la position)'), 'cols' => [['n', $this->l('Nombre'), $text], ['l', $this->l('Libellé'), $text]]],
+                ],
+                'images' => ['hero'],
+            ],
+            [
+                'title' => $this->l('2 · Notre vision'),
+                'scalars' => [
+                    ['vis_eyebrow', $this->l('Surtitre'), $text],
+                    ['vis_h2', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['vis_p', $this->l('Texte (balise <b> autorisée)'), $area],
+                    ['vis_quote', $this->l('Citation'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'vsteps', 'label' => $this->l('Étapes de la vision (4 — icône + photo fixes selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $area]]],
+                ],
+                'images' => ['vstep0', 'vstep1', 'vstep2', 'vstep3'],
+            ],
+            [
+                'title' => $this->l('3 · Explorer par univers'),
+                'scalars' => [
+                    ['exp_eyebrow', $this->l('Surtitre'), $text],
+                    ['exp_h2', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['exp_p', $this->l('Texte (balise <b> autorisée)'), $area],
+                    ['card_btn', $this->l('Libellé bouton des cartes'), $text],
+                    ['exp_cta_h', $this->l('Bandeau — titre'), $text],
+                    ['exp_cta_p', $this->l('Bandeau — texte'), $area],
+                    ['cta_market', $this->l('Bouton marketplace'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Les cartes « univers » sont générées automatiquement à partir des catégories actives de la marketplace.'),
+            ],
+            [
+                'title' => $this->l('4 · Sélection d\'exception'),
+                'scalars' => [
+                    ['sel_eyebrow', $this->l('Surtitre'), $text],
+                    ['sel_h2', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['sel_p', $this->l('Texte'), $area],
+                    ['sel_all', $this->l('Libellé « Voir tout l\'univers »'), $text],
+                    ['sel_by', $this->l('Libellé « Par » (marque)'), $text],
+                    ['sel_cta_h', $this->l('Bandeau — titre'), $text],
+                    ['sel_cta_p', $this->l('Bandeau — texte'), $area],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Les produits présentés sont les meilleures ventes de chaque univers (automatique).'),
+            ],
+            [
+                'title' => $this->l('5 · Rejoignez-nous'),
+                'scalars' => [
+                    ['rej_eyebrow', $this->l('Surtitre'), $text],
+                    ['rej_h1', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['rej_p', $this->l('Texte (balise <b> autorisée)'), $area],
+                    ['rej_badge_1', $this->l('Cachet — ligne 1'), $text],
+                    ['rej_badge_2', $this->l('Cachet — ligne 2'), $text],
+                    ['rej_ban_h1', $this->l('Bandeau final — titre 1'), $text],
+                    ['rej_ban_h2', $this->l('Bandeau final — titre 2 (orange)'), $text],
+                    ['rej_ban_script', $this->l('Bandeau final — note manuscrite'), $text],
+                    ['rej_ban_r_h', $this->l('Bandeau final — encart titre'), $text],
+                    ['rej_ban_r_p', $this->l('Bandeau final — encart texte'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'pillars', 'label' => $this->l('Piliers (5 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $area]]],
+                    ['grp' => 'trust', 'label' => $this->l('Réassurance (3 — icône fixe selon la position)'), 'cols' => [['v', $this->l('Libellé'), $text]]],
+                ],
+                'images' => ['rej'],
+            ],
+        ];
+    }
+
+    private function renderUniversForm()
+    {
+        $langs = Language::getLanguages(true);
+        $perLang = [];
+        foreach ($langs as $l) {
+            $perLang[(int) $l['id_lang']] = $this->getUniversStored((int) $l['id_lang']);
+        }
+
+        $groups = $this->universFormGroups();
+        $imgMeta = $this->universImageMeta();
+        $imgMap = json_decode(Configuration::get('TWIZA_UNIVERS_IMG'), true) ?: [];
+
+        foreach ($groups as &$g) {
+            $imgs = [];
+            foreach ($g['images'] as $slot) {
+                $imgs[] = [
+                    'slot' => $slot,
+                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
+                    'url' => $this->resolveImg('univers', $slot, isset(self::UNIVERS_IMG_SLOTS[$slot]) ? self::UNIVERS_IMG_SLOTS[$slot] : '', $imgMap),
+                ];
+            }
+            $g['images'] = $imgs;
+        }
+        unset($g);
+
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=univers',
+            'tw_langs' => $langs,
+            'tw_ref_lang' => (int) $langs[0]['id_lang'],
+            'tw_groups' => $groups,
+            'tw_values' => $perLang,
+            'tw_page_url' => $this->context->link->getCMSLink(self::UNIVERS_CMS),
+            'tw_panel_title' => $this->l('Nos univers'),
+            'tw_submit_name' => 'submitTwizaUnivers',
+            'tw_terr' => '',
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
+    }
+
+    private function saveUnivers()
+    {
+        $langs = Language::getLanguages(true);
+        $post = Tools::getValue('m');
+        if (!is_array($post)) {
+            $post = [];
+        }
+        $scalarKeys = $this->universScalarKeys();
+        $repeatables = $this->universRepeatables();
+
+        $values = [];
+        foreach ($langs as $l) {
+            $id = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($scalarKeys as $k) {
+                $rec[$k] = isset($post[$k][$id]) ? trim($post[$k][$id]) : '';
+            }
+            foreach ($repeatables as $grp => $cols) {
+                $rec[$grp] = [];
+                $rows = isset($post[$grp]) && is_array($post[$grp]) ? $post[$grp] : [];
+                foreach ($rows as $row) {
+                    $r = [];
+                    foreach ($cols as $c) {
+                        $r[$c] = isset($row[$c][$id]) ? trim($row[$c][$id]) : '';
+                    }
+                    $rec[$grp][] = $r;
+                }
+            }
+            $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
+        }
+        Configuration::updateValue('TWIZA_UNIVERS', $values);
+
+        // images
+        $this->ensureUploadDir('univers');
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/univers/';
+        $imgMap = json_decode(Configuration::get('TWIZA_UNIVERS_IMG'), true) ?: [];
+        $errors = [];
+        foreach (array_keys(self::UNIVERS_IMG_SLOTS) as $slot) {
+            $field = 'img_' . $slot;
+            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
+                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
+                if ($err) {
+                    $errors[] = $slot . ': ' . $err;
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
+                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
+                $filename = $slot . '-' . time() . '.' . $ext;
+                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
+                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                        @unlink($dir . $imgMap[$slot]);
+                    }
+                    $imgMap[$slot] = $filename;
+                } else {
+                    $errors[] = $slot . ': ' . $this->l('upload failed');
+                }
+            }
+            if (Tools::getValue('reset_' . $slot)) {
+                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                    @unlink($dir . $imgMap[$slot]);
+                }
+                unset($imgMap[$slot]);
+            }
+        }
+        Configuration::updateValue('TWIZA_UNIVERS_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
+
+        if ($errors) {
+            return $this->displayError(implode('<br>', $errors));
+        }
+        return $this->displayConfirmation($this->l('Contenu de « Nos univers » enregistré.'));
+    }
+
+    /** The theme's original Univers copy (FR + AR), internal object shape. Ported from notre-univers.tpl. */
+    public function universDefaults($iso)
+    {
+        $wrap = function (array $flat) {
+            return array_map(function ($v) { return ['v' => $v]; }, $flat);
+        };
+
+        if ($iso === 'ar') {
+            return [
+                'hero_eyebrow' => 'عوالمنا',
+                'hero_h1' => 'كلُّ عالَمٍ يولدُ من <em>حكاية</em>، ويحملُ منطقةً.',
+                'hero_p1' => 'في «تويزا»، لا يُختزل العالَم في فئةٍ من المنتجات. إنه لقاءٌ بين <b>الحكاية</b> و<b>المنطقة</b> و<b>المهارة</b> و<b>الحرفيين</b> الذين يمنحونه الحياة.',
+                'hero_p2' => 'يجمع كلُّ عالَمٍ أبرزَ إبداعات شُعبةٍ حِرفية للحفاظ على هويتها وفتح آفاقٍ اقتصادية جديدة أمامها.',
+                'hero_cta1' => 'استكشف العوالم', 'hero_cta2' => 'اكتشف السوق',
+                'sig_title' => 'منتَجٌ مميّز.', 'sig_sub' => 'مهارةٌ عريقة. منطقةٌ فخورة.',
+                'sig_text' => 'تُبرز «تويزا» كنوز مناطقنا وتدعم من يصنعونها.',
+                'stats' => [['n' => '+8', 'l' => 'عوالم'], ['n' => '+600', 'l' => 'حرفي'], ['n' => '+4', 'l' => 'مناطق']],
+                'vis_eyebrow' => 'رؤيتنا',
+                'vis_h2' => 'حكايةٌ تصبحُ <em>عالَمًا</em>.',
+                'vis_p' => 'في «تويزا»، يتجذّر كلُّ عالَمٍ في حكايةٍ حقيقية. يولدُ من <b>منطقةٍ</b> ومن <b>مهارةٍ فريدة</b> ومن <b>نساءٍ ورجالٍ</b> شغوفين. من التقليد إلى الإبداع، نكشفُ ما يصنعُ روحَ المنطقة.',
+                'vsteps' => [
+                    ['t' => 'منطقة', 'd' => 'مكانٌ وطبيعةٌ وهويةٌ فريدة.'],
+                    ['t' => 'منتَجٌ مميّز', 'd' => 'مهارةٌ فريدة تعكسُ روحَ المنطقة.'],
+                    ['t' => 'حرفيون', 'd' => 'نساءٌ ورجالٌ يصونون هذه المهارة ويُبدعونها.'],
+                    ['t' => 'عالَمُ تويزا', 'd' => 'عالَمٌ حيٌّ يجمعُ ويُثمّنُ ويُشِعُّ بمنظومةٍ كاملة.'],
+                ],
+                'vis_quote' => 'من ذاكرة المنطقة إلى قوة الجماعة، يخلقُ كلُّ عالَمٍ قيمةً ومعنًى وفُرصًا مستدامة.',
+                'exp_eyebrow' => 'استكشف حسب العالَم',
+                'exp_h2' => 'اختَر <em>عالَمَك</em>.',
+                'exp_p' => 'تصفّح عوالمنا واكتشف إبداعاتٍ فريدة، حاملةً للحكاية <b>والتقليد والمهارة</b>.',
+                'card_btn' => 'اكتشف',
+                'exp_cta_h' => 'ترغبُ في المزيد؟', 'exp_cta_p' => 'استكشف كلَّ عوالمنا وادعم حرفيي مناطقنا.',
+                'cta_market' => 'استكشف السوق كاملًا',
+                'sel_eyebrow' => 'تشكيلةٌ استثنائية',
+                'sel_h2' => 'المنتجات <em>الأكثر تقديرًا</em>.',
+                'sel_p' => 'اكتشف الإبداعات الحرفية المفضّلة لدى مجتمعنا، حسب كل عالَم.',
+                'sel_all' => 'شاهد كل العالَم', 'sel_by' => '',
+                'sel_cta_h' => 'ترغبُ في استكشاف كل عوالمنا؟', 'sel_cta_p' => 'آلاف الإبداعات الحرفية بانتظارك على «تويزا».',
+                'rej_eyebrow' => 'انضمّ إلى مغامرة تويزا',
+                'rej_h1' => 'معًا، لنمنحَ الحياةَ <em>للحكايات</em> وللمناطق.',
+                'rej_p' => '«تويزا» أكثر بكثير من مجرّد سوق. <b>إنها حركةٌ جماعية</b> تُثمّن حرفيينا وتصون مهاراتنا وتخلق أثرًا إيجابيًا ومستدامًا.',
+                'rej_badge_1' => 'استهلاكٌ مختلف', 'rej_badge_2' => 'دعمٌ مستدام',
+                'pillars' => [
+                    ['t' => 'ادعم الحرفيين', 'd' => 'كلُّ شراءٍ يدعمُ نساءً ورجالًا شغوفين.'],
+                    ['t' => 'احفظ التراث', 'd' => 'لنصُن معًا مهاراتنا وتقاليدنا.'],
+                    ['t' => 'أثّر إيجابًا', 'd' => 'مشترياتُك تخلقُ قيمةً للمناطق وساكنتها.'],
+                    ['t' => 'اشترِ بثقة', 'd' => 'منتجاتٌ أصيلة، منتقاةٌ بعناية.'],
+                    ['t' => 'انضمّ إلى المجتمع', 'd' => 'كُن جزءًا من مجتمعٍ ملتزمٍ ومتضامن.'],
+                ],
+                'rej_ban_h1' => 'لكلِّ شراءٍ معنى.', 'rej_ban_h2' => 'كلُّ خطوةٍ تبني الغد.',
+                'rej_ban_script' => 'شكرًا لكونك جزءًا من الحكاية.',
+                'rej_ban_r_h' => 'مستعدٌّ لإحداث الفرق؟', 'rej_ban_r_p' => 'استكشف، ادعم، شارك.',
+                'trust' => $wrap(['دفعٌ آمن', 'توصيلٌ سريع', 'خدمة عملاء في خدمتك']),
+            ];
+        }
+
+        // FR (default fallback)
+        return [
+            'hero_eyebrow' => 'Nos univers',
+            'hero_h1' => "Chaque univers naît d'une <em>histoire</em>, porte un territoire.",
+            'hero_p1' => "Chez TWIZA, un univers ne se résume pas à une catégorie de produits. C'est la rencontre entre <b>l'histoire</b>, <b>un territoire</b>, <b>un savoir-faire</b> et <b>les artisans</b> qui le font vivre.",
+            'hero_p2' => "Chaque univers rassemble les créations phares d'une filière artisanale afin de préserver son identité et de lui ouvrir de nouvelles opportunités économiques.",
+            'hero_cta1' => 'Explorer les univers', 'hero_cta2' => 'Découvrir la marketplace',
+            'sig_title' => 'Un produit signature.', 'sig_sub' => 'Un savoir-faire ancestral. Un territoire fier.',
+            'sig_text' => 'TWIZA met en lumière les trésors de nos régions et soutient ceux qui les créent.',
+            'stats' => [['n' => '8+', 'l' => 'Univers'], ['n' => '600+', 'l' => 'Artisans'], ['n' => '4+', 'l' => 'Territoires']],
+            'vis_eyebrow' => 'Notre vision',
+            'vis_h2' => 'Une <em>histoire</em> devient un <em>univers</em>.',
+            'vis_p' => "Chez TWIZA, chaque univers prend racine dans une histoire vraie. Il naît d'un <b>territoire</b>, d'un <b>savoir-faire unique</b> et de <b>femmes et d'hommes</b> passionnés. De la tradition à la création, nous révélons ce qui fait l'âme d'un territoire.",
+            'vsteps' => [
+                ['t' => 'Un territoire', 'd' => 'Un lieu, une nature, une identité unique.'],
+                ['t' => 'Un produit signature', 'd' => "Un savoir-faire unique qui reflète l'âme du territoire."],
+                ['t' => 'Des artisans', 'd' => 'Des femmes et des hommes qui perpétuent et subliment ce savoir-faire.'],
+                ['t' => 'Un univers TWIZA', 'd' => 'Un univers vivant qui rassemble, valorise et fait rayonner tout un écosystème.'],
+            ],
+            'vis_quote' => "De la mémoire d'un territoire à la force d'un collectif, chaque univers crée de la valeur, du sens et des opportunités durables.",
+            'exp_eyebrow' => 'Explorer par univers',
+            'exp_h2' => 'Choisissez <em>votre univers</em>.',
+            'exp_p' => "Parcourez nos univers et découvrez des créations uniques, porteuses d'histoire, <b>de tradition et de savoir-faire</b>.",
+            'card_btn' => 'Découvrir',
+            'exp_cta_h' => "Envie d'en voir plus ?", 'exp_cta_p' => 'Explorez tous nos univers et soutenez les artisans de nos régions.',
+            'cta_market' => 'Explorer toute la marketplace',
+            'sel_eyebrow' => "Sélection d'exception",
+            'sel_h2' => 'Les produits <em>les plus appréciés</em>.',
+            'sel_p' => 'Découvrez les créations artisanales préférées de notre communauté, par univers.',
+            'sel_all' => "Voir tout l'univers", 'sel_by' => 'Par',
+            'sel_cta_h' => "Envie d'explorer tous nos univers ?", 'sel_cta_p' => 'Des milliers de créations artisanales vous attendent sur TWIZA.',
+            'rej_eyebrow' => "Rejoignez l'aventure TWIZA",
+            'rej_h1' => 'Ensemble, donnons vie aux <em>histoires</em> et aux territoires.',
+            'rej_p' => "TWIZA, c'est bien plus qu'une marketplace. <b>C'est un mouvement collectif</b> qui valorise nos artisans, préserve nos savoir-faire et crée un impact positif et durable.",
+            'rej_badge_1' => 'Consommer autrement', 'rej_badge_2' => 'Soutenir durablement',
+            'pillars' => [
+                ['t' => 'Soutenez les artisans', 'd' => 'Chaque achat soutient des femmes et des hommes passionnés.'],
+                ['t' => 'Préservez le patrimoine', 'd' => 'Préservons ensemble nos savoir-faire et nos traditions.'],
+                ['t' => 'Impactez positivement', 'd' => 'Vos achats créent de la valeur pour les territoires et leurs habitants.'],
+                ['t' => 'Achetez en confiance', 'd' => 'Des produits authentiques, sélectionnés avec exigence.'],
+                ['t' => 'Rejoignez la communauté', 'd' => "Faites partie d'une communauté engagée et solidaire."],
+            ],
+            'rej_ban_h1' => 'Chaque achat a du sens.', 'rej_ban_h2' => "Chaque geste construit l'avenir.",
+            'rej_ban_script' => "Merci de faire partie de l'histoire.",
+            'rej_ban_r_h' => 'Prêt à faire la différence ?', 'rej_ban_r_p' => 'Explorez, soutenez, partagez.',
+            'trust' => $wrap(['Paiement sécurisé', 'Livraison rapide', 'Service client à votre écoute']),
+        ];
+    }
+
+    /** Active direct children of the marketplace root that own ≥1 active product. */
+    private function universCategories($idLang)
+    {
+        $idShop = (int) $this->context->shop->id;
+        $sql = 'SELECT c.id_category, cl.name, cl.link_rewrite, cl.description
+                FROM ' . _DB_PREFIX_ . 'category c
+                INNER JOIN ' . _DB_PREFIX_ . 'category_lang cl
+                    ON cl.id_category = c.id_category AND cl.id_lang = ' . (int) $idLang . ' AND cl.id_shop = ' . $idShop . '
+                INNER JOIN ' . _DB_PREFIX_ . 'category_shop cs
+                    ON cs.id_category = c.id_category AND cs.id_shop = ' . $idShop . '
+                WHERE c.id_parent = ' . (int) self::UNIVERS_ROOT_CAT . '
+                    AND c.active = 1
+                    AND EXISTS (
+                        SELECT 1 FROM ' . _DB_PREFIX_ . 'category_product cp
+                        INNER JOIN ' . _DB_PREFIX_ . 'product p ON p.id_product = cp.id_product AND p.active = 1
+                        INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps ON ps.id_product = p.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1
+                        WHERE cp.id_category = c.id_category
+                    )
+                ORDER BY cs.position ASC, c.id_category ASC';
+        $rows = Db::getInstance()->executeS($sql);
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** Category image URL if a real image exists, else a themed fallback. */
+    private function universCatImage($idCategory, $linkRewrite)
+    {
+        $file = _PS_CAT_IMG_DIR_ . (int) $idCategory . '.jpg';
+        if (file_exists($file)) {
+            return $this->context->link->getCatImageLink($linkRewrite, (int) $idCategory, 'category_default');
+        }
+        return $this->themeImgUrl() . 'univers-cuivre.jpg';
+    }
+
+    /** Top best-seller products in a category (fallback: newest). */
+    private function universBestSellers($idCategory, $idLang)
+    {
+        $idShop = (int) $this->context->shop->id;
+        $sql = 'SELECT p.id_product, pl.name, pl.link_rewrite, p.id_manufacturer
+                FROM ' . _DB_PREFIX_ . 'category_product cp
+                INNER JOIN ' . _DB_PREFIX_ . 'product p ON p.id_product = cp.id_product AND p.active = 1
+                INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps ON ps.id_product = p.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1
+                INNER JOIN ' . _DB_PREFIX_ . 'product_lang pl ON pl.id_product = p.id_product AND pl.id_lang = ' . (int) $idLang . ' AND pl.id_shop = ' . $idShop . '
+                LEFT JOIN ' . _DB_PREFIX_ . 'product_sale sale ON sale.id_product = p.id_product
+                WHERE cp.id_category = ' . (int) $idCategory . '
+                ORDER BY COALESCE(sale.sale_nbr, 0) DESC, p.date_add DESC
+                LIMIT ' . (int) self::UNIVERS_SEL_LIMIT;
+        $rows = Db::getInstance()->executeS($sql);
+        if (!is_array($rows) || !$rows) {
+            return [];
+        }
+
+        $link = $this->context->link;
+        $locale = $this->context->getCurrentLocale();
+        $currencyIso = $this->context->currency->iso_code;
+        $out = [];
+        foreach ($rows as $r) {
+            $idProduct = (int) $r['id_product'];
+            $cover = Product::getCover($idProduct);
+            $imgUrl = (is_array($cover) && !empty($cover['id_image']))
+                ? $link->getImageLink($r['link_rewrite'], $idProduct . '-' . (int) $cover['id_image'], 'home_default')
+                : $this->themeImgUrl() . 'univers-cuivre.jpg';
+            $price = Product::getPriceStatic($idProduct, true);
+            $brand = ((int) $r['id_manufacturer'] > 0) ? Manufacturer::getNameById((int) $r['id_manufacturer']) : '';
+
+            $out[] = [
+                'id'    => $idProduct,
+                'name'  => $r['name'],
+                'url'   => $link->getProductLink($idProduct, $r['link_rewrite'], null, null, $idLang),
+                'img'   => $imgUrl,
+                'price' => $locale ? $locale->formatPrice($price, $currencyIso) : Tools::displayPrice($price),
+                'brand' => $brand,
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Strip HTML/whitespace from a category description → short tagline. */
+    private function plainExcerpt($html, $maxChars)
+    {
+        $text = trim(preg_replace('/\s+/', ' ', strip_tags((string) $html)));
+        if ($text === '') {
+            return '';
+        }
+        if (function_exists('mb_strlen') && mb_strlen($text) > $maxChars) {
+            return rtrim(mb_substr($text, 0, $maxChars), " ,.;:") . '…';
+        }
+        if (strlen($text) > $maxChars) {
+            return rtrim(substr($text, 0, $maxChars), " ,.;:") . '…';
+        }
+        return $text;
+    }
+
+    /** Build the final content array for the model page in a given language. */
+    public function getModelContent($idLang)
+    {
+        $iso = $this->isoOf($idLang);
+        $data = $this->modelDefaults($iso);
+
+        $raw = Configuration::get('TWIZA_MODEL', (int) $idLang);
+        if ($raw) {
+            $decoded = base64_decode($raw, true);
+            $stored = $decoded ? json_decode($decoded, true) : null;
+            if (is_array($stored)) {
+                // drop empty strings so blank fields fall back to the default copy
+                $stored = $this->pruneEmpty($stored);
+                $data = array_replace_recursive($data, $stored);
+            }
+        }
+
+        // images
+        $imgMap = json_decode(Configuration::get('TWIZA_MODEL_IMG'), true) ?: [];
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/model/';
+        $uplUrl = $this->moduleUploadsUrl();
+        $themeImg = $this->themeImgUrl();
+
+        $resolve = function ($slot, $default) use ($imgMap, $dir, $uplUrl, $themeImg) {
+            if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                return $uplUrl . $imgMap[$slot];
+            }
+            return $themeImg . $default;
+        };
+
+        $data['hero_img'] = $resolve('hero', self::MODEL_IMG_SLOTS['hero']);
+        $data['team_img'] = $resolve('team', self::MODEL_IMG_SLOTS['team']);
+        $data['vision_img'] = $resolve('vision', self::MODEL_IMG_SLOTS['vision']);
+
+        if (!empty($data['profiles']) && is_array($data['profiles'])) {
+            foreach (array_values($data['profiles']) as $i => $p) {
+                $slot = 'profile' . $i;
+                $default = isset(self::MODEL_IMG_SLOTS[$slot]) ? self::MODEL_IMG_SLOTS[$slot] : '';
+                $data['profiles'][$i]['img'] = $resolve($slot, $default);
+                // helper key for BO preview lookup
+                $data['profimg' . $i] = $data['profiles'][$i]['img'];
+            }
+        }
+
+        // Partner logos have no theme default: resolve to the uploaded file or '' (card falls back to text).
+        if (!empty($data['partners']) && is_array($data['partners'])) {
+            foreach (array_values($data['partners']) as $i => $p) {
+                $slot = 'partner' . $i;
+                $url = (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) ? $uplUrl . $imgMap[$slot] : '';
+                $data['partners'][$i]['img'] = $url;
+                // helper key for BO preview lookup
+                $data['partimg' . $i] = $url;
+            }
+        }
+
+        return $data;
+    }
+
+    /** Recursively drop empty strings / empty arrays so blanks fall back to defaults. */
+    private function pruneEmpty($arr)
+    {
+        foreach ($arr as $k => $v) {
+            if (is_array($v)) {
+                $v = $this->pruneEmpty($v);
+                if (empty($v)) {
+                    unset($arr[$k]);
+                } else {
+                    $arr[$k] = $v;
+                }
+            } elseif ($v === '' || $v === null) {
+                unset($arr[$k]);
+            }
+        }
+        return $arr;
+    }
+
+    private function isoOf($idLang)
+    {
+        $iso = Language::getIsoById((int) $idLang);
+        return $iso ?: 'fr';
+    }
+
+    private function moduleUploadsUrl($sub = 'model')
+    {
+        return $this->context->shop->getBaseURL(true) . 'modules/' . $this->name . '/uploads/' . $sub . '/';
+    }
+
+    private function themeImgUrl()
+    {
+        return $this->context->shop->getBaseURL(true) . 'themes/twiza/assets/img/twiza/';
+    }
+
+    /* =====================================================================
+       SCHEMA + DEFAULTS
+       ===================================================================== */
+    private function modelScalarKeys()
+    {
+        return [
+            'hero_eyebrow', 'hero_h1', 'hero_sub', 'hero_init', 'hero_cta1', 'hero_cta2',
+            'why_eyebrow', 'why_h2', 'why_p',
+            'steps_eyebrow', 'steps_h2', 'steps_p',
+            'team_eyebrow', 'team_h2', 'team_p', 'team_s1l', 'team_s2l', 'team_s3l', 'team_cta',
+            'resp_eyebrow', 'resp_h2', 'resp_p',
+            'part_eyebrow', 'part_h2',
+            'vision_eyebrow', 'vision_h2', 'vision_p', 'vision_cta',
+        ];
+    }
+
+    private function modelRepeatables()
+    {
+        return [
+            'cards' => ['t', 'd'],
+            'steps' => ['t', 'd'],
+            'profiles' => ['name', 'role', 'spec'],
+            'partners' => ['n', 's'],
+        ];
+    }
+
+    private function modelImageMeta()
+    {
+        return [
+            'hero' => $this->l('Photo — Héro'),
+            'team' => $this->l('Photo — Équipe'),
+            'vision' => $this->l('Photo — Vision'),
+            'profile0' => $this->l('Photo — Responsable 1'),
+            'profile1' => $this->l('Photo — Responsable 2'),
+            'profile2' => $this->l('Photo — Responsable 3'),
+            'profile3' => $this->l('Photo — Responsable 4'),
+            'partner0' => $this->l('Logo — Partenaire 1'),
+            'partner1' => $this->l('Logo — Partenaire 2'),
+            'partner2' => $this->l('Logo — Partenaire 3'),
+            'partner3' => $this->l('Logo — Partenaire 4'),
+            'partner4' => $this->l('Logo — Partenaire 5'),
+            'partner5' => $this->l('Logo — Partenaire 6'),
+        ];
+    }
+
+    /** Field metadata used to render the BO form (grouped, labelled, typed). */
+    private function modelFormGroups()
+    {
+        $t = [
+            'text' => 'text', 'area' => 'textarea',
+        ];
+        return [
+            [
+                'title' => $this->l('1 · Héro'),
+                'scalars' => [
+                    ['hero_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['hero_h1', $this->l('Titre principal (balise <em> autorisée)'), $t['area']],
+                    ['hero_sub', $this->l('Sous-titre'), $t['area']],
+                    ['hero_init', $this->l('Label « Une initiative »'), $t['text']],
+                    ['hero_cta1', $this->l('Bouton 1'), $t['text']],
+                    ['hero_cta2', $this->l('Bouton 2'), $t['text']],
+                ],
+                'repeat' => [],
+                'images' => ['hero'],
+            ],
+            [
+                'title' => $this->l('2 · Pourquoi TWIZA'),
+                'scalars' => [
+                    ['why_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['why_h2', $this->l('Titre'), $t['text']],
+                    ['why_p', $this->l('Texte'), $t['area']],
+                ],
+                'repeat' => [
+                    ['grp' => 'cards', 'label' => $this->l('Cartes'), 'cols' => [['t', $this->l('Titre'), $t['text']], ['d', $this->l('Description'), $t['area']]]],
+                ],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('3 · Les 6 étapes'),
+                'scalars' => [
+                    ['steps_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['steps_h2', $this->l('Titre'), $t['text']],
+                    ['steps_p', $this->l('Texte'), $t['area']],
+                ],
+                'repeat' => [
+                    ['grp' => 'steps', 'label' => $this->l('Étapes'), 'cols' => [['t', $this->l('Titre'), $t['text']], ['d', $this->l('Description'), $t['area']]]],
+                ],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('4 · Équipe'),
+                'scalars' => [
+                    ['team_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['team_h2', $this->l('Titre'), $t['area']],
+                    ['team_p', $this->l('Texte'), $t['area']],
+                    ['team_s1l', $this->l('Stat 1 — label'), $t['text']],
+                    ['team_s2l', $this->l('Stat 2 — label'), $t['text']],
+                    ['team_s3l', $this->l('Stat 3 — label'), $t['text']],
+                    ['team_cta', $this->l('Bouton'), $t['text']],
+                ],
+                'repeat' => [],
+                'images' => ['team'],
+            ],
+            [
+                'title' => $this->l('5 · Responsables'),
+                'scalars' => [
+                    ['resp_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['resp_h2', $this->l('Titre'), $t['text']],
+                    ['resp_p', $this->l('Texte'), $t['area']],
+                ],
+                'repeat' => [
+                    ['grp' => 'profiles', 'label' => $this->l('Profils'), 'cols' => [['name', $this->l('Nom'), $t['text']], ['role', $this->l('Rôle'), $t['text']], ['spec', $this->l('Spécialité'), $t['text']]]],
+                ],
+                'images' => ['profile0', 'profile1', 'profile2', 'profile3'],
+            ],
+            [
+                'title' => $this->l('6 · Partenaires'),
+                'scalars' => [
+                    ['part_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['part_h2', $this->l('Titre'), $t['text']],
+                ],
+                'repeat' => [
+                    ['grp' => 'partners', 'label' => $this->l('Partenaires'), 'cols' => [['n', $this->l('Nom'), $t['text']], ['s', $this->l('Sous-titre'), $t['text']]]],
+                ],
+                'images' => ['partner0', 'partner1', 'partner2', 'partner3', 'partner4', 'partner5'],
+            ],
+            [
+                'title' => $this->l('7 · Vision'),
+                'scalars' => [
+                    ['vision_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['vision_h2', $this->l('Titre'), $t['text']],
+                    ['vision_p', $this->l('Texte'), $t['area']],
+                    ['vision_cta', $this->l('Bouton'), $t['text']],
+                ],
+                'repeat' => [],
+                'images' => ['vision'],
+            ],
+        ];
+    }
+
+    /** The theme's original copy — used as fallback + form prefill. */
+    public function modelDefaults($iso)
+    {
+        if ($iso === 'ar') {
+            return [
+                'hero_eyebrow' => 'نموذجنا',
+                'hero_h1' => 'نموذجٌ في خدمة <em>المناطق</em> والنساء.',
+                'hero_sub' => 'تُحوِّل «تويزا»، التي طوّرتها Station A، المهارات المحلية إلى فرصٍ اقتصادية مستدامة عبر سلاسل قيمةٍ شاملة ومسؤولة.',
+                'hero_init' => 'مبادرة من', 'hero_cta1' => 'اكتشف منتجاتنا', 'hero_cta2' => 'تعرّف على نموذجنا',
+                'why_eyebrow' => 'غايتنا', 'why_h2' => 'لماذا وُجدت «تويزا»',
+                'why_p' => 'نموذجٌ صُمِّم لإطلاق الإمكانات الاقتصادية للمناطق ومواهبها.',
+                'steps_eyebrow' => 'كيف نعمل', 'steps_h2' => 'نموذجنا في 6 مراحل',
+                'steps_p' => 'نواكب التعاونيات بشكلٍ متكامل لبناء سلاسل قيمةٍ مستدامة وتنافسية.',
+                'team_eyebrow' => 'فريق تويزا', 'team_h2' => 'فريقٌ متعدد التخصصات في خدمة الأثر',
+                'team_p' => 'خبراءُ في التنمية المجالية والتجارة الإلكترونية والتسويق والجودة واللوجستيك ومواكبة التعاونيات، نعمل كل يومٍ لتعظيم الأثر الاقتصادي والاجتماعي لـ«تويزا».',
+                'team_s1l' => 'خبيرًا ملتزمًا', 'team_s2l' => 'أقطاب كفاءات', 'team_s3l' => 'رسالة مشتركة',
+                'team_cta' => 'تعرّف على الفريق',
+                'resp_eyebrow' => 'مسؤولو المشاريع', 'resp_h2' => 'مسؤولون مخصّصون لكل سلسلة قيمة',
+                'resp_p' => 'يتابع كلَّ مشروعٍ مسؤولٌ مخصّص يعمل مباشرة مع التعاونيات والشركاء المحليين لضمان الجودة والأداء والأثر.',
+                'part_eyebrow' => 'شركاؤنا', 'part_h2' => 'يرافقوننا لنذهب أبعد',
+                'vision_eyebrow' => 'رؤيتنا', 'vision_h2' => 'معًا، لنصنع مزيدًا من الفرص في المناطق.',
+                'vision_p' => 'نؤمن بأن تثمين المهارات ومواكبة التعاونيات وتيسير الولوج إلى الأسواق يتيح بناء اقتصادٍ أكثر شمولًا وأكثر خلقًا للقيمة للنساء والشابات والمناطق المغربية.',
+                'vision_cta' => 'انضمّ إلينا',
+                'cards' => [
+                    ['t' => 'لماذا تويزا؟', 'd' => 'تزخر العديد من المناطق بالمهارات والمواهب لكنها لا تزال تفتقر إلى الفرص الاقتصادية، خصوصًا للنساء القرويات والشابات الحاصلات على شهادات.'],
+                    ['t' => 'رسالتنا', 'd' => 'بناء جسورٍ بين التعاونيات والمنتِجين والأسواق لتوليد مزيدٍ من الدخل والفرص المستدامة.'],
+                    ['t' => 'التزامنا', 'd' => 'نموذجٌ تضامني وشفّاف يضع الإنسان والإنصاف والجودة في صميم كل مرحلة من سلسلة القيمة.'],
+                    ['t' => 'أثرنا', 'd' => 'مزيدٌ من فرص العمل والدخل والآفاق للنساء والتعاونيات في المناطق المغربية.'],
+                ],
+                'steps' => [
+                    ['t' => 'التعريف', 'd' => 'نحدّد الشُّعب والمهارات ذات الإمكانات العالية.'],
+                    ['t' => 'المواكبة', 'd' => 'نواكب التعاونيات عبر التكوين وتعزيز القدرات.'],
+                    ['t' => 'الهيكلة والجودة', 'd' => 'نساعد على تحسين معايير الإنتاج والجودة.'],
+                    ['t' => 'التثمين', 'd' => 'نبتكر عوالم علاماتٍ تجارية ونُبرِز المنتجات وحكايات المنتِجين.'],
+                    ['t' => 'التسويق', 'd' => 'نسوّق المنتجات تحت علامة «تويزا» عبر منصتنا للتجارة الإلكترونية وشركائنا.'],
+                    ['t' => 'التوزيع العادل', 'd' => 'تُوزَّع الفرص بين التعاونيات وفق معايير واضحة للجودة والإنصاف.'],
+                ],
+                'profiles' => [
+                    ['name' => 'Badre Said', 'role' => 'مسؤول', 'spec' => 'الصناعة التقليدية والعافية'],
+                    ['name' => 'Oumaima Yahyai', 'role' => 'مسؤولة', 'spec' => 'منتجات الأرض'],
+                    ['name' => 'Redouane Agoudal', 'role' => 'مسؤول', 'spec' => 'التنمية المجالية'],
+                    ['name' => 'Siham Bouklata', 'role' => 'مسؤولة', 'spec' => 'الجودة والإنتاج'],
+                ],
+                'partners' => [
+                    ['n' => 'Station A', 's' => 'حاضنة وابتكار'],
+                    ['n' => 'ONSSA', 's' => 'شريك مؤسساتي'],
+                    ['n' => 'Maroc PME', 's' => 'شريك مؤسساتي'],
+                    ['n' => 'ANAPEC', 's' => 'شريك التشغيل'],
+                    ['n' => 'Enabel', 's' => 'التعاون البلجيكي'],
+                    ['n' => 'USAID', 's' => 'شريك التنمية'],
+                ],
+            ];
+        }
+
+        // FR (default fallback)
+        return [
+            'hero_eyebrow' => 'Notre modèle',
+            'hero_h1' => 'Un modèle au service des <em>territoires</em> et des femmes.',
+            'hero_sub' => "TWIZA, développée par Station A, transforme les savoir-faire locaux en opportunités économiques durables à travers des chaînes de valeur inclusives et responsables.",
+            'hero_init' => 'Une initiative', 'hero_cta1' => 'Découvrir nos produits', 'hero_cta2' => 'Voir notre modèle',
+            'why_eyebrow' => "Notre raison d'être", 'why_h2' => 'Pourquoi TWIZA existe',
+            'why_p' => 'Un modèle pensé pour révéler le potentiel économique des territoires et de leurs talents.',
+            'steps_eyebrow' => 'Comment nous opérons', 'steps_h2' => 'Notre modèle en 6 étapes',
+            'steps_p' => 'Nous accompagnons les coopératives de manière complète afin de construire des chaînes de valeur durables et compétitives.',
+            'team_eyebrow' => "L'équipe TWIZA", 'team_h2' => "Une équipe pluridisciplinaire au service de l'impact",
+            'team_p' => "Experts en développement territorial, e-commerce, marketing, qualité, logistique et accompagnement des coopératives, nous travaillons chaque jour pour maximiser l'impact économique et social de TWIZA.",
+            'team_s1l' => 'experts engagés', 'team_s2l' => 'pôles de compétences', 'team_s3l' => 'mission commune',
+            'team_cta' => "Découvrir l'équipe",
+            'resp_eyebrow' => 'Responsables de projets', 'resp_h2' => 'Des responsables dédiés à chaque chaîne de valeur',
+            'resp_p' => "Chaque projet est suivi par un responsable dédié qui travaille directement avec les coopératives et les partenaires locaux afin de garantir la qualité, la performance et l'impact.",
+            'part_eyebrow' => 'Nos partenaires', 'part_h2' => 'Ils nous accompagnent pour aller plus loin',
+            'vision_eyebrow' => 'Notre vision', 'vision_h2' => "Ensemble, créons plus d'opportunités dans les territoires.",
+            'vision_p' => "Nous croyons qu'en valorisant les savoir-faire, en accompagnant les coopératives et en facilitant l'accès aux marchés, il est possible de construire une économie plus inclusive et plus créatrice de valeur pour les femmes, les jeunes femmes et les territoires marocains.",
+            'vision_cta' => 'Nous rejoindre',
+            'cards' => [
+                ['t' => 'Pourquoi TWIZA ?', 'd' => "De nombreux territoires regorgent de savoir-faire et de talents mais manquent encore d'opportunités économiques, particulièrement pour les femmes rurales et les jeunes femmes diplômées."],
+                ['t' => 'Notre mission', 'd' => "Créer des ponts entre les coopératives, les producteurs et les marchés afin de générer plus de revenus et d'opportunités durables."],
+                ['t' => 'Notre engagement', 'd' => "Un modèle solidaire et transparent qui place l'humain, l'équité et la qualité au cœur de chaque étape de la chaîne de valeur."],
+                ['t' => 'Notre impact', 'd' => "Plus d'emplois, plus de revenus et plus d'opportunités pour les femmes et les coopératives dans les territoires marocains."],
+            ],
+            'steps' => [
+                ['t' => 'Identification', 'd' => 'Nous identifions les filières et savoir-faire à fort potentiel.'],
+                ['t' => 'Accompagnement', 'd' => 'Nous accompagnons les coopératives à travers la formation et le renforcement des capacités.'],
+                ['t' => 'Structuration & Qualité', 'd' => 'Nous aidons à améliorer les standards de production et la qualité.'],
+                ['t' => 'Valorisation', 'd' => 'Nous créons des univers de marque et mettons en valeur les produits et les histoires des producteurs.'],
+                ['t' => 'Commercialisation', 'd' => 'Nous commercialisons les produits sous la marque TWIZA via notre plateforme e-commerce et nos partenaires.'],
+                ['t' => 'Répartition équitable', 'd' => "Les opportunités sont réparties entre les coopératives selon des critères clairs de qualité et d'équité."],
+            ],
+            'profiles' => [
+                ['name' => 'Badre Said', 'role' => 'Responsable', 'spec' => 'Artisanat & Bien-être'],
+                ['name' => 'Oumaima Yahyai', 'role' => 'Responsable', 'spec' => 'Produits du terroir'],
+                ['name' => 'Redouane Agoudal', 'role' => 'Responsable', 'spec' => 'Développement territorial'],
+                ['name' => 'Siham Bouklata', 'role' => 'Responsable', 'spec' => 'Qualité & Production'],
+            ],
+            'partners' => [
+                ['n' => 'Station A', 's' => 'Incubateur & Innovation'],
+                ['n' => 'ONSSA', 's' => 'Partenaire institutionnel'],
+                ['n' => 'Maroc PME', 's' => 'Partenaire institutionnel'],
+                ['n' => 'ANAPEC', 's' => 'Partenaire emploi'],
+                ['n' => 'Enabel', 's' => 'Coopération belge'],
+                ['n' => 'USAID', 's' => 'Partenaire développement'],
+            ],
+        ];
+    }
+
+    /* =====================================================================
+       TERRITOIRE PAGES (CMS 11 = Khémisset · 12 = Bejaâd)
+       Same engine as the model page, parametric over the territory.
+       Internal storage keeps arrays as objects (form-friendly); the front
+       resolver converts them to the flat shape territoire.tpl consumes.
+       ===================================================================== */
+
+    private function terrTextKey($terr)
+    {
+        return 'TWIZA_TERR_' . Tools::strtoupper($terr);
+    }
+
+    private function terrImgKey($terr)
+    {
+        return 'TWIZA_TERR_IMG_' . Tools::strtoupper($terr);
+    }
+
+    private function terrScalarKeys()
+    {
+        return [
+            'loc', 'eyebrow', 'title', 'sub', 'desc', 'scroll',
+            's1_kicker', 's1_h2', 's1_p1', 's1_p2', 's1_p3', 's1_cap',
+            'sa_kicker', 'sa_h2', 'sa_p1', 'sa_p2', 'sa_p3',
+            's2_kicker', 's2_h2', 's2_lead', 'f_tag',
+            'fc_link', 'fb_p1', 'fb_p2', 'fb_btn', 'fb_url',
+            's3_kicker', 's3_h2', 's3_badge', 's3_p1', 's3_p2', 's3_p3', 's3_quote',
+            's3b_h2', 's3c_h2', 's3c_p', 's3c_btn', 's3c_url',
+            's4_kicker', 's4_h2', 's5_kicker', 's5_h2', 'cta_line', 'cta_btn',
+        ];
+    }
+
+    private function terrRepeatables()
+    {
+        return [
+            'f'   => ['v'],             // filière name (Khémisset icon grid)
+            'fc'  => ['t', 'd', 'u'],   // filière card (Bejaâd): title + description + link URL
+            'imp' => ['t', 'd'],        // impact block: title + description
+            'st'  => ['t', 'd'],        // création step: title + description
+            'g'   => ['v'],             // gallery item title
+        ];
+    }
+
+    private function terrImageMeta()
+    {
+        return [
+            'hero' => $this->l('Photo — Héro'),
+            'fig'  => $this->l('Photo — Histoire'),
+            'arth' => $this->l('Photo — Histoire de l\'artisanat'),
+            'fc0'  => $this->l('Filière — carte 1'),
+            'fc1'  => $this->l('Filière — carte 2'),
+            'fc2'  => $this->l('Filière — carte 3'),
+            'fc3'  => $this->l('Filière — carte 4'),
+            'feat' => $this->l('Photo — Filière accompagnée'),
+            // Khémisset "Les filières du territoire" card photos (labels follow the default filière order).
+            'fil0' => $this->l('Filière 1 · photo'),
+            'fil1' => $this->l('Filière 2 · photo'),
+            'fil2' => $this->l('Filière 3 · photo'),
+            'fil3' => $this->l('Filière 4 · photo'),
+            'fil4' => $this->l('Filière 5 · photo'),
+            'fil5' => $this->l('Filière 6 · photo'),
+            'fil6' => $this->l('Filière 7 · photo'),
+            'fil7' => $this->l('Filière 8 · photo'),
+            'step0' => $this->l('Étape 1'),
+            'step1' => $this->l('Étape 2'),
+            'step2' => $this->l('Étape 3'),
+            'step3' => $this->l('Étape 4'),
+            'step4' => $this->l('Étape 5'),
+            's3c'  => $this->l('Bannière boutique'),
+            'gal0' => $this->l('Galerie 1'),
+            'gal1' => $this->l('Galerie 2'),
+            'gal2' => $this->l('Galerie 3'),
+            'gal3' => $this->l('Galerie 4'),
+        ];
+    }
+
+    private function terrFormGroups($terr = 'khemisset')
+    {
+        $text = 'text';
+        $area = 'textarea';
+        $isBejaad = ($terr === 'bejaad');
+
+        $groups = [
+            [
+                'title' => $this->l('1 · Héro'),
+                'scalars' => [
+                    ['loc', $this->l('Localisation'), $text],
+                    ['eyebrow', $this->l('Surtitre'), $text],
+                    ['title', $this->l('Titre (nom du territoire)'), $text],
+                    ['sub', $this->l('Sous-titre'), $text],
+                    ['desc', $this->l('Description'), $area],
+                    ['scroll', $this->l('Libellé « défiler »'), $text],
+                ],
+                'repeat' => [],
+                'images' => ['hero'],
+            ],
+            [
+                'title' => $this->l('2 · Histoire'),
+                'scalars' => [
+                    ['s1_kicker', $this->l('Surtitre'), $text],
+                    ['s1_h2', $this->l('Titre'), $text],
+                    ['s1_p1', $this->l('Paragraphe 1'), $area],
+                    ['s1_p2', $this->l('Paragraphe 2'), $area],
+                    ['s1_p3', $this->l('Paragraphe 3'), $area],
+                    ['s1_cap', $this->l('Légende photo'), $area],
+                ],
+                'repeat' => [],
+                'images' => ['fig'],
+            ],
+        ];
+
+        // 2b · Histoire de l'artisanat — Bejaâd only.
+        if ($isBejaad) {
+            $groups[] = [
+                'title' => $this->l('2b · Histoire de l\'artisanat'),
+                'scalars' => [
+                    ['sa_kicker', $this->l('Surtitre'), $text],
+                    ['sa_h2', $this->l('Titre'), $text],
+                    ['sa_p1', $this->l('Paragraphe 1'), $area],
+                    ['sa_p2', $this->l('Paragraphe 2'), $area],
+                    ['sa_p3', $this->l('Paragraphe 3'), $area],
+                ],
+                'repeat' => [],
+                'images' => ['arth'],
+            ];
+        }
+
+        // 3 · Filières — Bejaâd = photo cards + banner; Khémisset = icon grid.
+        if ($isBejaad) {
+            $groups[] = [
+                'title' => $this->l('3 · Filières artisanales'),
+                'scalars' => [
+                    ['s2_kicker', $this->l('Surtitre'), $text],
+                    ['s2_h2', $this->l('Titre'), $text],
+                    ['s2_lead', $this->l('Introduction'), $area],
+                    ['fc_link', $this->l('Libellé du lien des cartes (« Découvrir cette filière »)'), $text],
+                    ['fb_p1', $this->l('Bannière : texte'), $area],
+                    ['fb_p2', $this->l('Bannière : texte (en gras)'), $area],
+                    ['fb_btn', $this->l('Bannière : libellé du bouton'), $text],
+                    ['fb_url', $this->l('Bannière : lien du bouton (URL — laisser vide = catégorie/marketplace)'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'fc', 'label' => $this->l('Cartes filières (photo + titre + description + lien)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $area], ['u', $this->l('Lien (URL — laisser vide = catégorie/marketplace)'), $text]]],
+                ],
+                'images' => ['fc0', 'fc1', 'fc2', 'fc3'],
+            ];
+        } else {
+            $groups[] = [
+                'title' => $this->l('3 · Filières'),
+                'scalars' => [
+                    ['s2_kicker', $this->l('Surtitre'), $text],
+                    ['s2_h2', $this->l('Titre'), $text],
+                    ['s2_lead', $this->l('Introduction'), $area],
+                    ['f_tag', $this->l('Étiquette « filière accompagnée »'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'f', 'label' => $this->l('Filières'), 'cols' => [['v', $this->l('Nom de la filière'), $text]]],
+                ],
+                'images' => ['fil0', 'fil1', 'fil2', 'fil3', 'fil4', 'fil5', 'fil6', 'fil7'],
+            ];
+        }
+
+        $groups = array_merge($groups, [
+            [
+                'title' => $this->l('4 · Filière accompagnée'),
+                'scalars' => [
+                    ['s3_kicker', $this->l('Surtitre'), $text],
+                    ['s3_h2', $this->l('Titre'), $text],
+                    ['s3_badge', $this->l('Badge'), $text],
+                    ['s3_p1', $this->l('Paragraphe 1'), $area],
+                    ['s3_p2', $this->l('Paragraphe 2'), $area],
+                    ['s3_p3', $this->l('Paragraphe 3'), $area],
+                    ['s3_quote', $this->l('Citation'), $area],
+                ],
+                'repeat' => [],
+                'images' => ['feat'],
+            ],
+            [
+                'title' => $this->l('4b · Étapes de création & boutique'),
+                'scalars' => [
+                    ['s3b_h2', $this->l('Titre — étapes de création'), $text],
+                    ['s3c_h2', $this->l('Bannière : titre'), $text],
+                    ['s3c_p', $this->l('Bannière : texte'), $area],
+                    ['s3c_btn', $this->l('Bannière : libellé du bouton'), $text],
+                    ['s3c_url', $this->l('Bannière : lien du bouton (URL — laisser vide = catégorie Art du Textile)'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'st', 'label' => $this->l('Étapes de création (photo + titre + description)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $area]]],
+                ],
+                'images' => ['step0', 'step1', 'step2', 'step3', 'step4', 's3c'],
+            ],
+            [
+                'title' => $this->l('5 · Impact'),
+                'scalars' => [
+                    ['s4_kicker', $this->l('Surtitre'), $text],
+                    ['s4_h2', $this->l('Titre'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'imp', 'label' => $this->l('Blocs impact'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $area]]],
+                ],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('6 · Galerie & CTA'),
+                'scalars' => [
+                    ['s5_kicker', $this->l('Surtitre'), $text],
+                    ['s5_h2', $this->l('Titre'), $text],
+                    ['cta_line', $this->l('Phrase CTA'), $area],
+                    ['cta_btn', $this->l('Bouton CTA'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'g', 'label' => $this->l('Titres galerie'), 'cols' => [['v', $this->l('Titre'), $text]]],
+                ],
+                'images' => ['gal0', 'gal1', 'gal2', 'gal3'],
+            ],
+        ]);
+
+        // The "Étapes de création & boutique" band renders on Khémisset only — hide its editor elsewhere.
+        if ($terr !== 'khemisset') {
+            $groups = array_values(array_filter($groups, function ($g) {
+                return strpos($g['title'], '4b ') !== 0;
+            }));
+        }
+
+        return $groups;
+    }
+
+    /** Internal (object-shaped) defaults per language + territory. Ported from territoire.tpl. */
+    private function terrDefaultsInternal($iso, $terr)
+    {
+        $all = $this->terrCopy();
+        $lang = ($iso === 'ar') ? 'ar' : 'fr';
+        return isset($all[$lang][$terr]) ? $all[$lang][$terr] : $all['fr']['bejaad'];
+    }
+
+    /** The theme's original territoire copy (FR + AR), in the internal object shape. */
+    private function terrCopy()
+    {
+        $wrap = function (array $flat) {
+            return array_map(function ($v) { return ['v' => $v]; }, $flat);
+        };
+        $imp = function (array $pairs) {
+            return array_map(function ($p) { return ['t' => $p[0], 'd' => $p[1]]; }, $pairs);
+        };
+        $steps = $imp; // same [title, description] → [{t,d}] shape
+
+        // Création steps (rug-making) — shared across territories, per language.
+        $stepsFr = $steps([
+            ['La matière première', 'La laine naturelle est sélectionnée avec soin pour sa qualité et sa résistance.'],
+            ['Teinture naturelle', 'Les fils sont teints avec des pigments naturels pour des couleurs authentiques et durables.'],
+            ['Le tissage à la main', 'Le tapis est tissé manuellement sur un métier traditionnel selon des gestes précis et maîtrisés.'],
+            ['Les motifs & couleurs', 'Chaque motif et chaque couleur traduisent une histoire, une tradition, une identité.'],
+            ['Les finitions', 'Les finitions sont réalisées avec soin pour garantir la qualité et la beauté de chaque pièce.'],
+        ]);
+        $stepsAr = $steps([
+            ['المادة الأولية', 'يُنتقى الصوف الطبيعي بعناية لجودته ومتانته.'],
+            ['الصباغة الطبيعية', 'تُصبغ الخيوط بأصباغ طبيعية للحصول على ألوان أصيلة ودائمة.'],
+            ['النسج اليدوي', 'تُنسج الزربية يدويًا على منوال تقليدي وفق حركات دقيقة ومتقنة.'],
+            ['الزخارف والألوان', 'كل زخرفة وكل لون يحكيان قصة وتقليدًا وهوية.'],
+            ['اللمسات الأخيرة', 'تُنجز اللمسات الأخيرة بعناية لضمان جودة وجمال كل قطعة.'],
+        ]);
+
+        $frBejaad = [
+            'loc' => 'Province de Khouribga · Maroc', 'eyebrow' => 'Territoire', 'title' => 'Bejaâd',
+            'sub' => 'Le territoire du tapis Boujaâd',
+            'desc' => 'Une tradition artisanale au croisement du patrimoine et de la création.',
+            'scroll' => 'Découvrir',
+            's1_kicker' => 'Histoire du territoire', 's1_h2' => 'Une ville de savoir et de transmission',
+            's1_p1' => "Située dans la province de Khouribga, Bejaâd est une ville historique reconnue pour son héritage culturel, spirituel et artisanal. Fondée autour de grandes zaouïas et de centres de savoir, elle a longtemps joué un rôle important dans les échanges commerciaux et culturels entre les différentes régions du Maroc.",
+            's1_p2' => "Au fil du temps, Bejaâd a développé une identité singulière fondée sur la transmission des savoirs, la vie communautaire et les métiers artisanaux. Les activités liées à l'élevage, à l'agriculture et au travail de la laine ont profondément marqué l'histoire économique et sociale du territoire.",
+            's1_p3' => "Parmi les savoir-faire les plus représentatifs de la région figure le tapis Boujaâd, reconnu pour ses couleurs vibrantes, ses motifs spontanés et son authenticité. Véritable expression de la créativité des artisanes locales, il constitue aujourd'hui un symbole fort du patrimoine culturel de Bejaâd.",
+            's1_cap' => 'Le tapis Boujaâd, expression vibrante de la créativité des artisanes locales.',
+            'sa_kicker' => "Histoire de l'artisanat", 'sa_h2' => "L'histoire de l'artisanat à Bejaâd",
+            'sa_p1' => "L'artisanat à Bejaâd est l'expression d'un savoir-faire ancestral transmis de génération en génération. Il reflète l'âme du territoire, son histoire et la richesse de ses traditions.",
+            'sa_p2' => "Tissé, sculpté, ciselé ou façonné, chaque objet raconte le lien profond entre l'homme, la matière et la terre. Les artisanes et artisans de Bejaâd perpétuent des gestes précis et des techniques authentiques qui donnent naissance à des créations uniques.",
+            'sa_p3' => "Aujourd'hui encore, l'artisanat demeure un pilier culturel et économique essentiel pour le territoire, porteur d'identité, de fierté et d'avenir.",
+            's2_kicker' => 'Savoir-faire', 's2_h2' => 'Les filières artisanales de Bejaâd',
+            's2_lead' => 'Bejaâd est un territoire riche de savoir-faire ancestraux transmis de génération en génération. Découvrez les principales filières artisanales qui font la renommée du territoire.',
+            'f' => $wrap(['Tapis Boujaâd', 'Broderie traditionnelle', 'Travail du cuir', 'Poterie artisanale', 'Vannerie', "Produits issus de l'élevage", 'Artisanat décoratif']),
+            'f_tag' => 'Accompagné par Twiza',
+            'fc_link' => 'Découvrir cette filière',
+            'fc' => [
+                ['t' => 'Le tapis de Bejaâd', 'd' => "Symbole du territoire, le tapis de Bejaâd est tissé à la main avec des motifs ancestraux et une laine de qualité exceptionnelle.", 'u' => ''],
+                ['t' => 'La poterie', 'd' => "Des pièces façonnées et décorées à la main, héritées d'un savoir-faire authentique qui allie utilité, esthétique et tradition.", 'u' => ''],
+                ['t' => 'Le travail du métal', 'd' => "Cuivre, laiton, fer forgé… des créations ciselées et gravées qui témoignent d'un art raffiné et d'un savoir-faire transmis depuis des siècles.", 'u' => ''],
+                ['t' => 'Matières naturelles', 'd' => "La laine, le bois, le palmier et d'autres matières locales sont transformés avec respect et créativité pour donner vie à des pièces uniques.", 'u' => ''],
+            ],
+            'fb_p1' => "Chaque filière incarne l'identité de Bejaâd et la passion de ses artisans.",
+            'fb_p2' => 'En choisissant ces créations, vous soutenez un savoir-faire vivant et durable.',
+            'fb_btn' => 'Découvrir toutes les filières', 'fb_url' => '',
+            's3_kicker' => 'La filière accompagnée par Twiza', 's3_h2' => 'Le tapis Boujaâd', 's3_badge' => 'Filière accompagnée',
+            's3_p1' => "À Bejaâd, Twiza accompagne la filière du tapis Boujaâd, l'un des savoir-faire les plus emblématiques du territoire.",
+            's3_p2' => "Tissé à la main selon des techniques transmises depuis plusieurs générations, le tapis Boujaâd se distingue par sa richesse créative, ses couleurs expressives et son caractère unique.",
+            's3_p3' => "À travers cette démarche, Twiza contribue à préserver un patrimoine artisanal exceptionnel, à renforcer les capacités des artisanes et à créer de nouvelles perspectives économiques pour les communautés locales.",
+            's3_quote' => "Chaque pièce raconte une histoire et reflète l'identité culturelle de celles qui la fabriquent.",
+            's3b_h2' => "Les étapes de création d'un tapis Boujaâd", 'st' => $stepsFr,
+            's3c_h2' => 'Découvrez nos tapis Boujaâd', 's3c_p' => 'Des pièces uniques disponibles sur la marketplace TWIZA.', 's3c_btn' => 'Voir les produits', 's3c_url' => '',
+            's4_kicker' => 'Impact territorial', 's4_h2' => 'Préserver, transmettre, créer de la valeur',
+            'imp' => $imp([['Préserver', "Sauvegarde d'un patrimoine textile unique."], ['Transmettre', 'Transmission des savoir-faire aux nouvelles générations.'], ['Créer de la valeur', "Développement d'opportunités économiques durables pour les artisanes."]]),
+            's5_kicker' => 'Collections', 's5_h2' => 'Les produits',
+            'g' => $wrap(['Tapis Boujaâd traditionnel', 'Tapis Boujaâd contemporain', 'Pièces uniques', 'Collections signatures']),
+            'cta_line' => 'Un patrimoine textile unique, façonné main au cœur de Bejaâd.', 'cta_btn' => 'Découvrir le savoir-faire',
+        ];
+
+        $frKhemisset = [
+            'loc' => 'Pays Zemmour · Maroc', 'eyebrow' => 'Territoire', 'title' => 'Khémisset',
+            'sub' => 'Le territoire du tapis Zemmour',
+            'desc' => 'Au cœur du pays Zemmour, un savoir-faire ancestral transmis de génération en génération.',
+            'scroll' => 'Découvrir',
+            's1_kicker' => 'Histoire du territoire', 's1_h2' => 'Un héritage amazigh vivant',
+            's1_p1' => "Khémisset est l'un des territoires historiques du pays Zemmour, situé entre Rabat et Meknès. Depuis des siècles, cette région constitue un espace de rencontre entre les communautés amazighes, les activités agricoles et les échanges commerciaux qui ont façonné son identité.",
+            's1_p2' => "Le territoire s'est développé autour de l'agriculture, de l'élevage et de l'artisanat, activités qui ont longtemps constitué le cœur de son économie. Parmi les savoir-faire transmis de génération en génération, le travail de la laine occupe une place centrale dans la vie des familles et des communautés rurales.",
+            's1_p3' => "Aujourd'hui encore, Khémisset est reconnue pour son riche patrimoine artisanal, notamment à travers le tapis Zemmour, véritable symbole de l'identité culturelle du territoire. Les artisanes perpétuent des techniques ancestrales de tissage qui racontent l'histoire, les traditions et les symboles du pays Zemmour.",
+            's1_cap' => 'Le travail de la laine, geste fondateur des communautés du pays Zemmour.',
+            's2_kicker' => 'Savoir-faire', 's2_h2' => 'Les filières du territoire',
+            's2_lead' => 'Huit savoir-faire qui font vivre Khémisset, de la laine à la terre.',
+            'f' => $wrap(['Tissage de laine', 'Tapis Zemmour', 'Broderie traditionnelle', 'Couture artisanale', 'Travail du bois', 'Poterie', 'Vannerie', 'Produits du terroir']),
+            'f_tag' => 'Accompagné par Twiza',
+            's3_kicker' => 'La filière accompagnée par Twiza', 's3_h2' => 'Le tapis Zemmour', 's3_badge' => 'Filière accompagnée',
+            's3_p1' => "Parmi les différentes filières artisanales du territoire, Twiza accompagne le développement du tapis Zemmour, un savoir-faire emblématique profondément ancré dans l'histoire de Khémisset.",
+            's3_p2' => "Réalisé à la main à partir de laine locale, le tapis Zemmour est l'expression d'un patrimoine vivant transmis par les artisanes du territoire.",
+            's3_p3' => "À travers cette filière, Twiza contribue à préserver ce savoir-faire ancestral, à soutenir les artisanes et à renforcer l'attractivité économique et culturelle du territoire.",
+            's3_quote' => "Chaque pièce porte les motifs, les couleurs et les symboles qui racontent l'identité culturelle de la région.",
+            's3b_h2' => "Les étapes de création d'un tapis Zemmour", 'st' => $stepsFr,
+            's3c_h2' => 'Découvrez nos tapis Zemmour', 's3c_p' => 'Des pièces uniques disponibles sur la marketplace TWIZA.', 's3c_btn' => 'Voir les produits', 's3c_url' => '',
+            's4_kicker' => 'Impact territorial', 's4_h2' => 'Préserver, valoriser, développer',
+            'imp' => $imp([['Préserver', 'Préservation des techniques traditionnelles de tissage.'], ['Valoriser', 'Promotion du patrimoine artisanal local.'], ['Développer', "Création d'opportunités économiques durables pour les artisanes."]]),
+            's5_kicker' => 'Collections', 's5_h2' => 'Les produits',
+            'g' => $wrap(['Tapis Zemmour traditionnel', 'Tapis Zemmour contemporain', "Pièces d'exception", 'Collections artisanales']),
+            'cta_line' => 'Un patrimoine vivant, façonné main au cœur du pays Zemmour.', 'cta_btn' => 'Découvrir le savoir-faire',
+        ];
+
+        $arBejaad = [
+            'loc' => 'إقليم خريبكة · المغرب', 'eyebrow' => 'منطقة', 'title' => 'بجعد',
+            'sub' => 'أرض زربية بوجعد',
+            'desc' => 'تقليدٌ حرفيٌّ يلتقي فيه التراث بالإبداع.',
+            'scroll' => 'اكتشف',
+            's1_kicker' => 'تاريخ المنطقة', 's1_h2' => 'مدينةُ علمٍ ونقلِ معرفة',
+            's1_p1' => 'تقع بجعد بإقليم خريبكة، وهي مدينةٌ تاريخية معروفة بإرثها الثقافي والروحي والحرفي. تأسّست حول زواياها الكبرى ومراكز العلم، ولعبت طويلاً دورًا مهمًّا في المبادلات التجارية والثقافية بين مختلف جهات المغرب.',
+            's1_p2' => 'ومع مرور الزمن، طوّرت بجعد هويةً متفرّدة قائمة على نقل المعارف والحياة المجتمعية والحِرف التقليدية. وقد طبعت أنشطةُ تربية الماشية والفلاحة وشغل الصوف تاريخها الاقتصادي والاجتماعي بعمق.',
+            's1_p3' => 'ومن أبرز المهارات الممثّلة للمنطقة زربية بوجعد، المعروفة بألوانها الزاهية ونقوشها العفوية وأصالتها. وهي تعبيرٌ حقيقي عن إبداع الحرفيات المحليات، وتشكّل اليوم رمزًا قويًّا للتراث الثقافي لبجعد.',
+            's1_cap' => 'زربية بوجعد، تعبيرٌ نابضٌ عن إبداع الحرفيات المحليات.',
+            'sa_kicker' => 'تاريخ الصناعة التقليدية', 'sa_h2' => 'تاريخ الصناعة التقليدية ببجعد',
+            'sa_p1' => 'تُعدّ الصناعة التقليدية ببجعد تعبيرًا عن مهارةٍ عريقة تتوارثها الأجيال، تعكس روح المنطقة وتاريخها وغنى تقاليدها.',
+            'sa_p2' => 'نسجًا أو نحتًا أو نقشًا أو تشكيلًا، تحكي كل قطعةٍ عن الصلة العميقة بين الإنسان والمادة والأرض. يواصل حرفيّو وحرفيات بجعد إحياء حركاتٍ دقيقة وتقنياتٍ أصيلة تُنتج أعمالًا فريدة.',
+            'sa_p3' => 'وما تزال الصناعة التقليدية إلى اليوم ركيزةً ثقافية واقتصادية أساسية للمنطقة، حاملةً للهوية والفخر والمستقبل.',
+            's2_kicker' => 'مهارات', 's2_h2' => 'الحرف التقليدية ببجعد',
+            's2_lead' => 'بجعد منطقةٌ غنيةٌ بمهاراتٍ عريقة تتوارثها الأجيال. اكتشف أبرز الحرف التقليدية التي تصنع شهرة المنطقة.',
+            'f' => $wrap(['زربية بوجعد', 'التطريز التقليدي', 'صناعة الجلد', 'الفخار التقليدي', 'صناعة الخوص', 'منتجات تربية الماشية', 'الصناعة التزيينية']),
+            'f_tag' => 'مواكَب من تويزا',
+            'fc_link' => 'اكتشف هذه الحرفة',
+            'fc' => [
+                ['t' => 'زربية بوجعد', 'd' => 'رمز المنطقة، تُنسج زربية بوجعد يدويًا بزخارف عريقة وصوفٍ ذي جودة استثنائية.', 'u' => ''],
+                ['t' => 'الفخار', 'd' => 'قطعٌ مُشكّلة ومُزخرفة يدويًا، موروثةٌ عن مهارةٍ أصيلة تجمع بين المنفعة والجمال والتقاليد.', 'u' => ''],
+                ['t' => 'شغل المعدن', 'd' => 'نحاسٌ وصُفرٌ وحديدٌ مطروق… إبداعاتٌ منقوشة ومحفورة تشهد على فنٍّ راقٍ ومهارةٍ متوارثة منذ قرون.', 'u' => ''],
+                ['t' => 'المواد الطبيعية', 'd' => 'الصوف والخشب والدوم وغيرها من المواد المحلية تُحوَّل باحترامٍ وإبداع لتمنح الحياة لقطعٍ فريدة.', 'u' => ''],
+            ],
+            'fb_p1' => 'كل حرفةٍ تجسّد هوية بجعد وشغف حرفييها.',
+            'fb_p2' => 'باختيارك هذه الإبداعات، تدعم مهارةً حيّةً ومستدامة.',
+            'fb_btn' => 'اكتشف جميع الحرف', 'fb_url' => '',
+            's3_kicker' => 'الحرفة التي تواكبها تويزا', 's3_h2' => 'زربية بوجعد', 's3_badge' => 'حرفة مواكَبة',
+            's3_p1' => 'في بجعد، تواكب تويزا حرفة زربية بوجعد، إحدى أكثر المهارات رمزيةً في المنطقة.',
+            's3_p2' => 'تُنسج يدويًا وفق تقنياتٍ متوارثة منذ أجيال، وتتميّز زربية بوجعد بغناها الإبداعي وألوانها المعبّرة وطابعها الفريد.',
+            's3_p3' => 'من خلال هذه المقاربة، تساهم تويزا في صون تراثٍ حرفيٍّ استثنائي، وتعزيز قدرات الحرفيات، وخلق آفاقٍ اقتصادية جديدة للمجتمعات المحلية.',
+            's3_quote' => 'كل قطعةٍ تحكي حكاية وتعكس الهوية الثقافية لصانعاتها.',
+            's3b_h2' => 'مراحل صناعة زربية بوجعد', 'st' => $stepsAr,
+            's3c_h2' => 'اكتشف زرابي بوجعد', 's3c_p' => 'قطعٌ فريدة متوفّرة على منصة تويزا.', 's3c_btn' => 'عرض المنتجات', 's3c_url' => '',
+            's4_kicker' => 'الأثر الترابي', 's4_h2' => 'الصون، النقل، خلق القيمة',
+            'imp' => $imp([['الصون', 'صون تراثٍ نسيجيٍّ فريد.'], ['النقل', 'نقل المهارات إلى الأجيال الجديدة.'], ['خلق القيمة', 'تنمية فرصٍ اقتصادية مستدامة للحرفيات.']]),
+            's5_kicker' => 'تشكيلات', 's5_h2' => 'المنتجات',
+            'g' => $wrap(['زربية بوجعد تقليدية', 'زربية بوجعد معاصرة', 'قطعٌ فريدة', 'تشكيلات مميّزة']),
+            'cta_line' => 'تراثٌ نسيجيٌّ فريد، يُصنع باليد في قلب بجعد.', 'cta_btn' => 'اكتشف المهارة',
+        ];
+
+        $arKhemisset = [
+            'loc' => 'بلاد زمّور · المغرب', 'eyebrow' => 'منطقة', 'title' => 'الخميسات',
+            'sub' => 'أرض زربية زمّور',
+            'desc' => 'في قلب بلاد زمّور، مهارةٌ عريقة تتوارثها الأجيال.',
+            'scroll' => 'اكتشف',
+            's1_kicker' => 'تاريخ المنطقة', 's1_h2' => 'إرثٌ أمازيغيٌّ حيّ',
+            's1_p1' => 'الخميسات إحدى المناطق التاريخية لبلاد زمّور، تقع بين الرباط ومكناس. منذ قرون، تشكّل هذه الجهة فضاءً للقاء بين القبائل الأمازيغية والأنشطة الفلاحية والمبادلات التجارية التي صاغت هويتها.',
+            's1_p2' => 'تطوّرت المنطقة حول الفلاحة وتربية الماشية والصناعة التقليدية، وهي أنشطة شكّلت طويلاً قلب اقتصادها. ومن بين المهارات المتوارثة جيلاً عن جيل، يحتل شغل الصوف مكانةً مركزية في حياة العائلات والمجتمعات القروية.',
+            's1_p3' => 'وما تزال الخميسات إلى اليوم معروفةً بتراثها الحرفي الغني، خاصةً عبر زربية زمّور، رمزِ الهوية الثقافية للمنطقة. تواصل النساء الحرفيات إحياء تقنيات النسج العريقة التي تروي تاريخ بلاد زمّور وتقاليدها ورموزها.',
+            's1_cap' => 'شغل الصوف، الحركة المؤسِّسة لمجتمعات بلاد زمّور.',
+            's2_kicker' => 'مهارات', 's2_h2' => 'حِرَف المنطقة',
+            's2_lead' => 'ثماني مهارات تُحيي الخميسات، من الصوف إلى الطين.',
+            'f' => $wrap(['نسج الصوف', 'زربية زمّور', 'التطريز التقليدي', 'الخياطة الحرفية', 'صناعة الخشب', 'الفخار', 'صناعة الخوص', 'منتجات الأرض']),
+            'f_tag' => 'مواكَب من تويزا',
+            's3_kicker' => 'الحرفة التي تواكبها تويزا', 's3_h2' => 'زربية زمّور', 's3_badge' => 'حرفة مواكَبة',
+            's3_p1' => 'من بين مختلف الحرف التقليدية بالمنطقة، تواكب تويزا تطوير زربية زمّور، وهي مهارةٌ رمزية ضاربة في تاريخ الخميسات.',
+            's3_p2' => 'تُنسج زربية زمّور يدويًا من صوفٍ محلي، وهي تعبيرٌ عن تراثٍ حيّ تتوارثه حرفيات المنطقة.',
+            's3_p3' => 'من خلال هذه الحرفة، تساهم تويزا في صون هذه المهارة العريقة، ودعم الحرفيات، وتعزيز الجاذبية الاقتصادية والثقافية للمنطقة.',
+            's3_quote' => 'كل قطعةٍ تحمل الزخارف والألوان والرموز التي تروي الهوية الثقافية للمنطقة.',
+            's3b_h2' => 'مراحل صناعة زربية زمّور', 'st' => $stepsAr,
+            's3c_h2' => 'اكتشف زرابي زمّور', 's3c_p' => 'قطعٌ فريدة متوفّرة على منصة تويزا.', 's3c_btn' => 'عرض المنتجات', 's3c_url' => '',
+            's4_kicker' => 'الأثر الترابي', 's4_h2' => 'الصون، التثمين، التنمية',
+            'imp' => $imp([['الصون', 'صون تقنيات النسج التقليدية.'], ['التثمين', 'التعريف بالتراث الحرفي المحلي وتثمينه.'], ['التنمية', 'خلق فرصٍ اقتصادية مستدامة للحرفيات.']]),
+            's5_kicker' => 'تشكيلات', 's5_h2' => 'المنتجات',
+            'g' => $wrap(['زربية زمّور تقليدية', 'زربية زمّور معاصرة', 'قطعٌ استثنائية', 'تشكيلات حرفية']),
+            'cta_line' => 'تراثٌ حيّ، يُصنع باليد في قلب بلاد زمّور.', 'cta_btn' => 'اكتشف المهارة',
+        ];
+
+        return [
+            'fr' => ['bejaad' => $frBejaad, 'khemisset' => $frKhemisset],
+            'ar' => ['bejaad' => $arBejaad, 'khemisset' => $arKhemisset],
+        ];
+    }
+
+    /** Internal object-shaped values (defaults ⊕ stored) for a language — used by the BO form. */
+    private function getTerritoireStored($idLang, $terr)
+    {
+        $iso = $this->isoOf($idLang);
+        $data = $this->terrDefaultsInternal($iso, $terr);
+
+        $raw = Configuration::get($this->terrTextKey($terr), (int) $idLang);
+        if ($raw) {
+            $decoded = base64_decode($raw, true);
+            $stored = $decoded ? json_decode($decoded, true) : null;
+            if (is_array($stored)) {
+                $stored = $this->pruneEmpty($stored);
+                $data = array_replace_recursive($data, $stored);
+            }
+        }
+        return $data;
+    }
+
+    /** Flat, front-ready content (text + resolved image URLs) for territoire.tpl. */
+    public function getTerritoireContent($idLang, $terr)
+    {
+        $data = $this->getTerritoireStored($idLang, $terr);
+
+        // arrays: object shape → flat shape the template expects
+        $out = $data;
+        $out['f'] = [];
+        if (!empty($data['f']) && is_array($data['f'])) {
+            foreach ($data['f'] as $row) { $out['f'][] = isset($row['v']) ? $row['v'] : ''; }
+        }
+        $out['g'] = [];
+        if (!empty($data['g']) && is_array($data['g'])) {
+            foreach ($data['g'] as $row) { $out['g'][] = isset($row['v']) ? $row['v'] : ''; }
+        }
+        $out['imp'] = [];
+        if (!empty($data['imp']) && is_array($data['imp'])) {
+            foreach ($data['imp'] as $row) {
+                $out['imp'][] = [isset($row['t']) ? $row['t'] : '', isset($row['d']) ? $row['d'] : ''];
+            }
+        }
+        // création steps: keep object shape {t,d} (template reads $T.st[i].t)
+        $out['st'] = [];
+        if (!empty($data['st']) && is_array($data['st'])) {
+            foreach ($data['st'] as $row) {
+                $out['st'][] = ['t' => isset($row['t']) ? $row['t'] : '', 'd' => isset($row['d']) ? $row['d'] : ''];
+            }
+        }
+        // filière cards (Bejaâd): keep object shape {t,d,u} (template reads $T.fc[i].t)
+        $out['fc'] = [];
+        if (!empty($data['fc']) && is_array($data['fc'])) {
+            foreach ($data['fc'] as $row) {
+                $out['fc'][] = ['t' => isset($row['t']) ? $row['t'] : '', 'd' => isset($row['d']) ? $row['d'] : '', 'u' => isset($row['u']) ? $row['u'] : ''];
+            }
+        }
+
+        // images
+        $sub = 'terr_' . $terr;
+        $imgMap = json_decode(Configuration::get($this->terrImgKey($terr)), true) ?: [];
+        $slots = self::TERR_IMG_SLOTS[$terr];
+        $out['hero_img'] = $this->resolveImg($sub, 'hero', $slots['hero'], $imgMap);
+        $out['fig_img']  = $this->resolveImg($sub, 'fig', $slots['fig'], $imgMap);
+        $out['feat_img'] = $this->resolveImg($sub, 'feat', $slots['feat'], $imgMap);
+        // Bejaâd-only image slots (histoire de l'artisanat + 4 filière cards)
+        if (isset($slots['arth'])) {
+            $out['arth_img'] = $this->resolveImg($sub, 'arth', $slots['arth'], $imgMap);
+        }
+        if (isset($slots['fc0'])) {
+            $out['fc_img'] = [
+                $this->resolveImg($sub, 'fc0', $slots['fc0'], $imgMap),
+                $this->resolveImg($sub, 'fc1', $slots['fc1'], $imgMap),
+                $this->resolveImg($sub, 'fc2', $slots['fc2'], $imgMap),
+                $this->resolveImg($sub, 'fc3', $slots['fc3'], $imgMap),
+            ];
+        }
+        // Khémisset "Les filières du territoire" icon-card photos (fil0..fil7).
+        if (isset($slots['fil0'])) {
+            $out['fil_img'] = [];
+            for ($i = 0; $i < 8; $i++) {
+                $out['fil_img'][] = $this->resolveImg($sub, 'fil' . $i, $slots['fil' . $i], $imgMap);
+            }
+        }
+        $out['step_img'] = [
+            $this->resolveImg($sub, 'step0', $slots['step0'], $imgMap),
+            $this->resolveImg($sub, 'step1', $slots['step1'], $imgMap),
+            $this->resolveImg($sub, 'step2', $slots['step2'], $imgMap),
+            $this->resolveImg($sub, 'step3', $slots['step3'], $imgMap),
+            $this->resolveImg($sub, 'step4', $slots['step4'], $imgMap),
+        ];
+        $out['banner_img'] = $this->resolveImg($sub, 's3c', $slots['s3c'], $imgMap);
+        $out['gal_img'] = [
+            $this->resolveImg($sub, 'gal0', $slots['gal0'], $imgMap),
+            $this->resolveImg($sub, 'gal1', $slots['gal1'], $imgMap),
+            $this->resolveImg($sub, 'gal2', $slots['gal2'], $imgMap),
+            $this->resolveImg($sub, 'gal3', $slots['gal3'], $imgMap),
+        ];
+        return $out;
+    }
+
+    /** Resolve one image slot → uploaded file URL if present, else the theme default. */
+    private function resolveImg($sub, $slot, $default, $imgMap)
+    {
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/' . $sub . '/';
+        if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+            return $this->moduleUploadsUrl($sub) . $imgMap[$slot];
+        }
+        return $this->themeImgUrl() . $default;
+    }
+
+    private function saveTerritoire($terr)
+    {
+        $langs = Language::getLanguages(true);
+        $post = Tools::getValue('m');
+        if (!is_array($post)) {
+            $post = [];
+        }
+        $scalarKeys = $this->terrScalarKeys();
+        $repeatables = $this->terrRepeatables();
+
+        $values = [];
+        foreach ($langs as $l) {
+            $id = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($scalarKeys as $k) {
+                $rec[$k] = isset($post[$k][$id]) ? trim($post[$k][$id]) : '';
+            }
+            foreach ($repeatables as $grp => $cols) {
+                $rec[$grp] = [];
+                $rows = isset($post[$grp]) && is_array($post[$grp]) ? $post[$grp] : [];
+                foreach ($rows as $row) {
+                    $r = [];
+                    foreach ($cols as $c) {
+                        $r[$c] = isset($row[$c][$id]) ? trim($row[$c][$id]) : '';
+                    }
+                    $rec[$grp][] = $r;
+                }
+            }
+            $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
+        }
+        Configuration::updateValue($this->terrTextKey($terr), $values);
+
+        // images
+        $sub = 'terr_' . $terr;
+        $this->ensureUploadDir($sub);
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/' . $sub . '/';
+        $imgMap = json_decode(Configuration::get($this->terrImgKey($terr)), true) ?: [];
+        $errors = [];
+        foreach (array_keys(self::TERR_IMG_SLOTS[$terr]) as $slot) {
+            $field = 'img_' . $slot;
+            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
+                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
+                if ($err) {
+                    $errors[] = $slot . ': ' . $err;
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
+                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
+                $filename = $slot . '-' . time() . '.' . $ext;
+                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
+                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                        @unlink($dir . $imgMap[$slot]);
+                    }
+                    $imgMap[$slot] = $filename;
+                } else {
+                    $errors[] = $slot . ': ' . $this->l('upload failed');
+                }
+            }
+            if (Tools::getValue('reset_' . $slot)) {
+                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                    @unlink($dir . $imgMap[$slot]);
+                }
+                unset($imgMap[$slot]);
+            }
+        }
+        Configuration::updateValue($this->terrImgKey($terr), json_encode($imgMap, JSON_UNESCAPED_UNICODE));
+
+        if ($errors) {
+            return $this->displayError(implode('<br>', $errors));
+        }
+        $name = ($terr === 'khemisset') ? 'Khémisset' : 'Bejaâd';
+        return $this->displayConfirmation($this->l('Contenu du territoire enregistré :') . ' ' . $name);
+    }
+
+    private function renderTerritoireForm($terr)
+    {
+        $langs = Language::getLanguages(true);
+        $perLang = [];
+        foreach ($langs as $l) {
+            $perLang[(int) $l['id_lang']] = $this->getTerritoireStored((int) $l['id_lang'], $terr);
+        }
+
+        $groups = $this->terrFormGroups($terr);
+        $imgMeta = $this->terrImageMeta();
+        $sub = 'terr_' . $terr;
+        $imgMap = json_decode(Configuration::get($this->terrImgKey($terr)), true) ?: [];
+        $slots = self::TERR_IMG_SLOTS[$terr];
+
+        foreach ($groups as &$g) {
+            $imgs = [];
+            foreach ($g['images'] as $slot) {
+                $imgs[] = [
+                    'slot' => $slot,
+                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
+                    'url' => $this->resolveImg($sub, $slot, isset($slots[$slot]) ? $slots[$slot] : '', $imgMap),
+                ];
+            }
+            $g['images'] = $imgs;
+        }
+        unset($g);
+
+        $cmsId = self::TERR_CMS[$terr];
+        $name = ($terr === 'khemisset') ? 'Khémisset' : 'Bejaâd';
+
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=terr_' . $terr,
+            'tw_langs' => $langs,
+            'tw_ref_lang' => (int) $langs[0]['id_lang'],
+            'tw_groups' => $groups,
+            'tw_values' => $perLang,
+            'tw_page_url' => $this->context->link->getCMSLink($cmsId),
+            'tw_panel_title' => $this->l('Territoire') . ' — ' . $name,
+            'tw_submit_name' => 'submitTwizaTerr',
+            'tw_terr' => $terr,
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
+    }
+
+    /* =====================================================================
+       HOMEPAGE (index.tpl — not a CMS page; hook keyed on the index controller)
+       steps/values are already object-shaped in the template, so no flat
+       conversion is needed. Coopérative cards stay owned by CooperativeMaker;
+       we only pass their static fallback through so the hook keeps working.
+       ===================================================================== */
+
+    private function homeScalarKeys()
+    {
+        return [
+            'hero_eyebrow', 'hero_h1', 'hero_sub', 'hero_cta1', 'hero_cta2',
+            'n_coops', 'n_artisans', 'n_territoires', 'n_products',
+            'trust1', 'trust2', 'trust3', 'badge_t', 'badge_d',
+            'model_eyebrow', 'model_title', 'model_desc', 'model_link',
+            'hub_eyebrow', 'hub_h2', 'hub_p1', 'hub_p2', 'hub_p3', 'hub_cta', 'hub_note',
+            'hub_b1', 'hub_b2', 'hub_b3',
+            'vs_pill', 'vs_h2', 'vs_p1', 'vs_p2', 'vs_cta', 'vs_url', 'vs_note',
+            'vs_sales_lbl', 'vs_info_h', 'vs_imp_h', 'vs_imp_p',
+            'uni_eyebrow', 'uni_h2', 'uni1_kick', 'uni1_title', 'uni1_sub',
+            'uni2_kick', 'uni2_title', 'uni2_sub', 'uni_link',
+            'sel_eyebrow', 'sel_h2', 'sel_link', 'sel_cta',
+            'story_eyebrow', 'story_h2', 'story_p', 'story_quote', 'story_by', 'story_role', 'story_cta',
+            'coops_eyebrow', 'coops_h2', 'coops_link', 'coops_cta',
+            'terr_eyebrow', 'terr_h2', 'terr_region', 'terr1_name', 'terr1_sub', 'terr2_name', 'terr2_sub',
+            'terr_soon', 'terr_soon_lbl', 'terr_cta',
+            'why_eyebrow', 'why_h2',
+            'impact_eyebrow', 'impact_h2', 'impact_p', 'impact_l1', 'impact_l2', 'impact_l3', 'impact_l4',
+            'final_h2', 'final_p', 'final_cta',
+        ];
+    }
+
+    private function homeRepeatables()
+    {
+        return [
+            'steps'     => ['t', 's', 'd'],  // 6 value-chain steps (t=titre, s=sous-titre, d=description)
+            'hub_nodes' => ['t', 'd'],  // 6 ecosystem-hub nodes (icon fixed per position — legacy, baked into image now)
+            'values'    => ['t', 'd'],  // 4 "why TWIZA" cards
+            'vsflow'    => ['t'],       // 4 "vente solidaire" flow steps (icon fixed per position)
+            'vsart'     => ['n', 'c', 's'],  // 3 artisan demo cards (n=nom, c=nb ventes, s=statut)
+        ];
+    }
+
+    private function homeImageMeta()
+    {
+        return [
+            'hero1'    => $this->l('Héro — diapo 1'),
+            'hero2'    => $this->l('Héro — diapo 2'),
+            'hero3'    => $this->l('Héro — diapo 3'),
+            'uni1'     => $this->l('Univers 1 (Textile)'),
+            'uni2'     => $this->l('Univers 2 (Métal)'),
+            'story'    => $this->l('Savoir-faire — photo'),
+            'story_av' => $this->l('Savoir-faire — portrait'),
+            'terr1'    => $this->l('Territoire 1'),
+            'terr2'    => $this->l('Territoire 2'),
+            'hub'      => $this->l('Écosystème — schéma « Pour les territoires »'),
+            'vsart0'   => $this->l('Vente solidaire — artisan 1 (gauche)'),
+            'vsart1'   => $this->l('Vente solidaire — artisan 2 (centre, mis en avant)'),
+            'vsart2'   => $this->l('Vente solidaire — artisan 3 (droite)'),
+        ];
+    }
+
+    private function homeFormGroups()
+    {
+        $text = 'text';
+        $area = 'textarea';
+        return [
+            [
+                'title' => $this->l('1 · Héro'),
+                'scalars' => [
+                    ['hero_eyebrow', $this->l('Surtitre'), $text],
+                    ['hero_h1', $this->l('Titre principal (balise <em> autorisée)'), $area],
+                    ['hero_sub', $this->l('Sous-titre'), $area],
+                    ['hero_cta1', $this->l('Bouton 1'), $text],
+                    ['hero_cta2', $this->l('Bouton 2'), $text],
+                ],
+                'repeat' => [],
+                'images' => ['hero1', 'hero2', 'hero3'],
+            ],
+            [
+                'title' => $this->l('2 · Chiffres clés (héro + impact) & badge'),
+                'scalars' => [
+                    ['n_coops', $this->l('Nombre — coopératives'), $text],
+                    ['n_artisans', $this->l('Nombre — artisans'), $text],
+                    ['n_territoires', $this->l('Nombre — territoires'), $text],
+                    ['n_products', $this->l('Nombre — produits'), $text],
+                    ['trust1', $this->l('Libellé héro 1'), $text],
+                    ['trust2', $this->l('Libellé héro 2'), $text],
+                    ['trust3', $this->l('Libellé héro 3'), $text],
+                    ['badge_t', $this->l('Badge — titre'), $text],
+                    ['badge_d', $this->l('Badge — description'), $area],
+                ],
+                'repeat' => [],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('3 · Modèle — Pour les territoires'),
+                'scalars' => [
+                    ['hub_eyebrow', $this->l('Surtitre'), $text],
+                    ['hub_h2', $this->l('Titre'), $area],
+                    ['hub_p1', $this->l('Paragraphe 1'), $area],
+                    ['hub_p2', $this->l('Paragraphe 2'), $area],
+                    ['hub_p3', $this->l('Phrase forte (en gras)'), $text],
+                    ['hub_cta', $this->l('Bouton'), $text],
+                    ['hub_note', $this->l('Note manuscrite'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'steps', 'label' => $this->l('Étapes (6 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['s', $this->l('Sous-titre'), $text], ['d', $this->l('Description'), $area]]],
+                ],
+                'images' => ['hub'],
+            ],
+            [
+                'title' => $this->l('3b · Vente solidaire'),
+                'scalars' => [
+                    ['model_eyebrow', $this->l('Surtitre'), $text],
+                    ['vs_pill', $this->l('Étiquette'), $text],
+                    ['vs_h2', $this->l('Titre'), $area],
+                    ['vs_p1', $this->l('Paragraphe 1'), $area],
+                    ['vs_p2', $this->l('Paragraphe 2'), $area],
+                    ['vs_cta', $this->l('Bouton'), $text],
+                    ['vs_url', $this->l('Lien du bouton (vide → Art du Textile)'), $text],
+                    ['vs_note', $this->l('Note manuscrite'), $area],
+                    ['vs_info_h', $this->l('Schéma — titre'), $text],
+                    ['vs_sales_lbl', $this->l('Schéma — libellé « ventes réalisées »'), $text],
+                    ['vs_imp_h', $this->l('Schéma — bandeau impact (titre)'), $text],
+                    ['vs_imp_p', $this->l('Schéma — bandeau impact (texte)'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'vsflow', 'label' => $this->l('Schéma — étapes (4 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Libellé'), $text]]],
+                    ['grp' => 'vsart', 'label' => $this->l('Schéma — cartes artisans (3 — la 2e est mise en avant)'), 'cols' => [['n', $this->l('Nom'), $text], ['c', $this->l('Nb de ventes'), $text], ['s', $this->l('Statut'), $text]]],
+                ],
+                'images' => ['vsart0', 'vsart1', 'vsart2'],
+            ],
+            [
+                'title' => $this->l('4 · Univers'),
+                'scalars' => [
+                    ['uni_eyebrow', $this->l('Surtitre'), $text],
+                    ['uni_h2', $this->l('Titre'), $text],
+                    ['uni1_kick', $this->l('Univers 1 — catégorie'), $text],
+                    ['uni1_title', $this->l('Univers 1 — titre'), $text],
+                    ['uni1_sub', $this->l('Univers 1 — texte'), $area],
+                    ['uni2_kick', $this->l('Univers 2 — catégorie'), $text],
+                    ['uni2_title', $this->l('Univers 2 — titre'), $text],
+                    ['uni2_sub', $this->l('Univers 2 — texte'), $area],
+                    ['uni_link', $this->l('Libellé lien'), $text],
+                ],
+                'repeat' => [],
+                'images' => ['uni1', 'uni2'],
+            ],
+            [
+                'title' => $this->l('5 · Sélection'),
+                'scalars' => [
+                    ['sel_eyebrow', $this->l('Surtitre'), $text],
+                    ['sel_h2', $this->l('Titre'), $text],
+                    ['sel_link', $this->l('Lien'), $text],
+                    ['sel_cta', $this->l('Bouton'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('6 · Savoir-faire'),
+                'scalars' => [
+                    ['story_eyebrow', $this->l('Surtitre'), $text],
+                    ['story_h2', $this->l('Titre'), $area],
+                    ['story_p', $this->l('Texte'), $area],
+                    ['story_quote', $this->l('Citation'), $area],
+                    ['story_by', $this->l('Signature'), $text],
+                    ['story_role', $this->l('Rôle'), $text],
+                    ['story_cta', $this->l('Bouton'), $text],
+                ],
+                'repeat' => [],
+                'images' => ['story', 'story_av'],
+            ],
+            [
+                'title' => $this->l('7 · Coopératives (titres)'),
+                'scalars' => [
+                    ['coops_eyebrow', $this->l('Surtitre'), $text],
+                    ['coops_h2', $this->l('Titre'), $text],
+                    ['coops_link', $this->l('Lien'), $text],
+                    ['coops_cta', $this->l('Bouton'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('8 · Territoires'),
+                'scalars' => [
+                    ['terr_eyebrow', $this->l('Surtitre'), $text],
+                    ['terr_h2', $this->l('Titre'), $text],
+                    ['terr_region', $this->l('Étiquette « région »'), $text],
+                    ['terr1_name', $this->l('Territoire 1 — nom'), $text],
+                    ['terr1_sub', $this->l('Territoire 1 — texte'), $text],
+                    ['terr2_name', $this->l('Territoire 2 — nom'), $text],
+                    ['terr2_sub', $this->l('Territoire 2 — texte'), $text],
+                    ['terr_soon', $this->l('Bientôt — titre'), $text],
+                    ['terr_soon_lbl', $this->l('Bientôt — étiquette'), $text],
+                    ['terr_cta', $this->l('Bouton'), $text],
+                ],
+                'repeat' => [],
+                'images' => ['terr1', 'terr2'],
+            ],
+            [
+                'title' => $this->l('9 · Pourquoi TWIZA'),
+                'scalars' => [
+                    ['why_eyebrow', $this->l('Surtitre'), $text],
+                    ['why_h2', $this->l('Titre'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'values', 'label' => $this->l('Valeurs'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $area]]],
+                ],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('10 · Impact'),
+                'scalars' => [
+                    ['impact_eyebrow', $this->l('Surtitre'), $text],
+                    ['impact_h2', $this->l('Titre'), $text],
+                    ['impact_p', $this->l('Texte'), $area],
+                    ['impact_l1', $this->l('Stat 1 — libellé'), $text],
+                    ['impact_l2', $this->l('Stat 2 — libellé'), $text],
+                    ['impact_l3', $this->l('Stat 3 — libellé'), $text],
+                    ['impact_l4', $this->l('Stat 4 — libellé'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('11 · CTA final'),
+                'scalars' => [
+                    ['final_h2', $this->l('Titre'), $area],
+                    ['final_p', $this->l('Texte'), $area],
+                    ['final_cta', $this->l('Bouton'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+            ],
+        ];
+    }
+
+    /** Front-ready homepage content (defaults ⊕ stored) + resolved image URLs. */
+    public function getHomeContent($idLang)
+    {
+        $iso = $this->isoOf($idLang);
+        $data = $this->homeDefaults($iso);
+
+        $raw = Configuration::get('TWIZA_HOME', (int) $idLang);
+        if ($raw) {
+            $decoded = base64_decode($raw, true);
+            $stored = $decoded ? json_decode($decoded, true) : null;
+            if (is_array($stored)) {
+                $stored = $this->pruneEmpty($stored);
+                $data = array_replace_recursive($data, $stored);
+            }
+        }
+
+        // images (steps/values/coops arrays already in the template's shape)
+        $imgMap = json_decode(Configuration::get('TWIZA_HOME_IMG'), true) ?: [];
+        foreach (self::HOME_IMG_SLOTS as $slot => $default) {
+            $data[$slot . '_img'] = $this->resolveImg('home', $slot, $default, $imgMap);
+        }
+        return $data;
+    }
+
+    private function saveHome()
+    {
+        $langs = Language::getLanguages(true);
+        $post = Tools::getValue('m');
+        if (!is_array($post)) {
+            $post = [];
+        }
+        $scalarKeys = $this->homeScalarKeys();
+        $repeatables = $this->homeRepeatables();
+
+        $values = [];
+        foreach ($langs as $l) {
+            $id = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($scalarKeys as $k) {
+                $rec[$k] = isset($post[$k][$id]) ? trim($post[$k][$id]) : '';
+            }
+            foreach ($repeatables as $grp => $cols) {
+                $rec[$grp] = [];
+                $rows = isset($post[$grp]) && is_array($post[$grp]) ? $post[$grp] : [];
+                foreach ($rows as $row) {
+                    $r = [];
+                    foreach ($cols as $c) {
+                        $r[$c] = isset($row[$c][$id]) ? trim($row[$c][$id]) : '';
+                    }
+                    $rec[$grp][] = $r;
+                }
+            }
+            $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
+        }
+        Configuration::updateValue('TWIZA_HOME', $values);
+
+        // images
+        $this->ensureUploadDir('home');
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/home/';
+        $imgMap = json_decode(Configuration::get('TWIZA_HOME_IMG'), true) ?: [];
+        $errors = [];
+        foreach (array_keys(self::HOME_IMG_SLOTS) as $slot) {
+            $field = 'img_' . $slot;
+            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
+                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
+                if ($err) {
+                    $errors[] = $slot . ': ' . $err;
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
+                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
+                $filename = $slot . '-' . time() . '.' . $ext;
+                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
+                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                        @unlink($dir . $imgMap[$slot]);
+                    }
+                    $imgMap[$slot] = $filename;
+                } else {
+                    $errors[] = $slot . ': ' . $this->l('upload failed');
+                }
+            }
+            if (Tools::getValue('reset_' . $slot)) {
+                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                    @unlink($dir . $imgMap[$slot]);
+                }
+                unset($imgMap[$slot]);
+            }
+        }
+        Configuration::updateValue('TWIZA_HOME_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
+
+        if ($errors) {
+            return $this->displayError(implode('<br>', $errors));
+        }
+        return $this->displayConfirmation($this->l('Contenu de la page d\'accueil enregistré.'));
+    }
+
+    private function renderHomeForm()
+    {
+        $langs = Language::getLanguages(true);
+        $perLang = [];
+        foreach ($langs as $l) {
+            $perLang[(int) $l['id_lang']] = $this->getHomeContent((int) $l['id_lang']);
+        }
+
+        $groups = $this->homeFormGroups();
+        $imgMeta = $this->homeImageMeta();
+        $imgMap = json_decode(Configuration::get('TWIZA_HOME_IMG'), true) ?: [];
+
+        foreach ($groups as &$g) {
+            $imgs = [];
+            foreach ($g['images'] as $slot) {
+                $imgs[] = [
+                    'slot' => $slot,
+                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
+                    'url' => $this->resolveImg('home', $slot, isset(self::HOME_IMG_SLOTS[$slot]) ? self::HOME_IMG_SLOTS[$slot] : '', $imgMap),
+                ];
+            }
+            $g['images'] = $imgs;
+        }
+        unset($g);
+
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=home',
+            'tw_langs' => $langs,
+            'tw_ref_lang' => (int) $langs[0]['id_lang'],
+            'tw_groups' => $groups,
+            'tw_values' => $perLang,
+            'tw_page_url' => $this->context->shop->getBaseURL(true) . ($this->context->language->iso_code ? $this->context->language->iso_code . '/' : ''),
+            'tw_panel_title' => $this->l('Page d\'accueil'),
+            'tw_submit_name' => 'submitTwizaHome',
+            'tw_terr' => '',
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
+    }
+
+    /** The theme's original homepage copy (FR + AR). Ported from index.tpl. */
+    public function homeDefaults($iso)
+    {
+        if ($iso === 'ar') {
+            return [
+                'hero_eyebrow' => 'تجارة تعاونية مغربية',
+                'hero_h1' => 'الصناعة التقليدية المغربية التي تخلق قيمةً أكبر <em>للمناطق</em>.',
+                'hero_sub' => 'تكشف «تويزا» غنى المناطق عبر تثمين المهارات الحِرفية، ومواكبة الحِرفيين والحِرفيات، وخلق مزيدٍ من الفرص الاقتصادية بفضل نموذجٍ مبتكر للتسويق والبيع التضامني.',
+                'hero_cta1' => 'اكتشف نموذجنا', 'hero_cta2' => 'استكشف منتجاتنا',
+                'n_coops' => '25', 'n_artisans' => '600', 'n_territoires' => '4', 'n_products' => '500',
+                'trust1' => 'تعاونية', 'trust2' => 'حِرفي', 'trust3' => 'مناطق',
+                'badge_t' => '100% تضامني', 'badge_d' => 'كل عملية شراءٍ تدعم تعاونية بشكل مباشر.',
+                'model_eyebrow' => 'نموذجنا', 'model_title' => 'شراؤك تضامني.<br>وطريقتنا في البيع كذلك.',
+                'model_desc' => 'تحديد غنى المنطقة، ومواكبة الحِرفيين المنتِجين، وتثمين مهاراتهم، وربطهم بشكلٍ مستدام بالأسواق لتوليد أثرٍ اقتصادي شامل.',
+                'model_link' => 'اعرف المزيد عن نموذجنا',
+                'hub_eyebrow' => 'من أجل المناطق', 'hub_h2' => 'لِمنطقتكم حكاية. ونساعدها على خلق قيمةٍ أكبر.',
+                'hub_p1' => 'لديكم حِرفيون وتعاونيات ومهاراتٌ فريدة ومنتجاتٌ تحمل هوية منطقتكم. ما ينقص أحيانًا ليس الإمكانات.',
+                'hub_p2' => 'بل نموذجٌ قادرٌ على الكشف عن هذه الثروات وتثمينها وربطها بشكلٍ مستدام بالأسواق.',
+                'hub_p3' => '«تويزا» صُمِّمت لهذا الغرض.',
+                'hub_cta' => 'اكتشف كيف يمكننا مساعدتكم على إبراز منطقتكم',
+                'hub_note' => 'الكنوز ليست دائمًا مخفية… أحيانًا تنتظر فقط من يكشفها.',
+                'hub_b1' => 'مزيدٌ من الظهور', 'hub_b2' => 'مزيدٌ من المداخيل', 'hub_b3' => 'أثرٌ أكبر للمنطقة',
+                'vs_pill' => 'البيع التضامني',
+                'vs_h2' => 'البيع التضامني هو طريقتنا في البيع بشكلٍ مختلف.',
+                'vs_p1' => 'في «تويزا»، تُوزَّع الطلبات بالتناوب لمنح الفرصة لجميع الحِرفيين، خاصةً الأكثر حاجةً إليها.',
+                'vs_p2' => 'وهكذا، تساهم كل عملية بيعٍ في نموّ مزيدٍ من الحِرفيين والتعاونيات والمناطق.',
+                'vs_cta' => 'اكتشف الإبداعات وادعم منطقةً بأكملها', 'vs_url' => '',
+                'vs_note' => 'هنا، كل طلبٍ هو مصافحةٌ بين زبونٍ وحِرفيٍّ ومنطقة.',
+                'vs_info_h' => 'كيف يعمل البيع التضامني في «تويزا»؟',
+                'vs_sales_lbl' => 'عملية بيع',
+                'vs_imp_h' => 'لشرائك أثر.',
+                'vs_imp_p' => 'فهو يدعم الحِرفيين والتعاونيات، ويساهم في توزيعٍ أكثر إنصافًا للفرص الاقتصادية.',
+                'uni_eyebrow' => 'استكشف حسب الصنف', 'uni_h2' => 'حِرفٌ فنية، ونفس مستوى الإتقان',
+                'uni1_kick' => 'فن النسيج', 'uni1_title' => 'الزربية الزمّورية', 'uni1_sub' => 'زرابي معقودة يدويًا من الصوف المندوف، بزخارف عريقة من هضاب الخميسات.',
+                'uni2_kick' => 'فن المعادن', 'uni2_title' => 'منتجات نحاسية', 'uni2_sub' => 'أباريق وصواني ومصابيح مطروقة ومحفورة يدويًا على يد معلّمي النحاس.',
+                'uni_link' => 'استكشف الصنف',
+                'sel_eyebrow' => 'مختارات تويزا', 'sel_h2' => 'قطعٌ موقّعة من تعاونياتنا', 'sel_link' => 'عرض كل المنتجات', 'sel_cta' => 'عرض كل المنتجات',
+                'story_eyebrow' => 'مهارة حيّة', 'story_h2' => 'وراء كل إبداع، مهارةٌ حيّة.',
+                'story_p' => 'نساءٌ ورجالٌ يحافظون على مهاراتٍ فريدة عبر جهات المغرب. رسالتنا تحويل هذه المهارات إلى فرصٍ مستدامة عبر المواكبة والهيكلة والولوج إلى السوق.',
+                'story_quote' => 'ما تُتقنه يداي صار له اليوم قيمةٌ حقيقية.',
+                'story_by' => 'خديجة وحِرفيات الخميسات', 'story_role' => 'تعاونية النسيج', 'story_cta' => 'اكتشف رسالتنا',
+                'coops_eyebrow' => 'التعاونيات', 'coops_h2' => 'التعاونيات التي تمنح الحياة لمنتجات «تويزا»', 'coops_link' => 'كل التعاونيات',
+                'coops_cta' => 'اكتشف كل التعاونيات',
+                'terr_eyebrow' => 'استكشف حسب المنطقة', 'terr_h2' => 'كل منتجٍ يحكي جهة', 'terr_region' => 'منطقة',
+                'terr1_name' => 'الخميسات', 'terr1_sub' => 'الزربية الزمّورية — نسيج الصوف',
+                'terr2_name' => 'بجعد', 'terr2_sub' => 'صناعة النحاس المطروق',
+                'terr_soon' => 'مناطق أخرى قريبًا', 'terr_soon_lbl' => 'قيد المواكبة', 'terr_cta' => 'استكشف كل المناطق',
+                'why_eyebrow' => 'لماذا تختار «تويزا»', 'why_h2' => 'تجارةٌ تفي بوعودها',
+                'impact_eyebrow' => 'أثرنا', 'impact_h2' => 'كل عملية شراءٍ تُحدث أثرًا ملموسًا',
+                'impact_p' => 'خلف الأرقام، ورشاتٌ تشتغل ومداخيلُ تبقى في البلد.',
+                'impact_l1' => 'تعاونيات مُواكَبة', 'impact_l2' => 'حِرفيون مشاركون', 'impact_l3' => 'مناطق ممثَّلة', 'impact_l4' => 'منتجات مُثمَّنة',
+                'final_h2' => 'تسوّق بشكلٍ مختلف. ثمّن بشكلٍ مستدام.',
+                'final_p' => 'باختيارك «تويزا»، تدعم نموذجًا يواكب التعاونيات، ويثمّن المهارات، ويخلق مزيدًا من الفرص للمناطق.',
+                'final_cta' => 'استكشف منتجاتنا',
+                'steps' => [
+                    ['t' => 'المنطقة', 's' => 'الكشف عن الإمكانات', 'd' => 'نكشف الإمكانات الاقتصادية للمناطق عبر شُعَبها الحِرفية الأكثر رمزية.'],
+                    ['t' => 'المواكبة', 's' => 'تعزيز الفاعلين', 'd' => 'نواكب الحِرفيين والتعاونيات لتعزيز كفاءاتهم وتطوير أنشطتهم.'],
+                    ['t' => 'التثمين', 's' => 'خلق القيمة', 'd' => 'نثمّن المهارات عبر التصميم والسرد وهوية علامةٍ قوية.'],
+                    ['t' => 'التوسيم', 's' => 'بناء الثقة', 'd' => 'نعزّز الثقة عبر معايير الجودة والأصالة والتتبّع.'],
+                    ['t' => 'التطوير', 's' => 'فتح الأسواق', 'd' => 'نربط الحِرفيين بالأسواق عبر شبكة تسويقٍ ماديّة-رقمية.'],
+                    ['t' => 'البيع التضامني', 's' => 'تقاسم الفرص', 'd' => 'نوزّع الطلبات بشكلٍ أكثر إنصافًا لخلق مزيدٍ من الفرص للحِرفيين والتعاونيات.'],
+                ],
+                'vsflow' => [
+                    ['t' => 'استلام الطلب'],
+                    ['t' => 'تحليل مستوى نشاط البائعين'],
+                    ['t' => 'توزيعٌ عادلٌ وتناوبي'],
+                    ['t' => 'مزيدٌ من الفرص للجميع'],
+                ],
+                'vsart' => [
+                    ['n' => 'حِرفي أ', 'c' => '120', 's' => 'أولوية أقل'],
+                    ['n' => 'حِرفي ب', 'c' => '12', 's' => 'أولوية ممنوحة'],
+                    ['n' => 'حِرفي ج', 'c' => '45', 's' => 'أولوية متوسطة'],
+                ],
+                'hub_nodes' => [
+                    ['t' => 'الحِرفيون', 'd' => 'مهاراتٌ حيّة'],
+                    ['t' => 'المنتجات', 'd' => 'إبداعاتٌ تحمل روح المنطقة'],
+                    ['t' => 'التعاونيات', 'd' => 'نساءٌ ورجالٌ ملتزمون'],
+                    ['t' => 'المتجر الرقمي', 'd' => 'واجهةٌ رقمية وأسواقٌ مفتوحة'],
+                    ['t' => 'المنطقة', 'd' => 'هويةٌ وتراث'],
+                    ['t' => 'الزبناء', 'd' => 'مشترون واعون وملتزمون'],
+                ],
+                'values' => [
+                    ['t' => 'تعاونيات مُواكَبة', 'd' => 'متابعة ميدانية مستمرة: هيكلة، وتكوين، ومطابقة للمعايير.'],
+                    ['t' => 'جودة مراقَبة', 'd' => 'تُفحَص كل قطعة وتُوسَم قبل عرضها للبيع.'],
+                    ['t' => 'منتجات قابلة للتتبّع', 'd' => 'المصدر والحِرفي والمنطقة موثّقون لكل طلب.'],
+                    ['t' => 'توزيع عادل', 'd' => 'حصة عادلة تُمنح للحِرفيين، دون وسطاء غامضين.'],
+                ],
+                'coops' => [
+                    ['name' => 'تعاونية تيفاوين', 'terr' => 'الخميسات', 'spec' => 'الزربية الزمّورية', 'txt' => 'خمس عشرة نسّاجة يُحيين النسج التقليدي لصوف هضاب زمّور.', 'img' => 'market-woman.jpg'],
+                    ['name' => 'تعاونية النور', 'terr' => 'بجعد', 'spec' => 'نحاس محفور', 'txt' => 'معلّمو النحاس يصوغون الصواني والأباريق بالمطرقة والإزميل.', 'img' => 'market-man.jpg'],
+                    ['name' => 'تعاونية الصفّارين', 'terr' => 'فاس', 'spec' => 'صناعة النحاس', 'txt' => 'ورشة تاريخية بالمدينة العتيقة، حارسة لصنعة النحاس الفاسي.', 'img' => 'portrait-man.jpg'],
+                ],
+            ];
+        }
+
+        // FR (default fallback)
+        return [
+            'hero_eyebrow' => 'Commerce coopératif marocain',
+            'hero_h1' => "L'artisanat marocain qui crée plus de valeur pour les <em>territoires</em>.",
+            'hero_sub' => "TWIZA révèle les richesses des territoires en valorisant les savoir-faire artisanaux, en accompagnant les artisans et artisanes et en créant davantage d'opportunités économiques grâce à un modèle innovant de commercialisation et de vente solidaire.",
+            'hero_cta1' => 'Découvrir notre modèle', 'hero_cta2' => 'Explorer nos produits',
+            'n_coops' => '25', 'n_artisans' => '600', 'n_territoires' => '4', 'n_products' => '500',
+            'trust1' => 'coopératives', 'trust2' => 'artisans', 'trust3' => 'territoires',
+            'badge_t' => '100% solidaire', 'badge_d' => 'Chaque achat soutient directement une coopérative.',
+            'model_eyebrow' => 'Notre modèle', 'model_title' => "Votre achat est solidaire.<br>Notre façon de vendre l'est aussi.",
+            'model_desc' => "Identifier les richesses d'un territoire, accompagner les artisans producteurs, valoriser leurs savoir-faire et les connecter durablement aux marchés pour générer un impact économique inclusif.",
+            'model_link' => 'En savoir plus sur notre modèle',
+            'hub_eyebrow' => 'Pour les territoires', 'hub_h2' => "Votre territoire a une histoire. Nous l'aidons à créer plus de valeur.",
+            'hub_p1' => "Vous avez des artisans, des coopératives, des savoir-faire uniques et des produits qui portent l'identité de votre région. Ce qui manque parfois, ce n'est pas le potentiel.",
+            'hub_p2' => "C'est un modèle capable de révéler ces richesses, de les valoriser et de les connecter durablement aux marchés.",
+            'hub_p3' => 'TWIZA est conçu pour cela.',
+            'hub_cta' => 'Découvrez comment nous pouvons vous aider à faire rayonner votre territoire',
+            'hub_note' => "Les trésors ne sont pas toujours cachés… parfois, ils attendent simplement d'être révélés.",
+            'hub_b1' => 'Plus de visibilité', 'hub_b2' => 'Plus de revenus', 'hub_b3' => "Plus d'impact pour le territoire",
+            'vs_pill' => 'Vente solidaire',
+            'vs_h2' => "La vente solidaire, c'est notre façon de vendre autrement.",
+            'vs_p1' => "Chez TWIZA, les commandes sont réparties de manière tournante pour donner leur chance à tous les artisans, surtout ceux qui en ont le plus besoin.",
+            'vs_p2' => "Ainsi, chaque vente contribue à faire grandir plus d'artisans, plus de coopératives et plus de territoires.",
+            'vs_cta' => 'Découvrez les créations et soutenez tout un territoire', 'vs_url' => '',
+            'vs_note' => "Ici, chaque commande est une poignée de main entre un client, un artisan et un territoire.",
+            'vs_info_h' => 'Comment fonctionne la vente solidaire TWIZA ?',
+            'vs_sales_lbl' => 'ventes réalisées',
+            'vs_imp_h' => 'Votre achat a un impact.',
+            'vs_imp_p' => "Il soutient les artisans et coopératives, et contribue à une répartition plus juste des opportunités économiques.",
+            'uni_eyebrow' => 'Explorer par univers', 'uni_h2' => "Des métiers d'art, une même exigence",
+            'uni1_kick' => 'Art Textile', 'uni1_title' => 'Zarbia Zemmouria', 'uni1_sub' => 'Tapis noués main en laine cardée, motifs ancestraux des plateaux de Khémisset.',
+            'uni2_kick' => 'Art du Métal', 'uni2_title' => 'Produits en cuivre', 'uni2_sub' => 'Théières, plateaux et lampes martelés et gravés à la main par les maâlems du cuivre.',
+            'uni_link' => "Explorer l'univers",
+            'sel_eyebrow' => 'Sélection TWIZA', 'sel_h2' => 'Pièces signées par nos coopératives', 'sel_link' => 'Voir tous les produits', 'sel_cta' => 'Voir tous les produits',
+            'story_eyebrow' => 'Savoir-faire vivant', 'story_h2' => 'Derrière chaque création, un savoir-faire vivant.',
+            'story_p' => "Des femmes et des hommes perpétuent des savoir-faire uniques à travers les régions du Maroc. Notre mission est de transformer ces savoir-faire en opportunités durables grâce à l'accompagnement, la structuration et l'accès au marché.",
+            'story_quote' => "Ce que mes mains savent faire a aujourd'hui une vraie valeur.",
+            'story_by' => 'Khadija & les artisanes de Khémisset', 'story_role' => 'Coopérative de tissage', 'story_cta' => 'Découvrir notre mission',
+            'coops_eyebrow' => 'Les coopératives', 'coops_h2' => 'Les coopératives qui donnent vie aux produits TWIZA', 'coops_link' => 'Toutes les coopératives',
+            'coops_cta' => 'Découvrir toutes les coopératives',
+            'terr_eyebrow' => 'Explorer par territoire', 'terr_h2' => 'Chaque produit raconte une région', 'terr_region' => 'Région',
+            'terr1_name' => 'Khémisset', 'terr1_sub' => 'Zarbia Zemmouria — tissage de laine',
+            'terr2_name' => 'Bejaâd', 'terr2_sub' => 'Artisanat du cuivre martelé',
+            'terr_soon' => "Bientôt d'autres territoires", 'terr_soon_lbl' => "En cours d'accompagnement", 'terr_cta' => 'Explorer tous les territoires',
+            'why_eyebrow' => 'Pourquoi choisir TWIZA', 'why_h2' => 'Un commerce qui tient ses promesses',
+            'impact_eyebrow' => 'Notre impact', 'impact_h2' => 'Chaque achat crée un impact concret',
+            'impact_p' => 'Derrière les chiffres, des ateliers qui tournent et des revenus qui restent au pays.',
+            'impact_l1' => 'Coopératives accompagnées', 'impact_l2' => 'Artisans impliqués', 'impact_l3' => 'Territoires représentés', 'impact_l4' => 'Produits valorisés',
+            'final_h2' => 'Acheter autrement. Valoriser durablement.',
+            'final_p' => "En choisissant TWIZA, vous soutenez un modèle qui accompagne les coopératives, valorise les savoir-faire et crée davantage d'opportunités pour les territoires.",
+            'final_cta' => 'Explorer nos produits',
+            'steps' => [
+                ['t' => 'Territoire', 's' => 'Révéler le potentiel', 'd' => 'Nous révélons le potentiel économique des territoires à travers leurs filières artisanales les plus emblématiques.'],
+                ['t' => 'Accompagnement', 's' => 'Renforcer les acteurs', 'd' => 'Nous accompagnons les artisans et les coopératives pour renforcer leurs compétences et développer leurs activités.'],
+                ['t' => 'Valorisation', 's' => 'Créer de la valeur', 'd' => 'Nous valorisons les savoir-faire grâce au design, au storytelling et à une identité de marque forte.'],
+                ['t' => 'Labellisation', 's' => 'Inspirer confiance', 'd' => "Nous renforçons la confiance grâce à des standards de qualité, d'authenticité et de traçabilité."],
+                ['t' => 'Développement', 's' => 'Ouvrir les marchés', 'd' => 'Nous connectons les artisans aux marchés grâce à un réseau de commercialisation phygital.'],
+                ['t' => 'Vente solidaire', 's' => 'Partager les opportunités', 'd' => "Nous répartissons les commandes de manière plus équitable afin de créer davantage d'opportunités pour les artisans et les coopératives."],
+            ],
+            'hub_nodes' => [
+                ['t' => 'Artisans', 'd' => 'Des savoir-faire vivants'],
+                ['t' => 'Produits', 'd' => "Des créations qui portent l'âme du territoire"],
+                ['t' => 'Coopératives', 'd' => 'Des femmes et des hommes engagés'],
+                ['t' => 'Marketplace', 'd' => 'Une vitrine digitale et des marchés ouverts'],
+                ['t' => 'Territoire', 'd' => 'Une identité, un patrimoine'],
+                ['t' => 'Clients', 'd' => 'Des acheteurs sensibles et engagés'],
+            ],
+            'vsflow' => [
+                ['t' => 'Commande reçue'],
+                ['t' => "Analyse du niveau d'activité des vendeurs"],
+                ['t' => 'Répartition équitable et tournante'],
+                ['t' => "Plus d'opportunités pour tous"],
+            ],
+            'vsart' => [
+                ['n' => 'Artisan A', 'c' => '120', 's' => 'Moins prioritaire'],
+                ['n' => 'Artisan B', 'c' => '12', 's' => 'Priorité donnée'],
+                ['n' => 'Artisan C', 'c' => '45', 's' => 'Priorité moyenne'],
+            ],
+            'values' => [
+                ['t' => 'Coopératives accompagnées', 'd' => 'Un suivi de terrain continu : structuration, formation et mise aux normes.'],
+                ['t' => 'Qualité contrôlée', 'd' => 'Chaque pièce est inspectée et labellisée avant sa mise en vente.'],
+                ['t' => 'Produits traçables', 'd' => 'Origine, artisan et territoire documentés pour chaque commande.'],
+                ['t' => 'Répartition équitable', 'd' => 'Une part juste reversée aux artisans, sans intermédiaires opaques.'],
+            ],
+            'coops' => [
+                ['name' => 'Coopérative Tifawine', 'terr' => 'Khémisset', 'spec' => 'Zarbia Zemmouria', 'txt' => 'Quinze tisseuses perpétuant le nouage traditionnel de la laine des plateaux Zemmour.', 'img' => 'market-woman.jpg'],
+                ['name' => 'Coopérative Annour', 'terr' => 'Bejaâd', 'spec' => 'Cuivre gravé', 'txt' => 'Maâlems du cuivre façonnant plateaux et théières au marteau et au ciselet.', 'img' => 'market-man.jpg'],
+                ['name' => 'Coopérative Seffarine', 'terr' => 'Fès', 'spec' => 'Dinanderie', 'txt' => 'Un atelier historique de la médina, gardien du geste de la dinanderie fassie.', 'img' => 'portrait-man.jpg'],
+            ],
+        ];
+    }
+
+    /* =====================================================================
+       DYNAMIC PAGE BUILDER
+       A page = an ordered list of section instances. Each instance's `type`
+       points at an entry in the section catalog below (schema + front template).
+       Staff compose pages freely — add/reorder/delete sections, fill FR/AR text
+       + images — without touching code.
+       ===================================================================== */
+
+    /**
+     * The section-type catalog. Each entry defines a reusable, on-brand block:
+     *   label/icon  — how it shows in the BO "add section" picker
+     *   fields      — scalar text fields  [key, label, type(text|textarea), default?]
+     *   repeat      — repeatable row groups; each col = [key, label, type(text|textarea|image)]
+     *   images      — fixed image slots    [slot, label]
+     *   settings    — layout options       [key, label, type(select), options[[val,label]], default]
+     *   template    — front partial in views/templates/front/sections/{template}.tpl
+     */
+    public function sectionCatalog()
+    {
+        $t = 'text';
+        $a = 'textarea';
+        return [
+            'hero' => [
+                'label' => $this->l('Héro (pleine largeur)'),
+                'icon' => 'photo',
+                'fields' => [
+                    ['key' => 'eyebrow', 'label' => $this->l('Surtitre'), 'type' => $t],
+                    ['key' => 'title', 'label' => $this->l('Titre (balise <em> autorisée)'), 'type' => $a],
+                    ['key' => 'subtitle', 'label' => $this->l('Sous-titre'), 'type' => $a],
+                    ['key' => 'desc', 'label' => $this->l('Description'), 'type' => $a],
+                ],
+                'repeat' => [
+                    ['grp' => 'ctas', 'label' => $this->l('Boutons'), 'max' => 2, 'cols' => [
+                        ['label', $this->l('Libellé'), $t], ['href', $this->l('Lien (URL)'), $t],
+                    ]],
+                ],
+                'images' => [['slot' => 'bg', 'label' => $this->l('Image de fond')]],
+                'settings' => [
+                    ['key' => 'align', 'label' => $this->l('Alignement du texte'), 'type' => 'select',
+                        'options' => [['center', $this->l('Centré')], ['left', $this->l('Gauche')]], 'default' => 'center'],
+                    ['key' => 'overlay', 'label' => $this->l('Voile sur l\'image'), 'type' => 'select',
+                        'options' => [['dark', $this->l('Sombre')], ['light', $this->l('Clair')], ['none', $this->l('Aucun')]], 'default' => 'dark'],
+                ],
+                'template' => 'hero',
+            ],
+            'richtext' => [
+                'label' => $this->l('Texte enrichi'),
+                'icon' => 'align-left',
+                'fields' => [
+                    ['key' => 'kicker', 'label' => $this->l('Surtitre'), 'type' => $t],
+                    ['key' => 'title', 'label' => $this->l('Titre'), 'type' => $t],
+                ],
+                'repeat' => [
+                    ['grp' => 'paras', 'label' => $this->l('Paragraphes'), 'cols' => [['v', $this->l('Paragraphe'), $a]]],
+                ],
+                'images' => [],
+                'settings' => [
+                    ['key' => 'width', 'label' => $this->l('Largeur'), 'type' => 'select',
+                        'options' => [['narrow', $this->l('Étroite')], ['wide', $this->l('Large')]], 'default' => 'narrow'],
+                ],
+                'template' => 'richtext',
+            ],
+            'text_image' => [
+                'label' => $this->l('Texte + Image'),
+                'icon' => 'columns',
+                'fields' => [
+                    ['key' => 'kicker', 'label' => $this->l('Surtitre'), 'type' => $t],
+                    ['key' => 'title', 'label' => $this->l('Titre'), 'type' => $t],
+                    ['key' => 'caption', 'label' => $this->l('Légende sous la photo'), 'type' => $a],
+                ],
+                'repeat' => [
+                    ['grp' => 'paras', 'label' => $this->l('Paragraphes'), 'cols' => [['v', $this->l('Paragraphe'), $a]]],
+                ],
+                'images' => [['slot' => 'photo', 'label' => $this->l('Photo')]],
+                'settings' => [
+                    ['key' => 'side', 'label' => $this->l('Côté de la photo'), 'type' => 'select',
+                        'options' => [['right', $this->l('Droite')], ['left', $this->l('Gauche')]], 'default' => 'right'],
+                ],
+                'template' => 'text_image',
+            ],
+            'cards' => [
+                'label' => $this->l('Grille de cartes'),
+                'icon' => 'th-large',
+                'fields' => [
+                    ['key' => 'kicker', 'label' => $this->l('Surtitre'), 'type' => $t],
+                    ['key' => 'title', 'label' => $this->l('Titre'), 'type' => $t],
+                    ['key' => 'lead', 'label' => $this->l('Introduction'), 'type' => $a],
+                ],
+                'repeat' => [
+                    ['grp' => 'cards', 'label' => $this->l('Cartes'), 'cols' => [
+                        ['t', $this->l('Titre'), $t], ['d', $this->l('Description'), $a],
+                    ]],
+                ],
+                'images' => [],
+                'settings' => [
+                    ['key' => 'cols', 'label' => $this->l('Colonnes'), 'type' => 'select',
+                        'options' => [['2', '2'], ['3', '3'], ['4', '4']], 'default' => '3'],
+                ],
+                'template' => 'cards',
+            ],
+            'steps' => [
+                'label' => $this->l('Étapes numérotées'),
+                'icon' => 'list-ol',
+                'fields' => [
+                    ['key' => 'kicker', 'label' => $this->l('Surtitre'), 'type' => $t],
+                    ['key' => 'title', 'label' => $this->l('Titre'), 'type' => $t],
+                    ['key' => 'lead', 'label' => $this->l('Introduction'), 'type' => $a],
+                ],
+                'repeat' => [
+                    ['grp' => 'steps', 'label' => $this->l('Étapes'), 'cols' => [
+                        ['t', $this->l('Titre'), $t], ['d', $this->l('Description'), $a],
+                    ]],
+                ],
+                'images' => [],
+                'settings' => [],
+                'template' => 'steps',
+            ],
+            'stats' => [
+                'label' => $this->l('Chiffres clés'),
+                'icon' => 'bar-chart',
+                'fields' => [
+                    ['key' => 'kicker', 'label' => $this->l('Surtitre'), 'type' => $t],
+                    ['key' => 'title', 'label' => $this->l('Titre'), 'type' => $t],
+                ],
+                'repeat' => [
+                    ['grp' => 'stats', 'label' => $this->l('Chiffres'), 'cols' => [
+                        ['num', $this->l('Nombre'), $t], ['label', $this->l('Libellé'), $t],
+                    ]],
+                ],
+                'images' => [],
+                'settings' => [],
+                'template' => 'stats',
+            ],
+            'gallery' => [
+                'label' => $this->l('Galerie photos'),
+                'icon' => 'picture-o',
+                'fields' => [
+                    ['key' => 'kicker', 'label' => $this->l('Surtitre'), 'type' => $t],
+                    ['key' => 'title', 'label' => $this->l('Titre'), 'type' => $t],
+                ],
+                'repeat' => [
+                    ['grp' => 'items', 'label' => $this->l('Photos'), 'cols' => [
+                        ['img', $this->l('Photo'), 'image'], ['cap', $this->l('Légende'), $t],
+                    ]],
+                ],
+                'images' => [],
+                'settings' => [
+                    ['key' => 'cols', 'label' => $this->l('Colonnes'), 'type' => 'select',
+                        'options' => [['2', '2'], ['3', '3'], ['4', '4']], 'default' => '4'],
+                ],
+                'template' => 'gallery',
+            ],
+            'quote' => [
+                'label' => $this->l('Citation'),
+                'icon' => 'quote-left',
+                'fields' => [
+                    ['key' => 'quote', 'label' => $this->l('Citation'), 'type' => $a],
+                    ['key' => 'author', 'label' => $this->l('Auteur'), 'type' => $t],
+                    ['key' => 'role', 'label' => $this->l('Rôle / précision'), 'type' => $t],
+                ],
+                'repeat' => [],
+                'images' => [['slot' => 'avatar', 'label' => $this->l('Portrait (optionnel)')]],
+                'settings' => [],
+                'template' => 'quote',
+            ],
+            'cta' => [
+                'label' => $this->l('Appel à l\'action'),
+                'icon' => 'bullhorn',
+                'fields' => [
+                    ['key' => 'title', 'label' => $this->l('Titre'), 'type' => $a],
+                    ['key' => 'text', 'label' => $this->l('Texte'), 'type' => $a],
+                ],
+                'repeat' => [
+                    ['grp' => 'buttons', 'label' => $this->l('Boutons'), 'max' => 2, 'cols' => [
+                        ['label', $this->l('Libellé'), $t], ['href', $this->l('Lien (URL)'), $t],
+                    ]],
+                ],
+                'images' => [],
+                'settings' => [
+                    ['key' => 'style', 'label' => $this->l('Style de fond'), 'type' => 'select',
+                        'options' => [['dark', $this->l('Sombre')], ['light', $this->l('Clair')], ['accent', $this->l('Accent')]], 'default' => 'dark'],
+                ],
+                'template' => 'cta',
+            ],
+        ];
+    }
+
+    /** Look up one catalog entry (null if the type is unknown / retired). */
+    public function sectionType($type)
+    {
+        $cat = $this->sectionCatalog();
+        return isset($cat[$type]) ? $cat[$type] : null;
+    }
+
+    /* =====================================================================
+       DYNAMIC BUILDER — back-office action routing
+       ===================================================================== */
+    private function handleDynamic()
+    {
+        $out = '';
+
+        // ---- page-level actions ----
+        if (Tools::isSubmit('submitDynNewPage')) {
+            $slug = TwizaBuilder::sanitizeSlug(Tools::getValue('dyn_slug'));
+            $titles = $this->postTitles('dyn_title');
+            if (TwizaBuilder::slugReserved($slug)) {
+                $out .= $this->displayError($this->l('Identifiant d\'URL (slug) invalide ou réservé.'));
+            } elseif (TwizaBuilder::slugExists($slug)) {
+                $out .= $this->displayError($this->l('Ce slug existe déjà.'));
+            } else {
+                $id = TwizaBuilder::createPage($slug, $titles);
+                $out .= $id
+                    ? $this->displayConfirmation($this->l('Page créée.'))
+                    : $this->displayError($this->l('Création impossible.'));
+                if ($id) {
+                    $this->dynSelected = $id;
+                }
+            }
+        }
+
+        if (Tools::isSubmit('submitDynPageMeta')) {
+            $id = (int) Tools::getValue('dyn_page');
+            $ok = TwizaBuilder::updatePage(
+                $id,
+                Tools::getValue('dyn_slug'),
+                (int) Tools::getValue('dyn_active'),
+                $this->postTitles('dyn_title'),
+                $this->postTitles('dyn_meta_title'),
+                $this->postTitles('dyn_meta_desc')
+            );
+            $out .= $ok
+                ? $this->displayConfirmation($this->l('Réglages de la page enregistrés.'))
+                : $this->displayError($this->l('Slug invalide ou déjà utilisé.'));
+            $this->dynSelected = $id;
+        }
+
+        if (Tools::getValue('dynAction') === 'delPage' && ($id = (int) Tools::getValue('dyn_page'))) {
+            TwizaBuilder::deletePage($id);
+            $out .= $this->displayConfirmation($this->l('Page supprimée.'));
+        }
+        if (Tools::getValue('dynAction') === 'togglePage' && ($id = (int) Tools::getValue('dyn_page'))) {
+            TwizaBuilder::togglePage($id);
+            $this->dynSelected = $id;
+        }
+
+        // ---- section-level actions ----
+        if (Tools::getValue('dynAction') === 'addSection') {
+            $id = (int) Tools::getValue('dyn_page');
+            $type = Tools::getValue('dyn_type');
+            if ($id && $this->sectionType($type)) {
+                TwizaBuilder::createSection($id, $type);
+                $out .= $this->displayConfirmation($this->l('Section ajoutée.'));
+            }
+            $this->dynSelected = $id;
+        }
+        if (Tools::getValue('dynAction') === 'delSection' && ($sid = (int) Tools::getValue('dyn_section'))) {
+            $s = TwizaBuilder::getSection($sid);
+            TwizaBuilder::deleteSection($sid);
+            $out .= $this->displayConfirmation($this->l('Section supprimée.'));
+            if ($s) {
+                $this->dynSelected = (int) $s['id_twiza_page'];
+            }
+        }
+        if (Tools::getValue('dynAction') === 'toggleSection' && ($sid = (int) Tools::getValue('dyn_section'))) {
+            $s = TwizaBuilder::getSection($sid);
+            TwizaBuilder::toggleSection($sid);
+            if ($s) {
+                $this->dynSelected = (int) $s['id_twiza_page'];
+            }
+        }
+        if (Tools::getValue('dynAction') === 'moveSection' && ($sid = (int) Tools::getValue('dyn_section'))) {
+            $s = TwizaBuilder::getSection($sid);
+            TwizaBuilder::moveSection($sid, Tools::getValue('dir') === 'up' ? 'up' : 'down');
+            if ($s) {
+                $this->dynSelected = (int) $s['id_twiza_page'];
+            }
+        }
+
+        if (Tools::isSubmit('submitDynSection')) {
+            $out .= $this->saveDynSection();
+        }
+
+        return $out;
+    }
+
+    /** id of the page to pre-open in the builder after an action. */
+    private $dynSelected = 0;
+
+    /** Collect a per-language POST field name[id_lang] => value. */
+    private function postTitles($field)
+    {
+        $vals = Tools::getValue($field);
+        $out = [];
+        if (is_array($vals)) {
+            foreach ($vals as $idLang => $v) {
+                $out[(int) $idLang] = trim((string) $v);
+            }
+        }
+        return $out;
+    }
+
+    /** Persist one section's text (FR/AR), settings, and uploaded/reset images. */
+    private function saveDynSection()
+    {
+        $sid = (int) Tools::getValue('dyn_section');
+        $section = TwizaBuilder::getSection($sid);
+        if (!$section) {
+            return $this->displayError($this->l('Section introuvable.'));
+        }
+        $def = $this->sectionType($section['type']);
+        if (!$def) {
+            return $this->displayError($this->l('Type de section inconnu.'));
+        }
+        $idPage = (int) $section['id_twiza_page'];
+        $this->dynSelected = $idPage;
+
+        $langs = Language::getLanguages(true);
+        $post = Tools::getValue('s');
+        if (!is_array($post)) {
+            $post = [];
+        }
+
+        // ---- per-language payload (scalars + text repeatables) ----
+        $payloadPerLang = [];
+        foreach ($langs as $l) {
+            $idLang = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($def['fields'] as $f) {
+                $k = $f['key'];
+                $rec[$k] = isset($post[$k][$idLang]) ? trim($post[$k][$idLang]) : '';
+            }
+            foreach ($def['repeat'] as $rep) {
+                $grp = $rep['grp'];
+                $rec[$grp] = [];
+                $rows = isset($post[$grp]) && is_array($post[$grp]) ? $post[$grp] : [];
+                ksort($rows, SORT_NUMERIC);
+                // Preserve the submitted row index so text rows stay aligned with
+                // their image columns (which are keyed grp__index__col). Gaps are
+                // harmless — the front resolver iterates by max index and templates
+                // guard on empty values.
+                foreach ($rows as $idx => $row) {
+                    $r = [];
+                    foreach ($rep['cols'] as $col) {
+                        $ck = $col[0];
+                        $ctype = isset($col[2]) ? $col[2] : 'text';
+                        if ($ctype === 'image') {
+                            continue; // images are language-neutral (handled below)
+                        }
+                        $r[$ck] = isset($row[$ck][$idLang]) ? trim($row[$ck][$idLang]) : '';
+                    }
+                    $rec[$grp][(int) $idx] = $r;
+                }
+            }
+            $payloadPerLang[$idLang] = $rec;
+        }
+
+        // ---- settings (language-neutral) ----
+        $settings = [];
+        $sPost = Tools::getValue('opt');
+        foreach ($def['settings'] as $st) {
+            $k = $st['key'];
+            $settings[$k] = (is_array($sPost) && isset($sPost[$k])) ? $sPost[$k] : (isset($st['default']) ? $st['default'] : '');
+        }
+
+        TwizaBuilder::saveSectionText($sid, $payloadPerLang, $settings);
+
+        // ---- images (fixed slots + repeatable image cols) ----
+        $errors = $this->saveDynSectionImages($sid, $section, $def);
+
+        if ($errors) {
+            return $this->displayError(implode('<br>', $errors));
+        }
+        return $this->displayConfirmation($this->l('Section enregistrée.'));
+    }
+
+    /** Handle uploads + resets for a section; returns an array of error strings. */
+    private function saveDynSectionImages($sid, $section, $def)
+    {
+        $this->ensureUploadDir(TwizaBuilder::UPLOAD_SUB);
+        $dir = TwizaBuilder::uploadDir();
+        $imgMap = is_array($section['images']) ? $section['images'] : [];
+        $errors = [];
+
+        // gather the list of image slots: fixed + repeatable image cols present in POST
+        $slots = [];
+        foreach ($def['images'] as $im) {
+            $slots[] = $im['slot'];
+        }
+        foreach ($def['repeat'] as $rep) {
+            $grp = $rep['grp'];
+            $hasImgCol = false;
+            $imgCols = [];
+            foreach ($rep['cols'] as $col) {
+                if ((isset($col[2]) ? $col[2] : 'text') === 'image') {
+                    $hasImgCol = true;
+                    $imgCols[] = $col[0];
+                }
+            }
+            if (!$hasImgCol) {
+                continue;
+            }
+            // Collect every row index this group might touch: submitted text rows
+            // (under s[grp]), rows with a file upload ($_FILES img_grp__i__col),
+            // and rows that already have a stored image.
+            $indices = [];
+            $sPost = Tools::getValue('s');
+            if (is_array($sPost) && isset($sPost[$grp]) && is_array($sPost[$grp])) {
+                $indices = array_keys($sPost[$grp]);
+            }
+            foreach (array_keys($_FILES) as $fk) {
+                if (strpos($fk, 'img_' . $grp . '__') === 0) {
+                    $parts = explode('__', $fk);
+                    if (isset($parts[1])) {
+                        $indices[] = (int) $parts[1];
+                    }
+                }
+            }
+            foreach ($imgMap as $key => $_) {
+                if (strpos($key, $grp . '__') === 0) {
+                    $indices[] = (int) explode('__', $key)[1];
+                }
+            }
+            $indices = array_unique(array_map('intval', $indices));
+            foreach ($indices as $i) {
+                foreach ($imgCols as $ck) {
+                    $slots[] = $grp . '__' . $i . '__' . $ck;
+                }
+            }
+        }
+
+        foreach ($slots as $slot) {
+            $field = 'img_' . $slot;
+            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
+                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
+                if ($err) {
+                    $errors[] = $slot . ': ' . $err;
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
+                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
+                $filename = 's' . (int) $sid . '_' . preg_replace('/[^a-z0-9_]/i', '', $slot) . '_' . time() . '.' . $ext;
+                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
+                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                        @unlink($dir . $imgMap[$slot]);
+                    }
+                    $imgMap[$slot] = $filename;
+                } else {
+                    $errors[] = $slot . ': ' . $this->l('échec du téléversement');
+                }
+            }
+            if (Tools::getValue('reset_' . $slot)) {
+                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                    @unlink($dir . $imgMap[$slot]);
+                }
+                unset($imgMap[$slot]);
+            }
+        }
+
+        // Prune images for rows removed in the builder. For any image-col group
+        // that also has a text col, live rows are always submitted under s[grp];
+        // an img key whose index is absent there means its row was deleted.
+        $sPost = Tools::getValue('s');
+        foreach ($def['repeat'] as $rep) {
+            $grp = $rep['grp'];
+            $hasImgCol = false;
+            $hasTextCol = false;
+            foreach ($rep['cols'] as $col) {
+                if ((isset($col[2]) ? $col[2] : 'text') === 'image') {
+                    $hasImgCol = true;
+                } else {
+                    $hasTextCol = true;
+                }
+            }
+            if (!$hasImgCol || !$hasTextCol) {
+                continue; // can't reliably tell live rows for a pure-image group
+            }
+            $live = (is_array($sPost) && isset($sPost[$grp]) && is_array($sPost[$grp]))
+                ? array_map('intval', array_keys($sPost[$grp])) : [];
+            foreach (array_keys($imgMap) as $key) {
+                if (strpos($key, $grp . '__') !== 0) {
+                    continue;
+                }
+                $idx = (int) explode('__', $key)[1];
+                if (!in_array($idx, $live, true)) {
+                    if ($imgMap[$key] && file_exists($dir . $imgMap[$key])) {
+                        @unlink($dir . $imgMap[$key]);
+                    }
+                    unset($imgMap[$key]);
+                }
+            }
+        }
+
+        TwizaBuilder::saveSectionImages($sid, $imgMap);
+        return $errors;
+    }
+
+    /* =====================================================================
+       DYNAMIC BUILDER — back-office rendering
+       ===================================================================== */
+    private function renderDynamic()
+    {
+        $langs = Language::getLanguages(true);
+        $pages = TwizaBuilder::getPages();
+
+        // which page is open? explicit selection > post-action selection > first page
+        $sel = (int) Tools::getValue('dyn_page');
+        if (!$sel && $this->dynSelected) {
+            $sel = (int) $this->dynSelected;
+        }
+        $current = $sel ? TwizaBuilder::getPage($sel) : null;
+        if (!$current && $pages) {
+            $current = TwizaBuilder::getPage((int) $pages[0]['id_twiza_page']);
+        }
+
+        $catalog = $this->sectionCatalog();
+        $catalogList = [];
+        foreach ($catalog as $key => $def) {
+            $catalogList[] = ['key' => $key, 'label' => $def['label'], 'icon' => isset($def['icon']) ? $def['icon'] : 'puzzle-piece'];
+        }
+
+        // build the section view models for the open page
+        $sections = [];
+        if ($current) {
+            $raw = TwizaBuilder::getSections((int) $current['id_twiza_page']);
+            $total = count($raw);
+            $refLang = (int) $langs[0]['id_lang'];
+            foreach ($raw as $idx => $s) {
+                $def = $this->sectionType($s['type']);
+                // Precompute the live row index list per repeatable group (union of
+                // payload rows + image-key indices), so the template just iterates.
+                $rowIdx = [];
+                if ($def) {
+                    foreach ($def['repeat'] as $rep) {
+                        $grp = $rep['grp'];
+                        $set = [];
+                        $rows = isset($s['payload'][$refLang][$grp]) && is_array($s['payload'][$refLang][$grp])
+                            ? $s['payload'][$refLang][$grp] : [];
+                        foreach (array_keys($rows) as $k) {
+                            $set[(int) $k] = true;
+                        }
+                        foreach (array_keys(is_array($s['images']) ? $s['images'] : []) as $imKey) {
+                            if (strpos($imKey, $grp . '__') === 0) {
+                                $parts = explode('__', $imKey);
+                                if (isset($parts[1])) {
+                                    $set[(int) $parts[1]] = true;
+                                }
+                            }
+                        }
+                        $keys = array_keys($set);
+                        sort($keys, SORT_NUMERIC);
+                        $rowIdx[$grp] = $keys;
+                    }
+                }
+                $sections[] = [
+                    'id' => (int) $s['id_twiza_section'],
+                    'type' => $s['type'],
+                    'active' => (int) $s['active'],
+                    'known' => (bool) $def,
+                    'label' => $def ? $def['label'] : $s['type'],
+                    'is_first' => $idx === 0,
+                    'is_last' => $idx === $total - 1,
+                    'def' => $def,
+                    'settings' => $s['settings'],
+                    'images' => $s['images'],
+                    'payload' => $s['payload'],
+                    'rowidx' => $rowIdx,
+                ];
+            }
+        }
+
+        $base = $this->configureBaseUrl() . '&tw_page=dyn';
+        $frontBase = $this->context->shop->getBaseURL(true) . 'index.php?fc=module&module=twizacontent&controller=page&slug=';
+
+        $this->context->smarty->assign([
+            'dyn_base' => $base,
+            'dyn_front_base' => $frontBase,
+            'dyn_upload_base' => TwizaBuilder::uploadUrl(),
+            'dyn_langs' => $langs,
+            'dyn_ref_lang' => (int) $langs[0]['id_lang'],
+            'dyn_pages' => $pages,
+            'dyn_current' => $current,
+            'dyn_sections' => $sections,
+            'dyn_catalog' => $catalogList,
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/dynamic.tpl');
+    }
+
+    /* =====================================================================
+       DYNAMIC BUILDER — front resolution (called by the page controller)
+       Returns an ordered list of resolved sections ready for the template.
+       ===================================================================== */
+    public function resolveDynamicPage($slug, $idLang)
+    {
+        TwizaBuilder::ensureTables();
+        $page = TwizaBuilder::getPageBySlug($slug, true);
+        if (!$page) {
+            return null;
+        }
+        $out = ['page' => $page, 'sections' => []];
+        foreach (TwizaBuilder::getSections((int) $page['id_twiza_page'], true) as $s) {
+            $def = $this->sectionType($s['type']);
+            if (!$def) {
+                continue; // retired type — skip gracefully
+            }
+            $out['sections'][] = [
+                'type' => $s['type'],
+                'template' => $def['template'],
+                'vm' => TwizaBuilder::resolveSection($s, $idLang, $def),
+            ];
+        }
+        return $out;
+    }
+}

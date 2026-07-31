@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>whatsappnotifier</name>
+    <displayName><![CDATA[WhatsApp Order Notifier]]></displayName>
+    <version><![CDATA[3.0.2]]></version>
+    <description><![CDATA[Send WhatsApp notifications to customers when order status changes.]]></description>
+    <author><![CDATA[Station A corporation]]></author>
+    <tab><![CDATA[administration]]></tab>
+	<confirmUninstall><![CDATA[Are you sure you want to uninstall this module?]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

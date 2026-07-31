@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>productmarketingassets</name>
+    <displayName><![CDATA[Product Marketing Assets]]></displayName>
+    <version><![CDATA[1.0.0]]></version>
+    <description><![CDATA[Manage marketing &amp; creative assets (videos, images, docs, briefs, ad copies) per product. Back Office only.]]></description>
+    <author><![CDATA[Internal Team]]></author>
+    <tab><![CDATA[administration]]></tab>
+	<confirmUninstall><![CDATA[Are you sure? This will remove all marketing asset data from the database.]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>

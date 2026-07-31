@@ -1,0 +1,28 @@
+/*
+ * Custom code goes here.
+ * A template should always ship with an empty custom.css
+ */
+
+body.box_layout {
+    background-color: #FFF5F5;
+}
+body.box_layout #page{
+    margin: 0 15px;
+    background-color: #fff;
+}
+body.box_layout .container{
+    padding-left: 0px;
+    padding-right: 0px;
+}
+@media (min-width: 1600px){
+    body.box_layout #page{
+        margin: 0 auto;
+        max-width: 1650px;
+    }
+}
+@media (max-width: 767px){
+body.box_layout .container{
+    padding-left: 10px;
+    padding-right: 10px;
+}
+}

@@ -1,0 +1,23 @@
+{
+    "name": "twiza/twizasolidarity",
+    "description": "TWIZA Solidarity - multi-channel solidarity marketplace for Moroccan cooperatives (PrestaShop 8 module)",
+    "type": "prestashop-module",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "TWIZA / Station A"
+        }
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Twiza\\Solidarity\\": "src/"
+        }
+    },
+    "config": {
+        "prepend-autoloader": false,
+        "optimize-autoloader": true
+    }
+}
