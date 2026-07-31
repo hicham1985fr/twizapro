@@ -22,6 +22,7 @@ use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -395,6 +396,31 @@ class DiagnosticsService
             'schema_obsolete_sellable_column' => 'An obsolete sellability column exists on the storage location table',
             'schema_hours_table_missing' => 'The relational opening-hours table is missing',
             'schema_hours_json_column' => 'A serialised opening-hours column exists',
+            /* P4 — cooperative product offers. */
+            'offer_without_cooperative' => 'Offers whose cooperative no longer exists',
+            'offer_missing_product' => 'Offers whose product no longer exists in the catalogue',
+            'offer_invalid_combination' => 'Offers pointing at a combination that no longer exists',
+            'offer_combination_foreign_product' => 'Offers whose combination belongs to a different product',
+            'offer_duplicate_triple' => 'Duplicate cooperative / product / combination offers',
+            'offer_active_cooperative_inactive' => 'Active offers under an inactive cooperative',
+            'offer_active_cooperative_unapproved' => 'Active offers under a cooperative that is not approved',
+            'offer_active_cooperative_unverified' => 'Active offers under a cooperative that is not verified',
+            'offer_active_invalid_price' => 'Active offers with an invalid purchase price or currency',
+            'offer_active_invalid_quantities' => 'Active offers with invalid minimum or maximum quantities',
+            'offer_invalid_preparation_range' => 'Offers whose maximum preparation delay is shorter than the minimum',
+            'offer_made_to_order_without_delay' => 'Made-to-order offers with no preparation delay',
+            'offer_invalid_vocabulary' => 'Offers with an unknown supply mode or capacity period',
+            'offer_archived_still_active' => 'Archived offers that are still active',
+            'offer_active_not_approved' => 'Active offers that are not approved',
+            'offer_active_not_eligible' => 'Active offers that are not marked eligible',
+            'offer_missing_initial_price_history' => 'Offers with no opening price-history row',
+            'offer_price_history_out_of_sync' => 'Offers whose latest price-history entry differs from the current price',
+            'offer_test_fixture_records' => 'Offer test fixtures still present',
+            'offer_orphan_price_history' => 'Price-history rows whose offer is missing',
+            'offer_usage_guard_not_registered' => 'The cooperative usage guard does not count offers',
+            'offer_product_without_default_name' => 'Offers whose product has no name in the default language',
+            'offer_product_without_reference' => 'Offers whose product has no reference',
+            'offer_product_tax_quality_warning' => 'Offers whose product uses a flagged tax rules group',
         ];
 
         $out = [];
@@ -409,6 +435,11 @@ class DiagnosticsService
             $checks,
             $salesPointChecks->runAll($defaultLangId, $defaults->currentId())
         );
+
+        /* P4 checks. Same contract: an empty set before schema 4 exists, so
+           the page keeps working mid-upgrade. */
+        $offerChecks = new OfferIntegrityRepository();
+        $checks = array_merge($checks, $offerChecks->runAll());
 
         foreach ($checks as $check) {
             $out[] = [
