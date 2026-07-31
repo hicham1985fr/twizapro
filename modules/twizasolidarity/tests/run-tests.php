@@ -32,6 +32,7 @@ use Twiza\Solidarity\Domain\SalesPoint\OpeningHours;
 use Twiza\Solidarity\Domain\SalesPoint\PointType;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointValidator;
+use Twiza\Solidarity\Domain\SalesPoint\SellableEligibility;
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Maintenance\FixtureCleaner;
@@ -2530,6 +2531,967 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         || array_key_exists($schema[1], SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
         'the schema registry describes version ' . $schema[1]
     );
+});
+
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   P3.5 — Architecture conformance closure
+
+   Each operational concern must have exactly ONE authoritative representation
+   (ADR-040). These tests assert the *absence* of a second one, which is the
+   part that rots silently: a duplicate column is harmless until something
+   reads it, and by then it outranks the correct source.
+
+   Schema assertions read `sql/install.sql`, which is the cumulative schema and
+   the definition of what an install produces. The live database is verified
+   separately, at run time, by the four schema-conformance diagnostics — a test
+   suite that opened a connection to a production store would be a worse trade.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** The `CREATE TABLE` body of one table, comments stripped. */
+$tableBody = static function (string $moduleDir, string $table): string {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    if (preg_match('/CREATE TABLE IF NOT EXISTS `PREFIX_' . preg_quote($table, '/') . '`(.*?);/s', $sql, $m) !== 1) {
+        return '';
+    }
+
+    return $m[1];
+};
+
+/** Column names declared in a `CREATE TABLE` body. */
+$columnsOf = static function (string $body): array {
+    preg_match_all('/^\s*`([a-z0-9_]+)`\s+[A-Z]/mi', $body, $m);
+
+    return $m[1];
+};
+
+/* ── 72. default fulfilment: configuration is the only source ─────────── */
+$r->test('72. The default fulfilment point is held in configuration and nowhere else', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame('TS_DEFAULT_SALES_POINT_ID', DefaultFulfilmentService::CFG_KEY, 'one configuration key holds it');
+
+    $r->assert(
+        in_array(DefaultFulfilmentService::CFG_KEY, ConfigurationInstaller::keys(), true),
+        'the key is part of the declared configuration inventory'
+    );
+
+    $inventory = ConfigurationInstaller::inventory();
+    $meta = $inventory[DefaultFulfilmentService::CFG_KEY] ?? null;
+    $r->assert($meta !== null, 'and it declares its metadata');
+    $r->assertSame('', (string) $meta['default'], 'it is nullable — an empty default means "no default point"');
+    $r->assertSame('remove', $meta['uninstall'], 'it is a pointer, so uninstall removes it while the points survive');
+    $r->assertSame(false, $meta['holds_secret'], 'it holds no secret');
+
+    /* Cardinality is structural: one key holds one value. Nothing has to
+       enforce "exactly one default", because nothing can express two. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/SalesPoint/DefaultFulfilmentService.php'
+    ));
+    $r->assert(
+        substr_count($service, 'Configuration::updateValue(self::CFG_KEY') >= 1,
+        'setting the default overwrites that one key'
+    );
+    $r->assert(strpos($service, 'function clear()') !== false, 'and it can be cleared back to none');
+});
+
+/* ── 73. no persisted default boolean, anywhere ───────────────────────── */
+$r->test('73. No default-fulfilment column exists in the schema', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    $body = $tableBody($moduleDir, 'ts_sales_point');
+    $r->assert($body !== '', 'the ts_sales_point definition is found');
+
+    $columns = $columnsOf($body);
+    $r->assert($columns !== [], 'and its columns are parsed');
+
+    foreach ([
+        'is_default_fulfilment', 'is_default_fulfillment', 'is_default',
+        'default_fulfilment', 'default_fulfillment', 'is_primary', 'is_main',
+    ] as $forbidden) {
+        $r->assert(
+            !in_array($forbidden, $columns, true),
+            'ts_sales_point has no `' . $forbidden . '` column'
+        );
+    }
+
+    /* Nor on any other P3 table — a default flag hidden on the location or
+       the hours row would be just as contradictory. */
+    foreach (['ts_storage_location', 'ts_sales_point_hours', 'ts_sales_point_lang'] as $table) {
+        foreach ($columnsOf($tableBody($moduleDir, $table)) as $column) {
+            $r->assert(
+                strpos($column, 'default') === false,
+                $table . '.' . $column . ' is not a default flag'
+            );
+        }
+    }
+});
+
+/* ── 74. nothing executable reads a default boolean ───────────────────── */
+$r->test('74. No repository, form or diagnostic queries a default boolean', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    foreach (p3_source_files($moduleDir) as $path) {
+        /* The conformance detector names these columns on purpose — hunting
+           for them is its job. Exempting it is safe only because the next
+           assertion pins where inside that file the names may appear. */
+        if (basename($path) === 'SalesPointIntegrityRepository.php') {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (preg_match('/\b(is_default_fulfilment|is_default_fulfillment|default_fulfilment|default_fulfillment)\b/i', $code)) {
+            $offenders[] = basename($path);
+        }
+        /* A hidden form field that persisted such a flag. */
+        if (preg_match('/name=["\'](is_default[a-z_]*)["\']/i', $code)) {
+            $offenders[] = basename($path) . ':hidden-field';
+        }
+    }
+
+    $r->assertSame([], $offenders, 'no executable file names a default boolean');
+
+    /* In the detector, the names appear only inside the method that looks for
+       them — never in a query that would read such a column. */
+    $detector = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointIntegrityRepository.php'
+    ));
+    preg_match('/function obsoleteDefaultColumn\(\): array\s*\{(.*?)\n    \}/s', $detector, $d);
+    $detectorBody = $d[1] ?? '';
+    $r->assert($detectorBody !== '', 'the detector method is present');
+    $r->assert(
+        substr_count($detector, 'is_default_fulfilment') === substr_count($detectorBody, 'is_default_fulfilment'),
+        'and every mention of the obsolete name is inside it'
+    );
+    $r->assert(
+        !preg_match('/SELECT[^;]{0,200}is_default/i', $detector),
+        'no query selects such a column'
+    );
+
+    /* The diagnostics read the configuration key, not a column. */
+    $integrity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointIntegrityRepository.php'
+    ));
+    foreach (['defaultPointMissing', 'defaultPointInactive', 'defaultPointCannotFulfil'] as $method) {
+        $r->assert(strpos($integrity, 'function ' . $method) !== false, $method . '() exists');
+    }
+    $r->assert(
+        preg_match('/function defaultPointMissing\(int \$defaultId\)/', $integrity) === 1,
+        'and they receive the configured id as an argument rather than reading a column'
+    );
+});
+
+/* ── 75. default fulfilment eligibility ───────────────────────────────── */
+$r->test('75. Only an active, fulfilment-capable, storage-capable point may be the default', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/SalesPoint/DefaultFulfilmentService.php'
+    ));
+
+    preg_match('/function evaluate\(int \$id\): string\s*\{(.*?)\n    \}/s', $service, $m);
+    $body = $m[1] ?? '';
+    $r->assert($body !== '', 'evaluate() is present');
+
+    $r->assert(strpos($body, 'NOT_FOUND') !== false, 'a missing point is refused');
+    $r->assert(strpos($body, 'NOT_ACTIVE') !== false, 'an inactive point is refused');
+    $r->assert(strpos($body, 'CAN_FULFILL_ORDERS') !== false, 'a point that cannot fulfil is refused');
+    $r->assert(strpos($body, 'canBeActive') !== false, 'and the status/active invariant is re-checked');
+
+    /* Storage capability is implied rather than restated: fulfilment already
+       depends on storage, and that dependency is enforced on save. Asserting
+       the dependency here is what makes the implication safe. */
+    $r->assertSame(
+        Capabilities::CAN_STORE_STOCK,
+        Capabilities::dependencies()[Capabilities::CAN_FULFILL_ORDERS] ?? null,
+        'fulfilment capability requires storage capability, so the default has both'
+    );
+    $withoutStorage = array_fill_keys(Capabilities::all(), false);
+    $withoutStorage[Capabilities::CAN_FULFILL_ORDERS] = true;
+    $r->assert(
+        Capabilities::validate($withoutStorage) !== [],
+        'a point that fulfils without storage cannot be saved in the first place'
+    );
+});
+
+/* ── 76. no persisted sellability boolean ─────────────────────────────── */
+$r->test('76. No sellability column exists in the schema', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    $body = $tableBody($moduleDir, 'ts_storage_location');
+    $r->assert($body !== '', 'the ts_storage_location definition is found');
+
+    $columns = $columnsOf($body);
+    foreach (['is_sellable', 'sellable', 'can_sell', 'is_available', 'available'] as $forbidden) {
+        $r->assert(
+            !in_array($forbidden, $columns, true),
+            'ts_storage_location has no `' . $forbidden . '` column'
+        );
+    }
+
+    /* location_type is the one column that carries the answer. */
+    $r->assert(in_array('location_type', $columns, true), 'location_type is the column that decides');
+
+    foreach (['ts_sales_point', 'ts_storage_location_lang'] as $table) {
+        foreach ($columnsOf($tableBody($moduleDir, $table)) as $column) {
+            $r->assert(
+                strpos($column, 'sellable') === false,
+                $table . '.' . $column . ' is not a sellability flag'
+            );
+        }
+    }
+});
+
+/* ── 77. sellability is derived, and named so ─────────────────────────── */
+$r->test('77. Sellability is derived from LocationType and never stored', function (TestRunner $r) use ($moduleDir) {
+    /* Every type gives a deterministic, repeatable answer. */
+    foreach (LocationType::all() as $type) {
+        $first = LocationType::isSellable($type);
+        $r->assertSame($first, LocationType::isSellable($type), $type . ' answers deterministically');
+        $r->assertSame(
+            $type === LocationType::SELLABLE,
+            $first,
+            $type . ' is ' . ($type === LocationType::SELLABLE ? 'sellable' : 'not sellable')
+        );
+    }
+    $r->assertSame(false, LocationType::isSellable(null), 'a missing type is not sellable');
+    $r->assertSame(false, LocationType::isSellable('invented'), 'an unknown type is not sellable');
+
+    /* Any derived view key must be named so it cannot be mistaken for a
+       column. `is_sellable` reads exactly like one, so it is not used. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        /* The conformance detector names this column on purpose. */
+        if (basename($path) === 'SalesPointIntegrityRepository.php') {
+            continue;
+        }
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/[\'"]is_sellable[\'"]/', $code)) {
+            $offenders[] = basename($path);
+        }
+    }
+    $r->assertSame([], $offenders, 'no file uses the column-shaped name "is_sellable"');
+
+    $detector = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointIntegrityRepository.php'
+    ));
+    preg_match('/function obsoleteSellableColumn\(\): array\s*\{(.*?)\n    \}/s', $detector, $d);
+    $r->assert(
+        substr_count($detector, "'is_sellable'") === substr_count($d[1] ?? '', "'is_sellable'"),
+        'and in the detector the name appears only inside the method that hunts for it'
+    );
+
+    $controller = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsSalesPointsController.php');
+    $r->assert(strpos($controller, 'sellable_by_type') !== false, 'the derived display key is named for what it derives from');
+});
+
+/* ── 78. the three never-sellable types ───────────────────────────────── */
+$r->test('78. Quarantine, damaged and returns can never be sellable', function (TestRunner $r) {
+    $never = LocationType::neverSellableTypes();
+
+    foreach ([LocationType::QUARANTINE, LocationType::DAMAGED, LocationType::RETURNS] as $type) {
+        $r->assert(in_array($type, $never, true), $type . ' is declared never-sellable');
+        $r->assertSame(false, LocationType::isSellable($type), $type . ' is not sellable');
+        $r->assert(
+            !in_array($type, LocationType::sellableTypes(), true),
+            $type . ' is absent from the sellable list'
+        );
+        /* Not eligible even when everything else is perfect. */
+        $r->assert(
+            !SellableEligibility::isEligible($type, true, true, true),
+            $type . ' is not eligible even in an active point that can store stock'
+        );
+    }
+
+    /* Display is *not* sellable, but it is deliberately NOT in the
+       never-sellable list: it is a presentation choice a later phase could
+       revisit, unlike quarantine, which is a safety rule. */
+    $r->assertSame(false, LocationType::isSellable(LocationType::DISPLAY), 'display is not automatically sellable');
+    $r->assert(
+        !in_array(LocationType::DISPLAY, $never, true),
+        'but display is not declared never-sellable — that distinction is intentional'
+    );
+    $r->assertSame(false, LocationType::isSellable(LocationType::RECEIVING), 'receiving is not automatically sellable');
+    $r->assertSame(false, LocationType::isSellable(LocationType::GENERAL), 'general storage is not automatically sellable');
+});
+
+/* ── 79. type, active and eligibility are three different questions ───── */
+$r->test('79. Location type, active flag and operational eligibility stay distinct', function (TestRunner $r) {
+    /* A sellable type that is switched off is still a sellable *type*. */
+    $r->assertSame(true, LocationType::isSellable(LocationType::SELLABLE), 'the type is sellable');
+    $r->assertSame(
+        false,
+        SellableEligibility::isEligible(LocationType::SELLABLE, false, true, true),
+        'but an inactive location is not eligible'
+    );
+
+    /* Each of the four conditions is individually necessary. */
+    $r->assert(
+        SellableEligibility::isEligible(LocationType::SELLABLE, true, true, true),
+        'all four conditions met — eligible'
+    );
+    $r->assert(
+        in_array(SellableEligibility::REASON_TYPE, SellableEligibility::reasons(LocationType::GENERAL, true, true, true), true),
+        'a non-sellable type is reported as the reason'
+    );
+    $r->assert(
+        in_array(SellableEligibility::REASON_LOCATION_INACTIVE, SellableEligibility::reasons(LocationType::SELLABLE, false, true, true), true),
+        'an inactive location is reported as the reason'
+    );
+    $r->assert(
+        in_array(SellableEligibility::REASON_POINT_INACTIVE, SellableEligibility::reasons(LocationType::SELLABLE, true, false, true), true),
+        'an inactive sales point is reported as the reason'
+    );
+    $r->assert(
+        in_array(SellableEligibility::REASON_POINT_CANNOT_STORE, SellableEligibility::reasons(LocationType::SELLABLE, true, true, false), true),
+        'a point that cannot store stock is reported as the reason'
+    );
+
+    /* Several reasons at once, rather than the first one found. */
+    $r->assertSame(
+        4,
+        count(SellableEligibility::reasons(LocationType::QUARANTINE, false, false, false)),
+        'all four reasons are reported together'
+    );
+
+    /* Eligibility says nothing about stock — P3 stores none. */
+    $eligibility = strip_php_comments((string) file_get_contents(
+        dirname(__DIR__) . '/src/Domain/SalesPoint/SellableEligibility.php'
+    ));
+    foreach (['quantity', 'stock_level', 'id_product'] as $forbidden) {
+        $r->assert(strpos($eligibility, $forbidden) === false, 'eligibility does not consider ' . $forbidden);
+    }
+});
+
+/* ── 80. the point type grants nothing ────────────────────────────────── */
+$r->test('80. PointType grants no operational capability', function (TestRunner $r) use ($moduleDir) {
+    /* Capabilities come from the submitted payload, and from nothing else. */
+    $submitted = array_fill_keys(Capabilities::all(), false);
+    $submitted[Capabilities::CAN_HANDLE_PICKUP] = true;
+
+    foreach (PointType::all() as $type) {
+        $resolved = Capabilities::fromArray(array_merge($submitted, ['point_type' => $type]));
+        $r->assertSame(
+            $submitted,
+            $resolved,
+            'a point_type of "' . $type . '" does not change the resolved capabilities'
+        );
+    }
+
+    /* A "shop" that cannot sell in store is legal — unusual, not invalid. */
+    $shopThatCannotSell = [
+        'code' => 'SP-ODD', 'point_type' => PointType::SHOP,
+        'status' => SalesPointStatus::DRAFT, 'active' => false,
+        'id_ts_geo_region' => 4, 'timezone' => 'Africa/Casablanca',
+        Capabilities::CAN_SELL_IN_STORE => false,
+        Capabilities::CAN_STORE_STOCK => true,
+        Capabilities::CAN_FULFILL_ORDERS => true,
+        Capabilities::CAN_RECEIVE_STOCK => false,
+        Capabilities::CAN_HANDLE_PICKUP => false,
+        Capabilities::CAN_HANDLE_RETURNS => false,
+    ];
+    $errors = SalesPointValidator::validate(
+        $shopThatCannotSell,
+        [1 => 'Dépôt appelé boutique'],
+        1,
+        ['id' => 0, 'code_taken_by' => 0, 'region_exists' => true,
+         'province_region_id' => 0, 'city_region_id' => 0, 'city_province_id' => 0]
+    );
+    $r->assertSame([], $errors, 'a shop with no in-store selling is accepted — the type is descriptive');
+
+    /* Nothing outside the presets branches on a type constant. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        if (basename($path) === 'PointType.php') {
+            continue;
+        }
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/PointType::(SHOP|DEPOT|PICKUP_POINT|HYBRID)\s*(===|==|!==|!=)/', $code)) {
+            $offenders[] = basename($path) . ':compares-type';
+        }
+
+        /* Reading the type is fine — the brief allows validation, display,
+           filtering and form presets. What is forbidden is a branch on the
+           type that *sets a capability*. So: find each conditional whose head
+           mentions the type, and look for a capability assignment in the code
+           that follows it. */
+        $capability = '(can_sell_in_store|can_store_stock|can_fulfill_orders|can_receive_stock|can_handle_pickup|can_handle_returns|CAN_SELL_IN_STORE|CAN_STORE_STOCK|CAN_FULFILL_ORDERS|CAN_RECEIVE_STOCK|CAN_HANDLE_PICKUP|CAN_HANDLE_RETURNS)';
+
+        if (preg_match_all('/\b(if|switch|elseif)\s*\([^)]*(point_type|PointType::)[^)]*\)/i', $code, $heads, PREG_OFFSET_CAPTURE)) {
+            foreach ($heads[0] as $head) {
+                $body = substr($code, (int) $head[1], 400);
+                if (preg_match('/' . $capability . '[^;\n]{0,40}=\s*(true|1|\$)/', $body)) {
+                    $offenders[] = basename($path) . ':type-branch-sets-capability';
+                }
+            }
+        }
+
+        /* And the direct form: capability assigned from a type expression. */
+        if (preg_match('/' . $capability . '\s*\]?\s*=\s*[^=;\n]*(PointType|point_type)/i', $code)) {
+            $offenders[] = basename($path) . ':capability-from-type';
+        }
+    }
+    $r->assertSame([], array_values(array_unique($offenders)), 'no business branch derives a permission from the point type');
+
+    /* The allowed uses really are present, so the scan above is not passing
+       merely because nothing reads the type at all. */
+    $validator = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/SalesPoint/SalesPointValidator.php'
+    ));
+    $r->assert(
+        strpos($validator, 'PointType::isValid') !== false,
+        'the type is still validated against the known classifications'
+    );
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+    $r->assert(strpos($repo, "filters['type']") !== false, 'and it is still available as a list filter');
+});
+
+/* ── 81. the type preset cannot reach persistence ─────────────────────── */
+$r->test('81. Type presets are a form convenience and never touch the save path', function (TestRunner $r) use ($moduleDir) {
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsSalesPointsController.php'
+    ));
+
+    /* processSave() builds capabilities from submitted values only. */
+    preg_match('/function processSave\(\).*?\n    \}/s', $controller, $m);
+    $save = $m[0] ?? '';
+    $r->assert($save !== '', 'processSave() is present');
+    $r->assert(
+        preg_match('/foreach \(Capabilities::all\(\) as \$capability\) \{\s*\$data\[\$capability\] = \(bool\) Tools::getValue\(\$capability\);/s', $save) === 1,
+        'each capability is read from the submitted form field'
+    );
+    $r->assert(
+        strpos($save, 'suggestedCapabilities') === false,
+        'and the save path never consults the type presets'
+    );
+
+    /* The preset is exposed to the view only. */
+    $r->assert(
+        strpos($controller, 'suggestedCapabilities') !== false,
+        'presets exist for the form'
+    );
+    preg_match('/function typePresets\(\): array\s*\{(.*?)\n    \}/s', $controller, $p);
+    $r->assert(($p[1] ?? '') !== '', 'and they are built in one clearly-named method');
+
+    /* No repository or domain file consults the presets. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        if (in_array(basename($path), ['PointType.php', 'AdminTsSalesPointsController.php'], true)) {
+            continue;
+        }
+        if (strpos(strip_php_comments((string) file_get_contents($path)), 'suggestedCapabilities') !== false) {
+            $offenders[] = basename($path);
+        }
+    }
+    $r->assertSame([], $offenders, 'nothing outside the form layer reads a preset');
+});
+
+/* ── 82. capabilities survive persistence unchanged ───────────────────── */
+$r->test('82. Capabilities are persisted exactly as submitted', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+
+    preg_match('/function save\(int \$id, array \$data, array \$translations.*?\n    \}/s', $repo, $m);
+    $save = $m[0] ?? '';
+    $r->assert($save !== '', 'save() is present');
+
+    $r->assert(
+        strpos($save, 'Capabilities::fromArray($data)') !== false,
+        'the capability set is taken from the caller payload'
+    );
+    $r->assert(
+        strpos($save, 'suggestedCapabilities') === false && strpos($save, 'PointType::') === false,
+        'and the point type is never consulted while writing them'
+    );
+
+    /* Each capability has its own column, so none can be inferred later. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    foreach (Capabilities::all() as $capability) {
+        $r->assert(
+            strpos($sql, '`' . $capability . '` TINYINT') !== false,
+            $capability . ' is stored in its own column'
+        );
+    }
+
+    /* fromArray() is total: every capability gets an explicit boolean, so a
+       missing key is false rather than undefined. */
+    $sparse = Capabilities::fromArray(['can_store_stock' => true]);
+    $r->assertSame(count(Capabilities::all()), count($sparse), 'every capability is resolved explicitly');
+    foreach ($sparse as $capability => $value) {
+        $r->assert(is_bool($value), $capability . ' resolves to a boolean');
+    }
+});
+
+/* ── 83. opening hours are relational ─────────────────────────────────── */
+$r->test('83. Opening hours are persisted in a relational table', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    $body = $tableBody($moduleDir, 'ts_sales_point_hours');
+    $r->assert($body !== '', 'the ts_sales_point_hours table is defined');
+
+    $columns = $columnsOf($body);
+    foreach (['id_ts_sales_point', 'weekday', 'opens_at', 'closes_at', 'is_closed'] as $expected) {
+        $r->assert(in_array($expected, $columns, true), 'it has a `' . $expected . '` column');
+    }
+
+    /* One row per (point, weekday), enforced by the database. */
+    $r->assert(
+        strpos($body, 'UNIQUE KEY `uq_ts_hours_point_weekday` (`id_ts_sales_point`, `weekday`)') !== false,
+        'and UNIQUE (sales point, weekday) enforces one interval per day'
+    );
+
+    /* Times are TIME columns, so they cannot hold a document. */
+    $r->assert(preg_match('/`opens_at` TIME/i', $body) === 1, 'opens_at is a TIME column');
+    $r->assert(preg_match('/`closes_at` TIME/i', $body) === 1, 'closes_at is a TIME column');
+
+    $r->assert(
+        in_array('ts_sales_point_hours', SchemaInstaller::TABLES_BY_SCHEMA_VERSION['3'], true),
+        'the table belongs to schema 3'
+    );
+    $r->assert(
+        in_array('ts_sales_point_hours', SchemaInstaller::BUSINESS_TABLES, true),
+        'and is classified as business data, so uninstall retains it'
+    );
+});
+
+/* ── 84. no serialised schedule anywhere ──────────────────────────────── */
+$r->test('84. No opening-hours JSON or text column exists', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    foreach (['ts_sales_point', 'ts_sales_point_lang', 'ts_sales_point_hours'] as $table) {
+        foreach ($columnsOf($tableBody($moduleDir, $table)) as $column) {
+            foreach (['opening_hours', 'hours_json', 'schedule', 'timetable'] as $forbidden) {
+                $r->assert(
+                    $column !== $forbidden,
+                    $table . ' has no `' . $forbidden . '` column'
+                );
+            }
+        }
+    }
+
+    /* The hours table stores TIME and TINYINT. A text column on it would be a
+       document pretending to be a schedule. */
+    $hours = $tableBody($moduleDir, 'ts_sales_point_hours');
+    $r->assert(
+        preg_match('/\b(JSON|LONGTEXT|MEDIUMTEXT|TEXT)\b/i', $hours) !== 1,
+        'the hours table declares no JSON or TEXT column'
+    );
+
+    /* Nothing serialises a schedule on the way to storage. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/(json_encode|serialize)\s*\([^)]{0,60}hours/i', $code)) {
+            $offenders[] = basename($path);
+        }
+    }
+    $r->assertSame([], $offenders, 'no file serialises opening hours for storage');
+});
+
+/* ── 85. the hours repository uses that table ─────────────────────────── */
+$r->test('85. The repository reads and writes the relational hours table', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+
+    $r->assert(
+        preg_match('/const TABLE_HOURS = \'ts_sales_point_hours\'/', $repo) === 1,
+        'the hours table is named once, as a constant'
+    );
+
+    preg_match('/function hours\(int \$idSalesPoint\): array\s*\{(.*?)\n    \}/s', $repo, $read);
+    $r->assert(strpos($read[1] ?? '', 'TABLE_HOURS') !== false, 'hours() reads from it');
+
+    preg_match('/function writeHours\(.*?\n    \}/s', $repo, $write);
+    $writeBody = $write[0] ?? '';
+    if ($writeBody === '') {
+        preg_match('/function saveHours\(.*?\n    \}/s', $repo, $write);
+        $writeBody = $write[0] ?? '';
+    }
+    $r->assert($writeBody !== '', 'the write path is present');
+
+    /* Writes replace the whole week for that point, which is how the unique
+       index is never violated by an edit. */
+    $r->assert(
+        strpos($repo, 'delete(self::TABLE_HOURS') !== false,
+        'saving replaces the existing rows for the point'
+    );
+    $r->assert(
+        strpos($repo, 'insert(self::TABLE_HOURS') !== false,
+        'and inserts the submitted rows'
+    );
+});
+
+/* ── 86. the P1 boundary still holds ──────────────────────────────────── */
+$r->test('86. Schema 1 remains technical only — no business entity', function (TestRunner $r) {
+    $schemaOne = SchemaInstaller::TABLES_BY_SCHEMA_VERSION['1'];
+
+    $r->assertSame(['ts_schema_version'], $schemaOne, 'schema 1 is exactly the schema registry');
+    $r->assert(
+        !in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true),
+        'and the registry is not business data'
+    );
+
+    /* No P2 or P3 entity leaked backwards into the P1 slice. */
+    foreach ([
+        'ts_geo_region', 'ts_geo_province', 'ts_geo_city', 'ts_cooperative',
+        'ts_sales_point', 'ts_storage_location', 'ts_sales_point_hours',
+    ] as $laterTable) {
+        $r->assert(
+            !in_array($laterTable, $schemaOne, true),
+            $laterTable . ' is not part of schema 1'
+        );
+    }
+});
+
+/* ── 87. the P2 boundary still holds ──────────────────────────────────── */
+$r->test('87. Schema 2 contains no sales point — those arrive only at schema 3', function (TestRunner $r) {
+    $schemaTwo = SchemaInstaller::TABLES_BY_SCHEMA_VERSION['2'];
+
+    $r->assertSame(8, count($schemaTwo), 'schema 2 introduces exactly 8 tables');
+
+    foreach (['ts_sales_point', 'ts_sales_point_lang', 'ts_sales_point_hours',
+              'ts_storage_location', 'ts_storage_location_lang'] as $p3Table) {
+        $r->assert(
+            !in_array($p3Table, $schemaTwo, true),
+            $p3Table . ' is NOT in schema 2 — it belongs to the P3 migration'
+        );
+        $r->assert(
+            in_array($p3Table, SchemaInstaller::TABLES_BY_SCHEMA_VERSION['3'], true),
+            $p3Table . ' is in schema 3'
+        );
+    }
+
+    /* Geography and cooperatives stayed where they were. */
+    foreach (['ts_geo_region', 'ts_geo_province', 'ts_geo_city', 'ts_cooperative'] as $p2Table) {
+        $r->assert(in_array($p2Table, $schemaTwo, true), $p2Table . ' is still in schema 2');
+    }
+
+    /* The three slices do not overlap: every table belongs to exactly one. */
+    $seen = [];
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION as $version => $tables) {
+        foreach ($tables as $table) {
+            $r->assert(!isset($seen[$table]), $table . ' is claimed by exactly one schema version');
+            $seen[$table] = $version;
+        }
+    }
+});
+
+/* ── 88. each migration remains independently idempotent ──────────────── */
+$r->test('88. The 0.3.0 and 0.4.0 migrations are each additive and idempotent', function (TestRunner $r) use ($moduleDir) {
+    foreach (['0.3.0', '0.4.0'] as $version) {
+        $path = $moduleDir . '/upgrade/upgrade-' . $version . '.php';
+        $r->assert(is_file($path), 'upgrade-' . $version . '.php exists');
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        foreach (['DROP TABLE', 'DROP COLUMN', 'TRUNCATE', 'DELETE FROM', 'ALTER TABLE', 'DROP DATABASE'] as $destructive) {
+            $r->assert(
+                stripos($code, $destructive) === false,
+                'the ' . $version . ' migration contains no ' . $destructive
+            );
+        }
+
+        $function = 'upgrade_module_' . str_replace('.', '_', $version);
+        $r->assert(strpos($code, $function) !== false, 'it declares ' . $function . '()');
+
+        /* Adopted structures are journalled, so a rollback cannot drop a table
+           the migration found rather than made. */
+        $r->assert(strpos($code, 'recordAdopted') !== false, 'and it journals pre-existing tables as adopted');
+    }
+
+    /* Neither migration was edited to fix a later problem: 0.3.0 still targets
+       schema 2, 0.4.0 still targets schema 3. */
+    $three = (string) file_get_contents($moduleDir . '/upgrade/upgrade-0.3.0.php');
+    $four = (string) file_get_contents($moduleDir . '/upgrade/upgrade-0.4.0.php');
+    $r->assert(strpos($three, "'2'") !== false, 'the 0.3.0 migration still targets schema 2');
+    $r->assert(strpos($four, "'3'") !== false, 'the 0.4.0 migration still targets schema 3');
+});
+
+/* ── 89. fresh install and upgraded install converge ──────────────────── */
+$r->test('89. A fresh install and an upgraded install produce the same schema', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
+    $created = $m[1];
+
+    $registered = [];
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION as $tables) {
+        foreach ($tables as $table) {
+            $registered[] = $table;
+        }
+    }
+
+    sort($created);
+    sort($registered);
+    $r->assertSame($registered, $created, 'install.sql creates exactly the tables the registry maps');
+    $r->assertSame($registered, array_values(array_unique($registered)), 'and no table is registered twice');
+
+    /* OWNED_TABLES is the union, and BUSINESS_TABLES is it minus the registry. */
+    $owned = SchemaInstaller::OWNED_TABLES;
+    sort($owned);
+    $r->assertSame($registered, $owned, 'OWNED_TABLES matches the schema map');
+    $r->assertSame(
+        count($owned) - 1,
+        count(SchemaInstaller::BUSINESS_TABLES),
+        'business tables are everything except the schema registry'
+    );
+});
+
+/* ── 90. the P3/P4 boundary ───────────────────────────────────────────── */
+$r->test('90. P3.5 introduced no P4 entity, hook or front-office output', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    foreach ([
+        'ts_stock', 'ts_stock_batch', 'ts_stock_movement', 'ts_reservation',
+        'ts_offer', 'ts_cooperative_offer', 'ts_fulfillment', 'ts_settlement',
+        'ts_kiosk', 'ts_inventory', 'ts_transfer',
+    ] as $p4) {
+        $r->assert(strpos($sql, '`PREFIX_' . $p4 . '`') === false, 'no ' . $p4 . ' table exists');
+        $r->assert(!in_array($p4, SchemaInstaller::OWNED_TABLES, true), $p4 . ' is not owned');
+    }
+
+    $r->assertSame(14, count(SchemaInstaller::OWNED_TABLES), 'still exactly 14 owned tables');
+    $r->assertSame(
+        [1, 2, 3],
+        array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
+        'still no schema version beyond 3'
+    );
+
+    /* No hook, still. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/->registerHook\s*\(/', $code)) {
+            $offenders[] = basename($path);
+        }
+        if (preg_match('/public function hook[A-Z]/', $code)) {
+            $offenders[] = basename($path) . ':handler';
+        }
+    }
+    $r->assertSame([], $offenders, 'no hook is registered and no handler is declared');
+
+    /* No front-office output. */
+    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
+    $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+});
+
+/* ── 91. protected modules and store tables remain untouched ──────────── */
+$r->test('91. P3.5 writes to no protected module and no store table', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,160}(qo_notifications|quickorder|cooperativemaker|orderdeliverydocs)/i', $code)) {
+            $offenders[] = basename($path) . ':protected-module-write';
+        }
+
+        /* The counters the review asked about: orders, stock, notifications. */
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)\s+`?\'?\s*\.?\s*_DB_PREFIX_\s*\.\s*\'(orders|order_detail|stock_available|customer|product|cart)[a-z_]*\'/i', $code)) {
+            $offenders[] = basename($path) . ':store-write';
+        }
+    }
+
+    $r->assertSame([], $offenders, 'no module file writes to a protected module or a store table');
+
+    /* Every table the sales point repository touches carries the ts_ prefix. */
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php');
+    preg_match_all('/\$this->t\(\s*\'([a-z0-9_]+)\'/', $repo, $tables);
+    foreach (array_unique($tables[1]) as $table) {
+        $r->assert(strpos($table, 'ts_') === 0, 'the repository only addresses ts_ tables (' . $table . ')');
+    }
+
+    /* The legacy cooperative tables are read, never written. */
+    $integrity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/IntegrityRepository.php'
+    ));
+    $r->assert(
+        !preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,80}cooperative/i', $integrity),
+        'the legacy survey never writes'
+    );
+});
+
+/* ── 92. the conformance diagnostics exist and are read-only ──────────── */
+$r->test('92. Four schema-conformance diagnostics report contradictions', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Infrastructure/Persistence/SalesPointIntegrityRepository.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assert(strpos($code, 'function schemaConformanceChecks') !== false, 'the conformance group exists');
+
+    foreach ([
+        'schema_obsolete_default_column',
+        'schema_obsolete_sellable_column',
+        'schema_hours_table_missing',
+        'schema_hours_json_column',
+    ] as $key) {
+        $r->assert(strpos($code, $key) !== false, $key . ' is reported');
+    }
+
+    /* They must run even when the sales point table is missing — that is
+       precisely when a broken schema needs describing. */
+    preg_match('/function runAll\(.*?\n    \}/s', $code, $m);
+    $runAll = $m[0] ?? '';
+    $conformancePos = strpos($runAll, 'schemaConformanceChecks');
+    $guardPos = strpos($runAll, "tableExists('ts_sales_point')");
+    $r->assert($conformancePos !== false && $guardPos !== false, 'runAll() has both');
+    $r->assert($conformancePos < $guardPos, 'conformance runs before the "table exists" guard');
+
+    /* Exact column matching, not substring: the hours table's own primary key
+       is id_ts_sales_point_hours and is perfectly correct. */
+    $r->assert(
+        strpos($code, 'function columnsMatching') !== false,
+        'column detection is a named helper'
+    );
+    $r->assert(
+        preg_match('/in_array\(strtolower\(\(string\) \$row\[\'Field\'\]\), \$wanted, true\)/', $code) === 1,
+        'and it matches column names exactly rather than by substring'
+    );
+
+    /* Read-only, like every other check. */
+    foreach (['INSERT', 'UPDATE ', 'DELETE', 'ALTER', 'DROP', 'TRUNCATE', 'REPLACE'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the integrity repository contains no ' . trim($write));
+    }
+    $r->assert(strpos($code, 'execute(') === false, 'and it never calls execute()');
+    $r->assert(!preg_match('/function (repair|fix|autoFix|heal)/i', $code), 'nothing repairs anything');
+});
+
+/* ── 93. no diagnostic punishes a descriptive type ────────────────────── */
+$r->test('93. No diagnostic reports a point type that disagrees with capabilities', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointIntegrityRepository.php'
+    ));
+
+    /* A shop that cannot sell in store, or a depot that can, is unusual and
+       entirely legal. Reporting it as a problem would re-introduce, through
+       the health page, the very coupling ADR-034 removed. */
+    $r->assert(
+        strpos($code, 'point_type') === false,
+        'no check reads the point_type column'
+    );
+    $r->assert(
+        strpos($code, 'PointType') === false,
+        'and no check references the PointType vocabulary'
+    );
+
+    $labels = strip_php_comments((string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php'));
+    $r->assert(
+        !preg_match('/[\'"][a-z_]*type[a-z_]*mismatch[\'"]/i', $labels),
+        'no check key describes a type/capability mismatch'
+    );
+});
+
+/* ── 94. the configuration inventory is still deterministic ───────────── */
+$r->test('94. Configuration remains four declared keys, one of them the default pointer', function (TestRunner $r) {
+    $keys = ConfigurationInstaller::keys();
+
+    $r->assertSame(4, count($keys), 'exactly four keys');
+    $r->assertSame($keys, ConfigurationInstaller::keys(), 'keys() is deterministic');
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($key, 'TS_') === 0, $key . ' uses the TS_ prefix');
+    }
+
+    $r->assert(in_array(DefaultFulfilmentService::CFG_KEY, $keys, true), 'the default pointer is declared');
+
+    /* Only the schema mirror survives an uninstall. */
+    $retained = ConfigurationInstaller::keysRetainedOnUninstall();
+    $r->assertSame([ConfigurationInstaller::CFG_SCHEMA_VERSION], array_values($retained), 'only the schema mirror is retained');
+    $r->assert(
+        !in_array(DefaultFulfilmentService::CFG_KEY, $retained, true),
+        'the default pointer is removed on uninstall — it points at data rather than being data'
+    );
+});
+
+/* ── 95. the four concerns each have one representation ───────────────── */
+$r->test('95. Each operational concern has exactly one authoritative representation', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    /* 1. Default fulfilment → configuration only. */
+    $r->assert(strpos($sql, 'is_default') === false, 'default fulfilment: no column anywhere in the schema');
+    $r->assert(
+        in_array(DefaultFulfilmentService::CFG_KEY, ConfigurationInstaller::keys(), true),
+        'default fulfilment: exactly one configuration key'
+    );
+
+    /* 2. Sellability → LocationType only. */
+    $r->assert(strpos($sql, 'is_sellable') === false, 'sellability: no column anywhere in the schema');
+    $r->assert(
+        in_array('location_type', $columnsOf($tableBody($moduleDir, 'ts_storage_location')), true),
+        'sellability: decided by location_type'
+    );
+
+    /* 3. Operational permission → capabilities only. */
+    foreach (Capabilities::all() as $capability) {
+        $r->assert(strpos($sql, '`' . $capability . '`') !== false, 'capability ' . $capability . ' has its own column');
+    }
+    $r->assert(
+        strpos($sql, '`point_type`') !== false,
+        'the point type is stored, as a descriptive label'
+    );
+
+    /* 4. Opening hours → relational rows only. */
+    $r->assert(
+        strpos($sql, '`PREFIX_ts_sales_point_hours`') !== false,
+        'opening hours: one relational table'
+    );
+    $r->assert(strpos($sql, 'opening_hours') === false, 'opening hours: no serialised column');
+
+    /* And the ADR that states all four is on record. */
+    $decisions = (string) file_get_contents($moduleDir . '/docs/DECISIONS.md');
+    $r->assert(strpos($decisions, 'ADR-040') !== false, 'ADR-040 is recorded');
+    $r->assert(
+        strpos($decisions, 'Single authoritative representation') !== false,
+        'and it is the single-authoritative-representation decision'
+    );
+});
+
+/* ── 96. documentation matches the code it describes ──────────────────── */
+$r->test('96. The documentation makes no claim the schema contradicts', function (TestRunner $r) use ($moduleDir) {
+    $docs = glob($moduleDir . '/docs/*.md') ?: [];
+    $r->assert($docs !== [], 'documentation is present');
+
+    /* A doc may *name* a rejected design while explaining why it was rejected —
+       the ADRs and the as-built audit exist to do exactly that. What it may not
+       do is present one as the current architecture.
+
+       So the scan is per line, and a line that carries a rejection marker is
+       reporting history rather than describing the schema. Checking the whole
+       file instead would make it impossible to write down what was rejected. */
+    $stalePhrasings = [
+        '/`?is_default_fulfilment`?\s*\(bool/i',
+        '/`?is_sellable`?\s*\(bool/i',
+        '/`?opening_hours`?\s*\(JSON\)/i',
+        '/Exactly one sales point may be `?is_default_fulfilment`?/i',
+    ];
+    $rejectionMarkers = '/\b(rejected|superseded|obsolete|historical|not built|never built|was not|is not|no longer|removed|listed|proposed|forbidden|corrected|stale)\b/i';
+
+    $offenders = [];
+    foreach ($docs as $path) {
+        $lines = preg_split('/\R/', (string) file_get_contents($path)) ?: [];
+
+        foreach ($lines as $number => $line) {
+            /* Prose wraps, so a sentence can carry its marker on the line
+               above. Look at the line and its predecessor. */
+            $context = ($lines[$number - 1] ?? '') . ' ' . $line;
+
+            if (preg_match($rejectionMarkers, $context)) {
+                continue;
+            }
+
+            foreach ($stalePhrasings as $stale) {
+                if (preg_match($stale, $line)) {
+                    $offenders[] = basename($path) . ':' . ($number + 1);
+                }
+            }
+        }
+    }
+
+    $r->assertSame([], array_values(array_unique($offenders)), 'no document presents a rejected design as the current architecture');
+
+    /* The scan is not passing merely because the phrasings never occur: the
+       audit and the ADRs do name them, on lines marked as history. */
+    $audit = (string) file_get_contents($moduleDir . '/docs/P3_5_AS_BUILT_AUDIT.md');
+    $r->assert(strpos($audit, 'is_sellable') !== false, 'the audit still names the rejected design it rejected');
+
+    /* The two audit documents this phase produced exist. */
+    $r->assert(is_file($moduleDir . '/docs/P3_5_AS_BUILT_AUDIT.md'), 'the as-built audit exists');
+    $r->assert(is_file($moduleDir . '/docs/P3_5_TEST_BOUNDARY_AUDIT.md'), 'the test-boundary audit exists');
 });
 
 

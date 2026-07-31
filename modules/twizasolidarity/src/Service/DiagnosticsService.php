@@ -388,6 +388,13 @@ class DiagnosticsService
             'default_fulfilment_cannot_fulfil' => 'Default fulfilment point cannot fulfil orders',
             'sales_point_test_fixture_records' => 'Sales point or storage location test fixtures still present',
             'sales_point_orphan_translations' => 'Sales point or storage location translations whose parent is missing',
+            /* Schema conformance (P3.5). Each operational concern has exactly
+               one authoritative representation; these four look for a second,
+               contradicting one. See ADR-040. */
+            'schema_obsolete_default_column' => 'An obsolete default-fulfilment column exists on the sales point table',
+            'schema_obsolete_sellable_column' => 'An obsolete sellability column exists on the storage location table',
+            'schema_hours_table_missing' => 'The relational opening-hours table is missing',
+            'schema_hours_json_column' => 'A serialised opening-hours column exists',
         ];
 
         $out = [];

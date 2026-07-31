@@ -49,11 +49,17 @@ class SalesPointIntegrityRepository
      */
     public function runAll(int $defaultLangId, int $defaultSalesPointId): array
     {
+        /* Schema conformance runs FIRST and unconditionally. These checks exist
+           to catch a schema that contradicts the architecture, so guarding them
+           behind "the schema looks normal" would disable them in exactly the
+           case they are for. */
+        $checks = $this->schemaConformanceChecks();
+
         if (!$this->tableExists('ts_sales_point')) {
-            return [];
+            return $checks;
         }
 
-        return [
+        return array_merge($checks, [
             $this->pointsWithoutDefaultTranslation($defaultLangId),
             $this->pointsWithMissingRegion(),
             $this->pointsWithMissingProvince(),
@@ -73,7 +79,132 @@ class SalesPointIntegrityRepository
             $this->defaultPointCannotFulfil($defaultSalesPointId),
             $this->testFixtureRecords(),
             $this->orphanTranslations(),
+        ]);
+    }
+
+    /* ═══════════════════════ Schema conformance ═══════════════════════ */
+
+    /**
+     * Four checks that the *schema* still matches the architecture.
+     *
+     * Each operational concern has exactly one authoritative representation
+     * (ADR-040). A second, contradicting representation is not a data problem —
+     * it is a structural one, and it would silently outrank the correct source
+     * the moment something read it. These four look for that.
+     *
+     * There is deliberately **no** "point type disagrees with capabilities"
+     * check. The type is descriptive; a shop that cannot sell in store is an
+     * unusual sales point, not a broken one (ADR-034).
+     *
+     * @return array<int, array{key:string, severity:string, count:int, sample:string, target:string}>
+     */
+    public function schemaConformanceChecks(): array
+    {
+        return [
+            $this->obsoleteDefaultColumn(),
+            $this->obsoleteSellableColumn(),
+            $this->hoursTableMissing(),
+            $this->hoursJsonColumn(),
         ];
+    }
+
+    /** A persisted default-fulfilment boolean would contradict the config key. */
+    private function obsoleteDefaultColumn(): array
+    {
+        $found = $this->columnsMatching('ts_sales_point', [
+            'is_default_fulfilment', 'is_default_fulfillment', 'is_default',
+            'default_fulfilment', 'default_fulfillment',
+        ]);
+
+        return $this->staticResult(
+            'schema_obsolete_default_column',
+            self::SEVERITY_ERROR,
+            count($found),
+            implode(', ', $found)
+        );
+    }
+
+    /** A persisted sellability boolean would contradict LocationType. */
+    private function obsoleteSellableColumn(): array
+    {
+        $found = $this->columnsMatching('ts_storage_location', ['is_sellable', 'sellable']);
+
+        return $this->staticResult(
+            'schema_obsolete_sellable_column',
+            self::SEVERITY_ERROR,
+            count($found),
+            implode(', ', $found)
+        );
+    }
+
+    /** The relational hours table is the authoritative schedule. */
+    private function hoursTableMissing(): array
+    {
+        return $this->staticResult(
+            'schema_hours_table_missing',
+            self::SEVERITY_ERROR,
+            $this->tableExists('ts_sales_point_hours') ? 0 : 1,
+            $this->tableExists('ts_sales_point_hours') ? '' : _DB_PREFIX_ . 'ts_sales_point_hours'
+        );
+    }
+
+    /**
+     * A serialised schedule anywhere would be a second source of truth.
+     *
+     * Looks for a schedule-shaped column on either table, and for any JSON
+     * column on the hours table — the hours table stores TIME and TINYINT and
+     * has no reason to hold a document.
+     */
+    private function hoursJsonColumn(): array
+    {
+        $found = [];
+
+        foreach ($this->columnsMatching('ts_sales_point', ['opening_hours', 'hours_json', 'schedule']) as $column) {
+            $found[] = 'ts_sales_point.' . $column;
+        }
+
+        if ($this->tableExists('ts_sales_point_hours')) {
+            foreach ($this->db->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'ts_sales_point_hours`') ?: [] as $row) {
+                if (preg_match('/^(json|text|longtext|mediumtext)/i', (string) $row['Type'])) {
+                    $found[] = 'ts_sales_point_hours.' . $row['Field'] . ' (' . $row['Type'] . ')';
+                }
+            }
+        }
+
+        return $this->staticResult(
+            'schema_hours_json_column',
+            self::SEVERITY_ERROR,
+            count($found),
+            implode(', ', $found)
+        );
+    }
+
+    /**
+     * Column names on a table that match any of the given names exactly.
+     *
+     * Exact rather than substring: `id_ts_sales_point_hours` contains "hours"
+     * and is the perfectly correct primary key of the hours table.
+     *
+     * @param string[] $names
+     *
+     * @return string[]
+     */
+    private function columnsMatching(string $table, array $names): array
+    {
+        if (!$this->tableExists($table)) {
+            return [];
+        }
+
+        $found = [];
+        $wanted = array_map('strtolower', $names);
+
+        foreach ($this->db->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . $table . '`') ?: [] as $row) {
+            if (in_array(strtolower((string) $row['Field']), $wanted, true)) {
+                $found[] = (string) $row['Field'];
+            }
+        }
+
+        return $found;
     }
 
     private function tableExists(string $table): bool
