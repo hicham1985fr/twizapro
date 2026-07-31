@@ -36,7 +36,7 @@ page (ADR-042).
 |---|---|
 | `code` | unique, human-readable |
 | `id_ts_cooperative` | the supplying cooperative |
-| `id_product` | the catalogue product — **no foreign key** (ADR-041) |
+| `id_product` | the catalogue product — **no foreign key** (ADR-041). Chosen through a searchable selector that reaches every product ([P4_5_PRODUCT_SELECTOR.md](P4_5_PRODUCT_SELECTOR.md)) |
 | `id_product_attribute` | the combination, or **0** for the whole product (ADR-043) |
 | `purchase_price` | `DECIMAL(20,6)`, what TWIZA pays (ADR-051) |
 | `currency_iso` | `MAD` in V1, stored explicitly |

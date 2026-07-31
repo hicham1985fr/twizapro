@@ -990,3 +990,136 @@ products 69, `stock_available` 77 / 19,581, `qo_notifications` 541, legacy
 - **No modification of `quickorder`, core, the theme, `cooperativemaker`,
   `orderdeliverydocs`, or any existing override.**
 - **Nothing pushed to any remote.**
+
+---
+
+# P4.5 — Offer Administration and Migration Safety Closure
+
+**Date.** 2026-07-31 · **Module** 0.5.0 (unchanged) · **Schema** 4 (unchanged)
+**Branch.** `master`, from `341e9101`. **Nothing pushed to any remote.**
+
+## 1. Preflight
+
+All fifteen checks passed. HEAD `341e9101`, module 0.5.0 / schema 4, installed
+and enabled, 123 tests / 1761 assertions, FO and BO 200, 69 products, 0 offers,
+0 price-history rows, 0 cooperatives, 0 fixtures, 0 hooks, tree clean except the
+authorised `orderdeliverydocs`. Counters as stated: orders 596, customers 1071,
+`stock_available` 77 / 19,581, `qo_notifications` 541.
+
+Backup `twiza-db-20260731-233801.sql.gz`: `0600`, outside `public_html`,
+`gzip -t` OK, 388 tables, `-- Dump completed on 2026-07-31 23:38:03`.
+
+**Preflight 11 reproduced the defect before anything was changed:**
+
+```
+listProducts(): returned=50 total=69 truncated=true
+UNREACHABLE from the form: 19 products
+ids: 1139, 1168, 1170, 1172, 1174, 1176, 1185, 1188, 1194, 1195,
+     1202, 1209, 1217, 1218, 1220, 1224, 1226, 1232, 1234
+```
+
+**Preflight 12** confirmed `searchProducts()` existed and **nothing called it** —
+the form used `listProducts()` only.
+
+**Preflight 13** confirmed no external access to `$_errors` remains: every
+occurrence is `$this->_errors` inside the module class, which is legitimate.
+
+## 2. What this phase actually was
+
+Not a feature request. The P4 report listed the searchable selector under
+"Risks and limitations", and that framing was wrong: a form that cannot express
+"this cooperative supplies *that* product" for 27% of the catalogue is
+incomplete, not merely limited. ADR-052 records the rule that follows — a bound
+which excludes data is a defect.
+
+The second issue has the same shape. `$module->_errors[]` fatals from an upgrade
+function because the property is protected, and it fatals **only on the failure
+path** — so the error that would have explained a failed migration was replaced
+by a crash. P4 fixed the idiom; P4.5 had to prove the fix actually holds under
+failure, which is a different claim.
+
+## 3. Delivered
+
+| Closure | How |
+| --- | --- |
+| Every product selectable | paginated search on id, name, reference, EAN, UPC; an exact numeric id bypasses the minimum length, which is what makes coverage complete |
+| Secured lookup | three `ajaxProcess*` actions on the Back Office controller — authenticated employee and admin token enforced by the dispatcher, `viewAccess()` re-checked, 403 otherwise, **no front controller** |
+| Combination lookup | scoped by construction to the requested product, revalidated at the endpoint and again by the validator on save |
+| Migration failure paths | controlled failure driven through all three migrations |
+| Null persistence | full audit of every nullable column and its write path |
+| Price-history immutability | evidence, plus an explicit statement of what it does not cover |
+
+## 4. Findings
+
+**The selector search was never wired.** Fixed, and the fix goes further than
+reconnecting it: the query now escapes LIKE wildcards (`%` alone would otherwise
+have matched the whole catalogue), declares `ESCAPE '!'`, and orders by
+`active DESC, name ASC, id_product ASC`. The trailing primary key is not
+decoration — without a unique tiebreaker two products sharing a name swap
+between pages, and the same row is returned twice or skipped.
+
+**Duplicate operator messages.** The failure harness showed each migration
+collecting the same sentence twice: a failing step reports its errors, then the
+rollback it triggers reports the installer's errors again. `addUpgradeError()`
+now deduplicates, so an operator reads one problem rather than wondering
+whether two things broke.
+
+**The nullable audit found no remaining defect** — every write path that can
+carry a NULL already passes `$null_values = true`. That is a real result rather
+than a vacuous one, because the coercion was reproduced empirically first:
+
+```
+row 1 (no flag): opens_at='00:00:00'  note=''    maxq='0'
+row 2 (flag)   : opens_at=NULL        note=NULL  maxq=NULL
+```
+
+A closed day would have persisted as opening at midnight. The audit also
+records the writes that *correctly* omit the flag — status-only updates, and
+tables with no nullable column — so a future reader does not "fix" them.
+
+## 5. Defects in my own work, again
+
+| # | What | Resolution |
+| --- | --- | --- |
+| 63 | The controlled-failure harness read `$module->_errors` | It cannot: the property is protected. That is exactly the bug under test, and my harness hit it first — which is how the P4 defect was originally found too |
+| 64 | `{l s='…'|@json_encode}` is invalid Smarty | Translated strings are now assigned before the script block and JSON-encoded from variables |
+| 65 | The selector diagnostic used `method_exists()` on the admin controller | PrestaShop only autoloads an admin controller when it dispatches to one, so it reported three actions missing on every other page — including the health page itself. It now reads the controller source from disk |
+| 66 | Two verification harnesses passed `LIMIT 1` to `getValue()` | PrestaShop appends its own, producing `LIMIT 1 LIMIT 1`. Third time this trap has been hit in this project; it is now in the null-persistence audit as a standing note |
+| 67 | Test 126 asserted `ESCAPE '!'` literally | The PHP source escapes the quotes, so the literal never matched. Fixed with a pattern rather than by weakening the assertion |
+| 68 | Test 133 carried dead scaffolding — two loops that `unset()` their own variables | Removed. It was left over from an approach I abandoned mid-write and asserted nothing |
+
+## 6. Verification
+
+Twelve P4.5.7 cases, all passing. **19/19** previously unreachable products now
+found by search; **69/69** resolve through `describeProduct()`; pagination
+collected 18 rows, 18 unique, **0 duplicates**; `%%`, `%a`, `__`, `a%` each
+matched 0 rows rather than the whole catalogue; a foreign combination submitted
+directly to the validator was refused.
+
+Migration failure paths: all three returned `false`, none fatalled, each
+collected one message, **0 tables dropped**, **0 rows changed**.
+
+**No product was modified.** An MD5 fingerprint over every product's
+`date_upd`, `active` and `price` was identical before and after.
+
+Fixtures removed; diagnostics **68 checks, 0 flagged**.
+
+## 7. Stated limitation
+
+Price history is append-only **through the application**, and tamper-evident
+through diagnostics. It is **not** database-level immutability: the module's
+database user holds `UPDATE` and `DELETE` on its own tables, so direct SQL can
+still alter a row. Making that impossible would need a separate database user, a
+trigger, or per-row hash chaining — none of which is implemented, and saying so
+plainly is better than implying a guarantee the code does not make.
+
+## 8. Explicitly NOT done in P4.5
+
+- **No schema change and no migration** — still 0.5.0 / schema 4. No persistence
+  defect required one.
+- **No stock entity**, no hook, no front-office output, no public API.
+- **No product modified** — active state, price, stock, tax group, reference,
+  images and combinations all untouched.
+- **No modification of `quickorder`, core, the theme, `cooperativemaker`,
+  `orderdeliverydocs`, or any existing override.**
+- **Nothing pushed to any remote.**

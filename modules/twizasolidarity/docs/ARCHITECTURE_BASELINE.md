@@ -214,8 +214,8 @@ schema fingerprints of `orders`, `order_detail`, `customer`, `product`, `stock_a
 | Front-office output | **None** |
 | Overrides added | **0** |
 | Translations | FR + AR XLIFF, **534 units each**, no empty target |
-| Tests | **123 tests / 1761 assertions**, no database access |
-| Integrity checks | **65**, strictly read-only — 37 P2/P3 business, 4 schema conformance, 24 offers |
+| Tests | **138 tests / 1915 assertions**, no database access |
+| Integrity checks | **68**, strictly read-only — 37 P2/P3 business, 4 schema conformance, 24 offers, 3 administration conformance |
 
 ### P4 additions
 
@@ -248,7 +248,7 @@ SalesPointStatus, LocationType, OpeningHours, SalesPointValidator) ·
 `src/Domain/Offer/` (SupplyMode, OfferStatus, OfferEligibility, CapacityPeriod,
 OfferValidator) · `src/Application/SalesPoint/` (DefaultFulfilmentService) ·
 `src/Application/Offer/` (CooperativeStateCascade) ·
-`src/Infrastructure/Catalogue/` (ProductCatalogue — read-only) ·
+`src/Infrastructure/Catalogue/` (ProductCatalogue — read-only, searchable, paginated) ·
 `src/Infrastructure/Persistence/` (SchemaVersionRepository, GeographyRepository,
 CooperativeRepository, SalesPointRepository, IntegrityRepository,
 SalesPointIntegrityRepository, OfferRepository, OfferIntegrityRepository) ·

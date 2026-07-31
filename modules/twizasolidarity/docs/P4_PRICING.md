@@ -77,6 +77,21 @@ minimum".
 
 ---
 
+## 4.2 Immutability, and its limit
+
+The journal is append-only through every application path, and the module's
+Back Office offers no control that could edit or remove a row. It is **not**
+database-level immutability: the module's database user holds `UPDATE` and
+`DELETE` on its own tables, so direct SQL can still alter history. What the
+module provides instead is detection — see
+[P4_5_PRICE_HISTORY_IMMUTABILITY.md](P4_5_PRICE_HISTORY_IMMUTABILITY.md).
+
+A change made without an employee session records
+`changed_by_employee = 0`, exposed as `OfferRepository::ACTOR_SYSTEM`. Employee
+ids start at 1, so it cannot collide with a real one.
+
+---
+
 ## 5. What P5 must do with this
 
 P5 copies the offer's **current** price onto a `StockBatch` and **freezes it

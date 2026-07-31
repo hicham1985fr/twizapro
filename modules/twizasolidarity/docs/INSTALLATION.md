@@ -124,6 +124,10 @@ enforced by this project (ADR-021):
 
 - migrations are **additive only** — no `DROP COLUMN`, no `DROP TABLE`, no destructive `UPDATE`;
 - migrations are **idempotent** — re-running is a verified no-op;
+- migrations **report failure without fatalling** — every error goes through
+  the public `TwizaSolidarity::addUpgradeError()`, never the protected
+  `$_errors` property, which is a fatal Error from an upgrade function
+  (`P4_5_MIGRATION_FAILURE_PATHS.md`);
 - **take a backup before deploying any code containing a new migration.**
 
 Because migrations are additive, rolling back a migration means rolling back the *code*, not the

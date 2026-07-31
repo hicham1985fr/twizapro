@@ -106,6 +106,15 @@ fix, not a change to what any migration does.
 
 ---
 
+## 6.1 Failure paths, verified
+
+All three migrations were driven through a controlled failure in P4.5: each
+returned `false` without a fatal, collected an operator-facing message, dropped
+zero adopted tables and changed zero rows. See
+[P4_5_MIGRATION_FAILURE_PATHS.md](P4_5_MIGRATION_FAILURE_PATHS.md).
+
+---
+
 ## 7. Uninstall
 
 Unchanged in policy. Standard uninstall removes technical registrations and

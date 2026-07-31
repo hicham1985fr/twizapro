@@ -61,6 +61,15 @@ not, and the template explains each in plain language.
 
 ---
 
+## 3.1 Every product is selectable
+
+P4's offer form could reach only the first 50 of 69 products. P4.5 replaced
+that selector with a bounded, paginated search that reaches every product by
+id, name, reference, EAN or UPC. See
+[P4_5_PRODUCT_SELECTOR.md](P4_5_PRODUCT_SELECTOR.md).
+
+---
+
 ## 4. The catalogue is read-only to this module
 
 `ProductCatalogue` is the module's only window onto `product`,

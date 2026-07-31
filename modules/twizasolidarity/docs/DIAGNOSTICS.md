@@ -70,6 +70,11 @@ Read-only checks covering translation completeness, geography consistency, exter
 health and code uniqueness. Each reports a count, a severity, sample identifiers and the admin
 screen where it is corrected by hand. **Nothing is repaired automatically.**
 
+**P4.5 raised the total to 68**, adding three checks for failures that are
+silent by nature: the product selector service being absent, the migration
+error collector being absent, and an intended NULL persisted as a misleading
+zero. See `P4_5_NULL_PERSISTENCE_AUDIT.md`.
+
 **P4 raised the total to 65.** The 24 checks it added cover cooperative product
 offers: broken product and combination references, cooperative eligibility,
 price-history integrity, the activation invariant, catalogue data-quality

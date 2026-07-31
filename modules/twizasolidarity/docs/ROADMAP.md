@@ -274,6 +274,35 @@ a change "from 0.000000" and would have turned an absent maximum quantity into
 
 ---
 
+## P4.5 — Offer administration and migration safety closure ✅ *done — 2026-07-31*
+
+- **Trigger.** `P4 PARTIALLY ACCEPTED — PRODUCT SELECTION AND FAILURE-PATH CLOSURE REQUIRED.`
+- **The real defect.** P4 shipped an offer form whose product selector returned
+  50 of 69 products, leaving **19 unselectable**. P4 called this a known
+  limitation; it was a defect — the feature could not express a legitimate
+  business fact for 27% of the catalogue. `searchProducts()` already existed
+  and **nothing called it**, the same shape of gap as
+  `suggestedCapabilities()` in P3.5.
+- **Delivered.** A bounded, escaped, deterministically ordered product search on
+  three Back Office actions (authenticated employee + admin token +
+  `viewAccess()`, no front controller, no public API); a product-scoped
+  combination lookup; a keyboard-accessible selector that submits a hidden id
+  the server revalidates; a controlled failure harness proving all three
+  migrations return `false` without fatalling; a full nullable-persistence
+  audit; and price-history immutability evidence with its limitation stated.
+- **No schema change.** Still **0.5.0 / schema 4** — P4.5 is a behaviour
+  closure, and no persistence defect required one.
+- **Verified.** All 69 products reachable (19/19 previously unreachable now
+  found); pagination 18 collected / 18 unique / 0 duplicates; wildcards cannot
+  widen a search; foreign combinations refused server-side; **no product
+  modified** (MD5 fingerprint over `date_upd`, `active`, `price` identical).
+- **Tests.** 123 → **138 tests / 1915 assertions**. Diagnostics 65 → **68**.
+- **Decision.** ADR-052 — administration completeness is a correctness
+  property, and a bound that excludes data is a defect rather than a limitation.
+- **Gate.** Every record an administrative screen governs is reachable from it.
+
+---
+
 ## P5 — Stock batches and the stock ledger
 
 - **Goal.** The core of the system: batch stock with frozen acquisition price, plus an append-only

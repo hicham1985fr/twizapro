@@ -58,6 +58,7 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
 | 049 | The product selector is bounded from the first line | **accepted (new in P4)** |
 | 050 | Catalogue data quality is reported, never repaired | **accepted (new in P4)** |
 | 051 | Acquisition price: DECIMAL(20,6), MAD, internal only | **accepted (new in P4)** |
+| 052 | Administration completeness is a correctness property | **accepted (new in P4.5)** |
 
 > ADR-002 (*SalesPoint independent from Multistore*, P0) stated the principle.
 > **ADR-033 is its implemented form**, and extends it to `ps_store`, which P0 had
@@ -1710,3 +1711,63 @@ CLI only, and its own approval.
 - **Consequences.** An active offer requires a price greater than zero; a draft
   may carry zero while it is being prepared. P5 copies the current price onto a
   `StockBatch` and freezes it there (ADR-020).
+
+---
+
+### ADR-052 — Administration completeness is a correctness property
+
+- **Date.** 2026-07-31 (P4.5). **Status.** **accepted**.
+
+- **Context.** P4 shipped an offer form whose product `<select>` was populated
+  by a method returning at most 50 rows against a 69-product catalogue. Nineteen
+  products were unselectable. The form displayed a truncation notice, and the
+  phase report listed the searchable selector as a known limitation.
+
+  It was not a limitation. It was a defect: the feature could not express a
+  legitimate business fact — "this cooperative supplies *that* product" — for
+  27% of the catalogue. A bound that silently excludes real data is a
+  correctness problem wearing a performance problem's clothes.
+
+  `searchProducts()` already existed and **nothing called it**. That is the
+  same shape as `PointType::suggestedCapabilities()` in P3.5: a capability
+  written, documented as wired, and never connected.
+
+- **Decision.** Four rules, applying beyond this form:
+
+  1. **A bound that excludes data is a defect, not a limitation.** Pagination,
+     search and "show more" are acceptable; silently omitting rows is not. If
+     an administrative control cannot reach every record it governs, it is
+     incomplete regardless of how the notice is worded.
+  2. **A capability is not delivered until something calls it.** Unwired code
+     is not a feature; it is a plan that reads like one. Where a phase writes a
+     method for a later caller, the documentation must say it is unwired.
+  3. **The client selects; the server decides.** A JavaScript selector fills a
+     hidden field. Every id it produces is revalidated server-side against the
+     database on save. Deleting the script must weaken no rule.
+  4. **A failure path must be able to report its own failure.** Error
+     collection is part of the contract, not incidental — the
+     `$module->_errors[]` fatal was invisible precisely because it only fired
+     when something had already gone wrong.
+
+- **Alternatives.**
+  (a) *Raise the limit to 500 and move on.* Rejected: correct until the
+  catalogue grows, and nothing would signal when it stopped being correct —
+  which is exactly how the 50 arrived.
+  (b) *Load the whole catalogue.* Rejected for the reason ADR-049 gives.
+  (c) *A public REST endpoint.* Rejected: the requirement is a Back Office
+  form, and a public endpoint would expose the catalogue to anyone.
+
+- **Consequences.** The selector is a bounded, escaped, deterministically
+  ordered search on three Back Office actions, each behind an authenticated
+  employee, a valid admin token and a `viewAccess()` check. An exact numeric id
+  bypasses the minimum length, which is what makes every product reachable
+  whatever its name. Ordering ends with the primary key so pagination cannot
+  duplicate or skip a row.
+
+  Three diagnostics now watch the closures: the selector service being absent,
+  the migration error collector being absent, and an intended NULL persisted as
+  a misleading zero. Each fails silently by nature, so each is checked directly
+  rather than left to be noticed.
+
+  This ADR **binds later phases**: any P5+ administrative screen listing stock
+  batches, movements or settlements must be able to reach every row it governs.
