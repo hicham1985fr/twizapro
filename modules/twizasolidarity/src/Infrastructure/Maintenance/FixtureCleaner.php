@@ -33,8 +33,10 @@ namespace Twiza\Solidarity\Infrastructure\Maintenance;
 
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
+use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -121,7 +123,8 @@ final class FixtureCleaner
            when the table actually exists, so this method stays correct while
            the schema grows. */
         $references = [
-            // 'offers'      => ['ts_cooperative_product', 'id_ts_cooperative'],
+            /* P4 — a cooperative that supplies anything cannot be removed. */
+            'offers' => ['ts_cooperative_product_offer', 'id_ts_cooperative'],
             // 'stock_batch' => ['ts_stock_batch',         'id_ts_cooperative'],
             // 'settlements' => ['ts_settlement',          'id_ts_cooperative'],
         ];
@@ -432,6 +435,108 @@ final class FixtureCleaner
         $rows = $this->db->executeS(
             'SELECT `id_ts_cooperative`, `code`, `status`, `active`
              FROM `' . _DB_PREFIX_ . CooperativeRepository::TABLE . '`
+             WHERE `code` LIKE \'' . pSQL(self::FIXTURE_PREFIX) . '%\'
+             ORDER BY `code` ASC'
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /* ═══════════════════════ P4 — offer fixtures ═══════════════════════ */
+
+    /**
+     * Remove ONE offer fixture, named by its exact code.
+     *
+     * Six guards, all of which must pass. As with every other fixture path,
+     * this cannot touch a real offer: the code must carry the `TEST-` marker,
+     * which no business record is permitted to use.
+     */
+    public function removeOfferFixture(string $code): DeletionOutcome
+    {
+        $code = trim($code);
+        $this->log = [];
+
+        /* Guard 0 — CLI only. */
+        if (!self::isAllowedContext()) {
+            $this->log[] = 'refused: not a CLI context';
+
+            return DeletionOutcome::failed('Fixture cleanup may only run from the command line.');
+        }
+
+        /* Guard 1 — the fixture marker. */
+        if (!self::isFixtureCode($code)) {
+            $this->log[] = 'refused: "' . $code . '" does not carry the ' . self::FIXTURE_PREFIX . ' marker';
+
+            return DeletionOutcome::failed(
+                'Refused: only codes beginning with ' . self::FIXTURE_PREFIX . ' can be removed.'
+            );
+        }
+
+        $table = _DB_PREFIX_ . OfferRepository::TABLE;
+
+        if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($table) . '\'')) {
+            $this->log[] = 'the offers table does not exist';
+
+            return DeletionOutcome::notFound();
+        }
+
+        $offers = new OfferRepository($this->db);
+        $id = $offers->idByCode($code);
+
+        /* Guard 2 — it exists. */
+        if ($id <= 0) {
+            $this->log[] = 'no offer with code "' . $code . '"';
+
+            return DeletionOutcome::notFound();
+        }
+
+        $offer = $offers->find($id);
+
+        /* Guard 3 — it is not live. */
+        if ((int) ($offer['active'] ?? 0) === 1) {
+            $this->log[] = 'refused: offer #' . $id . ' is still active';
+
+            return DeletionOutcome::failed('Deactivate the offer before removing it.');
+        }
+
+        /* Guard 4 — it is archived, so removal is the last step of a
+           deliberate wind-down rather than a shortcut around it. */
+        if ((string) ($offer['status'] ?? '') !== OfferStatus::ARCHIVED) {
+            $this->log[] = 'refused: offer #' . $id . ' is not archived (status='
+                . (string) ($offer['status'] ?? '?') . ')';
+
+            return DeletionOutcome::failed('Archive the offer before removing it.');
+        }
+
+        $this->log[] = 'offer #' . $id . ' is archived, inactive and marked as a fixture';
+        $this->log[] = 'price history rows to remove: ' . $offers->priceHistoryCount($id);
+
+        /* Guard 5 — nothing references it. Re-checked inside the transaction,
+           under a row lock, by deleteOffer(). */
+        $outcome = $offers->deleteOffer($id);
+
+        $this->log[] = 'outcome: ' . $outcome->status();
+
+        return $outcome;
+    }
+
+    /**
+     * Offers whose code carries the fixture marker. Read-only.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listOfferFixtures(): array
+    {
+        $table = _DB_PREFIX_ . OfferRepository::TABLE;
+
+        if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($table) . '\'')) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT `id_ts_cooperative_product_offer`, `code`, `id_ts_cooperative`,
+                    `id_product`, `id_product_attribute`, `status`, `active`
+             FROM `' . $table . '`
              WHERE `code` LIKE \'' . pSQL(self::FIXTURE_PREFIX) . '%\'
              ORDER BY `code` ASC'
         );

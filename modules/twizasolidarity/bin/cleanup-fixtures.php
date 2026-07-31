@@ -20,6 +20,7 @@
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --city=<id>
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --location=<id>
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --sales-point=TEST-SP-01
+ *   php modules/twizasolidarity/bin/cleanup-fixtures.php --offer=TEST-OFFER-01
  *
  * Add --dry-run to report what would happen without changing anything.
  *
@@ -58,7 +59,7 @@ use Twiza\Solidarity\Infrastructure\Maintenance\FixtureCleaner;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
-$options = getopt('', ['list', 'cooperative::', 'province::', 'city::', 'region::', 'sales-point::', 'location::', 'dry-run']);
+$options = getopt('', ['list', 'cooperative::', 'province::', 'city::', 'region::', 'sales-point::', 'location::', 'offer::', 'dry-run']);
 $dryRun = array_key_exists('dry-run', $options);
 
 $cleaner = new FixtureCleaner();
@@ -150,6 +151,18 @@ if (array_key_exists('list', $options)) {
         }
     }
 
+    $offerFixtures = $cleaner->listOfferFixtures();
+    echo "Offer fixtures:\n";
+    if ($offerFixtures === []) { echo "  none\n"; }
+    foreach ($offerFixtures as $row) {
+        printf(
+            "  %-18s id=%-4d coop=%-4d product=%-6d combination=%-6d status=%-10s active=%s\n",
+            $row['code'], (int) $row['id_ts_cooperative_product_offer'],
+            (int) $row['id_ts_cooperative'], (int) $row['id_product'],
+            (int) $row['id_product_attribute'], $row['status'], $row['active']
+        );
+    }
+
     $spFixtures = $cleaner->listSalesPointFixtures();
     echo "Sales point fixtures:\n";
     if ($spFixtures["sales_points"] === []) { echo "  none\n"; }
@@ -237,7 +250,20 @@ if (!empty($options['sales-point'])) {
     }
 }
 
-$actions = ['cooperative', 'province', 'city', 'region', 'sales-point', 'location'];
+if (!empty($options['offer'])) {
+    $code = (string) $options['offer'];
+
+    if ($dryRun) {
+        echo "  would attempt     offer $code\n";
+    } else {
+        $exit |= $report("offer $code", $cleaner->removeOfferFixture($code));
+        foreach ($cleaner->getLog() as $line) {
+            echo "                    · $line\n";
+        }
+    }
+}
+
+$actions = ['cooperative', 'province', 'city', 'region', 'sales-point', 'location', 'offer'];
 $requested = false;
 foreach ($actions as $action) {
     if (isset($options[$action])) {
