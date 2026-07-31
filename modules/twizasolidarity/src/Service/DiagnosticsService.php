@@ -17,8 +17,10 @@ namespace Twiza\Solidarity\Service;
 
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
+use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
+use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -115,11 +117,51 @@ class DiagnosticsService
             self::STATUS_INFO
         );
 
-        $tabCount = $this->installer->getTabInstaller()->countTabRows();
+        $tabCounts = $this->installer->getTabInstaller()->countAllTabRows();
+        $duplicated = array_filter(
+            $tabCounts,
+            static function ($count) {
+                return (int) $count > 1;
+            }
+        );
+        $missing = array_filter(
+            $tabCounts,
+            static function ($count) {
+                return (int) $count < 1;
+            }
+        );
+        $tabSummary = [];
+        foreach ($tabCounts as $class => $count) {
+            $tabSummary[] = $class . ':' . (int) $count;
+        }
         $rows[] = $this->row(
             $this->t('Back Office tab rows'),
-            (string) $tabCount . ' (' . TabInstaller::PARENT_TAB_CLASS . ')',
-            $tabCount <= 1 ? self::STATUS_OK : self::STATUS_ERROR
+            implode(' · ', $tabSummary),
+            ($duplicated === [] && $missing === []) ? self::STATUS_OK : self::STATUS_ERROR
+        );
+
+        /* Reference data — the 12 Moroccan regions. */
+        $regionCount = $this->countRows('ts_geo_region');
+        $rows[] = $this->row(
+            $this->t('Seeded regions'),
+            $regionCount . ' / ' . RegionSeeder::expectedCount(),
+            $regionCount === RegionSeeder::expectedCount() ? self::STATUS_OK : self::STATUS_WARNING
+        );
+
+        $rows[] = $this->row(
+            $this->t('Provinces / prefectures'),
+            (string) $this->countRows('ts_geo_province'),
+            self::STATUS_INFO
+        );
+        $rows[] = $this->row(
+            $this->t('Cities'),
+            (string) $this->countRows('ts_geo_city'),
+            self::STATUS_INFO
+        );
+        $rows[] = $this->row(
+            $this->t('Cooperatives'),
+            (string) $this->countRows('ts_cooperative'),
+            self::STATUS_INFO
         );
 
         $rows[] = $this->row(
@@ -281,7 +323,84 @@ class DiagnosticsService
     }
 
     /**
-     * Hooks this module has registered. P1 expects zero.
+     * Data-integrity checks (P2.11).
+     *
+     * STRICTLY READ-ONLY. Nothing here repairs anything, and no auto-fix action
+     * is offered anywhere in the UI. Each row carries a count, a severity, a
+     * human description and the admin screen where it can be corrected by hand.
+     *
+     * @return array<int, array{key:string, label:string, count:int, severity:string, sample:string, target:string}>
+     */
+    public function integrityChecks(): array
+    {
+        $repository = new IntegrityRepository();
+        $defaultLangId = (int) \Configuration::get('PS_LANG_DEFAULT');
+
+        $labels = [
+            'cooperative_missing_default_translation' => 'Cooperatives without a name in the store default language',
+            'cooperative_missing_region' => 'Cooperatives linked to a region that no longer exists',
+            'province_missing_region' => 'Provinces linked to a region that no longer exists',
+            'city_province_region_mismatch' => 'Cities whose province belongs to a different region',
+            'cooperative_province_region_mismatch' => 'Cooperatives whose province belongs to a different region',
+            'cooperative_city_region_mismatch' => 'Cooperatives whose city belongs to a different region',
+            'active_cooperative_inactive_geography' => 'Active cooperatives sitting on disabled geography',
+            'external_link_duplicate' => 'Duplicate external links',
+            'external_link_broken' => 'Broken links to cooperativemaker records',
+            'external_source_unknown' => 'Unknown external sources',
+            'region_code_duplicate' => 'Duplicate region codes',
+            'cooperative_code_duplicate' => 'Duplicate cooperative codes',
+        ];
+
+        $out = [];
+
+        foreach ($repository->runAll($defaultLangId) as $check) {
+            $out[] = [
+                'key' => $check['key'],
+                'label' => $this->t($labels[$check['key']] ?? $check['key']),
+                'count' => (int) $check['count'],
+                'severity' => (int) $check['count'] === 0
+                    ? self::STATUS_OK
+                    : ($check['severity'] === IntegrityRepository::SEVERITY_ERROR ? self::STATUS_ERROR : self::STATUS_WARNING),
+                'sample' => (string) $check['sample'],
+                'target' => (string) $check['target'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Total number of integrity problems found. */
+    public function integrityProblemCount(array $checks): int
+    {
+        $total = 0;
+
+        foreach ($checks as $check) {
+            $total += (int) $check['count'];
+        }
+
+        return $total;
+    }
+
+    /**
+     * Row count for a module-owned table, 0 when the table is absent.
+     */
+    private function countRows(string $tableWithoutPrefix): int
+    {
+        try {
+            $full = _DB_PREFIX_ . $tableWithoutPrefix;
+
+            if (!\Db::getInstance()->executeS('SHOW TABLES LIKE \'' . pSQL($full) . '\'')) {
+                return 0;
+            }
+
+            return (int) \Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . $full . '`');
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Hooks this module has registered. P2 still expects zero.
      *
      * @return string[]
      */
