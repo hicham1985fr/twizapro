@@ -13,6 +13,7 @@
 
 namespace Twiza\Solidarity\Infrastructure\Installation;
 
+use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
 
@@ -25,6 +26,7 @@ class ConfigurationInstaller
     public const CFG_MODULE_VERSION = 'TS_MODULE_VERSION';
     public const CFG_SCHEMA_VERSION = SchemaVersionRepository::CFG_SCHEMA_VERSION;
     public const CFG_LOG_LEVEL = Logger::CFG_LEVEL;
+    public const CFG_DEFAULT_SALES_POINT = DefaultFulfilmentService::CFG_KEY;
 
     /**
      * The complete, explicit key inventory.
@@ -59,6 +61,13 @@ class ConfigurationInstaller
                 'uninstall' => 'remove',
                 'holds_secret' => false,
                 'purpose' => 'Minimum severity persisted to the PrestaShop log (1=info, 2=warning, 3=error, 4=critical). Defaults to warning when missing.',
+            ],
+            self::CFG_DEFAULT_SALES_POINT => [
+                'owner' => 'DefaultFulfilmentService',
+                'default' => '',
+                'uninstall' => 'remove',
+                'holds_secret' => false,
+                'purpose' => 'Id of the sales point used as the default fulfilment origin. Empty means unset, which is legal — no default is required until order fulfilment exists (P10). Removed on uninstall because it points at a row id that may not survive.',
             ],
         ];
     }

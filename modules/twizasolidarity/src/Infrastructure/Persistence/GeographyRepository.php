@@ -390,18 +390,12 @@ class GeographyRepository
     public function regionUsage(int $idRegion): array
     {
         return [
-            'cooperatives' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_cooperative`
-                 WHERE `id_ts_geo_region` = ' . (int) $idRegion
-            ),
-            'provinces' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_PROVINCE) . '`
-                 WHERE `id_ts_geo_region` = ' . (int) $idRegion
-            ),
-            'cities' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_CITY) . '`
-                 WHERE `id_ts_geo_region` = ' . (int) $idRegion
-            ),
+            'cooperatives' => $this->countReferences('ts_cooperative', 'id_ts_geo_region', $idRegion),
+            'provinces' => $this->countReferences(self::TABLE_PROVINCE, 'id_ts_geo_region', $idRegion),
+            'cities' => $this->countReferences(self::TABLE_CITY, 'id_ts_geo_region', $idRegion),
+            /* Registered in P3. Omitting it would let a region be deleted out
+               from under a sales point — a test asserts this key is present. */
+            'sales_points' => $this->countReferences('ts_sales_point', 'id_ts_geo_region', $idRegion),
         ];
     }
 
@@ -409,14 +403,9 @@ class GeographyRepository
     public function provinceUsage(int $idProvince): array
     {
         return [
-            'cooperatives' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_cooperative`
-                 WHERE `id_ts_geo_province` = ' . (int) $idProvince
-            ),
-            'cities' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_CITY) . '`
-                 WHERE `id_ts_geo_province` = ' . (int) $idProvince
-            ),
+            'cooperatives' => $this->countReferences('ts_cooperative', 'id_ts_geo_province', $idProvince),
+            'cities' => $this->countReferences(self::TABLE_CITY, 'id_ts_geo_province', $idProvince),
+            'sales_points' => $this->countReferences('ts_sales_point', 'id_ts_geo_province', $idProvince),
         ];
     }
 
@@ -424,11 +413,33 @@ class GeographyRepository
     public function cityUsage(int $idCity): array
     {
         return [
-            'cooperatives' => (int) $this->db->getValue(
-                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_cooperative`
-                 WHERE `id_ts_geo_city` = ' . (int) $idCity
-            ),
+            'cooperatives' => $this->countReferences('ts_cooperative', 'id_ts_geo_city', $idCity),
+            'sales_points' => $this->countReferences('ts_sales_point', 'id_ts_geo_city', $idCity),
         ];
+    }
+
+    /**
+     * Count rows in a module table referencing this geography id.
+     *
+     * The table-existence check matters during an upgrade: the guard is called
+     * while schema 3 tables may not exist yet, and an absent table means zero
+     * references, not an error.
+     */
+    private function countReferences(string $table, string $column, int $id): int
+    {
+        if ($id <= 0) {
+            return 0;
+        }
+
+        $full = $this->t($table);
+
+        if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($full) . '\'')) {
+            return 0;
+        }
+
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . $full . '` WHERE `' . bqSQL($column) . '` = ' . (int) $id
+        );
     }
 
     public static function isUsed(array $usage): bool
