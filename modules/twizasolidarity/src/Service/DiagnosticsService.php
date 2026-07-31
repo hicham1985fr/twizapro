@@ -349,11 +349,18 @@ class DiagnosticsService
             'external_source_unknown' => 'Unknown external sources',
             'region_code_duplicate' => 'Duplicate region codes',
             'cooperative_code_duplicate' => 'Duplicate cooperative codes',
+            /* ── added in P2.5 ── */
+            'test_fixture_records' => 'Test fixture records still present (code starts with TEST-)',
+            'region_unused_non_seeded' => 'Non-seeded regions that nothing references',
+            'disabled_geography_active_cooperative' => 'Disabled geography still used by an active cooperative',
+            'archived_cooperative_still_active' => 'Archived cooperatives that are still active',
+            'external_id_without_source' => 'External ids recorded without an external source',
+            'orphan_translation_rows' => 'Translation rows whose parent record is missing',
         ];
 
         $out = [];
 
-        foreach ($repository->runAll($defaultLangId) as $check) {
+        foreach ($repository->runAll($defaultLangId, RegionSeeder::protectedCodes()) as $check) {
             $out[] = [
                 'key' => $check['key'],
                 'label' => $this->t($labels[$check['key']] ?? $check['key']),

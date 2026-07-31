@@ -27,6 +27,13 @@ class IntegrityRepository
     public const SEVERITY_ERROR = 'error';
     public const SEVERITY_WARNING = 'warning';
 
+    /**
+     * Marker identifying disposable verification records. Mirrors
+     * FixtureCleaner::FIXTURE_PREFIX; duplicated as a literal here so this
+     * read-only class has no dependency on the maintenance namespace.
+     */
+    public const FIXTURE_PREFIX = 'TEST-';
+
     private const SAMPLE_LIMIT = 5;
 
     /** @var \Db */
@@ -47,11 +54,12 @@ class IntegrityRepository
     /**
      * Run every check.
      *
-     * @param int $defaultLangId store default language
+     * @param int      $defaultLangId        store default language
+     * @param string[] $protectedRegionCodes  seeded region codes, never reported as deletable
      *
      * @return array<int, array{key:string, severity:string, count:int, sample:string, target:string}>
      */
-    public function runAll(int $defaultLangId): array
+    public function runAll(int $defaultLangId, array $protectedRegionCodes = []): array
     {
         return [
             $this->cooperativesWithoutDefaultTranslation($defaultLangId),
@@ -66,6 +74,13 @@ class IntegrityRepository
             $this->unknownExternalSources(),
             $this->duplicateRegionCodes(),
             $this->duplicateCooperativeCodes(),
+            /* ── added in P2.5 ── */
+            $this->testFixtureRecords(),
+            $this->unusedNonSeededRegions($protectedRegionCodes),
+            $this->disabledGeographyUnderActiveCooperatives(),
+            $this->archivedCooperativesStillActive(),
+            $this->externalIdWithoutSource(),
+            $this->orphanTranslations(),
         ];
     }
 
@@ -321,6 +336,180 @@ class IntegrityRepository
             'SELECT COUNT(*) FROM (' . $inner . ') d',
             'SELECT d.`code` FROM (' . $inner . ') d',
             'AdminTsCooperatives'
+        );
+    }
+
+    /* ═══════════════════════ P2.5 additions ═══════════════════════ */
+
+    /**
+     * Records still carrying the `TEST-` fixture marker.
+     *
+     * This is the baseline-cleanliness check: a production database must report
+     * zero. It scans cooperatives, provinces and cities in one pass.
+     */
+    private function testFixtureRecords(): array
+    {
+        $marker = pSQL(self::FIXTURE_PREFIX);
+
+        $union = 'SELECT CONCAT(\'cooperative:\', `code`) AS ref
+                  FROM `' . _DB_PREFIX_ . 'ts_cooperative` WHERE `code` LIKE \'' . $marker . '%\'
+                  UNION ALL
+                  SELECT CONCAT(\'province:\', `code`)
+                  FROM `' . _DB_PREFIX_ . 'ts_geo_province` WHERE `code` LIKE \'' . $marker . '%\'
+                  UNION ALL
+                  SELECT CONCAT(\'city:\', `code`)
+                  FROM `' . _DB_PREFIX_ . 'ts_geo_city` WHERE `code` LIKE \'' . $marker . '%\'';
+
+        return $this->result(
+            'test_fixture_records',
+            self::SEVERITY_WARNING,
+            'SELECT COUNT(*) FROM (' . $union . ') f',
+            'SELECT f.`ref` FROM (' . $union . ') f',
+            'AdminTsGeography'
+        );
+    }
+
+    /**
+     * Regions that are neither seeded reference data nor referenced by anything.
+     *
+     * Informational: such a region is a candidate for guarded deletion, not a
+     * fault. Reported so leftovers get noticed instead of accumulating.
+     *
+     * @param string[] $protectedCodes
+     */
+    private function unusedNonSeededRegions(array $protectedCodes): array
+    {
+        $exclusion = '';
+
+        if ($protectedCodes !== []) {
+            $quoted = array_map(
+                static function (string $code) {
+                    return '\'' . pSQL($code) . '\'';
+                },
+                $protectedCodes
+            );
+            $exclusion = ' AND r.`code` NOT IN (' . implode(',', $quoted) . ')';
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_geo_region` r
+                 WHERE NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'ts_geo_province` p
+                                    WHERE p.`id_ts_geo_region` = r.`id_ts_geo_region`)
+                   AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'ts_geo_city` c
+                                    WHERE c.`id_ts_geo_region` = r.`id_ts_geo_region`)
+                   AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'ts_cooperative` co
+                                    WHERE co.`id_ts_geo_region` = r.`id_ts_geo_region`)' . $exclusion;
+
+        return $this->result(
+            'region_unused_non_seeded',
+            self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT r.`code` ' . $from,
+            'AdminTsGeography'
+        );
+    }
+
+    /**
+     * Disabled provinces or cities still referenced by an ACTIVE cooperative.
+     *
+     * Distinct from "active cooperative on disabled geography": this one is
+     * reported from the geography side, so it points at the record that needs
+     * re-enabling rather than at the cooperative.
+     */
+    private function disabledGeographyUnderActiveCooperatives(): array
+    {
+        $union = 'SELECT CONCAT(\'province:\', p.`code`) AS ref
+                  FROM `' . _DB_PREFIX_ . 'ts_geo_province` p
+                  INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                      ON c.`id_ts_geo_province` = p.`id_ts_geo_province`
+                  WHERE p.`active` = 0 AND c.`active` = 1
+                  UNION
+                  SELECT CONCAT(\'city:\', COALESCE(ci.`code`, CONCAT(\'#\', ci.`id_ts_geo_city`)))
+                  FROM `' . _DB_PREFIX_ . 'ts_geo_city` ci
+                  INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c2
+                      ON c2.`id_ts_geo_city` = ci.`id_ts_geo_city`
+                  WHERE ci.`active` = 0 AND c2.`active` = 1';
+
+        return $this->result(
+            'disabled_geography_active_cooperative',
+            self::SEVERITY_WARNING,
+            'SELECT COUNT(*) FROM (' . $union . ') d',
+            'SELECT d.`ref` FROM (' . $union . ') d',
+            'AdminTsGeography'
+        );
+    }
+
+    /**
+     * Archived cooperatives that are somehow still active.
+     *
+     * `archive()` forces `active = 0`, so this can only arise from direct
+     * database editing. It is an error because later phases read `active` to
+     * decide whether a cooperative may supply stock.
+     */
+    private function archivedCooperativesStillActive(): array
+    {
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
+                 WHERE c.`status` = \'archived\'
+                   AND c.`active` = 1';
+
+        return $this->result(
+            'archived_cooperative_still_active',
+            self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT c.`code` ' . $from,
+            'AdminTsCooperatives'
+        );
+    }
+
+    /**
+     * An external id with no external source — the invariant `ExternalLink`
+     * enforces on save, re-checked here in case a row was edited directly.
+     */
+    private function externalIdWithoutSource(): array
+    {
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
+                 WHERE c.`external_id` IS NOT NULL
+                   AND (c.`external_source` IS NULL OR TRIM(c.`external_source`) = \'\')';
+
+        return $this->result(
+            'external_id_without_source',
+            self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT c.`code` ' . $from,
+            'AdminTsCooperatives'
+        );
+    }
+
+    /**
+     * Translation rows whose parent record is gone.
+     *
+     * Guarded deletion removes translations inside the same transaction, so this
+     * must stay at zero. A non-zero count means a parent row was deleted outside
+     * the repository.
+     */
+    private function orphanTranslations(): array
+    {
+        $parts = [];
+
+        foreach ([
+            ['ts_geo_region_lang', 'ts_geo_region', 'id_ts_geo_region'],
+            ['ts_geo_province_lang', 'ts_geo_province', 'id_ts_geo_province'],
+            ['ts_geo_city_lang', 'ts_geo_city', 'id_ts_geo_city'],
+            ['ts_cooperative_lang', 'ts_cooperative', 'id_ts_cooperative'],
+        ] as [$langTable, $table, $key]) {
+            $parts[] = 'SELECT CONCAT(\'' . $table . ':\', l.`' . $key . '`) AS ref
+                        FROM `' . _DB_PREFIX_ . $langTable . '` l
+                        LEFT JOIN `' . _DB_PREFIX_ . $table . '` p ON p.`' . $key . '` = l.`' . $key . '`
+                        WHERE p.`' . $key . '` IS NULL';
+        }
+
+        $union = implode(' UNION ALL ', $parts);
+
+        return $this->result(
+            'orphan_translation_rows',
+            self::SEVERITY_ERROR,
+            'SELECT COUNT(*) FROM (' . $union . ') o',
+            'SELECT o.`ref` FROM (' . $union . ') o',
+            'AdminTsGeography'
         );
     }
 
