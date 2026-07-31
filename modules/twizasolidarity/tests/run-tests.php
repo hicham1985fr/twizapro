@@ -23,14 +23,17 @@ use Twiza\Solidarity\Domain\Cooperative\CooperativeValidator;
 use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 use Twiza\Solidarity\Domain\Geography\AreaType;
+use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Domain\Geography\GeographyValidator;
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
+use Twiza\Solidarity\Infrastructure\Maintenance\FixtureCleaner;
 use Twiza\Solidarity\Infrastructure\Installation\InstallJournal;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
 use Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
+use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 use Twiza\Solidarity\Service\DiagnosticsService;
@@ -108,7 +111,7 @@ final class TestRunner
 $moduleDir = dirname(__DIR__);
 $r = new TestRunner();
 
-echo "TWIZA Solidarity — P1+P2 test suite\n" . str_repeat('=', 68) . "\n";
+echo "TWIZA Solidarity — P1 + P2 + P2.5 test suite\n" . str_repeat('=', 68) . "\n";
 
 /* ── 1. Module class loads ─────────────────────────────────────────────── */
 $r->test('1. Module class loads', function (TestRunner $r) use ($moduleDir) {
@@ -875,6 +878,504 @@ $r->test('24. Admin controllers contain no SQL', function (TestRunner $r) use ($
             $r->assert(stripos($code, $sql) === false, $name . ' contains no "' . trim($sql) . '"');
         }
     }
+});
+
+
+/* ═══════════════════════ P2.5 — Baseline closure ═══════════════════════ */
+
+/* ── 25. Seeded regions are protected from deletion ───────────────────── */
+$r->test('25. The 12 seeded regions can never be deleted', function (TestRunner $r) {
+    $protected = RegionSeeder::protectedCodes();
+
+    $r->assertSame(12, count($protected), 'exactly 12 protected codes');
+    $r->assertSame($protected, RegionSeeder::protectedCodes(), 'protectedCodes() is deterministic');
+
+    foreach (RegionSeeder::regions() as $region) {
+        $r->assert(
+            RegionSeeder::isProtectedCode($region['code']),
+            'seeded region ' . $region['code'] . ' is protected'
+        );
+    }
+
+    $r->assert(!RegionSeeder::isProtectedCode('TEST-DISPOSABLE'), 'a non-seeded code is not protected');
+    $r->assert(!RegionSeeder::isProtectedCode(null), 'null is not protected');
+    $r->assert(!RegionSeeder::isProtectedCode(''), 'an empty code is not protected');
+
+    /* The outcome type must be able to express the refusal. */
+    $outcome = DeletionOutcome::protectedSeed('MA-04');
+    $r->assertSame(DeletionOutcome::PROTECTED_SEED, $outcome->status(), 'protected seed is a distinct outcome');
+    $r->assert(!$outcome->isDeleted(), 'a protected record is not reported as deleted');
+    $r->assertSame('MA-04', $outcome->detail(), 'the outcome names the protected code');
+});
+
+/* ── 26. Deletion outcomes are distinguishable ────────────────────────── */
+$r->test('26. Deletion reports four distinct outcomes, not a boolean', function (TestRunner $r) {
+    $deleted = DeletionOutcome::deleted();
+    $blocked = DeletionOutcome::blocked(['cooperatives' => 2, 'cities' => 0, 'provinces' => 1]);
+    $missing = DeletionOutcome::notFound();
+    $seeded = DeletionOutcome::protectedSeed('MA-01');
+    $failed = DeletionOutcome::failed('boom');
+
+    $r->assertSame('deleted', $deleted->status(), 'deleted');
+    $r->assertSame('blocked_in_use', $blocked->status(), 'blocked_in_use');
+    $r->assertSame('not_found', $missing->status(), 'not_found');
+    $r->assertSame('protected_seed', $seeded->status(), 'protected_seed');
+    $r->assertSame('failed', $failed->status(), 'failed');
+
+    $r->assert($deleted->isDeleted(), 'only the deleted outcome reports isDeleted()');
+    foreach ([$blocked, $missing, $seeded, $failed] as $other) {
+        $r->assert(!$other->isDeleted(), $other->status() . ' does not report isDeleted()');
+    }
+
+    /* Zero-count dependencies must not be shown to the operator as blockers. */
+    $blocking = $blocked->blockingDependencies();
+    $r->assertSame(['cooperatives' => 2, 'provinces' => 1], $blocking, 'only non-zero dependencies are reported');
+});
+
+/* ── 27. The repository re-checks usage inside the transaction ────────── */
+$r->test('27. Guarded deletion re-checks usage inside the transaction', function (TestRunner $r) use ($moduleDir) {
+    $source = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/GeographyRepository.php');
+
+    foreach (['deleteRegion', 'deleteProvince', 'deleteCity'] as $method) {
+        $r->assert(strpos($source, 'function ' . $method . '(') !== false, $method . '() exists');
+    }
+
+    /* Isolate the shared deletion path. */
+    $start = strpos($source, 'private function guardedDelete(');
+    $r->assert($start !== false, 'the shared guardedDelete() path exists');
+    $body = substr($source, $start, 4000);
+
+    $r->assert(strpos($body, 'START TRANSACTION') !== false, 'it opens a transaction');
+    $r->assert(strpos($body, 'FOR UPDATE') !== false, 'it locks the row');
+    $r->assert(strpos($body, 'COMMIT') !== false, 'it commits');
+    $r->assert(substr_count($body, 'ROLLBACK') >= 4, 'every refusal path rolls back');
+
+    /* The usage check must sit AFTER the transaction opens — that is the point. */
+    $txPos = strpos($body, 'START TRANSACTION');
+    $usagePos = strpos($body, '$usageResolver($id)');
+    $deletePos = strpos($body, '$this->db->delete(');
+    $r->assert($usagePos !== false, 'usage is resolved inside the path');
+    $r->assert($txPos < $usagePos, 'usage is re-checked AFTER the transaction opens');
+    $r->assert($usagePos < $deletePos, 'usage is checked BEFORE anything is deleted');
+
+    /* Only owned tables may reach the delete path. Assert the guard logic rather
+       than the wording of its error message, so rephrasing the message cannot
+       silently disable the check. */
+    $r->assert(
+        strpos($body, '$owned = [') !== false && strpos($body, '!isset($owned[$table])') !== false,
+        'it validates the table against an ownership whitelist'
+    );
+    $r->assert(
+        strpos($body, '$owned[$table] !== $langTable') !== false,
+        'and requires the lang table to match that whitelist entry'
+    );
+
+    /* Translations and the row go together, in that order. */
+    $langPos = strpos($body, '$langTable');
+    $r->assert($langPos < $deletePos + 400, 'translations are removed in the same transaction');
+});
+
+/* ── 28. No cascade is introduced ─────────────────────────────────────── */
+$r->test('28. Guarded deletion introduces no cascade', function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(stripos($sql, 'ON DELETE') === false, 'the schema declares no ON DELETE clause');
+    $r->assert(stripos($sql, 'CASCADE') === false, 'the schema declares no CASCADE');
+    $r->assert(stripos($sql, 'FOREIGN KEY') === false, 'the schema still declares no FOREIGN KEY');
+    $r->assert(stripos($sql, 'REFERENCES') === false, 'the schema still declares no REFERENCES');
+
+    /* No source file may issue a cascading delete either.
+       Comments are stripped first: several files legitimately *explain* in prose
+       that no cascade exists, and that sentence is not a cascade. */
+    $offenders = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src'));
+    foreach ($iterator as $fileInfo) {
+        if (!$fileInfo->isFile() || $fileInfo->getExtension() !== 'php') {
+            continue;
+        }
+
+        $code = '';
+        foreach (token_get_all((string) file_get_contents($fileInfo->getPathname())) as $token) {
+            if (is_array($token)) {
+                if ($token[0] === T_COMMENT || $token[0] === T_DOC_COMMENT) {
+                    continue;
+                }
+                $code .= $token[1];
+                continue;
+            }
+            $code .= $token;
+        }
+
+        if (stripos($code, 'CASCADE') !== false) {
+            $offenders[] = $fileInfo->getFilename();
+        }
+    }
+    $r->assertSame([], $offenders, 'no executable code mentions CASCADE');
+});
+
+/* ── 29. Cooperative CRUD still has no hard delete ────────────────────── */
+$r->test('29. Cooperative CRUD remains archive-only', function (TestRunner $r) use ($moduleDir) {
+    $repository = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/CooperativeRepository.php');
+
+    $r->assert(strpos($repository, 'function archive(') !== false, 'archive() still exists');
+    $r->assert(
+        preg_match('/function\s+(delete|remove|destroy|hardDelete)\s*\(/i', $repository) !== 1,
+        'the repository still exposes no delete method'
+    );
+    $r->assert(
+        strpos($repository, 'deleteCooperative') === false,
+        'no deleteCooperative() was added in P2.5'
+    );
+
+    $controller = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsCooperativesController.php');
+    $r->assert(
+        preg_match('/submit\w*Delete/i', $controller) !== 1,
+        'the cooperative controller exposes no delete action'
+    );
+    $r->assert(
+        strpos($controller, 'FixtureCleaner') === false,
+        'no controller references the fixture cleaner'
+    );
+
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/cooperatives.tpl');
+    $r->assert(
+        preg_match('/submit\w*Delete/i', $template) !== 1,
+        'the cooperative template renders no delete button'
+    );
+});
+
+/* ── 30. Fixture cleanup rejects arbitrary cooperative codes ──────────── */
+$r->test('30. Fixture cleanup only accepts explicit TEST- fixtures', function (TestRunner $r) {
+    $r->assertSame('TEST-', FixtureCleaner::FIXTURE_PREFIX, 'the fixture marker is TEST-');
+
+    /* Accepted shapes */
+    foreach (['TEST-COOP-01', 'TEST-X', 'TEST-anything'] as $code) {
+        $r->assert(FixtureCleaner::isFixtureCode($code), '"' . $code . '" is recognised as a fixture');
+    }
+
+    /* Rejected shapes — these are the ones that matter */
+    foreach ([
+        'COOP-ALQODS', 'ALQODS', 'test-coop-01', 'MYTEST-1', 'TEST', 'TEST-', '', ' ',
+        '%', 'TEST%', 'X-TEST-1',
+    ] as $code) {
+        $r->assert(!FixtureCleaner::isFixtureCode($code), '"' . $code . '" is refused');
+    }
+
+    $r->assert(!FixtureCleaner::isFixtureCode(null), 'null is refused');
+});
+
+/* ── 31. Fixture cleanup is CLI-only and narrowly scoped ──────────────── */
+$r->test('31. Fixture cleanup is CLI-only and cannot be reached from the web', function (TestRunner $r) use ($moduleDir) {
+    $source = (string) file_get_contents($moduleDir . '/src/Infrastructure/Maintenance/FixtureCleaner.php');
+
+    $r->assert(strpos($source, "PHP_SAPI === 'cli'") !== false, 'it checks the SAPI');
+    $r->assert(strpos($source, 'isAllowedContext') !== false, 'the context guard is a named method');
+
+    /* All five guards must be present. */
+    foreach ([
+        'isFixtureCode' => 'the fixture-marker guard',
+        'CooperativeStatus::ARCHIVED' => 'the archived guard',
+        "'active'" => 'the inactive guard',
+        'external_source' => 'the unlinked guard',
+        'cooperativeUsage' => 'the usage guard',
+        'FOR UPDATE' => 'the transactional re-check',
+    ] as $needle => $description) {
+        $r->assert(strpos($source, $needle) !== false, $description . ' is present');
+    }
+
+    /* It must take an exact code — no pattern, no bulk mode. */
+    $r->assert(
+        strpos($source, 'function removeCooperativeFixture(string $code)') !== false,
+        'it removes ONE record, named by exact code'
+    );
+    $r->assert(
+        preg_match('/function\s+removeAll|deleteAll|purgeAll/i', $source) !== 1,
+        'there is no bulk or "delete all" mode'
+    );
+
+    /* Nothing in the web-facing layers may reference it. */
+    foreach (glob($moduleDir . '/controllers/admin/*.php') as $path) {
+        $r->assert(
+            strpos((string) file_get_contents($path), 'FixtureCleaner') === false,
+            basename($path) . ' does not reference the fixture cleaner'
+        );
+    }
+
+    /* The CLI entry point guards itself too. */
+    $bin = (string) file_get_contents($moduleDir . '/bin/cleanup-fixtures.php');
+    $r->assert(strpos($bin, "PHP_SAPI !== 'cli'") !== false, 'the CLI script refuses non-CLI SAPIs');
+    $r->assert(strpos($bin, '403') !== false, 'it answers 403 if reached over HTTP');
+});
+
+/* ── 32. The TEST- diagnostic is read-only ────────────────────────────── */
+$r->test('32. The new integrity checks are read-only', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Infrastructure/Persistence/IntegrityRepository.php';
+    $source = (string) file_get_contents($path);
+
+    $code = '';
+    foreach (token_get_all($source) as $token) {
+        if (is_array($token)) {
+            if ($token[0] === T_COMMENT || $token[0] === T_DOC_COMMENT) {
+                continue;
+            }
+            $code .= $token[1];
+            continue;
+        }
+        $code .= $token;
+    }
+
+    foreach (['INSERT INTO', 'UPDATE ', 'DELETE FROM', 'DROP ', 'TRUNCATE', 'ALTER ', 'CREATE '] as $write) {
+        $r->assert(stripos($code, $write) === false, 'still contains no ' . trim($write));
+    }
+    foreach (['->insert(', '->update(', '->delete(', '->execute('] as $call) {
+        $r->assert(strpos($code, $call) === false, 'still never calls ' . $call);
+    }
+
+    /* The six P2.5 checks exist. */
+    foreach ([
+        'testFixtureRecords',
+        'unusedNonSeededRegions',
+        'disabledGeographyUnderActiveCooperatives',
+        'archivedCooperativesStillActive',
+        'externalIdWithoutSource',
+        'orphanTranslations',
+    ] as $check) {
+        $r->assert(strpos($code, 'function ' . $check . '(') !== false, $check . '() exists');
+    }
+
+    $r->assertSame('TEST-', IntegrityRepository::FIXTURE_PREFIX, 'the diagnostic uses the same marker');
+
+    /* No repair action is offered anywhere in the UI. */
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/health.tpl');
+    foreach (['submitTsRepair', 'submitTsFix', 'auto-fix', 'autofix'] as $forbidden) {
+        $r->assert(stripos($tpl, $forbidden) === false, 'the health page offers no "' . $forbidden . '"');
+    }
+});
+
+/* ── 33. External link uniqueness is still enforced ───────────────────── */
+$r->test('33. External link uniqueness is enforced and surfaced', function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(
+        strpos($sql, 'UNIQUE KEY `uq_ts_cooperative_external` (`external_source`, `external_id`)') !== false,
+        'the unique index on (external_source, external_id) is still declared'
+    );
+
+    $repository = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/CooperativeRepository.php');
+    $r->assert(strpos($repository, 'function idByExternalLink(') !== false, 'the clash lookup exists');
+    $r->assert(strpos($repository, 'function resolveExternalLink(') !== false, 'the link-state resolver exists');
+
+    $controller = (string) file_get_contents($moduleDir . '/controllers/admin/AdminTsCooperativesController.php');
+    $r->assert(strpos($controller, 'idByExternalLink') !== false, 'the form checks for a clash before saving');
+
+    /* The invariant itself is unchanged. */
+    $r->assert(!ExternalLink::isValidPair(null, 7), 'an id without a source is still refused');
+    $r->assert(ExternalLink::isValidPair('cooperativemaker', null), 'a source without an id is still allowed');
+    $cleared = ExternalLink::normalise('', 7);
+    $r->assertSame(null, $cleared['id'], 'clearing the source still clears the id');
+
+    /* The form must warn that the link is informational. */
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/cooperatives.tpl');
+    $r->assert(stripos($tpl, 'informational only') !== false, 'the form states the link is informational');
+    $r->assert(stripos($tpl, 'NOT synchronised') !== false, 'the form states it is not synchronised');
+    foreach (['Link exists', 'Link broken', 'Record not linked'] as $state) {
+        $r->assert(strpos($tpl, $state) !== false, 'the form renders the "' . $state . '" state');
+    }
+});
+
+/* ── 34. The legacy review covers all nine records ────────────────────── */
+$r->test('34. The legacy review documents all nine records with a decision', function (TestRunner $r) use ($moduleDir) {
+    $doc = (string) file_get_contents($moduleDir . '/docs/P2_LEGACY_COOPERATIVE_REVIEW.md');
+
+    /* Every legacy id has its own section. */
+    for ($id = 1; $id <= 9; ++$id) {
+        $r->assert(strpos($doc, '### ID ' . $id) !== false, 'record ' . $id . ' has a matrix entry');
+    }
+
+    /* Every required field must appear inside EACH record's own section.
+       Counting occurrences across the whole document would be wrong: the summary
+       tables reuse the same column headings. Split on the section headings and
+       check each block separately. */
+    $blocks = preg_split('/^### ID \d+$/m', $doc);
+    array_shift($blocks); // preamble before the first record
+    $r->assert(count($blocks) >= 9, 'nine record sections were parsed');
+
+    $required = [
+        'Original name',
+        'Normalised proposal',
+        'Data-quality problems',
+        'CMS territory',
+        'Geography known?',
+        'Proposed region / province / city',
+        'Proposed code',
+        '**Rec.**',
+        '**Conf.**',
+        '**Reason**',
+        '**Decision**',
+    ];
+
+    for ($i = 0; $i < 9; ++$i) {
+        $block = $blocks[$i] ?? '';
+        $missing = [];
+        foreach ($required as $field) {
+            if (strpos($block, $field) === false) {
+                $missing[] = $field;
+            }
+        }
+        $r->assertSame([], $missing, 'record ' . ($i + 1) . ' carries every required field');
+    }
+
+    /* Every recommendation is one of the allowed values. */
+    $allowed = ['create_and_link', 'create_without_link', 'defer', 'reject_as_duplicate', 'needs_business_confirmation'];
+    $recCount = 0;
+    foreach ($allowed as $value) {
+        $recCount += substr_count($doc, '`' . $value . '`');
+    }
+    $r->assert($recCount >= 9, 'at least nine recommendations use the allowed vocabulary');
+
+    /* Confidence levels. */
+    $confidence = substr_count($doc, '**high**') + substr_count($doc, '**medium**') + substr_count($doc, '**low**');
+    $r->assert($confidence >= 9, 'at least nine confidence values are recorded');
+
+    /* The summary sections required by P2.5.3. */
+    foreach ([
+        'Ready for manual creation',
+        'Needs name correction',
+        'Needs geographical confirmation',
+        'Possible duplicates',
+        'Cannot be imported safely',
+    ] as $section) {
+        $r->assert(stripos($doc, $section) !== false, 'the summary covers "' . $section . '"');
+    }
+
+    /* Geography must NOT be inferred from id_territoire. */
+    $r->assert(
+        stripos($doc, 'not inferred') !== false || stripos($doc, 'No TWIZA geography is inferred') !== false,
+        'the document states geography is not inferred from id_territoire'
+    );
+});
+
+/* ── 35. No automatic import or linking exists ────────────────────────── */
+$r->test('35. Nothing imports or links legacy records automatically', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    foreach ([$moduleDir . '/src', $moduleDir . '/controllers', $moduleDir . '/upgrade'] as $dir) {
+        if (!is_dir($dir)) {
+            continue;
+        }
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
+        foreach ($iterator as $fileInfo) {
+            if (!$fileInfo->isFile() || $fileInfo->getExtension() !== 'php') {
+                continue;
+            }
+            $contents = (string) file_get_contents($fileInfo->getPathname());
+
+            /* Any write into ts_cooperative that also mentions the legacy table
+               would be an import path. */
+            if (preg_match('/import|migrateLegacy|copyFromLegacy|autoLink/i', $contents)) {
+                $offenders[] = $fileInfo->getFilename();
+            }
+        }
+    }
+
+    $r->assertSame([], $offenders, 'no source file contains an import or auto-link routine');
+
+    /* The seeder seeds regions only — never cooperatives. */
+    $seeder = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/RegionSeeder.php');
+    $r->assert(strpos($seeder, 'ts_cooperative') === false, 'the seeder never touches cooperatives');
+
+    /* The migration seeds regions only. */
+    $upgrade = (string) file_get_contents($moduleDir . '/upgrade/upgrade-0.3.0.php');
+    $r->assert(strpos($upgrade, 'cooperative_lang') === false, 'the migration never reads legacy translations');
+    $r->assert(strpos($upgrade, 'RegionSeeder') !== false, 'the migration seeds regions only');
+});
+
+/* ── 36. Still no P3 entity, no hook, no front-office output ──────────── */
+$r->test('36. P2.5 introduced no P3 entity, hook or front-office output', function (TestRunner $r) use ($moduleDir) {
+    /* No P3 table. */
+    foreach ([
+        'ts_sales_point', 'ts_storage_location', 'ts_warehouse', 'ts_stock',
+        'ts_stock_batch', 'ts_stock_movement', 'ts_reservation', 'ts_offer',
+        'ts_cooperative_product', 'ts_fulfillment', 'ts_settlement', 'ts_kiosk',
+    ] as $table) {
+        $r->assert(
+            !in_array($table, SchemaInstaller::OWNED_TABLES, true),
+            'no "' . $table . '" table is owned'
+        );
+    }
+    $r->assertSame(9, count(SchemaInstaller::OWNED_TABLES), 'still exactly 9 owned tables');
+    $r->assertSame(8, count(SchemaInstaller::BUSINESS_TABLES), 'still exactly 8 business tables');
+    $r->assertSame(
+        [1, 2],
+        array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
+        'no schema version 3 was introduced'
+    );
+
+    /* No hook. */
+    $offenders = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir));
+    foreach ($iterator as $fileInfo) {
+        if (!$fileInfo->isFile() || $fileInfo->getExtension() !== 'php') {
+            continue;
+        }
+        if (strpos($fileInfo->getPathname(), '/tests/') !== false) {
+            continue;
+        }
+        if (preg_match('/->registerHook\s*\(/', (string) file_get_contents($fileInfo->getPathname()))) {
+            $offenders[] = $fileInfo->getFilename();
+        }
+    }
+    $r->assertSame([], $offenders, 'still no registerHook() call anywhere');
+
+    $module = new TwizaSolidarity();
+    $hookMethods = array_values(array_filter(
+        get_class_methods($module),
+        static function ($method) {
+            return stripos($method, 'hook') === 0;
+        }
+    ));
+    $r->assertSame([], $hookMethods, 'the module class still defines no hook handler');
+
+    /* No front-office output. */
+    $r->assert(
+        !is_dir($moduleDir . '/controllers/front') || glob($moduleDir . '/controllers/front/*Controller.php') === [],
+        'still no front-office controller'
+    );
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'still no front-office template directory');
+});
+
+/* ── 37. quickorder and the legacy module remain untouched ────────────── */
+$r->test('37. quickorder and cooperativemaker are never written to', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir));
+    foreach ($iterator as $fileInfo) {
+        if (!$fileInfo->isFile() || !in_array($fileInfo->getExtension(), ['php', 'sql', 'tpl'], true)) {
+            continue;
+        }
+        if (strpos($fileInfo->getPathname(), '/tests/') !== false
+            || strpos($fileInfo->getPathname(), '/docs/') !== false) {
+            continue;
+        }
+
+        $contents = (string) file_get_contents($fileInfo->getPathname());
+
+        /* No write of any kind against quickorder's tables. */
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,120}(qo_notifications|quickorder)/i', $contents)) {
+            $offenders[] = $fileInfo->getFilename() . ':quickorder-write';
+        }
+
+        /* No write against the legacy cooperative tables. The TWIZA tables are
+           ts_cooperative*, so require the legacy name without that prefix. */
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)\s+`?\'?\s*\.?\s*_DB_PREFIX_\s*\.\s*\'(cooperative|cooperative_lang|cooperative_product)\'/i', $contents)) {
+            $offenders[] = $fileInfo->getFilename() . ':legacy-write';
+        }
+    }
+
+    $r->assertSame([], $offenders, 'no module file writes to quickorder or cooperativemaker tables');
+
+    /* The integrity repository reads the legacy table — read-only, by design. */
+    $integrity = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/IntegrityRepository.php');
+    $r->assert(strpos($integrity, 'legacyCooperatives') !== false, 'the legacy survey exists');
+    $r->assert(strpos($integrity, 'SELECT') !== false, 'and it only selects');
 });
 
 
