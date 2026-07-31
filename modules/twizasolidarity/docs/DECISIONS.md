@@ -1,6 +1,33 @@
 # Architecture Decision Log
 
-All records below are **proposed** — none is accepted until reviewed. Date: 2026-07-31.
+Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verdict
+*`P0 PARTIALLY ACCEPTED — SAFETY AND INTEGRATION CLOSURE REQUIRED BEFORE P1`*.
+
+## Status index
+
+| ID | Subject | Status |
+| --- | --- | --- |
+| 001 | Legacy `ModuleAdminController` for V1 | **accepted** |
+| 002 | SalesPoint independent from Multistore | **accepted** |
+| 003 | No separate Warehouse in V1 | proposed |
+| 004 | Cooperative independent from Supplier | **accepted** |
+| 005 | Ledger is truth; `StockAvailable` is a derived mirror | **accepted (corrected in P0.5)** |
+| 006 | Transactions and locking for reservations | proposed |
+| 007 | Cart metadata without core tables | proposed |
+| 008 | `FulfillmentItem` binds `order_detail` to batches | **accepted** |
+| 009 | Immediate + deferred within one line | proposed |
+| 010 | Never split `order_detail` | **accepted** |
+| 011 | Minimum change to `quickorder` | **corrected in P0.5** — proposed |
+| 012 | Reservation ↔ order-creation boundary | **corrected in P0.5** — proposed |
+| 013 | Kiosk device roles | proposed |
+| 014 | Persisting the delivery promise | proposed |
+| 015 | Kiosk privacy | proposed |
+| 016 | Idempotency of `quickorder` submissions | proposed |
+| 017 | Catalogue data-quality gate | **corrected in P0.5** — accepted |
+| 018 | ASM remains disabled | **accepted** |
+| 019 | Core modification and Overrides prohibited | **accepted** |
+| 020 | `StockBatch` freezes acquisition cost | **accepted** |
+| 021 | Uninstall policy (three levels) | **accepted (new in P0.5)** |
 
 ---
 
@@ -18,7 +45,7 @@ All records below are **proposed** — none is accepted until reviewed. Date: 20
 - **Consequences.** Faster, lower-risk delivery; consistent with the codebase; RTL/Arabic behaves
   the same as existing screens. Cost: a future PS9 migration is more work. Grids will not get the
   modern filtering UX for free.
-- **Status.** proposed
+- **Status.** **accepted** — P0.5 review
 
 ---
 
@@ -35,7 +62,7 @@ All records below are **proposed** — none is accepted until reviewed. Date: 20
 - **Consequences.** Full control of the model; no impact on existing orders. Cost: sales points do
   not appear on the native "store locator". A one-way sync into `qb0j_store` for the public store
   locator can be added later if the front end needs it.
-- **Status.** proposed
+- **Status.** **accepted** — P0.5 review
 
 ---
 
@@ -80,7 +107,7 @@ All records below are **proposed** — none is accepted until reviewed. Date: 20
 - **Consequences.** Clean ownership and no cross-module data destruction. Cost: two cooperative
   records to keep aligned — mitigated by the FK plus a BO "link/unlink" action and a consistency
   report. `Manufacturer` may still be used purely for public branding.
-- **Status.** proposed
+- **Status.** **accepted** — P0.5 review
 
 ---
 
@@ -90,21 +117,55 @@ All records below are **proposed** — none is accepted until reviewed. Date: 20
   `stock_available` rows — so `StockAvailable` is a plain, directly-writable aggregate. Core
   already decrements it inside `validateOrder()` and restores it on cancellation. `quickorder`'s
   own pre-check reads it (`submit.php:313`).
-- **Decision.** **The TWIZA batch ledger is the detailed source of truth; `StockAvailable` remains
-  the aggregate mirror**, kept in sync one-way (TWIZA → `StockAvailable`) via
-  `StockAvailable::setQuantity()`. TWIZA does **not** disable core's own decrement; instead the
-  reconciliation runs *after* the order, setting the aggregate to
-  `SUM(batch.qty_on_hand − batch.qty_reserved)` across all sellable locations.
+- **Decision (corrected in P0.5).** The **TWIZA stock ledger is the detailed source of truth.**
+  `StockAvailable` is a **derived aggregate mirror** — never an input to any TWIZA decision, and
+  never a value TWIZA reads back to compute stock.
+
+  **The aggregate counts only stock that is ALL of the following:**
+
+  | Must be | Excluded when |
+  | --- | --- |
+  | accepted (quality inspection passed) | `pending_inspection`, `inspection_reject` |
+  | sellable (in an `is_sellable = 1` storage location) | back-room / depot / display-only locations |
+  | not quarantined | `status = quarantined` |
+  | not damaged | written off, `status = rejected` |
+  | not expired | `expiry_date < today` or `status = expired` |
+  | not display-only | location flagged as showroom/demo |
+  | **not already reserved** | `qty_reserved` is subtracted |
+
+  Formally: `aggregate(product, combination) = Σ (batch.qty_on_hand − batch.qty_reserved)` over
+  batches that are `available`, unexpired, and in a sellable, non-display location.
+
+  **Synchronisation is event-driven, not scheduled.** A single dedicated service —
+  `StockAvailableSyncService` — is the **only** writer of `StockAvailable`, and it writes an
+  **absolute** value via `StockAvailable::setQuantity()`, never a relative delta. It is invoked:
+
+  1. **immediately after every committed stock movement** (receipt, inspection, sale, return,
+     transfer, write-off, adjustment, expiry) — inside the same request, after the ledger
+     transaction commits;
+  2. **immediately after a reservation is committed or released**, whenever that changes
+     `qty_reserved` for a product that is currently published;
+  3. through **that one service only** — no other class, controller, hook or migration may call
+     `StockAvailable::setQuantity()` or write `qb0j_stock_available` directly.
+
+  **Periodic reconciliation is a safety net, not the synchronisation mechanism.** A scheduled job
+  recomputes the expected aggregate, compares it with the stored one, reports every divergence and
+  corrects it. A non-empty reconciliation report is treated as a **defect to investigate**, not as
+  normal operation. Relying on it for correctness would leave the storefront showing stale
+  availability for up to a full cycle, which is exactly the failure this decision prevents.
+
 - **Alternatives.** (a) Let `StockAvailable` stay authoritative and treat batches as reporting —
   breaks per-batch allocation and settlement. (b) Intercept and suppress core's decrement — needs
-  an override. (c) Enable ASM and use `depends_on_stock = 1` — hands control to a subsystem we do
-  not want.
-- **Consequences.** Front-office availability, `quickorder`'s pre-check and every existing module
-  keep working unchanged, because they all read `StockAvailable`. Risk: transient divergence
-  between core's decrement and TWIZA's recalculation under concurrency. Mitigation: recalculate
-  from the ledger (absolute `setQuantity`, never a relative delta) and run a nightly reconciliation
-  report (P18).
-- **Status.** proposed
+  an override. (c) Enable ASM with `depends_on_stock = 1` — hands control to a subsystem we
+  deliberately keep off (ADR-018). (d) Reconcile only periodically — **rejected in P0.5**: it makes
+  the storefront eventually-consistent by design and hides bugs behind a cron.
+- **Consequences.** Front-office availability, `quickorder`'s pre-check (`submit.php:313`) and every
+  existing module keep working unchanged, because they all read `StockAvailable`. Core continues to
+  decrement it inside `validateOrder()`; because TWIZA writes an **absolute** recomputed value
+  immediately afterwards, core's decrement is harmlessly overwritten rather than double-counted.
+  Cost: every ledger write path must remember to notify the sync service — enforced by routing all
+  writes through `StockLedgerService`, which calls it itself.
+- **Status.** **accepted** — P0.5 review, with the corrections above
 
 ---
 
@@ -157,7 +218,7 @@ All records below are **proposed** — none is accepted until reviewed. Date: 20
   unqueryable, un-joinable for settlement reports.
 - **Consequences.** Margin and settlement are exact per batch. Prices are copied, not joined, so a
   later batch correction cannot retroactively rewrite a settled margin.
-- **Status.** proposed
+- **Status.** **accepted** — P0.5 review
 
 ---
 
@@ -188,46 +249,115 @@ All records below are **proposed** — none is accepted until reviewed. Date: 20
 - **Consequences.** Zero blast radius on existing modules — the decisive argument. Cost: the BO
   order page needs a TWIZA panel (via `displayAdminOrderTabContent`) to show the fulfilment split,
   because the native line view will not reveal it.
-- **Status.** proposed
+- **Status.** **accepted** — P0.5 review
 
 ---
 
 ### ADR-011 — Minimum change required in `quickorder`
 
-- **Context.** Principle 12/13 forbid duplicating or prematurely modifying `quickorder`.
-- **Decision.** **Zero changes in V1's first increment.** Use the core `actionValidateOrder` hook,
-  and read `ts_plan_token` from `Tools::getValue()` inside it — the hook fires within the same
-  request, so the POST field is still reachable. `twizasolidarity` injects the hidden field itself
-  through the already-registered `displayProductAdditionalInfo` hook. Later, in P8, propose an
-  explicit `actionQuickOrderPlaced` hook (~5 additive lines) to make the contract explicit and
-  refactor-proof.
-- **Alternatives.** (a) Modify `quickorder` immediately — forbidden in P0 and unnecessary.
-  (b) Override `PaymentModule` — forbidden, and a stale `ets_marketplace` override already occupies
-  that class. (c) Fork `quickorder` — duplicates the logic principle 12 forbids duplicating.
-- **Consequences.** `quickorder` stays untouched and independently upgradable. Cost: the V1 coupling
-  is implicit (a POST field name), which must be documented loudly and covered by an integration
-  test before P9 ships.
-- **Status.** proposed
+- **Context.** Principle 12/13 forbid duplicating or prematurely modifying `quickorder`. The P0
+  version of this record over-claimed: it implied `actionValidateOrder` alone was sufficient to
+  establish the integration contract. It is not.
+- **Decision (corrected in P0.5).**
+  1. **`quickorder` is not modified at all during P1 – P7.** These phases build cooperatives, sales
+     points, offers, the ledger, receiving and availability. None of them touches the order path,
+     so none of them has any reason to change `quickorder`.
+  2. **From P8 only**, a *minimal, explicit* integration change to `quickorder` is **permitted if it
+     proves necessary and is separately approved**. It must be additive, must not alter existing
+     behaviour, and must leave `quickorder` fully functional when `twizasolidarity` is absent or
+     disabled. The candidate change remains a `Hook::exec('actionQuickOrderPlaced', …)` of roughly
+     five lines.
+  3. **`actionValidateOrder` may be used to attach a created order to a TWIZA context.** That is a
+     legitimate and sufficient mechanism for *binding* — and P8 uses it in record-only mode for
+     exactly that.
+
+     **But it is explicitly NOT proof of a complete pre-order reservation contract.** It fires
+     *after* PrestaShop has already decided to create the order. It cannot veto, it cannot
+     participate in a shared transaction, and it gives no guarantee that a reservation created
+     earlier in a *different* request is still valid, still held, or has not already been consumed
+     by a duplicate submission. Binding ≠ reserving. Those are two separate problems and only the
+     first is solved by this hook.
+  4. The exact end-to-end sequence — including where revalidation happens and what the transaction
+     boundary really is — is **not considered proven until P8 demonstrates it against real traffic**
+     in record-only mode. See ADR-012 and the failure matrix in `INTEGRATION_QUICK_ORDER.md`.
+- **Alternatives.** (a) Modify `quickorder` now — forbidden and unnecessary. (b) Override
+  `PaymentModule` — forbidden, and a stale `ets_marketplace` override already occupies that class
+  (see `EXISTING_SYSTEM_RISKS.md` R-04). (c) Fork `quickorder` — duplicates the logic principle 12
+  forbids duplicating. (d) Claim the contract is closed on the strength of `actionValidateOrder`
+  alone — **rejected in P0.5** as the over-claim this correction exists to remove.
+- **Consequences.** `quickorder` stays untouched through seven phases and remains independently
+  upgradable. The residual coupling in P8's record-only mode is an implicit POST field name, which
+  must be covered by an integration test before P9 attaches any stock effect to it. If P8 shows the
+  implicit route is unreliable, the explicit hook is added then — with evidence, not in advance.
+- **Status.** proposed *(corrected in P0.5)*
 
 ---
 
-### ADR-012 — Preventing "PrestaShop order created, then stock allocation fails"
+### ADR-012 — The reservation ↔ order-creation boundary
 
-- **Context.** The single most dangerous failure mode. `quickorder` has no rollback (risk R3).
-- **Decision.** **Reserve before, commit inside, never veto.** Stock is reserved *before* the
-  submit POST, so by the time `validateOrder()` runs the quantity is already secured. Inside
-  `actionValidateOrder`, TWIZA only *converts* a reservation into a fulfilment — an operation that
-  cannot fail for stock reasons. The hook is wrapped in a total `try/catch`: any unexpected error
-  is logged, the context is marked `committed_unallocated`, and a back-office queue lists the order
-  for manual allocation. **An exception must never escape into `validateOrder()`.**
-- **Alternatives.** (a) Allocate after the order and accept failures — leaves silent inconsistency.
-  (b) Add a pre-`validateOrder` veto hook — requires modifying `quickorder` and would let TWIZA
-  block a sale the customer already committed to. (c) Two-phase commit across the order and the
-  ledger — not expressible with `validateOrder()`'s single-shot API.
-- **Consequences.** Overselling is prevented at the reservation step, not at order time. The worst
-  case degrades to a back-office task instead of a lost order. Requires a reliable reservation
-  garbage collector, otherwise abandoned carts sterilise stock.
-- **Status.** proposed
+- **Context.** The single most dangerous failure mode. `quickorder` has no rollback (risk R3) and
+  no idempotency (risk R2). The P0 version of this record claimed the design "cannot fail for stock
+  reasons" — an over-claim that P0.5 removes.
+- **Decision (corrected in P0.5).**
+
+  **No claim of full atomicity is made.** TWIZA reservation and PrestaShop order creation are
+  **two separate units of work** and this project does **not** assert they are atomic. The exact
+  sequence is not considered proven until **P8** demonstrates it against real traffic.
+
+  **Target lifecycle** (each step is a distinct, observable state):
+
+  | # | Step | Owner | Failure here means |
+  | --- | --- | --- | --- |
+  | 1 | Build an **immutable cart plan** (`CartContext` + `CartItemPlan`) | TWIZA | Nothing reserved, nothing lost |
+  | 2 | Create a **short-lived reservation** before final submission | TWIZA | Plan exists, no stock held; safe |
+  | 3 | **Revalidate immediately before order creation** — reservation still `held`, unexpired, quantities unchanged | TWIZA | Refuse early, before any order exists |
+  | 4 | **Create the PrestaShop order** (`quickorder` → `validateOrder()`) | `quickorder` | No order; reservation expires on its own |
+  | 5 | **Attach and commit the allocation** (`OrderFulfillment` + `FulfillmentItem` + `StockMovement`) | TWIZA | ⚠️ Order exists, allocation missing — see below |
+  | 6 | **Release the reservation on known failure** | TWIZA | Handled explicitly |
+  | 7 | **Reconcile uncertain outcomes** through an **idempotent recovery job** | TWIZA | The catch-all |
+
+  **Step 3 is new in this correction.** Reserving early (step 2) is not sufficient on its own: time
+  passes while the customer types, the reservation may expire, stock may be adjusted by an operator,
+  and a duplicate submission may already have consumed the token. Revalidation immediately before
+  step 4 is what makes step 5 usually-trivial — *usually*, not *always*.
+
+  **The unavoidable transaction boundary.** PrestaShop's `validateOrder()` manages its own database
+  work and exposes no transaction TWIZA can join. `actionValidateOrder` fires *inside* that work but
+  cannot abort it safely, and a `RuntimeException` thrown there would leave a half-created order —
+  strictly worse than the problem it tries to solve. Therefore:
+
+  > **Steps 4 and 5 cannot share one transaction. The boundary between them is real, permanent,
+  > and cannot be engineered away within PrestaShop 8's API.**
+
+  What follows from accepting that boundary honestly:
+
+  - The window between step 4 and step 5 is **small but non-zero**. A PHP fatal error, an OOM kill,
+    a request timeout or a database deadlock inside it produces an order **with no TWIZA
+    allocation**. This state is expected, detectable and recoverable — not theoretical.
+  - **TWIZA's listener never throws.** It catches everything, logs, and marks the context
+    `committed_unallocated`. An exception escaping into `validateOrder()` would damage an order the
+    customer has already committed to.
+  - **The authoritative record of "a sale happened" is the PrestaShop order.** The authoritative
+    record of "which batch served it" is the TWIZA ledger. When they disagree, the order wins and
+    TWIZA reconciles toward it.
+  - Step 7's recovery job is therefore **not optional** — it is the mechanism that closes the
+    boundary after the fact. It must be **idempotent**, keyed on `id_order`, and safe to run
+    repeatedly. It is the difference between a bounded inconsistency and a silent one.
+
+  Every case is enumerated in `INTEGRATION_QUICK_ORDER.md` → *Reservation Boundary and Failure
+  Matrix*, with its detectable state, authoritative record, recovery action, idempotency key and
+  audit evidence.
+
+- **Alternatives.** (a) Allocate after the order with no reservation — reintroduces overselling.
+  (b) A pre-`validateOrder` veto hook — needs a `quickorder` change and lets TWIZA block a sale the
+  customer already committed to. (c) Two-phase commit across the order and the ledger — not
+  expressible with `validateOrder()`'s single-shot API. (d) Claim atomicity and rely on it —
+  **rejected in P0.5**: it would hide the boundary instead of monitoring it.
+- **Consequences.** Overselling is prevented at step 2/3, not at order time. The worst realistic
+  outcome is a back-office reconciliation task, never a lost order or a broken checkout. Costs: a
+  reliable reservation garbage collector (or abandoned carts sterilise stock), an idempotent
+  recovery job, and a monitored `committed_unallocated` queue whose depth is a health metric.
+- **Status.** proposed *(corrected in P0.5 — to be confirmed by P8 evidence)*
 
 ---
 
@@ -312,14 +442,124 @@ All records below are **proposed** — none is accepted until reviewed. Date: 20
   group *"US-DC Rate (6%)"* (demo leftover) while Morocco's groups (20% / 14% / 10% / 0%) exist and
   are unused; 4 products have no tax group at all. **Zero products** have a `reference`, `ean13` or
   `upc`. Only 16 of 69 products are active. Product features exist but are used on 0 products.
-- **Decision.** Treat these as **preconditions owned by the business, not by this module.** TWIZA
-  will not mass-update store data (forbidden by the safety rules). However: (a) settlement and
-  margin figures computed on the current tax configuration will be wrong, so P12 must not be
-  accepted until taxes are corrected; (b) batch identification in V1 uses TWIZA's own `batch_ref`
-  rather than product barcodes, so the missing EAN/UPC does **not** block V1 — but in-store barcode
-  scanning is impossible until references are populated.
-- **Alternatives.** (a) Auto-correct the tax groups — an unapproved mass update on production data.
-  (b) Block the project until the catalogue is clean — disproportionate; only P12 truly depends on it.
-- **Consequences.** V1 can proceed. Two explicit gates are added to the roadmap: taxes before P12,
-  product references before in-store scanning.
-- **Status.** proposed
+- **Decision (corrected in P0.5).** These are **data-quality risks owned by the business**, not by
+  this module. Their scope is now stated precisely:
+
+  | | |
+  | --- | --- |
+  | **Do they block P1 infrastructure work?** | **No.** P1 creates module lifecycle, autoload, schema framework, an admin tab and a health page. None of that reads a tax group or a product reference |
+  | **Do they block P2 – P11?** | No. These phases model supply, stock and fulfilment in units, not money |
+  | **Do they block financial validation?** | **Yes.** Any HT/TTC margin computed on a US-DC 6% tax group is arithmetically wrong, so **P12 (Settlements) cannot be accepted** until taxes are corrected |
+  | **Do they block pilot release?** | **Yes.** Going live with cooperatives while their settlement figures are wrong is a trust failure, not a bug |
+  | **Do they block in-store barcode scanning?** | Yes (optional part of P15). V1 identifies batches by TWIZA's own `batch_ref`, so scanning is a convenience, not a dependency |
+
+  **No automatic correction is authorised.** Not now, not in a later phase, not as a "migration
+  helper". Correcting taxes changes displayed prices and is a commercial decision about whether
+  catalogue prices are tax-inclusive. It must be performed by the store owner, on reviewed data,
+  with a verified backup taken first.
+- **Alternatives.** (a) Auto-correct the tax groups — an unapproved mass update on production data,
+  forbidden by the safety rules and by principle 20. (b) Block the entire project until the
+  catalogue is clean — **rejected**: disproportionate, since infrastructure work is genuinely
+  independent of it.
+- **Consequences.** P1 proceeds unblocked. Two explicit, narrower gates stand in the roadmap: taxes
+  corrected before **P12 acceptance and before pilot release**; product references populated before
+  in-store scanning. Recorded operationally as R-06 in `EXISTING_SYSTEM_RISKS.md`.
+- **Status.** **accepted** — P0.5 review, with the scope correction above
+
+---
+
+### ADR-018 — PrestaShop Advanced Stock Management stays disabled
+
+- **Context.** `PS_ADVANCED_STOCK_MANAGEMENT = 0`; `qb0j_warehouse` and `qb0j_stock` are empty; all
+  77 `stock_available` rows have `depends_on_stock = 0`. ASM is PrestaShop's own multi-warehouse
+  subsystem, with its own supply orders, warehouses and valuation.
+- **Decision.** **ASM remains disabled, permanently, for V1.** TWIZA's ledger replaces it entirely.
+- **Alternatives.** (a) Enable ASM and model cooperatives as suppliers with warehouses — it cannot
+  express per-batch acquisition price, consignment vs purchased ownership, or fair allocation, and
+  enabling it flips `depends_on_stock` to 1, handing control of `StockAvailable` to a subsystem
+  TWIZA must own (contradicting ADR-005). (b) Enable it for reporting only — the flag is global.
+- **Consequences.** One stock model instead of two competing ones. `StockAvailable` stays directly
+  writable, which is what makes ADR-005 possible. Cost: TWIZA reimplements receiving and valuation,
+  which is the intent. **Enabling ASM later would be a breaking architectural change**, not a
+  configuration tweak.
+- **Status.** **accepted** — P0.5 review
+
+---
+
+### ADR-019 — PrestaShop core modification and Overrides remain prohibited
+
+- **Context.** Principles 15–17. The store already carries five override files, one of them
+  (`override/classes/PaymentModule.php`) belonging to `ets_marketplace` — a module that is
+  **installed but inactive**, so the override loads anyway (see `EXISTING_SYSTEM_RISKS.md` R-04).
+- **Decision.** `twizasolidarity` **modifies no core file and adds no override**, in any phase.
+  Integration is exclusively through hooks, services, controllers and its own tables.
+- **Alternatives.** (a) Override `PaymentModule` to control order creation — the classic approach,
+  and here it is doubly wrong: forbidden by principle 16, **and the class slot is already occupied**
+  by a dormant module's override, so a second one would collide. (b) Patch core to add a hook —
+  destroyed by the next PrestaShop update.
+- **Consequences.** PrestaShop stays upgradable and every integration point is explicit. Cost: where
+  no hook exists — notably a pre-`validateOrder` veto — the capability is simply **unavailable**, and
+  the architecture is designed around its absence rather than forcing it (ADR-012). Any future
+  proposal to add an override is to be treated as an architectural defect and escalated, not
+  implemented.
+- **Status.** **accepted** — P0.5 review
+
+---
+
+### ADR-020 — `StockBatch` freezes acquisition cost
+
+- **Context.** Principle 3: acquisition price varies between cooperatives **and between supply
+  batches**. Settlements pay cooperatives on the basis of what was actually agreed when goods were
+  received, not on today's price list.
+- **Decision.** `acquisition_price_ht` / `acquisition_price_ttc` are **captured on the batch at
+  receiving and are immutable** once the batch leaves `pending_inspection`. `FulfillmentItem` stores
+  a **copy** of the unit acquisition price rather than joining back to the batch at read time.
+- **Alternatives.** (a) Read the price from `CooperativeProduct` at settlement time — a later price
+  change would silently rewrite past margins and past settlements. (b) Store it only on the batch and
+  join at read time — a corrected batch price would retroactively alter an already-issued settlement.
+  (c) Weighted-average costing across batches — loses the per-cooperative attribution that fair
+  settlement depends on.
+- **Consequences.** Margins and settlements are reproducible and auditable years later. A receiving
+  error is corrected by an explicit, logged adjustment that leaves a trail — never by editing
+  history. Cost: price data is denormalised in two places by design; that duplication *is* the
+  audit guarantee, not an accident.
+- **Status.** **accepted** — P0.5 review
+
+---
+
+### ADR-021 — Uninstall policy: three distinct levels
+
+- **Context.** Principles 18–19 require safe install and uninstall and forbid destroying business
+  data. The P0 roadmap wrongly demanded that uninstall leave the database *identical* to its
+  pre-install state — a requirement that would force deleting cooperatives, batches, ledger history
+  and settlements, i.e. exactly what principle 19 forbids. Correcting that contradiction is the
+  purpose of this record.
+- **Decision.** Three separate, clearly-named operations:
+
+  | Level | Operation | Removes | Retains | Availability |
+  | --- | --- | --- | --- | --- |
+  | 1 | **Disable** | Nothing. Hooks stop firing | Everything | Always |
+  | 2 | **Standard uninstall** | Technical registrations only: hook registrations, admin tabs, `TS_*` configuration keys | **All business tables and all rows** — cooperatives, sales points, batches, movements, fulfilments, settlements | Always (the default) |
+  | 3 | **Destructive purge** | Business tables and data | Nothing | **Disabled by default.** A separate administrative screen, gated behind an explicit configuration flag plus a typed confirmation, and refused outright while any settlement exists |
+
+  **Reinstall must be non-destructive and idempotent.** On install, the module detects retained
+  schema and data and adopts them:
+  - every `CREATE TABLE` uses `IF NOT EXISTS`;
+  - column additions are guarded by an information-schema check;
+  - hook, tab and configuration registration are idempotent — re-registering never duplicates;
+  - `ts_schema_version` is read first, and only the missing migrations are applied;
+  - **no table is ever recreated or truncated** because it already exists.
+
+  A reinstall onto retained data is therefore a **normal, supported, expected path** — not a
+  recovery scenario.
+- **Alternatives.** (a) Byte-for-byte database restoration on uninstall — **rejected**: it destroys
+  business data and financial history, contradicting principle 19. (b) Always drop everything —
+  same objection, worse. (c) Never provide a purge at all — leaves no legitimate decommissioning
+  path; level 3 exists precisely so that destruction is deliberate, separate and hard to reach
+  by accident.
+- **Consequences.** Uninstalling is safe by default, and an operator debugging an installation
+  problem cannot destroy a year of settlements with one click. Cost: `ts_*` tables can outlive the
+  module on disk. That is intentional — orphan tables are recoverable, deleted settlements are not.
+  This decision **supersedes** the P0 acceptance criterion "install → uninstall → reinstall leaves
+  the database identical".
+- **Status.** **accepted** — P0.5 review (new)

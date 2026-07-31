@@ -23,22 +23,54 @@ Legend for "Files/layers": paths are relative to `modules/twizasolidarity/`.
 
 ## P1 — Module skeleton and installation
 
-- **Goal.** A module that installs and uninstalls safely, creating **nothing but its own
-  infrastructure**.
-- **Scope.** Remove the `P0_LOCK`; real `install()`/`uninstall()`; `sql/install.sql` +
-  `sql/uninstall.sql` (uninstall drops **no** business table by default, gated behind an explicit
-  `TS_ALLOW_DESTRUCTIVE_UNINSTALL` configuration flag); a single parent BO tab; PSR-4 autoloading
-  through `config/autoload.php`; a settings screen; FR + AR translation files.
-- **Not in scope.** Any domain entity, any front-office output, any hook that changes behaviour.
-- **Files.** `twizasolidarity.php`, `sql/install.sql`, `sql/uninstall.sql`,
-  `src/Install/Installer.php`, `controllers/admin/AdminTwizaSolidarityController.php`,
-  `translations/{fr,ar}.php`, `upgrade/`.
-- **Acceptance.** Install → uninstall → reinstall leaves the database identical apart from the
-  module's own rows; the front office is byte-identical; no PHP notice in the log; the BO tab
-  appears and renders in Arabic RTL.
-- **Risks.** A bad `install()` on a production store. Mitigation: test the SQL as a dry run first;
-  take a schema-only dump before the first install.
-- **Gate.** Demonstrated clean install/uninstall cycle.
+> **Revised in P0.5.** The former criterion *"install → uninstall → reinstall leaves the database
+> identical"* is **withdrawn**: it contradicts principle 19 and ADR-021, because making it true
+> would require deleting business data on uninstall. Replaced by the ten criteria below.
+
+- **Goal.** A module that installs, disables, re-enables and uninstalls safely, creating **nothing
+  but its own technical infrastructure**.
+- **Scope — infrastructure only.**
+  - module lifecycle (`install` / `uninstall` / `enable` / `disable` / `reset`);
+  - PSR-4 autoloading;
+  - the **schema & version framework**: an explicit `ts_schema_version` record plus an idempotent
+    migration runner;
+  - one parent Admin Tab;
+  - a configuration / health page;
+  - permissions (profile access for the new tab);
+  - FR + AR translations;
+  - **installation diagnostics** — a self-check page reporting PHP version, PrestaShop version,
+    detected retained schema, applied migrations, hook registration status, and whether any
+    unexpected `ts_*` object exists.
+- **Not in scope.** ⚠️ **No business entity tables.** No cooperative, no sales point, no batch, no
+  ledger. No front-office output. No hook that changes behaviour. No change to `quickorder`
+  (ADR-011). The **only** table P1 may create is a minimal technical migration registry
+  (`ts_schema_version`) — and only if its necessity is justified and approved at the gate.
+- **Files.** `twizasolidarity.php`, `config/autoload.php`, `src/Install/Installer.php`,
+  `src/Install/SchemaVersion.php`, `src/Install/MigrationRunner.php`, `sql/install.sql`,
+  `sql/uninstall.sql`, `controllers/admin/AdminTwizaSolidarityController.php`,
+  `views/templates/admin/health.tpl`, `translations/{fr,ar}.php`, `upgrade/`.
+
+### P1 acceptance criteria
+
+| # | Criterion |
+| --- | --- |
+| 1 | The module installs **without modifying PrestaShop core or any other module**. Verified by `git status` showing changes confined to `modules/twizasolidarity/` |
+| 2 | **Disable and re-enable are safe** — no data touched, no duplicate registration, store healthy throughout |
+| 3 | **Standard uninstall does not delete business data.** Technical registrations (hooks, tabs, `TS_*` config) are removed; any business table and every row is retained (ADR-021 level 2) |
+| 4 | **Reinstall recognises retained schema** — detects existing tables and `ts_schema_version`, adopts them, and creates nothing that already exists |
+| 5 | **Hooks, tabs and configuration are never duplicated** — registration is idempotent across repeated install/uninstall cycles |
+| 6 | **A failed install rolls back only what that install attempt created.** A pre-existing table from an earlier install is never dropped (see `ROLLBACK_PLAN.md` §4) |
+| 7 | **Schema version is explicit** and readable from the health page |
+| 8 | **Migrations are idempotent** — re-running any migration is a verified no-op; migrations are additive only (no `DROP`, no destructive `UPDATE`) |
+| 9 | **The module remains locked until P1 implementation is explicitly authorised.** `P0_LOCK` is lifted only as the first act of an approved P1, never in advance |
+| 10 | **The store remains healthy through the entire test cycle** — front office HTTP 200, back office reachable, data counters unchanged (orders 595 · customers 1071 · products 69 · stock_available 77), no new entries in the error log |
+
+- **Risks.** A bad `install()` on a production store. Mitigations now in place: verified database
+  backup (`ROLLBACK_PLAN.md` §2), git baseline `820ba63` for file rollback, and the journal-based
+  partial-rollback design in `ROLLBACK_PLAN.md` §4. Take a fresh `backup-db.sh` dump immediately
+  before the first real install.
+- **Gate.** All ten criteria demonstrated, plus explicit approval of whether `ts_schema_version` is
+  created in P1 or deferred to P2.
 
 ---
 
@@ -351,11 +383,18 @@ Legend for "Files/layers": paths are relative to `modules/twizasolidarity/`.
 
 ## Cross-cutting gates
 
-| Gate | Blocks | Why |
-| --- | --- | --- |
-| **Set up version control at the store root** | **P1** | There is currently no git repository and no rollback for file changes (risk R1) |
-| Isolated test environment or at minimum a schema + data dump procedure | P5 | The ledger cannot be validated safely against production |
-| Correct the tax configuration (65 products on a US demo group) | P12 | Margins and settlements are otherwise arithmetically wrong |
-| Decide multi-line support in `quickorder` | P14 | A kiosk cart with several products cannot be submitted otherwise |
-| Populate product references / EAN | in-store scanning (P15 option) | Zero products currently carry any barcode |
-| Fairness criteria agreed with cooperatives | P17 | Political, not technical |
+| Gate | Blocks | Status | Why |
+| --- | --- | --- | --- |
+| Version control at the store root | P1 | ✅ **closed in P0.5** — branch `master`, baseline `820ba63`, 25 825 files | Was risk R1: no rollback for file changes |
+| Verified database backup + documented restore | P1 | ✅ **closed in P0.5** — `ROLLBACK_PLAN.md` §2, dump verified, `backup-db.sh` installed | Git is not a database rollback mechanism |
+| Archive `modules/orderdeliverydocs/` separately | P1 | ⚠️ **open** — embedded git repo, contents not in the baseline | Rollback blind spot (`EXISTING_SYSTEM_RISKS.md` R-05) |
+| Media archive procedure for `img/` and `modules/*/uploads/` | P16 | ⚠️ open — command documented, not scheduled | 1.4 GB of business media is in neither git nor the dump |
+| Isolated test environment, or an agreed dump/restore drill | P5 | ⚠️ open | The ledger cannot be validated safely against production alone |
+| Prove the quick-order contract in record-only mode | **P9** | ⚠️ open | ADR-011/ADR-012: binding ≠ reserving; six proofs listed in `INTEGRATION_QUICK_ORDER.md` |
+| Correct the tax configuration (65 products on a US demo group) | **P12 acceptance + pilot release** | ⚠️ open — business-owned | Margins and settlements are otherwise arithmetically wrong (ADR-017, R-06) |
+| Decide multi-line support in `quickorder` | P14 | ⚠️ open | A kiosk cart with several products cannot be submitted otherwise |
+| Populate product references / EAN | in-store scanning (P15 option) | ⚠️ open | Zero products currently carry any barcode |
+| Fairness criteria agreed with cooperatives | P17 | ⚠️ open | Political, not technical |
+
+**Note on the P0.5 closures.** The two gates that blocked P1 are now closed. The remaining open
+gates block later phases only — none of them blocks P1 infrastructure work.
