@@ -28,6 +28,8 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
 | 019 | Core modification and Overrides prohibited | **accepted** |
 | 020 | `StockBatch` freezes acquisition cost | **accepted** |
 | 021 | Uninstall policy (three levels) | **accepted (new in P0.5)** |
+| 022 | Schema registry table vs configuration-only | **accepted (new in P1)** |
+| 023 | Zero hooks in P1 | **accepted (new in P1)** |
 
 ---
 
@@ -563,3 +565,73 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
   This decision **supersedes** the P0 acceptance criterion "install → uninstall → reinstall leaves
   the database identical".
 - **Status.** **accepted** — P0.5 review (new)
+
+---
+
+### ADR-022 — Schema truth: a registry table, not a configuration key alone
+
+- **Date.** 2026-07-31 (P1).
+- **Context.** P1 needs to answer three questions reliably: *which schema version is applied?*,
+  *which migrations still need running, in what order?*, and *did a previous installation leave
+  structures behind?* The obvious cheap answer is a single `Configuration` key. P1.4 permits a
+  table-free alternative only if it is equally reliable.
+- **Decision.** Create **one** technical table, `<prefix>ts_schema_version`, as the authoritative
+  registry, with `TS_SCHEMA_VERSION` kept as a **fallback mirror**.
+
+  ```
+  id_ts_schema_version  INT UNSIGNED AUTO_INCREMENT  PRIMARY KEY
+  schema_version        VARCHAR(16)   NOT NULL       KEY idx_schema_version
+  module_version        VARCHAR(32)   NOT NULL
+  applied_at            DATETIME      NOT NULL       KEY idx_applied_at
+  note                  VARCHAR(255)  NOT NULL DEFAULT ''
+  ```
+
+  InnoDB (`_MYSQL_ENGINE_`), `utf8mb4` inheriting the server collation, created with
+  `CREATE TABLE IF NOT EXISTS` from `sql/install.sql` using the `PREFIX_` placeholder — never a
+  hard-coded prefix. It is **append-only**: each applied version adds one row.
+
+  **Resolution order** for the current version, defined explicitly:
+  1. newest row in the table (authoritative);
+  2. `TS_SCHEMA_VERSION` configuration (fallback, for the case where the table is missing but
+     configuration survived);
+  3. **neither present → treated as a fresh installation.** `currentVersion()` returns `null` and
+     the installer proceeds as a first install. This is the documented behaviour P1.4 requires when
+     the value is missing.
+
+- **Alternatives.**
+  - *Configuration key only.* **Rejected.** It holds one value, so it cannot express migration
+    ordering or history — you can know *that* version 3 is applied but not whether 2 ever ran. Worse,
+    a configuration key is exactly what an over-eager uninstall deletes, and then retained business
+    schema becomes undetectable: the next install would believe it is starting fresh and re-run
+    migrations over existing tables.
+  - *Infer from information_schema.* Detects tables but not versions, and cannot distinguish
+    "migration 3 applied" from "someone created that table by hand".
+  - *A file on disk.* Not transactional, not backed up with the database, and lost on a code rollback
+    — the schema would then disagree with the file.
+- **Consequences.** The table's mere existence **is** the retained-schema signal, which is what makes
+  the reinstall path safe. History is auditable: the health page lists every applied version with its
+  module version and timestamp. Cost: one extra table, ~16 kB, holding no customer or business data.
+  It is deliberately retained by a standard uninstall (ADR-021).
+- **Status.** **accepted** — implemented and verified in P1
+
+---
+
+### ADR-023 — P1 registers zero hooks
+
+- **Date.** 2026-07-31 (P1).
+- **Context.** P1.9 permits a hook only when technically required for Back Office assets, for
+  displaying the module's own admin page, or for lifecycle compliance. Modules commonly register
+  `actionAdminControllerSetMedia` or `displayBackOfficeHeader` reflexively.
+- **Decision.** **Register no hook at all.** The admin controller loads its own stylesheet from its
+  own `setMedia()`, which needs no hook. The module has no behaviour to attach to the store, so
+  there is nothing to hook into.
+- **Alternatives.** (a) Register `actionAdminControllerSetMedia` — it fires on *every* Back Office
+  page and would load our CSS store-wide to style one page; strictly worse. (b) Register
+  `displayBackOfficeHeader` — same objection. (c) Pre-register future business hooks now — forbidden
+  by P1 scope and actively dangerous: a registered hook is live code on a production store.
+- **Consequences.** Zero blast radius: the module cannot affect any page it does not own. Nothing can
+  be duplicated on reinstall because nothing is registered. Enforced by test 13, which fails if any
+  source file calls `registerHook()` or if the module class defines a `hookXxx()` method. When P8
+  needs `actionValidateOrder`, adding it will be a visible, reviewable change against a baseline of
+  zero.
+- **Status.** **accepted** — implemented and verified in P1

@@ -322,3 +322,130 @@ No `INSERT`, `UPDATE`, `DELETE`, `DROP`, `TRUNCATE` or `ALTER` was executed at a
 - The database dump was **not restored** into this or any other database.
 - **Nothing pushed to any git remote** — no remote is configured.
 - No cron created, no service restarted, no cache cleared.
+
+---
+
+## Session — 2026-07-31 — P1 Safe Module Lifecycle and Technical Infrastructure
+
+Trigger: `P0.5 ACCEPTED — P1 AUTHORIZED.`
+Mode: implementation + controlled lifecycle verification on the development store.
+**P2 not started. No business entity created.**
+
+### 1. Preflight (all confirmed, no drift)
+
+| Check | Result |
+| --- | --- |
+| Store path | `/home/u811419378/domains/twiza.pro/public_html` ✅ |
+| PrestaShop / PHP / MariaDB | 8.2.0 / 8.1.34 / 11.8.8, prefix `qb0j_` ✅ |
+| Git branch / HEAD | `master` / `48ba345d` — **matches the expected HEAD** ✅ |
+| Working tree | Only `M modules/orderdeliverydocs` — the known pre-existing gitlink (R-05), not new drift ✅ |
+| `P0_LOCK` | `true` at `twizasolidarity.php:36` ✅ |
+| Module installed | No — 0 rows ✅ |
+| `ts_*` tables / `TS_*` config / `AdminTs*` tabs | 0 / 0 / 0 ✅ |
+| Counters | orders 595 · customers 1071 · products 69 · stock_available 77 rows / **19 582 units** ✅ |
+| HTTP | front 200 · back office 200 ✅ |
+| `quickorder` unchanged | Files dated 2026-05-05 / 2026-06-04; `git diff` against baseline `820ba63e` empty ✅ |
+| `.gitignore` | Secrets, PII and `*.sql.gz` still excluded ✅ |
+
+### 2. Mandatory fresh backup
+
+| Property | Value |
+| --- | --- |
+| Path | `/home/u811419378/twiza-backups/twiza-db-20260731-161720.sql.gz` |
+| Size | **6 254 092 bytes** (6.0 MB gzip) |
+| Location | Outside `public_html` ✅ |
+| Permissions | `0600` (`-rw-------`) ✅ |
+| `gzip -t` | PASS ✅ |
+| Trailer | `-- Dump completed on 2026-07-31 16:17:22` ✅ |
+| `CREATE TABLE` count | 372 ✅ |
+| Tracked by git | **No** ✅ |
+| Credentials printed | **No** — read into a temporary 0600 defaults-file, shredded afterwards ✅ |
+
+### 3. What was implemented
+
+Module **0.1.0-p0 → 0.2.0**, schema version **1**, `P0_LOCK` removed.
+
+- `config/autoload.php` — PSR-4 for `Twiza\Solidarity\`, composer autoloader if present.
+- `src/Infrastructure/Installation/` — `Installer`, `SchemaInstaller`, `TabInstaller`,
+  `ConfigurationInstaller`, `InstallJournal`, `UninstallPolicy`.
+- `src/Infrastructure/Persistence/SchemaVersionRepository` — append-only registry (ADR-022).
+- `src/Infrastructure/PrestaShop/Logger` — thin `PrestaShopLogger` wrapper with redaction.
+- `src/Service/DiagnosticsService` — read-only health report.
+- `controllers/admin/AdminTwizaSolidarityController` + `views/templates/admin/health.tpl` + CSS.
+- `sql/install.sql` — one technical table, `PREFIX_`/`ENGINE_TYPE` placeholders.
+- FR + AR XLIFF catalogues, 76 units each, domain `Modules.Twizasolidarity.Admin`.
+- `tests/` — dependency-free runner, 13 tests / **131 assertions**.
+
+`src/Domain/` and `src/Application/` were **deliberately not created** — P1 has no domain entity and
+no use case, and P1.2 forbids empty layers built for appearance.
+
+### 4. Controlled lifecycle verification
+
+Six snapshots captured. Full matrix in `P1_MODULE_LIFECYCLE.md` §7.
+
+Install → disable → enable → standard uninstall → reinstall, all successful. Store counters
+**identical at every snapshot**. Schema fingerprints of `orders`, `order_detail`, `customer`,
+`product`, `stock_available`, `qo_notifications`, `cooperative` **identical across all six phases**.
+Total table count 372 → 373 and never further.
+
+### 5. Two defects found by the live run, both fixed
+
+| # | Defect | Fix |
+| --- | --- | --- |
+| 25 | **Orphan module row when `parent::install()` throws.** PrestaShop writes the module row, then calls `enable()` → `loadBuiltInTranslations()` → needs the Symfony container. When it threw, the row survived and every later install was refused with "already installed" | `install()` now catches `Throwable` from `parent::install()` and removes the partial row (commit `9485cc33`) |
+| 26 | **`ModuleCore::trans()` is protected.** The admin controller called `$module->trans(...)` from controller scope — this would have fataled on the first render of the health page | Added public `TwizaSolidarity::t()`; the controller routes through it (commit `9485cc33`) |
+
+Neither was visible to static tests. This is exactly what P1.13 exists to catch.
+
+### 6. Two test failures that were genuine signal
+
+The first suite run had 2 failures out of 125 assertions:
+
+- `Logger.php` hard-coded `qb0j_log` **in a docblock** → fixed the comment to `<prefix>log`. A real,
+  if minor, defect.
+- `UninstallPolicy.php` "contained" `TRUNCATE` and `DROP TABLE` — in **policy prose**, not code. Here
+  the *test* was wrong, so it was sharpened: it now strips comments via `token_get_all()` before
+  scanning, and additionally asserts that `UninstallPolicy` performs **no database access at all**
+  (`Db::`, `->execute(`, `->query(`, `Configuration::deleteByName`, `pSQL(`). That is a stronger
+  guarantee than the original check.
+
+Final: **131 assertions, 131 passed, 0 failed.**
+
+### 7. Verification commands executed
+
+| # | Command | Result |
+| --- | --- | --- |
+| 1 | `php -l` across all module PHP files | clean ✅ |
+| 2 | `composer validate --no-check-publish --no-check-lock` | `./composer.json is valid` ✅ |
+| 3 | `php tests/run-tests.php` | 13 tests, **131/131** assertions ✅ |
+| 4 | Live install / disable / enable / uninstall / reinstall | all succeeded ✅ |
+| 5 | Six state snapshots + schema fingerprints | no store drift ✅ |
+| 6 | Health-page data through `DiagnosticsService` | all rows correct ✅ |
+| 7 | Credential-leak scan of the diagnostics output | `_DB_PASSWD_`, `_DB_USER_`, `_COOKIE_KEY_` absent ✅ |
+| 8 | Smarty render of `health.tpl` | 10 720 bytes, 9 panels, POST form, no unresolved tags, no credential ✅ |
+| 9 | FR/AR resolution through PrestaShop's real translator | `fr` → "Version du module", `ar` → "إصدار الموديل" ✅ |
+| 10 | `curl` front office / back office | 200 / 200 ✅ |
+| 11 | `git status` | changes confined to `modules/twizasolidarity/` ✅ |
+
+### 8. Issues and ambiguities
+
+| # | Issue | Severity | Handling |
+| --- | --- | --- | --- |
+| 27 | `Module::install()` requires a booted Symfony kernel; a bare `config.inc.php` CLI bootstrap fails with `Kernel Container is not available` | Important | A PrestaShop constraint, not a module defect. The harness now boots `AppKernel` and assigns the **global** `$kernel`, which `SymfonyContainer::getInstance()` reads. Documented in `INSTALLATION.md` §5 |
+| 28 | `var/cache/prod` was cleared once during diagnosis of the stale-module-cache symptom | Minor | Documented as safe in `ROLLBACK_PLAN.md` §1.6. Front office returned 200 in 1.56 s after rebuild. No data affected |
+| 29 | No PHPUnit on the host and no isolated test database | Important | Dependency-free runner over pure PHP structure + policy; anything needing a live PrestaShop is covered by the P1.13 lifecycle run |
+
+### 9. Explicitly NOT done in P1
+
+- **No business entity**: no cooperative, geography, sales point, storage location, offer, purchase
+  price, batch, movement, reservation, inventory sync, quality inspection, availability, cart
+  context, allocation, fulfilment, replenishment, settlement, badge or kiosk.
+- **Zero hooks registered** (ADR-023). No order, cart, product, stock, customer or front-office hook.
+- **No customer-facing output.** No front controller, no front template.
+- **No scheduled job, no API, no web service.**
+- **`quickorder` not modified** — not one byte.
+- **PrestaShop core not modified.** No override added, removed or edited.
+- **No other module modified**; none disabled, enabled or uninstalled.
+- **No tax, product, order or customer data changed.** No mass update.
+- **No destructive purge implemented or executed.**
+- **Nothing pushed to any git remote** — no remote is configured.

@@ -1,0 +1,141 @@
+# Diagnostics and Health Page
+
+> Back Office → **TWIZA Solidarité / تويزة للتضامن**
+> Controller `AdminTwizaSolidarityController`, service `Twiza\Solidarity\Service\DiagnosticsService`.
+
+---
+
+## 1. What the page is
+
+A **read-only** report. It answers "is this module correctly installed, and what is the environment
+it will have to work in?" It never repairs anything, and it never claims to.
+
+The single action it offers — **Run non-destructive diagnostics** — recomputes the report. It writes
+nothing: no configuration key, no timestamp, no log row, no table. That was a deliberate choice over
+recording a "last diagnostics run" timestamp, because a read-only page is trivially safe to expose
+and needs no justification.
+
+## 2. What it reports
+
+### Environment
+
+| Row | Source |
+| --- | --- |
+| Module version | `TwizaSolidarity::MODULE_VERSION` |
+| Schema version | `SchemaVersionRepository::currentVersion()`, or *not installed* |
+| PrestaShop version | `_PS_VERSION_` |
+| PHP version | `PHP_VERSION` |
+| Database server | `SELECT VERSION()`, first whitespace-delimited token only |
+
+### Installation state
+
+Module installed · module enabled · schema registry present · schema history entry count · retained
+tables · Back Office tab row count · autoloading · registered hook count · destructive purge
+availability.
+
+Two of these are assertions rather than facts: the **tab row count** is flagged as an error when it
+exceeds 1 (that would be a duplication bug), and **autoloading** is an error when PSR-4 fails to
+resolve the module's own classes.
+
+### Environment checks
+
+| Check | Healthy value | Why it matters |
+| --- | --- | --- |
+| Quick Order module | Installed and enabled | It is TWIZA's future integration partner (P8) |
+| Advanced Stock Management | Disabled | ADR-018 — enabling it would seize control of `StockAvailable` |
+| Multistore | Disabled | ADR-002 — it would fragment the single national catalogue |
+| Development mode | Disabled in production | Informational |
+| Writable `var/logs`, `var/cache` | Yes | PrestaShop's own requirements |
+
+### Known risks — informational only
+
+Carried over from the P0/P0.5 audit. This module neither created them nor fixes them:
+
+- no automated test environment;
+- the `quickorder` integration contract is not established (planned for P8);
+- the orphan `ets_marketplace` `PaymentModule` override is present;
+- destructive order modules (`deleteorders`, `purgeorders`) are enabled;
+- catalogue tax and reference quality is a business gate blocking settlements (P12).
+
+Full detail in `EXISTING_SYSTEM_RISKS.md`.
+
+### Configuration inventory
+
+Each key with its presence, value, owner and uninstall disposition. See `docs/INSTALLATION.md` §4.
+
+### Schema history and hooks
+
+The full append-only history from `ts_schema_version`, and the list of registered hooks — which in
+P1 is empty, stated explicitly rather than left blank.
+
+## 3. Status vocabulary
+
+| Status | Meaning |
+| --- | --- |
+| `ok` | Correct |
+| `info` | A fact, neither good nor bad |
+| `warning` | Worth knowing; **no action is taken automatically** |
+| `error` | Something is genuinely wrong with this module's installation |
+
+A warning is never "fixed" by the page. If a warning disappears, it is because a human changed
+something.
+
+## 4. Security
+
+| Control | Implementation |
+| --- | --- |
+| **Authentication** | `ModuleAdminController` — an unauthenticated request never reaches the controller |
+| **Authorisation** | `viewAccess()` checked before the action runs; the tab is governed by standard PrestaShop employee permissions (Back Office → Team → Permissions) |
+| **CSRF** | The admin token is validated by `AdminController`; the form posts to `self::$currentIndex . '&token=' . $this->token` |
+| **Method** | The action is **POST-only** and additionally re-checks `$_SERVER['REQUEST_METHOD']`, so it cannot be triggered by a link, an `<img>` tag or a bookmark |
+| **Mutation** | None. There is no write path in the controller or the service |
+| **Destructive actions** | None offered, because none exists (`UninstallPolicy::PURGE_IMPLEMENTED === false`) |
+| **Output escaping** | Every Smarty variable is `escape:'html':'UTF-8'` |
+
+### Secret handling
+
+The diagnostics service **never reads** `_DB_PASSWD_`, `_DB_USER_`, `_COOKIE_KEY_` or
+`parameters.php`. Test 11 asserts this against the source of both the service and the template.
+
+The database version is deliberately reduced to its first whitespace-delimited token, so a server
+banner containing a hostname cannot reach the page.
+
+Verified live: the rendered page (10 720 bytes) was searched for the values of `_DB_PASSWD_`,
+`_DB_USER_` and `_COOKIE_KEY_` — **no credential appeared**.
+
+## 5. Logging
+
+`Twiza\Solidarity\Infrastructure\PrestaShop\Logger` is a thin wrapper over `PrestaShopLogger`, not a
+framework.
+
+- **Destination:** PrestaShop's own log table, `<prefix>log` — Back Office → Advanced Parameters →
+  **Logs**, object type `TwizaSolidarity`.
+- **Retention:** governed by PrestaShop. This module never purges the log table and never writes log
+  files of its own.
+- **Levels:** 1 info · 2 warning · 3 error · 4 critical. The minimum persisted level is
+  `TS_LOG_LEVEL`, defaulting to **warning** when the key is missing — the module must log usefully
+  both before and after its configuration exists.
+- **Redaction:** context keys matching `password`, `secret`, `token`, `email`, `phone`, `address`,
+  `firstname`, `lastname` and similar are replaced with `[redacted]`. Free-text messages are scrubbed
+  for `key=value` credential patterns and for DSNs carrying credentials.
+- **Nested structures are never serialised** — an array is logged as `[array:3]`, an object as
+  `[object]`. This is what prevents request payloads leaking into the log.
+- Messages are capped at 900 characters.
+
+## 6. Reading diagnostics without the Back Office
+
+The service is plain PHP and can be driven from a script that boots the kernel
+(`INSTALLATION.md` §5):
+
+```php
+$module = Module::getInstanceByName('twizasolidarity');
+$diagnostics = new \Twiza\Solidarity\Service\DiagnosticsService(
+    $module,
+    $module->getInstaller(),
+    static function ($id) use ($module) { return $module->t((string) $id); }
+);
+print_r($diagnostics->installationState());
+```
+
+`TwizaSolidarity::t()` exists because `ModuleCore::trans()` is protected and cannot be called from
+outside the module class.

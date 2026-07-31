@@ -154,3 +154,41 @@ reserving stock *before* the POST (see ADR-012).
 ## 7. Decisions requiring approval
 
 See `DECISIONS.md` — ADR-001 … ADR-016, all currently **proposed**.
+
+---
+
+## 8. TWIZA Solidarity module — as built in P1 (2026-07-31)
+
+| Item | Value |
+| --- | --- |
+| Module version | **0.2.0** (`TwizaSolidarity::MODULE_VERSION`) |
+| Schema version | **1** (`TwizaSolidarity::SCHEMA_VERSION`) — tracked separately, see ADR-022 |
+| Installed / enabled | Yes / Yes |
+| Namespace | `Twiza\\Solidarity\\` -> `src/`, PSR-4 via `config/autoload.php` |
+| Owned tables | **1** — `<prefix>ts_schema_version` (technical registry, no business data) |
+| Configuration keys | **3** — `TS_MODULE_VERSION`, `TS_SCHEMA_VERSION`, `TS_LOG_LEVEL` |
+| Admin tabs | **1** — `AdminTwizaSolidarity`, top-level (`id_parent = 0`) |
+| Registered hooks | **0** — deliberate, see ADR-023 |
+| Overrides added | **0** |
+| Front-office output | **None** |
+| Controller style | Legacy `ModuleAdminController` (ADR-001), consistent with every other custom module here |
+| Translations | FR + AR XLIFF, domain `Modules.Twizasolidarity.Admin`, 76 units each |
+| Tests | 13 tests / 131 assertions, dependency-free runner, no database access |
+
+### Layers actually built
+
+`src/Infrastructure/Installation/` (Installer, SchemaInstaller, TabInstaller,
+ConfigurationInstaller, InstallJournal, UninstallPolicy) · `src/Infrastructure/Persistence/`
+(SchemaVersionRepository) · `src/Infrastructure/PrestaShop/` (Logger) · `src/Service/`
+(DiagnosticsService).
+
+`src/Domain/` and `src/Application/` were **deliberately not created**: P1 has no domain entity
+and no application use case, and P1.2 forbids empty architectural layers created for appearance.
+They arrive with the first business entity in P2.
+
+### Confirmed unchanged by P1
+
+PrestaShop core, `quickorder` (v1.4.1, files last modified 2026-05-05 / 2026-06-04), the `twiza`
+theme, every other module, all five pre-existing overrides, and every pre-existing table —
+schema fingerprints of `orders`, `order_detail`, `customer`, `product`, `stock_available`,
+`qo_notifications` and `cooperative` were identical before and after the full lifecycle test.

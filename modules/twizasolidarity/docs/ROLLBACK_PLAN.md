@@ -174,8 +174,11 @@ enabled, note their retention period, and record it here. Until that is confirme
 
 ## 3. Module rollback (`twizasolidarity`)
 
-The module is currently **not installed** (`P0_LOCK = true`, zero rows in `qb0j_module`), so today
-its rollback is purely a file operation:
+**Status since P1 (2026-07-31): the module IS installed and enabled**, at version 0.2.0 /
+schema 1. `P0_LOCK` no longer exists. Its rollback is therefore no longer purely a file operation —
+use the ladder below, and prefer the lowest level that solves the problem.
+
+File-only rollback (valid when the module is not installed):
 
 ```bash
 cd /home/u811419378/domains/twiza.pro/public_html && git checkout -- modules/twizasolidarity
@@ -187,7 +190,7 @@ From P1 onward, once the module can install, the ladder is:
 | --- | --- | --- |
 | 1 | **Disable** the module in Back Office | None. Hooks stop firing; all data retained |
 | 2 | **Standard uninstall** | Technical registrations removed (hooks, tabs, `TS_*` config). **Business tables and rows retained** |
-| 3 | **Destructive purge** | Separate administrative operation, disabled by default, requires explicit double confirmation. Only this level deletes business data |
+| 3 | **Destructive purge** | **NOT IMPLEMENTED.** No button, no parameter, no code path. See `UNINSTALL_POLICY.md` |
 | 4 | **File revert** + database restore | Full rollback to the baseline |
 
 Levels 1 and 2 are always preferred and are always reversible. Level 3 is never used as a rollback

@@ -21,7 +21,7 @@ Legend for "Files/layers": paths are relative to `modules/twizasolidarity/`.
 
 ---
 
-## P1 — Module skeleton and installation
+## P1 — Module skeleton and installation ✅ *done — 2026-07-31*
 
 > **Revised in P0.5.** The former criterion *"install → uninstall → reinstall leaves the database
 > identical"* is **withdrawn**: it contradicts principle 19 and ADR-021, because making it true
@@ -71,6 +71,24 @@ Legend for "Files/layers": paths are relative to `modules/twizasolidarity/`.
   before the first real install.
 - **Gate.** All ten criteria demonstrated, plus explicit approval of whether `ts_schema_version` is
   created in P1 or deferred to P2.
+
+### P1 outcome
+
+Delivered at module version **0.2.0**, schema version **1**. All ten criteria met and evidenced in
+`P1_MODULE_LIFECYCLE.md` §7. `ts_schema_version` **was** created — justified in ADR-022 as the only
+approach giving reliable migration ordering and retained-schema detection.
+
+Built: lifecycle, PSR-4 autoload, schema/version framework, one top-level tab, a read-only health
+page, FR/AR translations, installation diagnostics, a logger, and 13 tests / 131 assertions.
+Registered **zero** hooks (ADR-023). Created **zero** business tables.
+
+The live lifecycle test (install → disable → enable → uninstall → reinstall) left orders 595,
+customers 1071, products 69 and stock_available 77 rows / 19 582 units **unchanged at every
+snapshot**, and altered no pre-existing table.
+
+Two defects were found by the live run and fixed (commit `9485cc33`): an orphan module row when
+`parent::install()` throws, and a protected `ModuleCore::trans()` that would have fataled the health
+page. Neither was visible to static tests.
 
 ---
 

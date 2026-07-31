@@ -1,0 +1,127 @@
+# Installation
+
+> Module `twizasolidarity` **0.2.0**, schema version **1**, PrestaShop 8.2.0 / PHP 8.1 / MariaDB.
+
+---
+
+## 1. Before installing
+
+**Take a verified database backup.** Non-negotiable — the store holds live orders and customers.
+
+```bash
+bash /home/u811419378/twiza-backups/backup-db.sh
+```
+
+The script prints `OK <path> (<size>)` and fails loudly if the dump is truncated. Verify the trailer
+if you want a second opinion:
+
+```bash
+zcat $(ls -1t /home/u811419378/twiza-backups/twiza-db-*.sql.gz | head -1) | tail -1
+```
+
+A trustworthy dump ends with `-- Dump completed on <timestamp>`.
+
+## 2. Requirements
+
+| Requirement | Value |
+| --- | --- |
+| PrestaShop | 8.0.0 – 8.99.99 (`ps_versions_compliancy`) |
+| PHP | ≥ 8.1 |
+| Database engine | InnoDB (`_MYSQL_ENGINE_`) |
+| Composer | **Not required.** The module has no third-party dependencies |
+| Writable | `var/cache`, `var/logs` (PrestaShop's own requirements) |
+
+## 3. Installing from the Back Office — the normal path
+
+1. Back Office → **Modules** → **Module Manager**.
+2. Find *TWIZA Solidarity*, click **Install**.
+3. A new top-level menu entry **TWIZA Solidarité / تويزة للتضامن** appears.
+4. Open it to reach the health page and confirm every check.
+
+## 4. What installation creates
+
+Exactly this, and nothing else:
+
+| Kind | Identifier | Note |
+| --- | --- | --- |
+| Table | `<prefix>ts_schema_version` | Technical registry. **No business data** |
+| Configuration | `TS_MODULE_VERSION` | Mirror of the installed module version |
+| Configuration | `TS_SCHEMA_VERSION` | Fallback mirror of the schema version |
+| Configuration | `TS_LOG_LEVEL` | Minimum log severity; default `2` (warning) |
+| Tab | `AdminTwizaSolidarity` | One top-level tab, `id_parent = 0` |
+| Hooks | *(none)* | P1 registers zero hooks by design |
+
+No PrestaShop core file, no other module, no theme and no existing table is touched.
+
+## 5. Installing from the command line
+
+⚠️ **`Module::install()` requires the Symfony container.** A bare `config.inc.php` bootstrap has no
+kernel, and installation will fail with `Kernel Container is not available`. The kernel must be
+booted **and assigned to the global `$kernel`**, because `SymfonyContainer::getInstance()` reads
+that global:
+
+```php
+require_once $root . '/config/config.inc.php';
+require_once $root . '/app/AppKernel.php';
+global $kernel;
+$kernel = new AppKernel('prod', false);
+$kernel->boot();
+
+$module = Module::getInstanceByName('twizasolidarity');
+$module->install();
+```
+
+This is a constraint of PrestaShop, not of this module. The Back Office always has a container.
+
+## 6. Verifying an installation
+
+Open the health page, or query directly (read-only):
+
+```sql
+SELECT name, active, version FROM <prefix>module WHERE name = 'twizasolidarity';
+SHOW TABLES LIKE '<prefix>ts\_%';
+SELECT name, value FROM <prefix>configuration WHERE name LIKE 'TS\_%';
+SELECT id_tab, class_name, active FROM <prefix>tab WHERE class_name = 'AdminTwizaSolidarity';
+SELECT * FROM <prefix>ts_schema_version ORDER BY id_ts_schema_version;
+```
+
+Expected after a healthy install: **1** module row (active), **1** `ts_*` table, **3** configuration
+rows, **1** tab row, **1** schema-history row, **0** hook registrations.
+
+## 7. If installation fails
+
+The installer rolls back **only what that attempt created** and reports a specific error in the
+Back Office. Structures retained from an earlier installation are never removed.
+
+Check for leftovers (read-only):
+
+```sql
+SHOW TABLES LIKE '<prefix>ts\_%';
+SELECT name FROM <prefix>configuration WHERE name LIKE 'TS\_%';
+SELECT id_tab, class_name FROM <prefix>tab WHERE class_name LIKE 'AdminTwiza%';
+```
+
+A retained `ts_schema_version` table is **normal and expected** after a previous install — do not
+delete it. Reinstalling adopts it.
+
+Errors are also written to Back Office → Advanced Parameters → **Logs**, under the
+`TwizaSolidarity` object type.
+
+To roll back the files themselves, see `ROLLBACK_PLAN.md` §1.
+
+## 8. Upgrading
+
+PrestaShop runs `upgrade/upgrade-X.Y.Z.php` automatically when it detects a version bump. Rules
+enforced by this project (ADR-021):
+
+- migrations are **additive only** — no `DROP COLUMN`, no `DROP TABLE`, no destructive `UPDATE`;
+- migrations are **idempotent** — re-running is a verified no-op;
+- **take a backup before deploying any code containing a new migration.**
+
+Because migrations are additive, rolling back a migration means rolling back the *code*, not the
+schema. A leftover unused column is harmless; a dropped one is not.
+
+## 9. Uninstalling
+
+See `UNINSTALL_POLICY.md`. In short: a standard uninstall removes technical registrations only and
+**retains business data and the schema registry**. Destructive purge is not implemented.
