@@ -214,7 +214,7 @@ but **none has been linked** — that is a human review task, deliberately not a
 
 ---
 
-## P4 — Cooperative product offers
+## P4 — Cooperative product offers ✅ *done — 2026-07-31*
 
 - **Goal.** "Which cooperative can supply which product, at what default acquisition price, under
   which ownership model."
@@ -229,6 +229,48 @@ but **none has been linked** — that is a human review task, deliberately not a
 - **Risks.** Hook collision on `displayAdminProductsExtra` with `landingpagecod`. Mitigation:
   verify rendering order on a product that has a landing page.
 - **Gate.** A real product offered by two cooperatives is demonstrated.
+
+### P4 outcome
+
+Delivered at module **0.5.0**, schema **4**. Two tables:
+`ts_cooperative_product_offer` and the append-only `ts_offer_price_history`.
+
+**Deviations from the sketch above, each recorded as an ADR.** The entity is an
+**offer**, not `TsCooperativeProduct` — a name containing "Product" invites a
+later phase to give it a price, then a stock level, then a page
+(ADR-042). `ownership_model` became `default_supply_mode`, explicitly a default
+that P5 copies and freezes onto each batch (ADR-045). `lead_time_days` became a
+two-ended preparation window that is **not** a delivery promise (ADR-048).
+A product-level offer stores `0`, not NULL, because MariaDB treats NULLs as
+distinct inside a UNIQUE index and NULL would have permitted unlimited
+duplicates (ADR-043).
+
+**The `displayAdminProductsExtra` hook was not used, and no hook was
+registered.** The risk noted above — a collision with `landingpagecod` — was
+avoided rather than mitigated: offers are administered from their own tab, so
+there is nothing to collide with. The module still registers **zero** hooks and
+produces **zero** front-office output.
+
+Also delivered: `ProductCatalogue`, a strictly read-only window onto the
+catalogue with a bounded selector (ADR-049); `CooperativeStateCascade`, which
+deactivates a cooperative's offers transactionally when it stops being eligible;
+the cooperative usage guard extended to count offers; **24 read-only integrity
+checks (65 total)**; **123 tests / 1761 assertions**; 132 FR/AR translation
+units per locale (534 each).
+
+**Verified live:** migration 3 → 4 applied and re-ran as a no-op; a fixture
+cooperative and two offers exercised uniqueness, combination validation, the
+activation invariant, the price journal and the cascade; the usage guard
+blocked fixture cleanup while offers existed; all fixtures were then removed in
+dependency order. **No product was modified.**
+
+**Two defects found and fixed**, both by the live run rather than by reading the
+code: `ModuleCore::$_errors` is protected in PS8, so the `$module->_errors[]`
+idiom used by every migration since P1 would have **fatalled on its own failure
+path**; and PrestaShop's `Db::insert()` writes `''` rather than NULL unless
+`$null_values = true`, which silently turned the opening price-history row into
+a change "from 0.000000" and would have turned an absent maximum quantity into
+`0`.
 
 ---
 

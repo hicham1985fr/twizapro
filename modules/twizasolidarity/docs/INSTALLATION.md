@@ -1,6 +1,6 @@
 # Installation
 
-> Module `twizasolidarity` **0.4.0**, schema version **3**, PrestaShop 8.2.0 / PHP 8.1 / MariaDB.
+> Module `twizasolidarity` **0.5.0**, schema version **4**, PrestaShop 8.2.0 / PHP 8.1 / MariaDB.
 
 ---
 
@@ -47,12 +47,13 @@ Exactly this, and nothing else:
 | Table | `<prefix>ts_schema_version` | Technical registry. **No business data** |
 | Tables | `ts_geo_region`, `ts_geo_province`, `ts_geo_city`, `ts_cooperative` + a `_lang` table each | Business data (schema 2) |
 | Tables | `ts_sales_point` (+ `_lang`), `ts_sales_point_hours`, `ts_storage_location` (+ `_lang`) | Business data (schema 3) |
+| Tables | `ts_cooperative_product_offer`, `ts_offer_price_history` | Business data (schema 4) |
 | Reference data | the **12** Moroccan regions, with FR/AR/EN names | Seeded once; existing codes are skipped |
 | Configuration | `TS_MODULE_VERSION` | Mirror of the installed module version |
 | Configuration | `TS_SCHEMA_VERSION` | Fallback mirror of the schema version |
 | Configuration | `TS_LOG_LEVEL` | Minimum log severity; default `2` (warning) |
 | Configuration | `TS_DEFAULT_SALES_POINT_ID` | Default fulfilment point; empty by default (ADR-039) |
-| Tabs | `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography`, `AdminTsSalesPoints` | Four tabs; children carry their own employee permissions |
+| Tabs | `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography`, `AdminTsSalesPoints`, `AdminTsCooperativeOffers` | Five tabs; children carry their own employee permissions |
 | Hooks | *(none)* | Still zero hooks by design (ADR-023) |
 
 No PrestaShop core file, no other module, no theme and no existing table is touched.

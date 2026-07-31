@@ -4,6 +4,8 @@ Module `twizasolidarity` 0.4.0 · schema 3 · 2026-07-31
 
 P3 adds **19 read-only checks** to the health page, taking it from 18 to **37**.
 P3.5 adds **4 schema-conformance checks**, taking it to **41**.
+P4 adds **24 offer checks**, taking it to **65** — see
+[P4_INTEGRITY_RULES.md](P4_INTEGRITY_RULES.md).
 
 ---
 

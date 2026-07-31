@@ -47,6 +47,17 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
 | 038 | Every storage-capable point gets a MAIN location, once | **accepted (new in P3)** |
 | 039 | The default fulfilment point is configuration, not a column | **accepted (new in P3)** |
 | 040 | Single authoritative representation for operational decisions | **accepted (new in P3.5)** |
+| 041 | No database foreign key to PrestaShop catalogue tables | **accepted (new in P4)** |
+| 042 | An offer, not a seller-owned product | **accepted (new in P4)** |
+| 043 | A product-level offer stores 0, not NULL | **accepted (new in P4)** |
+| 044 | A combination offer is the more specific one | **accepted (new in P4)** |
+| 045 | `default_supply_mode` is a default, frozen later on the batch | **accepted (new in P4)** |
+| 046 | Purchase-price history is append-only | **accepted (new in P4)** |
+| 047 | Production capacity is not stock | **accepted (new in P4)** |
+| 048 | Preparation delay is not a delivery promise | **accepted (new in P4)** |
+| 049 | The product selector is bounded from the first line | **accepted (new in P4)** |
+| 050 | Catalogue data quality is reported, never repaired | **accepted (new in P4)** |
+| 051 | Acquisition price: DECIMAL(20,6), MAD, internal only | **accepted (new in P4)** |
 
 > ADR-002 (*SalesPoint independent from Multistore*, P0) stated the principle.
 > **ADR-033 is its implemented form**, and extends it to `ps_store`, which P0 had
@@ -1427,3 +1438,275 @@ CLI only, and its own approval.
   individual representations and remain accurate — the audit confirmed each is
   implemented as written. ADR-040 does not supersede them. It states the
   principle they share, and adds the enforcement they lacked.
+
+---
+
+### ADR-041 — No database foreign key to PrestaShop catalogue tables
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted** — implemented and verified.
+- **Context.** An offer references `product` and, optionally, `product_attribute`.
+  The instinct is a foreign key: the database would then guarantee the reference
+  resolves, and refuse to delete a product an offer depends on.
+- **Decision.** **No foreign key, and no `REFERENCES` clause, from any TWIZA
+  table to any PrestaShop table.** `id_product` and `id_product_attribute` are
+  plain unsigned integers.
+- **Alternatives.**
+  (a) *`FOREIGN KEY … ON DELETE RESTRICT`.* Rejected. It would make TWIZA's data
+  able to **block a catalogue operation** — a merchant deleting a discontinued
+  product would get an opaque database error from a module they were not
+  thinking about. TWIZA does not own the catalogue and must not be able to
+  veto changes to it.
+  (b) *`ON DELETE CASCADE`.* Rejected, emphatically. Deleting a product would
+  silently destroy the offers, and from P5 the stock batches and settlement
+  history that hang off them. Financial history must not be a cascade target.
+  (c) *`ON DELETE SET NULL`.* Rejected: it turns a diagnosable broken reference
+  into a silent one.
+- **Consequences.** A product deleted in PrestaShop leaves an offer whose
+  reference no longer resolves. That is **detected, reported and blocked from
+  activation** — `offer_missing_product` reports it, and
+  `activationBlockers()` refuses to let it go live — but it is never
+  auto-repaired and never cascade-deleted. The operator decides.
+  This also continues ADR-025 and ADR-031: the module has no foreign key
+  anywhere, to anything.
+
+---
+
+### ADR-042 — An offer, not a seller-owned product
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** Marketplace modules usually give each seller their own product
+  rows, so a "seller product" has its own price, stock, name and images. TWIZA's
+  catalogue is **central**: one product is one product, whoever supplies it.
+- **Decision.** The entity is `CooperativeProductOffer` and it means *"this
+  cooperative can supply that catalogue product on these terms"*. It is
+  deliberately **not** named `CooperativeProduct`, and it carries no name, no
+  description, no image and no customer-facing price. The product's name comes
+  from PrestaShop; the cooperative's name comes from the cooperative.
+- **Alternatives.**
+  (a) *A seller-owned product per cooperative.* Rejected: it fragments the
+  catalogue, duplicates every translation and image, and makes "the same jar of
+  honey" several unrelated products to a customer browsing the shop.
+  (b) *Name it `CooperativeProduct`.* Rejected for a reason that sounds small
+  and is not: a name containing "Product" invites a later phase to give it a
+  price, then a stock level, then a page. The name is a design constraint.
+- **Consequences.** An offer is joinable to exactly one catalogue product, and
+  the customer never chooses a supplier. Which cooperative supplies a given
+  order line is an internal allocation decision that arrives in P5–P9.
+
+---
+
+### ADR-043 — A product-level offer stores 0, not NULL
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** An offer may cover a whole product or one specific combination.
+  Uniqueness must hold on (cooperative, product, combination). The natural
+  encoding for "no combination" is `NULL` — and it silently breaks the rule:
+  **MariaDB treats NULLs as distinct inside a UNIQUE index**, so
+  `UNIQUE(coop, product, attribute)` would permit unlimited duplicate general
+  offers for the same cooperative and product.
+- **Decision.** `id_product_attribute` is `INT UNSIGNED NOT NULL DEFAULT 0`.
+  **0 is the sentinel for "the whole product."** It is PrestaShop's own
+  convention for the same thing, which is why it will read correctly to anyone
+  who knows the platform.
+- **Alternatives.**
+  (a) *NULL plus an application-level guard.* Rejected: the guarantee would then
+  live only in code that must be remembered, and the index would silently agree
+  with a duplicate.
+  (b) *A generated normalised key column.* Rejected as more machinery than the
+  problem needs, and one more thing that can disagree.
+- **Consequences.** The UNIQUE index actually enforces the rule, and
+  `idByTriple()` normalises to `max(0, …)` so lookup and index agree. **0 is a
+  sentinel, not a foreign key** — there is no `product_attribute` with id 0 —
+  and the codebase must not use NULL for the same meaning anywhere else.
+
+---
+
+### ADR-044 — A combination offer is the more specific one
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted** — rule recorded, resolution deferred.
+- **Context.** A cooperative may offer a whole product *and* specific
+  combinations of it. Something must eventually decide which applies.
+- **Decision.** Both may exist. The rule is **specificity: for a given
+  combination, an offer naming that combination outranks the product-level
+  offer.** A product-level offer creates no quantity and no default stock for
+  any combination.
+
+  P4 **records the rule and does not implement a resolver.** There is no
+  purchasing in P4, so a resolution service would be untested machinery whose
+  first real caller arrives two phases later.
+- **Validation that is enforced now.** A combination must belong to its own
+  product; a product with no combinations may only carry a product-level offer;
+  and the triple is unique.
+- **Consequences.** P5+ implements resolution against this stated rule rather
+  than inventing one. The alternative — forbidding overlap — was rejected
+  because "this cooperative supplies the 370g jar at a different price" is an
+  ordinary commercial fact.
+
+---
+
+### ADR-045 — `default_supply_mode` is a default, frozen later on the batch
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** Consignment, purchased and made-to-order describe how goods are
+  owned and paid for. Put that on the offer and it looks like a permanent fact
+  about the goods. It is not: terms get renegotiated, and stock received last
+  month under consignment stays consignment forever.
+- **Decision.** The column is named **`default_supply_mode`**, not
+  `supply_mode`. It is the arrangement *this offer proposes*. When P5 receives a
+  `StockBatch`, it must **copy the value onto the batch and freeze it there**.
+  Nothing may read the offer to learn how existing goods are owned.
+- **Consequences.** Renegotiating an offer changes future batches only, which is
+  the only correct behaviour once settlements exist. The name is doing the work:
+  a future reader asking "what is the supply mode of this batch?" is pushed
+  toward the batch. **No supply mode creates stock** — `made_to_order` permits a
+  later absence of stock, but does not make an offer available; availability
+  needs stock, and stock is P5.
+
+---
+
+### ADR-046 — Purchase-price history is append-only
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** The acquisition price is what TWIZA owes a cooperative. Editing it
+  in place with no trace means a disputed settlement cannot be reconstructed —
+  and the dispute is exactly when the record is needed.
+- **Decision.** `ts_offer_price_history`, **append-only**. Every price change
+  inserts a row (old, new, currency, employee, optional reason, timestamp). The
+  **first row of any offer carries `old_price = NULL`**, which is how "this is
+  the opening price" is expressed — not `0`, which would claim the price rose
+  from zero. No `UPDATE` and no `DELETE` against the table exists anywhere in
+  the module, except the fixture cleaner removing a `TEST-` offer together with
+  its history, and the Back Office offers no control that could produce one.
+- **Implementation note that matters.** PrestaShop's `Db::insert()` writes `''`
+  for a PHP `null` unless `$null_values = true`, and a `DECIMAL` column reads
+  `''` back as `0.000000`. The opening row therefore requires that flag —
+  without it the "opening price" semantics are silently lost. This was found in
+  live verification, not by reading the code.
+- **Consequences.** Any acquisition price ever agreed can be reconstructed.
+  Saving without changing the price appends nothing, so the journal records
+  changes rather than saves. **P5 copies the offer's *current* price onto a
+  batch and freezes it**; it must never walk the history to re-price an old
+  batch. Two diagnostics watch the invariant: every offer has an opening row,
+  and the newest row agrees with the offer's current price.
+
+---
+
+### ADR-047 — Production capacity is not stock
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** "This cooperative can make about 200 jars a month" is genuinely
+  useful for planning, and dangerously close in shape to a stock level. A
+  quantity with a period looks subtractable.
+- **Decision.** `production_capacity_quantity` and `production_capacity_period`
+  are **planning information only**. They are never decremented, never reserved
+  against, never consulted to decide whether something can be sold, and never
+  summed into availability. Both are optional, and it must be both or neither: a
+  number with no period says nothing.
+
+  Four things are kept explicitly apart:
+
+  | Concept | Meaning | Phase |
+  | --- | --- | --- |
+  | **Capacity** | what could be produced in a period | P4, planning only |
+  | **Order limit** | min/max acceptable on one order from this offer | P4, enforced |
+  | **Stock** | what physically exists | P5 |
+  | **Availability** | what may be sold right now | P7 |
+
+- **Consequences.** No capacity reservation exists and none may be added without
+  a decision that supersedes this one. `minimum_quantity` and `maximum_quantity`
+  bound an **order line**, not an inventory — which is why they are permitted to
+  exist on an entity that stores no quantity.
+
+---
+
+### ADR-048 — Preparation delay is not a delivery promise
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** `preparation_days_min/max` is the first date-shaped field in the
+  system, and every date-shaped field eventually gets shown to a customer.
+- **Decision.** It is **how long the cooperative needs to prepare goods**, in
+  **calendar days**. It excludes transport, handling, carrier lead time, weekends
+  and holidays. **P4 computes no delivery date and shows nothing to a customer.**
+  Made-to-order offers require `max >= 1`, because goods that do not exist until
+  ordered take non-zero time to make.
+- **Consequences.** A later delivery promise composes this with transport and a
+  working-day calendar; it does not read this field alone. A test asserts no file
+  derives a `delivery_date`, `estimated_delivery` or `promise_date` from it.
+  Working days and holidays are deliberately absent: introducing a calendar here
+  would mean a second, half-built one when carriers arrive.
+
+---
+
+### ADR-049 — The product selector is bounded from the first line
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** The store has 69 products. A `SELECT *` dropdown is fine at 69 and
+  a catastrophe at 20,000, and the boundary is invisible until it is crossed —
+  usually in production, by someone who did not write the form.
+- **Decision.** `ProductCatalogue` is a **service**, isolated from the
+  controller, with a hard `SEARCH_LIMIT` of 50, a `MIN_SEARCH_LENGTH` of 2, and a
+  `listProducts()` that returns `total` and `truncated` so the form can **say it
+  is showing a subset** rather than implying it is showing everything.
+- **Alternatives.**
+  (a) *A full dropdown, "it's only 69 products".* Rejected: correct today, and
+  nothing about it would signal when it stopped being correct.
+  (b) *A full AJAX autocomplete now.* Deferred, not rejected. It is the right
+  end state, and the service boundary is placed so that adding it changes one
+  class. At 69 products it would be machinery ahead of need.
+- **Consequences.** The Back Office currently shows the first 50 products with a
+  visible truncation notice. **A searchable selector is required before the
+  catalogue grows**, and `searchProducts()` already exists for it. No public API
+  and no front-office endpoint is exposed.
+
+---
+
+### ADR-050 — Catalogue data quality is reported, never repaired
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** P0 found real problems in the catalogue: 65 of 69 products on a
+  US demo tax group, no product carrying a reference, no EAN or UPC anywhere.
+  Offers are the first feature to care.
+- **Decision.** The offer form and the health page **warn**; P4 **repairs
+  nothing**. Only two failures block activation, and both are structural rather
+  than editorial:
+
+  | Condition | Effect |
+  | --- | --- |
+  | product no longer exists | **blocks activation** |
+  | combination missing, or belongs to another product | **blocks activation** |
+  | product disabled in the catalogue | warns |
+  | product or combination has no reference | warns |
+  | product has no name in the default language | warns |
+  | product uses a flagged tax rules group | warns |
+
+- **Consequences.** A tax group is a **business decision with financial
+  consequences**, and a module that silently rewrites one is a module that
+  silently changes what customers are charged. Missing references are a
+  cataloguing task. Both are surfaced where someone can act on them and left
+  alone. If a data-quality gate is later required before activation, it becomes
+  an explicit business rule, not a quiet repair.
+
+---
+
+### ADR-051 — Acquisition price: DECIMAL(20,6), MAD, internal only
+
+- **Date.** 2026-07-31 (P4). **Status.** **accepted**.
+- **Context.** `purchase_price` is money that will become a settlement figure.
+  Three ways to get it wrong: store it as a float, leave the currency implicit,
+  or let it leak to a customer.
+- **Decision.**
+  - **`DECIMAL(20,6)`, never `FLOAT` or `DOUBLE`.** Binary floats cannot
+    represent 0.1 exactly; a price that survives arithmetic into a settlement
+    total must not drift. The scale matches PrestaShop's own price precision.
+  - **`currency_iso` is stored explicitly and must be `MAD`.** V1 is Morocco
+    only, so this column is constant today — and that is exactly why it is
+    stored: a frozen price with an implicit currency becomes ambiguous the day a
+    second currency appears, and the historical rows would be unrecoverable. **No
+    currency conversion is implemented.**
+  - **The acquisition price is internal.** It is never shown to a customer,
+    never used as a selling price, and the selling price is never stored in this
+    module. `selling_price`, `retail_price`, `price_ttc` and `customer_price`
+    are rejected as payload keys.
+- **Consequences.** An active offer requires a price greater than zero; a draft
+  may carry zero while it is being prepared. P5 copies the current price onto a
+  `StockBatch` and freezes it there (ADR-020).

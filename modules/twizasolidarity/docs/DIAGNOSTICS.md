@@ -70,6 +70,12 @@ Read-only checks covering translation completeness, geography consistency, exter
 health and code uniqueness. Each reports a count, a severity, sample identifiers and the admin
 screen where it is corrected by hand. **Nothing is repaired automatically.**
 
+**P4 raised the total to 65.** The 24 checks it added cover cooperative product
+offers: broken product and combination references, cooperative eligibility,
+price-history integrity, the activation invariant, catalogue data-quality
+warnings, and a check on the cooperative usage guard itself. See
+`P4_INTEGRITY_RULES.md`.
+
 **P3 raised the total to 37.** The 19 added checks cover sales points and storage
 locations: broken geography references, the status/active invariant, capability
 dependencies, storage locations without a parent, duplicate location codes,
@@ -104,8 +110,8 @@ refuses any SAPI other than `cli`, is linked from nothing in the Back Office, an
 php modules/twizasolidarity/bin/cleanup-fixtures.php --list
 ```
 
-Targets: `--cooperative=CODE`, `--province=ID`, `--city=ID`, `--region=ID`, and
-since P3 `--sales-point=CODE` and `--location=ID`. Add `--dry-run` to report
+Targets: `--cooperative=CODE`, `--province=ID`, `--city=ID`, `--region=ID`,
+`--sales-point=CODE`, `--location=ID`, and since P4 `--offer=CODE`. Add `--dry-run` to report
 without changing anything.
 
 Removing a sales point fixture requires it to be archived, inactive, not the

@@ -58,7 +58,54 @@ identifiers), `id_city`, `id_province`, `id_region`, `contact_phone`, `contact_e
 
 ---
 
-## 2. CooperativeProduct (Cooperative offer) — *V1*
+## 2. CooperativeProductOffer — *V1* — ✅ **implemented in P4** (see `P4_COOPERATIVE_PRODUCT_OFFERS.md`)
+
+**Responsibility.** "Cooperative X can supply catalogue product P (optionally
+combination C) on these acquisition, preparation and eligibility terms."
+
+**Key fields** — as built, verified against `SHOW CREATE TABLE` on 2026-07-31:
+
+`id_ts_cooperative_product_offer`, `code` (UNIQUE), `id_ts_cooperative`,
+`id_product`, `id_product_attribute` (**0 = whole product**, never NULL),
+`purchase_price` DECIMAL(20,6), `currency_iso` (MAD), `minimum_quantity`,
+`maximum_quantity`, `preparation_days_min`, `preparation_days_max`,
+`production_capacity_quantity`, `production_capacity_period`,
+`default_supply_mode`, `status`, `eligibility_status`, `active`,
+`notes_internal`, `created_at`, `updated_at`.
+UNIQUE `(id_ts_cooperative, id_product, id_product_attribute)`.
+
+Price changes are journalled append-only in `ts_offer_price_history`.
+
+**Relations.** N–1 `Cooperative`, N–1 PrestaShop `Product`/`Combination`
+(**no foreign key**), 1–N price-history rows. From P5: 1–N `StockBatch`.
+
+**States.** `draft`, `pending_review`, `approved`, `suspended`, `archived` —
+separate from eligibility (`unchecked`, `eligible`, `ineligible`, `expired`,
+`blocked`).
+
+**Invariants.**
+- Unique on (`id_ts_cooperative`, `id_product`, `id_product_attribute`), with
+  `0` — not NULL — for a product-level offer ([ADR-043](DECISIONS.md)).
+- A combination must belong to its own product; a product with no combinations
+  may only carry a product-level offer.
+- `active = 1` requires approved **and** eligible **and** a price > 0 **and** an
+  approved, verified, active cooperative **and** a resolvable product.
+- **No quantity, no batch, no sales point, no storage location.**
+- The selling price is **never** stored here (principle 2), and the acquisition
+  price is internal ([ADR-051](DECISIONS.md)).
+- Archived, never deleted; archiving forces `active = 0`.
+
+> **Superseded P0 sketch.** The original model called this `CooperativeProduct`
+> with `ownership_model`, `default_acquisition_price` and `lead_time_days`. As
+> built: the entity is an **offer**, not a product ([ADR-042](DECISIONS.md));
+> ownership is `default_supply_mode`, a default that P5 copies and freezes onto
+> each batch ([ADR-045](DECISIONS.md)); and the lead time is a two-ended
+> preparation window that is explicitly not a delivery promise
+> ([ADR-048](DECISIONS.md)). The fields above are the schema.
+
+---
+
+## 2b. Original P0 sketch — CooperativeProduct
 
 **Responsibility.** "Cooperative X can supply product P (combination C) at acquisition price A,
 under ownership model M." The bridge between the national catalogue and a specific supplier.

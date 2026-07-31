@@ -1,0 +1,108 @@
+# P4 — Acquisition Pricing and Price History
+
+Module `twizasolidarity` 0.5.0 · schema 4 · 2026-07-31
+
+---
+
+## 1. One price, and it is internal
+
+`purchase_price` is **what TWIZA pays the cooperative**. It is never shown to a
+customer, never used as a selling price, and the selling price is never stored
+in this module at all. `selling_price`, `retail_price`, `price_ttc` and
+`customer_price` are rejected as payload keys by
+`OfferValidator::forbiddenFields()`.
+
+---
+
+## 2. Precision: DECIMAL(20,6), never a float
+
+The column is `DECIMAL(20,6)`. There is no `FLOAT` or `DOUBLE` anywhere in the
+P4 schema, and a test asserts it.
+
+A binary float cannot represent `0.1` exactly. An acquisition price that
+survives arithmetic into a settlement total must not drift, and the drift only
+shows up once there is enough money involved to notice. The scale matches
+PrestaShop's own price precision, so no conversion is needed at the boundary.
+
+`OfferValidator::formatPrice()` renders to exactly six decimals for storage, and
+`normalisePrice()` rounds to the column's scale — so the value written and the
+value compared are the same value.
+
+---
+
+## 3. Currency: stored explicitly, must be MAD
+
+`currency_iso` is `MAD` in V1 and validation refuses anything else. **No currency
+conversion is implemented.**
+
+The column is stored even though it is constant today, and that is deliberate: a
+frozen price with an *implicit* currency becomes ambiguous the day a second
+currency appears, and the historical rows would be unrecoverable. Storing it now
+costs three bytes and removes a future archaeology problem.
+
+---
+
+## 4. Price history is append-only
+
+`ts_offer_price_history` records every change:
+
+| Column | |
+|---|---|
+| `old_price` | **NULL on the first row** — this is how "opening price" is expressed |
+| `new_price` | the price after the change |
+| `currency_iso` | as at the time of the change |
+| `changed_by_employee` | who |
+| `reason` | optional free text |
+| `changed_at` | when |
+
+**Append-only means append-only.** There is no `UPDATE` and no `DELETE` against
+this table anywhere in the module — except the fixture cleaner removing a
+`TEST-` offer together with its history — and the Back Office offers no control
+that could produce one. See [ADR-046](DECISIONS.md).
+
+A save that does not change the price appends nothing: the journal records
+*changes*, not saves.
+
+### 4.1 A PrestaShop trap worth knowing
+
+`Db::insert()` writes `''` for a PHP `null` unless `$null_values = true` is
+passed, and a `DECIMAL` column reads `''` back as `0.000000`.
+
+Without that flag the opening row would claim the price rose from zero, and the
+"opening price" semantics would be silently lost. **This was found in live
+verification, not by reading the code** — the first run stored `0.000000` where
+NULL was intended. The same flag matters for `maximum_quantity` and the capacity
+columns, where a null would otherwise become `0` and read as "maximum below
+minimum".
+
+---
+
+## 5. What P5 must do with this
+
+P5 copies the offer's **current** price onto a `StockBatch` and **freezes it
+there** (ADR-020, ADR-045).
+
+It must **not** walk the price history to re-price an old batch. The history
+exists so a human can reconstruct what was agreed and when — not as a lookup
+table for pricing goods after the fact.
+
+---
+
+## 6. Diagnostics
+
+| Check | Reports |
+|---|---|
+| `offer_missing_initial_price_history` | an offer with no opening row |
+| `offer_price_history_out_of_sync` | the newest journal entry disagrees with the offer's current price |
+| `offer_orphan_price_history` | history rows whose offer is gone |
+| `offer_active_invalid_price` | an active offer priced at or below zero, or in the wrong currency |
+
+The second is the one that catches a price changed by something other than
+`save()` — the failure this whole table exists to make visible.
+
+---
+
+## 7. Related
+
+- [P4_COOPERATIVE_PRODUCT_OFFERS.md](P4_COOPERATIVE_PRODUCT_OFFERS.md)
+- [DECISIONS.md](DECISIONS.md) — ADR-046, ADR-051

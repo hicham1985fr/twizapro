@@ -866,3 +866,127 @@ the schema map, so the next migration cannot make it pass by editing a literal.
 - **No modification of `quickorder`, core, the theme, `cooperativemaker`,
   `orderdeliverydocs`, or any existing override.**
 - **Nothing pushed to any remote.**
+
+---
+
+# P4 — Cooperative Product Offers
+
+**Date.** 2026-07-31 · **Module** 0.4.0 → **0.5.0** · **Schema** 3 → **4**
+**Branch.** `master`, from `1b4bb798`. **Nothing pushed to any remote.**
+
+## 1. Preflight
+
+All fifteen checks passed: HEAD `1b4bb798`, module 0.4.0 / schema 3, installed
+and enabled, 96 tests / 1370 assertions, FO and BO 200, 12 regions, 0 provinces,
+0 cities, 0 TWIZA cooperatives, 0 sales points, 0 storage locations, 0 `TEST-`
+fixtures, 0 hooks, tree clean except the authorised `orderdeliverydocs`.
+
+Post-order baseline recorded as the real baseline: orders **596**, customers
+1071, products 69, `stock_available` 77 rows / **19,581** units,
+`qo_notifications` **541**, legacy cooperative 9/27/12. Order **#900** present.
+
+Backup `twiza-db-20260731-225706.sql.gz`: `0600`, outside `public_html`,
+`gzip -t` OK, 386 tables, `-- Dump completed on 2026-07-31 22:57:08`, untracked.
+
+## 2. What was built
+
+Two tables. `CooperativeProductOffer` with the acquisition price, order limits,
+preparation window, capacity, supply mode, status and eligibility; and
+`ts_offer_price_history`, append-only.
+
+Domain: `SupplyMode`, `OfferStatus`, `OfferEligibility`, `CapacityPeriod`,
+`OfferValidator`. Application: `CooperativeStateCascade`. Infrastructure:
+`OfferRepository`, `OfferIntegrityRepository`, and `ProductCatalogue` — the
+module's only, strictly read-only, window onto the PrestaShop catalogue.
+
+Eleven ADRs (041–051), six new documents, 132 FR/AR translation units per
+locale, 24 diagnostics, 27 tests.
+
+## 3. Decisions worth restating
+
+**An offer, not a seller-owned product.** The catalogue is central; a name
+containing "Product" invites a later phase to give it a price, then stock, then
+a page. The name is a design constraint (ADR-042).
+
+**No foreign key to the catalogue.** `ON DELETE RESTRICT` would let TWIZA veto a
+merchant deleting a product; `CASCADE` would destroy offers and, from P5, the
+settlement history hanging off them. A deleted product now leaves a **reportable,
+un-activatable** offer instead (ADR-041).
+
+**0, not NULL, for a product-level offer.** MariaDB treats NULLs as distinct
+inside a UNIQUE index, so NULL would have permitted unlimited duplicate general
+offers for the same cooperative and product — the exact duplicate the index was
+meant to prevent (ADR-043).
+
+**Capacity is not stock, and the preparation window is not a delivery promise.**
+Both are the kind of field that quietly becomes something else two phases later,
+so both are documented as what they are not, and tested for it (ADR-047, ADR-048).
+
+**The cascade deactivates rather than blocks.** An operator who discovers a
+problem must be able to suspend a cooperative *now*, not after clearing forty
+offers by hand — and blocking would leave the dangerous state in place for as
+long as the clean-up took.
+
+## 4. Defects found and fixed
+
+| # | What | Severity | Resolution |
+| --- | --- | --- | --- |
+| 55 | `ModuleCore::$_errors` is **protected** in PS8, so the `$module->_errors[] = …` idiom used by every migration since P1 is a **fatal Error** from an `upgrade_module_*()` function | **Moderate** | Only fires on a failure path — where the fatal would replace the error it was reporting. Added the public `TwizaSolidarity::addUpgradeError()` and converted all three migrations (22 call sites). A test now asserts no upgrade file touches `$_errors`. Found because the verification harness hit it first |
+| 56 | The opening price-history row stored `0.000000` instead of NULL | **Moderate** | PrestaShop's `Db::insert()` writes `''` for a PHP null unless `$null_values = true`, and a DECIMAL column reads `''` back as 0. The "opening price" semantics were silently lost. The same flag also fixes `maximum_quantity` and the capacity columns, where a null became `0` and would have read as "maximum below minimum". **Found by live verification, not by reading the code** |
+| 57 | `SchemaInstaller::OWNED_TABLES` did not list the two new tables | Minor | Caught by the test suite. Uninstall consults this list to know what it must never touch, so the omission would have made both P4 tables invisible to the retention policy |
+| 58 | A stray backslash in a `GROUP_CONCAT` made the combination query invalid SQL | Minor | Caught by running it against live data rather than trusting `php -l` |
+
+## 5. Defects in my own tests
+
+| # | What | Resolution |
+| --- | --- | --- |
+| 59 | Test 118 flagged `ProductCatalogue` for containing "TRUNCATE" | **My test was crude.** The class reports whether results were `truncated`, and "truncated" contains "truncate". Now matches the SQL statement forms |
+| 60 | Test 122 flagged `CooperativeRepository` for reading the legacy table | **My test was crude.** The P2 external-link resolver reads it deliberately, read-only. The check now forbids *writes* and import routines, which is the actual rule |
+| 61 | Test 28 flagged `CooperativeStateCascade.php` for containing "CASCADE" | **My test was crude** — and backwards: that class exists precisely to avoid a database cascade. It now matches `ON DELETE/UPDATE CASCADE` and `FOREIGN KEY`, plus a positive assertion that the service exists |
+| 62 | Tests 19 and 28 read `install.sql` without stripping comments, so my new prose "carries NO database foreign key" read as a foreign key | **My tests were crude.** Both now strip SQL comments, as the other scanners already did |
+
+## 6. Six earlier tests rescoped
+
+Tests 3, 6, 10, 22, 36, 39, 71 and 90 pinned the pre-P4 baseline. Each was moved
+to the new measurement with its guarantee intact, per the discipline set in
+`P3_5_TEST_BOUNDARY_AUDIT.md`. Tests 36 and 90 now guard the **P4/P5** boundary,
+and test 39 derives its table count from the schema registry rather than a
+literal — so the next migration cannot make it pass by editing a number.
+
+Final: **123 tests / 1761 assertions, all passing.**
+
+## 7. Live verification
+
+A fixture cooperative (`TEST-COOP-P4`, approved + verified + active) and two
+fixture offers exercised: validation, opening price history with a NULL
+`old_price`, a price change appending exactly one row, a no-change save
+appending none, a combination offer on product #1235, duplicate rejection in
+both the validator and the repository under lock, four kinds of invalid
+combination, five activation blockers, the cascade deactivating an active offer,
+and the usage guard returning `BLOCKED_IN_USE` with `{"offers":2}`.
+
+Fixtures were then removed in dependency order — price history with its offer,
+then offers, then the cooperative. Diagnostics: **65 checks, 0 flagged**.
+
+**No product was modified.** Counters after: orders 596, customers 1071,
+products 69, `stock_available` 77 / 19,581, `qo_notifications` 541, legacy
+9/27/12 — identical to the preflight baseline.
+
+## 8. Explicitly NOT done in P4
+
+- **No stock, batch, movement, reservation, inventory or transfer** — 16 owned
+  tables, 15 business tables, schema **4**.
+- **No sales point or storage location relationship** on an offer.
+- **No availability aggregation, allocation, fulfilment, replenishment,
+  settlement or commission.**
+- **No customer-facing seller selection, storefront, product-page output or
+  quick-order integration.**
+- **No hook.** Still zero. The `displayAdminProductsExtra` collision risk noted
+  in the roadmap was avoided rather than mitigated — offers have their own tab.
+- **No automatic import from `cooperativemaker`** and **no automatic creation of
+  TWIZA cooperatives.**
+- **No modification of any real product** — price, stock, tax, reference and
+  visibility all untouched.
+- **No modification of `quickorder`, core, the theme, `cooperativemaker`,
+  `orderdeliverydocs`, or any existing override.**
+- **Nothing pushed to any remote.**

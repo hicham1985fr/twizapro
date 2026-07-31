@@ -197,25 +197,38 @@ schema fingerprints of `orders`, `order_detail`, `customer`, `product`, `stock_a
 
 ---
 
-## 9. TWIZA Solidarity module — as built in P3 (2026-07-31)
+## 9. TWIZA Solidarity module — as built in P4 (2026-07-31)
 
 | Item | Value |
 | --- | --- |
-| Module version | **0.4.0** |
-| Schema version | **3** |
+| Module version | **0.5.0** |
+| Schema version | **4** |
 | Installed / enabled | Yes / Yes |
-| Owned tables | **14** — 1 technical (`ts_schema_version`) + 13 business |
+| Owned tables | **16** — 1 technical (`ts_schema_version`) + 15 business |
 | Business tables | `ts_geo_region(_lang)`, `ts_geo_province(_lang)`, `ts_geo_city(_lang)`, `ts_cooperative(_lang)`, `ts_sales_point(_lang)`, `ts_sales_point_hours`, `ts_storage_location(_lang)` |
 | Foreign keys / cascades | **none** — application-enforced, diagnostics-verified (ADR-025, ADR-026, ADR-031) |
 | Seeded reference data | the **12** Moroccan regions, ISO 3166-2:MA codes, FR/AR/EN names |
 | Configuration keys | **4** — 3 technical from P1 + `TS_DEFAULT_SALES_POINT_ID` (ADR-039) |
-| Admin tabs | **4** — `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography`, `AdminTsSalesPoints` |
+| Admin tabs | **5** — `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography`, `AdminTsSalesPoints`, `AdminTsCooperativeOffers` |
 | Registered hooks | **0** — unchanged (ADR-023) |
 | Front-office output | **None** |
 | Overrides added | **0** |
-| Translations | FR + AR XLIFF, **402 units each**, no empty target |
-| Tests | **96 tests / 1370 assertions**, no database access |
-| Integrity checks | **41**, strictly read-only — 37 business, 4 schema conformance |
+| Translations | FR + AR XLIFF, **534 units each**, no empty target |
+| Tests | **123 tests / 1761 assertions**, no database access |
+| Integrity checks | **65**, strictly read-only — 37 P2/P3 business, 4 schema conformance, 24 offers |
+
+### P4 additions
+
+`CooperativeProductOffer` records that an approved cooperative can supply a
+catalogue product on stated terms. It is **not** a seller-owned product
+([ADR-042](DECISIONS.md)), holds **no quantity** at all, and references
+`product`/`product_attribute` with **no foreign key** ([ADR-041](DECISIONS.md)) —
+so a deleted product leaves a reportable offer rather than a cascade through
+TWIZA data. Acquisition prices are `DECIMAL(20,6)` in MAD and every change is
+journalled append-only ([ADR-046](DECISIONS.md), [ADR-051](DECISIONS.md)).
+Production capacity is planning information, never stock
+([ADR-047](DECISIONS.md)); the preparation window is not a delivery promise
+([ADR-048](DECISIONS.md)).
 
 ### P3 additions
 
@@ -232,10 +245,14 @@ deleted ([ADR-036](DECISIONS.md)).
 `src/Domain/Cooperative/` (CooperativeStatus, VerificationStatus, ExternalLink,
 CooperativeValidator) · `src/Domain/SalesPoint/` (PointType, Capabilities,
 SalesPointStatus, LocationType, OpeningHours, SalesPointValidator) ·
-`src/Application/SalesPoint/` (DefaultFulfilmentService) ·
+`src/Domain/Offer/` (SupplyMode, OfferStatus, OfferEligibility, CapacityPeriod,
+OfferValidator) · `src/Application/SalesPoint/` (DefaultFulfilmentService) ·
+`src/Application/Offer/` (CooperativeStateCascade) ·
+`src/Infrastructure/Catalogue/` (ProductCatalogue — read-only) ·
 `src/Infrastructure/Persistence/` (SchemaVersionRepository, GeographyRepository,
 CooperativeRepository, SalesPointRepository, IntegrityRepository,
-SalesPointIntegrityRepository) · `src/Infrastructure/Installation/` (Installer,
+SalesPointIntegrityRepository, OfferRepository, OfferIntegrityRepository) ·
+`src/Infrastructure/Installation/` (Installer,
 SchemaInstaller, TabInstaller, ConfigurationInstaller, InstallJournal, UninstallPolicy,
 RegionSeeder) · `src/Infrastructure/Maintenance/` (FixtureCleaner) ·
 `src/Infrastructure/PrestaShop/` (Logger) · `src/Service/` (DiagnosticsService).

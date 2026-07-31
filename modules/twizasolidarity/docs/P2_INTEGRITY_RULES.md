@@ -151,7 +151,8 @@ zero. Check 18 proves guarded deletion left nothing behind.
 
 **Current state on the development store: 0 problems across all 18 checks.**
 
-> **Superseded count.** P3 added 19 sales-point and storage-location checks, taking
+> **Superseded count.** P4 added 24 offer checks, taking the health page to **65**.
+> P3 added 19 sales-point and storage-location checks, taking
 > the health page to **37**. The 18 documented here are unchanged; the new ones are
 > described in [P3_INTEGRITY_RULES.md](P3_INTEGRITY_RULES.md).
 
