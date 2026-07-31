@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
   <file source-language="en-US" target-language="ar-SA" datatype="plaintext" original="not.available">
-    <header><tool tool-id="twizasolidarity" tool-name="TWIZA Solidarity"/></header>
+    <header>
+      <tool tool-id="twizasolidarity" tool-name="TWIZA Solidarity"/>
+    </header>
     <body>
       <trans-unit id="9f3669194b0b0b94b9abab25251a74a7a138b38e" resname="TWIZA Solidarity">
         <source>TWIZA Solidarity</source>
@@ -306,6 +308,722 @@
       <trans-unit id="b9c9dc5417a2567592475132163a55e7c20acc5b" resname="Available.">
         <source>Available.</source>
         <target>متاح.</target>
+      </trans-unit>
+      <trans-unit id="77fc6221d7577f3ebdbe0c0d694673d3f6ab1f89" resname="Geography">
+        <source>Geography</source>
+        <target>الجغرافيا</target>
+      </trans-unit>
+      <trans-unit id="dace505b616f66ecc2e8e22cbce97c8327622ad4" resname="Cooperatives">
+        <source>Cooperatives</source>
+        <target>التعاونيات</target>
+      </trans-unit>
+      <trans-unit id="039711232507cd9753ddba093da2350b27e67dca" resname="Regions">
+        <source>Regions</source>
+        <target>الجهات</target>
+      </trans-unit>
+      <trans-unit id="7735fd308fcee819cbf6417a79de845a4ff42eba" resname="Cities">
+        <source>Cities</source>
+        <target>المدن</target>
+      </trans-unit>
+      <trans-unit id="ea57986308dc58419feb067f2e1dae5d17198ad9" resname="Provinces and prefectures">
+        <source>Provinces and prefectures</source>
+        <target>الأقاليم والعمالات</target>
+      </trans-unit>
+      <trans-unit id="6c9fc9c77244717030ff2bfd5ad0d49699485eb3" resname="Provinces / prefectures">
+        <source>Provinces / prefectures</source>
+        <target>الأقاليم / العمالات</target>
+      </trans-unit>
+      <trans-unit id="f5e192238ab260a1133b26537bfff9817c2e0ef3" resname="Province">
+        <source>Province</source>
+        <target>إقليم</target>
+      </trans-unit>
+      <trans-unit id="c476f8e30120673ac2b59bde9278227c95f2ff61" resname="Prefecture">
+        <source>Prefecture</source>
+        <target>عمالة</target>
+      </trans-unit>
+      <trans-unit id="0f217179940c6d89f5cb2c7002a58d91ab7286c1" resname="Region">
+        <source>Region</source>
+        <target>الجهة</target>
+      </trans-unit>
+      <trans-unit id="4271627f4f0bef6104a95cca7bb21cda4d74503e" resname="City">
+        <source>City</source>
+        <target>المدينة</target>
+      </trans-unit>
+      <trans-unit id="adac69379a626c2436948a4ef1792c7d719ef929" resname="Code">
+        <source>Code</source>
+        <target>الرمز</target>
+      </trans-unit>
+      <trans-unit id="709a23220f2c3d64d1e1d6d18c4d5280f8d82fca" resname="Name">
+        <source>Name</source>
+        <target>الاسم</target>
+      </trans-unit>
+      <trans-unit id="3deb7456519697ecf4eefc455516c969a3681bae" resname="Type">
+        <source>Type</source>
+        <target>النوع</target>
+      </trans-unit>
+      <trans-unit id="cf1c85adba548e8d681255278976584a7e4a44de" resname="Position">
+        <source>Position</source>
+        <target>الترتيب</target>
+      </trans-unit>
+      <trans-unit id="a733b809d2f1233496ab516eed0f3ef75cf3791a" resname="Active">
+        <source>Active</source>
+        <target>مفعَّل</target>
+      </trans-unit>
+      <trans-unit id="f5060abc58cee2e86496cca15aff611f1014f6e3" resname="Used by">
+        <source>Used by</source>
+        <target>مستعمَل من طرف</target>
+      </trans-unit>
+      <trans-unit id="72a8611375e3228ee97719b4aa70e9a3728d46c5" resname="Not used">
+        <source>Not used</source>
+        <target>غير مستعمَل</target>
+      </trans-unit>
+      <trans-unit id="5301648dcf6b53cefc9ed52999aaa92d4603cae0" resname="Edit">
+        <source>Edit</source>
+        <target>تعديل</target>
+      </trans-unit>
+      <trans-unit id="20063ad9053289cecaa20ae630ed2dd758282a07" resname="Enable">
+        <source>Enable</source>
+        <target>تفعيل</target>
+      </trans-unit>
+      <trans-unit id="9a7d4e0687b14e2b7cda406900b802782cd50a62" resname="Disable">
+        <source>Disable</source>
+        <target>تعطيل</target>
+      </trans-unit>
+      <trans-unit id="d7decf1aa22b02ae8abf9a96849ee423eee838e4" resname="Filter">
+        <source>Filter</source>
+        <target>تصفية</target>
+      </trans-unit>
+      <trans-unit id="bce06414177f72ab70e6387b6af9f8ceef0d6049" resname="Search">
+        <source>Search</source>
+        <target>بحث</target>
+      </trans-unit>
+      <trans-unit id="6a72085653e4c5be8c7640c868ef787cbcf063d1" resname="All">
+        <source>All</source>
+        <target>الكل</target>
+      </trans-unit>
+      <trans-unit id="3fc0ba1bb5441002336d1f484bca6a29b4723767" resname="All regions">
+        <source>All regions</source>
+        <target>كل الجهات</target>
+      </trans-unit>
+      <trans-unit id="9faea481977051824f9c5c1c1eae1f6713d276cd" resname="Filter by region">
+        <source>Filter by region</source>
+        <target>تصفية حسب الجهة</target>
+      </trans-unit>
+      <trans-unit id="77dfd2135f4db726c47299bb55be26f7f4525a46" resname="Cancel">
+        <source>Cancel</source>
+        <target>إلغاء</target>
+      </trans-unit>
+      <trans-unit id="bae7d5be70820ed56467bd9a63744e23b47bd711" resname="Status">
+        <source>Status</source>
+        <target>الحالة</target>
+      </trans-unit>
+      <trans-unit id="03128bed906297aaae20f8f5b84b2c5ec6e0f459" resname="Verification">
+        <source>Verification</source>
+        <target>التحقق</target>
+      </trans-unit>
+      <trans-unit id="f2f8570ddd7b1e7b571311bbf9159efb02571e07" resname="Updated">
+        <source>Updated</source>
+        <target>آخر تحديث</target>
+      </trans-unit>
+      <trans-unit id="d7432cda8e62d47c236a130a6e70ad23f4b41867" resname="Postal code">
+        <source>Postal code</source>
+        <target>الرمز البريدي</target>
+      </trans-unit>
+      <trans-unit id="ced3905ec8220a51e0d47124fc2d0549ce7c8472" resname="Latitude">
+        <source>Latitude</source>
+        <target>خط العرض</target>
+      </trans-unit>
+      <trans-unit id="6f9f011c5d36df6d431a68143636a75fbaa508bd" resname="Longitude">
+        <source>Longitude</source>
+        <target>خط الطول</target>
+      </trans-unit>
+      <trans-unit id="b87ea157d1520ad95e60e839b9dd82ce62a202ea" resname="coop.">
+        <source>coop.</source>
+        <target>تعاونية</target>
+      </trans-unit>
+      <trans-unit id="63ebe3f69c5c757da6e36d3920537146dc407f6b" resname="prov.">
+        <source>prov.</source>
+        <target>إقليم</target>
+      </trans-unit>
+      <trans-unit id="7dabe30eba211b803662f3a2c48133024bb4aa18" resname="cities">
+        <source>cities</source>
+        <target>مدينة</target>
+      </trans-unit>
+      <trans-unit id="150031def5f32d3795033b4729fa128d3c871cb4" resname="Add a region">
+        <source>Add a region</source>
+        <target>إضافة جهة</target>
+      </trans-unit>
+      <trans-unit id="703e051d6a4d98a5946980b561efc0ac287d2404" resname="Edit region">
+        <source>Edit region</source>
+        <target>تعديل الجهة</target>
+      </trans-unit>
+      <trans-unit id="3ae9290735677ba10d5bd7af0506d23a6e5c4243" resname="Save region">
+        <source>Save region</source>
+        <target>حفظ الجهة</target>
+      </trans-unit>
+      <trans-unit id="3f6940f6c165674b1a256df1785fc5c3a3b6ed11" resname="Add a province or prefecture">
+        <source>Add a province or prefecture</source>
+        <target>إضافة إقليم أو عمالة</target>
+      </trans-unit>
+      <trans-unit id="1caf114a51fa0d18b799bcfbba35342d0742bd0b" resname="Edit province or prefecture">
+        <source>Edit province or prefecture</source>
+        <target>تعديل الإقليم أو العمالة</target>
+      </trans-unit>
+      <trans-unit id="6b4ff9e40020c893bc3a912e2d457982654e626a" resname="Save province">
+        <source>Save province</source>
+        <target>حفظ الإقليم</target>
+      </trans-unit>
+      <trans-unit id="8c5b2a4b7dafaa2b9bf44ca276cd0e2107f28b92" resname="Add a city">
+        <source>Add a city</source>
+        <target>إضافة مدينة</target>
+      </trans-unit>
+      <trans-unit id="515ec3feb774d3908835934281911d9e9eb06067" resname="Edit city">
+        <source>Edit city</source>
+        <target>تعديل المدينة</target>
+      </trans-unit>
+      <trans-unit id="51df419a2ab9307ddc62a48998c3ec42ed778f5d" resname="Save city">
+        <source>Save city</source>
+        <target>حفظ المدينة</target>
+      </trans-unit>
+      <trans-unit id="1c9977b2c8b836b55f5cc11bc64955fde217dc84" resname="Province (optional)">
+        <source>Province (optional)</source>
+        <target>الإقليم (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="037c5eba86205cd428789c696ffa133bad17ed7c" resname="City (optional)">
+        <source>City (optional)</source>
+        <target>المدينة (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="e80e8c1e2c722fb49270a209a15ce48dc73a80f3" resname="Code (optional)">
+        <source>Code (optional)</source>
+        <target>الرمز (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="a693671502e0d8cf4af8944299efa590c0a286b8" resname="No region yet.">
+        <source>No region yet.</source>
+        <target>لا توجد جهة بعد.</target>
+      </trans-unit>
+      <trans-unit id="3970b8d8e4a4e0a6b6952fbbbc2bdf4224de5c83" resname="No province or prefecture yet. Add one below.">
+        <source>No province or prefecture yet. Add one below.</source>
+        <target>لا يوجد إقليم أو عمالة. أضف واحداً أدناه.</target>
+      </trans-unit>
+      <trans-unit id="11a8ded3ad3abc7ba2147c09dabe642a9cc3e4db" resname="No city yet. Add one below.">
+        <source>No city yet. Add one below.</source>
+        <target>لا توجد مدينة. أضف واحدة أدناه.</target>
+      </trans-unit>
+      <trans-unit id="6a0a8e2aa9119a537a0196933547f456450951c0" resname="Regions are seeded with the 12 Moroccan regions. Provinces, prefectures and cities are added here as you need them. Records are never deleted — disable them instead.">
+        <source>Regions are seeded with the 12 Moroccan regions. Provinces, prefectures and cities are added here as you need them. Records are never deleted — disable them instead.</source>
+        <target>الجهات المغربية الاثنتا عشرة مُدرجة مسبقاً. تُضاف الأقاليم والعمالات والمدن هنا حسب الحاجة. لا تُحذف السجلات أبداً — عطّلها بدل ذلك.</target>
+      </trans-unit>
+      <trans-unit id="f2af83dba3ec9631f3deba14764e89e0f26b7d7b" resname="If set, it must belong to the selected region.">
+        <source>If set, it must belong to the selected region.</source>
+        <target>إن حُدِّد، يجب أن ينتمي إلى الجهة المختارة.</target>
+      </trans-unit>
+      <trans-unit id="7fd774ae6b362ab4b83819e53d21ea8a5654058b" resname="Coordinates are optional and must be supplied together. There is no map and no geocoding.">
+        <source>Coordinates are optional and must be supplied together. There is no map and no geocoding.</source>
+        <target>الإحداثيات اختيارية ويجب إدخالها معاً. لا توجد خريطة ولا تحديد جغرافي آلي.</target>
+      </trans-unit>
+      <trans-unit id="4c854770b2eac770e4a44f7e64cc636e1500105d" resname="Province and city must belong to the selected region.">
+        <source>Province and city must belong to the selected region.</source>
+        <target>يجب أن ينتمي الإقليم والمدينة إلى الجهة المختارة.</target>
+      </trans-unit>
+      <trans-unit id="68c7e55c1864f9c2e6bef1bb5f8e6fb55d3ef87e" resname="Add a cooperative">
+        <source>Add a cooperative</source>
+        <target>إضافة تعاونية</target>
+      </trans-unit>
+      <trans-unit id="2915c801c8024a5fd74774a96c272c42c3121f7f" resname="New cooperative">
+        <source>New cooperative</source>
+        <target>تعاونية جديدة</target>
+      </trans-unit>
+      <trans-unit id="c993a615c701d04321f34881a444d03817be2261" resname="Edit cooperative">
+        <source>Edit cooperative</source>
+        <target>تعديل التعاونية</target>
+      </trans-unit>
+      <trans-unit id="3e8a244b1882351d035cf52e9f793d03e6a080d7" resname="Save cooperative">
+        <source>Save cooperative</source>
+        <target>حفظ التعاونية</target>
+      </trans-unit>
+      <trans-unit id="7e5a975b6add84fd53e3710a9ceac15eb06663b7" resname="Identity">
+        <source>Identity</source>
+        <target>الهوية</target>
+      </trans-unit>
+      <trans-unit id="b37456c4530be810dc040f50da72eda09addfb0a" resname="Contact">
+        <source>Contact</source>
+        <target>الاتصال</target>
+      </trans-unit>
+      <trans-unit id="94008718c9f1d10ab6d4aae0eb1457ef240a6589" resname="Administrative state">
+        <source>Administrative state</source>
+        <target>الحالة الإدارية</target>
+      </trans-unit>
+      <trans-unit id="8ad8302d110b05d7e02330dac58628134fdcff02" resname="Translations">
+        <source>Translations</source>
+        <target>الترجمات</target>
+      </trans-unit>
+      <trans-unit id="64569bdc808009dc5c748e835588ed07bd9224f3" resname="External link (optional)">
+        <source>External link (optional)</source>
+        <target>رابط خارجي (اختياري)</target>
+      </trans-unit>
+      <trans-unit id="66305476ff6932547d4b8aa6c41b8e0c5f410286" resname="External link">
+        <source>External link</source>
+        <target>رابط خارجي</target>
+      </trans-unit>
+      <trans-unit id="82e6936e4323489172a2a5dbad6b034c933b0ffe" resname="External source">
+        <source>External source</source>
+        <target>المصدر الخارجي</target>
+      </trans-unit>
+      <trans-unit id="d2723909e25b657ff0e73efc59723eae5abd06a2" resname="External id">
+        <source>External id</source>
+        <target>المعرّف الخارجي</target>
+      </trans-unit>
+      <trans-unit id="15cd2be01497aa4a0af1df7c0d61364d990d2040" resname="Legal name">
+        <source>Legal name</source>
+        <target>الاسم القانوني</target>
+      </trans-unit>
+      <trans-unit id="c7874aaa0fab4eeff4f2db2ec37d5f5a2dea859a" resname="Display name">
+        <source>Display name</source>
+        <target>الاسم المعروض</target>
+      </trans-unit>
+      <trans-unit id="221ff1bf1d1fe079ce292ce86da40c1b850f6448" resname="Display name fallback">
+        <source>Display name fallback</source>
+        <target>اسم معروض احتياطي</target>
+      </trans-unit>
+      <trans-unit id="396c2137a0b503759e5d4930af8a16aa28ce3ee7" resname="Short description">
+        <source>Short description</source>
+        <target>وصف مختصر</target>
+      </trans-unit>
+      <trans-unit id="7a32b8a83b1d51619f5de0874aa9beab7dc33bca" resname="Registration number">
+        <source>Registration number</source>
+        <target>رقم التسجيل</target>
+      </trans-unit>
+      <trans-unit id="15da2bc0bf7db3ca999ffd3b2f057975567480dc" resname="Tax identifier">
+        <source>Tax identifier</source>
+        <target>المعرّف الضريبي</target>
+      </trans-unit>
+      <trans-unit id="97e6907b70a51197746c7a59244053494e95092c" resname="ICE">
+        <source>ICE</source>
+        <target>ICE</target>
+      </trans-unit>
+      <trans-unit id="77064d5265236e0ac252f3fc4a5ba7b274b6a583" resname="Phone">
+        <source>Phone</source>
+        <target>الهاتف</target>
+      </trans-unit>
+      <trans-unit id="84add5b2952787581cb9a8851eef63d1ec75d22b" resname="Email">
+        <source>Email</source>
+        <target>البريد الإلكتروني</target>
+      </trans-unit>
+      <trans-unit id="2e8a57cc5c472f4ac3b071979a38e80db7e59e87" resname="Website">
+        <source>Website</source>
+        <target>الموقع الإلكتروني</target>
+      </trans-unit>
+      <trans-unit id="1686199ff58dad78478744cb345f4a32936bc43d" resname="Address line 1">
+        <source>Address line 1</source>
+        <target>العنوان سطر 1</target>
+      </trans-unit>
+      <trans-unit id="88d41938ac0d6e56921c2723aea452e2b318d43f" resname="Address line 2">
+        <source>Address line 2</source>
+        <target>العنوان سطر 2</target>
+      </trans-unit>
+      <trans-unit id="92ef08325a4813563a3110359906076374683282" resname="Activate">
+        <source>Activate</source>
+        <target>تفعيل</target>
+      </trans-unit>
+      <trans-unit id="d65ded94286c61f4f34527624be77ef1afce3b5a" resname="Deactivate">
+        <source>Deactivate</source>
+        <target>تعطيل</target>
+      </trans-unit>
+      <trans-unit id="2621c6fd51a58e1d1d5c491aac71488647b20224" resname="Archive">
+        <source>Archive</source>
+        <target>أرشفة</target>
+      </trans-unit>
+      <trans-unit id="3ad465ce2b95e12d99a952e32f362efb30359093" resname="Broken">
+        <source>Broken</source>
+        <target>مكسور</target>
+      </trans-unit>
+      <trans-unit id="80491e0435b7f408e1702059cdd85b630eb37ddb" resname="Broken link only">
+        <source>Broken link only</source>
+        <target>الروابط المكسورة فقط</target>
+      </trans-unit>
+      <trans-unit id="6125e8ecc02f013c34bd029621bc9593c5e262d0" resname="Code, legal name or display name">
+        <source>Code, legal name or display name</source>
+        <target>الرمز أو الاسم القانوني أو المعروض</target>
+      </trans-unit>
+      <trans-unit id="db8f4d9de8420d8a019d5601a9167f8dcfadad31" resname="Stable identifier, A-Z 0-9 dash underscore.">
+        <source>Stable identifier, A-Z 0-9 dash underscore.</source>
+        <target>معرّف ثابت: A-Z 0-9 شرطة وشرطة سفلية.</target>
+      </trans-unit>
+      <trans-unit id="a0b3a7ef74b022ef5bf24a1a63af1ba2cb7e6386" resname="Only an approved cooperative can be active.">
+        <source>Only an approved cooperative can be active.</source>
+        <target>التعاونية المعتمَدة فقط يمكن أن تكون مفعَّلة.</target>
+      </trans-unit>
+      <trans-unit id="c973a1e067fcc7da1520141d3f3db684e35f89a7" resname="A cooperative is a supply counterparty, not a storefront. Product offers, purchase prices and stock arrive in later phases.">
+        <source>A cooperative is a supply counterparty, not a storefront. Product offers, purchase prices and stock arrive in later phases.</source>
+        <target>التعاونية طرف مورّد، لا واجهة بيع. عروض المنتجات وأسعار الاقتناء والمخزون تأتي في مراحل لاحقة.</target>
+      </trans-unit>
+      <trans-unit id="10a5ea7ea4a7fe4a55915130cc107b21cb73e4e8" resname="There is no delete action. Archiving keeps the record and its history, which later phases will depend on.">
+        <source>There is no delete action. Archiving keeps the record and its history, which later phases will depend on.</source>
+        <target>لا يوجد حذف. الأرشفة تحتفظ بالسجل وتاريخه، وستعتمد عليهما المراحل اللاحقة.</target>
+      </trans-unit>
+      <trans-unit id="1dc76ceb3bab3d3f7712eb4d867821bc1118a60b" resname="Informational only. There is no database foreign key, nothing is imported automatically, and the legacy record is never modified or deleted.">
+        <source>Informational only. There is no database foreign key, nothing is imported automatically, and the legacy record is never modified or deleted.</source>
+        <target>للعلم فقط. لا مفتاح أجنبي، ولا استيراد آلي، ولا يُعدَّل السجل الأصلي أو يُحذف أبداً.</target>
+      </trans-unit>
+      <trans-unit id="34f70a5ae0f02854a0d33c9182c79155baa47011" resname="No cooperative matches these filters.">
+        <source>No cooperative matches these filters.</source>
+        <target>لا توجد تعاونية مطابقة لهذه المرشحات.</target>
+      </trans-unit>
+      <trans-unit id="d627457ed0ac50f98118d43f30a5a30dde19be9e" resname="Archive this cooperative? Nothing is deleted.">
+        <source>Archive this cooperative? Nothing is deleted.</source>
+        <target>أرشفة هذه التعاونية؟ لن يُحذف أي شيء.</target>
+      </trans-unit>
+      <trans-unit id="23d33e22acfcb9ecddb4a85f10607dc4ff49e23c" resname="Draft">
+        <source>Draft</source>
+        <target>مسودة</target>
+      </trans-unit>
+      <trans-unit id="6a80f44e3b2b7403dcd2218b35becc6e54d976be" resname="Pending review">
+        <source>Pending review</source>
+        <target>بانتظار المراجعة</target>
+      </trans-unit>
+      <trans-unit id="41b81eb8db1b97e812a8fc182e3a5b3ce0f3aacb" resname="Approved">
+        <source>Approved</source>
+        <target>معتمَدة</target>
+      </trans-unit>
+      <trans-unit id="794696a720669c524ad273a139db0fd375e6608b" resname="Suspended">
+        <source>Suspended</source>
+        <target>موقوفة</target>
+      </trans-unit>
+      <trans-unit id="eddc813f35b12589c4e5493a8a8e500ddb10c57e" resname="Archived">
+        <source>Archived</source>
+        <target>مؤرشفة</target>
+      </trans-unit>
+      <trans-unit id="84e8a46358c649c5ed4870c7003037b0fa4ec63a" resname="Verification pending">
+        <source>Verification pending</source>
+        <target>التحقق قيد الانتظار</target>
+      </trans-unit>
+      <trans-unit id="aed3b8c6a7c0fbbdbffa59a082415b138a87a6a6" resname="Verified">
+        <source>Verified</source>
+        <target>مُتحقَّق منها</target>
+      </trans-unit>
+      <trans-unit id="4c214f7fbe6efd89067c38e8b2e22424f5d09220" resname="Verification rejected">
+        <source>Verification rejected</source>
+        <target>التحقق مرفوض</target>
+      </trans-unit>
+      <trans-unit id="f08605a1639da1e426ca505efff4e647e37c1608" resname="Verification expired">
+        <source>Verification expired</source>
+        <target>التحقق منتهي الصلاحية</target>
+      </trans-unit>
+      <trans-unit id="d7086e3cb64b34a21e8776e3f2b62db030307733" resname="Data integrity">
+        <source>Data integrity</source>
+        <target>سلامة البيانات</target>
+      </trans-unit>
+      <trans-unit id="fa893d87e1fa0a69c7942dd1e65f3bd1932e53d1" resname="Clean">
+        <source>Clean</source>
+        <target>سليم</target>
+      </trans-unit>
+      <trans-unit id="4b5e84be0e45d1f4cc38276a4ec0e7fdea116bcf" resname="Check">
+        <source>Check</source>
+        <target>الفحص</target>
+      </trans-unit>
+      <trans-unit id="66e12969c225cc6d65e18210488acb826eba907e" resname="Count">
+        <source>Count</source>
+        <target>العدد</target>
+      </trans-unit>
+      <trans-unit id="eb01bf04c9a0e8a71c45816513df424f1c7ffedb" resname="Examples">
+        <source>Examples</source>
+        <target>أمثلة</target>
+      </trans-unit>
+      <trans-unit id="5ce548e963db0d2b764900b3814c4c3e323aa613" resname="Fix in">
+        <source>Fix in</source>
+        <target>التصحيح في</target>
+      </trans-unit>
+      <trans-unit id="68d1eaf5e0cedb17472df2afed4697bdfd62d2bd" resname="Read-only checks. Nothing here is repaired automatically — each row links to the screen where it can be corrected by hand.">
+        <source>Read-only checks. Nothing here is repaired automatically — each row links to the screen where it can be corrected by hand.</source>
+        <target>فحوص للقراءة فقط. لا يُصلَح أي شيء تلقائياً — كل سطر يحيل إلى شاشة التصحيح اليدوي.</target>
+      </trans-unit>
+      <trans-unit id="8e98dab618a6d367d350c1d2bf02bdc049019692" resname="Seeded regions">
+        <source>Seeded regions</source>
+        <target>الجهات المُدرجة</target>
+      </trans-unit>
+      <trans-unit id="96c2db0db0eb81ff5f7f8929aa57f50ec52406cc" resname="Cooperatives without a name in the store default language">
+        <source>Cooperatives without a name in the store default language</source>
+        <target>تعاونيات بلا اسم باللغة الافتراضية</target>
+      </trans-unit>
+      <trans-unit id="dbe7b45969a38d39fc482c8b553552b0550bde9d" resname="Cooperatives linked to a region that no longer exists">
+        <source>Cooperatives linked to a region that no longer exists</source>
+        <target>تعاونيات مرتبطة بجهة غير موجودة</target>
+      </trans-unit>
+      <trans-unit id="91e3be9455eb1df3fa5f4a5c0644c14e92483019" resname="Provinces linked to a region that no longer exists">
+        <source>Provinces linked to a region that no longer exists</source>
+        <target>أقاليم مرتبطة بجهة غير موجودة</target>
+      </trans-unit>
+      <trans-unit id="64ee92b557ff8ce027b437e2fa8afe67ca8a4296" resname="Cities whose province belongs to a different region">
+        <source>Cities whose province belongs to a different region</source>
+        <target>مدن إقليمها ينتمي إلى جهة أخرى</target>
+      </trans-unit>
+      <trans-unit id="fd59869b188d83f5ff72cf491ee4582165812078" resname="Cooperatives whose province belongs to a different region">
+        <source>Cooperatives whose province belongs to a different region</source>
+        <target>تعاونيات إقليمها ينتمي إلى جهة أخرى</target>
+      </trans-unit>
+      <trans-unit id="4f7ab5228ae9a720bc7e578c943c30dc0fb9885d" resname="Cooperatives whose city belongs to a different region">
+        <source>Cooperatives whose city belongs to a different region</source>
+        <target>تعاونيات مدينتها تنتمي إلى جهة أخرى</target>
+      </trans-unit>
+      <trans-unit id="f4937fb6430d1250fdd4415670029237553cb816" resname="Active cooperatives sitting on disabled geography">
+        <source>Active cooperatives sitting on disabled geography</source>
+        <target>تعاونيات مفعَّلة على جغرافيا معطَّلة</target>
+      </trans-unit>
+      <trans-unit id="ffe6e916ff39d4259525b085f7f04a2f2b59c642" resname="Duplicate external links">
+        <source>Duplicate external links</source>
+        <target>روابط خارجية مكررة</target>
+      </trans-unit>
+      <trans-unit id="1bbb74036362a47eaaa95dd46626a02e2700843e" resname="Broken links to cooperativemaker records">
+        <source>Broken links to cooperativemaker records</source>
+        <target>روابط مكسورة نحو cooperativemaker</target>
+      </trans-unit>
+      <trans-unit id="55fc303cadb330f62f9467cdb822ccc395364b63" resname="Unknown external sources">
+        <source>Unknown external sources</source>
+        <target>مصادر خارجية غير معروفة</target>
+      </trans-unit>
+      <trans-unit id="cdee00c46cb7657d4c1c7859124711a12204976c" resname="Duplicate region codes">
+        <source>Duplicate region codes</source>
+        <target>رموز جهات مكررة</target>
+      </trans-unit>
+      <trans-unit id="049a2e8c49702ff207e6b66488c0067106719671" resname="Duplicate cooperative codes">
+        <source>Duplicate cooperative codes</source>
+        <target>رموز تعاونيات مكررة</target>
+      </trans-unit>
+      <trans-unit id="87eaf4a17fb05d2e59a45fcdb5a71dfa67598421" resname="You do not have permission to edit this.">
+        <source>You do not have permission to edit this.</source>
+        <target>ليست لديك صلاحية التعديل.</target>
+      </trans-unit>
+      <trans-unit id="1a1bae484ef4614e11a77f2b38bb46cc4142cdf2" resname="Region saved.">
+        <source>Region saved.</source>
+        <target>تم حفظ الجهة.</target>
+      </trans-unit>
+      <trans-unit id="5a15d87274e636ab59aa594d9d8d6574d06ffc7b" resname="Province saved.">
+        <source>Province saved.</source>
+        <target>تم حفظ الإقليم.</target>
+      </trans-unit>
+      <trans-unit id="46c8a6dc907eabfcbc87cc2bcb81d13f152a028f" resname="City saved.">
+        <source>City saved.</source>
+        <target>تم حفظ المدينة.</target>
+      </trans-unit>
+      <trans-unit id="d86f3d718d61a0185c47bcbef7848e4e4b270e9a" resname="Cooperative saved.">
+        <source>Cooperative saved.</source>
+        <target>تم حفظ التعاونية.</target>
+      </trans-unit>
+      <trans-unit id="6d47952f80dcd74ece7d4600e14d044643e367be" resname="Cooperative activated.">
+        <source>Cooperative activated.</source>
+        <target>تم تفعيل التعاونية.</target>
+      </trans-unit>
+      <trans-unit id="ee8788952204f359947a50280563346968e2c6d9" resname="Cooperative deactivated.">
+        <source>Cooperative deactivated.</source>
+        <target>تم تعطيل التعاونية.</target>
+      </trans-unit>
+      <trans-unit id="6681f78ba964438793edc77e1e0d0eed49efc5c4" resname="Cooperative archived. No data was deleted.">
+        <source>Cooperative archived. No data was deleted.</source>
+        <target>تمت أرشفة التعاونية. لم تُحذف أي بيانات.</target>
+      </trans-unit>
+      <trans-unit id="56642565df143ee22e4c2f2e446e1acde160145b" resname="Record enabled.">
+        <source>Record enabled.</source>
+        <target>تم تفعيل السجل.</target>
+      </trans-unit>
+      <trans-unit id="c9eecea0dfba1fac72c060b930337fd77babd5ca" resname="Record disabled.">
+        <source>Record disabled.</source>
+        <target>تم تعطيل السجل.</target>
+      </trans-unit>
+      <trans-unit id="b255064687af5c22f6e184b5aebfeecde22d835d" resname="The region could not be saved.">
+        <source>The region could not be saved.</source>
+        <target>تعذّر حفظ الجهة.</target>
+      </trans-unit>
+      <trans-unit id="03644a4e71efc438015f0ac069d9b4603f8cef2d" resname="The province could not be saved.">
+        <source>The province could not be saved.</source>
+        <target>تعذّر حفظ الإقليم.</target>
+      </trans-unit>
+      <trans-unit id="bd88b6371ea16c14a3e68212e437d1d20d0dc9c2" resname="The city could not be saved.">
+        <source>The city could not be saved.</source>
+        <target>تعذّر حفظ المدينة.</target>
+      </trans-unit>
+      <trans-unit id="a9f95cee14c7b5a91af74a5f4d7b1c7479d534c4" resname="The cooperative could not be saved.">
+        <source>The cooperative could not be saved.</source>
+        <target>تعذّر حفظ التعاونية.</target>
+      </trans-unit>
+      <trans-unit id="ba19df48bd360dff4ff7a4851a405764e6cdedd9" resname="The cooperative could not be archived.">
+        <source>The cooperative could not be archived.</source>
+        <target>تعذّرت أرشفة التعاونية.</target>
+      </trans-unit>
+      <trans-unit id="7656b3f3f3d2a52701081e5c4750d613bffab205" resname="The cooperative could not be updated.">
+        <source>The cooperative could not be updated.</source>
+        <target>تعذّر تحديث التعاونية.</target>
+      </trans-unit>
+      <trans-unit id="d1693826e97152af9dcc5b9c279d24682d0c3564" resname="The record could not be updated.">
+        <source>The record could not be updated.</source>
+        <target>تعذّر تحديث السجل.</target>
+      </trans-unit>
+      <trans-unit id="75f8da08974270db3747861b4fb5e52deb40b257" resname="This cooperative does not exist.">
+        <source>This cooperative does not exist.</source>
+        <target>هذه التعاونية غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="6190c6c901861fd723572717b33da094eb567b97" resname="This region does not exist.">
+        <source>This region does not exist.</source>
+        <target>هذه الجهة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="983f3dd221df6e20d2dd989702275ee0ebbc9555" resname="This province does not exist.">
+        <source>This province does not exist.</source>
+        <target>هذا الإقليم غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="58f3bba754d3bc7d52a064521e1a00a8529fc072" resname="This city does not exist.">
+        <source>This city does not exist.</source>
+        <target>هذه المدينة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="2a3cd0fbf6fb0377519c2a09bae583c8a410e844" resname="This cooperative cannot be archived from its current status.">
+        <source>This cooperative cannot be archived from its current status.</source>
+        <target>لا يمكن أرشفة هذه التعاونية من حالتها الراهنة.</target>
+      </trans-unit>
+      <trans-unit id="44d10b95d34438024c9150084cb34fca1653b596" resname="This status change is not allowed.">
+        <source>This status change is not allowed.</source>
+        <target>هذا التغيير في الحالة غير مسموح.</target>
+      </trans-unit>
+      <trans-unit id="c1ccd812dd92663e1bd542ce549b221f25852cd1" resname="Unknown record type.">
+        <source>Unknown record type.</source>
+        <target>نوع سجل غير معروف.</target>
+      </trans-unit>
+      <trans-unit id="928017bf7e05bd893bae75a4c2d3cb5020addea7" resname="Nothing to update.">
+        <source>Nothing to update.</source>
+        <target>لا شيء للتحديث.</target>
+      </trans-unit>
+      <trans-unit id="42a3b713f80339d433ce94dd2b80d7541baed84c" resname="Unsupported fields were submitted and rejected.">
+        <source>Unsupported fields were submitted and rejected.</source>
+        <target>أُرسلت حقول غير مدعومة وتم رفضها.</target>
+      </trans-unit>
+      <trans-unit id="2e23a7712015a514bd6cc1b782c72143ce46b30e" resname="This record is disabled but still referenced. It was not deleted — nothing referencing it was changed.">
+        <source>This record is disabled but still referenced. It was not deleted — nothing referencing it was changed.</source>
+        <target>هذا السجل معطَّل لكنه ما زال مُشاراً إليه. لم يُحذف — ولم يتغير أي شيء يشير إليه.</target>
+      </trans-unit>
+      <trans-unit id="ae1894b6e43107145ed11f11d41e666c22bf1cd3" resname="A name is required for the store default language.">
+        <source>A name is required for the store default language.</source>
+        <target>الاسم مطلوب باللغة الافتراضية للمتجر.</target>
+      </trans-unit>
+      <trans-unit id="ca3352c315b2dd6e3e64bdf0df850cb0cae9fede" resname="A display name is required for the store default language.">
+        <source>A display name is required for the store default language.</source>
+        <target>الاسم المعروض مطلوب باللغة الافتراضية.</target>
+      </trans-unit>
+      <trans-unit id="b39ca6b6d796a927b710d242542426539bbe1586" resname="The region code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.">
+        <source>The region code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.</source>
+        <target>رمز الجهة غير صالح. استعمل من 2 إلى 32 محرفاً: A-Z و0-9 وشرطة أو شرطة سفلية.</target>
+      </trans-unit>
+      <trans-unit id="baee43a528331435e29bbe77336b568f117ee80c" resname="The province code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.">
+        <source>The province code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.</source>
+        <target>رمز الإقليم غير صالح. استعمل من 2 إلى 32 محرفاً: A-Z و0-9 وشرطة أو شرطة سفلية.</target>
+      </trans-unit>
+      <trans-unit id="30f3946f836387538c3e274cf06e2675fe3c6026" resname="This code is already used by another region.">
+        <source>This code is already used by another region.</source>
+        <target>هذا الرمز مستعمَل من طرف جهة أخرى.</target>
+      </trans-unit>
+      <trans-unit id="5f5944025c6b2aea13fbc4a20ff46ffb11f4e967" resname="This code is already used by another cooperative.">
+        <source>This code is already used by another cooperative.</source>
+        <target>هذا الرمز مستعمَل من طرف تعاونية أخرى.</target>
+      </trans-unit>
+      <trans-unit id="8b7794e54375a83f8d3b6da8d6445293aeb23538" resname="Choose whether this is a province or a prefecture.">
+        <source>Choose whether this is a province or a prefecture.</source>
+        <target>حدِّد إن كان إقليماً أو عمالة.</target>
+      </trans-unit>
+      <trans-unit id="b8c9f6db40fccb594bf34ca76940590bdaf0b8c7" resname="A cooperative code is required.">
+        <source>A cooperative code is required.</source>
+        <target>رمز التعاونية مطلوب.</target>
+      </trans-unit>
+      <trans-unit id="7db21387602220203eb4317861dbbb035692e46f" resname="The code must be 2 to 32 characters: A-Z, 0-9, dash or underscore, starting with a letter or digit.">
+        <source>The code must be 2 to 32 characters: A-Z, 0-9, dash or underscore, starting with a letter or digit.</source>
+        <target>يجب أن يتكون الرمز من 2 إلى 32 محرفاً: A-Z و0-9 وشرطة أو شرطة سفلية، ويبدأ بحرف أو رقم.</target>
+      </trans-unit>
+      <trans-unit id="339a8a451f9030f0beb5f35ef808b85b3b8c45d3" resname="The legal name is required.">
+        <source>The legal name is required.</source>
+        <target>الاسم القانوني مطلوب.</target>
+      </trans-unit>
+      <trans-unit id="cd15497ac7a4b9e8b6251d1e9838cacf60dca2d1" resname="The legal name is too long.">
+        <source>The legal name is too long.</source>
+        <target>الاسم القانوني طويل جداً.</target>
+      </trans-unit>
+      <trans-unit id="5730f8ddfe035c96b017d7ec2fa72b111572c1fe" resname="A region is required.">
+        <source>A region is required.</source>
+        <target>الجهة مطلوبة.</target>
+      </trans-unit>
+      <trans-unit id="c255f5f6b0cd38e6b37a94725262b568794b8bdb" resname="A province must belong to a region.">
+        <source>A province must belong to a region.</source>
+        <target>يجب أن ينتمي الإقليم إلى جهة.</target>
+      </trans-unit>
+      <trans-unit id="254edcc1b2ed91052644b4f901e04d75356dd6fc" resname="A city must belong to a region.">
+        <source>A city must belong to a region.</source>
+        <target>يجب أن تنتمي المدينة إلى جهة.</target>
+      </trans-unit>
+      <trans-unit id="1d3e6a45da162c286da80815b6bf609219e5bdd4" resname="The selected region does not exist.">
+        <source>The selected region does not exist.</source>
+        <target>الجهة المختارة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="00234ce69b89c4eb1199eca738ea3088c30c9ed1" resname="The selected province does not exist.">
+        <source>The selected province does not exist.</source>
+        <target>الإقليم المختار غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="2039b76301690b0af0b254614b8bbc34252213ff" resname="The selected city does not exist.">
+        <source>The selected city does not exist.</source>
+        <target>المدينة المختارة غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="1ee74ca5ef9e7e3f21bdaa1fa69817955633957d" resname="The selected province does not belong to the selected region.">
+        <source>The selected province does not belong to the selected region.</source>
+        <target>الإقليم المختار لا ينتمي إلى الجهة المختارة.</target>
+      </trans-unit>
+      <trans-unit id="4ca39dffa2544f696f577d1a0be3be8dad106e98" resname="The selected city does not belong to the selected region.">
+        <source>The selected city does not belong to the selected region.</source>
+        <target>المدينة المختارة لا تنتمي إلى الجهة المختارة.</target>
+      </trans-unit>
+      <trans-unit id="acb2b7f0e43f8ec9ca575769384b3e5176d0ba95" resname="The selected city does not belong to the selected province.">
+        <source>The selected city does not belong to the selected province.</source>
+        <target>المدينة المختارة لا تنتمي إلى الإقليم المختار.</target>
+      </trans-unit>
+      <trans-unit id="ae45f36f62979cc5d01db743c9b488ef9252a80f" resname="Latitude and longitude must be provided together.">
+        <source>Latitude and longitude must be provided together.</source>
+        <target>يجب إدخال خط العرض وخط الطول معاً.</target>
+      </trans-unit>
+      <trans-unit id="46822e945f4f912e1bf70a2870339612f6f3ec5b" resname="Latitude and longitude must be numeric.">
+        <source>Latitude and longitude must be numeric.</source>
+        <target>يجب أن يكون خطا العرض والطول رقميين.</target>
+      </trans-unit>
+      <trans-unit id="bade51ebd63300b3f498cb0490789bdbc6b516a7" resname="Latitude must be between -90 and 90.">
+        <source>Latitude must be between -90 and 90.</source>
+        <target>يجب أن يكون خط العرض بين -90 و90.</target>
+      </trans-unit>
+      <trans-unit id="028d2b4786bc4a6f33749e6843dc1afec82a57d8" resname="Longitude must be between -180 and 180.">
+        <source>Longitude must be between -180 and 180.</source>
+        <target>يجب أن يكون خط الطول بين -180 و180.</target>
+      </trans-unit>
+      <trans-unit id="8bb17d9c7d73fd89812a9a14f51d5d47894f257d" resname="An external id requires an external source.">
+        <source>An external id requires an external source.</source>
+        <target>المعرّف الخارجي يتطلب مصدراً خارجياً.</target>
+      </trans-unit>
+      <trans-unit id="6cf7d55e71d2d7d3f58e3a9a6e2a7f59c8269402" resname="The email address is not valid.">
+        <source>The email address is not valid.</source>
+        <target>عنوان البريد الإلكتروني غير صالح.</target>
+      </trans-unit>
+      <trans-unit id="f0b432908a3a844eaced6b10ac1ee98bc3504293" resname="The website URL is not valid.">
+        <source>The website URL is not valid.</source>
+        <target>رابط الموقع غير صالح.</target>
+      </trans-unit>
+      <trans-unit id="c053ba9d86f14e988ec76543f1555a280576c1ed" resname="Unknown status.">
+        <source>Unknown status.</source>
+        <target>حالة غير معروفة.</target>
+      </trans-unit>
+      <trans-unit id="76b4a63d1e04fb52219fc4c4297481bc3940324c" resname="Unknown verification status.">
+        <source>Unknown verification status.</source>
+        <target>حالة تحقق غير معروفة.</target>
+      </trans-unit>
+      <trans-unit id="4c23ad517816282578c85aa0655b358e132fb184" resname="Cooperatives and geographic reference data for the TWIZA solidarity marketplace, on a safe module lifecycle with schema versioning and health diagnostics. No product, stock or order behaviour yet.">
+        <source>Cooperatives and geographic reference data for the TWIZA solidarity marketplace, on a safe module lifecycle with schema versioning and health diagnostics. No product, stock or order behaviour yet.</source>
+        <target>التعاونيات والبيانات الجغرافية المرجعية لمنصة تويزة التضامنية، على دورة حياة آمنة مع إصدارات المخطط والتشخيص. لا يوجد بعد أي سلوك خاص بالمنتجات أو المخزون أو الطلبات.</target>
+      </trans-unit>
+      <trans-unit id="2dbf16cfba0c85e0fa9ea8f76f54fcd88e2692ce" resname="PrestaShop base installation failed: %error%">
+        <source>PrestaShop base installation failed: %error%</source>
+        <target>فشل التثبيت الأساسي لبريستاشوب: %error%</target>
+      </trans-unit>
+      <trans-unit id="2d2fca1ed7950ae7d75f02ec3a47112a5aac67c3" resname="Cleanup after a failed base installation also failed: %error%">
+        <source>Cleanup after a failed base installation also failed: %error%</source>
+        <target>فشل أيضاً التنظيف بعد فشل التثبيت الأساسي: %error%</target>
       </trans-unit>
     </body>
   </file>
