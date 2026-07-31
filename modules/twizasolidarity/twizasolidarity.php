@@ -1,19 +1,19 @@
 <?php
 /**
- * TWIZA Solidarity — Marketplace tri-canal solidaire pour coopératives marocaines.
+ * TWIZA Solidarity — multi-channel solidarity marketplace for Moroccan cooperatives.
  *
  * ┌──────────────────────────────────────────────────────────────────────────┐
- * │  P0 SKELETON — NOT INSTALLABLE ON PURPOSE                                │
+ * │  P1 — TECHNICAL INFRASTRUCTURE ONLY                                      │
  * │                                                                          │
- * │  This file is a syntactically valid placeholder created during the P0     │
- * │  discovery phase. install() deliberately refuses to run so that no        │
- * │  table, hook, tab or configuration key is ever created before the P1      │
- * │  scope has been reviewed and approved.                                    │
+ * │  This module currently provides a safe lifecycle, a schema/version        │
+ * │  framework, one Back Office tab and a health page. It implements NO       │
+ * │  business behaviour: no cooperatives, no sales points, no stock, no       │
+ * │  orders, no front-office output and no quick-order integration.          │
  * │                                                                          │
- * │  Remove the self::P0_LOCK guard in P1 — not before.                       │
+ * │  Business entities begin at P2. See docs/ROADMAP.md.                      │
  * └──────────────────────────────────────────────────────────────────────────┘
  *
- * Responsibility boundary (see docs/PROJECT_CONTEXT.md):
+ * Responsibility boundary (docs/PROJECT_CONTEXT.md):
  *   quickorder        → customer identity, address, carrier, payment, PS Order
  *   twizasolidarity   → cooperatives, sales points, batch stock ledger,
  *                       availability, reservation, allocation, fulfilment,
@@ -27,60 +27,207 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+require_once __DIR__ . '/config/autoload.php';
+
+use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
+use Twiza\Solidarity\Infrastructure\Installation\Installer;
+use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
+use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
+
 class TwizaSolidarity extends Module
 {
     /**
-     * P0 safety lock. While true, install() is a no-op that reports an error
-     * instead of touching the database. Flipped to false in P1.
+     * Module version — the shipped code revision.
+     * Kept deliberately separate from SCHEMA_VERSION: code can change without
+     * the database changing, and vice versa.
      */
-    const P0_LOCK = true;
+    public const MODULE_VERSION = '0.2.0';
+
+    /**
+     * Schema version — the database structure revision.
+     * Incremented ONLY when a migration changes the schema. Recorded in
+     * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
+     * configuration (fallback). See ADR-022.
+     */
+    public const SCHEMA_VERSION = '1';
+
+    /** @var Installer|null */
+    private $installer;
+
+    /** @var Logger|null */
+    private $logger;
 
     public function __construct()
     {
         $this->name = 'twizasolidarity';
         $this->tab = 'administration';
-        $this->version = '0.1.0-p0';
+        $this->version = self::MODULE_VERSION;
         $this->author = 'TWIZA';
         $this->need_instance = 0;
         $this->bootstrap = true;
 
         parent::__construct();
 
-        $this->displayName = $this->l('TWIZA Solidarity');
-        $this->description = $this->l('Solidarity marketplace: cooperatives, sales points, batch stock ledger, fulfilment and settlements.');
+        $this->displayName = $this->trans('TWIZA Solidarity', [], 'Modules.Twizasolidarity.Admin');
+        $this->description = $this->trans(
+            'Technical infrastructure for the TWIZA solidarity marketplace: module lifecycle, schema versioning and health diagnostics. No business behaviour yet.',
+            [],
+            'Modules.Twizasolidarity.Admin'
+        );
 
         $this->ps_versions_compliancy = [
             'min' => '8.0.0',
             'max' => '8.99.99',
         ];
+
+        $this->confirmUninstall = $this->trans(
+            'Standard uninstall removes this module\'s technical registrations only. Business data and the schema registry are retained. Continue?',
+            [],
+            'Modules.Twizasolidarity.Admin'
+        );
     }
 
+    /* ══════════════════════════ Services ══════════════════════════ */
+
+    public function getInstaller(): Installer
+    {
+        if ($this->installer === null) {
+            $this->installer = new Installer($this);
+        }
+
+        return $this->installer;
+    }
+
+    public function getLogger(): Logger
+    {
+        if ($this->logger === null) {
+            $this->logger = new Logger();
+        }
+
+        return $this->logger;
+    }
+
+    /* ══════════════════════════ Lifecycle ══════════════════════════ */
+
     /**
-     * P0: refuses to install. No SQL, no hooks, no tabs, no configuration.
+     * Install.
      *
-     * @return bool
+     * PrestaShop's parent::install() runs first so the module row exists before
+     * a Tab can reference it. If any of our own steps then fails, the installer
+     * rolls back only what it created and we return false — PrestaShop removes
+     * the module row itself.
+     *
+     * P1 registers NO hook. See docs/P1_MODULE_LIFECYCLE.md for why.
      */
     public function install()
     {
-        if (self::P0_LOCK) {
-            $this->_errors[] = $this->l('TWIZA Solidarity is in P0 (discovery) state and cannot be installed yet. See modules/twizasolidarity/docs/ROADMAP.md.');
+        if (!parent::install()) {
+            $this->_errors[] = $this->trans(
+                'PrestaShop refused the base module installation.',
+                [],
+                'Modules.Twizasolidarity.Admin'
+            );
 
             return false;
         }
 
-        // P1 implementation goes here — intentionally empty in P0.
-        return false;
+        $installer = $this->getInstaller();
+
+        if (!$installer->install(self::MODULE_VERSION, self::SCHEMA_VERSION)) {
+            foreach ($installer->getErrors() as $error) {
+                $this->_errors[] = $error;
+            }
+
+            if ($this->_errors === []) {
+                $this->_errors[] = $this->trans(
+                    'Installation failed for an unreported reason.',
+                    [],
+                    'Modules.Twizasolidarity.Admin'
+                );
+            }
+
+            /* Undo the base install too, so no orphan module row survives. */
+            parent::uninstall();
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
-     * P0: nothing was ever created, so nothing is removed.
-     * The real uninstall (P1+) must NEVER drop business tables without an
-     * explicit administrative opt-in flag.
+     * Standard uninstall — ADR-021 level 2.
      *
-     * @return bool
+     * Removes technical registrations only. Business tables, business rows and
+     * the schema registry are retained. There is no destructive purge here and
+     * no code path that reaches one.
      */
     public function uninstall()
     {
+        $installer = $this->getInstaller();
+
+        if (!$installer->uninstallStandard()) {
+            foreach ($installer->getErrors() as $error) {
+                $this->_errors[] = $error;
+            }
+
+            return false;
+        }
+
         return parent::uninstall();
+    }
+
+    /**
+     * Disable — ADR-021 level 1. Removes nothing.
+     *
+     * $force_all is left to PrestaShop; we only log and delegate. The tab is
+     * deliberately NOT removed: PrestaShop hides a disabled module's tab on its
+     * own, and deleting it here would drop employee permission rows.
+     */
+    public function enable($force_all = false)
+    {
+        $result = parent::enable($force_all);
+
+        if ($result) {
+            $this->getLogger()->info('Module enabled');
+        }
+
+        return $result;
+    }
+
+    public function disable($force_all = false)
+    {
+        $result = parent::disable($force_all);
+
+        if ($result) {
+            $this->getLogger()->info('Module disabled — no data removed');
+        }
+
+        return $result;
+    }
+
+    /* ══════════════════════════ Back Office ══════════════════════════ */
+
+    /**
+     * "Configure" in the module list redirects to the health page rather than
+     * rendering a second, divergent configuration screen.
+     */
+    public function getContent()
+    {
+        $link = $this->context->link->getAdminLink(TabInstaller::PARENT_TAB_CLASS);
+
+        Tools::redirectAdmin($link);
+
+        return '';
+    }
+
+    /**
+     * Convenience accessor used by the admin controller and the tests.
+     *
+     * @return string[]
+     */
+    public static function configurationKeys(): array
+    {
+        return ConfigurationInstaller::keys();
     }
 }

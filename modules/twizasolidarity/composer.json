@@ -16,6 +16,9 @@
             "Twiza\\Solidarity\\": "src/"
         }
     },
+    "scripts": {
+        "test": "php tests/run-tests.php"
+    },
     "config": {
         "prepend-autoloader": false,
         "optimize-autoloader": true
