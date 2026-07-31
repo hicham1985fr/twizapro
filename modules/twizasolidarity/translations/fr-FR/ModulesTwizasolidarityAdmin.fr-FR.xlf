@@ -1613,6 +1613,534 @@
         <source>A serialised opening-hours column exists</source>
         <target>Une colonne d'horaires sérialisés existe</target>
       </trans-unit>
+      <trans-unit id="b93b0d117e162f8308e084eda1292c25d673552b" resname="Cooperative offers">
+        <source>Cooperative offers</source>
+        <target>Offres coopératives</target>
+      </trans-unit>
+      <trans-unit id="e5a7055db1b8715eb00ebbdbdced76afa12dedcf" resname="An offer records that a cooperative can supply a catalogue product on given acquisition, preparation and eligibility terms. It holds no stock quantity and no customer-facing price.">
+        <source>An offer records that a cooperative can supply a catalogue product on given acquisition, preparation and eligibility terms. It holds no stock quantity and no customer-facing price.</source>
+        <target>Une offre indique qu'une coopérative peut fournir un produit du catalogue selon des conditions d'acquisition, de préparation et d'éligibilité données. Elle ne porte aucune quantité de stock ni aucun prix destiné au client.</target>
+      </trans-unit>
+      <trans-unit id="7c4c3a37d22d08562ad299c8a228308ffcdffe6e" resname="Code, cooperative or product">
+        <source>Code, cooperative or product</source>
+        <target>Code, coopérative ou produit</target>
+      </trans-unit>
+      <trans-unit id="82caae1abcd9a2797a2ab17a0fff2f69332458b7" resname="Any cooperative">
+        <source>Any cooperative</source>
+        <target>Toutes les coopératives</target>
+      </trans-unit>
+      <trans-unit id="8af5b0624c5360a7ad21f13e8e6b6423085db5af" resname="Any supply mode">
+        <source>Any supply mode</source>
+        <target>Tous les modes d'approvisionnement</target>
+      </trans-unit>
+      <trans-unit id="55201ac9166b370daeb5cfb419c06dfd4d02619a" resname="Any status">
+        <source>Any status</source>
+        <target>Tous les statuts</target>
+      </trans-unit>
+      <trans-unit id="92ffa3256f69cee8d77ffcc43e6c0121bf4c00a0" resname="Any eligibility">
+        <source>Any eligibility</source>
+        <target>Toutes les éligibilités</target>
+      </trans-unit>
+      <trans-unit id="ef00ab3957b729f8b18260c8a67829e4474ccf98" resname="Active and inactive">
+        <source>Active and inactive</source>
+        <target>Actives et inactives</target>
+      </trans-unit>
+      <trans-unit id="e5a176ab924840924eeeea31ace7de41556fa9b7" resname="Active only">
+        <source>Active only</source>
+        <target>Actives uniquement</target>
+      </trans-unit>
+      <trans-unit id="658b9cb0c84b6366c13359da2136cbac08f17f86" resname="Inactive only">
+        <source>Inactive only</source>
+        <target>Inactives uniquement</target>
+      </trans-unit>
+      <trans-unit id="aca1b7778d06a632894f4db40cf69ed2978e7200" resname="Missing product only">
+        <source>Missing product only</source>
+        <target>Produit manquant uniquement</target>
+      </trans-unit>
+      <trans-unit id="de41c5e5122e01d359215fae7cfc6b1ca381f153" resname="Invalid combination only">
+        <source>Invalid combination only</source>
+        <target>Combinaison invalide uniquement</target>
+      </trans-unit>
+      <trans-unit id="11c0e9b8b4b018e187453af4f8c164ab5e1f5ba1" resname="Cooperative">
+        <source>Cooperative</source>
+        <target>Coopérative</target>
+      </trans-unit>
+      <trans-unit id="dd3b86d1ef21b9fb2e1edc30f524e7afb491b1ad" resname="Product">
+        <source>Product</source>
+        <target>Produit</target>
+      </trans-unit>
+      <trans-unit id="db316d38e0f2c64e217b3a2605bcc3104e4dc570" resname="Combination">
+        <source>Combination</source>
+        <target>Combinaison</target>
+      </trans-unit>
+      <trans-unit id="b21bc692732caa6c525518c09c07f7d3a0dc372b" resname="Purchase price">
+        <source>Purchase price</source>
+        <target>Prix d'achat</target>
+      </trans-unit>
+      <trans-unit id="50f983c0a8603a98c6e9bbe88743d9fe2e6e2dcf" resname="Supply mode">
+        <source>Supply mode</source>
+        <target>Mode d'approvisionnement</target>
+      </trans-unit>
+      <trans-unit id="a8bc382020aaaa716a496826f97b0c9d436c31a9" resname="Preparation">
+        <source>Preparation</source>
+        <target>Préparation</target>
+      </trans-unit>
+      <trans-unit id="45bd908df490edd79694ba0daff82fc092970b55" resname="Capacity">
+        <source>Capacity</source>
+        <target>Capacité</target>
+      </trans-unit>
+      <trans-unit id="31fabe6859ff443340e5202f1789dc492ebb4461" resname="Eligibility">
+        <source>Eligibility</source>
+        <target>Éligibilité</target>
+      </trans-unit>
+      <trans-unit id="27944e6aa689c6c94aab3dc776a16eb9884f98e5" resname="No offer matches these filters.">
+        <source>No offer matches these filters.</source>
+        <target>Aucune offre ne correspond à ces filtres.</target>
+      </trans-unit>
+      <trans-unit id="5a013c49508291c6816ac388f93a2c11973086ed" resname="missing">
+        <source>missing</source>
+        <target>manquante</target>
+      </trans-unit>
+      <trans-unit id="df2cf4ff7300a28dd9cdba24b3fae05df8d4d297" resname="inactive product">
+        <source>inactive product</source>
+        <target>produit désactivé</target>
+      </trans-unit>
+      <trans-unit id="6c1c0da9889c9d53d4ddf0398698f4d5583c9844" resname="product missing">
+        <source>product missing</source>
+        <target>produit manquant</target>
+      </trans-unit>
+      <trans-unit id="d37f4cff295b02ebf6c61b3ece2064615c24923c" resname="Whole product">
+        <source>Whole product</source>
+        <target>Produit entier</target>
+      </trans-unit>
+      <trans-unit id="70550ed100480b77ba5c27f97519d44d6563eb2b" resname="invalid combination">
+        <source>invalid combination</source>
+        <target>combinaison invalide</target>
+      </trans-unit>
+      <trans-unit id="5548ae4f34cbb6e30414532924e2088d915b460f" resname="days">
+        <source>days</source>
+        <target>jours</target>
+      </trans-unit>
+      <trans-unit id="9454c7ed5411f7fa79ff2a4764619fd5d0ed04e2" resname="There is no delete action for an offer. Archiving keeps the record and its price history, which stock batches and settlements will depend on.">
+        <source>There is no delete action for an offer. Archiving keeps the record and its price history, which stock batches and settlements will depend on.</source>
+        <target>Il n'existe aucune action de suppression pour une offre. L'archivage conserve l'enregistrement et son historique de prix, dont dépendront les lots de stock et les règlements.</target>
+      </trans-unit>
+      <trans-unit id="b706fec058b40ca28137d0df812ff2d202445ee1" resname="Edit offer">
+        <source>Edit offer</source>
+        <target>Modifier l'offre</target>
+      </trans-unit>
+      <trans-unit id="ad43a620f2ea1a0d4922e5887c61fed4d019b063" resname="New offer">
+        <source>New offer</source>
+        <target>Nouvelle offre</target>
+      </trans-unit>
+      <trans-unit id="5cf87b597056a000150698087a6d346c85b9bde3" resname="Catalogue data quality">
+        <source>Catalogue data quality</source>
+        <target>Qualité des données du catalogue</target>
+      </trans-unit>
+      <trans-unit id="da0ec51d1a4da94bef39ac55c9fcafec48074faa" resname="The product no longer exists in the catalogue. This offer can never be activated.">
+        <source>The product no longer exists in the catalogue. This offer can never be activated.</source>
+        <target>Le produit n'existe plus dans le catalogue. Cette offre ne pourra jamais être activée.</target>
+      </trans-unit>
+      <trans-unit id="0158b4550c4be49418ebc866137fa2c61ab1a670" resname="The combination no longer exists. This offer can never be activated.">
+        <source>The combination no longer exists. This offer can never be activated.</source>
+        <target>La combinaison n'existe plus. Cette offre ne pourra jamais être activée.</target>
+      </trans-unit>
+      <trans-unit id="a465523efadd620cec1962dd70df6f2ecd61a811" resname="The combination belongs to a different product. This offer can never be activated.">
+        <source>The combination belongs to a different product. This offer can never be activated.</source>
+        <target>La combinaison appartient à un autre produit. Cette offre ne pourra jamais être activée.</target>
+      </trans-unit>
+      <trans-unit id="dc46550b163efdbabc48b421f71ffbc0a3b6cec4" resname="The product is disabled in the catalogue. This does not prevent the offer from being activated.">
+        <source>The product is disabled in the catalogue. This does not prevent the offer from being activated.</source>
+        <target>Le produit est désactivé dans le catalogue. Cela n'empêche pas l'activation de l'offre.</target>
+      </trans-unit>
+      <trans-unit id="e8cd3fa34280bfd8b5138335365ffe328024a1e7" resname="The product has no reference. This does not prevent activation.">
+        <source>The product has no reference. This does not prevent activation.</source>
+        <target>Le produit n'a pas de référence. Cela n'empêche pas l'activation.</target>
+      </trans-unit>
+      <trans-unit id="c157368b5b3f616b5ae8a21d15da0baac62a1bfd" resname="The combination has no reference. This does not prevent activation.">
+        <source>The combination has no reference. This does not prevent activation.</source>
+        <target>La combinaison n'a pas de référence. Cela n'empêche pas l'activation.</target>
+      </trans-unit>
+      <trans-unit id="73fc459c8468c0e6abf4d74240b1a28175346454" resname="The product has no name in the default language. This does not prevent activation.">
+        <source>The product has no name in the default language. This does not prevent activation.</source>
+        <target>Le produit n'a pas de nom dans la langue par défaut. Cela n'empêche pas l'activation.</target>
+      </trans-unit>
+      <trans-unit id="5ebbe5ff6300e352b86faa72b7502618d9437bfd" resname="The product uses a tax rules group flagged as a data-quality risk. This is a business decision and does not prevent activation.">
+        <source>The product uses a tax rules group flagged as a data-quality risk. This is a business decision and does not prevent activation.</source>
+        <target>Le produit utilise un groupe de taxes signalé comme risque de qualité des données. C'est une décision métier et cela n'empêche pas l'activation.</target>
+      </trans-unit>
+      <trans-unit id="2efb693c8cc25eb5a08e82f40520acb5a3767b4d" resname="blocks activation">
+        <source>blocks activation</source>
+        <target>bloque l'activation</target>
+      </trans-unit>
+      <trans-unit id="563de066ae4e5e3eed2cfdd984324d59012f972d" resname="This offer cannot be activated yet">
+        <source>This offer cannot be activated yet</source>
+        <target>Cette offre ne peut pas encore être activée</target>
+      </trans-unit>
+      <trans-unit id="ad47e6731777500a9797d751961778ec107634a6" resname="Only an approved, verified and active cooperative may own an active offer.">
+        <source>Only an approved, verified and active cooperative may own an active offer.</source>
+        <target>Seule une coopérative approuvée, vérifiée et active peut détenir une offre active.</target>
+      </trans-unit>
+      <trans-unit id="07596f183f5e91b1778d5e47b2752b8d42aa763d" resname="disabled">
+        <source>disabled</source>
+        <target>désactivé</target>
+      </trans-unit>
+      <trans-unit id="98e98ce1e295310b38ea988a124b41aa2b19e20f" resname="Showing the first products only. A searchable selector is required before the catalogue grows.">
+        <source>Showing the first products only. A searchable selector is required before the catalogue grows.</source>
+        <target>Seuls les premiers produits sont affichés. Un sélecteur avec recherche sera nécessaire avant que le catalogue ne grandisse.</target>
+      </trans-unit>
+      <trans-unit id="ab900c8df798a0169ae3079ab024de7f42e8dc35" resname="A combination offer is the more specific one for that combination. Save the offer first to load the combination list.">
+        <source>A combination offer is the more specific one for that combination. Save the offer first to load the combination list.</source>
+        <target>Une offre de combinaison est la plus spécifique pour cette combinaison. Enregistrez d'abord l'offre pour charger la liste des combinaisons.</target>
+      </trans-unit>
+      <trans-unit id="e85b4567b0683d751f8c1a38f117424d5549f135" resname="Acquisition">
+        <source>Acquisition</source>
+        <target>Acquisition</target>
+      </trans-unit>
+      <trans-unit id="488223d0663c988e30d2ba860632f6b3ee302611" resname="What TWIZA pays the cooperative. Never shown to a customer.">
+        <source>What TWIZA pays the cooperative. Never shown to a customer.</source>
+        <target>Ce que TWIZA paie à la coopérative. Jamais affiché à un client.</target>
+      </trans-unit>
+      <trans-unit id="0412154498b1186ee306dbdd2b72e6e5bb5bf620" resname="Reason for a price change">
+        <source>Reason for a price change</source>
+        <target>Motif du changement de prix</target>
+      </trans-unit>
+      <trans-unit id="80ed499ebc2b9dc66b329a0e1ed70ab67e2e73ee" resname="Recorded in the price history. Every price change is journalled whether or not a reason is given.">
+        <source>Recorded in the price history. Every price change is journalled whether or not a reason is given.</source>
+        <target>Enregistré dans l'historique des prix. Tout changement de prix est journalisé, qu'un motif soit donné ou non.</target>
+      </trans-unit>
+      <trans-unit id="5bba4ef7add410c3be4985c02febd8539e13611b" resname="The proposed arrangement. It creates no stock, and a stock batch will freeze its own copy.">
+        <source>The proposed arrangement. It creates no stock, and a stock batch will freeze its own copy.</source>
+        <target>L'arrangement proposé. Il ne crée aucun stock, et un lot de stock figera sa propre copie.</target>
+      </trans-unit>
+      <trans-unit id="98d1cd7a7377f3358a803284f9dea23ca27b30ca" resname="Order limits">
+        <source>Order limits</source>
+        <target>Limites de commande</target>
+      </trans-unit>
+      <trans-unit id="a980e2f130a4dea3b9656505d88ce855477bc89d" resname="How much may be asked of this offer at once. This is not stock and not availability.">
+        <source>How much may be asked of this offer at once. This is not stock and not availability.</source>
+        <target>Quelle quantité peut être demandée à cette offre en une fois. Ce n'est ni du stock ni de la disponibilité.</target>
+      </trans-unit>
+      <trans-unit id="01528a74766a5f196439ab537784c2df868709c4" resname="Minimum quantity">
+        <source>Minimum quantity</source>
+        <target>Quantité minimale</target>
+      </trans-unit>
+      <trans-unit id="911ffc4b5795c3d449297728e564b0eafdde55e5" resname="Maximum quantity">
+        <source>Maximum quantity</source>
+        <target>Quantité maximale</target>
+      </trans-unit>
+      <trans-unit id="32d0755c34a5d1b251615a02919836b7d582c3d2" resname="Preparation delay">
+        <source>Preparation delay</source>
+        <target>Délai de préparation</target>
+      </trans-unit>
+      <trans-unit id="74228d5c2e261ed3ca5ec6b10fd0d7af4b2b0206" resname="How long the cooperative needs to prepare goods, in calendar days. This is not a delivery promise: it excludes transport and handling, and no customer-facing date is calculated from it.">
+        <source>How long the cooperative needs to prepare goods, in calendar days. This is not a delivery promise: it excludes transport and handling, and no customer-facing date is calculated from it.</source>
+        <target>Le temps nécessaire à la coopérative pour préparer la marchandise, en jours calendaires. Ce n'est pas une promesse de livraison : le transport et la manutention en sont exclus, et aucune date destinée au client n'en est calculée.</target>
+      </trans-unit>
+      <trans-unit id="dc55d66cd6ea297f06a5276eac7901ea75cf8b09" resname="Minimum days">
+        <source>Minimum days</source>
+        <target>Jours minimum</target>
+      </trans-unit>
+      <trans-unit id="992fd1a7b1c5cdc8cbb9c213f1fb673078ad49eb" resname="Maximum days">
+        <source>Maximum days</source>
+        <target>Jours maximum</target>
+      </trans-unit>
+      <trans-unit id="90cc02fe5496b6ad91a002ed2d9b9b90a997685a" resname="A made-to-order offer needs at least one day.">
+        <source>A made-to-order offer needs at least one day.</source>
+        <target>Une offre à la commande nécessite au moins un jour.</target>
+      </trans-unit>
+      <trans-unit id="82553e73566f0df217fb9f6793454741b9d8a15b" resname="Production capacity">
+        <source>Production capacity</source>
+        <target>Capacité de production</target>
+      </trans-unit>
+      <trans-unit id="e6ccb96cd1f80ce1d6ec6a7b3852d789015cb840" resname="Planning information only. It is never decremented, never reserved, and never used to decide whether something can be sold.">
+        <source>Planning information only. It is never decremented, never reserved, and never used to decide whether something can be sold.</source>
+        <target>Information de planification uniquement. Elle n'est jamais décrémentée, jamais réservée, et jamais utilisée pour décider si quelque chose peut être vendu.</target>
+      </trans-unit>
+      <trans-unit id="552c583886ba01d8829947f6583f40e3ebbee28d" resname="Capacity quantity">
+        <source>Capacity quantity</source>
+        <target>Quantité de capacité</target>
+      </trans-unit>
+      <trans-unit id="9cfbc04a2577fe4dd0ab9bfc4430695181b04384" resname="Capacity period">
+        <source>Capacity period</source>
+        <target>Période de capacité</target>
+      </trans-unit>
+      <trans-unit id="6b7cd0db1076f27e054e18140e50ddf896c1ddd9" resname="Offer status">
+        <source>Offer status</source>
+        <target>Statut de l'offre</target>
+      </trans-unit>
+      <trans-unit id="c9a2a63095f4c993b046a646f54d1c852375e1c1" resname="An active offer must be approved, eligible, priced, and owned by an approved, verified and active cooperative.">
+        <source>An active offer must be approved, eligible, priced, and owned by an approved, verified and active cooperative.</source>
+        <target>Une offre active doit être approuvée, éligible, valorisée, et détenue par une coopérative approuvée, vérifiée et active.</target>
+      </trans-unit>
+      <trans-unit id="a2c2ffc93c062924b140c25b7c2a7faa8730e928" resname="Internal notes">
+        <source>Internal notes</source>
+        <target>Notes internes</target>
+      </trans-unit>
+      <trans-unit id="23b83ec4bfdc2b9b5cabbbf16bb8c1bb98599555" resname="Save offer">
+        <source>Save offer</source>
+        <target>Enregistrer l'offre</target>
+      </trans-unit>
+      <trans-unit id="d25e29dcf890b1059e8f4a79e04d77e34cbeeb3d" resname="Purchase price history">
+        <source>Purchase price history</source>
+        <target>Historique du prix d'achat</target>
+      </trans-unit>
+      <trans-unit id="2bed2af52d13196d84824f7e415db9e01cce06ae" resname="Append-only. Rows are never edited or deleted, and there is no control here that could do so.">
+        <source>Append-only. Rows are never edited or deleted, and there is no control here that could do so.</source>
+        <target>En ajout seul. Les lignes ne sont jamais modifiées ni supprimées, et aucun contrôle ici ne permet de le faire.</target>
+      </trans-unit>
+      <trans-unit id="44408c6ee8339e3691e35100317b261732af5735" resname="Changed at">
+        <source>Changed at</source>
+        <target>Modifié le</target>
+      </trans-unit>
+      <trans-unit id="ccd50de7e07b3fc7ee1de78658bfcbd4e113c4b5" resname="Old price">
+        <source>Old price</source>
+        <target>Ancien prix</target>
+      </trans-unit>
+      <trans-unit id="5d3221bfe805c91b6171a5053230463cf5acc489" resname="New price">
+        <source>New price</source>
+        <target>Nouveau prix</target>
+      </trans-unit>
+      <trans-unit id="1e543f62310fd1389f96629ad6e0043efa4eeb91" resname="By employee">
+        <source>By employee</source>
+        <target>Par employé</target>
+      </trans-unit>
+      <trans-unit id="f219cc0614ae6860f43a3cd84b5cf31fc312cd9d" resname="Reason">
+        <source>Reason</source>
+        <target>Motif</target>
+      </trans-unit>
+      <trans-unit id="71baced60bffe28efb21e84cad5a5feec0bbac10" resname="No price history yet.">
+        <source>No price history yet.</source>
+        <target>Aucun historique de prix.</target>
+      </trans-unit>
+      <trans-unit id="1359d363623ee5915410b03c0acd8e5c8a630299" resname="opening price">
+        <source>opening price</source>
+        <target>prix initial</target>
+      </trans-unit>
+      <trans-unit id="6fc0529f2d39a3e275dc9022c1ddcd320aa12336" resname="Change status">
+        <source>Change status</source>
+        <target>Changer le statut</target>
+      </trans-unit>
+      <trans-unit id="f4657c21d19576277bac947a6c5bb1caff876cd5" resname="Set eligibility">
+        <source>Set eligibility</source>
+        <target>Définir l'éligibilité</target>
+      </trans-unit>
+      <trans-unit id="f0a10703fa88460e059a54a66852df6e51399dd8" resname="The offer could not be saved.">
+        <source>The offer could not be saved.</source>
+        <target>L'offre n'a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="ae37beb8c73348da88c041891cc394179498648c" resname="Offer saved.">
+        <source>Offer saved.</source>
+        <target>Offre enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="385a4959fa5ac631a845786754b722c8eaf49662" resname="This offer does not exist.">
+        <source>This offer does not exist.</source>
+        <target>Cette offre n'existe pas.</target>
+      </trans-unit>
+      <trans-unit id="e7d10be71c102de75c551462d2bb7c3d30c522f4" resname="This status change is not permitted from the current status.">
+        <source>This status change is not permitted from the current status.</source>
+        <target>Ce changement de statut n'est pas autorisé depuis le statut actuel.</target>
+      </trans-unit>
+      <trans-unit id="be01c2a89cc95b353632400ca76c5a04087eafbe" resname="The offer status could not be updated.">
+        <source>The offer status could not be updated.</source>
+        <target>Le statut de l'offre n'a pas pu être mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="e883b708bc162c84bfedf88163b0bf127d275087" resname="Offer archived. No data was deleted.">
+        <source>Offer archived. No data was deleted.</source>
+        <target>Offre archivée. Aucune donnée supprimée.</target>
+      </trans-unit>
+      <trans-unit id="be5bc5e7eb1e3f5010ed730e687080d882803d61" resname="Offer status updated.">
+        <source>Offer status updated.</source>
+        <target>Statut de l'offre mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="93d2365aa7243b7cd6c524c4277c19d01295c24c" resname="Unknown eligibility status.">
+        <source>Unknown eligibility status.</source>
+        <target>Statut d'éligibilité inconnu.</target>
+      </trans-unit>
+      <trans-unit id="477a2ecb4a29259e94a52ad7da5607756b3baa70" resname="The eligibility could not be updated.">
+        <source>The eligibility could not be updated.</source>
+        <target>L'éligibilité n'a pas pu être mise à jour.</target>
+      </trans-unit>
+      <trans-unit id="87c7d9f569b4518ee12c2ff34b9bd5f58d9a9b57" resname="Eligibility updated.">
+        <source>Eligibility updated.</source>
+        <target>Éligibilité mise à jour.</target>
+      </trans-unit>
+      <trans-unit id="f681c90f3834587cc70fcc1b8a61ccc0fab156ab" resname="The offer could not be updated.">
+        <source>The offer could not be updated.</source>
+        <target>L'offre n'a pas pu être mise à jour.</target>
+      </trans-unit>
+      <trans-unit id="ad446a3ce2060da7ce348f5e47211de491ad169e" resname="Offer activated.">
+        <source>Offer activated.</source>
+        <target>Offre activée.</target>
+      </trans-unit>
+      <trans-unit id="feb3da76461f26d70bb1968fd039f91b4eb48ec3" resname="Offer deactivated.">
+        <source>Offer deactivated.</source>
+        <target>Offre désactivée.</target>
+      </trans-unit>
+      <trans-unit id="f63550cedb2fc2b9002bee5d95cfbd11b69fe14c" resname="Consignment">
+        <source>Consignment</source>
+        <target>Dépôt-vente</target>
+      </trans-unit>
+      <trans-unit id="8b70c504aa09cadfdc4baac6909b492d9d63db71" resname="Purchased">
+        <source>Purchased</source>
+        <target>Achat ferme</target>
+      </trans-unit>
+      <trans-unit id="1c80e107b822e406e379b4dc153b1a2ccde1511c" resname="Made to order">
+        <source>Made to order</source>
+        <target>À la commande</target>
+      </trans-unit>
+      <trans-unit id="22705e738a7a182dc29cb9c6ad3014a8b166191b" resname="Not checked">
+        <source>Not checked</source>
+        <target>Non vérifiée</target>
+      </trans-unit>
+      <trans-unit id="3e7a6e9cac736a1d27701015ab0fcc85cbc08895" resname="Eligible">
+        <source>Eligible</source>
+        <target>Éligible</target>
+      </trans-unit>
+      <trans-unit id="aacd315bbdd6986c0b8037815f27d4f30074ab17" resname="Ineligible">
+        <source>Ineligible</source>
+        <target>Non éligible</target>
+      </trans-unit>
+      <trans-unit id="a689a999a5e62055bda8c21b1dbe92c119308def" resname="Expired">
+        <source>Expired</source>
+        <target>Expirée</target>
+      </trans-unit>
+      <trans-unit id="99613c74ce010d98ed5501785f3591344a19bc17" resname="Blocked">
+        <source>Blocked</source>
+        <target>Bloquée</target>
+      </trans-unit>
+      <trans-unit id="9aecfcda6e8c1c1aee2f1f6d3a86192b4ed08d1c" resname="Per day">
+        <source>Per day</source>
+        <target>Par jour</target>
+      </trans-unit>
+      <trans-unit id="492dd7dee9b773dc0a17e61bd5a93123e94e4b5d" resname="Per week">
+        <source>Per week</source>
+        <target>Par semaine</target>
+      </trans-unit>
+      <trans-unit id="1a36802b88084b55c9b2afa954cec98d8d21c91f" resname="Per month">
+        <source>Per month</source>
+        <target>Par mois</target>
+      </trans-unit>
+      <trans-unit id="33df6fb9ee85af0f35e1665a2a7aeb8286e95815" resname="Test fixture records still present (code starts with TEST-)">
+        <source>Test fixture records still present (code starts with TEST-)</source>
+        <target>Enregistrements de test encore présents (code commençant par TEST-)</target>
+      </trans-unit>
+      <trans-unit id="48649af0b29cb36c16ac2db27cea0c79f7a19ee1" resname="Non-seeded regions that nothing references">
+        <source>Non-seeded regions that nothing references</source>
+        <target>Régions non initialisées que rien ne référence</target>
+      </trans-unit>
+      <trans-unit id="2c1b1108db58cc13b6d01804aa6d56f4e5c6ca49" resname="Disabled geography still used by an active cooperative">
+        <source>Disabled geography still used by an active cooperative</source>
+        <target>Géographie désactivée encore utilisée par une coopérative active</target>
+      </trans-unit>
+      <trans-unit id="03a2931bd5385e7a4939ad938c018d552d4a6fcc" resname="Archived cooperatives that are still active">
+        <source>Archived cooperatives that are still active</source>
+        <target>Coopératives archivées encore actives</target>
+      </trans-unit>
+      <trans-unit id="26b38eb9327834ad542c530c64dc61369a2c3e3e" resname="External ids recorded without an external source">
+        <source>External ids recorded without an external source</source>
+        <target>Identifiants externes enregistrés sans source externe</target>
+      </trans-unit>
+      <trans-unit id="029f720fefde261cd564f03f814ebbbc437520e0" resname="Translation rows whose parent record is missing">
+        <source>Translation rows whose parent record is missing</source>
+        <target>Lignes de traduction dont l'enregistrement parent est manquant</target>
+      </trans-unit>
+      <trans-unit id="e101b7c9ba6bbb920899621225903aa0070682a7" resname="Offers whose cooperative no longer exists">
+        <source>Offers whose cooperative no longer exists</source>
+        <target>Offres dont la coopérative n'existe plus</target>
+      </trans-unit>
+      <trans-unit id="57a8f3b3ba5df0a1b731289f21cdd1789b96c51b" resname="Offers whose product no longer exists in the catalogue">
+        <source>Offers whose product no longer exists in the catalogue</source>
+        <target>Offres dont le produit n'existe plus dans le catalogue</target>
+      </trans-unit>
+      <trans-unit id="6f18df13cf8145620607db0aac7f81fe2f22078b" resname="Offers pointing at a combination that no longer exists">
+        <source>Offers pointing at a combination that no longer exists</source>
+        <target>Offres pointant vers une combinaison qui n'existe plus</target>
+      </trans-unit>
+      <trans-unit id="1b41de213c53fe5209c85e7e54e0d406d4333c11" resname="Offers whose combination belongs to a different product">
+        <source>Offers whose combination belongs to a different product</source>
+        <target>Offres dont la combinaison appartient à un autre produit</target>
+      </trans-unit>
+      <trans-unit id="c07f0258c727144ffd5c7dc19ed2b96523bc27d9" resname="Duplicate cooperative / product / combination offers">
+        <source>Duplicate cooperative / product / combination offers</source>
+        <target>Offres en double pour coopérative / produit / combinaison</target>
+      </trans-unit>
+      <trans-unit id="53d68ce4fed3b3009fb2baa579362c2c71d0cb5b" resname="Active offers under an inactive cooperative">
+        <source>Active offers under an inactive cooperative</source>
+        <target>Offres actives sous une coopérative inactive</target>
+      </trans-unit>
+      <trans-unit id="9be9840671bc14e7980c7ec80ef34699f8de1edc" resname="Active offers under a cooperative that is not approved">
+        <source>Active offers under a cooperative that is not approved</source>
+        <target>Offres actives sous une coopérative non approuvée</target>
+      </trans-unit>
+      <trans-unit id="63da9ad4b066f2566691f301c81153db01af5038" resname="Active offers under a cooperative that is not verified">
+        <source>Active offers under a cooperative that is not verified</source>
+        <target>Offres actives sous une coopérative non vérifiée</target>
+      </trans-unit>
+      <trans-unit id="df320f67c06a55a64245791e5a0bcd431aa7093c" resname="Active offers with an invalid purchase price or currency">
+        <source>Active offers with an invalid purchase price or currency</source>
+        <target>Offres actives avec un prix d'achat ou une devise invalide</target>
+      </trans-unit>
+      <trans-unit id="f9f109eba77fdcf0c366daf354ee8a63ce25f75c" resname="Active offers with invalid minimum or maximum quantities">
+        <source>Active offers with invalid minimum or maximum quantities</source>
+        <target>Offres actives avec des quantités minimale ou maximale invalides</target>
+      </trans-unit>
+      <trans-unit id="0a1d7342e31e92799908af2e8d78afa44073da51" resname="Offers whose maximum preparation delay is shorter than the minimum">
+        <source>Offers whose maximum preparation delay is shorter than the minimum</source>
+        <target>Offres dont le délai de préparation maximal est inférieur au minimal</target>
+      </trans-unit>
+      <trans-unit id="101c99ff2b3e94d27582c5e7ab89a66e968d2b43" resname="Made-to-order offers with no preparation delay">
+        <source>Made-to-order offers with no preparation delay</source>
+        <target>Offres à la commande sans délai de préparation</target>
+      </trans-unit>
+      <trans-unit id="9da3b85ba1192a6b424a372ee17eb55571ed6cbc" resname="Offers with an unknown supply mode or capacity period">
+        <source>Offers with an unknown supply mode or capacity period</source>
+        <target>Offres avec un mode d'approvisionnement ou une période de capacité inconnus</target>
+      </trans-unit>
+      <trans-unit id="be139fb18281518cbd1fe4e794da48c3a16c27b5" resname="Archived offers that are still active">
+        <source>Archived offers that are still active</source>
+        <target>Offres archivées encore actives</target>
+      </trans-unit>
+      <trans-unit id="ff9c168f6e4953465bc433e65cfcd0caf12fd722" resname="Active offers that are not approved">
+        <source>Active offers that are not approved</source>
+        <target>Offres actives non approuvées</target>
+      </trans-unit>
+      <trans-unit id="b64e18cad2efbedb484f4f05cb9e7e015b68f1eb" resname="Active offers that are not marked eligible">
+        <source>Active offers that are not marked eligible</source>
+        <target>Offres actives non marquées éligibles</target>
+      </trans-unit>
+      <trans-unit id="f4149efcf0f95c55fcc3be761559a3791aaa2595" resname="Offers with no opening price-history row">
+        <source>Offers with no opening price-history row</source>
+        <target>Offres sans ligne de prix initiale dans l'historique</target>
+      </trans-unit>
+      <trans-unit id="c1deb82db7c98d08b31427cca0db0e03950eacc6" resname="Offers whose latest price-history entry differs from the current price">
+        <source>Offers whose latest price-history entry differs from the current price</source>
+        <target>Offres dont la dernière entrée d'historique diffère du prix actuel</target>
+      </trans-unit>
+      <trans-unit id="ec1d6c4588546c94862dc4de96c45857647bb85a" resname="Offer test fixtures still present">
+        <source>Offer test fixtures still present</source>
+        <target>Fixtures de test d'offres encore présentes</target>
+      </trans-unit>
+      <trans-unit id="ddd8b32c18d0155817e389921d11878708050d18" resname="Price-history rows whose offer is missing">
+        <source>Price-history rows whose offer is missing</source>
+        <target>Lignes d'historique de prix dont l'offre est manquante</target>
+      </trans-unit>
+      <trans-unit id="d92bbe63370553b3ec1f6a2966be76aefcf8cd8b" resname="The cooperative usage guard does not count offers">
+        <source>The cooperative usage guard does not count offers</source>
+        <target>Le garde-fou d'utilisation des coopératives ne compte pas les offres</target>
+      </trans-unit>
+      <trans-unit id="05f169092e6f2209ceafa994fb6f511adc0667c6" resname="Offers whose product has no name in the default language">
+        <source>Offers whose product has no name in the default language</source>
+        <target>Offres dont le produit n'a pas de nom dans la langue par défaut</target>
+      </trans-unit>
+      <trans-unit id="d1c94190b31e01927f4ed57c3217c8354ca98d0f" resname="Offers whose product has no reference">
+        <source>Offers whose product has no reference</source>
+        <target>Offres dont le produit n'a pas de référence</target>
+      </trans-unit>
+      <trans-unit id="c43045b75bf38b3e5d63e5fc26f265e7f74c2d9b" resname="Offers whose product uses a flagged tax rules group">
+        <source>Offers whose product uses a flagged tax rules group</source>
+        <target>Offres dont le produit utilise un groupe de taxes signalé</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

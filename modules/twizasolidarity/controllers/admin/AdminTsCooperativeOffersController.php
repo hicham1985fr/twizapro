@@ -1,0 +1,403 @@
+<?php
+/**
+ * TWIZA Solidarity — Back Office: cooperative product offers.
+ *
+ * No SQL lives here. Every query goes through OfferRepository,
+ * CooperativeRepository or ProductCatalogue.
+ *
+ * There is no delete action for an offer. Removal is archiving (ADR-036).
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+use Twiza\Solidarity\Application\Offer\CooperativeStateCascade;
+use Twiza\Solidarity\Domain\Offer\CapacityPeriod;
+use Twiza\Solidarity\Domain\Offer\OfferEligibility;
+use Twiza\Solidarity\Domain\Offer\OfferStatus;
+use Twiza\Solidarity\Domain\Offer\OfferValidator;
+use Twiza\Solidarity\Domain\Offer\SupplyMode;
+use Twiza\Solidarity\Infrastructure\Catalogue\ProductCatalogue;
+use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class AdminTsCooperativeOffersController extends ModuleAdminController
+{
+    /** @var OfferRepository */
+    private $repository;
+
+    /** @var CooperativeRepository */
+    private $cooperatives;
+
+    /** @var ProductCatalogue */
+    private $catalogue;
+
+    /** @var int */
+    private $defaultLangId;
+
+    public function __construct()
+    {
+        $this->bootstrap = true;
+        $this->display = 'view';
+        $this->lang = false;
+
+        parent::__construct();
+
+        $this->repository = new OfferRepository();
+        $this->cooperatives = new CooperativeRepository();
+        $this->catalogue = new ProductCatalogue();
+        $this->defaultLangId = (int) Configuration::get('PS_LANG_DEFAULT');
+    }
+
+    public function initContent()
+    {
+        $this->show_toolbar = true;
+        $this->content = $this->renderPage();
+        $this->context->smarty->assign('content', $this->content);
+
+        parent::initContent();
+    }
+
+    public function postProcess()
+    {
+        $writeActions = [
+            'submitTsOffer',
+            'submitTsOfferStatus',
+            'submitTsOfferToggle',
+            'submitTsOfferEligibility',
+        ];
+
+        $isWrite = false;
+        foreach ($writeActions as $action) {
+            if (Tools::isSubmit($action)) {
+                $isWrite = true;
+                break;
+            }
+        }
+
+        if ($isWrite) {
+            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+                $this->errors[] = $this->module->t('You do not have permission to edit this.');
+
+                return parent::postProcess();
+            }
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->errors[] = $this->module->t('This action requires a POST request.');
+
+                return parent::postProcess();
+            }
+        }
+
+        if (Tools::isSubmit('submitTsOffer')) {
+            $this->processSave();
+        } elseif (Tools::isSubmit('submitTsOfferStatus')) {
+            $this->processStatus();
+        } elseif (Tools::isSubmit('submitTsOfferToggle')) {
+            $this->processToggle();
+        } elseif (Tools::isSubmit('submitTsOfferEligibility')) {
+            $this->processEligibility();
+        }
+
+        return parent::postProcess();
+    }
+
+    /* ═══════════════════════════ Actions ═══════════════════════════ */
+
+    private function processSave(): void
+    {
+        $id = (int) Tools::getValue('id_ts_cooperative_product_offer');
+
+        $data = [
+            'code' => strtoupper(trim((string) Tools::getValue('code'))),
+            'id_ts_cooperative' => (int) Tools::getValue('id_ts_cooperative'),
+            'id_product' => (int) Tools::getValue('id_product'),
+            'id_product_attribute' => (int) Tools::getValue('id_product_attribute'),
+            'purchase_price' => Tools::getValue('purchase_price'),
+            'currency_iso' => OfferValidator::CURRENCY,
+            'minimum_quantity' => (int) Tools::getValue('minimum_quantity'),
+            'maximum_quantity' => Tools::getValue('maximum_quantity'),
+            'preparation_days_min' => Tools::getValue('preparation_days_min'),
+            'preparation_days_max' => Tools::getValue('preparation_days_max'),
+            'production_capacity_quantity' => Tools::getValue('production_capacity_quantity'),
+            'production_capacity_period' => Tools::getValue('production_capacity_period'),
+            'default_supply_mode' => (string) Tools::getValue('default_supply_mode'),
+            'status' => (string) Tools::getValue('status'),
+            'eligibility_status' => (string) Tools::getValue('eligibility_status'),
+            'active' => (bool) Tools::getValue('active'),
+            'notes_internal' => Tools::getValue('notes_internal'),
+        ];
+
+        $forbidden = OfferValidator::detectForbiddenFields($data);
+        if ($forbidden !== []) {
+            $this->errors[] = $this->module->t('Unsupported fields were submitted and rejected.')
+                . ' (' . implode(', ', $forbidden) . ')';
+
+            return;
+        }
+
+        $errors = OfferValidator::validate($data, $this->buildContext($id, $data));
+
+        if ($errors !== []) {
+            foreach ($errors as $error) {
+                $this->errors[] = $this->module->t($error);
+            }
+
+            return;
+        }
+
+        $employeeId = (int) ($this->context->employee->id ?? 0);
+        $reason = trim((string) Tools::getValue('price_change_reason'));
+
+        $saved = $this->repository->save($id, $data, $employeeId, $reason === '' ? null : $reason);
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The offer could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Offer saved.');
+    }
+
+    private function processStatus(): void
+    {
+        $id = (int) Tools::getValue('id_ts_cooperative_product_offer');
+        $status = (string) Tools::getValue('new_status');
+
+        $offer = $this->repository->find($id);
+
+        if ($offer === null) {
+            $this->errors[] = $this->module->t('This offer does not exist.');
+
+            return;
+        }
+
+        if (!OfferStatus::canTransition((string) $offer['status'], $status)) {
+            $this->errors[] = $this->module->t('This status change is not permitted from the current status.');
+
+            return;
+        }
+
+        if (!$this->repository->changeStatus($id, $status)) {
+            $this->errors[] = $this->module->t('The offer status could not be updated.');
+
+            return;
+        }
+
+        $this->confirmations[] = $status === OfferStatus::ARCHIVED
+            ? $this->module->t('Offer archived. No data was deleted.')
+            : $this->module->t('Offer status updated.');
+    }
+
+    private function processEligibility(): void
+    {
+        $id = (int) Tools::getValue('id_ts_cooperative_product_offer');
+        $eligibility = (string) Tools::getValue('new_eligibility');
+
+        if (!OfferEligibility::isValid($eligibility)) {
+            $this->errors[] = $this->module->t('Unknown eligibility status.');
+
+            return;
+        }
+
+        if (!$this->repository->setEligibility($id, $eligibility)) {
+            $this->errors[] = $this->module->t('The eligibility could not be updated.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Eligibility updated.');
+    }
+
+    private function processToggle(): void
+    {
+        $id = (int) Tools::getValue('id_ts_cooperative_product_offer');
+        $activate = (int) Tools::getValue('activate') === 1;
+
+        $offer = $this->repository->find($id);
+
+        if ($offer === null) {
+            $this->errors[] = $this->module->t('This offer does not exist.');
+
+            return;
+        }
+
+        if ($activate) {
+            /* Re-derive the whole activation rule rather than trusting the two
+               columns: the cooperative or the product may have changed since
+               the offer was approved. */
+            $blockers = OfferValidator::activationBlockers($offer, $this->buildContext($id, $offer));
+
+            if ($blockers !== []) {
+                foreach ($blockers as $blocker) {
+                    $this->errors[] = $this->module->t($blocker);
+                }
+
+                return;
+            }
+        }
+
+        if (!$this->repository->setActive($id, $activate)) {
+            $this->errors[] = $this->module->t('The offer could not be updated.');
+
+            return;
+        }
+
+        $this->confirmations[] = $activate
+            ? $this->module->t('Offer activated.')
+            : $this->module->t('Offer deactivated.');
+    }
+
+    /* ═══════════════════════════ Context ═══════════════════════════ */
+
+    /**
+     * Everything the validator needs about the world outside the payload.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function buildContext(int $id, array $data): array
+    {
+        $idCooperative = (int) ($data['id_ts_cooperative'] ?? 0);
+        $idProduct = (int) ($data['id_product'] ?? 0);
+        $idAttribute = max(0, (int) ($data['id_product_attribute'] ?? 0));
+
+        $cooperative = $idCooperative > 0 ? $this->cooperatives->find($idCooperative) : null;
+
+        return [
+            'id' => $id,
+            'code_taken_by' => $this->repository->idByCode((string) ($data['code'] ?? '')),
+            'pair_taken_by' => $this->repository->idByTriple($idCooperative, $idProduct, $idAttribute),
+            'product_exists' => $this->catalogue->productExists($idProduct),
+            'product_has_combinations' => $this->catalogue->productHasCombinations($idProduct),
+            'combination_product_id' => $this->catalogue->combinationProductId($idAttribute),
+            'cooperative_exists' => $cooperative !== null,
+            'cooperative_status' => (string) ($cooperative['status'] ?? ''),
+            'cooperative_verification' => (string) ($cooperative['verification_status'] ?? ''),
+            'cooperative_active' => (int) ($cooperative['active'] ?? 0) === 1,
+        ];
+    }
+
+    /* ═══════════════════════════ Rendering ═══════════════════════════ */
+
+    private function renderPage(): string
+    {
+        $idLang = (int) $this->context->language->id;
+
+        $filters = [
+            'search' => trim((string) Tools::getValue('ts_search')),
+            'cooperative' => (int) Tools::getValue('ts_cooperative'),
+            'product' => (int) Tools::getValue('ts_product'),
+            'supply_mode' => (string) Tools::getValue('ts_supply_mode'),
+            'status' => (string) Tools::getValue('ts_status'),
+            'eligibility' => (string) Tools::getValue('ts_eligibility'),
+            'active' => Tools::getValue('ts_active'),
+            'missing_product' => (int) Tools::getValue('ts_missing_product'),
+            'invalid_combination' => (int) Tools::getValue('ts_invalid_combination'),
+        ];
+
+        $rows = $this->repository->search($idLang, $filters);
+
+        $edit = null;
+        $editWarnings = [];
+        $editHistory = [];
+        $editCombinations = [];
+        $editBlockers = [];
+
+        $editId = (int) Tools::getValue('edit');
+
+        if ($editId > 0) {
+            $edit = $this->repository->find($editId);
+
+            if ($edit !== null) {
+                $editWarnings = $this->catalogue->qualityWarnings(
+                    (int) $edit['id_product'],
+                    (int) $edit['id_product_attribute'],
+                    $idLang
+                );
+                $editHistory = $this->repository->priceHistory($editId);
+                $editCombinations = $this->catalogue->combinations((int) $edit['id_product'], $idLang);
+                $editBlockers = OfferValidator::activationBlockers($edit, $this->buildContext($editId, $edit));
+            }
+        }
+
+        $catalogue = $this->catalogue->listProducts($idLang);
+        $cascade = new CooperativeStateCascade();
+
+        $this->context->smarty->assign([
+            'ts_offers' => $rows,
+            'ts_count' => count($rows),
+            'ts_cooperatives' => $this->cooperatives->search($idLang, []),
+            'ts_products' => $catalogue['products'],
+            'ts_products_total' => $catalogue['total'],
+            'ts_products_truncated' => $catalogue['truncated'],
+            'ts_supply_modes' => $this->options(SupplyMode::labels()),
+            'ts_statuses' => $this->options(OfferStatus::labels()),
+            'ts_eligibilities' => $this->options(OfferEligibility::labels()),
+            'ts_capacity_periods' => $this->options(CapacityPeriod::labels()),
+            'ts_currency' => OfferValidator::CURRENCY,
+            'ts_no_combination' => OfferValidator::NO_COMBINATION,
+            'ts_filters' => $filters,
+            'ts_edit' => $edit,
+            'ts_edit_warnings' => $editWarnings,
+            'ts_edit_history' => $editHistory,
+            'ts_edit_combinations' => $editCombinations,
+            'ts_edit_blockers' => $editBlockers,
+            'ts_active_offer_counts' => $this->activeOfferCounts($cascade, $rows),
+            'ts_link' => self::$currentIndex . '&token=' . $this->token,
+        ]);
+
+        return $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/offers.tpl'
+        );
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $rows
+     *
+     * @return array<int, int>
+     */
+    private function activeOfferCounts(CooperativeStateCascade $cascade, array $rows): array
+    {
+        $counts = [];
+
+        foreach ($rows as $row) {
+            $id = (int) $row['id_ts_cooperative'];
+
+            if (!isset($counts[$id])) {
+                $counts[$id] = $cascade->activeOfferCount($id);
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @param array<string, string> $labels
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function options(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $value => $label) {
+            $out[] = ['value' => $value, 'label' => $this->module->t($label)];
+        }
+
+        return $out;
+    }
+
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+        $this->addCSS($this->module->getPathUri() . 'views/css/admin.css');
+    }
+}
