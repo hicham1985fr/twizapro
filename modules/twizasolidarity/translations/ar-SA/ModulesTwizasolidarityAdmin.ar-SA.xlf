@@ -1025,6 +1025,474 @@
         <source>Cleanup after a failed base installation also failed: %error%</source>
         <target>فشل أيضاً التنظيف بعد فشل التثبيت الأساسي: %error%</target>
       </trans-unit>
+      <trans-unit id="84278913713ed9e850f69cda21afe87099f9db94" resname="Sales points">
+        <source>Sales points</source>
+        <target>نقاط البيع</target>
+      </trans-unit>
+      <trans-unit id="71f6ce4f1f79edbf6f68609c3ff4ec0e637ba624" resname="Sales point">
+        <source>Sales point</source>
+        <target>نقطة البيع</target>
+      </trans-unit>
+      <trans-unit id="824feee0aa6af3d93311bb68ba75eb95fc01d9f1" resname="Storage locations">
+        <source>Storage locations</source>
+        <target>مواقع التخزين</target>
+      </trans-unit>
+      <trans-unit id="b6e22442905f8e08a045cd1b00513a81b775d877" resname="Storage location">
+        <source>Storage location</source>
+        <target>موقع التخزين</target>
+      </trans-unit>
+      <trans-unit id="55de88709232ec03a7618ceae9b2248419fdc862" resname="Shop">
+        <source>Shop</source>
+        <target>متجر</target>
+      </trans-unit>
+      <trans-unit id="908d3d64c884d258e1da3cd69eff4b37cabcb119" resname="Depot">
+        <source>Depot</source>
+        <target>مستودع</target>
+      </trans-unit>
+      <trans-unit id="31d8f94e660565dc22c31cda2678efd763e7c420" resname="Pickup point">
+        <source>Pickup point</source>
+        <target>نقطة استلام</target>
+      </trans-unit>
+      <trans-unit id="8e01f6bc779551abd58a9f18b22bd3ee4988d020" resname="Hybrid">
+        <source>Hybrid</source>
+        <target>مختلط</target>
+      </trans-unit>
+      <trans-unit id="cd7f031dd6d5768e19931e50b8882001dc0ba76b" resname="Can sell in store">
+        <source>Can sell in store</source>
+        <target>يمكنه البيع في المحل</target>
+      </trans-unit>
+      <trans-unit id="b2cceec1254806ccfe092535bc80d0448bc48c0c" resname="Can store stock">
+        <source>Can store stock</source>
+        <target>يمكنه تخزين المخزون</target>
+      </trans-unit>
+      <trans-unit id="71b352795cd6df40ff1c4bbf335e80bb2a08a4dd" resname="Can fulfil orders">
+        <source>Can fulfil orders</source>
+        <target>يمكنه تنفيذ الطلبات</target>
+      </trans-unit>
+      <trans-unit id="f26a49d0521c51419a1c43942f2a1d5307f649f9" resname="Can receive stock">
+        <source>Can receive stock</source>
+        <target>يمكنه استلام المخزون</target>
+      </trans-unit>
+      <trans-unit id="36988f54fded7463bfefa740fb7051216c830758" resname="Can handle pickup">
+        <source>Can handle pickup</source>
+        <target>يمكنه إدارة الاستلام</target>
+      </trans-unit>
+      <trans-unit id="6f2803ee0067a0600db6a8f49cd7006f7170e646" resname="Can handle returns">
+        <source>Can handle returns</source>
+        <target>يمكنه إدارة المرتجعات</target>
+      </trans-unit>
+      <trans-unit id="ca09c54bff74a82bae543ebe259f7452ee8c5293" resname="Capabilities">
+        <source>Capabilities</source>
+        <target>القدرات</target>
+      </trans-unit>
+      <trans-unit id="79fd1355be5e5c3a2d4b8536cbbd16e2b9043764" resname="Capability">
+        <source>Capability</source>
+        <target>القدرة</target>
+      </trans-unit>
+      <trans-unit id="d491c058f8815685fc42caedfe721272f60cc00d" resname="Temporarily closed">
+        <source>Temporarily closed</source>
+        <target>مغلق مؤقتاً</target>
+      </trans-unit>
+      <trans-unit id="848c737fd065d54daea08288cfa652dd24998769" resname="Sellable stock">
+        <source>Sellable stock</source>
+        <target>مخزون قابل للبيع</target>
+      </trans-unit>
+      <trans-unit id="5d4c24ac11afd72e0b13f8c83641bc8cbd3233fb" resname="Receiving area">
+        <source>Receiving area</source>
+        <target>منطقة الاستلام</target>
+      </trans-unit>
+      <trans-unit id="7f983c163b8d6973ad2a1aa6de868dad5be7f8e2" resname="Quarantine">
+        <source>Quarantine</source>
+        <target>الحجر</target>
+      </trans-unit>
+      <trans-unit id="9c41d66ae352ef07aec03267e316de144e499261" resname="Damaged goods">
+        <source>Damaged goods</source>
+        <target>بضاعة تالفة</target>
+      </trans-unit>
+      <trans-unit id="db93812c6e69ea32d4e7b0aa78df8fc5905fe768" resname="Display / showroom">
+        <source>Display / showroom</source>
+        <target>عرض / صالة عرض</target>
+      </trans-unit>
+      <trans-unit id="9582a02f141fc4b345b2936eba691cd0654efebc" resname="Returns">
+        <source>Returns</source>
+        <target>المرتجعات</target>
+      </trans-unit>
+      <trans-unit id="09c5c8e2a8897bc0edce634a5c2360da4a9a542f" resname="General storage">
+        <source>General storage</source>
+        <target>تخزين عام</target>
+      </trans-unit>
+      <trans-unit id="23760f6046b418c1a4ce1419a18c4a514199ff26" resname="Sellable">
+        <source>Sellable</source>
+        <target>قابل للبيع</target>
+      </trans-unit>
+      <trans-unit id="6117e11816da6e41cebc1a37590e54497fa194c5" resname="Opening hours">
+        <source>Opening hours</source>
+        <target>ساعات العمل</target>
+      </trans-unit>
+      <trans-unit id="932eeb1076c85e522f02e15441fa371e3fd000ac" resname="Monday">
+        <source>Monday</source>
+        <target>الاثنين</target>
+      </trans-unit>
+      <trans-unit id="42e43b612a5dfae57ddf5929f0fb945ae83cbf61" resname="Tuesday">
+        <source>Tuesday</source>
+        <target>الثلاثاء</target>
+      </trans-unit>
+      <trans-unit id="5656b9b79b0316fc611a9c30d2ffac25228b8371" resname="Wednesday">
+        <source>Wednesday</source>
+        <target>الأربعاء</target>
+      </trans-unit>
+      <trans-unit id="76031ddf92450ba52c1e3945097079807a9065c2" resname="Thursday">
+        <source>Thursday</source>
+        <target>الخميس</target>
+      </trans-unit>
+      <trans-unit id="d166e844a3f3f87149cc4f866eb998e9a751c72a" resname="Friday">
+        <source>Friday</source>
+        <target>الجمعة</target>
+      </trans-unit>
+      <trans-unit id="17063c506b81a46c2eb7716af50cf19d4ed5a6c6" resname="Saturday">
+        <source>Saturday</source>
+        <target>السبت</target>
+      </trans-unit>
+      <trans-unit id="bc5dd045b8623ddfc4bd0bce98ca5fda42accf88" resname="Sunday">
+        <source>Sunday</source>
+        <target>الأحد</target>
+      </trans-unit>
+      <trans-unit id="987b9ced08d4ac5d11d286ca4b54b99a4f69164b" resname="Day">
+        <source>Day</source>
+        <target>اليوم</target>
+      </trans-unit>
+      <trans-unit id="88d86b7721d587644e9c4cf33a084202cb3b0ff0" resname="Closed">
+        <source>Closed</source>
+        <target>مغلق</target>
+      </trans-unit>
+      <trans-unit id="976c38af550ea6b30fdedc47a6fb762608d3089a" resname="Opens at">
+        <source>Opens at</source>
+        <target>يفتح في</target>
+      </trans-unit>
+      <trans-unit id="dca615dc6469feb7a34df1ee4fc5d6a758a744bf" resname="Closes at">
+        <source>Closes at</source>
+        <target>يغلق في</target>
+      </trans-unit>
+      <trans-unit id="277ac054f6377182727697096af9d58ac3b0533f" resname="Save opening hours">
+        <source>Save opening hours</source>
+        <target>حفظ ساعات العمل</target>
+      </trans-unit>
+      <trans-unit id="d1f7dc891b5e5d1797163b556e805123c9369e4f" resname="Timezone">
+        <source>Timezone</source>
+        <target>المنطقة الزمنية</target>
+      </trans-unit>
+      <trans-unit id="6e7c443bcbde22d7837280ae217e7d55136af581" resname="Default fulfilment point">
+        <source>Default fulfilment point</source>
+        <target>نقطة التنفيذ الافتراضية</target>
+      </trans-unit>
+      <trans-unit id="808d7dca8a74d84af27a2d6602c3d786de45fe1e" resname="Default">
+        <source>Default</source>
+        <target>افتراضي</target>
+      </trans-unit>
+      <trans-unit id="a716a245484e780849fb7e8c11fa2fda838eb89c" resname="Save default">
+        <source>Save default</source>
+        <target>حفظ الافتراضي</target>
+      </trans-unit>
+      <trans-unit id="93039e609d94a24f3572b794a31b21525a09af2b" resname="Not set">
+        <source>Not set</source>
+        <target>غير محدد</target>
+      </trans-unit>
+      <trans-unit id="19889c9071187d1727a383fa9fa0fcc938f5f5ed" resname="Current:">
+        <source>Current:</source>
+        <target>الحالي:</target>
+      </trans-unit>
+      <trans-unit id="e59e8f15f76017b59aaf0246d5a07ba76a7d553e" resname="Locations">
+        <source>Locations</source>
+        <target>المواقع</target>
+      </trans-unit>
+      <trans-unit id="ec5531c3e867dad34fc2ea7c0267e4e2120c83ad" resname="Referenced">
+        <source>Referenced</source>
+        <target>مُشار إليه</target>
+      </trans-unit>
+      <trans-unit id="7505d64a54e061b7acd54ccd58b49dc43500b635" resname="default">
+        <source>default</source>
+        <target>افتراضي</target>
+      </trans-unit>
+      <trans-unit id="671f95d20c8ed091f9035e1f5304c4a6dcd72085" resname="Add a sales point">
+        <source>Add a sales point</source>
+        <target>إضافة نقطة بيع</target>
+      </trans-unit>
+      <trans-unit id="dc19753b6341324a4b86a2d27eb6109b1bad3bf4" resname="New sales point">
+        <source>New sales point</source>
+        <target>نقطة بيع جديدة</target>
+      </trans-unit>
+      <trans-unit id="5acbecf149a1827217e94b937250f325ac5ca132" resname="Edit sales point">
+        <source>Edit sales point</source>
+        <target>تعديل نقطة البيع</target>
+      </trans-unit>
+      <trans-unit id="97e9c6a3a959badce37d7c53b1f371077c6a7473" resname="Save sales point">
+        <source>Save sales point</source>
+        <target>حفظ نقطة البيع</target>
+      </trans-unit>
+      <trans-unit id="f10a9a62f1cc1fe396326febccfc254c7a8181b9" resname="Add a storage location">
+        <source>Add a storage location</source>
+        <target>إضافة موقع تخزين</target>
+      </trans-unit>
+      <trans-unit id="ac7081c2c106d42901fda8c77bf1728d0ae900f6" resname="Edit storage location">
+        <source>Edit storage location</source>
+        <target>تعديل موقع التخزين</target>
+      </trans-unit>
+      <trans-unit id="2820851b0ff1840110d4de36d422c6239e21fc3c" resname="Save storage location">
+        <source>Save storage location</source>
+        <target>حفظ موقع التخزين</target>
+      </trans-unit>
+      <trans-unit id="4046817f97e551118961d3cfdabb724a8f1d4c2a" resname="Customer instructions">
+        <source>Customer instructions</source>
+        <target>تعليمات الزبون</target>
+      </trans-unit>
+      <trans-unit id="c67b037e205210f2b6ffbac074194635b924ec74" resname="No sales point matches these filters.">
+        <source>No sales point matches these filters.</source>
+        <target>لا توجد نقطة بيع مطابقة لهذه المرشحات.</target>
+      </trans-unit>
+      <trans-unit id="5a90f23cb7db1ebe0185c2383a83e5b3566122de" resname="No storage location yet.">
+        <source>No storage location yet.</source>
+        <target>لا يوجد موقع تخزين بعد.</target>
+      </trans-unit>
+      <trans-unit id="9a8bcc4d6898de1d208a78098457be2fbb24267e" resname="Archive this sales point? Nothing is deleted.">
+        <source>Archive this sales point? Nothing is deleted.</source>
+        <target>أرشفة نقطة البيع هذه؟ لن يُحذف أي شيء.</target>
+      </trans-unit>
+      <trans-unit id="e8cb676b08109108d31939b81c8974bea20a1d2e" resname="Sales point saved.">
+        <source>Sales point saved.</source>
+        <target>تم حفظ نقطة البيع.</target>
+      </trans-unit>
+      <trans-unit id="dff07b3c463f702717fc3e94965fa8de4ae9f8dd" resname="Sales point activated.">
+        <source>Sales point activated.</source>
+        <target>تم تفعيل نقطة البيع.</target>
+      </trans-unit>
+      <trans-unit id="3b3e21b54bde473fe0aa87d4a5c0306faa0e3fb3" resname="Sales point deactivated.">
+        <source>Sales point deactivated.</source>
+        <target>تم تعطيل نقطة البيع.</target>
+      </trans-unit>
+      <trans-unit id="6a6ddf2b2a2cbf5dff49c2d4ea4fa177824a9a3c" resname="Sales point archived. No data was deleted.">
+        <source>Sales point archived. No data was deleted.</source>
+        <target>تمت أرشفة نقطة البيع. لم تُحذف أي بيانات.</target>
+      </trans-unit>
+      <trans-unit id="53f737d6130602bd6fb68186a9cb314252999f42" resname="Status updated.">
+        <source>Status updated.</source>
+        <target>تم تحديث الحالة.</target>
+      </trans-unit>
+      <trans-unit id="2f32329e5d8f9052043eef01906fe35c15b017db" resname="Opening hours saved.">
+        <source>Opening hours saved.</source>
+        <target>تم حفظ ساعات العمل.</target>
+      </trans-unit>
+      <trans-unit id="25109a9fe83237120d871320e0fd5d2e0e9eb543" resname="Storage location saved.">
+        <source>Storage location saved.</source>
+        <target>تم حفظ موقع التخزين.</target>
+      </trans-unit>
+      <trans-unit id="65c9897ecc275dd469985119d0d20e9630158c4c" resname="Default fulfilment point updated.">
+        <source>Default fulfilment point updated.</source>
+        <target>تم تحديث نقطة التنفيذ الافتراضية.</target>
+      </trans-unit>
+      <trans-unit id="dbc5f94dedc651f6fd92a83a4bd4e350ce4dceff" resname="Default fulfilment point cleared.">
+        <source>Default fulfilment point cleared.</source>
+        <target>تم مسح نقطة التنفيذ الافتراضية.</target>
+      </trans-unit>
+      <trans-unit id="94c740a808f4710d1a3512728588104d5a0b674e" resname="Storage location deleted. It was not referenced by anything.">
+        <source>Storage location deleted. It was not referenced by anything.</source>
+        <target>تم حذف موقع التخزين. لم يكن مُشاراً إليه.</target>
+      </trans-unit>
+      <trans-unit id="9b1d412013ee9e4e312fb1262b640130beb84cd3" resname="This sales point does not exist.">
+        <source>This sales point does not exist.</source>
+        <target>نقطة البيع هذه غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="3983a69106899ee79a23f12202a63fb15f5efcd2" resname="This storage location does not exist.">
+        <source>This storage location does not exist.</source>
+        <target>موقع التخزين هذا غير موجود.</target>
+      </trans-unit>
+      <trans-unit id="42e852ffb328ec7f1726c4d472b83c552b23901d" resname="The sales point could not be saved.">
+        <source>The sales point could not be saved.</source>
+        <target>تعذّر حفظ نقطة البيع.</target>
+      </trans-unit>
+      <trans-unit id="1bff8185e8269b589bbfd3146d838566f8a5cb66" resname="The sales point could not be updated.">
+        <source>The sales point could not be updated.</source>
+        <target>تعذّر تحديث نقطة البيع.</target>
+      </trans-unit>
+      <trans-unit id="4e8a23dbac034e309e4647c87100842902f2a2fb" resname="The sales point could not be archived.">
+        <source>The sales point could not be archived.</source>
+        <target>تعذّرت أرشفة نقطة البيع.</target>
+      </trans-unit>
+      <trans-unit id="28f5dcee6f1b8e72525ad7a0865f14d15e144f80" resname="The storage location could not be saved.">
+        <source>The storage location could not be saved.</source>
+        <target>تعذّر حفظ موقع التخزين.</target>
+      </trans-unit>
+      <trans-unit id="c2d82222a6e21d5628e2e382cca3a835cb0c9d8c" resname="The storage location could not be updated.">
+        <source>The storage location could not be updated.</source>
+        <target>تعذّر تحديث موقع التخزين.</target>
+      </trans-unit>
+      <trans-unit id="ca8b48d8432a0f724a0cab67f34877b048565a7c" resname="The opening hours could not be saved.">
+        <source>The opening hours could not be saved.</source>
+        <target>تعذّر حفظ ساعات العمل.</target>
+      </trans-unit>
+      <trans-unit id="de0dba8c10c3c60b7bcd89a4ab9b64837a74aa95" resname="The default fulfilment point could not be set.">
+        <source>The default fulfilment point could not be set.</source>
+        <target>تعذّر تحديد نقطة التنفيذ الافتراضية.</target>
+      </trans-unit>
+      <trans-unit id="c51cc0d9a200a87bef3ada3e7f180172eb47c595" resname="This sales point cannot be archived from its current status.">
+        <source>This sales point cannot be archived from its current status.</source>
+        <target>لا يمكن أرشفة نقطة البيع هذه من حالتها الراهنة.</target>
+      </trans-unit>
+      <trans-unit id="4990dce3cb8ea6477d008e3394876dc644273aea" resname="A sales point code is required.">
+        <source>A sales point code is required.</source>
+        <target>رمز نقطة البيع مطلوب.</target>
+      </trans-unit>
+      <trans-unit id="27fe5468b9b7cd5bd0654b82d553cf0b6c10e2d2" resname="This code is already used by another sales point.">
+        <source>This code is already used by another sales point.</source>
+        <target>هذا الرمز مستعمَل من طرف نقطة بيع أخرى.</target>
+      </trans-unit>
+      <trans-unit id="110db66fead3f1c3f515cad26c57be259638e4a6" resname="This code is already used by another storage location at this sales point.">
+        <source>This code is already used by another storage location at this sales point.</source>
+        <target>هذا الرمز مستعمَل من طرف موقع تخزين آخر في نقطة البيع هذه.</target>
+      </trans-unit>
+      <trans-unit id="94dcc670ae370111e648fb606463c2fc5d36ec6d" resname="Unknown sales point type.">
+        <source>Unknown sales point type.</source>
+        <target>نوع نقطة بيع غير معروف.</target>
+      </trans-unit>
+      <trans-unit id="e3160dd0213491acc8aa8ccca7d25d1829f08df5" resname="Unknown storage location type.">
+        <source>Unknown storage location type.</source>
+        <target>نوع موقع تخزين غير معروف.</target>
+      </trans-unit>
+      <trans-unit id="1cd79c9fdaebe8fafc5acee307bf1990de6c2d19" resname="Only a sales point whose status is &quot;active&quot; may be active.">
+        <source>Only a sales point whose status is "active" may be active.</source>
+        <target>نقطة البيع التي حالتها «مفعَّلة» فقط يمكن أن تكون مفعَّلة.</target>
+      </trans-unit>
+      <trans-unit id="63973f88aaa9a44b633b88c11b54eb6e374396ab" resname="Only a sales point whose status is &quot;active&quot; may be activated.">
+        <source>Only a sales point whose status is "active" may be activated.</source>
+        <target>نقطة البيع التي حالتها «مفعَّلة» فقط يمكن تفعيلها.</target>
+      </trans-unit>
+      <trans-unit id="180be406b7d15b1102242ba6c64d7aa1ad87a4de" resname="A sales point must have at least one capability enabled.">
+        <source>A sales point must have at least one capability enabled.</source>
+        <target>يجب أن تكون لنقطة البيع قدرة واحدة مفعَّلة على الأقل.</target>
+      </trans-unit>
+      <trans-unit id="fe3b8e453a67e423a39f555de939b8ea3fbfe770" resname="A storage location code is required.">
+        <source>A storage location code is required.</source>
+        <target>رمز موقع التخزين مطلوب.</target>
+      </trans-unit>
+      <trans-unit id="367dccd35e9575b0ed713ab101e9a2b1b678be7f" resname="This sales point cannot store stock, so it cannot have storage locations.">
+        <source>This sales point cannot store stock, so it cannot have storage locations.</source>
+        <target>نقطة البيع هذه لا يمكنها تخزين المخزون، فلا يمكن أن تكون لها مواقع تخزين.</target>
+      </trans-unit>
+      <trans-unit id="708682c3de8b38f49a382cc366a623c46bdc0aba" resname="An archived sales point cannot receive a new active storage location.">
+        <source>An archived sales point cannot receive a new active storage location.</source>
+        <target>نقطة بيع مؤرشفة لا يمكنها استقبال موقع تخزين مفعَّل جديد.</target>
+      </trans-unit>
+      <trans-unit id="b79c54e2ca2df246398356ae43e24fac1a052698" resname="A timezone is required.">
+        <source>A timezone is required.</source>
+        <target>المنطقة الزمنية مطلوبة.</target>
+      </trans-unit>
+      <trans-unit id="02ffaba0832b00c6a8a084ce72a31516e4b2105b" resname="The timezone is not a recognised identifier.">
+        <source>The timezone is not a recognised identifier.</source>
+        <target>المنطقة الزمنية ليست معرّفاً معروفاً.</target>
+      </trans-unit>
+      <trans-unit id="107bc1ff25cb8f5e9b1f6a23552cd52e92c99c7d" resname="Weekday must be between 1 (Monday) and 7 (Sunday).">
+        <source>Weekday must be between 1 (Monday) and 7 (Sunday).</source>
+        <target>يجب أن يكون اليوم بين 1 (الاثنين) و7 (الأحد).</target>
+      </trans-unit>
+      <trans-unit id="df10161a733d5e9d5b551fa418da49264bc7ccd7" resname="A day marked closed must not carry opening or closing times.">
+        <source>A day marked closed must not carry opening or closing times.</source>
+        <target>اليوم المُعلَّم مغلقاً يجب ألا يحمل أوقات فتح أو إغلاق.</target>
+      </trans-unit>
+      <trans-unit id="257206c20d4476a14b6f9d2ee7475ac36d91b714" resname="An open day requires both an opening and a closing time.">
+        <source>An open day requires both an opening and a closing time.</source>
+        <target>اليوم المفتوح يتطلب وقت فتح ووقت إغلاق معاً.</target>
+      </trans-unit>
+      <trans-unit id="4b5281f6860760436b263f453ba9044ac98f3088" resname="Opening and closing times must be valid times (HH:MM).">
+        <source>Opening and closing times must be valid times (HH:MM).</source>
+        <target>يجب أن تكون الأوقات صالحة (HH:MM).</target>
+      </trans-unit>
+      <trans-unit id="433d48b365cd95e6f319c39267e39560a0e24f5f" resname="The closing time must be later than the opening time on the same day.">
+        <source>The closing time must be later than the opening time on the same day.</source>
+        <target>يجب أن يكون وقت الإغلاق بعد وقت الفتح في اليوم نفسه.</target>
+      </trans-unit>
+      <trans-unit id="ff2d96f88b3a3dd289e1b775da41167503a63112" resname="The default fulfilment point must be active.">
+        <source>The default fulfilment point must be active.</source>
+        <target>يجب أن تكون نقطة التنفيذ الافتراضية مفعَّلة.</target>
+      </trans-unit>
+      <trans-unit id="47f0375483c89e878c0522fc9d544db1d1d847c5" resname="The default fulfilment point must be able to fulfil orders.">
+        <source>The default fulfilment point must be able to fulfil orders.</source>
+        <target>يجب أن تكون نقطة التنفيذ الافتراضية قادرة على تنفيذ الطلبات.</target>
+      </trans-unit>
+      <trans-unit id="24d6b7845edc41549e39f842ce5222ce12a2be3e" resname="Sales points without a name in the store default language">
+        <source>Sales points without a name in the store default language</source>
+        <target>نقاط بيع بلا اسم باللغة الافتراضية</target>
+      </trans-unit>
+      <trans-unit id="acfd7cbe828f4d7ae06ed3fec5818ea602e013a3" resname="Sales points linked to a region that no longer exists">
+        <source>Sales points linked to a region that no longer exists</source>
+        <target>نقاط بيع مرتبطة بجهة غير موجودة</target>
+      </trans-unit>
+      <trans-unit id="2e9ac3b81c89b8fbd4a4b07453c88ad830d25183" resname="Sales points linked to a province that no longer exists">
+        <source>Sales points linked to a province that no longer exists</source>
+        <target>نقاط بيع مرتبطة بإقليم غير موجود</target>
+      </trans-unit>
+      <trans-unit id="28998b48d6bb23fd880ddc93c91034ae1d36553c" resname="Sales points linked to a city that no longer exists">
+        <source>Sales points linked to a city that no longer exists</source>
+        <target>نقاط بيع مرتبطة بمدينة غير موجودة</target>
+      </trans-unit>
+      <trans-unit id="e0d809d128b9d8d0f37086f327c7f4cfc28b96ce" resname="Sales points whose province or city belongs elsewhere">
+        <source>Sales points whose province or city belongs elsewhere</source>
+        <target>نقاط بيع إقليمها أو مدينتها تنتمي إلى مكان آخر</target>
+      </trans-unit>
+      <trans-unit id="43380c4c8f9664f087a8a903c1d5aee66f0d959d" resname="Sales points marked active whose status is not &quot;active&quot;">
+        <source>Sales points marked active whose status is not "active"</source>
+        <target>نقاط بيع مفعَّلة وحالتها ليست «مفعَّلة»</target>
+      </trans-unit>
+      <trans-unit id="fb8e232e1f38a1a2e55333c7b7d6edf7ba56a067" resname="Archived sales points that are still active">
+        <source>Archived sales points that are still active</source>
+        <target>نقاط بيع مؤرشفة ما زالت مفعَّلة</target>
+      </trans-unit>
+      <trans-unit id="4498874697264f62898277638adef44c7ab85f29" resname="Sales points that fulfil orders but cannot store stock">
+        <source>Sales points that fulfil orders but cannot store stock</source>
+        <target>نقاط بيع تنفّذ الطلبات دون قدرة على التخزين</target>
+      </trans-unit>
+      <trans-unit id="53458eeab35cb4eee779c6a63128b5898a0f6a55" resname="Sales points that receive stock but cannot store it">
+        <source>Sales points that receive stock but cannot store it</source>
+        <target>نقاط بيع تستلم المخزون دون قدرة على تخزينه</target>
+      </trans-unit>
+      <trans-unit id="a2a23f09d244531a21b49637d6e2e95e9061dc9a" resname="Storage-capable sales points with no storage location">
+        <source>Storage-capable sales points with no storage location</source>
+        <target>نقاط بيع قادرة على التخزين بلا أي موقع</target>
+      </trans-unit>
+      <trans-unit id="22f009bd0e7a3191b63fb6bb3c1968f59fe47ed1" resname="Duplicate storage location codes within a sales point">
+        <source>Duplicate storage location codes within a sales point</source>
+        <target>رموز مواقع تخزين مكررة داخل نقطة بيع</target>
+      </trans-unit>
+      <trans-unit id="551d67172ce1fb05f5de863f3c56c2ecc466a8eb" resname="Storage locations whose sales point is missing">
+        <source>Storage locations whose sales point is missing</source>
+        <target>مواقع تخزين نقطة بيعها غير موجودة</target>
+      </trans-unit>
+      <trans-unit id="a450dcca1d674c25537b6ea175137204c0a56f34" resname="Active storage locations under an archived sales point">
+        <source>Active storage locations under an archived sales point</source>
+        <target>مواقع تخزين مفعَّلة تحت نقطة بيع مؤرشفة</target>
+      </trans-unit>
+      <trans-unit id="8c53af53cac8da23fe8b13c4e919539221df17e8" resname="Invalid opening-hours rows">
+        <source>Invalid opening-hours rows</source>
+        <target>صفوف ساعات عمل غير صالحة</target>
+      </trans-unit>
+      <trans-unit id="c9a7b5bfdd2ed70367a08c96e299cae04c585a73" resname="Default fulfilment configuration points at a missing sales point">
+        <source>Default fulfilment configuration points at a missing sales point</source>
+        <target>الإعداد الافتراضي يشير إلى نقطة بيع غير موجودة</target>
+      </trans-unit>
+      <trans-unit id="3802c4c2ca02efa86584d75400746d50aeffd5fb" resname="Default fulfilment point is not active">
+        <source>Default fulfilment point is not active</source>
+        <target>نقطة التنفيذ الافتراضية غير مفعَّلة</target>
+      </trans-unit>
+      <trans-unit id="22d434b96e55266d7835899e1b4b0b1c4cf1196c" resname="Default fulfilment point cannot fulfil orders">
+        <source>Default fulfilment point cannot fulfil orders</source>
+        <target>نقطة التنفيذ الافتراضية لا يمكنها تنفيذ الطلبات</target>
+      </trans-unit>
+      <trans-unit id="03b80a996ec5ebebed6fcbd1e216ff68cf95885e" resname="Sales point or storage location test fixtures still present">
+        <source>Sales point or storage location test fixtures still present</source>
+        <target>بيانات اختبار لنقاط البيع ما زالت موجودة</target>
+      </trans-unit>
+      <trans-unit id="08fbc5a3309f1e3581b154d54ecbf4012325d377" resname="Sales point or storage location translations whose parent is missing">
+        <source>Sales point or storage location translations whose parent is missing</source>
+        <target>ترجمات يتيمة لنقاط البيع أو مواقع التخزين</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

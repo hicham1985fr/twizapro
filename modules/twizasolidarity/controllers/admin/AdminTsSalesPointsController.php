@@ -1,0 +1,671 @@
+<?php
+/**
+ * TWIZA Solidarity — sales point administration.
+ *
+ * Sales points, their capabilities, geography, weekly opening hours, storage
+ * locations, and the default fulfilment configuration.
+ *
+ * There is **no delete button for a sales point** — archiving is the removal
+ * operation (ADR-036). An unused storage location may be guarded-deleted.
+ *
+ * The controller holds no SQL: every read and write goes through
+ * SalesPointRepository, GeographyRepository and DefaultFulfilmentService.
+ *
+ * @license Proprietary
+ */
+
+use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
+use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
+use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
+use Twiza\Solidarity\Domain\SalesPoint\LocationType;
+use Twiza\Solidarity\Domain\SalesPoint\OpeningHours;
+use Twiza\Solidarity\Domain\SalesPoint\PointType;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointValidator;
+use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class AdminTsSalesPointsController extends ModuleAdminController
+{
+    /** @var SalesPointRepository */
+    private $repository;
+
+    /** @var GeographyRepository */
+    private $geography;
+
+    /** @var DefaultFulfilmentService */
+    private $defaults;
+
+    /** @var int */
+    private $defaultLangId;
+
+    public function __construct()
+    {
+        $this->bootstrap = true;
+        $this->display = 'view';
+        $this->table = 'configuration';
+        $this->lang = false;
+
+        parent::__construct();
+
+        $this->repository = new SalesPointRepository();
+        $this->geography = new GeographyRepository();
+        $this->defaults = new DefaultFulfilmentService($this->repository);
+        $this->defaultLangId = (int) Configuration::get('PS_LANG_DEFAULT');
+        $this->meta_title = $this->module->t('Sales points');
+    }
+
+    public function initPageHeaderToolbar()
+    {
+        $this->page_header_toolbar_btn = [];
+        parent::initPageHeaderToolbar();
+    }
+
+    public function initToolbar()
+    {
+        $this->toolbar_btn = [];
+    }
+
+    /* ═══════════════════════════ Actions ═══════════════════════════ */
+
+    public function postProcess()
+    {
+        $writeActions = [
+            'submitTsSalesPoint',
+            'submitTsSalesPointToggle',
+            'submitTsSalesPointStatus',
+            'submitTsSalesPointArchive',
+            'submitTsSalesPointHours',
+            'submitTsLocation',
+            'submitTsLocationToggle',
+            'submitTsDefaultFulfilment',
+        ];
+
+        $isWrite = false;
+        foreach ($writeActions as $action) {
+            if (Tools::isSubmit($action)) {
+                $isWrite = true;
+                break;
+            }
+        }
+
+        $isDelete = Tools::isSubmit('submitTsLocationDelete');
+
+        if ($isWrite || $isDelete) {
+            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+                $this->errors[] = $this->module->t('You do not have permission to edit this.');
+
+                return parent::postProcess();
+            }
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->errors[] = $this->module->t('This action requires a POST request.');
+
+                return parent::postProcess();
+            }
+        }
+
+        if ($isDelete) {
+            if (empty($this->tabAccess['delete'])) {
+                $this->errors[] = $this->module->t('You do not have permission to delete this.');
+
+                return parent::postProcess();
+            }
+
+            if ((string) Tools::getValue('confirm_delete') !== '1') {
+                $this->errors[] = $this->module->t('Deletion was not confirmed.');
+
+                return parent::postProcess();
+            }
+        }
+
+        if (Tools::isSubmit('submitTsSalesPoint')) {
+            $this->processSave();
+        } elseif (Tools::isSubmit('submitTsSalesPointToggle')) {
+            $this->processToggle();
+        } elseif (Tools::isSubmit('submitTsSalesPointStatus')) {
+            $this->processStatus();
+        } elseif (Tools::isSubmit('submitTsSalesPointArchive')) {
+            $this->processArchive();
+        } elseif (Tools::isSubmit('submitTsSalesPointHours')) {
+            $this->processHours();
+        } elseif (Tools::isSubmit('submitTsLocation')) {
+            $this->processLocation();
+        } elseif (Tools::isSubmit('submitTsLocationToggle')) {
+            $this->processLocationToggle();
+        } elseif ($isDelete) {
+            $this->processLocationDelete();
+        } elseif (Tools::isSubmit('submitTsDefaultFulfilment')) {
+            $this->processDefaultFulfilment();
+        }
+
+        return parent::postProcess();
+    }
+
+    private function processSave(): void
+    {
+        $id = (int) Tools::getValue('id_ts_sales_point');
+
+        $data = [
+            'code' => strtoupper(trim((string) Tools::getValue('code'))),
+            'point_type' => (string) Tools::getValue('point_type'),
+            'legal_name' => Tools::getValue('legal_name'),
+            'phone' => Tools::getValue('phone'),
+            'email' => Tools::getValue('email'),
+            'address_line1' => Tools::getValue('address_line1'),
+            'address_line2' => Tools::getValue('address_line2'),
+            'postal_code' => Tools::getValue('postal_code'),
+            'id_ts_geo_region' => (int) Tools::getValue('id_ts_geo_region'),
+            'id_ts_geo_province' => (int) Tools::getValue('id_ts_geo_province'),
+            'id_ts_geo_city' => (int) Tools::getValue('id_ts_geo_city'),
+            'latitude' => Tools::getValue('latitude'),
+            'longitude' => Tools::getValue('longitude'),
+            'timezone' => trim((string) Tools::getValue('timezone')),
+            'status' => (string) Tools::getValue('status'),
+            'active' => (bool) Tools::getValue('active'),
+        ];
+
+        foreach (Capabilities::all() as $capability) {
+            $data[$capability] = (bool) Tools::getValue($capability);
+        }
+
+        $forbidden = SalesPointValidator::detectForbiddenFields($data);
+        if ($forbidden !== []) {
+            $this->errors[] = $this->module->t('Unsupported fields were submitted and rejected.')
+                . ' (' . implode(', ', $forbidden) . ')';
+
+            return;
+        }
+
+        $translations = [];
+        $namesByLang = [];
+        foreach (Language::getLanguages(false) as $language) {
+            $idLang = (int) $language['id_lang'];
+            $name = trim((string) Tools::getValue('name_' . $idLang, ''));
+            $namesByLang[$idLang] = $name;
+            $translations[$idLang] = [
+                'name' => $name,
+                'short_description' => trim((string) Tools::getValue('short_description_' . $idLang, '')),
+                'customer_instructions' => trim((string) Tools::getValue('customer_instructions_' . $idLang, '')),
+            ];
+        }
+
+        $idProvince = (int) $data['id_ts_geo_province'];
+        $idCity = (int) $data['id_ts_geo_city'];
+        $cityGeography = $idCity > 0 ? $this->geography->cityGeography($idCity) : null;
+
+        $context = [
+            'id' => $id,
+            'code_taken_by' => $this->repository->idByCode((string) $data['code']),
+            'region_exists' => in_array(
+                (int) $data['id_ts_geo_region'],
+                $this->geography->existingRegionIds(),
+                true
+            ),
+            'province_region_id' => $idProvince > 0 ? $this->geography->provinceRegionId($idProvince) : 0,
+            'city_region_id' => $cityGeography !== null ? $cityGeography['region'] : 0,
+            'city_province_id' => $cityGeography !== null ? $cityGeography['province'] : 0,
+        ];
+
+        foreach (SalesPointValidator::validate($data, $namesByLang, $this->defaultLangId, $context) as $error) {
+            $this->errors[] = $this->module->t($error);
+        }
+
+        if ($id > 0) {
+            $current = $this->repository->find($id);
+
+            if ($current !== null
+                && !SalesPointStatus::canTransition((string) $current['status'], (string) $data['status'])) {
+                $this->errors[] = $this->module->t('This status change is not allowed.');
+            }
+
+            /* Losing can_store_stock while locations exist would orphan them. */
+            if ($current !== null
+                && (int) $current[Capabilities::CAN_STORE_STOCK] === 1
+                && empty($data[Capabilities::CAN_STORE_STOCK])) {
+                $usage = $this->repository->salesPointUsage($id);
+                if ((int) $usage['storage_locations'] > 0) {
+                    $this->errors[] = sprintf(
+                        $this->module->t('Storage capability cannot be removed: %d storage location(s) still exist. Remove them first.'),
+                        (int) $usage['storage_locations']
+                    );
+                }
+            }
+
+            /* The configured default must not silently stop being valid. */
+            if ($this->defaults->isDefault($id)) {
+                $wouldBeActive = !empty($data['active']) && SalesPointStatus::canBeActive((string) $data['status']);
+                if (!$wouldBeActive || empty($data[Capabilities::CAN_FULFILL_ORDERS])) {
+                    $this->errors[] = $this->module->t('This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing this.');
+                }
+            }
+        }
+
+        if ($this->errors !== []) {
+            return;
+        }
+
+        $saved = $this->repository->save($id, $data, $translations);
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The sales point could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Sales point saved.');
+    }
+
+    private function processToggle(): void
+    {
+        $id = (int) Tools::getValue('id_ts_sales_point');
+        $active = (bool) Tools::getValue('active');
+
+        if (!$active && $this->defaults->blocksStatusChange($id)) {
+            $this->errors[] = $this->module->t('This sales point is the default fulfilment point. Choose another default, or clear the setting, before deactivating it.');
+
+            return;
+        }
+
+        if (!$this->repository->setActive($id, $active)) {
+            $this->errors[] = $active
+                ? $this->module->t('Only a sales point whose status is "active" may be activated.')
+                : $this->module->t('The sales point could not be updated.');
+
+            return;
+        }
+
+        $this->confirmations[] = $active
+            ? $this->module->t('Sales point activated.')
+            : $this->module->t('Sales point deactivated.');
+    }
+
+    private function processStatus(): void
+    {
+        $id = (int) Tools::getValue('id_ts_sales_point');
+        $status = (string) Tools::getValue('status');
+
+        if ($status !== SalesPointStatus::ACTIVE && $this->defaults->blocksStatusChange($id)) {
+            $this->errors[] = $this->module->t('This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing its status.');
+
+            return;
+        }
+
+        if (!$this->repository->changeStatus($id, $status)) {
+            $this->errors[] = $this->module->t('This status change is not allowed.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Status updated.');
+    }
+
+    private function processArchive(): void
+    {
+        $id = (int) Tools::getValue('id_ts_sales_point');
+        $current = $this->repository->find($id);
+
+        if ($current === null) {
+            $this->errors[] = $this->module->t('This sales point does not exist.');
+
+            return;
+        }
+
+        if ($this->defaults->blocksStatusChange($id)) {
+            $this->errors[] = $this->module->t('This sales point is the default fulfilment point. Choose another default, or clear the setting, before archiving it.');
+
+            return;
+        }
+
+        if (!SalesPointStatus::canTransition((string) $current['status'], SalesPointStatus::ARCHIVED)) {
+            $this->errors[] = $this->module->t('This sales point cannot be archived from its current status.');
+
+            return;
+        }
+
+        if (!$this->repository->archive($id)) {
+            $this->errors[] = $this->module->t('The sales point could not be archived.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Sales point archived. No data was deleted.');
+    }
+
+    private function processHours(): void
+    {
+        $id = (int) Tools::getValue('id_ts_sales_point');
+
+        if ($this->repository->find($id) === null) {
+            $this->errors[] = $this->module->t('This sales point does not exist.');
+
+            return;
+        }
+
+        $rows = [];
+        foreach (OpeningHours::weekdays() as $weekday) {
+            $rows[] = [
+                'weekday' => $weekday,
+                'is_closed' => (bool) Tools::getValue('closed_' . $weekday),
+                'opens_at' => trim((string) Tools::getValue('opens_' . $weekday, '')) ?: null,
+                'closes_at' => trim((string) Tools::getValue('closes_' . $weekday, '')) ?: null,
+            ];
+        }
+
+        foreach (OpeningHours::validateWeek($rows) as $error) {
+            $this->errors[] = $this->module->t($error);
+        }
+
+        if ($this->errors !== []) {
+            return;
+        }
+
+        if (!$this->repository->saveHours($id, $rows)) {
+            $this->errors[] = $this->module->t('The opening hours could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Opening hours saved.');
+    }
+
+    private function processLocation(): void
+    {
+        $id = (int) Tools::getValue('id_ts_storage_location');
+        $idPoint = (int) Tools::getValue('id_ts_sales_point');
+        $point = $this->repository->find($idPoint);
+
+        if ($point === null) {
+            $this->errors[] = $this->module->t('This sales point does not exist.');
+
+            return;
+        }
+
+        $data = [
+            'code' => strtoupper(trim((string) Tools::getValue('location_code'))),
+            'location_type' => (string) Tools::getValue('location_type'),
+            'active' => (bool) Tools::getValue('location_active'),
+        ];
+
+        $forbidden = SalesPointValidator::detectForbiddenFields($data);
+        if ($forbidden !== []) {
+            $this->errors[] = $this->module->t('Unsupported fields were submitted and rejected.');
+
+            return;
+        }
+
+        $names = [];
+        $descriptions = [];
+        foreach (Language::getLanguages(false) as $language) {
+            $idLang = (int) $language['id_lang'];
+            $names[$idLang] = trim((string) Tools::getValue('location_name_' . $idLang, ''));
+            $descriptions[$idLang] = trim((string) Tools::getValue('location_description_' . $idLang, ''));
+        }
+
+        $context = [
+            'id' => $id,
+            'code_taken_by' => $this->repository->locationIdByCode($idPoint, (string) $data['code']),
+            'point_can_store_stock' => (int) $point[Capabilities::CAN_STORE_STOCK] === 1,
+            'point_is_archived' => SalesPointStatus::isArchived((string) $point['status']),
+        ];
+
+        foreach (SalesPointValidator::validateLocation($data, $names, $this->defaultLangId, $context) as $error) {
+            $this->errors[] = $this->module->t($error);
+        }
+
+        if ($this->errors !== []) {
+            return;
+        }
+
+        $saved = $this->repository->saveLocation(
+            $id,
+            $idPoint,
+            (string) $data['code'],
+            (string) $data['location_type'],
+            (bool) $data['active'],
+            (int) Tools::getValue('location_position'),
+            $names,
+            $descriptions
+        );
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The storage location could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Storage location saved.');
+    }
+
+    private function processLocationToggle(): void
+    {
+        $id = (int) Tools::getValue('id_ts_storage_location');
+        $location = $this->repository->findLocation($id);
+
+        if ($location === null) {
+            $this->errors[] = $this->module->t('This storage location does not exist.');
+
+            return;
+        }
+
+        $active = (bool) Tools::getValue('location_active');
+
+        $saved = $this->repository->saveLocation(
+            $id,
+            (int) $location['id_ts_sales_point'],
+            (string) $location['code'],
+            (string) $location['location_type'],
+            $active,
+            (int) $location['position'],
+            $this->repository->locationNames($id)
+        );
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The storage location could not be updated.');
+
+            return;
+        }
+
+        $this->confirmations[] = $active
+            ? $this->module->t('Record enabled.')
+            : $this->module->t('Record disabled.');
+    }
+
+    private function processLocationDelete(): void
+    {
+        $id = (int) Tools::getValue('id_ts_storage_location');
+        $outcome = $this->repository->deleteLocation($id);
+
+        switch ($outcome->status()) {
+            case DeletionOutcome::DELETED:
+                $this->confirmations[] = $this->module->t('Storage location deleted. It was not referenced by anything.');
+                break;
+
+            case DeletionOutcome::BLOCKED_IN_USE:
+                $parts = [];
+                foreach ($outcome->blockingDependencies() as $dependency => $count) {
+                    $parts[] = $count . ' ' . $this->module->t($dependency);
+                }
+                $this->errors[] = sprintf(
+                    $this->module->t('Storage location cannot be deleted: it is still referenced by %s. Disable it instead.'),
+                    implode(', ', $parts)
+                );
+                break;
+
+            case DeletionOutcome::NOT_FOUND:
+                $this->errors[] = $this->module->t('This storage location does not exist.');
+                break;
+
+            default:
+                $this->errors[] = sprintf(
+                    $this->module->t('The storage location could not be deleted: %s'),
+                    $outcome->detail()
+                );
+        }
+    }
+
+    private function processDefaultFulfilment(): void
+    {
+        $id = (int) Tools::getValue('default_sales_point');
+
+        if ($id <= 0) {
+            $this->defaults->clear();
+            $this->confirmations[] = $this->module->t('Default fulfilment point cleared.');
+
+            return;
+        }
+
+        switch ($this->defaults->set($id)) {
+            case DefaultFulfilmentService::OK:
+                $this->confirmations[] = $this->module->t('Default fulfilment point updated.');
+                break;
+
+            case DefaultFulfilmentService::NOT_FOUND:
+                $this->errors[] = $this->module->t('This sales point does not exist.');
+                break;
+
+            case DefaultFulfilmentService::NOT_ACTIVE:
+                $this->errors[] = $this->module->t('The default fulfilment point must be active.');
+                break;
+
+            case DefaultFulfilmentService::CANNOT_FULFIL:
+                $this->errors[] = $this->module->t('The default fulfilment point must be able to fulfil orders.');
+                break;
+
+            default:
+                $this->errors[] = $this->module->t('The default fulfilment point could not be set.');
+        }
+    }
+
+    /* ═══════════════════════════ Rendering ═══════════════════════════ */
+
+    public function renderView()
+    {
+        $idLang = (int) $this->context->language->id;
+
+        $filters = [
+            'search' => trim((string) Tools::getValue('filter_search')),
+            'type' => (string) Tools::getValue('filter_type'),
+            'region' => (int) Tools::getValue('filter_region'),
+            'status' => (string) Tools::getValue('filter_status'),
+            'active' => Tools::getValue('filter_active'),
+            'capability' => (string) Tools::getValue('filter_capability'),
+            'default_only' => (bool) Tools::getValue('filter_default_only'),
+        ];
+
+        $defaultId = $this->defaults->currentId();
+        $rows = $this->repository->search($idLang, $filters, $defaultId);
+
+        foreach ($rows as &$row) {
+            $row['is_default'] = (int) $row['id_ts_sales_point'] === $defaultId;
+            $enabled = [];
+            foreach (Capabilities::all() as $capability) {
+                if ((int) $row[$capability] === 1) {
+                    $enabled[] = $this->module->t(Capabilities::labels()[$capability]);
+                }
+            }
+            $row['capability_summary'] = implode(' · ', $enabled);
+        }
+        unset($row);
+
+        $languages = [];
+        foreach (Language::getLanguages(false) as $language) {
+            $languages[] = [
+                'id_lang' => (int) $language['id_lang'],
+                'iso_code' => (string) $language['iso_code'],
+                'name' => (string) $language['name'],
+                'is_default' => (int) $language['id_lang'] === $this->defaultLangId,
+            ];
+        }
+
+        $edit = null;
+        $editTranslations = [];
+        $editHours = [];
+        $editLocations = [];
+        $editId = (int) Tools::getValue('edit');
+        if ($editId > 0) {
+            $edit = $this->repository->find($editId);
+            if ($edit !== null) {
+                $editTranslations = $this->repository->translations($editId);
+                $editHours = $this->repository->hours($editId);
+                $editLocations = $this->repository->locations($editId, $idLang);
+                foreach ($editLocations as &$location) {
+                    $location['usage'] = $this->repository->locationUsage((int) $location['id_ts_storage_location']);
+                    $location['is_used'] = GeographyRepository::isUsed($location['usage']);
+                    $location['is_sellable'] = LocationType::isSellable((string) $location['location_type']);
+                }
+                unset($location);
+            }
+        }
+
+        $editLocation = null;
+        $editLocationId = (int) Tools::getValue('edit_location');
+        if ($editLocationId > 0) {
+            $editLocation = $this->repository->findLocation($editLocationId);
+            if ($editLocation !== null) {
+                $editLocation['names'] = $this->repository->locationNames($editLocationId);
+            }
+        }
+
+        $this->context->smarty->assign([
+            'ts_sales_points' => $rows,
+            'ts_count' => count($rows),
+            'ts_languages' => $languages,
+            'ts_default_lang' => $this->defaultLangId,
+            'ts_regions' => $this->geography->listRegions($idLang),
+            'ts_provinces' => $this->geography->listProvinces($idLang),
+            'ts_cities' => $this->geography->listCities($idLang),
+            'ts_point_types' => $this->options(PointType::labels()),
+            'ts_statuses' => $this->options(SalesPointStatus::labels()),
+            'ts_location_types' => $this->options(LocationType::labels()),
+            'ts_capabilities' => $this->options(Capabilities::labels()),
+            'ts_capability_dependencies' => Capabilities::dependencies(),
+            'ts_weekdays' => $this->options(OpeningHours::labels()),
+            'ts_filters' => $filters,
+            'ts_edit' => $edit,
+            'ts_edit_translations' => $editTranslations,
+            'ts_edit_hours' => $editHours,
+            'ts_edit_locations' => $editLocations,
+            'ts_edit_location' => $editLocation,
+            'ts_show_form' => $edit !== null || Tools::getValue('add') !== false,
+            'ts_default_id' => $defaultId,
+            'ts_default_point' => $this->defaults->current(),
+            'ts_default_status' => SalesPointStatus::default(),
+            'ts_default_type' => PointType::default(),
+            'ts_main_code' => SalesPointRepository::MAIN_LOCATION_CODE,
+            'ts_can_edit' => (bool) $this->tabAccess['edit'],
+            'ts_can_delete' => !empty($this->tabAccess['delete']),
+            'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
+        ]);
+
+        return $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/salespoints.tpl'
+        );
+    }
+
+    /**
+     * @param array<string|int, string> $labels
+     *
+     * @return array<int, array{value:string|int, label:string}>
+     */
+    private function options(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $value => $label) {
+            $out[] = ['value' => $value, 'label' => $this->module->t($label)];
+        }
+
+        return $out;
+    }
+
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+        $this->addCSS($this->module->getPathUri() . 'views/css/admin.css');
+    }
+}

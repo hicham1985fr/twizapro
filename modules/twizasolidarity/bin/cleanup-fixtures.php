@@ -18,6 +18,8 @@
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --cooperative=TEST-COOP-01
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --province=<id>
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --city=<id>
+ *   php modules/twizasolidarity/bin/cleanup-fixtures.php --location=<id>
+ *   php modules/twizasolidarity/bin/cleanup-fixtures.php --sales-point=TEST-SP-01
  *
  * Add --dry-run to report what would happen without changing anything.
  *
@@ -54,12 +56,14 @@ use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Maintenance\FixtureCleaner;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
-$options = getopt('', ['list', 'cooperative::', 'province::', 'city::', 'region::', 'dry-run']);
+$options = getopt('', ['list', 'cooperative::', 'province::', 'city::', 'region::', 'sales-point::', 'location::', 'dry-run']);
 $dryRun = array_key_exists('dry-run', $options);
 
 $cleaner = new FixtureCleaner();
 $geography = new GeographyRepository();
+$salesPoints = new SalesPointRepository();
 
 /** Render an outcome as a single readable line. */
 $report = static function (string $what, DeletionOutcome $outcome): int {
@@ -146,6 +150,18 @@ if (array_key_exists('list', $options)) {
         }
     }
 
+    $spFixtures = $cleaner->listSalesPointFixtures();
+    echo "Sales point fixtures:\n";
+    if ($spFixtures["sales_points"] === []) { echo "  none\n"; }
+    foreach ($spFixtures["sales_points"] as $row) {
+        printf("  %-16s id=%-4d status=%-12s active=%s usage=%s\n", $row["code"], (int) $row["id_ts_sales_point"], $row["status"], $row["active"], json_encode($salesPoints->salesPointUsage((int) $row["id_ts_sales_point"])));
+    }
+    echo "Storage location fixtures:\n";
+    if ($spFixtures["locations"] === []) { echo "  none\n"; }
+    foreach ($spFixtures["locations"] as $row) {
+        printf("  %-16s id=%-4d point=%-4d type=%-12s active=%s\n", $row["code"], (int) $row["id_ts_storage_location"], (int) $row["id_ts_sales_point"], $row["location_type"], $row["active"]);
+    }
+
     exit(0);
 }
 
@@ -198,9 +214,41 @@ if (!empty($options['region'])) {
     }
 }
 
-if ($options === [] || (!isset($options['cooperative']) && !isset($options['province'])
-    && !isset($options['city']) && !isset($options['region']))) {
-    echo "Nothing to do. Use --list to see fixtures, or --help-style options above.\n";
+if (!empty($options['location'])) {
+    $id = (int) $options['location'];
+
+    if ($dryRun) {
+        echo "  would attempt     storage location #$id\n";
+    } else {
+        $exit |= $report("storage location #$id", $salesPoints->deleteLocation($id));
+    }
+}
+
+if (!empty($options['sales-point'])) {
+    $code = (string) $options['sales-point'];
+
+    if ($dryRun) {
+        echo "  would attempt     sales point $code\n";
+    } else {
+        $exit |= $report("sales point $code", $cleaner->removeSalesPointFixture($code));
+        foreach ($cleaner->getLog() as $line) {
+            echo "                    · $line\n";
+        }
+    }
+}
+
+$actions = ['cooperative', 'province', 'city', 'region', 'sales-point', 'location'];
+$requested = false;
+foreach ($actions as $action) {
+    if (isset($options[$action])) {
+        $requested = true;
+        break;
+    }
+}
+
+if (!$requested) {
+    echo "Nothing to do. Use --list to see fixtures, or one of: "
+        . implode(', ', array_map(static function ($a) { return '--' . $a; }, $actions)) . "\n";
 }
 
 exit($exit === 0 ? 0 : 1);

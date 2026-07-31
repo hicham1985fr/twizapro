@@ -33,7 +33,9 @@ namespace Twiza\Solidarity\Infrastructure\Maintenance;
 
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -53,6 +55,9 @@ final class FixtureCleaner
     /** @var CooperativeRepository */
     private $cooperatives;
 
+    /** @var SalesPointRepository */
+    private $salesPoints;
+
     /** @var string[] */
     private $log = [];
 
@@ -60,6 +65,7 @@ final class FixtureCleaner
     {
         $this->db = $db ?: \Db::getInstance();
         $this->cooperatives = $cooperatives ?: new CooperativeRepository();
+        $this->salesPoints = new SalesPointRepository($this->db);
     }
 
     /** @return string[] */
@@ -260,6 +266,160 @@ final class FixtureCleaner
 
             return DeletionOutcome::failed($e->getMessage());
         }
+    }
+
+    /**
+     * Remove ONE sales point fixture, named by its exact code.
+     *
+     * Same five guards as the cooperative path, plus one more: every storage
+     * location under the point must already be gone. Locations are removed
+     * first, through the guarded location-delete path, so nothing cascades.
+     *
+     * Sales points are archive-only in normal business behaviour (ADR-036);
+     * this exists only to clear a verification run.
+     */
+    public function removeSalesPointFixture(string $code): DeletionOutcome
+    {
+        $code = trim($code);
+        $this->log = [];
+
+        if (!self::isAllowedContext()) {
+            $this->log[] = 'refused: not a CLI context';
+
+            return DeletionOutcome::failed('Fixture cleanup may only run from the command line.');
+        }
+
+        if (!self::isFixtureCode($code)) {
+            $this->log[] = sprintf('refused: "%s" is not a fixture code', $code);
+
+            return DeletionOutcome::failed(sprintf(
+                'Refused: "%s" does not start with the fixture marker "%s". This service cannot delete real sales points.',
+                $code,
+                self::FIXTURE_PREFIX
+            ));
+        }
+
+        $table = _DB_PREFIX_ . SalesPointRepository::TABLE;
+
+        if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($table) . '\'')) {
+            return DeletionOutcome::notFound();
+        }
+
+        $row = $this->db->getRow(
+            'SELECT `id_ts_sales_point`, `code`, `status`, `active`
+             FROM `' . $table . '` WHERE `code` = \'' . pSQL($code) . '\''
+        );
+
+        if (!$row) {
+            $this->log[] = sprintf('not found: %s', $code);
+
+            return DeletionOutcome::notFound();
+        }
+
+        $id = (int) $row['id_ts_sales_point'];
+
+        if ((string) $row['status'] !== SalesPointStatus::ARCHIVED) {
+            $this->log[] = sprintf('refused: %s is "%s", not archived', $code, $row['status']);
+
+            return DeletionOutcome::failed(sprintf(
+                'Refused: "%s" is %s. A fixture must be archived before removal.',
+                $code,
+                (string) $row['status']
+            ));
+        }
+
+        if ((int) $row['active'] !== 0) {
+            $this->log[] = sprintf('refused: %s is still active', $code);
+
+            return DeletionOutcome::failed(sprintf('Refused: "%s" is still active.', $code));
+        }
+
+        /* It must not be the configured default fulfilment point. */
+        $defaultId = (int) \Configuration::get('TS_DEFAULT_SALES_POINT_ID');
+        if ($defaultId === $id) {
+            $this->log[] = sprintf('refused: %s is the default fulfilment point', $code);
+
+            return DeletionOutcome::failed(sprintf(
+                'Refused: "%s" is the configured default fulfilment point. Clear that setting first.',
+                $code
+            ));
+        }
+
+        $this->db->execute('START TRANSACTION');
+
+        try {
+            $locked = $this->db->executeS(
+                'SELECT `id_ts_sales_point` FROM `' . $table . '`
+                 WHERE `id_ts_sales_point` = ' . $id . ' FOR UPDATE'
+            );
+
+            if (!is_array($locked) || $locked === []) {
+                $this->db->execute('ROLLBACK');
+
+                return DeletionOutcome::notFound();
+            }
+
+            $usage = $this->salesPoints->salesPointUsage($id);
+
+            foreach ($usage as $count) {
+                if ((int) $count > 0) {
+                    $this->db->execute('ROLLBACK');
+                    $this->log[] = sprintf('blocked: %s is referenced — %s', $code, json_encode($usage));
+
+                    return DeletionOutcome::blocked($usage);
+                }
+            }
+
+            $hoursOk = $this->db->delete(SalesPointRepository::TABLE_HOURS, '`id_ts_sales_point` = ' . $id);
+            $langOk = $this->db->delete(SalesPointRepository::TABLE_LANG, '`id_ts_sales_point` = ' . $id);
+            $rowOk = $this->db->delete(SalesPointRepository::TABLE, '`id_ts_sales_point` = ' . $id);
+
+            if ($hoursOk === false || $langOk === false || $rowOk === false) {
+                $this->db->execute('ROLLBACK');
+
+                return DeletionOutcome::failed('The delete statement failed.');
+            }
+
+            $this->db->execute('COMMIT');
+            $this->log[] = sprintf('deleted fixture sales point %s (id %d), its translations and its hours', $code, $id);
+
+            return DeletionOutcome::deleted();
+        } catch (\Throwable $e) {
+            $this->db->execute('ROLLBACK');
+
+            return DeletionOutcome::failed($e->getMessage());
+        }
+    }
+
+    /**
+     * Sales points and storage locations carrying the fixture marker. Read-only.
+     *
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    public function listSalesPointFixtures(): array
+    {
+        $out = ['sales_points' => [], 'locations' => []];
+
+        foreach ([
+            'sales_points' => [SalesPointRepository::TABLE, 'id_ts_sales_point'],
+            'locations' => [SalesPointRepository::TABLE_LOCATION, 'id_ts_storage_location'],
+        ] as $key => [$table, $pk]) {
+            $full = _DB_PREFIX_ . $table;
+
+            if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($full) . '\'')) {
+                continue;
+            }
+
+            $rows = $this->db->executeS(
+                'SELECT * FROM `' . $full . '`
+                 WHERE `code` LIKE \'' . pSQL(self::FIXTURE_PREFIX) . '%\'
+                 ORDER BY `code` ASC'
+            );
+
+            $out[$key] = is_array($rows) ? $rows : [];
+        }
+
+        return $out;
     }
 
     /**
