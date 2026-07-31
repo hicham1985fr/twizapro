@@ -22,6 +22,7 @@ use Twiza\Solidarity\Domain\SalesPoint\OpeningHours;
 use Twiza\Solidarity\Domain\SalesPoint\PointType;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointValidator;
+use Twiza\Solidarity\Domain\SalesPoint\SellableEligibility;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
@@ -596,7 +597,18 @@ class AdminTsSalesPointsController extends ModuleAdminController
                 foreach ($editLocations as &$location) {
                     $location['usage'] = $this->repository->locationUsage((int) $location['id_ts_storage_location']);
                     $location['is_used'] = GeographyRepository::isUsed($location['usage']);
-                    $location['is_sellable'] = LocationType::isSellable((string) $location['location_type']);
+
+                    /* Both keys are DERIVED for display. Neither is stored:
+                       there is no is_sellable column (ADR-035, ADR-040).
+                       They are named apart because they answer different
+                       questions — see SellableEligibility. */
+                    $location['sellable_by_type'] = LocationType::isSellable((string) $location['location_type']);
+                    $location['sellable_eligible_now'] = SellableEligibility::isEligible(
+                        (string) $location['location_type'],
+                        (int) $location['active'] === 1,
+                        (int) $edit['active'] === 1,
+                        (int) $edit[Capabilities::CAN_STORE_STOCK] === 1
+                    );
                 }
                 unset($location);
             }
@@ -624,6 +636,10 @@ class AdminTsSalesPointsController extends ModuleAdminController
             'ts_location_types' => $this->options(LocationType::labels()),
             'ts_capabilities' => $this->options(Capabilities::labels()),
             'ts_capability_dependencies' => Capabilities::dependencies(),
+            /* Form presets only. Passed to the browser so the create form can
+               tick boxes on request; never read when deciding what a saved
+               point may do (ADR-034, ADR-040). */
+            'ts_type_presets' => $this->typePresets(),
             'ts_weekdays' => $this->options(OpeningHours::labels()),
             'ts_filters' => $filters,
             'ts_edit' => $edit,
@@ -661,6 +677,28 @@ class AdminTsSalesPointsController extends ModuleAdminController
         }
 
         return $out;
+    }
+
+    /**
+     * Capability presets, by point type, for the create form only.
+     *
+     * This is the *only* place the module reads a point type alongside
+     * capabilities, and it is a convenience for the operator filling the form.
+     * The value never reaches a decision: `processSave()` builds the capability
+     * set from the submitted checkboxes via `Capabilities::fromArray($data)`,
+     * and nothing re-consults the type afterwards (ADR-034, ADR-040).
+     *
+     * @return array<string, array<string, bool>>
+     */
+    private function typePresets(): array
+    {
+        $presets = [];
+
+        foreach (PointType::all() as $type) {
+            $presets[$type] = PointType::suggestedCapabilities($type);
+        }
+
+        return $presets;
     }
 
     public function setMedia($isNewTheme = false)

@@ -1493,6 +1493,126 @@
         <source>Sales point or storage location translations whose parent is missing</source>
         <target>Traductions orphelines de points de vente ou emplacements</target>
       </trans-unit>
+      <trans-unit id="f15dda7f90ab25e73fa33b95d3adc5a92621954b" resname="Stored as a single configuration value, so there can never be two defaults or an ambiguous one. It is not used for order routing yet — that arrives with fulfilment.">
+        <source>Stored as a single configuration value, so there can never be two defaults or an ambiguous one. It is not used for order routing yet — that arrives with fulfilment.</source>
+        <target>Stocké comme une seule valeur de configuration : il ne peut donc jamais y avoir deux points par défaut ni un point ambigu. Il n'est pas encore utilisé pour le routage des commandes — cela viendra avec l'exécution.</target>
+      </trans-unit>
+      <trans-unit id="e855b24197d97a11b001833466e09842b8712222" resname="Configured id points at a sales point that no longer exists">
+        <source>Configured id points at a sales point that no longer exists</source>
+        <target>L'identifiant configuré désigne un point de vente qui n'existe plus</target>
+      </trans-unit>
+      <trans-unit id="f48605c01a7ddaac516bf2ddd7d31523ac8ce593" resname="Only an active point that can fulfil orders may be chosen.">
+        <source>Only an active point that can fulfil orders may be chosen.</source>
+        <target>Seul un point actif capable d'exécuter des commandes peut être choisi.</target>
+      </trans-unit>
+      <trans-unit id="12ffd8f872eb851408edc204bdcf52ad3048dc0d" resname="A sales point is a place: where it is, what it is equipped to do, and where things are stored inside it. It holds no stock quantity and no cooperative or product relationship.">
+        <source>A sales point is a place: where it is, what it is equipped to do, and where things are stored inside it. It holds no stock quantity and no cooperative or product relationship.</source>
+        <target>Un point de vente est un lieu : où il se trouve, ce qu'il est équipé pour faire, et où les choses y sont rangées. Il ne porte aucune quantité de stock ni aucune relation avec une coopérative ou un produit.</target>
+      </trans-unit>
+      <trans-unit id="746377648e61a86f4457de69087a43b3c66eaa45" resname="Default fulfilment point only">
+        <source>Default fulfilment point only</source>
+        <target>Point d'exécution par défaut uniquement</target>
+      </trans-unit>
+      <trans-unit id="354cfc661e7f4ace4b0fb99f582d66d355af5fe9" resname="There is no delete action for a sales point. Archiving keeps the record and its history, which stock and fulfilment will depend on.">
+        <source>There is no delete action for a sales point. Archiving keeps the record and its history, which stock and fulfilment will depend on.</source>
+        <target>Il n'existe aucune action de suppression pour un point de vente. L'archivage conserve l'enregistrement et son historique, dont dépendront le stock et l'exécution.</target>
+      </trans-unit>
+      <trans-unit id="2cb2b916ea2801bee1fb21be2139598b8b28236c" resname="Descriptive only. What the point may do is set by the capabilities below.">
+        <source>Descriptive only. What the point may do is set by the capabilities below.</source>
+        <target>Descriptif uniquement. Ce que le point peut faire est défini par les capacités ci-dessous.</target>
+      </trans-unit>
+      <trans-unit id="45165f30da920fe4885a49c407ea1fed4308c9ac" resname="At least one is required. &quot;Can fulfil orders&quot; and &quot;Can receive stock&quot; both require &quot;Can store stock&quot;.">
+        <source>At least one is required. "Can fulfil orders" and "Can receive stock" both require "Can store stock".</source>
+        <target>Au moins une est requise. « Peut exécuter des commandes » et « Peut réceptionner du stock » exigent toutes deux « Peut stocker ».</target>
+      </trans-unit>
+      <trans-unit id="c3f0e1b1ea8bbaf2c55baef135a1b6eef6aec803" resname="Suggest capabilities for this type">
+        <source>Suggest capabilities for this type</source>
+        <target>Suggérer des capacités pour ce type</target>
+      </trans-unit>
+      <trans-unit id="9e72e0adfcad9e5f697315344a31828d737469bc" resname="Only ticks the boxes for you. Nothing is applied until you review them and save.">
+        <source>Only ticks the boxes for you. Nothing is applied until you review them and save.</source>
+        <target>Coche simplement les cases pour vous. Rien n'est appliqué tant que vous ne les avez pas vérifiées et enregistrées.</target>
+      </trans-unit>
+      <trans-unit id="3aebdcca984de722cab65e4bebf5dc4bf16fcabb" resname="Only a point whose status is &quot;active&quot; may be active.">
+        <source>Only a point whose status is "active" may be active.</source>
+        <target>Seul un point dont le statut est « actif » peut être actif.</target>
+      </trans-unit>
+      <trans-unit id="72864ff099ed7def899d872a757ed282c5f30278" resname="One interval per weekday. Holidays, exceptions and split shifts are not supported yet.">
+        <source>One interval per weekday. Holidays, exceptions and split shifts are not supported yet.</source>
+        <target>Un seul intervalle par jour. Les jours fériés, les exceptions et les horaires coupés ne sont pas encore pris en charge.</target>
+      </trans-unit>
+      <trans-unit id="d5cbb52c5462dcaf2a75d4fd3b26f7d2d5705862" resname="This sales point cannot store stock, so it has no storage locations.">
+        <source>This sales point cannot store stock, so it has no storage locations.</source>
+        <target>Ce point de vente ne peut pas stocker, il n'a donc aucun emplacement de stockage.</target>
+      </trans-unit>
+      <trans-unit id="70ea1c2790de45c25b7f6e186ac41d84dfaa93f0" resname="not eligible yet">
+        <source>not eligible yet</source>
+        <target>pas encore éligible</target>
+      </trans-unit>
+      <trans-unit id="8c138ef9398a6c867ba79799eebd522094f00099" resname="Permanently delete this record? This is only possible because nothing references it.">
+        <source>Permanently delete this record? This is only possible because nothing references it.</source>
+        <target>Supprimer définitivement cet enregistrement ? Ce n'est possible que parce que rien ne le référence.</target>
+      </trans-unit>
+      <trans-unit id="f6fdbe48dc54dd86f63097a03bd24094dedd713a" resname="Delete">
+        <source>Delete</source>
+        <target>Supprimer</target>
+      </trans-unit>
+      <trans-unit id="c1cfa83ad6aa49e79423ea1a35c76880546be21c" resname="Only &quot;Sellable stock&quot; contributes to availability. Display, quarantine, damaged and returns never do.">
+        <source>Only "Sellable stock" contributes to availability. Display, quarantine, damaged and returns never do.</source>
+        <target>Seul « Stock vendable » compte dans la disponibilité. Exposition, quarantaine, marchandise endommagée et retours n'y contribuent jamais.</target>
+      </trans-unit>
+      <trans-unit id="34061458a3d5a580f855b6ac20857d3b7554adeb" resname="You do not have permission to delete this.">
+        <source>You do not have permission to delete this.</source>
+        <target>Vous n'avez pas la permission de supprimer ceci.</target>
+      </trans-unit>
+      <trans-unit id="5bf74638352afb438661df1a20fcc6f6ce0acb2d" resname="Deletion was not confirmed.">
+        <source>Deletion was not confirmed.</source>
+        <target>La suppression n'a pas été confirmée.</target>
+      </trans-unit>
+      <trans-unit id="81116230ec6f293e143e43193ee03f67cf87e3e6" resname="Storage capability cannot be removed: %d storage location(s) still exist. Remove them first.">
+        <source>Storage capability cannot be removed: %d storage location(s) still exist. Remove them first.</source>
+        <target>La capacité de stockage ne peut pas être retirée : %d emplacement(s) existent encore. Supprimez-les d'abord.</target>
+      </trans-unit>
+      <trans-unit id="46ee2397b9f169bd3c13ef404add5aae80cb7885" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing this.">
+        <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing this.</source>
+        <target>Ce point de vente est le point d'exécution par défaut. Choisissez un autre défaut, ou effacez le réglage, avant de modifier ceci.</target>
+      </trans-unit>
+      <trans-unit id="801c4a75dcc0fdca6521f02d681fa1687b51d92f" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before deactivating it.">
+        <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before deactivating it.</source>
+        <target>Ce point de vente est le point d'exécution par défaut. Choisissez un autre défaut, ou effacez le réglage, avant de le désactiver.</target>
+      </trans-unit>
+      <trans-unit id="2feb3d2d9d0405ec57fa7f691ddfef73c7ac120f" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing its status.">
+        <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing its status.</source>
+        <target>Ce point de vente est le point d'exécution par défaut. Choisissez un autre défaut, ou effacez le réglage, avant de changer son statut.</target>
+      </trans-unit>
+      <trans-unit id="95d3551f00b263c5fbd128168ed4533aedeba687" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before archiving it.">
+        <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before archiving it.</source>
+        <target>Ce point de vente est le point d'exécution par défaut. Choisissez un autre défaut, ou effacez le réglage, avant de l'archiver.</target>
+      </trans-unit>
+      <trans-unit id="ba23edc3164ce921a6c32df5ee1f3b6def8ff7d5" resname="Storage location cannot be deleted: it is still referenced by %s. Disable it instead.">
+        <source>Storage location cannot be deleted: it is still referenced by %s. Disable it instead.</source>
+        <target>L'emplacement ne peut pas être supprimé : il est encore référencé par %s. Désactivez-le à la place.</target>
+      </trans-unit>
+      <trans-unit id="296367f886aac6774cd1b8a4a586d8d58aab271d" resname="The storage location could not be deleted: %s">
+        <source>The storage location could not be deleted: %s</source>
+        <target>L'emplacement n'a pas pu être supprimé : %s</target>
+      </trans-unit>
+      <trans-unit id="01816bed03bdee255e5ffdffcf038764e4ff0b23" resname="An obsolete default-fulfilment column exists on the sales point table">
+        <source>An obsolete default-fulfilment column exists on the sales point table</source>
+        <target>Une colonne obsolète de point d'exécution par défaut existe sur la table des points de vente</target>
+      </trans-unit>
+      <trans-unit id="d04790460166691ddf816ca58084d539c57728e8" resname="An obsolete sellability column exists on the storage location table">
+        <source>An obsolete sellability column exists on the storage location table</source>
+        <target>Une colonne obsolète de vendabilité existe sur la table des emplacements de stockage</target>
+      </trans-unit>
+      <trans-unit id="f274a9c7404eb1021b9bfea746e3e565b17a508b" resname="The relational opening-hours table is missing">
+        <source>The relational opening-hours table is missing</source>
+        <target>La table relationnelle des horaires d'ouverture est absente</target>
+      </trans-unit>
+      <trans-unit id="ec18ef166750caab9c153393d15c178d65cc5500" resname="A serialised opening-hours column exists">
+        <source>A serialised opening-hours column exists</source>
+        <target>Une colonne d'horaires sérialisés existe</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

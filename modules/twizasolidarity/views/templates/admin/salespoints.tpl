@@ -212,7 +212,7 @@
         </div>
         <div class="col-lg-3">
           <label>{l s='Type' d='Modules.Twizasolidarity.Admin'}</label>
-          <select class="form-control" name="point_type">
+          <select class="form-control" name="point_type" id="ts-point-type">
             {foreach from=$ts_point_types item=t}
               <option value="{$t.value|escape:'html':'UTF-8'}"{if ($ts_edit && $ts_edit.point_type == $t.value) || (!$ts_edit && $ts_default_type == $t.value)} selected="selected"{/if}>{$t.label|escape:'html':'UTF-8'}</option>
             {/foreach}
@@ -233,7 +233,7 @@
       <p class="help-block">
         {l s='At least one is required. "Can fulfil orders" and "Can receive stock" both require "Can store stock".' d='Modules.Twizasolidarity.Admin'}
       </p>
-      <div class="row">
+      <div class="row" id="ts-capabilities">
         {foreach from=$ts_capabilities item=c}
           <div class="col-lg-4">
             <label class="ts-checkbox">
@@ -243,6 +243,39 @@
           </div>
         {/foreach}
       </div>
+      {if !$ts_edit}
+        <p class="help-block">
+          <button type="button" class="btn btn-default btn-sm" id="ts-apply-preset">
+            <i class="icon-magic"></i> {l s='Suggest capabilities for this type' d='Modules.Twizasolidarity.Admin'}
+          </button>
+          {l s='Only ticks the boxes for you. Nothing is applied until you review them and save.' d='Modules.Twizasolidarity.Admin'}
+        </p>
+        {*
+          A PRESET, NOT A RULE (ADR-034, ADR-040).
+
+          This runs in the browser, only on the create form, and only when the
+          administrator clicks the button. It ticks checkboxes and stops there:
+          the server receives whatever boxes are actually submitted and never
+          consults the type when deciding what a point may do. Removing this
+          block changes nothing about what any sales point is allowed to do.
+        *}
+        <script type="text/javascript">
+          (function () {
+            var presets = {$ts_type_presets|@json_encode nofilter};
+            var button = document.getElementById('ts-apply-preset');
+            var typeField = document.getElementById('ts-point-type');
+            var box = document.getElementById('ts-capabilities');
+            if (!button || !typeField || !box) { return; }
+            button.addEventListener('click', function () {
+              var preset = presets[typeField.value] || {};
+              var inputs = box.querySelectorAll('input[type=checkbox]');
+              for (var i = 0; i < inputs.length; i++) {
+                inputs[i].checked = preset[inputs[i].name] === true;
+              }
+            });
+          })();
+        </script>
+      {/if}
 
       <h4>{l s='Geography' d='Modules.Twizasolidarity.Admin'}</h4>
       <div class="row">
@@ -435,9 +468,13 @@
               </td>
               <td>{$loc.name|escape:'html':'UTF-8'}</td>
               <td>{$loc.location_type|escape:'html':'UTF-8'}</td>
+              {* Derived from location_type. There is no is_sellable column. *}
               <td>
-                {if $loc.is_sellable}
+                {if $loc.sellable_by_type}
                   <span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizasolidarity.Admin'}</span>
+                  {if !$loc.sellable_eligible_now}
+                    <span class="ts-badge ts-info">{l s='not eligible yet' d='Modules.Twizasolidarity.Admin'}</span>
+                  {/if}
                 {else}
                   <span class="ts-badge ts-info">{l s='No' d='Modules.Twizasolidarity.Admin'}</span>
                 {/if}
