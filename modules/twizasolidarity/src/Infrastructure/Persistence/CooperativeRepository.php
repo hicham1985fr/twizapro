@@ -1,0 +1,299 @@
+<?php
+/**
+ * TWIZA Solidarity — cooperative persistence.
+ *
+ * ALL cooperative SQL lives here. Controllers never write SQL (P2.7).
+ *
+ * There is no hard delete. `archive()` is the removal operation (ADR-027):
+ * a cooperative is a counterparty in a supply relationship, and once P5 attaches
+ * stock batches and P12 attaches settlements, deleting one would silently orphan
+ * financial history. Fixing that rule now, before there is data to lose, is
+ * cheaper than fixing it later.
+ *
+ * @license Proprietary
+ */
+
+namespace Twiza\Solidarity\Infrastructure\Persistence;
+
+use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
+use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class CooperativeRepository
+{
+    public const TABLE = 'ts_cooperative';
+    public const TABLE_LANG = 'ts_cooperative_lang';
+
+    /** @var \Db */
+    private $db;
+
+    public function __construct(?\Db $db = null)
+    {
+        $this->db = $db ?: \Db::getInstance();
+    }
+
+    private function t(string $table): string
+    {
+        return _DB_PREFIX_ . $table;
+    }
+
+    private function now(): string
+    {
+        return date('Y-m-d H:i:s');
+    }
+
+    /**
+     * Listing with geography names resolved and the external-link state derived.
+     *
+     * @param array<string, mixed> $filters search, region, status, verification, active, broken_link
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function search(int $idLang, array $filters = []): array
+    {
+        $legacy = _DB_PREFIX_ . 'cooperative';
+        $legacyExists = (bool) $this->db->executeS('SHOW TABLES LIKE \'' . pSQL($legacy) . '\'');
+
+        $where = [];
+
+        if (!empty($filters['search'])) {
+            $needle = pSQL((string) $filters['search']);
+            $where[] = '(c.`code` LIKE \'%' . $needle . '%\''
+                . ' OR c.`legal_name` LIKE \'%' . $needle . '%\''
+                . ' OR cl.`display_name` LIKE \'%' . $needle . '%\')';
+        }
+        if (!empty($filters['region'])) {
+            $where[] = 'c.`id_ts_geo_region` = ' . (int) $filters['region'];
+        }
+        if (!empty($filters['status'])) {
+            $where[] = 'c.`status` = \'' . pSQL((string) $filters['status']) . '\'';
+        }
+        if (!empty($filters['verification'])) {
+            $where[] = 'c.`verification_status` = \'' . pSQL((string) $filters['verification']) . '\'';
+        }
+        if (isset($filters['active']) && $filters['active'] !== '' && $filters['active'] !== null) {
+            $where[] = 'c.`active` = ' . ((int) $filters['active'] ? 1 : 0);
+        }
+
+        /* A broken link = points at cooperativemaker but the row is gone. */
+        $brokenExpr = $legacyExists
+            ? '(c.`external_source` = \'' . pSQL(ExternalLink::SOURCE_COOPERATIVEMAKER) . '\''
+                . ' AND c.`external_id` IS NOT NULL'
+                . ' AND NOT EXISTS (SELECT 1 FROM `' . $legacy . '` lc WHERE lc.`id_cooperative` = c.`external_id`))'
+            : '(c.`external_source` = \'' . pSQL(ExternalLink::SOURCE_COOPERATIVEMAKER) . '\' AND c.`external_id` IS NOT NULL)';
+
+        if (!empty($filters['broken_link'])) {
+            $where[] = $brokenExpr;
+        }
+
+        $sql = 'SELECT c.*, cl.`display_name`,
+                       rl.`name` AS region_name, pl.`name` AS province_name, ctl.`name` AS city_name,
+                       ' . $brokenExpr . ' AS external_broken
+                FROM `' . $this->t(self::TABLE) . '` c
+                LEFT JOIN `' . $this->t(self::TABLE_LANG) . '` cl
+                    ON cl.`id_ts_cooperative` = c.`id_ts_cooperative` AND cl.`id_lang` = ' . (int) $idLang . '
+                LEFT JOIN `' . _DB_PREFIX_ . 'ts_geo_region_lang` rl
+                    ON rl.`id_ts_geo_region` = c.`id_ts_geo_region` AND rl.`id_lang` = ' . (int) $idLang . '
+                LEFT JOIN `' . _DB_PREFIX_ . 'ts_geo_province_lang` pl
+                    ON pl.`id_ts_geo_province` = c.`id_ts_geo_province` AND pl.`id_lang` = ' . (int) $idLang . '
+                LEFT JOIN `' . _DB_PREFIX_ . 'ts_geo_city_lang` ctl
+                    ON ctl.`id_ts_geo_city` = c.`id_ts_geo_city` AND ctl.`id_lang` = ' . (int) $idLang
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY c.`updated_at` DESC, c.`id_ts_cooperative` DESC';
+
+        $rows = $this->db->executeS($sql);
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** @return array<string, mixed>|null */
+    public function find(int $id): ?array
+    {
+        $row = $this->db->getRow(
+            'SELECT * FROM `' . $this->t(self::TABLE) . '` WHERE `id_ts_cooperative` = ' . (int) $id
+        );
+
+        return $row ? $row : null;
+    }
+
+    /** @return array<int, array{display_name:string, short_description:string}> */
+    public function translations(int $id): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT `id_lang`, `display_name`, `short_description`
+             FROM `' . $this->t(self::TABLE_LANG) . '`
+             WHERE `id_ts_cooperative` = ' . (int) $id
+        );
+
+        $out = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $out[(int) $row['id_lang']] = [
+                'display_name' => (string) $row['display_name'],
+                'short_description' => (string) $row['short_description'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /** Which cooperative owns this code? 0 when free. */
+    public function idByCode(string $code): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT `id_ts_cooperative` FROM `' . $this->t(self::TABLE) . '`
+             WHERE `code` = \'' . pSQL($code) . '\''
+        );
+    }
+
+    public function count(): int
+    {
+        return (int) $this->db->getValue('SELECT COUNT(*) FROM `' . $this->t(self::TABLE) . '`');
+    }
+
+    /**
+     * Insert or update. Translations are rewritten for the given languages.
+     *
+     * @param array<string, mixed>                                        $data
+     * @param array<int, array{display_name:string, short_description:string}> $translations
+     *
+     * @return int the id, or 0 on failure
+     */
+    public function save(int $id, array $data, array $translations): int
+    {
+        $external = ExternalLink::normalise(
+            $data['external_source'] ?? null,
+            $data['external_id'] ?? null
+        );
+
+        $row = [
+            'code' => pSQL((string) $data['code']),
+            'legal_name' => pSQL((string) $data['legal_name']),
+            'display_name_fallback' => pSQL((string) ($data['display_name_fallback'] ?? '')),
+            'id_ts_geo_region' => (int) $data['id_ts_geo_region'],
+            'status' => pSQL((string) $data['status']),
+            'verification_status' => pSQL((string) $data['verification_status']),
+            'active' => !empty($data['active']) ? 1 : 0,
+            'external_source' => $external['source'] === null ? null : pSQL($external['source']),
+            'external_id' => $external['id'],
+            'updated_at' => $this->now(),
+        ];
+
+        /* Nullable integers */
+        foreach (['id_ts_geo_province', 'id_ts_geo_city'] as $field) {
+            $value = isset($data[$field]) ? (int) $data[$field] : 0;
+            $row[$field] = $value > 0 ? $value : null;
+        }
+
+        /* Nullable strings */
+        foreach ([
+            'registration_number', 'tax_identifier', 'ice', 'phone', 'email',
+            'website', 'address_line1', 'address_line2', 'postal_code',
+        ] as $field) {
+            $value = isset($data[$field]) ? trim((string) $data[$field]) : '';
+            $row[$field] = $value === '' ? null : pSQL($value);
+        }
+
+        /* Nullable decimals */
+        foreach (['latitude', 'longitude'] as $field) {
+            $value = $data[$field] ?? null;
+            $row[$field] = ($value === null || $value === '') ? null : (float) $value;
+        }
+
+        if ($id > 0) {
+            if (!$this->db->update(self::TABLE, $row, '`id_ts_cooperative` = ' . (int) $id, 0, true)) {
+                return 0;
+            }
+        } else {
+            $row['created_at'] = $this->now();
+            if (!$this->db->insert(self::TABLE, $row, true)) {
+                return 0;
+            }
+            $id = (int) $this->db->Insert_ID();
+        }
+
+        $this->saveTranslations($id, $translations);
+
+        return $id;
+    }
+
+    /**
+     * Archive — the replacement for deletion (ADR-027).
+     *
+     * Archiving always deactivates: an archived cooperative must never remain
+     * active, because "active" is what later phases will read to decide whether
+     * it may supply stock.
+     */
+    public function archive(int $id): bool
+    {
+        if ($id <= 0) {
+            return false;
+        }
+
+        return (bool) $this->db->update(
+            self::TABLE,
+            [
+                'status' => pSQL(CooperativeStatus::ARCHIVED),
+                'active' => 0,
+                'updated_at' => $this->now(),
+            ],
+            '`id_ts_cooperative` = ' . (int) $id
+        );
+    }
+
+    /**
+     * Toggle activation.
+     *
+     * Refuses to activate a cooperative whose status does not allow it, rather
+     * than silently producing an active draft.
+     */
+    public function setActive(int $id, bool $active): bool
+    {
+        $current = $this->find($id);
+
+        if ($current === null) {
+            return false;
+        }
+
+        if ($active && !CooperativeStatus::canBeActive((string) $current['status'])) {
+            return false;
+        }
+
+        return (bool) $this->db->update(
+            self::TABLE,
+            ['active' => $active ? 1 : 0, 'updated_at' => $this->now()],
+            '`id_ts_cooperative` = ' . (int) $id
+        );
+    }
+
+    /**
+     * @param array<int, array{display_name:string, short_description:string}> $translations
+     */
+    private function saveTranslations(int $id, array $translations): void
+    {
+        if ($id <= 0) {
+            return;
+        }
+
+        $this->db->delete(self::TABLE_LANG, '`id_ts_cooperative` = ' . (int) $id);
+
+        foreach ($translations as $idLang => $values) {
+            $name = trim((string) ($values['display_name'] ?? ''));
+
+            if ($name === '') {
+                continue;
+            }
+
+            $description = trim((string) ($values['short_description'] ?? ''));
+
+            $this->db->insert(self::TABLE_LANG, [
+                'id_ts_cooperative' => (int) $id,
+                'id_lang' => (int) $idLang,
+                'display_name' => pSQL($name),
+                'short_description' => $description === '' ? null : pSQL($description, true),
+            ], true);
+        }
+    }
+}
