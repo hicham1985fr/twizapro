@@ -118,8 +118,12 @@ class AdminTwizaSolidarityController extends ModuleAdminController
         $module = $this->module;
 
         $hooks = $diagnostics->registeredHooks();
+        $integrity = $diagnostics->integrityChecks();
 
         $this->context->smarty->assign([
+            'ts_integrity' => $integrity,
+            'ts_integrity_problems' => $diagnostics->integrityProblemCount($integrity),
+            'link' => $this->context->link,
             'ts_environment' => $diagnostics->environment(),
             'ts_installation' => $diagnostics->installationState(),
             'ts_checks' => $diagnostics->environmentChecks(),

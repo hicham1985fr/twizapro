@@ -1,0 +1,359 @@
+{*
+ * TWIZA Solidarity — geography administration.
+ * Regions, provinces/prefectures and cities. No map, no geocoding.
+ * Records are disabled, never deleted.
+ *}
+
+<div class="ts-health ts-geo">
+
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-globe"></i> {l s='Geography' d='Modules.Twizasolidarity.Admin'}</div>
+    <p class="ts-intro">
+      {l s='Regions are seeded with the 12 Moroccan regions. Provinces, prefectures and cities are added here as you need them. Records are never deleted — disable them instead.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+  </div>
+
+  {* ─────────────────────────── Regions ─────────────────────────── *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-map-marker"></i> {l s='Regions' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_regions|@count}</span></div>
+
+    <div class="table-responsive">
+      <table class="table ts-table">
+        <thead>
+          <tr>
+            <th>{l s='Code' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Name' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Position' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Used by' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Active' d='Modules.Twizasolidarity.Admin'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {foreach from=$ts_regions item=r}
+          <tr>
+            <td><code>{$r.code|escape:'html':'UTF-8'}</code></td>
+            <td>{$r.name|escape:'html':'UTF-8'}</td>
+            <td>{$r.position|intval}</td>
+            <td>
+              {if $r.is_used}
+                <span class="ts-badge ts-info">
+                  {$r.usage.cooperatives|intval} {l s='coop.' d='Modules.Twizasolidarity.Admin'} ·
+                  {$r.usage.provinces|intval} {l s='prov.' d='Modules.Twizasolidarity.Admin'} ·
+                  {$r.usage.cities|intval} {l s='cities' d='Modules.Twizasolidarity.Admin'}
+                </span>
+              {else}
+                <span class="ts-badge ts-ok">{l s='Not used' d='Modules.Twizasolidarity.Admin'}</span>
+              {/if}
+            </td>
+            <td>
+              {if $r.active}
+                <span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizasolidarity.Admin'}</span>
+              {else}
+                <span class="ts-badge ts-warning">{l s='No' d='Modules.Twizasolidarity.Admin'}</span>
+              {/if}
+            </td>
+            <td class="text-right">
+              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit_region={$r.id_ts_geo_region|intval}">
+                <i class="icon-pencil"></i> {l s='Edit' d='Modules.Twizasolidarity.Admin'}
+              </a>
+              {if $ts_can_edit}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+                  <input type="hidden" name="kind" value="region" />
+                  <input type="hidden" name="id" value="{$r.id_ts_geo_region|intval}" />
+                  <input type="hidden" name="active" value="{if $r.active}0{else}1{/if}" />
+                  <button type="submit" name="submitTsToggle" class="btn btn-default btn-xs">
+                    {if $r.active}{l s='Disable' d='Modules.Twizasolidarity.Admin'}{else}{l s='Enable' d='Modules.Twizasolidarity.Admin'}{/if}
+                  </button>
+                </form>
+              {/if}
+            </td>
+          </tr>
+        {foreachelse}
+          <tr><td colspan="6">{l s='No region yet.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+        {/foreach}
+        </tbody>
+      </table>
+    </div>
+
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-form">
+        <h4>{if $ts_edit_region}{l s='Edit region' d='Modules.Twizasolidarity.Admin'}{else}{l s='Add a region' d='Modules.Twizasolidarity.Admin'}{/if}</h4>
+        <input type="hidden" name="id_ts_geo_region" value="{if $ts_edit_region}{$ts_edit_region.id_ts_geo_region|intval}{else}0{/if}" />
+        <div class="row">
+          <div class="col-lg-3">
+            <label>{l s='Code' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="text" class="form-control" name="code" required
+                   value="{if $ts_edit_region}{$ts_edit_region.code|escape:'html':'UTF-8'}{/if}" />
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Position' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="number" class="form-control" name="position" min="0"
+                   value="{if $ts_edit_region}{$ts_edit_region.position|intval}{else}0{/if}" />
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Active' d='Modules.Twizasolidarity.Admin'}</label>
+            <select class="form-control" name="active">
+              <option value="1"{if !$ts_edit_region || $ts_edit_region.active} selected="selected"{/if}>{l s='Yes' d='Modules.Twizasolidarity.Admin'}</option>
+              <option value="0"{if $ts_edit_region && !$ts_edit_region.active} selected="selected"{/if}>{l s='No' d='Modules.Twizasolidarity.Admin'}</option>
+            </select>
+          </div>
+        </div>
+        <div class="row ts-lang-row">
+          {foreach from=$ts_languages item=lang}
+            <div class="col-lg-4">
+              <label>
+                {l s='Name' d='Modules.Twizasolidarity.Admin'} [{$lang.iso_code|escape:'html':'UTF-8'}]
+                {if $lang.is_default}<sup class="ts-required">*</sup>{/if}
+              </label>
+              <input type="text" class="form-control" name="region_name_{$lang.id_lang|intval}"
+                     {if $lang.is_default}required{/if}
+                     value="{if $ts_edit_region && isset($ts_edit_region.names[$lang.id_lang])}{$ts_edit_region.names[$lang.id_lang]|escape:'html':'UTF-8'}{/if}" />
+            </div>
+          {/foreach}
+        </div>
+        <button type="submit" name="submitTsRegion" class="btn btn-primary">
+          <i class="icon-save"></i> {l s='Save region' d='Modules.Twizasolidarity.Admin'}
+        </button>
+      </form>
+    {/if}
+  </div>
+
+  {* ─────────────────────── Provinces / Prefectures ─────────────────────── *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-sitemap"></i> {l s='Provinces and prefectures' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_provinces|@count}</span></div>
+
+    <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filter-form">
+      <label>{l s='Filter by region' d='Modules.Twizasolidarity.Admin'}</label>
+      <select name="filter_region" class="form-control ts-inline-select" onchange="this.form.submit();">
+        <option value="0">{l s='All regions' d='Modules.Twizasolidarity.Admin'}</option>
+        {foreach from=$ts_regions item=r}
+          <option value="{$r.id_ts_geo_region|intval}"{if $ts_filter_region == $r.id_ts_geo_region} selected="selected"{/if}>{$r.name|escape:'html':'UTF-8'}</option>
+        {/foreach}
+      </select>
+    </form>
+
+    <div class="table-responsive">
+      <table class="table ts-table">
+        <thead>
+          <tr>
+            <th>{l s='Code' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Name' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Type' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Region' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Used by' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Active' d='Modules.Twizasolidarity.Admin'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {foreach from=$ts_provinces item=p}
+          <tr>
+            <td><code>{$p.code|escape:'html':'UTF-8'}</code></td>
+            <td>{$p.name|escape:'html':'UTF-8'}</td>
+            <td>{$p.area_type|escape:'html':'UTF-8'}</td>
+            <td>{$p.region_name|escape:'html':'UTF-8'}</td>
+            <td>
+              {if $p.is_used}
+                <span class="ts-badge ts-info">{$p.usage.cooperatives|intval} {l s='coop.' d='Modules.Twizasolidarity.Admin'} · {$p.usage.cities|intval} {l s='cities' d='Modules.Twizasolidarity.Admin'}</span>
+              {else}
+                <span class="ts-badge ts-ok">{l s='Not used' d='Modules.Twizasolidarity.Admin'}</span>
+              {/if}
+            </td>
+            <td>{if $p.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizasolidarity.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
+            <td class="text-right">
+              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit_province={$p.id_ts_geo_province|intval}"><i class="icon-pencil"></i></a>
+              {if $ts_can_edit}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+                  <input type="hidden" name="kind" value="province" />
+                  <input type="hidden" name="id" value="{$p.id_ts_geo_province|intval}" />
+                  <input type="hidden" name="active" value="{if $p.active}0{else}1{/if}" />
+                  <button type="submit" name="submitTsToggle" class="btn btn-default btn-xs">
+                    {if $p.active}{l s='Disable' d='Modules.Twizasolidarity.Admin'}{else}{l s='Enable' d='Modules.Twizasolidarity.Admin'}{/if}
+                  </button>
+                </form>
+              {/if}
+            </td>
+          </tr>
+        {foreachelse}
+          <tr><td colspan="7">{l s='No province or prefecture yet. Add one below.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+        {/foreach}
+        </tbody>
+      </table>
+    </div>
+
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-form">
+        <h4>{if $ts_edit_province}{l s='Edit province or prefecture' d='Modules.Twizasolidarity.Admin'}{else}{l s='Add a province or prefecture' d='Modules.Twizasolidarity.Admin'}{/if}</h4>
+        <input type="hidden" name="id_ts_geo_province" value="{if $ts_edit_province}{$ts_edit_province.id_ts_geo_province|intval}{else}0{/if}" />
+        <div class="row">
+          <div class="col-lg-3">
+            <label>{l s='Code' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="text" class="form-control" name="code" required value="{if $ts_edit_province}{$ts_edit_province.code|escape:'html':'UTF-8'}{/if}" />
+          </div>
+          <div class="col-lg-3">
+            <label>{l s='Region' d='Modules.Twizasolidarity.Admin'} <sup class="ts-required">*</sup></label>
+            <select class="form-control" name="id_ts_geo_region" required>
+              {foreach from=$ts_regions item=r}
+                <option value="{$r.id_ts_geo_region|intval}"{if $ts_edit_province && $ts_edit_province.id_ts_geo_region == $r.id_ts_geo_region} selected="selected"{/if}>{$r.name|escape:'html':'UTF-8'}</option>
+              {/foreach}
+            </select>
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Type' d='Modules.Twizasolidarity.Admin'}</label>
+            <select class="form-control" name="area_type">
+              {foreach from=$ts_area_types item=a}
+                <option value="{$a.value|escape:'html':'UTF-8'}"{if $ts_edit_province && $ts_edit_province.area_type == $a.value} selected="selected"{/if}>{$a.label|escape:'html':'UTF-8'}</option>
+              {/foreach}
+            </select>
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Position' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="number" class="form-control" name="position" min="0" value="{if $ts_edit_province}{$ts_edit_province.position|intval}{else}0{/if}" />
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Active' d='Modules.Twizasolidarity.Admin'}</label>
+            <select class="form-control" name="active">
+              <option value="1"{if !$ts_edit_province || $ts_edit_province.active} selected="selected"{/if}>{l s='Yes' d='Modules.Twizasolidarity.Admin'}</option>
+              <option value="0"{if $ts_edit_province && !$ts_edit_province.active} selected="selected"{/if}>{l s='No' d='Modules.Twizasolidarity.Admin'}</option>
+            </select>
+          </div>
+        </div>
+        <div class="row ts-lang-row">
+          {foreach from=$ts_languages item=lang}
+            <div class="col-lg-4">
+              <label>{l s='Name' d='Modules.Twizasolidarity.Admin'} [{$lang.iso_code|escape:'html':'UTF-8'}]{if $lang.is_default}<sup class="ts-required">*</sup>{/if}</label>
+              <input type="text" class="form-control" name="province_name_{$lang.id_lang|intval}" {if $lang.is_default}required{/if}
+                     value="{if $ts_edit_province && isset($ts_edit_province.names[$lang.id_lang])}{$ts_edit_province.names[$lang.id_lang]|escape:'html':'UTF-8'}{/if}" />
+            </div>
+          {/foreach}
+        </div>
+        <button type="submit" name="submitTsProvince" class="btn btn-primary"><i class="icon-save"></i> {l s='Save province' d='Modules.Twizasolidarity.Admin'}</button>
+      </form>
+    {/if}
+  </div>
+
+  {* ─────────────────────────── Cities ─────────────────────────── *}
+  <div class="panel">
+    <div class="panel-heading"><i class="icon-building"></i> {l s='Cities' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_cities|@count}</span></div>
+
+    <div class="table-responsive">
+      <table class="table ts-table">
+        <thead>
+          <tr>
+            <th>{l s='Name' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Region' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Province' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Postal code' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Used by' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Active' d='Modules.Twizasolidarity.Admin'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {foreach from=$ts_cities item=c}
+          <tr>
+            <td>{$c.name|escape:'html':'UTF-8'}</td>
+            <td>{$c.region_name|escape:'html':'UTF-8'}</td>
+            <td>{if $c.province_name}{$c.province_name|escape:'html':'UTF-8'}{else}<span class="ts-muted">—</span>{/if}</td>
+            <td>{if $c.postal_code}{$c.postal_code|escape:'html':'UTF-8'}{else}<span class="ts-muted">—</span>{/if}</td>
+            <td>
+              {if $c.is_used}
+                <span class="ts-badge ts-info">{$c.usage.cooperatives|intval} {l s='coop.' d='Modules.Twizasolidarity.Admin'}</span>
+              {else}
+                <span class="ts-badge ts-ok">{l s='Not used' d='Modules.Twizasolidarity.Admin'}</span>
+              {/if}
+            </td>
+            <td>{if $c.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizasolidarity.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
+            <td class="text-right">
+              <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit_city={$c.id_ts_geo_city|intval}"><i class="icon-pencil"></i></a>
+              {if $ts_can_edit}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-inline-form">
+                  <input type="hidden" name="kind" value="city" />
+                  <input type="hidden" name="id" value="{$c.id_ts_geo_city|intval}" />
+                  <input type="hidden" name="active" value="{if $c.active}0{else}1{/if}" />
+                  <button type="submit" name="submitTsToggle" class="btn btn-default btn-xs">
+                    {if $c.active}{l s='Disable' d='Modules.Twizasolidarity.Admin'}{else}{l s='Enable' d='Modules.Twizasolidarity.Admin'}{/if}
+                  </button>
+                </form>
+              {/if}
+            </td>
+          </tr>
+        {foreachelse}
+          <tr><td colspan="7">{l s='No city yet. Add one below.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+        {/foreach}
+        </tbody>
+      </table>
+    </div>
+
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-form">
+        <h4>{if $ts_edit_city}{l s='Edit city' d='Modules.Twizasolidarity.Admin'}{else}{l s='Add a city' d='Modules.Twizasolidarity.Admin'}{/if}</h4>
+        <input type="hidden" name="id_ts_geo_city" value="{if $ts_edit_city}{$ts_edit_city.id_ts_geo_city|intval}{else}0{/if}" />
+        <div class="row">
+          <div class="col-lg-3">
+            <label>{l s='Region' d='Modules.Twizasolidarity.Admin'} <sup class="ts-required">*</sup></label>
+            <select class="form-control" name="id_ts_geo_region" required>
+              {foreach from=$ts_regions item=r}
+                <option value="{$r.id_ts_geo_region|intval}"{if $ts_edit_city && $ts_edit_city.id_ts_geo_region == $r.id_ts_geo_region} selected="selected"{/if}>{$r.name|escape:'html':'UTF-8'}</option>
+              {/foreach}
+            </select>
+          </div>
+          <div class="col-lg-3">
+            <label>{l s='Province (optional)' d='Modules.Twizasolidarity.Admin'}</label>
+            <select class="form-control" name="id_ts_geo_province">
+              <option value="0">{l s='None' d='Modules.Twizasolidarity.Admin'}</option>
+              {foreach from=$ts_provinces item=p}
+                <option value="{$p.id_ts_geo_province|intval}"{if $ts_edit_city && $ts_edit_city.id_ts_geo_province == $p.id_ts_geo_province} selected="selected"{/if}>{$p.name|escape:'html':'UTF-8'} ({$p.region_name|escape:'html':'UTF-8'})</option>
+              {/foreach}
+            </select>
+            <p class="help-block">{l s='If set, it must belong to the selected region.' d='Modules.Twizasolidarity.Admin'}</p>
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Code (optional)' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="text" class="form-control" name="code" value="{if $ts_edit_city && $ts_edit_city.code}{$ts_edit_city.code|escape:'html':'UTF-8'}{/if}" />
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Postal code' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="text" class="form-control" name="postal_code" value="{if $ts_edit_city && $ts_edit_city.postal_code}{$ts_edit_city.postal_code|escape:'html':'UTF-8'}{/if}" />
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Active' d='Modules.Twizasolidarity.Admin'}</label>
+            <select class="form-control" name="active">
+              <option value="1"{if !$ts_edit_city || $ts_edit_city.active} selected="selected"{/if}>{l s='Yes' d='Modules.Twizasolidarity.Admin'}</option>
+              <option value="0"{if $ts_edit_city && !$ts_edit_city.active} selected="selected"{/if}>{l s='No' d='Modules.Twizasolidarity.Admin'}</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-lg-2">
+            <label>{l s='Latitude' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="text" class="form-control" name="latitude" value="{if $ts_edit_city && $ts_edit_city.latitude}{$ts_edit_city.latitude|escape:'html':'UTF-8'}{/if}" />
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Longitude' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="text" class="form-control" name="longitude" value="{if $ts_edit_city && $ts_edit_city.longitude}{$ts_edit_city.longitude|escape:'html':'UTF-8'}{/if}" />
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='Position' d='Modules.Twizasolidarity.Admin'}</label>
+            <input type="number" class="form-control" name="position" min="0" value="{if $ts_edit_city}{$ts_edit_city.position|intval}{else}0{/if}" />
+          </div>
+          <div class="col-lg-6">
+            <p class="help-block ts-coord-note">{l s='Coordinates are optional and must be supplied together. There is no map and no geocoding.' d='Modules.Twizasolidarity.Admin'}</p>
+          </div>
+        </div>
+        <div class="row ts-lang-row">
+          {foreach from=$ts_languages item=lang}
+            <div class="col-lg-4">
+              <label>{l s='Name' d='Modules.Twizasolidarity.Admin'} [{$lang.iso_code|escape:'html':'UTF-8'}]{if $lang.is_default}<sup class="ts-required">*</sup>{/if}</label>
+              <input type="text" class="form-control" name="city_name_{$lang.id_lang|intval}" {if $lang.is_default}required{/if}
+                     value="{if $ts_edit_city && isset($ts_edit_city.names[$lang.id_lang])}{$ts_edit_city.names[$lang.id_lang]|escape:'html':'UTF-8'}{/if}" />
+            </div>
+          {/foreach}
+        </div>
+        <button type="submit" name="submitTsCity" class="btn btn-primary"><i class="icon-save"></i> {l s='Save city' d='Modules.Twizasolidarity.Admin'}</button>
+      </form>
+    {/if}
+  </div>
+
+</div>

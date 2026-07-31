@@ -76,3 +76,81 @@
 /* Tables must scroll inside their panel rather than widen the page. */
 .ts-health .panel > .table-responsive,
 .ts-health .panel { overflow-x: auto; }
+
+/* ── P2: geography and cooperative admin screens ─────────────────────────── */
+
+.ts-health .ts-muted { color: #9aa9b1; }
+
+.ts-health .ts-required { color: #c9302c; font-weight: 700; }
+
+.ts-health .ts-form {
+    padding: 14px 16px 18px;
+    border-top: 1px solid #e5eaee;
+    background: #fbfcfd;
+}
+
+.ts-health .ts-form h4 {
+    margin-top: 14px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5eaee;
+}
+
+.ts-health .ts-form .row { margin-bottom: 10px; }
+
+.ts-health .ts-form label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.ts-health .ts-lang-row { margin-bottom: 12px; }
+
+.ts-health .ts-form-actions { margin-top: 16px; }
+
+.ts-health .ts-filter-form {
+    padding: 12px 16px;
+    background: #f6f8fa;
+    border-bottom: 1px solid #e5eaee;
+}
+
+.ts-health .ts-filter-actions { padding-top: 22px; }
+
+.ts-health .ts-checkbox {
+    display: block;
+    font-weight: 400;
+    margin-bottom: 6px;
+}
+
+.ts-health .ts-inline-select {
+    display: inline-block;
+    width: auto;
+    min-width: 220px;
+    /* Logical margin keeps the gap on the correct side in RTL. */
+    margin-inline-start: 8px;
+}
+
+/* Inline action forms must sit on the row, not stack under it. */
+.ts-health .ts-inline-form {
+    display: inline-block;
+    margin: 0;
+    padding: 0;
+}
+
+.ts-health .ts-row-actions .btn { margin-bottom: 2px; }
+
+.ts-health .ts-delete-note {
+    padding: 10px 16px 14px;
+    margin: 0;
+}
+
+.ts-health .ts-coord-note { padding-top: 22px; }
+
+/* Status pills */
+.ts-health .ts-status-draft          { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-health .ts-status-pending_review { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-health .ts-status-approved       { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-health .ts-status-suspended      { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-health .ts-status-archived       { background: #ecebef; border-color: #c8c5d0; color: #55506a; }
+
+/* Wide admin tables scroll inside their panel instead of widening the page. */
+.ts-health .table-responsive { overflow-x: auto; }

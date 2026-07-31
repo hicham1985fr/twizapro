@@ -1,0 +1,324 @@
+<?php
+/**
+ * TWIZA Solidarity — cooperative administration.
+ *
+ * Listing, create, view, edit, activate/deactivate and archive.
+ *
+ * There is NO hard delete (ADR-027): archiving is the removal operation, because
+ * a cooperative will carry stock batches from P5 and settlements from P12, and
+ * deleting one would orphan financial history.
+ *
+ * The controller holds no SQL — every read and write goes through
+ * CooperativeRepository and GeographyRepository (P2.7).
+ *
+ * @license Proprietary
+ */
+
+use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
+use Twiza\Solidarity\Domain\Cooperative\CooperativeValidator;
+use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
+use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
+use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class AdminTsCooperativesController extends ModuleAdminController
+{
+    /** @var CooperativeRepository */
+    private $repository;
+
+    /** @var GeographyRepository */
+    private $geography;
+
+    /** @var int */
+    private $defaultLangId;
+
+    public function __construct()
+    {
+        $this->bootstrap = true;
+        $this->display = 'view';
+        $this->table = 'configuration';
+        $this->lang = false;
+
+        parent::__construct();
+
+        $this->repository = new CooperativeRepository();
+        $this->geography = new GeographyRepository();
+        $this->defaultLangId = (int) Configuration::get('PS_LANG_DEFAULT');
+        $this->meta_title = $this->module->t('Cooperatives');
+    }
+
+    public function initPageHeaderToolbar()
+    {
+        $this->page_header_toolbar_btn = [];
+        parent::initPageHeaderToolbar();
+    }
+
+    public function initToolbar()
+    {
+        $this->toolbar_btn = [];
+    }
+
+    /* ═══════════════════════════ Actions ═══════════════════════════ */
+
+    public function postProcess()
+    {
+        $isWrite = Tools::isSubmit('submitTsCooperative')
+            || Tools::isSubmit('submitTsCooperativeToggle')
+            || Tools::isSubmit('submitTsCooperativeArchive');
+
+        if ($isWrite) {
+            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+                $this->errors[] = $this->module->t('You do not have permission to edit this.');
+
+                return parent::postProcess();
+            }
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->errors[] = $this->module->t('This action requires a POST request.');
+
+                return parent::postProcess();
+            }
+        }
+
+        if (Tools::isSubmit('submitTsCooperative')) {
+            $this->processSave();
+        } elseif (Tools::isSubmit('submitTsCooperativeToggle')) {
+            $this->processToggle();
+        } elseif (Tools::isSubmit('submitTsCooperativeArchive')) {
+            $this->processArchive();
+        }
+
+        return parent::postProcess();
+    }
+
+    private function processSave(): void
+    {
+        $id = (int) Tools::getValue('id_ts_cooperative');
+
+        $data = [
+            'code' => strtoupper(trim((string) Tools::getValue('code'))),
+            'legal_name' => trim((string) Tools::getValue('legal_name')),
+            'display_name_fallback' => trim((string) Tools::getValue('display_name_fallback')),
+            'registration_number' => Tools::getValue('registration_number'),
+            'tax_identifier' => Tools::getValue('tax_identifier'),
+            'ice' => Tools::getValue('ice'),
+            'phone' => Tools::getValue('phone'),
+            'email' => Tools::getValue('email'),
+            'website' => Tools::getValue('website'),
+            'address_line1' => Tools::getValue('address_line1'),
+            'address_line2' => Tools::getValue('address_line2'),
+            'postal_code' => Tools::getValue('postal_code'),
+            'id_ts_geo_region' => (int) Tools::getValue('id_ts_geo_region'),
+            'id_ts_geo_province' => (int) Tools::getValue('id_ts_geo_province'),
+            'id_ts_geo_city' => (int) Tools::getValue('id_ts_geo_city'),
+            'latitude' => Tools::getValue('latitude'),
+            'longitude' => Tools::getValue('longitude'),
+            'status' => (string) Tools::getValue('status'),
+            'verification_status' => (string) Tools::getValue('verification_status'),
+            'active' => (bool) Tools::getValue('active'),
+            'external_source' => Tools::getValue('external_source'),
+            'external_id' => Tools::getValue('external_id'),
+        ];
+
+        /* Scope guard: refuse anything that belongs to a later phase. */
+        $forbidden = CooperativeValidator::detectForbiddenFields($data);
+        if ($forbidden !== []) {
+            $this->errors[] = $this->module->t('Unsupported fields were submitted and rejected.')
+                . ' (' . implode(', ', $forbidden) . ')';
+
+            return;
+        }
+
+        $translations = [];
+        $namesByLang = [];
+        foreach (Language::getLanguages(false) as $language) {
+            $idLang = (int) $language['id_lang'];
+            $name = trim((string) Tools::getValue('display_name_' . $idLang, ''));
+            $namesByLang[$idLang] = $name;
+            $translations[$idLang] = [
+                'display_name' => $name,
+                'short_description' => trim((string) Tools::getValue('short_description_' . $idLang, '')),
+            ];
+        }
+
+        $idProvince = (int) $data['id_ts_geo_province'];
+        $idCity = (int) $data['id_ts_geo_city'];
+        $cityGeography = $idCity > 0 ? $this->geography->cityGeography($idCity) : null;
+
+        $context = [
+            'id' => $id,
+            'code_taken_by' => $this->repository->idByCode((string) $data['code']),
+            'region_exists' => in_array(
+                (int) $data['id_ts_geo_region'],
+                $this->geography->existingRegionIds(),
+                true
+            ),
+            'province_region_id' => $idProvince > 0 ? $this->geography->provinceRegionId($idProvince) : 0,
+            'city_region_id' => $cityGeography !== null ? $cityGeography['region'] : 0,
+            'city_province_id' => $cityGeography !== null ? $cityGeography['province'] : 0,
+        ];
+
+        foreach (CooperativeValidator::validate($data, $namesByLang, $this->defaultLangId, $context) as $error) {
+            $this->errors[] = $this->module->t($error);
+        }
+
+        /* Status transitions are checked only when editing an existing record. */
+        if ($id > 0) {
+            $current = $this->repository->find($id);
+            if ($current !== null
+                && !CooperativeStatus::canTransition((string) $current['status'], (string) $data['status'])) {
+                $this->errors[] = $this->module->t('This status change is not allowed.');
+            }
+        }
+
+        if ($this->errors !== []) {
+            return;
+        }
+
+        $saved = $this->repository->save($id, $data, $translations);
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The cooperative could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Cooperative saved.');
+    }
+
+    private function processToggle(): void
+    {
+        $id = (int) Tools::getValue('id_ts_cooperative');
+        $active = (bool) Tools::getValue('active');
+
+        if (!$this->repository->setActive($id, $active)) {
+            $this->errors[] = $active
+                ? $this->module->t('Only an approved cooperative can be activated.')
+                : $this->module->t('The cooperative could not be updated.');
+
+            return;
+        }
+
+        $this->confirmations[] = $active
+            ? $this->module->t('Cooperative activated.')
+            : $this->module->t('Cooperative deactivated.');
+    }
+
+    /**
+     * Archive — this project's replacement for deletion.
+     */
+    private function processArchive(): void
+    {
+        $id = (int) Tools::getValue('id_ts_cooperative');
+        $current = $this->repository->find($id);
+
+        if ($current === null) {
+            $this->errors[] = $this->module->t('This cooperative does not exist.');
+
+            return;
+        }
+
+        if (!CooperativeStatus::canTransition((string) $current['status'], CooperativeStatus::ARCHIVED)) {
+            $this->errors[] = $this->module->t('This cooperative cannot be archived from its current status.');
+
+            return;
+        }
+
+        if (!$this->repository->archive($id)) {
+            $this->errors[] = $this->module->t('The cooperative could not be archived.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Cooperative archived. No data was deleted.');
+    }
+
+    /* ═══════════════════════════ Rendering ═══════════════════════════ */
+
+    public function renderView()
+    {
+        $idLang = (int) $this->context->language->id;
+
+        $filters = [
+            'search' => trim((string) Tools::getValue('filter_search')),
+            'region' => (int) Tools::getValue('filter_region'),
+            'status' => (string) Tools::getValue('filter_status'),
+            'verification' => (string) Tools::getValue('filter_verification'),
+            'active' => Tools::getValue('filter_active'),
+            'broken_link' => (bool) Tools::getValue('filter_broken_link'),
+        ];
+
+        $rows = $this->repository->search($idLang, $filters);
+
+        $languages = [];
+        foreach (Language::getLanguages(false) as $language) {
+            $languages[] = [
+                'id_lang' => (int) $language['id_lang'],
+                'iso_code' => (string) $language['iso_code'],
+                'name' => (string) $language['name'],
+                'is_default' => (int) $language['id_lang'] === $this->defaultLangId,
+            ];
+        }
+
+        /* Edit form data */
+        $edit = null;
+        $editTranslations = [];
+        $editId = (int) Tools::getValue('edit');
+        if ($editId > 0) {
+            $edit = $this->repository->find($editId);
+            if ($edit !== null) {
+                $editTranslations = $this->repository->translations($editId);
+            }
+        }
+
+        $statuses = [];
+        foreach (CooperativeStatus::labels() as $value => $label) {
+            $statuses[] = ['value' => $value, 'label' => $this->module->t($label)];
+        }
+
+        $verifications = [];
+        foreach (VerificationStatus::labels() as $value => $label) {
+            $verifications[] = ['value' => $value, 'label' => $this->module->t($label)];
+        }
+
+        $sources = [];
+        foreach (ExternalLink::knownSources() as $source) {
+            $sources[] = ['value' => $source, 'label' => $source];
+        }
+
+        $this->context->smarty->assign([
+            'ts_cooperatives' => $rows,
+            'ts_count' => count($rows),
+            'ts_languages' => $languages,
+            'ts_default_lang' => $this->defaultLangId,
+            'ts_regions' => $this->geography->listRegions($idLang),
+            'ts_provinces' => $this->geography->listProvinces($idLang),
+            'ts_cities' => $this->geography->listCities($idLang),
+            'ts_statuses' => $statuses,
+            'ts_verifications' => $verifications,
+            'ts_sources' => $sources,
+            'ts_filters' => $filters,
+            'ts_edit' => $edit,
+            'ts_edit_translations' => $editTranslations,
+            'ts_show_form' => $edit !== null || Tools::getValue('add') !== false,
+            'ts_can_edit' => (bool) $this->tabAccess['edit'],
+            'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
+            'ts_default_status' => CooperativeStatus::default(),
+            'ts_default_verification' => VerificationStatus::default(),
+        ]);
+
+        return $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/cooperatives.tpl'
+        );
+    }
+
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+        $this->addCSS($this->module->getPathUri() . 'views/css/admin.css');
+    }
+}

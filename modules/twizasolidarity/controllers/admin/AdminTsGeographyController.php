@@ -1,0 +1,449 @@
+<?php
+/**
+ * TWIZA Solidarity — geography administration.
+ *
+ * Regions, provinces/prefectures and cities. No map, no geocoding, no external
+ * API (P2.10).
+ *
+ * Deletion is deliberately absent: a geography row that anything references can
+ * only be deactivated (ADR-026). The controller holds no SQL — every read and
+ * write goes through GeographyRepository (P2.7).
+ *
+ * @license Proprietary
+ */
+
+use Twiza\Solidarity\Domain\Geography\AreaType;
+use Twiza\Solidarity\Domain\Geography\GeographyValidator;
+use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class AdminTsGeographyController extends ModuleAdminController
+{
+    /** @var GeographyRepository */
+    private $repository;
+
+    /** @var int */
+    private $defaultLangId;
+
+    public function __construct()
+    {
+        $this->bootstrap = true;
+        $this->display = 'view';
+        $this->table = 'configuration';
+        $this->lang = false;
+
+        parent::__construct();
+
+        $this->repository = new GeographyRepository();
+        $this->defaultLangId = (int) Configuration::get('PS_LANG_DEFAULT');
+        $this->meta_title = $this->module->t('Geography');
+    }
+
+    public function initPageHeaderToolbar()
+    {
+        $this->page_header_toolbar_btn = [];
+        parent::initPageHeaderToolbar();
+    }
+
+    public function initToolbar()
+    {
+        $this->toolbar_btn = [];
+    }
+
+    /* ═══════════════════════════ Actions ═══════════════════════════ */
+
+    /**
+     * All write actions are POST-only and permission-checked. PrestaShop's
+     * AdminController validates the admin token before postProcess() runs.
+     */
+    public function postProcess()
+    {
+        $isWrite = Tools::isSubmit('submitTsRegion')
+            || Tools::isSubmit('submitTsProvince')
+            || Tools::isSubmit('submitTsCity')
+            || Tools::isSubmit('submitTsToggle');
+
+        if ($isWrite) {
+            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+                $this->errors[] = $this->module->t('You do not have permission to edit this.');
+
+                return parent::postProcess();
+            }
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->errors[] = $this->module->t('This action requires a POST request.');
+
+                return parent::postProcess();
+            }
+        }
+
+        if (Tools::isSubmit('submitTsRegion')) {
+            $this->processRegion();
+        } elseif (Tools::isSubmit('submitTsProvince')) {
+            $this->processProvince();
+        } elseif (Tools::isSubmit('submitTsCity')) {
+            $this->processCity();
+        } elseif (Tools::isSubmit('submitTsToggle')) {
+            $this->processToggle();
+        }
+
+        return parent::postProcess();
+    }
+
+    /** @return array<int, string> id_lang => submitted name */
+    private function submittedNames(string $prefix): array
+    {
+        $names = [];
+
+        foreach (Language::getLanguages(false) as $language) {
+            $idLang = (int) $language['id_lang'];
+            $names[$idLang] = trim((string) Tools::getValue($prefix . '_' . $idLang, ''));
+        }
+
+        return $names;
+    }
+
+    private function processRegion(): void
+    {
+        $id = (int) Tools::getValue('id_ts_geo_region');
+        $code = strtoupper(trim((string) Tools::getValue('code')));
+        $names = $this->submittedNames('region_name');
+
+        if (!GeographyValidator::isValidCode($code)) {
+            $this->errors[] = $this->module->t('The region code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.');
+        }
+
+        if (!GeographyValidator::hasDefaultLanguageName($names, $this->defaultLangId)) {
+            $this->errors[] = $this->module->t('A name is required for the store default language.');
+        }
+
+        $owner = $this->repository->regionIdByCode($code);
+        if ($owner > 0 && $owner !== $id) {
+            $this->errors[] = $this->module->t('This code is already used by another region.');
+        }
+
+        if ($this->errors !== []) {
+            return;
+        }
+
+        $saved = $this->repository->saveRegion(
+            $id,
+            $code,
+            (bool) Tools::getValue('active'),
+            (int) Tools::getValue('position'),
+            $names
+        );
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The region could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Region saved.');
+    }
+
+    private function processProvince(): void
+    {
+        $id = (int) Tools::getValue('id_ts_geo_province');
+        $idRegion = (int) Tools::getValue('id_ts_geo_region');
+        $code = strtoupper(trim((string) Tools::getValue('code')));
+        $areaType = (string) Tools::getValue('area_type');
+        $names = $this->submittedNames('province_name');
+
+        if (!GeographyValidator::isValidCode($code)) {
+            $this->errors[] = $this->module->t('The province code is invalid. Use 2 to 32 characters: A-Z, 0-9, dash or underscore.');
+        }
+
+        if (!AreaType::isValid($areaType)) {
+            $this->errors[] = $this->module->t('Choose whether this is a province or a prefecture.');
+        }
+
+        if (!GeographyValidator::hasDefaultLanguageName($names, $this->defaultLangId)) {
+            $this->errors[] = $this->module->t('A name is required for the store default language.');
+        }
+
+        foreach (GeographyValidator::validateProvince($idRegion, $this->repository->existingRegionIds()) as $error) {
+            $this->errors[] = $this->module->t($error);
+        }
+
+        if ($this->errors !== []) {
+            return;
+        }
+
+        $saved = $this->repository->saveProvince(
+            $id,
+            $idRegion,
+            $code,
+            $areaType,
+            (bool) Tools::getValue('active'),
+            (int) Tools::getValue('position'),
+            $names
+        );
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The province could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Province saved.');
+    }
+
+    private function processCity(): void
+    {
+        $id = (int) Tools::getValue('id_ts_geo_city');
+        $idRegion = (int) Tools::getValue('id_ts_geo_region');
+        $idProvince = (int) Tools::getValue('id_ts_geo_province');
+        $names = $this->submittedNames('city_name');
+
+        if (!GeographyValidator::hasDefaultLanguageName($names, $this->defaultLangId)) {
+            $this->errors[] = $this->module->t('A name is required for the store default language.');
+        }
+
+        $provinceRegionId = $idProvince > 0 ? $this->repository->provinceRegionId($idProvince) : null;
+
+        foreach (GeographyValidator::validateCity(
+            $idRegion,
+            $idProvince > 0 ? $idProvince : null,
+            $this->repository->existingRegionIds(),
+            $provinceRegionId !== null && $provinceRegionId > 0 ? $provinceRegionId : null
+        ) as $error) {
+            $this->errors[] = $this->module->t($error);
+        }
+
+        $latitude = Tools::getValue('latitude');
+        $longitude = Tools::getValue('longitude');
+
+        foreach (GeographyValidator::validateCoordinates($latitude, $longitude) as $error) {
+            $this->errors[] = $this->module->t($error);
+        }
+
+        if ($this->errors !== []) {
+            return;
+        }
+
+        $saved = $this->repository->saveCity(
+            $id,
+            $idRegion,
+            $idProvince > 0 ? $idProvince : null,
+            (bool) Tools::getValue('active'),
+            (int) Tools::getValue('position'),
+            $names,
+            [
+                'code' => Tools::getValue('code'),
+                'postal_code' => Tools::getValue('postal_code'),
+                'latitude' => $latitude,
+                'longitude' => $longitude,
+            ]
+        );
+
+        if ($saved <= 0) {
+            $this->errors[] = $this->module->t('The city could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('City saved.');
+    }
+
+    /**
+     * Enable or disable a geography row.
+     *
+     * This is the ONLY removal-like operation offered. Disabling a row that is
+     * still referenced is allowed and surfaces as a diagnostic warning; deleting
+     * it is not offered at all.
+     */
+    private function processToggle(): void
+    {
+        $kind = (string) Tools::getValue('kind');
+        $id = (int) Tools::getValue('id');
+        $active = (bool) Tools::getValue('active');
+
+        if ($id <= 0) {
+            $this->errors[] = $this->module->t('Nothing to update.');
+
+            return;
+        }
+
+        switch ($kind) {
+            case 'region':
+                $row = $this->repository->getRegion($id);
+                if ($row === null) {
+                    $this->errors[] = $this->module->t('This region does not exist.');
+
+                    return;
+                }
+                $usage = $this->repository->regionUsage($id);
+                $ok = $this->repository->saveRegion(
+                    $id,
+                    (string) $row['code'],
+                    $active,
+                    (int) $row['position'],
+                    $this->repository->getRegionNames($id)
+                ) > 0;
+                break;
+
+            case 'province':
+                $row = $this->repository->getProvince($id);
+                if ($row === null) {
+                    $this->errors[] = $this->module->t('This province does not exist.');
+
+                    return;
+                }
+                $usage = $this->repository->provinceUsage($id);
+                $ok = $this->repository->saveProvince(
+                    $id,
+                    (int) $row['id_ts_geo_region'],
+                    (string) $row['code'],
+                    (string) $row['area_type'],
+                    $active,
+                    (int) $row['position'],
+                    $this->repository->getProvinceNames($id)
+                ) > 0;
+                break;
+
+            case 'city':
+                $row = $this->repository->getCity($id);
+                if ($row === null) {
+                    $this->errors[] = $this->module->t('This city does not exist.');
+
+                    return;
+                }
+                $usage = $this->repository->cityUsage($id);
+                $ok = $this->repository->saveCity(
+                    $id,
+                    (int) $row['id_ts_geo_region'],
+                    $row['id_ts_geo_province'] !== null ? (int) $row['id_ts_geo_province'] : null,
+                    $active,
+                    (int) $row['position'],
+                    $this->repository->getCityNames($id),
+                    [
+                        'code' => $row['code'],
+                        'postal_code' => $row['postal_code'],
+                        'latitude' => $row['latitude'],
+                        'longitude' => $row['longitude'],
+                    ]
+                ) > 0;
+                break;
+
+            default:
+                $this->errors[] = $this->module->t('Unknown record type.');
+
+                return;
+        }
+
+        if (!$ok) {
+            $this->errors[] = $this->module->t('The record could not be updated.');
+
+            return;
+        }
+
+        if (!$active && GeographyRepository::isUsed($usage)) {
+            $this->warnings[] = $this->module->t('This record is disabled but still referenced. It was not deleted — nothing referencing it was changed.');
+        }
+
+        $this->confirmations[] = $active
+            ? $this->module->t('Record enabled.')
+            : $this->module->t('Record disabled.');
+    }
+
+    /* ═══════════════════════════ Rendering ═══════════════════════════ */
+
+    public function renderView()
+    {
+        $idLang = (int) $this->context->language->id;
+        $filterRegion = (int) Tools::getValue('filter_region');
+        $filterProvince = (int) Tools::getValue('filter_province');
+
+        $languages = [];
+        foreach (Language::getLanguages(false) as $language) {
+            $languages[] = [
+                'id_lang' => (int) $language['id_lang'],
+                'iso_code' => (string) $language['iso_code'],
+                'name' => (string) $language['name'],
+                'is_default' => (int) $language['id_lang'] === $this->defaultLangId,
+            ];
+        }
+
+        $regions = $this->repository->listRegions($idLang);
+        foreach ($regions as &$region) {
+            $region['usage'] = $this->repository->regionUsage((int) $region['id_ts_geo_region']);
+            $region['is_used'] = GeographyRepository::isUsed($region['usage']);
+            $region['names'] = $this->repository->getRegionNames((int) $region['id_ts_geo_region']);
+        }
+        unset($region);
+
+        $provinces = $this->repository->listProvinces($idLang, $filterRegion);
+        foreach ($provinces as &$province) {
+            $province['usage'] = $this->repository->provinceUsage((int) $province['id_ts_geo_province']);
+            $province['is_used'] = GeographyRepository::isUsed($province['usage']);
+        }
+        unset($province);
+
+        $cities = $this->repository->listCities($idLang, $filterRegion, $filterProvince);
+        foreach ($cities as &$city) {
+            $city['usage'] = $this->repository->cityUsage((int) $city['id_ts_geo_city']);
+            $city['is_used'] = GeographyRepository::isUsed($city['usage']);
+        }
+        unset($city);
+
+        $areaTypes = [];
+        foreach (AreaType::labels() as $value => $label) {
+            $areaTypes[] = ['value' => $value, 'label' => $this->module->t($label)];
+        }
+
+        $editRegion = null;
+        if (($id = (int) Tools::getValue('edit_region')) > 0) {
+            $editRegion = $this->repository->getRegion($id);
+            if ($editRegion !== null) {
+                $editRegion['names'] = $this->repository->getRegionNames($id);
+            }
+        }
+
+        $editProvince = null;
+        if (($id = (int) Tools::getValue('edit_province')) > 0) {
+            $editProvince = $this->repository->getProvince($id);
+            if ($editProvince !== null) {
+                $editProvince['names'] = $this->repository->getProvinceNames($id);
+            }
+        }
+
+        $editCity = null;
+        if (($id = (int) Tools::getValue('edit_city')) > 0) {
+            $editCity = $this->repository->getCity($id);
+            if ($editCity !== null) {
+                $editCity['names'] = $this->repository->getCityNames($id);
+            }
+        }
+
+        $this->context->smarty->assign([
+            'ts_languages' => $languages,
+            'ts_default_lang' => $this->defaultLangId,
+            'ts_regions' => $regions,
+            'ts_provinces' => $provinces,
+            'ts_cities' => $cities,
+            'ts_area_types' => $areaTypes,
+            'ts_filter_region' => $filterRegion,
+            'ts_filter_province' => $filterProvince,
+            'ts_edit_region' => $editRegion,
+            'ts_edit_province' => $editProvince,
+            'ts_edit_city' => $editCity,
+            'ts_can_edit' => (bool) $this->tabAccess['edit'],
+            'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
+        ]);
+
+        return $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/geography.tpl'
+        );
+    }
+
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+        $this->addCSS($this->module->getPathUri() . 'views/css/admin.css');
+    }
+}

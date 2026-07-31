@@ -2,10 +2,11 @@
 /**
  * TWIZA Solidarity — Back Office tab installation.
  *
- * P1 installs exactly ONE top-level tab, leading to the health/configuration
- * page. No child tabs: business entities get their own tabs from P2 onward.
+ * P1 installed one parent tab. P2 adds two children: Cooperatives and Geography.
+ * Each carries independent PrestaShop employee permissions.
  *
- * Idempotency: a tab with the same class_name is adopted, never duplicated.
+ * Idempotency: a tab with the same class_name is adopted, never duplicated, so a
+ * reinstall preserves the permission rows attached to it.
  *
  * @license Proprietary
  */
@@ -18,8 +19,10 @@ if (!defined('_PS_VERSION_')) {
 
 class TabInstaller
 {
-    /** Stable technical class name. Renaming it would orphan employee permissions. */
+    /** Stable technical class names. Renaming one would orphan employee permissions. */
     public const PARENT_TAB_CLASS = 'AdminTwizaSolidarity';
+    public const COOPERATIVES_TAB_CLASS = 'AdminTsCooperatives';
+    public const GEOGRAPHY_TAB_CLASS = 'AdminTsGeography';
 
     /** @var string */
     private $moduleName;
@@ -39,18 +42,65 @@ class TabInstaller
     }
 
     /**
-     * Localised tab labels. Arabic and French are the store's active languages;
-     * English is inactive here but supplied as a safe fallback.
+     * Every tab this module owns, in creation order (parent first).
      *
-     * @return array<string, string> iso => label
+     * @return array<int, array{class:string, parent:string|null, icon:string}>
+     */
+    public static function tabs(): array
+    {
+        return [
+            ['class' => self::PARENT_TAB_CLASS, 'parent' => null, 'icon' => 'store'],
+            ['class' => self::COOPERATIVES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'groups'],
+            ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'public'],
+        ];
+    }
+
+    /** @return string[] */
+    public static function tabClasses(): array
+    {
+        return array_map(
+            static function (array $tab) {
+                return $tab['class'];
+            },
+            self::tabs()
+        );
+    }
+
+    /**
+     * Localised labels per tab class. Arabic and French are the store's active
+     * languages; English is inactive here but supplied as a safe fallback.
+     *
+     * @return array<string, array<string, string>> class => iso => label
+     */
+    public static function labelsByTab(): array
+    {
+        return [
+            self::PARENT_TAB_CLASS => [
+                'fr' => 'TWIZA Solidarité',
+                'ar' => 'تويزة للتضامن',
+                'en' => 'TWIZA Solidarity',
+            ],
+            self::COOPERATIVES_TAB_CLASS => [
+                'fr' => 'Coopératives',
+                'ar' => 'التعاونيات',
+                'en' => 'Cooperatives',
+            ],
+            self::GEOGRAPHY_TAB_CLASS => [
+                'fr' => 'Géographie',
+                'ar' => 'الجغرافيا',
+                'en' => 'Geography',
+            ],
+        ];
+    }
+
+    /**
+     * Labels for the parent tab.
+     *
+     * @return array<string, string>
      */
     public static function labels(): array
     {
-        return [
-            'fr' => 'TWIZA Solidarité',
-            'ar' => 'تويزة للتضامن',
-            'en' => 'TWIZA Solidarity',
-        ];
+        return self::labelsByTab()[self::PARENT_TAB_CLASS];
     }
 
     public function tabExists(): bool
@@ -59,26 +109,59 @@ class TabInstaller
     }
 
     /**
-     * Create the parent tab, or adopt it if it already exists.
+     * Create every tab, or adopt those that already exist.
+     *
+     * Order matters: the parent must exist before a child can reference it.
      */
     public function install(InstallJournal $journal): bool
     {
-        $existingId = (int) \Tab::getIdFromClassName(self::PARENT_TAB_CLASS);
+        foreach (self::tabs() as $definition) {
+            if (!$this->installOne($definition, $journal)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array{class:string, parent:string|null, icon:string} $definition
+     */
+    private function installOne(array $definition, InstallJournal $journal): bool
+    {
+        $class = $definition['class'];
+        $existingId = (int) \Tab::getIdFromClassName($class);
+
+        $idParent = 0;
+        if ($definition['parent'] !== null) {
+            $idParent = (int) \Tab::getIdFromClassName($definition['parent']);
+
+            if ($idParent <= 0) {
+                $this->errors[] = sprintf(
+                    'Parent tab "%s" is missing, so "%s" cannot be created.',
+                    $definition['parent'],
+                    $class
+                );
+
+                return false;
+            }
+        }
 
         if ($existingId > 0) {
             /* Retained from a previous installation — re-point it at this module
-               and make sure it is visible again, but do NOT recreate it. */
-            $journal->recordAdopted(InstallJournal::KIND_TAB, self::PARENT_TAB_CLASS);
+               and make it visible again, but do NOT recreate it. */
+            $journal->recordAdopted(InstallJournal::KIND_TAB, $class);
 
             try {
                 $tab = new \Tab($existingId);
                 $tab->module = $this->moduleName;
+                $tab->id_parent = $idParent;
                 $tab->active = 1;
                 $tab->update();
             } catch (\Throwable $e) {
                 $this->errors[] = sprintf(
                     'Existing tab "%s" could not be re-activated: %s',
-                    self::PARENT_TAB_CLASS,
+                    $class,
                     $e->getMessage()
                 );
 
@@ -90,45 +173,61 @@ class TabInstaller
 
         try {
             $tab = new \Tab();
-            $tab->class_name = self::PARENT_TAB_CLASS;
+            $tab->class_name = $class;
             $tab->module = $this->moduleName;
-            $tab->id_parent = 0; // top-level entry
+            $tab->id_parent = $idParent;
             $tab->active = 1;
-            $tab->icon = 'store';
-            $tab->name = $this->buildNamePerLanguage();
+            $tab->icon = $definition['icon'];
+            $tab->name = $this->buildNamePerLanguage($class);
 
             if (!$tab->add()) {
-                $this->errors[] = sprintf('Tab "%s" could not be created.', self::PARENT_TAB_CLASS);
+                $this->errors[] = sprintf('Tab "%s" could not be created.', $class);
 
                 return false;
             }
         } catch (\Throwable $e) {
-            $this->errors[] = sprintf(
-                'Tab "%s" creation threw: %s',
-                self::PARENT_TAB_CLASS,
-                $e->getMessage()
-            );
+            $this->errors[] = sprintf('Tab "%s" creation threw: %s', $class, $e->getMessage());
 
             return false;
         }
 
-        $journal->recordCreated(
-            InstallJournal::KIND_TAB,
-            self::PARENT_TAB_CLASS,
-            ['id_tab' => (int) $tab->id]
-        );
+        $journal->recordCreated(InstallJournal::KIND_TAB, $class, ['id_tab' => (int) $tab->id]);
 
         return true;
     }
 
     /**
-     * Remove the tab. Called by standard uninstall and by failed-install
-     * rollback. Removing a tab destroys no business data — the tab is a pure
-     * navigation entry — so this is safe at uninstall time.
+     * Remove every tab this module owns, children before the parent.
+     *
+     * Removing a tab destroys no business data — it is a pure navigation entry —
+     * so this is safe at uninstall time.
      */
     public function remove(): bool
     {
-        $id = (int) \Tab::getIdFromClassName(self::PARENT_TAB_CLASS);
+        $ok = true;
+
+        foreach (array_reverse(self::tabClasses()) as $class) {
+            if (!$this->removeOne($class)) {
+                $ok = false;
+            }
+        }
+
+        return $ok;
+    }
+
+    /**
+     * Remove a single owned tab. Guarded against removing a tab this module does
+     * not own — no wildcard deletion.
+     */
+    public function removeOne(string $class): bool
+    {
+        if (!in_array($class, self::tabClasses(), true)) {
+            $this->errors[] = sprintf('Refused to remove unmanaged tab "%s".', $class);
+
+            return false;
+        }
+
+        $id = (int) \Tab::getIdFromClassName($class);
 
         if ($id <= 0) {
             return true; // already absent — idempotent
@@ -143,22 +242,40 @@ class TabInstaller
 
             return (bool) $tab->delete();
         } catch (\Throwable $e) {
-            $this->errors[] = sprintf('Tab "%s" could not be removed: %s', self::PARENT_TAB_CLASS, $e->getMessage());
+            $this->errors[] = sprintf('Tab "%s" could not be removed: %s', $class, $e->getMessage());
 
             return false;
         }
     }
 
     /**
-     * Number of tab rows carrying our class name. Anything other than 0 or 1
+     * Number of tab rows carrying a given class name. Anything other than 0 or 1
      * means a duplication bug, which the lifecycle test asserts against.
      */
-    public function countTabRows(): int
+    public function countTabRows(?string $class = null): int
     {
+        $class = $class ?: self::PARENT_TAB_CLASS;
+
         return (int) \Db::getInstance()->getValue(
             'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'tab`'
-            . ' WHERE `class_name` = \'' . pSQL(self::PARENT_TAB_CLASS) . '\''
+            . ' WHERE `class_name` = \'' . pSQL($class) . '\''
         );
+    }
+
+    /**
+     * Row counts for every owned tab.
+     *
+     * @return array<string, int>
+     */
+    public function countAllTabRows(): array
+    {
+        $counts = [];
+
+        foreach (self::tabClasses() as $class) {
+            $counts[$class] = $this->countTabRows($class);
+        }
+
+        return $counts;
     }
 
     /**
@@ -166,9 +283,9 @@ class TabInstaller
      *
      * @return array<int, string>
      */
-    private function buildNamePerLanguage(): array
+    private function buildNamePerLanguage(string $class): array
     {
-        $labels = self::labels();
+        $labels = self::labelsByTab()[$class] ?? self::labelsByTab()[self::PARENT_TAB_CLASS];
         $names = [];
 
         foreach (\Language::getLanguages(false) as $language) {

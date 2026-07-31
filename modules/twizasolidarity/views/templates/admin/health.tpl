@@ -90,6 +90,48 @@
   </div>
 
   <div class="panel">
+    <div class="panel-heading">
+      <i class="icon-stethoscope"></i> {l s='Data integrity' d='Modules.Twizasolidarity.Admin'}
+      {if $ts_integrity_problems > 0}
+        <span class="ts-badge ts-warning">{$ts_integrity_problems|intval}</span>
+      {else}
+        <span class="ts-badge ts-ok">{l s='Clean' d='Modules.Twizasolidarity.Admin'}</span>
+      {/if}
+    </div>
+    <p class="ts-intro">
+      {l s='Read-only checks. Nothing here is repaired automatically — each row links to the screen where it can be corrected by hand.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+    <div class="table-responsive">
+      <table class="table ts-table">
+        <thead>
+          <tr>
+            <th>{l s='Check' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Count' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Examples' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Fix in' d='Modules.Twizasolidarity.Admin'}</th>
+          </tr>
+        </thead>
+        <tbody>
+        {foreach from=$ts_integrity item=check}
+          <tr>
+            <td class="ts-label">{$check.label|escape:'html':'UTF-8'}</td>
+            <td><span class="ts-badge ts-{$check.severity|escape:'html':'UTF-8'}">{$check.count|intval}</span></td>
+            <td>{if $check.sample}<code>{$check.sample|escape:'html':'UTF-8'}</code>{else}<span class="ts-muted">—</span>{/if}</td>
+            <td>
+              {if $check.count > 0}
+                <a href="{$link->getAdminLink($check.target)|escape:'html':'UTF-8'}">{$check.target|escape:'html':'UTF-8'}</a>
+              {else}
+                <span class="ts-muted">—</span>
+              {/if}
+            </td>
+          </tr>
+        {/foreach}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
     <div class="panel-heading"><i class="icon-list"></i> {l s='Configuration keys' d='Modules.Twizasolidarity.Admin'}</div>
     <table class="table ts-table">
       <thead>
