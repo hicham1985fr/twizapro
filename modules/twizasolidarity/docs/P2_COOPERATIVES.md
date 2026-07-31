@@ -97,9 +97,17 @@ every `delete()` call in the file is exactly that.
 
 The reason is forward-looking: from P5 a cooperative is referenced by stock
 batches, and from P12 by settlement lines that record what it is owed. Deleting
-one would orphan a financial trail. Fixing that rule now, while the table holds
-one archived test record, costs nothing; fixing it after a year of settlements
-would be a data-recovery exercise.
+one would orphan a financial trail. Fixing that rule now costs nothing; fixing it
+after a year of settlements would be a data-recovery exercise.
+
+### The one exception, and why it is not one
+
+P2.5 added `FixtureCleaner` (ADR-032) to remove the verification record P2 left
+behind. It is **not** a delete feature: it runs from the CLI only, refuses any
+code not starting with `TEST-`, requires the exact code, and requires the record
+to be archived, inactive, unlinked and unreferenced. No controller calls it and
+no route reaches it — asserted by test. It cannot touch a real cooperative even
+if asked.
 
 ## 6. External link to the legacy module
 
@@ -116,6 +124,18 @@ would be a data-recovery exercise.
   or deleted.
 - A dangling link is a *warning*, not an error. See
   `P2_LEGACY_COOPERATIVE_REVIEW.md`.
+
+### What the form shows (P2.5)
+
+The edit form resolves the link live and displays one of five states: **link
+exists** (with the legacy name), **link broken**, **source recorded but no id**,
+**source cannot be checked automatically**, or **record not linked**. Saving a
+link already claimed by another cooperative is refused **by name**, before the
+unique index fails, so the operator learns which record holds it.
+
+The form states plainly that the link is informational and **not synchronised**:
+nothing is imported, no field is ever copied from the legacy record, and that
+record is never modified or deleted.
 
 ## 7. Back-office screen
 

@@ -562,3 +562,88 @@ that is the human review task the P2 gate asks for.
 - **PrestaShop core, theme, other modules and overrides unchanged.**
 - **No destructive purge** implemented or executed.
 - **Nothing pushed to any git remote.**
+
+---
+
+## Session — 2026-07-31 — P2.5 Cooperative Baseline and Test-Data Closure
+
+Trigger: `P2 PARTIALLY ACCEPTED — TECHNICAL IMPLEMENTATION ACCEPTED, BASELINE CLOSURE REQUIRED`.
+**P3 not started. No P3 entity created.**
+
+### 1. Preflight — all confirmed, no drift
+
+Path, branch and **HEAD `dbae9573`** as expected · working tree carried only the known
+`M modules/orderdeliverydocs` gitlink · module **0.3.0**, schema **2**, installed and enabled ·
+P2 suite **364/364** · front 200, admin 200 · counters 595/1071/69/77 (19 582 units) · 12 regions,
+0 duplicate codes, 36 translations · the three verification records in their documented states ·
+legacy 9/27/12 with `MAX(date_upd)` unchanged · `quickorder`, core, theme, overrides and
+`cooperativemaker` all showing an empty diff against baseline `820ba63e`.
+
+**Backup:** `/home/u811419378/twiza-backups/twiza-db-20260731-173504.sql.gz` — 6 254 133 bytes,
+outside `public_html`, `0600`, `gzip -t` PASS, trailer `-- Dump completed on 2026-07-31 17:35:06`,
+381 tables, not tracked by git.
+
+### 2. What was built
+
+- **Guarded deletion** (ADR-030) — `DeletionOutcome` with four outcomes;
+  `deleteRegion/deleteProvince/deleteCity`; usage re-checked inside the transaction under
+  `SELECT … FOR UPDATE`; translations and row deleted together; ownership whitelist; seeded regions
+  protected before *and* inside the transaction. Controller requires POST + delete permission +
+  explicit confirmation.
+- **`FixtureCleaner`** (ADR-032) — CLI-only, `TEST-` marker only, exact code, archived + inactive +
+  unlinked + zero usage. Plus `bin/cleanup-fixtures.php` with `--list` and `--dry-run`.
+- **Six new integrity checks** — 12 → **18**, still `SELECT`-only.
+- **Manual-link readiness** — `idByExternalLink()` names the clashing record;
+  `resolveExternalLink()` returns five live states; the form states the link is informational and
+  **not synchronised**.
+- **ADR-030, ADR-031 (no-FK strategy), ADR-032.**
+- **Legacy decision matrix** — all nine records.
+
+### 3. Cleanup performed — audit trail
+
+| # | Action | Path | Outcome |
+| --- | --- | --- | --- |
+| 0 | `--cooperative=COOP-ALQODS` (guard demo) | FixtureCleaner | **FAILED** — not a fixture code |
+| 1 | `TEST-COOP-01` | FixtureCleaner (CLI) | **DELETED** — id 1 + 2 translations |
+| 2 | `TEST-TIFLET` (city, now unused) | guarded delete | **DELETED** |
+| 3 | `TEST-KHEMISSET` (province, now unused) | guarded delete | **DELETED** |
+
+Order mattered — the cooperative referenced the city, which referenced the province. **No ad-hoc SQL
+at any point.**
+
+Guarded-delete behaviour demonstrated live: unused city **DELETED** · unused province **DELETED** ·
+repeat **NOT_FOUND** · used province **BLOCKED_IN_USE** `{"cooperatives":1,"cities":1}` · used city
+**BLOCKED_IN_USE** `{"cooperatives":1}` · seeded `MA-04` and `MA-01` **PROTECTED_SEED** · used region
+with an empty seed list still **BLOCKED_IN_USE** · orphan translations **0**.
+
+### 4. Resulting baseline
+
+`TEST-*` 0/0/0 · regions **12** · region translations **36** · provinces/cities/cooperatives 0/0/0 ·
+orphan translations **0** · duplicate region codes 0 · **18 checks, 0 problems** · store counters
+unchanged · legacy 9/27/12 with `MAX(date_upd)` still `2026-07-13 19:36:06` · TWIZA→legacy links **0**.
+
+### 5. Issues encountered
+
+| # | Issue | Severity | Handling |
+| --- | --- | --- | --- |
+| 38 | **`FOR UPDATE` silently broken** — PrestaShop appends `LIMIT 1` to `getValue()`/`getRow()`, a syntax error after `FOR UPDATE`. Every guarded delete failed with MariaDB 1064 | **Important** | Real defect, found only by running it. The locking read now uses `executeS()`, which appends nothing. `quickorder` carries a comment about the same trap |
+| 39 | An error message read like SQL — `'Refused to delete from an unmanaged table.'` tripped the destructive-SQL scanner | Minor | Reworded. A scanner that cannot tell prose from a statement will eventually be silenced, so the ambiguity was removed rather than the check weakened |
+| 40 | Test 28 flagged `CASCADE` in two files — both in **comments** explaining that no cascade exists | Minor | **My test was crude.** It now strips comments before scanning, like the other source scanners |
+| 41 | Test 34 counted document strings and got 10 where it expected 9 — the summary tables reuse the same column headings | Minor | **My test was crude.** It now parses each `### ID n` section and checks that block, which is a stronger assertion anyway |
+| 42 | Test 27 broke when I reworded the error message it was matching | Minor | The assertion now checks the ownership-whitelist **logic**, so rephrasing a message cannot silently disable the guard |
+| 43 | A first verification run left `TEST-DISPOSABLE-*` behind when the deletes failed, so re-creating them collided with the unique code index | Minor | The harness now adopts existing disposable rows instead of recreating them; both were removed by the guarded path in the same run |
+
+### 6. Explicitly NOT done in P2.5
+
+- **No P3 entity** — no sales point, storage location, offer, price, stock, batch, movement,
+  reservation, fulfilment, settlement, badge or kiosk. Still 9 owned tables, 8 business tables,
+  schema **2**.
+- **No hook.** Still zero.
+- **No front-office output.**
+- **No schema change to add foreign keys** (ADR-031 §7).
+- **No general hard delete for cooperatives** — archive-only stands.
+- **No import, and no external link created** — not one `external_source` was populated.
+- **No modification of `quickorder`, core, the theme, `cooperativemaker`, `orderdeliverydocs`, or
+  any existing override.**
+- **No standard uninstall** — lifecycle behaviour did not change, so there was nothing to re-verify.
+- **Nothing pushed to any remote.**

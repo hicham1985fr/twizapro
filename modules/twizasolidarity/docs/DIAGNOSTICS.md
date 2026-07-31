@@ -72,6 +72,10 @@ screen where it is corrected by hand. **Nothing is repaired automatically.**
 
 Full rule list and rationale: `P2_INTEGRITY_RULES.md` §8.
 
+The **test-fixture check is the baseline gate**: a production database must report
+zero. The **orphan-translation check** proves guarded deletion removed a record
+and its translations together.
+
 ### Reference-data counters (added in P2)
 
 Seeded regions (against the expected 12), provinces/prefectures, cities and cooperatives. The

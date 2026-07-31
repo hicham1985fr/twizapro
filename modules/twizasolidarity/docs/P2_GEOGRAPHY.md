@@ -92,19 +92,32 @@ left the count at 12 and changed no row.
 
 ## 5. Deletion policy
 
-**There is no delete action for any geography record.** The only removal-like
-operation is *disable* (ADR-026).
+**Guarded deletion (ADR-030, refining ADR-026).** A geography record may be
+permanently deleted **only** when nothing references it. A referenced record can
+still only be disabled, and the **12 seeded regions can never be deleted at all**.
 
 The admin screen shows, for every row, how many records still reference it
-(cooperatives, provinces, cities). Disabling a referenced row is **allowed** —
-sometimes that is exactly what you want during a reorganisation — but it produces
-a warning, and the standing integrity check *"Active cooperatives sitting on
-disabled geography"* keeps reporting it until it is resolved.
+(cooperatives, provinces, cities). The delete button renders **only** for a row
+with zero usages, and for regions only when the code is not seeded — so the
+common case never reaches a refusal.
 
-Deleting is not offered because a region referenced by a cooperative, which from
-P5 will be referenced by stock batches and from P12 by settlements, cannot be
-removed without either orphaning that chain or cascading into it. Neither is
-acceptable, and the cheapest time to fix that is before any of it exists.
+Disabling a referenced row is **allowed** — sometimes that is exactly what you
+want during a reorganisation — but it produces a warning, and the standing check
+*"Active cooperatives sitting on disabled geography"* keeps reporting it until it
+is resolved.
+
+The repository re-checks usage **inside the deletion transaction** under
+`SELECT … FOR UPDATE`, so a record cannot be deleted in the window between an
+operator reading the screen and clicking the button. Translations and the row go
+in that same transaction, so orphan translations cannot exist. Deletion reports
+four distinct outcomes — deleted, blocked_in_use, not_found, protected_seed — and
+requires POST, the delete permission and an explicit confirmation.
+
+Deleting a **referenced** record is not offered because a region referenced by a
+cooperative — which from P5 will be referenced by stock batches and from P12 by
+settlements — cannot be removed without either orphaning that chain or cascading
+into it. Neither is acceptable. Deleting an **unreferenced** record breaks no
+chain, which is why P2.5 permits exactly that and nothing more.
 
 ## 6. Coordinates
 

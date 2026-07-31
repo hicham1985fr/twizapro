@@ -151,21 +151,20 @@ SELECT * FROM <prefix>ts_schema_version ORDER BY id_ts_schema_version;
 
 A retained table is **normal** after a previous install — do not delete it.
 
-## 9. Verification records left on the store
+## 9. Verification records — removed in P2.5
 
-The lifecycle run created three records. They are **deliberately retained and
-documented** rather than deleted, because deleting them would require exactly the
-destructive path this design refuses to build.
+The lifecycle run created three records. P2 retained and documented them because
+no approved path could remove them. **The review rejected that, correctly**, and
+P2.5 closed the gap.
 
-| Record | Identifier | State |
+| Record | Identifier | Removed by |
 | --- | --- | --- |
-| Province | `TEST-KHEMISSET` — "Khémisset (TEST)" | **disabled** (`active = 0`) |
-| City | `TEST-TIFLET` — "Tiflet (TEST)" | **disabled** (`active = 0`) |
-| Cooperative | `TEST-COOP-01` — "Coopérative de vérification P2" | **archived**, `active = 0` |
+| Cooperative | `TEST-COOP-01` | `FixtureCleaner` (CLI-only, ADR-032) |
+| City | `TEST-TIFLET` | guarded deletion (ADR-030), once unused |
+| Province | `TEST-KHEMISSET` | guarded deletion, once unused |
 
-All three are inert: a disabled geography row is not offered for selection, and
-an archived cooperative can never be active. They can be removed later through a
-deliberate administrative action, or renamed and reused as real records.
+Order mattered: the cooperative referenced the city, which referenced the
+province. No ad-hoc SQL was used. Full audit trail in `P2_5_BASELINE_CLOSURE.md`.
 
-The integrity report is **clean (0 problems across all 12 checks)** with these
-records present.
+**Current baseline: 0 `TEST-*` records, 12 seeded regions, 0 orphan translations,
+0 problems across all 18 integrity checks.**

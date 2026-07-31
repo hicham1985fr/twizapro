@@ -40,21 +40,32 @@ cooperatives, and from P5 their stock batches. `ON DELETE RESTRICT` would be
 safer but would still tie TWIZA's integrity to tables another module may drop.
 The application enforces the rules, and diagnostics prove they hold (ADR-026).
 
-## 3. Deletion rules
+## 3. Deletion rules — guarded since P2.5
 
-| Entity | Delete | Removal operation |
-| --- | --- | --- |
-| Region | ❌ not offered | disable |
-| Province / prefecture | ❌ not offered | disable |
-| City | ❌ not offered | disable |
-| Cooperative | ❌ not offered | **archive** |
+| Entity | Delete | Condition | Removal operation |
+| --- | --- | --- | --- |
+| Region | ✅ guarded | zero usage **and** not one of the 12 seeded codes | disable, or delete when unused |
+| Province / prefecture | ✅ guarded | zero usage | disable, or delete when unused |
+| City | ✅ guarded | zero usage | disable, or delete when unused |
+| Cooperative | ❌ never in normal BO | — | **archive** |
 
-Disabling a still-referenced geography row is **allowed** and warns. Deleting is
-not offered at all. Archiving a cooperative always forces `active = 0`.
+Guarded deletion (ADR-030) re-checks usage **inside the deletion transaction**
+under `SELECT … FOR UPDATE`, removes translations and the row together, refuses
+any table the repository does not own, and reports four distinct outcomes:
+`deleted`, `blocked_in_use`, `not_found`, `protected_seed`. It requires POST, the
+delete permission and an explicit confirmation.
+
+Disabling a still-referenced geography row remains **allowed** and warns.
+Archiving a cooperative always forces `active = 0`.
+
+The **only** way a cooperative row is ever removed is `FixtureCleaner`
+(ADR-032): CLI-only, `TEST-` codes only, exact code, archived + inactive +
+unlinked + unreferenced. It is unreachable from the Back Office.
 
 The only `DROP TABLE` in the module is the whitelisted failed-install rollback
-(`UNINSTALL_POLICY.md`). The only `DELETE FROM` calls are scoped translation
-rewrites keyed by primary key.
+(`UNINSTALL_POLICY.md`). Every `delete()` call is scoped by a primary key — a
+translation rewrite, or a guarded deletion inside its transaction. There is no
+wildcard delete and no cascade anywhere.
 
 ## 4. State rules
 
@@ -100,7 +111,7 @@ Test 20 additionally asserts that the **`ts_cooperative` table itself** declares
 no such column, and that no `ts_product`, `ts_offer`, `ts_stock`, `ts_batch`,
 `ts_sales_point`, `ts_storage` or `ts_settlement` table is owned in P2.
 
-## 8. The twelve integrity checks
+## 8. The eighteen integrity checks
 
 Run on the health page. Read-only: `IntegrityRepository` issues `SELECT`
 statements only, and test 23 asserts it contains no write statement and no
@@ -120,6 +131,12 @@ statements only, and test 23 asserts it contains no write statement and no
 | 10 | Unknown external sources | warning |
 | 11 | Duplicate region codes | error |
 | 12 | Duplicate cooperative codes | error |
+| 13 | **Test fixture records still present** (code starts with `TEST-`) | warning |
+| 14 | Non-seeded regions that nothing references | warning |
+| 15 | Disabled geography still used by an active cooperative | warning |
+| 16 | Archived cooperatives that are still active | error |
+| 17 | External ids recorded without an external source | error |
+| 18 | Translation rows whose parent record is missing | error |
 
 Each reports a **count**, a **severity**, up to five **sample identifiers**, and
 the **admin screen** where it can be corrected by hand.
@@ -129,7 +146,10 @@ the **admin screen** where it can be corrected by hand.
 legacy link is expected once `cooperativemaker` is uninstalled, so it is a
 warning by design, not a failure.
 
-**Current state on the development store: 0 problems across all 12 checks.**
+Check 13 is the **baseline-cleanliness gate**: a production database must report
+zero. Check 18 proves guarded deletion left nothing behind.
+
+**Current state on the development store: 0 problems across all 18 checks.**
 
 ## 9. What is deliberately not enforced
 

@@ -36,6 +36,9 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
 | 027 | Cooperatives are archived, never deleted | **accepted (new in P2)** |
 | 028 | Seed only the 12 regions in P2 | **accepted (new in P2)** |
 | 029 | No ownership mode on Cooperative | **accepted (new in P2)** |
+| 030 | Guarded deletion of unused reference data | **accepted (new in P2.5)** |
+| 031 | Application-enforced integrity: the no-FK strategy | **accepted (new in P2.5)** |
+| 032 | CLI-only test-fixture cleanup | **accepted (new in P2.5)** |
 
 ---
 
@@ -812,3 +815,213 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
   fallback — which is the correct pressure. This **supersedes** the
   `default_ownership_model` field listed for Cooperative in `DOMAIN_MODEL.md` §1.
 - **Status.** **accepted** — implemented and verified in P2
+
+---
+
+### ADR-030 — Guarded deletion of unused reference data
+
+- **Date.** 2026-07-31 (P2.5). **Refines ADR-026.**
+- **Context.** ADR-026 said geography records are *disabled, never deleted*. That
+  rule is right for data anything depends on, but it is too broad: a mistyped
+  province or a leftover verification record that nothing references can only ever
+  be disabled, so the tables accumulate permanent clutter and a production
+  baseline can never be made genuinely clean. P2 ended with three `TEST-*` records
+  that no approved path could remove.
+- **Decision.** Deletion becomes **guarded**, not forbidden.
+
+  A region, province or city may be deleted **only** when:
+  1. its usage count is **zero** across every registered guard, and
+  2. it is not one of the **12 seeded regions**, which are protected
+     unconditionally.
+
+  The guard is enforced in the repository, not the UI:
+  - usage is **re-checked inside the deletion transaction**, under
+    `SELECT … FOR UPDATE`, closing the window between an operator reading the
+    screen and clicking delete;
+  - translations and the row are removed in that **same transaction**, so a
+    half-deleted record with orphan translations cannot exist;
+  - only tables the repository owns can reach the delete path;
+  - the seeded-code check runs both before and inside the transaction;
+  - there is **no cascade** and no unrestricted SQL delete.
+
+  The result is a four-way outcome — `deleted`, `blocked_in_use`, `not_found`,
+  `protected_seed` — because a boolean cannot tell an operator why nothing
+  happened.
+
+  The Back Office additionally requires POST, the **delete** permission (not
+  merely edit), and an explicit confirmation.
+
+  **Cooperatives are excluded.** They remain archive-only (ADR-027).
+
+- **Alternatives.**
+  (a) *Keep "never delete".* Rejected: it cannot produce a clean baseline, and it
+  pushes people toward direct SQL — the one thing this architecture must not
+  encourage.
+  (b) *Delete with a `RESTRICT` foreign key.* Would move the guard into the
+  database, but ADR-031 explains why FKs are avoided here; it would also surface
+  as an opaque SQL error instead of a readable message.
+  (c) *Check usage before the transaction only.* This is the tempting shortcut and
+  it is wrong: between the check and the delete, another request can attach a
+  city. Re-checking under the lock is the whole point.
+  (d) *Allow deletion of seeded regions when unused.* Rejected: a seeded region is
+  reference data whose stability everything else assumes, and "unused right now"
+  is a poor reason to remove an official administrative division.
+- **Consequences.** Unused reference data can be cleaned up safely, so a
+  production baseline can be genuinely empty of test artefacts. Referenced data is
+  still un-deletable, so the ADR-026 guarantee survives where it matters. Cost:
+  each future entity that references geography must register its count in the
+  usage guard — a single, obvious place, asserted by tests.
+- **Status.** **accepted** — implemented and verified in P2.5
+
+---
+
+### ADR-031 — Application-enforced integrity: the no-FK strategy
+
+- **Date.** 2026-07-31 (P2.5). Formalises what ADR-025 and ADR-026 assumed.
+- **Context.** This module now owns eight business tables with real relationships
+  between them, and one loose relationship to another module's data. None of them
+  is expressed as a database foreign key. That deserves an explicit rationale
+  rather than being an emergent habit.
+
+#### 1. Why no FK to `cooperativemaker`
+
+`cooperativemaker`'s `sql/uninstall.sql` runs an unconditional `DROP TABLE` on all
+three of its tables. A real FK would therefore either:
+
+- **`RESTRICT`** — make that module's uninstall fail with an opaque SQL error,
+  meaning TWIZA silently holds another module hostage; or
+- **`CASCADE`** — let an *editorial* module's uninstall delete TWIZA cooperatives,
+  and from P12 their settlement history.
+
+Neither is acceptable, so the link is a loose `(external_source, external_id)`
+pair that is **allowed to dangle** and is reported as a warning (ADR-025).
+
+#### 2. Why no FKs between TWIZA's own tables either
+
+Internal FKs **were** considered — they are cheap, and MySQL enforces them better
+than any application can. They were rejected for four reasons:
+
+- **PrestaShop's own convention.** Core carries almost no FKs; `id_product`,
+  `id_customer` and friends are plain integers. A module that behaves differently
+  surprises every developer who touches it, and interacts badly with tooling that
+  assumes core's model (exports, imports, the DB backup tools shipped with the
+  shop).
+- **Uninstall must retain business data (ADR-021).** Tables that outlive the
+  module, in an arbitrary order, with cross-table constraints, make a retained
+  schema fragile: a partial cleanup can leave a state the FKs forbid, and the next
+  install then cannot proceed.
+- **Additive-only migrations (ADR-021).** Adding an FK to a populated table is not
+  additive — it fails if any existing row violates it. That would force either a
+  destructive cleanup or a schema rewrite, both of which this project forbids.
+- **Consistency of the guard.** Half the relationships (the legacy link) cannot be
+  FKs at all. Two enforcement mechanisms for the same class of rule is worse than
+  one, because reviewers stop knowing which applies where.
+
+#### 3. Risks of application-enforced integrity — stated plainly
+
+- A bug in a repository can write an inconsistent row that the database would have
+  refused.
+- Direct SQL — by a developer, a migration, or another module — bypasses every
+  guard.
+- Concurrency can defeat a naive check-then-write.
+- Deleting a parent without its children silently orphans them.
+- The guarantees live in code, so they are only as good as the tests.
+
+#### 4. Required mitigations — all in force
+
+| Mitigation | Status |
+| --- | --- |
+| **All writes through repositories** | Enforced; a test asserts controllers contain no SQL |
+| **Transactions for multi-table writes** | Guarded deletion and fixture cleanup run in explicit transactions |
+| **Validation before commit** | Pure domain validators run before any write |
+| **Usage guards** | `regionUsage`, `provinceUsage`, `cityUsage`, `cooperativeUsage` — one registration point each |
+| **Integrity diagnostics** | 18 read-only checks, including orphan-translation detection |
+| **No SQL in controllers** | Asserted by test |
+| **Migration checks** | Additive-only, idempotent, end state verified rather than assumed |
+| **Repair tooling before imports** | ⚠️ **Not built.** Required before the first bulk import — see §7 |
+
+#### 5. Operations that must take row locks
+
+Already locking: guarded deletion, fixture cleanup — both `SELECT … FOR UPDATE`
+inside the transaction that acts.
+
+**Must lock when built:**
+
+- **P5 stock ledger** — every batch quantity change. This is the highest-risk
+  case in the whole project: two concurrent sales of the last unit must not both
+  succeed (ADR-006).
+- **P9 reservations** — reserve, consume and release, with batches locked in a
+  deterministic `id ASC` order to avoid deadlocks.
+- **P10 fulfilment** — allocating a batch to an order line.
+- **P12 settlements** — a fulfilment item must enter at most one settlement; the
+  unique index is the backstop, the lock is the primary guard.
+
+#### 6. When internal `RESTRICT` FKs would be reconsidered
+
+Three conditions, **all** of which must hold:
+
+1. an integrity diagnostic reports a violation that a repository bug caused, in
+   production, more than once;
+2. the affected relationship is entirely internal to TWIZA — no legacy table
+   involved;
+3. a migration can add the constraint to already-populated tables without
+   deleting or rewriting a single row.
+
+Even then it would be `RESTRICT`, never `CASCADE`, and it would be an *addition*
+to the application guard rather than a replacement for it.
+
+**No schema was changed in P2.5 to introduce foreign keys.**
+
+#### 7. The one open mitigation
+
+**Repair tooling does not exist.** Before any bulk import — the legacy cooperative
+import is the first candidate — there must be a way to detect and correct
+inconsistencies an import introduces. Today diagnostics *detect* but nothing
+*repairs*, deliberately. A repair tool is itself a destructive capability, so it
+needs the same treatment as the fixture cleaner: narrow scope, explicit targets,
+CLI only, and its own approval.
+
+- **Status.** **accepted** — implemented and verified in P2.5
+
+---
+
+### ADR-032 — CLI-only test-fixture cleanup
+
+- **Date.** 2026-07-31 (P2.5).
+- **Context.** P2's verification run left an archived cooperative, `TEST-COOP-01`.
+  Cooperatives are archive-only (ADR-027), so no approved path could remove it,
+  and the production baseline could not be made clean. Weakening ADR-027 to allow
+  cooperative deletion would discard the guarantee that protects settlement
+  history.
+- **Decision.** A **separate maintenance service**, `FixtureCleaner`, that is not
+  a delete feature and cannot become one:
+
+  - **not exposed in the Back Office** — no controller calls it, no route reaches
+    it, no button triggers it;
+  - **refuses any SAPI other than `cli`**;
+  - **refuses any code that does not start with the `TEST-` marker** — it cannot
+    touch a real cooperative even if asked;
+  - **requires the exact code** — there is no wildcard, no pattern argument and no
+    "delete all fixtures" mode;
+  - **requires the record to be archived, inactive and unlinked**;
+  - **requires zero usages**, re-checked inside the transaction that deletes.
+
+  `cooperativeUsage()` is the single registration point where P4 and P5 add their
+  reference counts, so the guard strengthens automatically as the schema grows.
+
+- **Alternatives.**
+  (a) *Relax ADR-027 to permit deleting unreferenced cooperatives.* Rejected: it
+  is true today and false from P5, and a capability built now will be used later
+  when the guard has quietly stopped being sufficient.
+  (b) *Leave the fixture in production, documented.* This is what P2 did, and the
+  review rejected it — correctly. A permanent `TEST-` row in a production table is
+  a trap for whoever reads the data next.
+  (c) *Delete it with ad-hoc SQL.* Fast, unauditable, and it would contradict every
+  rule this project has written about not reaching past the repositories.
+  (d) *A Back Office "danger zone" screen.* A destructive capability behind a
+  login is still a destructive capability; CLI-only means it cannot be reached by
+  a mis-click or a stolen session.
+- **Consequences.** The baseline can be made genuinely clean without weakening the
+  archive-only rule. Cost: one more CLI entry point to keep out of the web root's
+  reach — mitigated by the SAPI check, which fails closed.
+- **Status.** **accepted** — implemented and verified in P2.5

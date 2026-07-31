@@ -131,6 +131,22 @@ but **none has been linked** — that is a human review task, deliberately not a
 
 ---
 
+## P2.5 — Baseline and test-data closure ✅ *done — 2026-07-31*
+
+- **Trigger.** `P2 PARTIALLY ACCEPTED — TECHNICAL IMPLEMENTATION ACCEPTED, BASELINE CLOSURE REQUIRED`.
+- **Goal.** A production baseline with no test artefacts, a complete human-review matrix, and the
+  integrity strategy stated rather than assumed.
+- **Delivered.** Guarded deletion for unused geography with seeded-region protection and a
+  transactional usage re-check (ADR-030) · a CLI-only fixture cleaner that cannot touch a real
+  cooperative (ADR-032) · six more read-only integrity checks (12 → 18) · external-link readiness on
+  the cooperative form · the full nine-record decision matrix · the no-FK integrity ADR (031).
+- **Result.** 0 `TEST-*` records · 12 seeded regions · 0 orphan translations · 0 integrity problems ·
+  37 tests / 539 assertions · store counters and legacy tables unchanged.
+- **Still open.** Repair tooling does not exist and is required before any bulk import (ADR-031 §7).
+  The nine legacy decisions remain `pending`.
+
+---
+
 ## P3 — Sales points and storage locations
 
 - **Goal.** Model the physical network.
