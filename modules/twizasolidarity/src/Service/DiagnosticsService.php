@@ -20,7 +20,9 @@ use Twiza\Solidarity\Infrastructure\Installation\Installer;
 use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
+use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -161,6 +163,16 @@ class DiagnosticsService
         $rows[] = $this->row(
             $this->t('Cooperatives'),
             (string) $this->countRows('ts_cooperative'),
+            self::STATUS_INFO
+        );
+        $rows[] = $this->row(
+            $this->t('Sales points'),
+            (string) $this->countRows('ts_sales_point'),
+            self::STATUS_INFO
+        );
+        $rows[] = $this->row(
+            $this->t('Storage locations'),
+            (string) $this->countRows('ts_storage_location'),
             self::STATUS_INFO
         );
 
@@ -356,11 +368,42 @@ class DiagnosticsService
             'archived_cooperative_still_active' => 'Archived cooperatives that are still active',
             'external_id_without_source' => 'External ids recorded without an external source',
             'orphan_translation_rows' => 'Translation rows whose parent record is missing',
+            /* ── added in P3 ── */
+            'sales_point_missing_default_translation' => 'Sales points without a name in the store default language',
+            'sales_point_missing_region' => 'Sales points linked to a region that no longer exists',
+            'sales_point_missing_province' => 'Sales points linked to a province that no longer exists',
+            'sales_point_missing_city' => 'Sales points linked to a city that no longer exists',
+            'sales_point_geography_mismatch' => 'Sales points whose province or city belongs elsewhere',
+            'sales_point_active_without_active_status' => 'Sales points marked active whose status is not "active"',
+            'sales_point_archived_still_active' => 'Archived sales points that are still active',
+            'sales_point_fulfil_without_storage' => 'Sales points that fulfil orders but cannot store stock',
+            'sales_point_receive_without_storage' => 'Sales points that receive stock but cannot store it',
+            'sales_point_storage_without_location' => 'Storage-capable sales points with no storage location',
+            'storage_location_duplicate_code' => 'Duplicate storage location codes within a sales point',
+            'storage_location_missing_point' => 'Storage locations whose sales point is missing',
+            'storage_location_active_under_archived_point' => 'Active storage locations under an archived sales point',
+            'sales_point_invalid_hours' => 'Invalid opening-hours rows',
+            'default_fulfilment_missing' => 'Default fulfilment configuration points at a missing sales point',
+            'default_fulfilment_inactive' => 'Default fulfilment point is not active',
+            'default_fulfilment_cannot_fulfil' => 'Default fulfilment point cannot fulfil orders',
+            'sales_point_test_fixture_records' => 'Sales point or storage location test fixtures still present',
+            'sales_point_orphan_translations' => 'Sales point or storage location translations whose parent is missing',
         ];
 
         $out = [];
 
-        foreach ($repository->runAll($defaultLangId, RegionSeeder::protectedCodes()) as $check) {
+        $checks = $repository->runAll($defaultLangId, RegionSeeder::protectedCodes());
+
+        /* P3 checks. They return an empty set on an installation that has not
+           reached schema 3, so the page keeps working during an upgrade. */
+        $salesPointChecks = new SalesPointIntegrityRepository();
+        $defaults = new DefaultFulfilmentService();
+        $checks = array_merge(
+            $checks,
+            $salesPointChecks->runAll($defaultLangId, $defaults->currentId())
+        );
+
+        foreach ($checks as $check) {
             $out[] = [
                 'key' => $check['key'],
                 'label' => $this->t($labels[$check['key']] ?? $check['key']),
