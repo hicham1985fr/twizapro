@@ -1,0 +1,78 @@
+/*
+ * TWIZA Solidarity — Back Office health page.
+ * Direction-agnostic: uses logical padding so the Arabic (RTL) back office
+ * renders correctly without a separate stylesheet.
+ */
+
+.ts-health .panel { margin-bottom: 18px; }
+
+.ts-health .ts-intro {
+    color: #6c868e;
+    margin: 0 0 12px;
+    line-height: 1.6;
+}
+
+.ts-health .ts-inline-help {
+    display: inline-block;
+    margin: 0 10px;
+    vertical-align: middle;
+    color: #6c868e;
+}
+
+.ts-health .ts-table { margin-bottom: 0; }
+
+.ts-health .ts-table > tbody > tr > td { vertical-align: middle; }
+
+.ts-health .ts-label {
+    width: 45%;
+    font-weight: 600;
+    color: #363a41;
+}
+
+.ts-health .ts-value { width: 55%; }
+
+.ts-health .ts-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 1.7;
+    border: 1px solid transparent;
+    /* Long values must wrap rather than stretch the table on narrow screens. */
+    white-space: normal;
+    word-break: break-word;
+}
+
+.ts-health .ts-ok      { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-health .ts-info    { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-health .ts-warning { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-health .ts-error   { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+
+.ts-health .ts-list {
+    margin: 0 0 6px;
+    /* Logical property keeps the bullet indent on the correct side in RTL. */
+    padding-inline-start: 20px;
+    line-height: 1.8;
+}
+
+.ts-health .ts-list li { margin-bottom: 4px; }
+
+.ts-health .ts-purge-note { margin: 14px 0 0; }
+
+.ts-health h4 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 6px 0 10px;
+}
+
+.ts-health code {
+    font-size: 12px;
+    /* Codes and keys are always Latin: force LTR even inside an RTL page. */
+    direction: ltr;
+    display: inline-block;
+    unicode-bidi: embed;
+}
+
+/* Tables must scroll inside their panel rather than widen the page. */
+.ts-health .panel > .table-responsive,
+.ts-health .panel { overflow-x: auto; }
