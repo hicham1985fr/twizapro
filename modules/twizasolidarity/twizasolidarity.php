@@ -46,7 +46,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '0.4.0';
+    public const MODULE_VERSION = '0.5.0';
 
     /**
      * Schema version — the database structure revision.
@@ -54,7 +54,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '3';
+    public const SCHEMA_VERSION = '4';
 
     /** @var Installer|null */
     private $installer;
@@ -122,6 +122,21 @@ class TwizaSolidarity extends Module
     public function t(string $id, array $parameters = []): string
     {
         return $this->trans($id, $parameters, 'Modules.Twizasolidarity.Admin');
+    }
+
+    /**
+     * Record an error raised by an upgrade script.
+     *
+     * `ModuleCore::$_errors` is **protected** in PrestaShop 8, so the common
+     * `$module->_errors[] = '…'` idiom found in older upgrade files is a fatal
+     * Error when executed from an `upgrade_module_*()` function, which lives
+     * outside the class. That fatal would replace the very message it was
+     * trying to report, so the failure path becomes unreadable exactly when it
+     * matters. This public method is the supported way in.
+     */
+    public function addUpgradeError(string $message): void
+    {
+        $this->_errors[] = $message;
     }
 
     /* ══════════════════════════ Lifecycle ══════════════════════════ */

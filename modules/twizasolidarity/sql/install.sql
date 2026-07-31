@@ -247,3 +247,77 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_storage_location_lang` (
   PRIMARY KEY (`id_ts_storage_location`, `id_lang`),
   KEY `idx_ts_storage_lang_name` (`id_lang`, `name`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v4 — cooperative product offers ─────────────────────────────────────── */
+
+/*
+ * An OFFER, not a product and not stock.
+ *
+ * "Cooperative X can supply product P (optionally combination C) on these
+ * acquisition, preparation and eligibility terms." It carries no quantity on
+ * hand, no batch, no sales point and no storage location — those are P5's.
+ *
+ * `id_product` and `id_product_attribute` reference PrestaShop rows but carry
+ * NO database foreign key: the module never constrains a core table (ADR-041).
+ * A product deleted in PrestaShop leaves an offer that diagnostics report and
+ * that can never be active — it is not silently repaired.
+ *
+ * `id_product_attribute` uses 0, not NULL, for a product-level offer. MariaDB
+ * treats NULLs as distinct in a UNIQUE index, so NULL would permit unlimited
+ * duplicate general offers. 0 is PrestaShop's own "no combination" sentinel
+ * and makes the UNIQUE index below actually unique (ADR-043).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer` (
+  `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+  `purchase_price` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `minimum_quantity` INT UNSIGNED NOT NULL DEFAULT 1,
+  `maximum_quantity` INT UNSIGNED NULL DEFAULT NULL,
+  `preparation_days_min` INT UNSIGNED NOT NULL DEFAULT 0,
+  `preparation_days_max` INT UNSIGNED NOT NULL DEFAULT 0,
+  `production_capacity_quantity` INT UNSIGNED NULL DEFAULT NULL,
+  `production_capacity_period` VARCHAR(8) NULL DEFAULT NULL,
+  `default_supply_mode` VARCHAR(16) NOT NULL DEFAULT 'consignment',
+  `status` VARCHAR(16) NOT NULL DEFAULT 'draft',
+  `eligibility_status` VARCHAR(16) NOT NULL DEFAULT 'unchecked',
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_cooperative_product_offer`),
+  UNIQUE KEY `uq_ts_offer_code` (`code`),
+  UNIQUE KEY `uq_ts_offer_coop_product_attr` (`id_ts_cooperative`, `id_product`, `id_product_attribute`),
+  KEY `idx_ts_offer_cooperative` (`id_ts_cooperative`),
+  KEY `idx_ts_offer_product` (`id_product`),
+  KEY `idx_ts_offer_attribute` (`id_product_attribute`),
+  KEY `idx_ts_offer_status` (`status`),
+  KEY `idx_ts_offer_eligibility` (`eligibility_status`),
+  KEY `idx_ts_offer_active` (`active`),
+  KEY `idx_ts_offer_supply_mode` (`default_supply_mode`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * APPEND-ONLY. Rows are inserted and never updated or deleted (ADR-046).
+ * There is no UPDATE or DELETE against this table anywhere in the module, and
+ * the Back Office offers no control that could produce one.
+ *
+ * This is the acquisition price only. No customer-facing price is ever stored
+ * here, or anywhere else in this module.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_offer_price_history` (
+  `id_ts_offer_price_history` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL,
+  `old_price` DECIMAL(20,6) NULL DEFAULT NULL,
+  `new_price` DECIMAL(20,6) NOT NULL,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `changed_by_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+  `reason` VARCHAR(255) NULL DEFAULT NULL,
+  `changed_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_offer_price_history`),
+  KEY `idx_ts_price_history_offer` (`id_ts_cooperative_product_offer`),
+  KEY `idx_ts_price_history_changed` (`changed_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

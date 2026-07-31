@@ -24,6 +24,7 @@ class TabInstaller
     public const COOPERATIVES_TAB_CLASS = 'AdminTsCooperatives';
     public const GEOGRAPHY_TAB_CLASS = 'AdminTsGeography';
     public const SALES_POINTS_TAB_CLASS = 'AdminTsSalesPoints';
+    public const OFFERS_TAB_CLASS = 'AdminTsCooperativeOffers';
 
     /** @var string */
     private $moduleName;
@@ -54,6 +55,7 @@ class TabInstaller
             ['class' => self::COOPERATIVES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'groups'],
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'public'],
             ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'storefront'],
+            ['class' => self::OFFERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'local_offer'],
         ];
     }
 
@@ -96,6 +98,11 @@ class TabInstaller
                 'fr' => 'Points de vente',
                 'ar' => 'نقاط البيع',
                 'en' => 'Sales points',
+            ],
+            self::OFFERS_TAB_CLASS => [
+                'fr' => 'Offres coopératives',
+                'ar' => 'عروض التعاونيات',
+                'en' => 'Cooperative offers',
             ],
         ];
     }

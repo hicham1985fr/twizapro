@@ -50,6 +50,9 @@ class SchemaInstaller
         'ts_sales_point_hours',
         'ts_storage_location',
         'ts_storage_location_lang',
+        /* schema 4 — cooperative product offers */
+        'ts_cooperative_product_offer',
+        'ts_offer_price_history',
     ];
 
     /**
@@ -74,6 +77,8 @@ class SchemaInstaller
         'ts_sales_point_hours',
         'ts_storage_location',
         'ts_storage_location_lang',
+        'ts_cooperative_product_offer',
+        'ts_offer_price_history',
     ];
 
     /**
@@ -100,6 +105,10 @@ class SchemaInstaller
             'ts_sales_point_hours',
             'ts_storage_location',
             'ts_storage_location_lang',
+        ],
+        '4' => [
+            'ts_cooperative_product_offer',
+            'ts_offer_price_history',
         ],
     ];
 
