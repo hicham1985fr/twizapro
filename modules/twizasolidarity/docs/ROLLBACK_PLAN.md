@@ -14,12 +14,12 @@
 | Database schema + data | **`mariadb-dump`** to `/home/u811419378/twiza-backups/` | ✅ Point-in-time |
 | Product / CMS images (`img/`, 1.2 GB) | ⚠️ **Neither** — excluded from git, not in the DB dump | ❌ **Gap** |
 | Module uploads (`modules/*/uploads/`, ~170 MB) | ⚠️ **Neither** | ❌ **Gap** |
-| `modules/orderdeliverydocs/` | ⚠️ Embedded git repo → tracked as a gitlink, **contents not in our baseline** | ❌ **Gap** |
+| `modules/orderdeliverydocs/` | Embedded git repo → gitlink, not in the baseline. **Interim `tar` archive taken in P0.5** | ⚠️ Partial |
 | Secrets (`parameters.php`, `settings.inc.php`) | Deliberately untracked; exist only on disk | ⚠️ Manual copy required |
 | Runtime caches, logs, sessions (`var/`) | Not protected — regenerated | ✅ By design |
 
-The three ❌ gaps are documented in §7 with their required handling. **They must be closed before
-any phase that writes to media or to `orderdeliverydocs`.** No TWIZA phase currently does.
+The remaining ❌ gaps (media and module uploads) are documented in §7. **They must be closed before
+any phase that writes to media.** No TWIZA phase currently does — the first is P16.
 
 ---
 
