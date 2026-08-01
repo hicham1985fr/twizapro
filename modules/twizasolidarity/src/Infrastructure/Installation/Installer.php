@@ -111,6 +111,39 @@ class Installer
             'tab' => function () use ($journal) {
                 return $this->tabs->install($journal);
             },
+            'hooks' => function () use ($journal) {
+                /* P8 registered `actionValidateOrder` in its migration only,
+                   so a FRESH install got no hooks at all — an upgraded shop
+                   and a newly installed one behaved differently, which is the
+                   kind of divergence nobody notices until a new environment
+                   quietly fails to attach anything.
+                
+                   Both hooks are core PrestaShop ones. Neither changes how
+                   orders are created; one asks to be told when one is, and
+                   the other renders a block that is OFF by default. */
+                $wanted = ['actionValidateOrder', 'displayProductAdditionalInfo'];
+                $registered = [];
+
+                foreach ($wanted as $hook) {
+                    if ($this->module->isRegisteredInHook($hook)) {
+                        $journal->recordAdopted(InstallJournal::KIND_HOOK, $hook);
+                        continue;
+                    }
+
+                    if (!$this->module->registerHook($hook)) {
+                        $this->errors[] = sprintf('Hook "%s" could not be registered.', $hook);
+
+                        return false;
+                    }
+
+                    $journal->recordCreated(InstallJournal::KIND_HOOK, $hook);
+                    $registered[] = $hook;
+                }
+
+                $journal->note(sprintf('hooks registered: %s', $registered === [] ? 'none new' : implode(', ', $registered)));
+
+                return true;
+            },
             'reference_data' => function () use ($journal) {
                 /* Seeds only the 12 Moroccan regions, and only those missing.
                    Never overwrites a name an administrator has corrected. */

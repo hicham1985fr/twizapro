@@ -28,6 +28,12 @@ class ConfigurationInstaller
     public const CFG_LOG_LEVEL = Logger::CFG_LEVEL;
     public const CFG_DEFAULT_SALES_POINT = DefaultFulfilmentService::CFG_KEY;
 
+    /** Does TWIZA render its contract block on product pages at all? */
+    public const CFG_CONTRACT_ENTRY_POINT = 'TS_CONTRACT_ENTRY_POINT';
+
+    /** Once rendering, does a submission from that page REQUIRE a plan? */
+    public const CFG_CONTRACT_REQUIRED = 'TS_CONTRACT_REQUIRED';
+
     /**
      * The complete, explicit key inventory.
      *
@@ -69,7 +75,30 @@ class ConfigurationInstaller
                 'holds_secret' => false,
                 'purpose' => 'Id of the sales point used as the default fulfilment origin. Empty means unset, which is legal — no default is required until order fulfilment exists (P10). Removed on uninstall because it points at a row id that may not survive.',
             ],
-        ];
+            /* OFF by default, and deliberately two switches rather than one.
+
+               The first decides whether TWIZA renders anything at all on a
+               product page — so this live shop is untouched until somebody
+               turns it on. The second decides whether a submission from such
+               a page is REQUIRED to carry a plan.
+
+               Separating them means the contract can be rolled out and
+               observed before it is enforced, which is the only safe order
+               on a shop that is taking real orders (ADR-114). */
+            self::CFG_CONTRACT_ENTRY_POINT => [
+                'owner' => 'TwizaSolidarity::hookDisplayProductAdditionalInfo',
+                'default' => '0',
+                'uninstall' => 'remove',
+                'holds_secret' => false,
+                'purpose' => 'Whether product pages render the quick-order contract block. Off by default so existing storefront behaviour is unchanged.',
+            ],
+            self::CFG_CONTRACT_REQUIRED => [
+                'owner' => 'TwizaSolidarity::hookDisplayProductAdditionalInfo',
+                'default' => '0',
+                'uninstall' => 'remove',
+                'holds_secret' => false,
+                'purpose' => 'Whether a submission from a contract page must carry a plan token. Off by default: observe before enforcing.',
+            ],        ];
     }
 
     /** @return string[] */
