@@ -321,3 +321,92 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_offer_price_history` (
   KEY `idx_ts_price_history_offer` (`id_ts_cooperative_product_offer`),
   KEY `idx_ts_price_history_changed` (`changed_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v5 — stock batches and the append-only stock ledger ─────────────────── */
+
+/*
+ * A BATCH is a receipt of goods with FROZEN economics.
+ *
+ * The `*_snapshot` columns are copied from the offer at creation and never
+ * re-read from it afterwards (ADR-054). Editing an offer's price, or archiving
+ * it entirely, does not change a batch that already exists — a batch received
+ * at 12.50 stays a batch received at 12.50, because that is what will be
+ * settled.
+ *
+ * There is deliberately NO quantity column here. The quantity of a batch is
+ * SUM(quantity_delta) over its movements and nothing else (ADR-053).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_batch` (
+  `id_ts_stock_batch` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative_snapshot` INT UNSIGNED NOT NULL,
+  `id_product_snapshot` INT UNSIGNED NOT NULL,
+  `id_product_attribute_snapshot` INT UNSIGNED NOT NULL DEFAULT 0,
+  `purchase_price_snapshot` DECIMAL(20,6) NOT NULL,
+  `currency_iso_snapshot` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `supply_mode_snapshot` VARCHAR(16) NOT NULL,
+  `supplier_lot_reference` VARCHAR(64) NULL DEFAULT NULL,
+  `production_date` DATE NULL DEFAULT NULL,
+  `expiry_date` DATE NULL DEFAULT NULL,
+  `status` VARCHAR(16) NOT NULL DEFAULT 'draft',
+  `block_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_batch`),
+  UNIQUE KEY `uq_ts_batch_code` (`code`),
+  KEY `idx_ts_batch_offer` (`id_ts_cooperative_product_offer`),
+  KEY `idx_ts_batch_cooperative` (`id_ts_cooperative_snapshot`),
+  KEY `idx_ts_batch_product` (`id_product_snapshot`),
+  KEY `idx_ts_batch_attribute` (`id_product_attribute_snapshot`),
+  KEY `idx_ts_batch_status` (`status`),
+  KEY `idx_ts_batch_expiry` (`expiry_date`),
+  KEY `idx_ts_batch_lot` (`supplier_lot_reference`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * THE LEDGER. APPEND-ONLY (ADR-053).
+ *
+ * There is no UPDATE and no ordinary DELETE against this table anywhere in the
+ * module. A mistake is corrected by posting a COMPENSATING movement that
+ * references the original through `reverses_movement_id` — never by editing or
+ * removing what was already recorded.
+ *
+ * `quantity_delta` is a SIGNED integer: inbound positive, outbound negative,
+ * never zero. The balance of anything is the SUM of the deltas that apply to
+ * it, computed on demand. No mutable balance is stored anywhere (ADR-053).
+ *
+ * `idempotency_key` is UNIQUE, which is what makes a retried request safe: the
+ * second insert simply cannot happen (ADR-057).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_movement` (
+  `id_ts_stock_movement` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_stock_batch` INT UNSIGNED NOT NULL,
+  `id_ts_storage_location` INT UNSIGNED NOT NULL,
+  `movement_type` VARCHAR(32) NOT NULL,
+  `quantity_delta` INT NOT NULL,
+  `idempotency_key` VARCHAR(128) NOT NULL,
+  `payload_fingerprint` CHAR(64) NOT NULL,
+  `correlation_key` VARCHAR(128) NULL DEFAULT NULL,
+  `reference_type` VARCHAR(16) NULL DEFAULT NULL,
+  `reference_id` INT UNSIGNED NULL DEFAULT NULL,
+  `reference_line_id` INT UNSIGNED NULL DEFAULT NULL,
+  `reverses_movement_id` INT UNSIGNED NULL DEFAULT NULL,
+  `reason_code` VARCHAR(32) NULL DEFAULT NULL,
+  `reason_note` VARCHAR(255) NULL DEFAULT NULL,
+  `actor_type` VARCHAR(16) NOT NULL DEFAULT 'system',
+  `actor_id` INT UNSIGNED NULL DEFAULT NULL,
+  `occurred_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_movement`),
+  UNIQUE KEY `uq_ts_movement_idempotency` (`idempotency_key`),
+  KEY `idx_ts_movement_batch` (`id_ts_stock_batch`),
+  KEY `idx_ts_movement_location` (`id_ts_storage_location`),
+  KEY `idx_ts_movement_batch_location` (`id_ts_stock_batch`, `id_ts_storage_location`),
+  KEY `idx_ts_movement_type` (`movement_type`),
+  KEY `idx_ts_movement_correlation` (`correlation_key`),
+  KEY `idx_ts_movement_reverses` (`reverses_movement_id`),
+  KEY `idx_ts_movement_occurred` (`occurred_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

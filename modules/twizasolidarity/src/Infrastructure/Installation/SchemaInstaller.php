@@ -53,6 +53,9 @@ class SchemaInstaller
         /* schema 4 — cooperative product offers */
         'ts_cooperative_product_offer',
         'ts_offer_price_history',
+        /* schema 5 — stock batches and the append-only ledger */
+        'ts_stock_batch',
+        'ts_stock_movement',
     ];
 
     /**
@@ -79,6 +82,8 @@ class SchemaInstaller
         'ts_storage_location_lang',
         'ts_cooperative_product_offer',
         'ts_offer_price_history',
+        'ts_stock_batch',
+        'ts_stock_movement',
     ];
 
     /**
@@ -109,6 +114,10 @@ class SchemaInstaller
         '4' => [
             'ts_cooperative_product_offer',
             'ts_offer_price_history',
+        ],
+        '5' => [
+            'ts_stock_batch',
+            'ts_stock_movement',
         ],
     ];
 
@@ -181,6 +190,13 @@ class SchemaInstaller
                         $this->db->getMsgError()
                     );
 
+                    /* Journal BEFORE returning. A statement that fails half way
+                       through the file leaves the tables created before it in
+                       place, and the failed-install rollback drops exactly what
+                       this journal reports — so returning without recording
+                       them would strand them in the database. */
+                    $this->journalNewlyCreated($journal, $preExisting);
+
                     return false;
                 }
             } catch (\Throwable $e) {
@@ -190,16 +206,13 @@ class SchemaInstaller
                     $e->getMessage()
                 );
 
+                $this->journalNewlyCreated($journal, $preExisting);
+
                 return false;
             }
         }
 
-        /* Anything owned that exists now but did not before was created by us. */
-        foreach (self::OWNED_TABLES as $table) {
-            if (!isset($preExisting[$table]) && $this->tableExists($table)) {
-                $journal->recordCreated(InstallJournal::KIND_TABLE, $table);
-            }
-        }
+        $this->journalNewlyCreated($journal, $preExisting);
 
         /* Verify the end state rather than trusting the statements. */
         foreach (self::OWNED_TABLES as $table) {
@@ -211,6 +224,34 @@ class SchemaInstaller
         }
 
         return true;
+    }
+
+    /**
+     * Record, as CREATED, every owned table that exists now but did not before.
+     *
+     * Called on **every** exit path of install() — success, statement failure
+     * and throw — because the failed-install rollback drops precisely what the
+     * journal reports. Recording only on success meant a mid-file failure
+     * journalled nothing, so the rollback dropped nothing and the tables the
+     * attempt had already created were stranded.
+     *
+     * Idempotent: `recordCreated()` is called once per table, and calling this
+     * twice for the same table would be a journal duplicate rather than a
+     * second DROP, but the early returns make that impossible anyway.
+     *
+     * @param array<string, bool> $preExisting tables present before the attempt
+     */
+    private function journalNewlyCreated(InstallJournal $journal, array $preExisting): void
+    {
+        foreach (self::OWNED_TABLES as $table) {
+            if (isset($preExisting[$table])) {
+                continue;
+            }
+
+            if ($this->tableExists($table) && !$journal->wasCreated(InstallJournal::KIND_TABLE, $table)) {
+                $journal->recordCreated(InstallJournal::KIND_TABLE, $table);
+            }
+        }
     }
 
     /**

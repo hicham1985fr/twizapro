@@ -25,6 +25,7 @@ class TabInstaller
     public const GEOGRAPHY_TAB_CLASS = 'AdminTsGeography';
     public const SALES_POINTS_TAB_CLASS = 'AdminTsSalesPoints';
     public const OFFERS_TAB_CLASS = 'AdminTsCooperativeOffers';
+    public const LEDGER_TAB_CLASS = 'AdminTsStockLedger';
 
     /** @var string */
     private $moduleName;
@@ -56,6 +57,7 @@ class TabInstaller
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'public'],
             ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'storefront'],
             ['class' => self::OFFERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'local_offer'],
+            ['class' => self::LEDGER_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'inventory'],
         ];
     }
 
@@ -103,6 +105,11 @@ class TabInstaller
                 'fr' => 'Offres coopératives',
                 'ar' => 'عروض التعاونيات',
                 'en' => 'Cooperative offers',
+            ],
+            self::LEDGER_TAB_CLASS => [
+                'fr' => 'Registre des stocks',
+                'ar' => 'سجل المخزون',
+                'en' => 'Stock ledger',
             ],
         ];
     }
