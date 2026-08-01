@@ -25,6 +25,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Availability\AvailabilityPolicy;
 use Twiza\Solidarity\Domain\Availability\AvailabilityQuery;
+use Twiza\Solidarity\Domain\Availability\Clock;
 use Twiza\Solidarity\Domain\Availability\AvailabilityReason;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Domain\SalesPoint\LocationType;
@@ -46,9 +47,13 @@ final class AvailabilityIntegrityRepository
     /** @var \Db */
     private $db;
 
-    public function __construct(?\Db $db = null)
+    /** @var Clock the SAME clock the service answers with */
+    private $clock;
+
+    public function __construct(?\Db $db = null, ?Clock $clock = null)
     {
         $this->db = $db ?: \Db::getInstance(_PS_USE_SQL_SLAVE_);
+        $this->clock = $clock ?: new Clock();
     }
 
     /**
@@ -101,7 +106,8 @@ final class AvailabilityIntegrityRepository
                  INNER JOIN `' . $b . '` bt ON bt.`id_ts_stock_batch` = d.`id_ts_stock_batch`
                  INNER JOIN `' . $l . '` sl ON sl.`id_ts_storage_location` = d.`id_ts_storage_location`
                  WHERE sl.`location_type` = ' . $sellableType . '
-                   AND bt.`expiry_date` IS NOT NULL AND bt.`expiry_date` < CURDATE()', 'bt.`code`'),
+                   AND bt.`expiry_date` IS NOT NULL
+                   AND bt.`expiry_date` < \'' . pSQL($this->clock->today()) . '\'', 'bt.`code`'),
 
             /* 3 */ $this->result('availability_sellable_location_archived_batch', self::SEVERITY_ERROR,
                 'FROM (' . $positive . ') d
@@ -252,7 +258,7 @@ final class AvailabilityIntegrityRepository
 
         try {
             $repository = new AvailabilityRepository($this->db);
-            $service = new \Twiza\Solidarity\Application\Availability\AvailabilityService($repository);
+            $service = new \Twiza\Solidarity\Application\Availability\AvailabilityService($repository, $this->clock);
 
             foreach ($this->stockedProducts() as $row) {
                 $repository->resetQueryCount();

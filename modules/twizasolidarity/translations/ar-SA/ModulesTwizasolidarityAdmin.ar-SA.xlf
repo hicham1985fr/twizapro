@@ -3497,6 +3497,74 @@
         <source>A receiving usage guard has stopped counting its dependencies</source>
         <target>توقّف أحد حراس الاستعمال عن عدّ تبعياته</target>
       </trans-unit>
+      <trans-unit id="4649fce129491d54fe966028e4464a364a4df2a1" resname="Availability eligibility decided outside the policy">
+        <source>Availability eligibility decided outside the policy</source>
+        <target>أهلية التوفر تُقرَّر خارج السياسة</target>
+      </trans-unit>
+      <trans-unit id="e09435af64ee89477e579607ebc8aa323e9ec200" resname="Sellability computed in SQL instead of the policy">
+        <source>Sellability computed in SQL instead of the policy</source>
+        <target>قابلية البيع تُحسب في SQL بدل السياسة</target>
+      </trans-unit>
+      <trans-unit id="c8d4ae93baaf51388c7f545cf43b816fb7284980" resname="Availability SQL reading the database server clock">
+        <source>Availability SQL reading the database server clock</source>
+        <target>استعلام التوفر يقرأ ساعة خادم قاعدة البيانات</target>
+      </trans-unit>
+      <trans-unit id="b2d723caae1909acd984c12bcb9cb5ef29fbd19b" resname="The availability policy queries the database">
+        <source>The availability policy queries the database</source>
+        <target>سياسة التوفر تستعلم قاعدة البيانات</target>
+      </trans-unit>
+      <trans-unit id="e9bef181ac4e800ea3bb99d5c689d1df33444dc4" resname="The availability policy reads the clock itself">
+        <source>The availability policy reads the clock itself</source>
+        <target>سياسة التوفر تقرأ الساعة بنفسها</target>
+      </trans-unit>
+      <trans-unit id="71082f39faf467835c9fcbf7c5feb26fa497a0a6" resname="Factual rows missing columns the policy requires">
+        <source>Factual rows missing columns the policy requires</source>
+        <target>صفوف واقعية تنقصها أعمدة تتطلبها السياسة</target>
+      </trans-unit>
+      <trans-unit id="57af7eab3ea582ef42e18c6ef4a21f31ac895b73" resname="Classification buckets that are not declared">
+        <source>Classification buckets that are not declared</source>
+        <target>فئات تصنيف غير معلَنة</target>
+      </trans-unit>
+      <trans-unit id="d0297e02192a8740a837f6a5a73c1093f7966aa5" resname="Location types that map to no bucket">
+        <source>Location types that map to no bucket</source>
+        <target>أنواع مواقع لا تقابلها أي فئة</target>
+      </trans-unit>
+      <trans-unit id="92eb0cc96b4760b49858f08a4f5331f359328052" resname="The policy version is declared in more than one place">
+        <source>The policy version is declared in more than one place</source>
+        <target>نسخة السياسة معلَنة في أكثر من مكان</target>
+      </trans-unit>
+      <trans-unit id="2b2295b4f62a49e096c4a224be80aa6dbdea458e" resname="Detailed and summary physical totals disagree">
+        <source>Detailed and summary physical totals disagree</source>
+        <target>الإجماليات المادية في التفصيل والملخص متعارضة</target>
+      </trans-unit>
+      <trans-unit id="0969b112320408aa51c03a271043889423008dde" resname="Detailed and summary sellable totals disagree">
+        <source>Detailed and summary sellable totals disagree</source>
+        <target>الإجماليات القابلة للبيع في التفصيل والملخص متعارضة</target>
+      </trans-unit>
+      <trans-unit id="9f8ae1a6010d7a9d38053ae89252b507b1b667a0" resname="Detailed and summary excluded totals disagree">
+        <source>Detailed and summary excluded totals disagree</source>
+        <target>الإجماليات المستبعدة في التفصيل والملخص متعارضة</target>
+      </trans-unit>
+      <trans-unit id="edcbc6ab771586a8a80ca0fd0dbe7a9e766e9034" resname="Detailed and summary exclusion reasons disagree">
+        <source>Detailed and summary exclusion reasons disagree</source>
+        <target>أسباب الاستبعاد في التفصيل والملخص متعارضة</target>
+      </trans-unit>
+      <trans-unit id="bb287ed93ec1c093de8d347e7aa6dc3107530da8" resname="Sales-point totals disagree with the summary">
+        <source>Sales-point totals disagree with the summary</source>
+        <target>إجماليات نقاط البيع تخالف الملخص</target>
+      </trans-unit>
+      <trans-unit id="c6d614b3b18b5d5c0f031180b2786d5c4fb49d72" resname="Buckets do not add up to the physical total">
+        <source>Buckets do not add up to the physical total</source>
+        <target>مجموع الفئات لا يساوي الإجمالي المادي</target>
+      </trans-unit>
+      <trans-unit id="68d59bc484bcb52b6ffa0b2dfeb5736a27764c64" resname="A product-level fallback offer marked as guaranteed">
+        <source>A product-level fallback offer marked as guaranteed</source>
+        <target>عرض بديل على مستوى المنتج مُعلَّم كمضمون</target>
+      </trans-unit>
+      <trans-unit id="da86298b83e2f6b71e9f6a1563a6a54d6e506919" resname="The availability parity probe could not run">
+        <source>The availability parity probe could not run</source>
+        <target>مِسبار تطابق التوفر تعذّر تشغيله</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

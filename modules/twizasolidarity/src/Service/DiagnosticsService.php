@@ -22,6 +22,7 @@ use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityParityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
@@ -510,6 +511,24 @@ class DiagnosticsService
             'availability_reservation_entity' => 'An availability file defines a reservation or allocation entity',
             'availability_test_fixture' => 'Availability test fixtures still present',
             'availability_service_unavailable' => 'The availability service could not answer',
+            /* P7A.5 — one policy, still one policy. */
+            'parity_eligibility_decided_outside_policy' => 'Availability eligibility decided outside the policy',
+            'parity_sellability_computed_in_sql' => 'Sellability computed in SQL instead of the policy',
+            'parity_sql_reads_its_own_clock' => 'Availability SQL reading the database server clock',
+            'parity_policy_queries_database' => 'The availability policy queries the database',
+            'parity_policy_reads_clock_itself' => 'The availability policy reads the clock itself',
+            'parity_factual_row_missing_columns' => 'Factual rows missing columns the policy requires',
+            'parity_bucket_not_declared' => 'Classification buckets that are not declared',
+            'parity_location_type_without_bucket' => 'Location types that map to no bucket',
+            'parity_policy_version_declared_twice' => 'The policy version is declared in more than one place',
+            'parity_physical_total_differs' => 'Detailed and summary physical totals disagree',
+            'parity_sellable_total_differs' => 'Detailed and summary sellable totals disagree',
+            'parity_excluded_total_differs' => 'Detailed and summary excluded totals disagree',
+            'parity_exclusion_reason_differs' => 'Detailed and summary exclusion reasons disagree',
+            'parity_sales_point_total_differs' => 'Sales-point totals disagree with the summary',
+            'parity_buckets_do_not_partition_physical' => 'Buckets do not add up to the physical total',
+            'parity_fallback_marked_guaranteed' => 'A product-level fallback offer marked as guaranteed',
+            'parity_probe_unavailable' => 'The availability parity probe could not run',
             'receiving_shipment_without_cooperative' => 'Shipments without a cooperative',
             'receiving_shipment_without_point' => 'Shipments without a destination sales point',
             'receiving_item_without_offer' => 'Shipment items whose offer is missing',
@@ -601,6 +620,12 @@ class DiagnosticsService
            data it reads and the boundary it must not cross. */
         $availabilityChecks = new AvailabilityIntegrityRepository();
         $checks = array_merge($checks, $availabilityChecks->runAll());
+
+        /* P7A.5 checks. These do not ask whether the answer is right — they
+           ask whether there is still only ONE answer. Half read the source,
+           because the risk is the future edit rather than today's code. */
+        $parityChecks = new AvailabilityParityRepository();
+        $checks = array_merge($checks, $parityChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat
