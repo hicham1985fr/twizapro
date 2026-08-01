@@ -36,7 +36,10 @@ use Twiza\Solidarity\Domain\Geography\AreaType;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
+use Twiza\Solidarity\Application\Availability\AvailabilityParityProbe;
 use Twiza\Solidarity\Domain\Availability\AvailabilityBreakdown;
+use Twiza\Solidarity\Domain\Availability\AvailabilityClassification;
+use Twiza\Solidarity\Domain\Availability\AvailabilityEligibilityPolicy;
 use Twiza\Solidarity\Domain\Availability\AvailabilityPolicy;
 use Twiza\Solidarity\Domain\Availability\AvailabilityQuery;
 use Twiza\Solidarity\Domain\Availability\AvailabilityReason;
@@ -55,6 +58,7 @@ use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\OfferValidator;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Infrastructure\Catalogue\ProductCatalogue;
+use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
 use Twiza\Solidarity\Domain\Stock\ActorType;
 use Twiza\Solidarity\Domain\Stock\BatchStatus;
@@ -7992,6 +7996,7 @@ $availabilityFiles = static function (string $moduleDir): array {
 
     $files[] = $moduleDir . '/src/Infrastructure/Persistence/AvailabilityRepository.php';
     $files[] = $moduleDir . '/src/Infrastructure/Persistence/AvailabilityIntegrityRepository.php';
+    $files[] = $moduleDir . '/src/Infrastructure/Persistence/AvailabilityParityRepository.php';
 
     return array_values(array_filter($files, 'is_file'));
 };
@@ -8485,6 +8490,997 @@ $r->test('218. The availability diagnostics are complete and read-only', functio
             && strpos($repo, '/src/Application/Availability') !== false,
         'the boundary scan covers both availability directories'
     );
+});
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P7A.5 — ONE CANONICAL POLICY, AND THE PARITY IT BUYS
+
+   P7A shipped three implementations of the same rules. They diverged, and the
+   divergence was provable on the live ledger: the summary counted 7 units
+   sellable for a product whose snapshot no longer resolved, and a frozen
+   clock moved the detailed answer to 13 while the SQL summary stayed at 0.
+
+   Tests 237, 238 and 239 are those three defects, written as tests. They
+   would have failed before this phase and must never pass again.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/**
+ * A factual row, with sensible values, and whatever the test wants changed.
+ *
+ * Every field the policy declares in `requiredFields()` is present, so a test
+ * that omits one is saying something deliberate rather than tripping over a
+ * missing key.
+ */
+function p7a5_row(array $overrides = []): array
+{
+    return array_merge([
+        'id_ts_stock_batch' => 1,
+        'id_ts_storage_location' => 1,
+        'balance' => 10,
+        'batch_code' => 'TEST-B1',
+        'batch_status' => BatchStatus::OPEN,
+        'expiry_date' => null,
+        'id_ts_cooperative_product_offer' => 1,
+        'id_ts_cooperative_snapshot' => 1,
+        'id_product_snapshot' => 100,
+        'id_product_attribute_snapshot' => 0,
+        'supply_mode_snapshot' => SupplyMode::PURCHASED,
+        'location_code' => 'TEST-L1',
+        'location_type' => LocationType::SELLABLE,
+        'location_active' => 1,
+        'id_ts_sales_point' => 1,
+        'point_code' => 'TEST-SP1',
+        'point_status' => SalesPointStatus::ACTIVE,
+        'point_active' => 1,
+        'can_store_stock' => 1,
+        'cooperative_name' => 'TEST Coop',
+        'origin_region_id' => 1,
+        'origin_city_id' => 1,
+        'product_found' => 100,
+        'combination_found' => null,
+        'combination_product' => null,
+    ], $overrides);
+}
+
+/**
+ * A Db that answers with rows the test chose.
+ *
+ * The whole parity claim is "the same rows, through the same policy, give the
+ * same answer". Scripting the rows is what lets a test make that claim about
+ * the CODE rather than about whatever happens to be in the database today.
+ */
+final class P7A5ScriptedDb extends Db
+{
+    /** @var array<int, array<string, mixed>> */
+    public $rows = [];
+
+    /** @var string[] every SQL this double was asked to run */
+    public $seen = [];
+
+    /** @var int */
+    public $catalogueAnswer = 1;
+
+    public function __construct(array $rows = [])
+    {
+        $this->rows = $rows;
+    }
+
+    public function executeS($sql)
+    {
+        $this->seen[] = (string) $sql;
+
+        /* Offers: none, unless a test wants them. Availability of stock is a
+           different question from future supply, and mixing them here would
+           make every parity assertion depend on offer data too. */
+        if (stripos((string) $sql, 'ts_cooperative_product_offer') !== false
+            && stripos((string) $sql, 'ts_stock_movement') === false) {
+            return [];
+        }
+
+        return $this->rows;
+    }
+
+    public function getValue($sql)
+    {
+        $this->seen[] = (string) $sql;
+
+        return $this->catalogueAnswer;
+    }
+}
+
+$r->test('219. One policy classifies a row, and it is the only thing that decides', function (TestRunner $r) {
+    /* The happy case first, so the rest are departures from something known. */
+    $sellable = AvailabilityEligibilityPolicy::classify(p7a5_row(), '2026-08-01');
+
+    $r->assertSame(10, $sellable->quantity(), 'the balance is carried through unchanged');
+    $r->assert($sellable->countsPhysically(), 'stock on hand counts physically');
+    $r->assert($sellable->countsAsSellable(), 'and this row is sellable');
+    $r->assertSame(AvailabilityClassification::BUCKET_SELLABLE, $sellable->bucket(), 'it lands in the sellable bucket');
+    $r->assertSame(AvailabilityReason::INCLUDED_SELLABLE, $sellable->reason(), 'and says so');
+    $r->assertSame([], $sellable->warnings(), 'with nothing to warn about');
+    $r->assert(!$sellable->isExcluded(), 'an included row is not excluded');
+
+    /* The policy is static and pure: same row, same date, same answer, and
+       calling it twice cannot drift. */
+    $again = AvailabilityEligibilityPolicy::classify(p7a5_row(), '2026-08-01');
+    $r->assertSame($sellable->toArray(), $again->toArray(), 'the same question gives the same answer twice');
+});
+
+$r->test('220. The policy names the columns it needs, and says which are missing', function (TestRunner $r) {
+    $required = AvailabilityEligibilityPolicy::requiredFields();
+
+    $r->assert(count($required) >= 13, 'the policy declares every field it judges');
+
+    foreach (['balance', 'batch_status', 'expiry_date', 'location_type', 'location_active',
+              'point_status', 'point_active', 'can_store_stock', 'id_product_snapshot',
+              'id_product_attribute_snapshot', 'product_found', 'combination_found',
+              'combination_product'] as $field) {
+        $r->assert(in_array($field, $required, true), $field . ' is declared as required');
+    }
+
+    /* A complete row is missing nothing. */
+    $r->assertSame([], AvailabilityEligibilityPolicy::describeMissing(p7a5_row()), 'a full row is complete');
+
+    /* A reduced row NAMES what it lacks. This is the check that would have
+       caught the summary's short SELECT list before it shipped: the rule was
+       never disabled, the column simply was not there. */
+    $reduced = p7a5_row();
+    unset($reduced['product_found'], $reduced['combination_found'], $reduced['point_active']);
+    $missing = AvailabilityEligibilityPolicy::describeMissing($reduced);
+
+    $r->assertSame(3, count($missing), 'three fields are missing');
+    $r->assert(in_array('product_found', $missing, true), 'and product_found is named');
+    $r->assert(in_array('point_active', $missing, true), 'and point_active is named');
+
+    /* A null value is not a missing field. `combination_found` is null for
+       every product-level batch, and treating that as an incomplete row would
+       report the normal case as a defect. */
+    $r->assertSame([], AvailabilityEligibilityPolicy::describeMissing(p7a5_row(['combination_found' => null])),
+        'a null value is present, not missing');
+});
+
+$r->test('221. A doubly-excluded quantity is reported under exactly one reason', function (TestRunner $r) {
+    /* Blocked AND quarantined AND expired AND in a closed point. Reporting
+       four reasons for ten units would make the exclusion totals add to forty,
+       and the breakdown would stop reconciling to the physical total. */
+    $row = p7a5_row([
+        'location_type' => LocationType::QUARANTINE,
+        'batch_status' => BatchStatus::BLOCKED,
+        'expiry_date' => '2020-01-01',
+        'point_status' => SalesPointStatus::TEMPORARILY_CLOSED,
+    ]);
+
+    $classification = AvailabilityEligibilityPolicy::classify($row, '2026-08-01');
+
+    $r->assertSame(AvailabilityReason::LOCATION_QUARANTINE, $classification->reason(),
+        'the place is the first and only answer');
+    $r->assert(is_string($classification->reason()), 'a reason is one string, never a list');
+    $r->assert(!$classification->countsAsSellable(), 'and none of it is sellable');
+    $r->assertSame(10, $classification->quantity(), 'all ten units carry that one reason');
+});
+
+$r->test('222. Nothing there is not sellable, and a negative balance is reported not hidden', function (TestRunner $r) {
+    $zero = AvailabilityEligibilityPolicy::classify(p7a5_row(['balance' => 0]), '2026-08-01');
+    $r->assertSame(AvailabilityReason::NEGATIVE_OR_ZERO_BALANCE, $zero->reason(), 'zero is not sellable');
+    $r->assert(!$zero->countsAsSellable(), 'and counts as nothing');
+
+    /* A negative balance is a DEFECT, and the report must be able to show it.
+       Clamping it to zero here would erase the evidence at the exact moment
+       someone needed it. */
+    $negative = AvailabilityEligibilityPolicy::classify(p7a5_row(['balance' => -3]), '2026-08-01');
+    $r->assertSame(-3, $negative->quantity(), 'the negative balance survives classification');
+    $r->assert($negative->countsPhysically(), 'and still counts on the physical axis');
+    $r->assert(!$negative->countsAsSellable(), 'while never being sellable');
+    $r->assertSame(AvailabilityReason::NEGATIVE_OR_ZERO_BALANCE, $negative->reason(), 'under its own reason');
+});
+
+$r->test('223. Every location type is judged, and each has its own reason', function (TestRunner $r) {
+    $expected = [
+        LocationType::SELLABLE => AvailabilityReason::INCLUDED_SELLABLE,
+        LocationType::QUARANTINE => AvailabilityReason::LOCATION_QUARANTINE,
+        LocationType::RECEIVING => AvailabilityReason::LOCATION_RECEIVING,
+        LocationType::DISPLAY => AvailabilityReason::LOCATION_DISPLAY,
+        LocationType::DAMAGED => AvailabilityReason::LOCATION_DAMAGED,
+        LocationType::RETURNS => AvailabilityReason::LOCATION_RETURNS,
+        LocationType::GENERAL => AvailabilityReason::LOCATION_GENERAL_NON_SELLABLE,
+    ];
+
+    foreach (LocationType::all() as $type) {
+        $classification = AvailabilityEligibilityPolicy::classify(p7a5_row(['location_type' => $type]), '2026-08-01');
+
+        $r->assert(isset($expected[$type]), $type . ' is a type this test knows about');
+        $r->assertSame($expected[$type], $classification->reason(), $type . ' has its own reason');
+        $r->assertSame(
+            $type === LocationType::SELLABLE,
+            $classification->countsAsSellable(),
+            'only a sellable location can hold sellable stock (' . $type . ')'
+        );
+        $r->assert($classification->countsPhysically(), $type . ' still holds physical stock');
+    }
+
+    /* A type nobody declared is not quietly treated as sellable. */
+    $unknown = AvailabilityEligibilityPolicy::classify(p7a5_row(['location_type' => 'invented_type']), '2026-08-01');
+    $r->assert(!$unknown->countsAsSellable(), 'an unknown location type is never sellable');
+});
+
+$r->test('224. A closed place sells nothing, whatever is standing in it', function (TestRunner $r) {
+    $cases = [
+        ['location_active' => 0, 'reason' => AvailabilityReason::LOCATION_INACTIVE, 'what' => 'an inactive location'],
+        ['point_status' => SalesPointStatus::TEMPORARILY_CLOSED, 'reason' => AvailabilityReason::SALES_POINT_INACTIVE, 'what' => 'a closed sales point'],
+        ['point_active' => 0, 'reason' => AvailabilityReason::SALES_POINT_INACTIVE, 'what' => 'a deactivated sales point'],
+        ['can_store_stock' => 0, 'reason' => AvailabilityReason::SALES_POINT_WITHOUT_STORAGE_CAPABILITY, 'what' => 'a point that cannot hold stock'],
+    ];
+
+    foreach ($cases as $case) {
+        $reason = $case['reason'];
+        $what = $case['what'];
+        unset($case['reason'], $case['what']);
+
+        $classification = AvailabilityEligibilityPolicy::classify(p7a5_row($case), '2026-08-01');
+
+        $r->assertSame($reason, $classification->reason(), $what . ' excludes the stock');
+        $r->assert(!$classification->countsAsSellable(), $what . ' sells nothing');
+
+        /* The location TYPE was sellable, so the quantity belongs to
+           excluded_other rather than to a place bucket — otherwise it would
+           be counted as quarantined stock, which it is not. */
+        $r->assertSame(AvailabilityClassification::BUCKET_EXCLUDED_OTHER, $classification->bucket(),
+            $what . ' puts the quantity in excluded_other, not in a place bucket');
+    }
+
+    /* A sales point that is both active and open still needs both. */
+    $r->assert(
+        AvailabilityEligibilityPolicy::classify(p7a5_row(), '2026-08-01')->countsAsSellable(),
+        'an open, active, storing point sells'
+    );
+});
+
+$r->test('225. Only an open batch may be sold', function (TestRunner $r) {
+    foreach (BatchStatus::all() as $status) {
+        $classification = AvailabilityEligibilityPolicy::classify(p7a5_row(['batch_status' => $status]), '2026-08-01');
+
+        if (AvailabilityPolicy::isSellableBatchStatus($status)) {
+            $r->assert($classification->countsAsSellable(), $status . ' may be sold');
+            continue;
+        }
+
+        $r->assert(!$classification->countsAsSellable(), $status . ' may not be sold');
+        $r->assert(AvailabilityReason::isValid($classification->reason()),
+            $status . ' is refused under a known reason');
+    }
+});
+
+$r->test('226. Expiry is judged against the date the caller passed, never a clock', function (TestRunner $r) {
+    $row = p7a5_row(['expiry_date' => '2026-07-15']);
+
+    /* The SAME row, two dates, two answers. This is the shape of the defect:
+       the SQL summary asked the database server what day it was, so it could
+       not be moved and the detailed answer could. */
+    $before = AvailabilityEligibilityPolicy::classify($row, '2026-07-01');
+    $after = AvailabilityEligibilityPolicy::classify($row, '2026-08-01');
+
+    $r->assert($before->countsAsSellable(), 'on 1 July a 15 July expiry has not passed');
+    $r->assert(!$after->countsAsSellable(), 'on 1 August it has');
+    $r->assertSame(AvailabilityReason::BATCH_EXPIRED, $after->reason(), 'and it says so');
+
+    /* On the day itself, it has not expired. */
+    $r->assert(!AvailabilityEligibilityPolicy::hasExpired('2026-07-15', '2026-07-15'), 'a batch expires after its date, not on it');
+
+    /* No expiry is not an expired expiry. */
+    $r->assert(!AvailabilityEligibilityPolicy::hasExpired(null, '2026-08-01'), 'no expiry never expires');
+    $r->assert(!AvailabilityEligibilityPolicy::hasExpired('', '2026-08-01'), 'an empty date never expires');
+    $r->assert(!AvailabilityEligibilityPolicy::hasExpired('0000-00-00', '2026-08-01'), 'nor does the zero-date sentinel');
+    $r->assert(AvailabilityEligibilityPolicy::classify(p7a5_row(['expiry_date' => null]), '2026-08-01')->countsAsSellable(),
+        'an undated batch stays sellable');
+
+    /* A full datetime is accepted where a date is expected. */
+    $r->assert(AvailabilityEligibilityPolicy::hasExpired('2026-07-15 23:59:59', '2026-08-01 09:30:00'),
+        'a datetime is compared by its date part');
+});
+
+$r->test('227. Near expiry warns, and never refuses', function (TestRunner $r) {
+    $near = AvailabilityEligibilityPolicy::classify(p7a5_row(['expiry_date' => '2026-08-10']), '2026-08-01');
+
+    $r->assert($near->countsAsSellable(), 'stock near expiry is still sellable');
+    $r->assertSame(AvailabilityReason::INCLUDED_SELLABLE, $near->reason(), 'and is not excluded');
+    $r->assert($near->warnings() !== [], 'but it carries a warning');
+
+    $far = AvailabilityEligibilityPolicy::classify(p7a5_row(['expiry_date' => '2027-06-01']), '2026-08-01');
+    $r->assert($far->warnings() === [], 'stock expiring next year does not');
+
+    $r->assert(AvailabilityEligibilityPolicy::isNearExpiry('2026-08-10', '2026-08-01'), 'ten days out is near');
+    $r->assert(!AvailabilityEligibilityPolicy::isNearExpiry('2027-01-01', '2026-08-01'), 'months out is not');
+    $r->assert(!AvailabilityEligibilityPolicy::isNearExpiry('2026-07-01', '2026-08-01'), 'already expired is not "near"');
+    $r->assert(!AvailabilityEligibilityPolicy::isNearExpiry(null, '2026-08-01'), 'no date is not near');
+});
+
+$r->test('228. Stock whose product no longer resolves is not sellable', function (TestRunner $r) {
+    /* THE DEFECT, at the policy level. The batch froze a product id; if the
+       catalogue no longer has it, the goods exist and cannot be sold as that. */
+    $broken = AvailabilityEligibilityPolicy::classify(p7a5_row(['product_found' => null]), '2026-08-01');
+
+    $r->assert(!$broken->countsAsSellable(), 'a dangling product snapshot is not sellable');
+    $r->assertSame(AvailabilityReason::INVALID_PRODUCT_SNAPSHOT, $broken->reason(), 'under its own reason');
+    $r->assert($broken->countsPhysically(), 'though the goods are physically there');
+    $r->assertSame(10, $broken->quantity(), 'all ten units of them');
+
+    $r->assert(!AvailabilityEligibilityPolicy::classify(p7a5_row(['product_found' => 0]), '2026-08-01')->countsAsSellable(),
+        'a zero product id is no better than a null one');
+});
+
+$r->test('229. A combination snapshot must resolve, and belong to its product', function (TestRunner $r) {
+    $good = p7a5_row([
+        'id_product_attribute_snapshot' => 55,
+        'combination_found' => 55,
+        'combination_product' => 100,
+    ]);
+    $r->assert(AvailabilityEligibilityPolicy::classify($good, '2026-08-01')->countsAsSellable(),
+        'a combination that resolves to its own product is sellable');
+
+    $gone = $good;
+    $gone['combination_found'] = null;
+    $r->assertSame(
+        AvailabilityReason::INVALID_COMBINATION_SNAPSHOT,
+        AvailabilityEligibilityPolicy::classify($gone, '2026-08-01')->reason(),
+        'a deleted combination is refused'
+    );
+
+    /* The subtler one: the combination still exists, but under a DIFFERENT
+       product. Selling it as this product would ship the wrong item. */
+    $moved = $good;
+    $moved['combination_product'] = 999;
+    $r->assertSame(
+        AvailabilityReason::INVALID_COMBINATION_SNAPSHOT,
+        AvailabilityEligibilityPolicy::classify($moved, '2026-08-01')->reason(),
+        'a combination that moved to another product is refused'
+    );
+
+    /* A product-level batch is not asked to have a combination. */
+    $r->assert(
+        AvailabilityEligibilityPolicy::classify(p7a5_row(['id_product_attribute_snapshot' => 0]), '2026-08-01')->countsAsSellable(),
+        'a product-level batch needs no combination'
+    );
+});
+
+$r->test('230. Every location type lands in a declared bucket', function (TestRunner $r) {
+    foreach (LocationType::all() as $type) {
+        $bucket = AvailabilityEligibilityPolicy::bucketFor($type);
+        $r->assert(AvailabilityClassification::isValidBucket($bucket), $type . ' maps to a declared bucket');
+    }
+
+    /* Unknown types land somewhere real rather than nowhere, or their stock
+       would fall out of the breakdown and the totals would stop adding up. */
+    $r->assertSame(
+        AvailabilityClassification::BUCKET_EXCLUDED_OTHER,
+        AvailabilityEligibilityPolicy::bucketFor('invented'),
+        'an unknown type still lands in a real bucket'
+    );
+
+    $r->assert(!AvailabilityClassification::isValidBucket('invented_bucket'), 'an invented bucket is refused');
+    $r->assert(!AvailabilityClassification::isValidBucket(null), 'and so is none at all');
+    $r->assertSame(8, count(AvailabilityClassification::buckets()), 'the bucket list is closed');
+});
+
+$r->test('231. A classification is a closed verdict a caller cannot reinterpret', function (TestRunner $r) {
+    $classification = new AvailabilityClassification(
+        7, true, false, AvailabilityClassification::BUCKET_QUARANTINE,
+        AvailabilityReason::LOCATION_QUARANTINE, ['near']
+    );
+
+    $payload = $classification->toArray();
+
+    foreach (['quantity', 'counts_physically', 'counts_as_sellable', 'bucket', 'reason', 'warnings', 'policy_version'] as $key) {
+        $r->assert(array_key_exists($key, $payload), 'the verdict carries ' . $key);
+    }
+
+    $r->assertSame(7, $payload['quantity'], 'the quantity is stated');
+    $r->assertSame(false, $payload['counts_as_sellable'], 'and whether it may be sold');
+    $r->assertSame(AvailabilityPolicy::VERSION, $classification->policyVersion(), 'under a named policy version');
+    $r->assert($classification->isExcluded(), 'a non-sellable verdict is an exclusion');
+
+    /* Everything a caller needs is here, so nobody has to look at the raw row
+       again — and looking again is how a second policy starts. */
+    $r->assertSame(AvailabilityPolicy::VERSION, $payload['policy_version'], 'the version travels with the verdict');
+});
+
+$r->test('232. One aggregation step serves both paths', function (TestRunner $r) {
+    $breakdown = new AvailabilityBreakdown();
+
+    $rows = [
+        p7a5_row(['balance' => 7]),
+        p7a5_row(['balance' => 2, 'location_type' => LocationType::QUARANTINE]),
+        p7a5_row(['balance' => 3, 'location_type' => LocationType::DISPLAY]),
+        p7a5_row(['balance' => 5, 'batch_status' => BatchStatus::BLOCKED]),
+    ];
+
+    foreach ($rows as $row) {
+        $breakdown->absorb($row, AvailabilityEligibilityPolicy::classify($row, '2026-08-01'));
+    }
+
+    $r->assertSame(17, $breakdown->totalByLocationType(), 'seventeen units on hand');
+    $r->assertSame(10, $breakdown->totalExcluded(), 'ten of them excluded');
+    $r->assert($breakdown->reconciles(17, 7), 'seven sellable plus ten excluded is seventeen');
+
+    /* absorb() fills every axis, so no caller has to remember four calls —
+       forgetting one is how the axes drift apart. */
+    $r->assertSame(2, $breakdown->quantityOfLocationType(LocationType::QUARANTINE), 'the location axis is filled');
+    $r->assert($breakdown->bySalesPoint() !== [], 'the sales-point axis is filled');
+    $r->assert($breakdown->byCooperative() !== [], 'the cooperative axis is filled');
+    $r->assert($breakdown->byClassificationBucket() !== [], 'the bucket axis is filled');
+
+    $excluded = $breakdown->excludedByReason();
+    $r->assertSame(2, $excluded[AvailabilityReason::LOCATION_QUARANTINE] ?? 0, 'two quarantined');
+    $r->assertSame(3, $excluded[AvailabilityReason::LOCATION_DISPLAY] ?? 0, 'three on display');
+    $r->assertSame(5, $excluded[AvailabilityReason::BATCH_BLOCKED] ?? 0, 'five blocked');
+});
+
+$r->test('233. The place axis and the disposition axis are different, and both partition the total', function (TestRunner $r) {
+    $breakdown = new AvailabilityBreakdown();
+
+    /* Five units in a SELLABLE location that a blocked batch keeps back. On
+       the place axis they are sellable-location stock — because that is where
+       they physically are. On the disposition axis they are excluded_other.
+       Collapsing the two axes would make "accepted on hand" stop meaning
+       "physically in a sellable location", which is what the receiving
+       screens rely on. */
+    $row = p7a5_row(['balance' => 5, 'batch_status' => BatchStatus::BLOCKED]);
+    $breakdown->absorb($row, AvailabilityEligibilityPolicy::classify($row, '2026-08-01'));
+
+    $r->assertSame(5, $breakdown->quantityOfLocationType(LocationType::SELLABLE),
+        'the place axis records where the goods are');
+    $r->assertSame(5, $breakdown->byClassificationBucket()[AvailabilityClassification::BUCKET_EXCLUDED_OTHER] ?? 0,
+        'the disposition axis records that they may not be sold');
+    $r->assertSame(0, $breakdown->byClassificationBucket()[AvailabilityClassification::BUCKET_SELLABLE] ?? 0,
+        'and does not call them sellable');
+
+    /* Both axes total the same physical quantity. */
+    $r->assertSame(
+        $breakdown->totalByLocationType(),
+        array_sum($breakdown->byClassificationBucket()),
+        'both axes partition the same physical total'
+    );
+
+    $payload = $breakdown->toArray();
+    $r->assert(array_key_exists('by_classification_bucket', $payload), 'the payload exposes the disposition axis');
+    $r->assert(array_key_exists('warnings', $payload), 'and the warnings');
+});
+
+$r->test('234. A request asks the clock once, and a frozen clock freezes the instant', function (TestRunner $r) {
+    $fixed = Clock::fixedAt('2026-08-01');
+
+    $r->assertSame('2026-08-01 00:00:00', $fixed->now(), 'a frozen clock reports a frozen instant');
+    $r->assertSame($fixed->now(), $fixed->now(), 'and the same one every time');
+    $r->assertSame($fixed->today(), substr($fixed->now(), 0, 10), 'the instant and the date agree');
+
+    /* A real clock still gives a well-formed instant. */
+    $live = new Clock();
+    $r->assert(preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $live->now()) === 1,
+        'a live clock reports a full instant');
+    $r->assertSame($live->today(), substr($live->now(), 0, 10), 'whose date part is today');
+});
+
+$r->test('235. The answer is stamped with the one instant it was evaluated at', function (TestRunner $r) use ($moduleDir) {
+    $db = new P7A5ScriptedDb([p7a5_row(['balance' => 7])]);
+    $service = new AvailabilityService(new AvailabilityRepository($db), Clock::fixedAt('2026-08-01'));
+    $result = $service->answer(new AvailabilityQuery(100));
+
+    $r->assertSame('2026-08-01 00:00:00', $result->computedAt(), 'the answer carries the instant');
+    $r->assertSame('2026-08-01', $result->evaluationDate(), 'and the date it judged expiry against');
+    $r->assertSame($result->evaluationDate(), substr($result->computedAt(), 0, 10),
+        'and the two are the same instant, not two readings');
+
+    /* The service must not reach for the calendar itself. Every date it uses
+       comes from the clock it was given, or a long report could straddle
+       midnight and judge its first row against one day and its last against
+       the next. */
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Availability/AvailabilityService.php'
+    ));
+    $r->assert(preg_match('/\bdate\s*\(\s*[\'"][^\'"]*[\'"]\s*\)/', $source) !== 1,
+        'the service never reads the calendar directly');
+    $r->assert(substr_count($source, '$this->clock->now()') === 1, 'the instant is read in exactly one place');
+});
+
+$r->test('236. The detailed answer and the summary agree, over the same rows', function (TestRunner $r) {
+    $rows = [
+        p7a5_row(['balance' => 7]),
+        p7a5_row(['balance' => 2, 'location_type' => LocationType::QUARANTINE]),
+        p7a5_row(['balance' => 3, 'location_type' => LocationType::DISPLAY]),
+        p7a5_row(['balance' => 5, 'batch_status' => BatchStatus::BLOCKED]),
+        p7a5_row(['balance' => 4, 'expiry_date' => '2020-01-01']),
+    ];
+
+    $service = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb($rows)), Clock::fixedAt('2026-08-01'));
+
+    $detailed = $service->answer(new AvailabilityQuery(100));
+    $summary = $service->summariseProducts([100])[100];
+
+    $r->assertSame(21, $detailed->physicalOnHand(), 'twenty-one units on hand in the detailed answer');
+    $r->assertSame(7, $detailed->sellableCandidate(), 'seven of them sellable');
+    $r->assertSame($detailed->physicalOnHand(), $summary['physical'], 'the summary agrees on physical');
+    $r->assertSame($detailed->sellableCandidate(), $summary['sellable'], 'and on sellable');
+    $r->assertSame(14, $summary['excluded'], 'and accounts for the other fourteen');
+
+    /* Reason by reason, not merely in total. Two answers can agree on a total
+       while disagreeing about why. */
+    foreach ($detailed->breakdown()->excludedByReason() as $reason => $quantity) {
+        $r->assertSame($quantity, $summary['excluded_by_reason'][$reason] ?? 0,
+            'the two paths agree about ' . $reason);
+    }
+    $r->assertSame(
+        count($detailed->breakdown()->excludedByReason()),
+        count($summary['excluded_by_reason']),
+        'and neither invents a reason the other does not have'
+    );
+});
+
+$r->test('237. REGRESSION: the summary excludes stock whose product snapshot is broken', function (TestRunner $r) {
+    /* THE DEFECT, EXACTLY AS FOUND. On the live ledger the summary reported 7
+       units sellable for a product whose snapshot no longer resolved, while
+       the detailed answer reported 0 — because the summary kept its own
+       shorter rule set over a row that had no catalogue columns in it. */
+    $rows = [p7a5_row(['balance' => 7, 'product_found' => null])];
+    $service = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb($rows)), Clock::fixedAt('2026-08-01'));
+
+    $detailed = $service->answer(new AvailabilityQuery(100));
+    $summary = $service->summariseProducts([100])[100];
+
+    $r->assertSame(0, $detailed->sellableCandidate(), 'the detailed answer sells none of it');
+    $r->assertSame(0, $summary['sellable'], 'and NEITHER DOES THE SUMMARY');
+    $r->assertSame(7, $summary['physical'], 'though both agree the goods are there');
+    $r->assertSame(7, $summary['excluded_by_reason'][AvailabilityReason::INVALID_PRODUCT_SNAPSHOT] ?? 0,
+        'and the summary says why');
+});
+
+$r->test('238. REGRESSION: the per-point summary follows the injected clock', function (TestRunner $r) {
+    /* THE SECOND DEFECT. salesPointSummary() computed sellability in SQL,
+       ending `expiry_date >= CURDATE()`. With the clock frozen at 2026-07-01
+       the detailed answer counted 13 sellable and this path counted 0. */
+    $rows = [p7a5_row(['balance' => 13, 'expiry_date' => '2026-07-15'])];
+    $repository = new AvailabilityRepository(new P7A5ScriptedDb($rows));
+
+    $before = new AvailabilityService($repository, Clock::fixedAt('2026-07-01'));
+    $detailedBefore = $before->answer(new AvailabilityQuery(100));
+    $pointsBefore = 0;
+    foreach ($before->salesPointSummary(100) as $point) {
+        $pointsBefore += $point['sellable'];
+    }
+
+    $r->assertSame(13, $detailedBefore->sellableCandidate(), 'on 1 July the detail sells thirteen');
+    $r->assertSame(13, $pointsBefore, 'AND SO DOES THE PER-POINT SUMMARY');
+
+    /* Move the clock past the expiry: both must change together. */
+    $after = new AvailabilityService($repository, Clock::fixedAt('2026-08-01'));
+    $detailedAfter = $after->answer(new AvailabilityQuery(100));
+    $pointsAfter = 0;
+    foreach ($after->salesPointSummary(100) as $point) {
+        $pointsAfter += $point['sellable'];
+    }
+
+    $r->assertSame(0, $detailedAfter->sellableCandidate(), 'on 1 August the detail sells none');
+    $r->assertSame(0, $pointsAfter, 'and the per-point summary agrees');
+});
+
+$r->test('239. REGRESSION: the summary carries its explanation, not just two integers', function (TestRunner $r) {
+    /* THE THIRD DEFECT: the summary returned `physical` and `sellable` and
+       nothing else — a total nobody could account for. */
+    $rows = [
+        p7a5_row(['balance' => 7]),
+        p7a5_row(['balance' => 2, 'location_type' => LocationType::QUARANTINE]),
+    ];
+    $service = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb($rows)), Clock::fixedAt('2026-08-01'));
+    $summary = $service->summariseProducts([100])[100];
+
+    foreach (['id_product', 'physical', 'sellable', 'excluded', 'excluded_by_reason',
+              'by_bucket', 'by_combination', 'warnings', 'policy_version'] as $key) {
+        $r->assert(array_key_exists($key, $summary), 'the summary carries ' . $key);
+    }
+
+    $r->assertSame(AvailabilityPolicy::VERSION, $summary['policy_version'], 'under a named policy version');
+    $r->assertSame(2, $summary['excluded_by_reason'][AvailabilityReason::LOCATION_QUARANTINE] ?? 0,
+        'and can account for every excluded unit');
+    $r->assertSame($summary['physical'], array_sum($summary['by_bucket']), 'the buckets add up to the physical total');
+});
+
+$r->test('240. A summary keys stock by combination, because sizes are not interchangeable', function (TestRunner $r) {
+    $rows = [
+        p7a5_row(['balance' => 6, 'id_product_attribute_snapshot' => 0]),
+        p7a5_row(['balance' => 4, 'id_product_attribute_snapshot' => 55, 'combination_found' => 55, 'combination_product' => 100]),
+        p7a5_row(['balance' => 3, 'id_product_attribute_snapshot' => 56, 'combination_found' => 56, 'combination_product' => 100]),
+    ];
+    $service = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb($rows)), Clock::fixedAt('2026-08-01'));
+    $summary = $service->summariseProducts([100])[100];
+
+    $r->assertSame(13, $summary['physical'], 'thirteen units of the product in total');
+    $r->assertSame(6, $summary['by_combination'][0]['physical'] ?? 0, 'six of them product-level');
+    $r->assertSame(4, $summary['by_combination'][55]['physical'] ?? 0, 'four of the 55 combination');
+    $r->assertSame(3, $summary['by_combination'][56]['physical'] ?? 0, 'three of the 56');
+    $r->assertSame(
+        $summary['physical'],
+        array_sum(array_column($summary['by_combination'], 'physical')),
+        'and the combinations account for all of them'
+    );
+});
+
+$r->test('241. The summary shape is the same whether or not anything filled it', function (TestRunner $r) {
+    $empty = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb([])), Clock::fixedAt('2026-08-01'));
+    $r->assertSame([], $empty->summariseProducts([100]), 'a product with no stock is simply absent');
+
+    /* Where a product IS present, every key exists — so a caller never has to
+       write `?? 0` and hide a genuine zero behind a missing key. */
+    $service = new AvailabilityService(
+        new AvailabilityRepository(new P7A5ScriptedDb([p7a5_row(['balance' => 1])])),
+        Clock::fixedAt('2026-08-01')
+    );
+    $summary = $service->summariseProducts([100])[100];
+
+    foreach (AvailabilityClassification::buckets() as $bucket) {
+        $r->assert(array_key_exists($bucket, $summary['by_bucket']), 'the ' . $bucket . ' bucket is always present');
+    }
+    $r->assertSame(0, $summary['excluded'], 'nothing excluded is stated as zero, not omitted');
+    $r->assertSame([], $summary['excluded_by_reason'], 'with an empty reason map rather than a missing one');
+});
+
+$r->test('242. A per-point summary explains itself too', function (TestRunner $r) {
+    $rows = [
+        p7a5_row(['balance' => 7]),
+        p7a5_row(['balance' => 4, 'location_type' => LocationType::DAMAGED]),
+    ];
+    $service = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb($rows)), Clock::fixedAt('2026-08-01'));
+    $points = $service->salesPointSummary(100);
+
+    $r->assertSame(1, count($points), 'one sales point holds this stock');
+    $point = $points[0];
+
+    foreach (['id_ts_sales_point', 'point_code', 'physical', 'sellable', 'excluded', 'excluded_by_reason', 'policy_version'] as $key) {
+        $r->assert(array_key_exists($key, $point), 'the per-point row carries ' . $key);
+    }
+
+    $r->assertSame(11, $point['physical'], 'eleven units at this point');
+    $r->assertSame(7, $point['sellable'], 'seven sellable');
+    $r->assertSame(4, $point['excluded'], 'four excluded');
+    $r->assertSame(4, $point['excluded_by_reason'][AvailabilityReason::LOCATION_DAMAGED] ?? 0, 'and why');
+    $r->assertSame($point['physical'], $point['sellable'] + $point['excluded'], 'and the three reconcile');
+});
+
+$r->test('243. The parity probe reports agreement, and names disagreement by axis', function (TestRunner $r) {
+    $rows = [
+        p7a5_row(['balance' => 7]),
+        p7a5_row(['balance' => 3, 'location_type' => LocationType::DISPLAY]),
+    ];
+    $service = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb($rows)), Clock::fixedAt('2026-08-01'));
+    $report = (new AvailabilityParityProbe($service))->compareProduct(100);
+
+    $r->assert($report['in_parity'], 'the two paths agree');
+    $r->assertSame([], $report['differences'], 'with nothing to report');
+    $r->assertSame(10, $report['detailed']['physical'], 'ten units on hand');
+    $r->assertSame(10, $report['summary']['physical'], 'in both answers');
+    $r->assertSame(7, $report['detailed']['sellable'], 'seven sellable');
+    $r->assertSame(7, $report['summary']['sellable'], 'in both answers');
+
+    /* The report must be tied to its question and its instant, or it is
+       evidence of nothing. */
+    $r->assertSame(100, $report['input']['id_product'], 'the question is echoed back');
+    $r->assertSame(AvailabilityPolicy::VERSION, $report['policy_version'], 'under a named policy version');
+    $r->assertSame('2026-08-01 00:00:00', $report['evaluated_at'], 'at a named instant');
+    $r->assertSame('2026-08-01', $report['evaluation_date'], 'for a named date');
+});
+
+$r->test('244. A difference on either side is reported, not only on the detailed one', function (TestRunner $r) {
+    /* The comparison is exercised directly, because the point is that it
+       CANNOT be fooled — and the production code no longer has a way to
+       produce a difference, which is exactly why the comparator needs
+       testing on its own. */
+    $method = new ReflectionMethod(AvailabilityParityProbe::class, 'differences');
+    $method->setAccessible(true);
+
+    $identical = $method->invoke(null,
+        ['physical' => 10, 'sellable' => 7, 'excluded' => 3, 'excluded_by_reason' => ['location_display' => 3]],
+        ['physical' => 10, 'sellable' => 7, 'excluded' => 3, 'excluded_by_reason' => ['location_display' => 3]]
+    );
+    $r->assertSame([], $identical, 'identical answers differ in nothing');
+
+    $totals = $method->invoke(null,
+        ['physical' => 10, 'sellable' => 0, 'excluded' => 10, 'excluded_by_reason' => []],
+        ['physical' => 10, 'sellable' => 7, 'excluded' => 3, 'excluded_by_reason' => []]
+    );
+    $axes = array_column($totals, 'axis');
+    $r->assert(in_array('sellable', $axes, true), 'a sellable difference is named');
+    $r->assert(in_array('excluded', $axes, true), 'and an excluded difference');
+    $r->assert(!in_array('physical', $axes, true), 'while an axis that agrees is not reported');
+
+    /* A reason present on ONE side only must be caught. Comparing only the
+       detailed side's keys would let the summary invent a reason unnoticed —
+       which is precisely the class of defect this phase existed to close. */
+    $invented = $method->invoke(null,
+        ['physical' => 10, 'sellable' => 7, 'excluded' => 3, 'excluded_by_reason' => ['location_display' => 3]],
+        ['physical' => 10, 'sellable' => 7, 'excluded' => 3, 'excluded_by_reason' => ['batch_blocked' => 3]]
+    );
+    $inventedAxes = array_column($invented, 'axis');
+    $r->assert(in_array('reason:location_display', $inventedAxes, true), 'a reason missing from the summary is reported');
+    $r->assert(in_array('reason:batch_blocked', $inventedAxes, true), 'and a reason the summary invented');
+});
+
+$r->test('245. The probe does not claim parity where the two are asking different questions', function (TestRunner $r) {
+    $rows = [
+        p7a5_row(['balance' => 6, 'id_product_attribute_snapshot' => 0]),
+        p7a5_row(['balance' => 4, 'id_product_attribute_snapshot' => 55, 'combination_found' => 55, 'combination_product' => 100]),
+    ];
+    $service = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb($rows)), Clock::fixedAt('2026-08-01'));
+    $probe = new AvailabilityParityProbe($service);
+
+    $wholeProduct = $probe->compareProduct(100);
+    $r->assert($wholeProduct['comparable'], 'a whole-product question is comparable');
+    $r->assert($wholeProduct['in_parity'], 'and the two paths agree about it');
+
+    /* The summary is product-wide; a combination question is narrower. A
+       difference there would be CORRECT behaviour, so no parity claim is
+       made — a check that fails when the code is right teaches people to
+       ignore it. */
+    $combination = $probe->compareProduct(100, 55);
+    $r->assert(!$combination['comparable'], 'a combination question is not compared against a product summary');
+    $r->assertSame([], $combination['differences'], 'and no difference is asserted either way');
+});
+
+$r->test('246. The parity report is admin-only, and says so in the payload', function (TestRunner $r) use ($moduleDir) {
+    $service = new AvailabilityService(
+        new AvailabilityRepository(new P7A5ScriptedDb([p7a5_row()])),
+        Clock::fixedAt('2026-08-01')
+    );
+    $report = (new AvailabilityParityProbe($service))->compareProduct(100);
+
+    $r->assertSame('admin_diagnostic_only', $report['audience'], 'the report states its audience');
+
+    $source = (string) file_get_contents($moduleDir . '/src/Application/Availability/AvailabilityParityProbe.php');
+    $r->assert(stripos($source, 'NEVER THE FRONT OFFICE') !== false, 'and the file says so at the top');
+
+    $code = strip_php_comments($source);
+    $r->assert(stripos($code, 'FrontController') === false, 'the probe knows nothing of the front office');
+    $r->assert(stripos($code, 'views/templates/front') === false, 'and renders nothing there');
+
+    /* It reports. It does not decide, and it does not repair. */
+    foreach (['INSERT INTO', 'UPDATE ', 'DELETE FROM', 'StockAvailable'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the probe contains no ' . trim($write));
+    }
+});
+
+$r->test('247. A product-level offer answering a combination question is a possibility, not a promise', function (TestRunner $r) {
+    $guaranteed = new SupplyOption(
+        1, 'TEST-OF1', 1, 'TEST Coop', SupplyOptionType::COOPERATIVE_SUPPLY,
+        SupplyMode::PURCHASED, 0, new PreparationEstimate(2, 5)
+    );
+    $r->assert(!$guaranteed->isProductLevelFallback(), 'an exact offer is not a fallback');
+    $r->assert($guaranteed->isGuaranteedForCombination(), 'and is guaranteed for what it names');
+
+    $fallback = new SupplyOption(
+        2, 'TEST-OF2', 1, 'TEST Coop', SupplyOptionType::COOPERATIVE_SUPPLY,
+        SupplyMode::PURCHASED, 0, new PreparationEstimate(2, 5), true
+    );
+    $r->assert($fallback->isProductLevelFallback(), 'a product-level answer to a combination question is a fallback');
+    $r->assert(!$fallback->isGuaranteedForCombination(), 'AND IS NEVER GUARANTEED');
+
+    $payload = $fallback->toArray();
+    $r->assertSame(true, $payload['product_level_fallback'], 'the payload says it is a fallback');
+    $r->assertSame(false, $payload['guaranteed_for_combination'], 'and that nothing is guaranteed');
+
+    /* Nobody registered that size, its lead time or its price — so the
+       preparation range is the product-level one, offered as such. */
+    $r->assertSame(2, $fallback->preparation()->minDays(), 'the product-level estimate is what there is');
+});
+
+$r->test('248. Present stock is matched on the exact snapshot and is never a fallback', function (TestRunner $r) use ($moduleDir) {
+    /* Physical units are never approximated. A batch of the 250ml bottle is
+       not stock of the 1L one, whatever offers exist. */
+    $rows = [p7a5_row(['balance' => 9, 'id_product_attribute_snapshot' => 55, 'combination_found' => 55, 'combination_product' => 100])];
+    $service = new AvailabilityService(new AvailabilityRepository(new P7A5ScriptedDb($rows)), Clock::fixedAt('2026-08-01'));
+
+    foreach ($service->answer(new AvailabilityQuery(100, 55))->supplyOptions() as $option) {
+        if ($option->isPresentStock()) {
+            $r->assert(!$option->isProductLevelFallback(), 'present stock is never a fallback');
+        }
+    }
+
+    /* The repository filters batches on the exact combination, in SQL, so a
+       product-level question cannot sweep up combination stock either. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AvailabilityRepository.php'
+    ));
+    $r->assert(
+        strpos($repository, 'bt.`id_product_attribute_snapshot` = \' . $query->idProductAttribute()') !== false,
+        'stock is matched on the exact combination the question named'
+    );
+
+    /* Only the OFFER query is allowed the product-level widening, and only
+       for a combination question. */
+    $r->assert(
+        strpos($repository, 'o.`id_product_attribute` = 0') !== false,
+        'the widening lives in the offer query, where it is a possibility rather than stock'
+    );
+});
+
+$r->test('249. No eligibility decision survives outside the policy', function (TestRunner $r) use ($moduleDir, $availabilityFiles) {
+    $deciders = ['AvailabilityPolicy.php', 'AvailabilityEligibilityPolicy.php'];
+    $exempt = ['AvailabilityIntegrityRepository.php', 'AvailabilityParityRepository.php'];
+
+    foreach ($availabilityFiles($moduleDir) as $path) {
+        $name = basename($path);
+
+        if (in_array($name, $deciders, true) || in_array($name, $exempt, true)) {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        foreach (['isSellableLocationType', 'isSellableBatchStatus', 'reasonForBatchStatus',
+                  'reasonForLocationType', 'SalesPointStatus::ACTIVE'] as $symbol) {
+            $r->assert(strpos($code, $symbol) === false, $name . ' does not decide with ' . $symbol);
+        }
+    }
+
+    /* And the two duplicates are gone by name. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Availability/AvailabilityService.php'
+    ));
+    $r->assert(strpos($service, 'judgeSummaryRow') === false, 'the summary keeps no reduced policy of its own');
+    $r->assert(strpos($service, 'private function judge') === false, 'and the service keeps no if-chain');
+    $r->assert(substr_count($service, 'AvailabilityEligibilityPolicy::classify') >= 3,
+        'all three read paths classify through the policy');
+});
+
+$r->test('250. Sellability is never computed in SQL', function (TestRunner $r) use ($moduleDir, $availabilityFiles) {
+    foreach ($availabilityFiles($moduleDir) as $path) {
+        $sql = strip_sql_comments(strip_php_comments((string) file_get_contents($path)));
+        $name = basename($path);
+
+        if (preg_match('/CASE\s+WHEN/i', $sql)) {
+            $r->assert(
+                preg_match('/location_type|batch_status|can_store_stock/i', $sql) !== 1,
+                $name . ' has no SQL CASE deciding eligibility'
+            );
+        } else {
+            $r->assert(true, $name . ' has no SQL CASE at all');
+        }
+    }
+});
+
+$r->test('251. No availability SQL asks the database server what day it is', function (TestRunner $r) use ($moduleDir, $availabilityFiles) {
+    foreach ($availabilityFiles($moduleDir) as $path) {
+        $name = basename($path);
+        $literals = '';
+
+        /* Only the STRING LITERALS, because that is where SQL lives. A file
+           that explains in a comment why it no longer calls CURDATE() must
+           not be reported for calling CURDATE() — otherwise the honest
+           comment is what trips the alarm, and people stop writing them. */
+        foreach (token_get_all((string) file_get_contents($path)) as $token) {
+            if (is_array($token) && $token[0] === T_CONSTANT_ENCAPSED_STRING) {
+                $literals .= ' ' . $token[1];
+            }
+        }
+
+        $r->assert(
+            preg_match('/\b(CURDATE|CURRENT_DATE|CURRENT_TIMESTAMP|NOW|UNIX_TIMESTAMP)\s*\(/i', $literals) !== 1,
+            $name . ' builds no SQL that reads the server clock'
+        );
+    }
+});
+
+$r->test('252. The policy decides, and does nothing else', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Domain/Availability/AvailabilityEligibilityPolicy.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    /* No database. A policy that can query can be given a different answer by
+       the database than by its arguments. */
+    foreach (['Db::', 'executeS', 'getValue', 'SELECT ', 'INSERT ', 'UPDATE ', 'DELETE '] as $forbidden) {
+        $r->assert(stripos($code, $forbidden) === false, 'the policy contains no ' . trim($forbidden));
+    }
+
+    /* No clock. It is TOLD which instant to judge against, so a whole request
+       shares one — and a test can move it. */
+    $r->assert(preg_match('/\bdate\s*\(\s*[\'"][^\'"]*[\'"]\s*\)/', $code) !== 1, 'the policy never reads today');
+    $r->assert(preg_match('/\btime\s*\(\s*\)/', $code) !== 1, 'nor the current timestamp');
+    $r->assert(strpos($code, 'new Clock') === false, 'nor builds itself a clock');
+    $r->assert(strpos($code, '$evaluationDate') !== false, 'it is given the date to judge against');
+
+    /* No state, and no way to grow any. */
+    $r->assert(strpos($code, 'final class') !== false, 'the policy is final');
+    $r->assert(preg_match('/\n    (private|protected|public)\s+\$/', $code) !== 1, 'and holds no properties');
+
+    /* Every public method is static, which is what "holds no state" means in
+       practice rather than in prose. */
+    $r->assert(preg_match('/public\s+function\s+(?!__)/', str_replace('public static function', '', $code)) !== 1,
+        'every public entry point is static');
+});
+
+$r->test('253. Both queries fetch one factual row shape, defined once', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AvailabilityRepository.php'
+    ));
+
+    /* One SELECT list, one join clause, three callers. A second SELECT list
+       is how the summary lost its snapshot columns, and losing the columns
+       silently disabled the rules. */
+    $r->assert(substr_count($code, 'private static function factualColumns') === 1, 'the columns are defined once');
+    $r->assert(substr_count($code, 'private static function factualJoins') === 1, 'and the joins once');
+    $r->assert(substr_count($code, 'self::factualColumns()') === 3, 'and all three reads use them');
+    $r->assert(substr_count($code, 'self::factualJoins()') === 3, 'joins included');
+
+    /* The catalogue joins must stay LEFT. An INNER join would make a batch
+       whose product was deleted VANISH — the physical total would silently
+       shrink, and the defect would be invisible exactly when it mattered. */
+    $r->assert(preg_match('/LEFT JOIN[^\']*product`\s*\'\s*\.\s*\'?\s*\n?\s*ON p\./', $code) === 1
+        || strpos($code, 'LEFT JOIN `\' . _DB_PREFIX_ . \'product`') !== false,
+        'the product join is LEFT, so broken snapshots are reported not hidden');
+    $r->assert(strpos($code, 'LEFT JOIN `\' . _DB_PREFIX_ . \'product_attribute`') !== false,
+        'and so is the combination join');
+
+    /* The row the repository builds satisfies what the policy asks for. */
+    $db = new P7A5ScriptedDb([p7a5_row()]);
+    $rows = (new AvailabilityRepository($db))->balancesForProducts([100]);
+    $r->assertSame([], AvailabilityEligibilityPolicy::describeMissing($rows[0]),
+        'and the row it returns carries every field the policy needs');
+});
+
+$r->test('254. P7A.5 writes nothing, and its diagnostics are complete', function (TestRunner $r) use ($moduleDir, $availabilityFiles) {
+    /* THE STANDING PROHIBITION. Availability is derived, every time, from the
+       ledger. Nothing here may write a quantity anywhere — least of all into
+       stock_available, which PrestaShop owns. */
+    foreach ($availabilityFiles($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        $r->assert(
+            preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+            $name . ' contains no write to stock_available'
+        );
+        $r->assert(
+            preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize)/i', $code) !== 1,
+            $name . ' calls no StockAvailable writer'
+        );
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1, $name . ' registers no hook');
+        $r->assert(preg_match('/\b(class|function)\s+\w*(Reservation|Allocation)\w*/i', $code) !== 1,
+            $name . ' defines no reservation or allocation');
+    }
+
+    /* The seventeen parity checks exist, are labelled, and are read-only. */
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/AvailabilityParityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    $keys = [
+        'parity_eligibility_decided_outside_policy', 'parity_sellability_computed_in_sql',
+        'parity_sql_reads_its_own_clock', 'parity_policy_queries_database',
+        'parity_policy_reads_clock_itself', 'parity_factual_row_missing_columns',
+        'parity_bucket_not_declared', 'parity_location_type_without_bucket',
+        'parity_policy_version_declared_twice', 'parity_physical_total_differs',
+        'parity_sellable_total_differs', 'parity_excluded_total_differs',
+        'parity_exclusion_reason_differs', 'parity_sales_point_total_differs',
+        'parity_buckets_do_not_partition_physical', 'parity_fallback_marked_guaranteed',
+        'parity_probe_unavailable',
+    ];
+
+    $r->assertSame(17, count($keys), 'seventeen checks are claimed');
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, '\'' . $key . '\'') !== false, $key . ' is checked');
+        $r->assert(strpos($service, '\'' . $key . '\' =>') !== false, $key . ' is labelled');
+    }
+
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE TABLE', 'DROP TABLE', 'ALTER TABLE'] as $write) {
+        $r->assert(stripos(strip_php_comments($repo), $write) === false,
+            'the parity diagnostics contain no ' . $write);
+    }
+
+    /* Wired in, or they run nowhere. */
+    $r->assert(strpos($service, 'new AvailabilityParityRepository()') !== false,
+        'the parity checks run with the rest of the diagnostics');
+
+    /* And translated, because a French or Arabic administrator reads them. */
+    foreach (['fr-FR', 'ar-SA'] as $iso) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $iso . '/ModulesTwizasolidarityAdmin.' . $iso . '.xlf');
+        $r->assert(strpos($xlf, 'Detailed and summary sellable totals disagree') !== false,
+            'the parity labels are translated into ' . $iso);
+    }
 });
 
 exit($r->summary());
