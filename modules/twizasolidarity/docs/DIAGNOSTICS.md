@@ -374,3 +374,32 @@ asking the database server what day it is, and now takes the same clock the
 service answers with.
 
 Total: **224** read-only checks.
+
+## P8 — cart and order context checks (45)
+
+`CartContextIntegrityRepository`. `SELECT` and `file_get_contents()` only. Zero
+is the healthy answer for all of them; before schema 7 exists the whole set
+returns empty rather than forty-five errors about missing tables.
+
+The full table is in [P8_INTEGRITY_RULES.md](P8_INTEGRITY_RULES.md). In summary:
+
+| Group | # | What it watches |
+|---|---|---|
+| Structure and lifecycle | 1–15 | orphans, duplicates, torn attachments, stale contexts |
+| Closed vocabularies | 16–29 | statuses, channels, modes, policies, sentinels, **a quote calling itself a delivery promise** |
+| Plan versus order | 30–37 | product, combination, quantity, line count, **payload hash recomputed from our own rows** |
+| Privacy and fixtures | 38–40 | token material, personal-data columns, TEST contexts |
+| The boundary | 41–45 | `stock_available` writes, reservation, the stock ledger, `sale_out`, front-office output |
+
+Checks 4, 9 and 10 duplicate what unique keys already enforce — deliberately, so
+that a future migration dropping a key is *noticed* rather than discovered.
+
+Checks 7 and 8 are the two halves of a torn attachment. The transaction should
+make both impossible, which is exactly why a non-zero count is a real finding
+rather than routine noise.
+
+Check 37 deliberately excludes `token_missing`: almost every order on this shop
+is placed by someone who never saw a quote, and counting those alongside real
+refusals would bury every genuine signal under ordinary business.
+
+Total across the module: **269** read-only checks.

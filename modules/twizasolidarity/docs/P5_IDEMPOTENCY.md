@@ -113,3 +113,31 @@ addition: a *different* key on a batch that already has an opening is
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)
 - [P5_LOCKING_AND_CONCURRENCY.md](P5_LOCKING_AND_CONCURRENCY.md)
 - [DECISIONS.md](DECISIONS.md) — ADR-057
+
+---
+
+## P8 — idempotency of the context, not of the order
+
+P5 made ledger movements idempotent by a key the caller supplies. P8 makes
+**attachment** idempotent, and the mechanism is deliberately different.
+
+| | P5 movements | P8 attachment |
+|---|---|---|
+| Key | `idempotency_key` supplied by the caller | the plan token, issued by us |
+| Stored as | the key plus a payload fingerprint | `sha256(token)` only |
+| Enforced by | UNIQUE index on the key | UNIQUE on `id_order` **and** on `id_ts_cart_context` |
+| Replay | returns the original movement | returns the original binding |
+| Conflict | same key, different payload → refused | same order, different context → refused |
+
+**Replaying the same attachment leaves one binding and reports success.** The
+decision is made by comparing the already-bound context id, not by catching a
+duplicate-key error and hoping it meant the right thing.
+
+**What P8 does not make idempotent is quickorder's order creation.** It has no
+idempotency key and no in-flight guard, so two rapid POSTs can still create two
+real PrestaShop orders. P8 guarantees only that the context is attached to
+exactly one of them; the second is recorded as `duplicate_order_unattached`
+(ADR-111).
+
+That limitation is written down rather than hidden, because somebody will
+eventually find two orders and need to know whether TWIZA caused them.

@@ -122,3 +122,25 @@ An `if` about a batch, a location or an expiry date does not belong in this
 file. A diagnostic checks for it.
 
 See [P7A_5_SUMMARY_CONTRACT.md](P7A_5_SUMMARY_CONTRACT.md), ADR-098, ADR-100.
+
+---
+
+## Its first real consumer, added by P8
+
+`CartPlanService` calls `answer()` to build a quote, and P8 is the first thing
+in the module that keeps the result.
+
+Three properties of this service turned out to matter more than expected:
+
+- **The injected clock.** `CartPlanService` hands the service *its own* clock,
+  so the quote's instant and the availability calculation's instant are one
+  instant rather than two readings a few milliseconds apart (ADR-100).
+- **`computedAt()` and `policyVersion()`.** Both are copied into the context and
+  frozen. A figure produced under one policy version can never be compared with
+  one produced under another by accident.
+- **`INVALID_CATALOGUE_REFERENCE`.** A quote for a product that does not resolve
+  is refused outright rather than stored as "zero available", because those two
+  statements mean very different things to whoever reads them later.
+
+The service itself is unchanged. It remains read-only, and nothing P8 added
+gives it a write path.

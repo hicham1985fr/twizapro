@@ -179,3 +179,35 @@ registry reads `6`.
 
 See `UNINSTALL_POLICY.md`. In short: a standard uninstall removes technical registrations only and
 **retains business data and the schema registry**. Destructive purge is not implemented.
+
+---
+
+## Schema 7 (P8)
+
+Four additional tables, created by `upgrade-0.8.0.php` on an existing install
+and by `sql/install.sql` on a fresh one:
+
+```
+ts_cart_context            one shopping intention, its channel and its expiry
+ts_cart_item_plan          what was quoted, frozen at one instant
+ts_order_context           the binding between an order and its quote
+ts_order_context_failure   attachment attempts that did not produce a binding
+```
+
+Upgrade with the supported path, never by calling the upgrade function directly:
+
+```bash
+php modules/twizasolidarity/cli/upgrade.php
+```
+
+The migration also registers **one** hook, `actionValidateOrder` — a core
+PrestaShop hook fired from inside `validateOrder()`. It changes nothing about
+how orders are created.
+
+**Uninstall.** All four are in `BUSINESS_TABLES`, so the uninstall policy
+protects them exactly as it protects the ledger: a context records what a
+customer was quoted and which order it became, and an uninstall must not
+silently destroy it (ADR-021).
+
+After the upgrade, every metadata field reads `0.8.0` and the schema registry
+reads `7`. See [P8_MIGRATION.md](P8_MIGRATION.md).

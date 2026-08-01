@@ -425,3 +425,36 @@ SQL returns facts. PHP decides. No availability query calls `CURDATE()`,
 file in the namespace to keep it that way (ADR-100).
 
 Still nothing in this namespace writes.
+
+### Cart and order context, added by P8
+
+| what | where |
+|---|---|
+| the vocabulary | `Domain/Cart/{SalesChannel,FulfillmentMode,FulfillmentPolicy}.php` |
+| the lifecycle | `Domain/Cart/CartContextStatus.php` |
+| the immutable plan | `Domain/Cart/{PlanPayload,PlanToken}.php` |
+| the failure vocabulary | `Domain/Cart/{AttachmentFailure,AttachmentStatus}.php` |
+| quoting | `Application/Cart/CartPlanService.php` |
+| binding an order | `Application/Cart/OrderAttachmentService.php` |
+| finding what broke | `Application/Cart/OrderContextReconciliationService.php` |
+| persistence | `Infrastructure/Persistence/{CartContext,OrderContext}Repository.php` |
+| 45 read-only checks | `Infrastructure/Persistence/CartContextIntegrityRepository.php` |
+| how a token travels | `Infrastructure/PrestaShop/PlanTokenChannel.php` |
+| the panel | a section on `AdminTsStockLedger` — no new tab |
+
+**One hook, and it is a core one.** `actionValidateOrder`, fired by
+`PaymentModule::validateOrder()`. It changes nothing about how orders are
+created; it asks to be told when one is. Its entire body is wrapped, because an
+exception there would tear through order creation for an order the customer has
+already placed (ADR-106).
+
+**Nothing in this namespace mutates stock.** No movement, no batch, no
+`stock_available` row, no reservation, no allocation, no `sale_out`. Five
+runtime diagnostics and a test suite scan the directories to keep it that way.
+
+**Nothing here stores personal data.** Only `id_cart` and `id_order` as
+references (ADR-109).
+
+The layering is unchanged. Domain classes decide and hold no state; the
+application services orchestrate and own the clock; infrastructure talks to
+PrestaShop and to the database, and nothing else does.

@@ -123,3 +123,22 @@ result payload (`usable_by_checkout: false`), the Back Office label, a test
 that scans every P7A file, and four runtime diagnostics.
 
 Full detail in [P7A_STOCKAVAILABLE_BOUNDARY.md](P7A_STOCKAVAILABLE_BOUNDARY.md).
+
+---
+
+## Still true after P8
+
+P8 introduced the cart context, the plan token and order attachment — and none
+of it writes to `stock_available`.
+
+An order arriving through the quick-order form now gets a TWIZA context recorded
+against it. That is **bookkeeping**: it says which quote the order came from. It
+moves no stock, decrements nothing, and synchronises nothing.
+
+PrestaShop continues to be the only author of `stock_available`, exactly as
+ADR-097 decided. Five P8 diagnostics (41–45) and the test suite scan the cart
+namespace for any write path, any reservation or allocation entity, any use of
+the stock ledger, and any `sale_out`.
+
+The store's fingerprint was identical before and after the full P8 verification:
+77 rows, 19 581 units, md5 `628dec40e47a9d0e4229cf3fa32ee90c`.

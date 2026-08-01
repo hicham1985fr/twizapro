@@ -562,32 +562,77 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
   started.
 
 ---
+## P8 — Cart context and quick-order integration contract ✅ *done — 2026-08-01*
+
+- **Goal.** A safe, explicit contract binding product selection → availability
+  quote → cart plan → quick-order submission → PrestaShop order → TWIZA order
+  context. **It reserves no stock and allocates no batch.**
+- **Delivered at module 0.8.0, schema 7.** Four tables, additive and idempotent,
+  through `cli/upgrade.php`. No back-fill: every existing order was placed
+  before this contract existed.
+- **A quote is not a reservation** (ADR-102). No `quantity_reserved` column, no
+  batch id, no allocation — and five source-scanning diagnostics keep it that
+  way. Two customers may quote the last jar and both quotes are honest.
+- **The plan is immutable and hash-verified** (ADR-103). Twenty-two canonical
+  fields, fixed order, no floats, NULL distinct from empty string. The server
+  rebuilds and verifies; a client hash is never trusted.
+- **The token is stored hashed** (ADR-104). 256 bits, plaintext returned once
+  and stored nowhere, twelve-character fingerprints where a human must see one.
+- **quickorder was not modified.** The brief's hidden-field design cannot work
+  against 1.4.1 — its form has no `<form>` element and builds its `FormData`
+  field by field, so an injected input would render and never be sent. The
+  token travels in the PrestaShop cookie instead, read inside the core
+  `actionValidateOrder` hook (ADR-107).
+- **A context is consumed at most once**, enforced by two unique keys and a
+  `FOR UPDATE` lock, not by a PHP check that could race (ADR-105).
+- **The order survives every TWIZA failure** (ADR-106). Twenty named failure
+  codes; the hook body is wrapped whole, and even its error logging may fail.
+- **The double-submission limitation is documented, not hidden** (ADR-111).
+  quickorder can still create two orders; P8 guarantees only that one gets the
+  context.
+- **Reconciliation reports and refuses to guess** (ADR-110). Read-only,
+  `auto_repair_available: false` even when the answer is unambiguous.
+- **Evidence.** 45 new read-only checks (**269** total); **304 tests / 5237
+  assertions**, up 863; three mutation tests confirming the coverage bites; a
+  23-case controlled verification against an isolated order harness — attach,
+  idempotent replay, token reuse refused, product/combination/quantity mismatch
+  refused, expiry refused, edited payload refused, duplicate submission
+  consuming the context exactly once. Orders 596, customers 1071, products 69,
+  carts 667 and the `stock_available` fingerprint
+  (`628dec40e47a9d0e4229cf3fa32ee90c`) identical before and after.
+- **ADRs.** 102 … 111.
+- **Explicitly not built.** Reservation, allocation, batch selection,
+  `StockAvailable` synchronisation, `sale_out`, fulfilment, replenishment,
+  shipment-from-order, customer-facing availability, kiosk UI, front-office
+  badge, payment or carrier changes. P9 not started.
+
+---
 ## P7B — StockAvailable derived synchronisation *(not started)*
 
 - **Goal.** Publish what P7A computes, once there is something that makes it a
   promise.
 - **Blocked on, by design.** Reservation and allocation. Availability without
   reservation is not a promise, and `stock_available` is read as one (ADR-097).
-## P8 — Cart context and the quick-order integration contract
+## P8 — Cart context and the quick-order integration contract *(superseded — see the delivered entry above)*
 
-- **Goal.** Establish the token bridge — **without changing `quickorder`**.
-- **Scope.** `TsCartContext`, `TsCartItemPlan`; a front AJAX controller issuing a `plan_token`;
-  injection of the hidden `ts_plan_token` field via `displayProductAdditionalInfo`; a listener on
-  `actionValidateOrder` that, in this phase, **only records** the binding (context → order) and
-  writes no stock effect; a context-expiry garbage collector.
-- **Not in scope.** Reservation, allocation, fulfilment — recording only.
-- **Files.** `src/Entity/TsCartContext.php`, `src/Entity/TsCartItemPlan.php`,
-  `controllers/front/plan.php`, `src/Hook/OrderHookSubscriber.php`.
-- **Acceptance.** A real quick order carries a token end-to-end and binds to the correct
-  `id_order`; an order placed **without** a token still succeeds normally (backward compatibility);
-  the hook never throws, verified by fault injection.
-- **Risks.** The coupling is an implicit POST field name. Mitigation: an integration test asserting
-  the field survives; the explicit `actionQuickOrderPlaced` hook is proposed to `quickorder` here
-  (ADR-011) as separately-approved work.
-- **Gate.** ⚠️ **Contract proven on production traffic in record-only mode before P9 touches stock.**
+The plan above the fold is what was built. Three things changed on contact with
+the code, and they are worth keeping:
+
+- **No front AJAX controller.** The plan proposed `controllers/front/plan.php`.
+  P8 ships no front controller at all: quoting is a service, and adding a public
+  endpoint would have been front-office surface this phase forbids.
+- **No hidden field.** `displayProductAdditionalInfo` cannot deliver one —
+  quickorder's form has no `<form>` element and builds its `FormData` field by
+  field, so an injected input renders and is never sent. The token travels in
+  the PrestaShop cookie instead (ADR-107).
+- **No `actionQuickOrderPlaced` proposal was needed.** The core
+  `actionValidateOrder` hook was sufficient, so `quickorder` was not modified
+  and no new hook was asked of it.
+
+The record-only gate was met: the binding is recorded, and no stock effect of
+any kind is written.
 
 ---
-
 ## P9 — Reservations and order allocation
 
 - **Goal.** Reserve stock before the order and convert it to an allocation at order time.

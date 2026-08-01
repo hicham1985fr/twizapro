@@ -1801,3 +1801,96 @@ failed 226 and 238. Both mutations were restored.
 - **No schema change** — no table, no column, no migration, and no manufactured
   version bump.
 - **No P7B and no P8.**
+
+---
+
+## P8 — Cart context and quick-order integration contract (2026-08-01)
+
+Module `0.7.1 → 0.8.0` · schema `6 → 7` · commits `7d2d185a`, `b8d6efba`,
+`19d38524`, `4fb33a97`, `8a3f2fd6`, `42b13496`, `00caf2a6`, and this one.
+
+### 1. The finding that shaped the phase
+
+The brief's default integration was for TWIZA to inject a hidden
+`ts_plan_token` field into the quick-order form through the product-page hook.
+
+**It cannot work against quickorder 1.4.1, and it fails silently.**
+
+Its form has no `<form>` element. The submit handler builds a `FormData` field
+by field with explicit `append()` calls — `id_product`, `id_product_attribute`,
+`token`, `ajax`, `submitQuickOrder`, `full_name`, `phone`, `address`, `city`,
+`quantity`, then the `group[]` values — and posts that. It never serialises the
+surrounding DOM.
+
+An injected hidden input would render perfectly and never be transmitted. Every
+order would arrive with no token while the page looked correct.
+
+So the token travels in the PrestaShop cookie instead, read inside
+`actionValidateOrder`. Verified in the source rather than assumed: `submit.php`
+never touches the cookie, and `parent::init()` loads it before `validateOrder()`
+runs. **quickorder was not modified at all** — under P8.9 a minimal patch is
+authorised only when no existing hook safely exposes the point, and one does.
+
+### 2. What was built
+
+Four tables; a vocabulary of channels, modes, policies, statuses and twenty
+failure codes; an immutable hashed plan payload; a 256-bit token stored only as
+a hash; `CartPlanService`, `OrderAttachmentService`,
+`OrderContextReconciliationService`; two repositories; a transport; 45
+diagnostics; and a read-only Back Office panel on the existing ledger screen.
+
+### 3. Two production gaps found while rebasing the tests
+
+- `ModuleVersionReconciler::EXPECTED_SCHEMA_VERSIONS` did not know about schema
+  7 — which is why the upgrade printed *"schema version 7 is recorded but
+  unknown to this code"*. Left stale, it would have quietly disabled the
+  missing-migration check for every future phase.
+- The first upgrade run reported `success=false` while every effect had applied.
+  The log said why: the migration registered `actionValidateOrder` before
+  `hookActionValidateOrder` existed. **Register a hook in the same change that
+  implements it**, or the module spends a window advertising a listener it does
+  not have.
+
+### 4. A harness mistake worth recording
+
+The first verification run was piped through `head -80`. When `head` closed the
+pipe, PHP died — *after* creating nine test orders and *before* its cleanup ran.
+The store sat at 605 orders until the next run surfaced it.
+
+Never pipe a script with side effects through `head`. The nine were removed by a
+narrowly-scoped delete matching both the `TEST-P8` payment marker and the
+`TESTP8V%` reference, and the counters returned exactly to 596 / 667 / 595.
+
+### 5. Verification
+
+Twenty-three cases against an isolated order harness — the brief's preferred
+option, so no live checkout, no real customer, no payment and no email:
+
+quote created and not reserved; plaintext stored nowhere; attachment; idempotent
+replay leaving one binding; token reuse refused as `duplicate_order_unattached`
+with the second order intact; product, combination and quantity mismatches
+refused; expiry refused; an edited plan refused on its hash; a double submission
+consuming the context exactly once with both orders surviving; reconciliation
+reporting eight equally-good candidates and **refusing to choose**; a deliberate
+mutation proving the vocabulary checks can fire.
+
+304 tests / 5237 assertions, all passing. Three mutation tests confirmed the new
+coverage bites: a quote calling itself a delivery promise, a field dropped from
+the canonical payload, and `PlanToken::hash()` returning the plaintext — each
+failed exactly the tests written for it, and each was restored.
+
+Store identical before and after: orders 596, customers 1071, products 69, carts
+667, order_detail 595, `stock_available` 77 rows / 19 581 units
+(md5 `628dec40e47a9d0e4229cf3fa32ee90c`), `qo_notifications` 541.
+
+### 6. Explicitly NOT done in P8
+
+- **No reservation, no allocation, no batch selection.**
+- **No `stock_available` write**, no stock movement, no stock hook, no
+  `sale_out`, no fulfilment, no replenishment, no shipment from a customer
+  order.
+- **No customer-facing availability** and no front-office output of any kind.
+- **No quickorder modification**, no override, no payment or carrier change, no
+  customer or address redesign, no order-status workflow change, no kiosk UI.
+- **No customer personal data** in any TWIZA table.
+- **No P9.**

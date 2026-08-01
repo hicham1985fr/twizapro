@@ -1,0 +1,101 @@
+# P8 — The failure matrix
+
+Module `twizasolidarity` 0.8.0 · schema 7 · 2026-08-01
+
+---
+
+## 1. The governing rule
+
+**By the time attachment runs, the customer's order exists.**
+
+`actionValidateOrder` fires from *inside* `PaymentModule::validateOrder()`,
+after the order row has been written and while PrestaShop is still finishing it.
+
+An exception thrown there does not "fail the attachment". It tears through the
+middle of order creation for an order the customer has already placed.
+
+So every path below ends in the same place: **the order stands**, TWIZA records
+that it could not attach, and a diagnostic says so. An unattached order is a
+nuisance. An order destroyed by our bookkeeping would be a disaster (ADR-106).
+
+The hook body is wrapped whole, and even the error logging is allowed to fail.
+
+## 2. The twenty states
+
+| # | State | Code | Detected | Order survives |
+|---|---|---|---|---|
+| 1 | Quote created, never submitted | — | diag 15 (`submitted_never_attached`), diag 6 (`expired_but_active`) | n/a |
+| 2 | Quote expired | `token_expired` | at attachment; diag 6 | ✅ |
+| 3 | Token missing | `token_missing` | at attachment (**benign**) | ✅ |
+| 4 | Token malformed | `token_malformed` | at attachment | ✅ |
+| 5 | Token unknown | `token_unknown` | at attachment | ✅ |
+| 6 | Payload changed after quoting | `payload_hash_mismatch` | at attachment; diag 34 | ✅ |
+| 7 | Token reused | `duplicate_order_unattached` | at attachment; diag 36 | ✅ |
+| 8 | Cart mismatch | `cart_mismatch` | at attachment; diag 13 | ✅ |
+| 9 | Product mismatch | `product_mismatch` | at attachment; diag 30 | ✅ |
+| 10 | Combination mismatch | `combination_mismatch` | at attachment; diag 31 | ✅ |
+| 11 | Quantity mismatch | `quantity_mismatch` | at attachment; diag 32 | ✅ |
+| 12 | Attachment succeeds | `none` | `ts_order_context` row | ✅ |
+| 13 | Attachment fails | the code above | `ts_order_context_failure` row | ✅ |
+| 14 | The hook itself throws | `unexpected_error` | caught, logged, recorded | ✅ |
+| 15 | Duplicate order, double submission | `duplicate_order_unattached` | §5 below | ✅ (both) |
+| 16 | PHP dies after the order, before attachment | — | diag 7 / diag 8 | ✅ |
+| 17 | Context consumed, no OrderContext | — | diag 7 | ✅ |
+| 18 | OrderContext exists, context not consumed | — | diag 8 | ✅ |
+| 19 | `validateOrder()` fails before the order exists | — | no context consumed; it expires | n/a |
+| 20 | Customer/cart/address created but no order | — | no context consumed; it expires | n/a |
+
+States 19 and 20 need no special handling by design: if no order was created,
+nothing consumed the context, and it expires on its own schedule.
+
+## 3. Benign is not the same as fine
+
+`token_missing` and `none` are classified **benign**.
+
+Almost every order on this shop today is placed by someone who never saw a TWIZA
+quote — the quote path is opt-in and off by default. Counting those alongside
+real refusals would bury every genuine signal under ordinary business.
+
+Diagnostic 37 counts only the non-benign codes.
+
+## 4. Three token findings, deliberately distinct
+
+`token_missing`, `token_malformed` and `token_unknown` are three different
+facts:
+
+- **missing** — ordinary business, or a channel that is not wired up;
+- **malformed** — a broken client, or something tampering with the field;
+- **unknown** — an expired-and-purged context, or a forged token.
+
+Collapsing them into "bad token" would make the matrix useless exactly when
+somebody needed it.
+
+## 5. The double-submission limitation
+
+**P8 protects the TWIZA context. It does not fix quickorder's order creation.**
+
+`quickorder` 1.4.1 has no idempotency key and no in-flight guard. Two rapid
+POSTs can still create **two real PrestaShop orders**, both of which will be
+prepared and delivered unless somebody notices.
+
+What P8 guarantees:
+
+- exactly **one** of them gets the context;
+- the second is recorded as `duplicate_order_unattached`, with the first
+  order's id in the detail;
+- the context is **never** attached to both.
+
+What P8 does not do: prevent the second order. That needs an idempotency key in
+`quickorder` itself, which is a separate, separately-approved change.
+
+This is written down rather than hidden because somebody will eventually find
+two orders and need to know whether TWIZA caused them. It did not, and it says
+so.
+
+## 6. Where to look
+
+- Back Office → Stock ledger → **Cart and order contexts**, and its
+  *Attachment failures* table.
+- The diagnostics screen — 45 context checks, zero is healthy for all of them.
+- `OrderContextReconciliationService::report()` for the torn-attachment states
+  (17 and 18) in one pass.

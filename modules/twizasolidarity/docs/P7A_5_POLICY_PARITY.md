@@ -210,3 +210,19 @@ availability figure from here reaches the front office (ADR-094, ADR-097).
 
 No schema change: no table, no column, no migration. The module stays at
 `0.7.1` because nothing about it needs deploying differently.
+
+---
+
+## Confirmed by P8
+
+P8 is the first consumer outside the availability namespace, and it took the
+canonical policy without needing an exception.
+
+`CartPlanService` asks `AvailabilityService::answer()` and stores
+`policyVersion()` and `computedAt()` verbatim. It does not re-derive
+sellability, does not apply a rule of its own, and does not recompute anything
+at attachment time — a snapshot that gets recomputed is not a snapshot.
+
+The parity diagnostics are unaffected: P8 adds no second reader of the ledger
+and no fourth path through the policy. The 17 parity checks and the 45 context
+checks are disjoint, and both report zero.

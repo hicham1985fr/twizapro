@@ -131,3 +131,21 @@ differences by axis, the policy version and the instant. It is never exposed to
 the front office.
 
 See [P7A_5_SUMMARY_CONTRACT.md](P7A_5_SUMMARY_CONTRACT.md) and ADR-099.
+
+---
+
+## What P8 keeps, and what it deliberately drops
+
+A quote stores the **totals and the status**, not the full breakdown:
+`quoted_status`, `quoted_physical_quantity`, `quoted_sellable_candidate`, the
+preparation range, and the future-supply type.
+
+The per-reason breakdown is *not* copied into the plan. That is a deliberate
+choice: the breakdown explains a moment, and re-reading it months later would
+invite somebody to treat it as a current fact. What the plan needs to answer is
+"what was this customer told", and the totals plus the policy version answer
+exactly that.
+
+`quoted_is_delivery_promise` is always 0, and the canonical payload hard-codes
+it to `false` rather than reading the column — so if a future edit ever sets it
+to 1, the hash stops matching and attachment refuses (ADR-092b, ADR-103).

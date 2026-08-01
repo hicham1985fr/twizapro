@@ -461,3 +461,51 @@ Two consequences follow, and everything below derives from them:
 6. The observed rate of case 6 is measured, not assumed, before any stock effect depends on it.
 
 **Until all six hold, ADR-012 stays `proposed` and P9 does not start.**
+
+---
+
+## P8 — the contract, as built (2026-08-01)
+
+The audit above proposed `ts_plan_token` as a hidden field, and noted that
+`actionValidateOrder` could read it with **zero change to quickorder**. Half of
+that turned out to be right, and the half that was wrong is worth recording.
+
+### The hidden field cannot work
+
+quickorder 1.4.1's form has **no `<form>` element**. Its submit handler builds a
+`FormData` field by field with explicit `append()` calls and posts that; it never
+serialises the surrounding DOM.
+
+A hidden input injected through `displayProductAdditionalInfo` would render
+perfectly, sit in the page looking correct, and **never be transmitted**. Every
+order would arrive with no token while the page looked right.
+
+### What was built instead
+
+The token travels in the **PrestaShop cookie**, written by TWIZA at quote time
+and read back inside `actionValidateOrder` during the submission request.
+
+Two facts make that sound, both verified in the source rather than assumed:
+`submit.php` never touches the cookie, and `parent::init()` loads it before
+`validateOrder()` runs.
+
+**quickorder was not modified.** Not a line. Under P8.9 a minimal patch is
+authorised only when no existing hook safely exposes the required point — and
+one does.
+
+The POST field is still read *first* and takes precedence, so a kiosk client or
+a future quickorder can bind the token to an exact submission rather than to a
+browser session. Nothing posts it today; the code is ready for when something
+does.
+
+### What is still true from the audit above
+
+- **No idempotency.** Two rapid POSTs can still create two real orders. P8
+  guarantees only that one of them gets the context; the second is recorded as
+  `duplicate_order_unattached` (ADR-111).
+- **One product line per order.** Enforced at attachment as a line-count check
+  rather than assumed.
+- **`actionValidateOrder` cannot veto.** By the time it fires the order exists,
+  so the hook records and never throws (ADR-106).
+
+Full detail: [P8_QUICKORDER_CONTRACT.md](P8_QUICKORDER_CONTRACT.md).

@@ -769,3 +769,41 @@ is never read as a quantity (ADR-091).
 
 **Every unit leaves with a reason**, and the breakdown reconciles back to the
 physical total — the result says whether it does (ADR-089).
+
+## Cart and order context (P8)
+
+```
+  Product + quantity          ┌── AvailabilityService (P7A canonical policy) ──┐
+        │                     │                                                │
+        ▼                     ▼                                                │
+  CartPlanService ──► CartContext ──► CartItemPlan ──► PlanPayload ──► hash ────┘
+        │                  │                                  │
+        │                  │                                  ▼
+        └──────────────────┴──────────────────────────► PlanToken (returned once)
+                           │
+   quickorder POST ────────┤
+                           ▼
+              actionValidateOrder ──► OrderAttachmentService ──► OrderContext
+                                                │
+                                                └──► AttachmentFailure (if refused)
+```
+
+**A context is not a reservation.** It records what a customer was *told* and
+what they *asked for*. It holds nothing, and there is no column that could grow
+into a holding (ADR-102).
+
+**A plan is immutable.** Twenty-two canonical fields, one SHA-256 digest,
+rebuilt and verified server-side at attachment. The client supplies only the
+token, which says *which* plan to rebuild (ADR-103).
+
+**A token names a plan and encodes nothing.** Thirty-two random bytes; only the
+hash is stored (ADR-104).
+
+**A context is consumed at most once**, and the database enforces it with two
+unique keys rather than a PHP check that could race (ADR-105).
+
+**An order outlives every failure of ours.** Attachment is bookkeeping; the
+order is the business (ADR-106).
+
+**Snapshots, not truth.** `quoted_sellable_candidate` means "there was this
+much a moment ago". Fulfilment decisions must use the ledger, never a quote.

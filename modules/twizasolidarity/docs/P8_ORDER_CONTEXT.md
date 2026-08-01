@@ -1,0 +1,102 @@
+# P8 — Order context
+
+Module `twizasolidarity` 0.8.0 · schema 7 · 2026-08-01
+
+---
+
+## 1. The binding
+
+One row saying: *this PrestaShop order came from that quote.*
+
+Written **only** after a real order exists. Never in anticipation, never
+speculatively.
+
+## 2. Two unique keys, saying two different things
+
+```sql
+UNIQUE KEY `uq_ts_order_context_order`   (`id_order`)
+UNIQUE KEY `uq_ts_order_context_context` (`id_ts_cart_context`)
+```
+
+- One order cannot consume two contexts.
+- One context cannot serve two orders.
+
+Together they make a replayed token **impossible** rather than merely unlikely.
+A PHP check would be a race where two requests both find nothing and both
+insert; MySQL refuses the second, and `attach()` reports that as an outcome
+instead of letting it throw (ADR-105).
+
+## 3. The snapshot is copied, not joined
+
+`sales_channel`, `fulfillment_mode`, `fulfillment_policy`,
+`availability_policy_version` and `availability_calculated_at` are **copied**
+from the context at attachment time.
+
+A join would show *today's* context. This table has to show what was true when
+the order was placed, even if the context row is later corrected. Diagnostic 35
+reports drift between the two — as a warning, because a difference is
+informative rather than automatically wrong.
+
+## 4. Attachment recomputes nothing
+
+A snapshot that gets recomputed is not a snapshot.
+
+Attachment copies what the context recorded. If availability has changed since
+the quote, that is a fact about the world, not a reason to rewrite history. The
+service contains no `AvailabilityService` and builds no `AvailabilityQuery`, and
+a test asserts both.
+
+## 5. The verification, in order
+
+Under one transaction, with the context locked `FOR UPDATE`:
+
+1. is there a token at all? → `token_missing` (benign — most orders)
+2. is it shaped like one? → `token_malformed`
+3. does a context have that hash? → `token_unknown`
+4. is this order already bound?
+   - to the same context → **idempotent success**
+   - to a different one → `order_already_attached`
+5. already consumed? → `duplicate_order_unattached`
+6. expired? → `token_expired`
+7. presentable status? → `context_not_presentable`
+8. has a plan? → `plan_missing`
+9. does the stored payload still hash correctly? → `payload_hash_mismatch`
+10. same cart, if the context had one? → `cart_mismatch`
+11. same channel? → `channel_mismatch`
+12. same number of lines? → `order_line_count_mismatch`
+13. same product / combination / quantity? → the three `*_mismatch` codes
+
+Then, and only then: insert the binding, mark the context consumed, commit.
+
+## 6. Exact match, on every axis
+
+No tolerance on quantity. No "close enough" on the combination.
+
+A plan that does not describe the order is not this order's plan, whatever the
+token said — and something rewriting the cart between quote and order is exactly
+what this exists to notice (ADR-107).
+
+The lines come from **`order_detail`**, not from the cart. The cart is what was
+*asked for*; `order_detail` is what was *sold*. A pack expansion, or a
+landing-page module rewriting the contents, shows up here as a mismatch. That is
+the point.
+
+## 7. Idempotency
+
+Calling `attach()` twice with the same order and the same token leaves **one**
+binding and reports success both times.
+
+The decision is made by comparing the already-bound context id with the one the
+token names — not by guessing, and not by catching a duplicate-key error and
+hoping it meant the right thing.
+
+## 8. Failures live elsewhere
+
+`ts_order_context` means "this order is integrated". Refusals go in
+`ts_order_context_failure`.
+
+Putting them in the same table with a status column would mean every future
+query had to remember to filter, and one that forgot would report refused orders
+as attached. `id_order` is deliberately **not** unique in the failure table: a
+double submission produces two orders and two rows, which is precisely the
+evidence worth keeping.
