@@ -56,6 +56,13 @@ class SchemaInstaller
         /* schema 5 — stock batches and the append-only ledger */
         'ts_stock_batch',
         'ts_stock_movement',
+        /* schema 6 — receiving, quality inspection and receipt posting */
+        'ts_stock_shipment',
+        'ts_stock_shipment_item',
+        'ts_receiving_session',
+        'ts_receiving_line',
+        'ts_quality_inspection',
+        'ts_quality_inspection_finding',
     ];
 
     /**
@@ -84,6 +91,13 @@ class SchemaInstaller
         'ts_offer_price_history',
         'ts_stock_batch',
         'ts_stock_movement',
+        /* schema 6 — receiving, quality inspection and receipt posting */
+        'ts_stock_shipment',
+        'ts_stock_shipment_item',
+        'ts_receiving_session',
+        'ts_receiving_line',
+        'ts_quality_inspection',
+        'ts_quality_inspection_finding',
     ];
 
     /**
@@ -118,6 +132,14 @@ class SchemaInstaller
         '5' => [
             'ts_stock_batch',
             'ts_stock_movement',
+        ],
+        '6' => [
+            'ts_stock_shipment',
+            'ts_stock_shipment_item',
+            'ts_receiving_session',
+            'ts_receiving_line',
+            'ts_quality_inspection',
+            'ts_quality_inspection_finding',
         ],
     ];
 

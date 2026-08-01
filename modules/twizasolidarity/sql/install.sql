@@ -410,3 +410,205 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_movement` (
   KEY `idx_ts_movement_reverses` (`reverses_movement_id`),
   KEY `idx_ts_movement_occurred` (`occurred_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P6 — RECEIVING, QUALITY INSPECTION AND RECEIPT POSTING (schema 6)
+
+   ┌────────────────────────────────────────────────────────────────────────┐
+   │  NOTHING IN THESE SIX TABLES IS STOCK.                                  │
+   │                                                                         │
+   │  A shipment is an expectation. A receiving line is what someone counted │
+   │  on the dock. An inspection is a judgement about it. Stock exists only  │
+   │  once a session is COMMITTED and `receipt_in` movements are written to  │
+   │  `ts_stock_movement` (ADR-073, ADR-074).                                │
+   │                                                                         │
+   │  So there is no quantity column here that any report should sum as      │
+   │  "stock". What is on hand is, as ever, SUM(quantity_delta).             │
+   └────────────────────────────────────────────────────────────────────────┘
+
+   No foreign keys and no cascades, as everywhere else in this module:
+   integrity is enforced by the application and audited by the diagnostics.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/*
+ * A consignment expected at, or arrived at, one sales point.
+ *
+ * It carries no authoritative total. How much was expected is the SUM of its
+ * items; how much has arrived is derived from the committed receiving lines.
+ * A stored total would be a second source of truth, and the two would drift.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_shipment` (
+  `id_ts_stock_shipment` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(64) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `shipment_type` VARCHAR(32) NOT NULL,
+  `external_reference` VARCHAR(128) NULL DEFAULT NULL,
+  `expected_at` DATE NULL DEFAULT NULL,
+  `shipped_at` DATE NULL DEFAULT NULL,
+  `arrived_at` DATETIME NULL DEFAULT NULL,
+  `status` VARCHAR(32) NOT NULL DEFAULT 'draft',
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_shipment`),
+  UNIQUE KEY `uq_ts_shipment_code` (`code`),
+  KEY `idx_ts_shipment_cooperative` (`id_ts_cooperative`),
+  KEY `idx_ts_shipment_point` (`id_ts_sales_point`),
+  KEY `idx_ts_shipment_status` (`status`),
+  KEY `idx_ts_shipment_expected` (`expected_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * One expected product on a shipment, identified by the OFFER.
+ *
+ * The offer is what fixes the economics the batch will later freeze — price,
+ * currency, supply mode — so a line without one could not produce a batch
+ * (ADR-054). Product and combination are read from the offer, never stored
+ * again here.
+ *
+ * The lot and dates are what the cooperative SAID it was sending. What was
+ * actually received is snapshotted again on the receiving line, because the
+ * two are regularly different and the ledger must record the second.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_shipment_item` (
+  `id_ts_stock_shipment_item` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_stock_shipment` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL,
+  `expected_quantity` INT UNSIGNED NOT NULL,
+  `supplier_lot_reference` VARCHAR(64) NULL DEFAULT NULL,
+  `production_date` DATE NULL DEFAULT NULL,
+  `expiry_date` DATE NULL DEFAULT NULL,
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_shipment_item`),
+  KEY `idx_ts_shipment_item_shipment` (`id_ts_stock_shipment`),
+  KEY `idx_ts_shipment_item_offer` (`id_ts_cooperative_product_offer`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * One attempt to receive a shipment.
+ *
+ * `idempotency_key` is UNIQUE and is the identity of the whole commit: every
+ * batch code and every movement key the commit produces is derived from it, so
+ * a replayed commit computes the same strings and finds its own earlier work
+ * instead of doing it twice (ADR-082).
+ *
+ * A shipment may have several sessions over time — a lorry that arrives in two
+ * halves is normal — but only one ACTIVE at once (ADR-083).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_receiving_session` (
+  `id_ts_receiving_session` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(64) NOT NULL,
+  `id_ts_stock_shipment` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(32) NOT NULL DEFAULT 'draft',
+  `started_by_employee` INT UNSIGNED NOT NULL,
+  `started_at` DATETIME NOT NULL,
+  `completed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `completed_at` DATETIME NULL DEFAULT NULL,
+  `idempotency_key` VARCHAR(128) NOT NULL,
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_receiving_session`),
+  UNIQUE KEY `uq_ts_receiving_session_code` (`code`),
+  UNIQUE KEY `uq_ts_receiving_session_idempotency` (`idempotency_key`),
+  KEY `idx_ts_receiving_session_shipment` (`id_ts_stock_shipment`),
+  KEY `idx_ts_receiving_session_point` (`id_ts_sales_point`),
+  KEY `idx_ts_receiving_session_status` (`status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * What was counted for one shipment item in one session, and what was decided.
+ *
+ * The invariant this table exists to hold:
+ *
+ *     accepted + quarantined + rejected = received
+ *
+ * `shortage_quantity` and `excess_quantity` are STORED but never submitted:
+ * they are recomputed from expected and received on every write. A submitted
+ * shortage is an opinion; a derived one is arithmetic.
+ *
+ * The `*_snapshot` columns freeze the lot and dates as they were on the goods
+ * that actually arrived, which is what the batch will carry — not what the
+ * shipment item predicted.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_receiving_line` (
+  `id_ts_receiving_line` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_receiving_session` INT UNSIGNED NOT NULL,
+  `id_ts_stock_shipment_item` INT UNSIGNED NOT NULL,
+  `id_ts_storage_location_accepted` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_storage_location_quarantine` INT UNSIGNED NULL DEFAULT NULL,
+  `received_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `accepted_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `quarantined_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `rejected_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `shortage_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `excess_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `supplier_lot_reference_snapshot` VARCHAR(64) NULL DEFAULT NULL,
+  `production_date_snapshot` DATE NULL DEFAULT NULL,
+  `expiry_date_snapshot` DATE NULL DEFAULT NULL,
+  `decision_status` VARCHAR(32) NOT NULL DEFAULT 'pending',
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_receiving_line`),
+  UNIQUE KEY `uq_ts_receiving_line_session_item` (`id_ts_receiving_session`, `id_ts_stock_shipment_item`),
+  KEY `idx_ts_receiving_line_session` (`id_ts_receiving_session`),
+  KEY `idx_ts_receiving_line_item` (`id_ts_stock_shipment_item`),
+  KEY `idx_ts_receiving_line_accepted_loc` (`id_ts_storage_location_accepted`),
+  KEY `idx_ts_receiving_line_quarantine_loc` (`id_ts_storage_location_quarantine`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * The quality judgement on one receiving line.
+ *
+ * One per line, which is why the index is UNIQUE: a line with two inspections
+ * has two verdicts, and the commit would have to guess which one counts.
+ *
+ * `overall_decision` must AGREE with the quantities on the line. An inspector
+ * who writes "accept" while the line quarantines half the load has described
+ * two different arrivals (ADR-080).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_quality_inspection` (
+  `id_ts_quality_inspection` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_receiving_line` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(32) NOT NULL DEFAULT 'pending',
+  `overall_decision` VARCHAR(32) NULL DEFAULT NULL,
+  `inspected_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `inspected_at` DATETIME NULL DEFAULT NULL,
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_quality_inspection`),
+  UNIQUE KEY `uq_ts_inspection_line` (`id_ts_receiving_line`),
+  KEY `idx_ts_inspection_status` (`status`),
+  KEY `idx_ts_inspection_decision` (`overall_decision`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * One observation recorded during an inspection.
+ *
+ * `finding_code` comes from a closed list. Free text lives in `description`,
+ * but the code is fixed, because a finding that cannot be counted cannot be
+ * acted on: "how often does this cooperative send damaged packaging" is a
+ * question a free-text column can never answer.
+ *
+ * `quantity_affected` is NULL for findings that describe the consignment
+ * rather than a quantity of goods — a missing document affects no units.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_quality_inspection_finding` (
+  `id_ts_quality_inspection_finding` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_quality_inspection` INT UNSIGNED NOT NULL,
+  `finding_code` VARCHAR(32) NOT NULL,
+  `severity` VARCHAR(16) NOT NULL DEFAULT 'info',
+  `quantity_affected` INT UNSIGNED NULL DEFAULT NULL,
+  `description` VARCHAR(255) NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_quality_inspection_finding`),
+  KEY `idx_ts_finding_inspection` (`id_ts_quality_inspection`),
+  KEY `idx_ts_finding_code` (`finding_code`),
+  KEY `idx_ts_finding_severity` (`severity`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
