@@ -157,3 +157,28 @@ validator so the message is readable rather than a driver error.
 - [P3_SALES_POINTS.md](P3_SALES_POINTS.md)
 - [P3_INTEGRITY_RULES.md](P3_INTEGRITY_RULES.md)
 - [DECISIONS.md](DECISIONS.md) — ADR-035, ADR-038
+
+---
+
+## Location type and sellability (P7A)
+
+The location type finally does the work it was defined for. Availability policy
+V1 counts stock as sellable **only** in a location of type `sellable`:
+
+| Type | Sellable in V1 | Reported as |
+| --- | --- | --- |
+| `sellable` | ✅ | counted |
+| `general` | ❌ | `location_general_non_sellable` |
+| `display` | ❌ | `location_display` |
+| `receiving` | ❌ | `location_receiving` |
+| `quarantine` | ❌ | `location_quarantine` |
+| `damaged` | ❌ | `location_damaged` |
+| `returns` | ❌ | `location_returns` |
+
+`LocationType::neverSellableTypes()` — quarantine, damaged, returns — remains
+the hard floor asserted by the test suite. Policy V1 is stricter still, and
+excludes `general` and `display` as well (ADR-088).
+
+The location must also be **active**, and its sales point active and able to
+store stock, or the quantity is excluded under `location_inactive`,
+`sales_point_inactive` or `sales_point_without_storage_capability`.

@@ -95,6 +95,23 @@ decision   partial_accept                    accepted
               (received 10: 7 accepted, 2 quarantined, 1 rejected)."
 ```
 
+## 6b. Quarantine and availability (P7A)
+
+The quarantine decision is now enforced where it matters. A quarantined
+quantity is excluded from `sellable_candidate` twice over — by its location
+type and by its batch status — and is reported under
+`quarantined_on_hand` so the goods remain visible rather than vanishing.
+
+That is the payoff for splitting the batch at commit (ADR-075). Had accepted
+and quarantined shared one batch, no availability policy could have separated
+them afterwards: one batch cannot be both `open` and `blocked`, and the
+inspector's decision would have become unenforceable at exactly the moment it
+mattered.
+
+`availability_open_batch_in_quarantine_location` and
+`availability_quarantine_batch_in_sellable_location` watch for the two ways
+that separation could be undone by hand.
+
 ## 7. Related
 
 - [P6_RECEIVING_SESSIONS.md](P6_RECEIVING_SESSIONS.md) — the line being inspected

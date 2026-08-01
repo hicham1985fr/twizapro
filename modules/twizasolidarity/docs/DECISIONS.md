@@ -2481,3 +2481,225 @@ CLI only, and its own approval.
   mixing lots is a traceability failure, and the two are not comparable.
 - **Consequences.** Verified live: two sessions against the same shipment item,
   same offer and same lot produced separate batches (#22 and #23), as intended.
+
+---
+
+### ADR-086 — Availability is a read model over the ledger
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** Availability is DERIVED on every call from
+  `SUM(quantity_delta)`. There is no availability table, no projection and no
+  cache, and P7A added no schema — module 0.7.1 ships with schema still at 6.
+- **Why no stored copy.** A second copy of a quantity eventually disagrees with
+  the ledger, and then nobody can tell which is right. The module has refused a
+  mutable balance since P5 (ADR-053); a "sellable" column would be the same
+  mistake wearing a different name.
+- **Consequences.** Every answer is as current as the ledger. It also means
+  availability cannot be queried without the ledger being reachable, which is
+  the correct dependency. Verified: no `INSERT`, `UPDATE`, `DELETE`,
+  `insert()`, `update()` or `delete()` appears in any file the phase owns.
+
+---
+
+### ADR-087 — Physical stock is not sellable stock
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** P7A reports twelve named quantities and never a single word
+  called `available`. `physical_on_hand` and `sellable_candidate` are different
+  numbers, and both are always reported.
+- **Why.** Seventeen units on hand can be seven units sellable — the rest
+  quarantined, on display, damaged, or in general storage. Collapsing those into
+  one figure is how a shop sells goods it is holding for a reason.
+- **Consequences.** Every consumer must choose which number it means, which is
+  the intent. Verified live: 17 physical, 7 sellable, with the ten excluded
+  units each reported under their own reason.
+
+---
+
+### ADR-088 — General and display stock are excluded by policy V1
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** Only a `sellable` location counts. `general`, `display`,
+  `receiving`, `quarantine`, `damaged` and `returns` are all excluded.
+- **`general` is the deliberate one.** A general store is where things are put
+  when nobody has decided what they are for. Publishing it would sell goods on
+  the strength of an absent decision, and "it is probably fine" is not a stock
+  policy.
+- **`display` likewise.** A shop window is not saleable stock; the same jar
+  cannot be both the example and the sale.
+- **Consequences.** Some real, sound stock is reported unsellable — and
+  reported *as such*, under `location_general_non_sellable` and
+  `location_display`, with two warning-level diagnostics so nobody is surprised
+  by the gap between physical and sellable. Widening this is a V2 decision, not
+  an edit to V1.
+
+---
+
+### ADR-089 — Every excluded unit carries a reason, and the totals reconcile
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** Every unit the service looks at leaves with one of eighteen
+  closed reasons. A result carries the full breakdown — by location type, by
+  sales point, by cooperative, and by exclusion reason — and computes whether
+  it reconciles.
+- **The identities.** `sum(by_location_type) = physical`,
+  `sellable + total_excluded = physical`,
+  `sum(by_sales_point.physical) = physical`, and `sellable <= physical`.
+- **Why it is a field, not a comment.** If the arithmetic breaks, the result
+  says `reconciles: false` and a diagnostic fires, rather than a wrong number
+  being quietly reported. A total nobody can account for is worse than no
+  total.
+- **Consequences.** The report can say "12 physically, 7 sellable; 2
+  quarantined and 3 on display" — which was the requirement.
+
+---
+
+### ADR-090 — Availability status is a closed, deterministic vocabulary
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** Seven statuses, decided by one pure function. None of them is
+  the word "available".
+- **The order is the decision.** A broken catalogue reference is not an
+  availability answer at all; sellable stock beats everything; **stock present
+  with none sellable** is its own status because it is the honest and most
+  easily missed case; and an ordinary offer is reported ahead of a
+  made-to-order one, because the weaker promise must not be dressed up as the
+  stronger.
+- **Consequences.** `physically_present_not_sellable` is the status this
+  vocabulary exists for: it is the one a single boolean would have hidden.
+
+---
+
+### ADR-091 — Future supply is not availability, and capacity is not stock
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** Supply options are reported alongside stock, never added to it.
+  Only `in_stock_candidate` carries a quantity, and only one option ever does,
+  so a caller summing them cannot double-count.
+- **Production capacity is never read as a quantity.** A cooperative that can
+  make 200 units a month has no units today. Totalling capacity into an
+  availability figure would be the single most misleading thing this service
+  could do, so it does not reference the field at all.
+- **Nothing is chosen or requested.** No cooperative is selected, no capacity
+  is deducted, and no replenishment request is created.
+- **Consequences.** `made_to_order` never reads as "in stock". Verified live:
+  an eligible made-to-order offer with capacity 200/month reported physical 0,
+  sellable 0, `made_to_order_possible: true`, `future_supply_possible: false`.
+
+---
+
+### ADR-092 — Expiry is evaluated through an injected clock
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** `Clock` is injected into the service and reads the store's
+  timezone, not the server's. Tests fix it at a chosen day.
+- **Why.** Expiry decides sellability, so it decides test outcomes. A test that
+  reads the real clock passes today and fails on the day a fixture's expiry
+  goes past — a test that tells you about the calendar rather than about the
+  code.
+- **The service changes nothing on finding expired stock.** No batch status is
+  updated, no movement is posted, nothing is written. It reports and moves on.
+  Near-expiry is metadata, never a refusal, and a batch with no expiry never
+  expires — absence of a date is not an expired date.
+- **Consequences.** Verified: the same batch is sellable under a clock at
+  2026-07-01 and excluded under one at 2026-08-01, with the batch status and
+  the movement count unchanged.
+
+---
+
+### ADR-092b — A preparation estimate is not a delivery promise
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** The estimate is the offer's `preparation_days_min/max`, always
+  rendered as "N–M calendar days. Delivery time not included." and carrying
+  `is_delivery_promise: false` in its payload.
+- **Merging takes the union, not the average.** The honest answer to "how long
+  might this take" is the widest range, not the most flattering one.
+- **Why the wording is fixed in the value object.** A bare range with no unit
+  and no disclaimer reads as a delivery date to anyone not looking carefully,
+  and the place to prevent that is where the number is produced, not in each
+  template that renders it.
+
+---
+
+### ADR-093 — Origin geography and availability geography are independent
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** The query carries `originRegionId` / `originCityId` — about the
+  **cooperative** — and `availabilitySalesPointId` — about **where the goods
+  are**. There is no `region_id`.
+- **Why.** "Made in Fès" and "in stock in Fès" are different questions. One
+  ambiguous field would silently answer whichever the implementation felt like,
+  and the caller would never know which they had asked.
+- **Applied to different tables.** The origin filter joins the cooperative; the
+  availability filter joins the storage location. A test asserts both.
+- **A restricted query stays restricted.** Asking about one sales point never
+  quietly widens to others; other points are a separate summary.
+
+---
+
+### ADR-094 — P7A is read-only, and nothing consults it
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** P7A writes nothing to PrestaShop and PrestaShop reads nothing
+  of it. No `stock_available` write, no product or combination quantity change,
+  no hook, no cron, no reservation, no allocation, no `sale_out`, no cart or
+  order interception, no `quickorder` change, no front-office output.
+- **Held in four places.** The payload says `usable_by_checkout: false`; the
+  Back Office preview is labelled *Preview only*; test 217 fails on any of the
+  above appearing in any file the phase owns; and four runtime diagnostics scan
+  for the same things.
+- **Why belt and braces.** The most dangerous change to this phase is the one
+  that looks helpful — publishing "the right number" to the shop. Four
+  independent guards make that change loud instead of quiet.
+
+---
+
+### ADR-095 — Availability is answered with grouped queries, and the budget is measured
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** One grouped query returns every batch/location balance for a
+  whole question, with its location, sales point, batch and cooperative context
+  joined in; a second returns the eligible offers. A multi-product summary is
+  one query for all of them.
+- **The budget is a diagnostic, not a comment.** `QUERY_BUDGET` is 6, and
+  `availability_query_budget_exceeded` runs the service over every product
+  holding stock and fails if any answer costs more. A comment saying "no N+1
+  here" stays true-looking after someone adds a loop.
+- **No cache.** A cache is a second copy of a truth the ledger owns, needing
+  invalidation on every movement, every status change, and every midnight an
+  expiry passes. Measured cost is three queries; the instruction was not to
+  cache before measuring the need.
+
+---
+
+### ADR-096 — Availability respects P4 product and combination specificity
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** Stock is matched on the exact `id_product_attribute_snapshot`.
+  A question about the whole product does not sweep up combination-specific
+  batches, and a question about one combination does not see another's.
+- **Supply is separate from stock.** A combination question may be *supplied*
+  by a combination-specific offer or by the product-level one — but that is a
+  supply option, not stock, and it is reported as such.
+- **No allocation between offers.** P7A never decides which offer a quantity
+  "belongs" to; the batch snapshot already records where it came from.
+
+---
+
+### ADR-097 — StockAvailable synchronisation is deferred until reservation exists
+
+- **Date.** 2026-08-01 (P7A). **Status.** **accepted**.
+- **Decision.** No synchronisation with `stock_available` in P7A, and none
+  until reservation and allocation exist to make it meaningful.
+- **Three reasons, in order of importance.** Quarantined stock is real and must
+  not be sellable — a synchronisation that did not understand dispositions
+  would publish it, which is precisely what P6's quarantine disposition exists
+  to prevent. Nothing is reserved, so two customers could each truthfully be
+  told there are seven; `stock_available` is read as a promise, and availability
+  without reservation is not one. And `stock_available` is PrestaShop's table:
+  writing to it from here makes TWIZA a second author of a number the store
+  already owns.
+- **Consequences.** The shop's stock figures are untouched by everything TWIZA
+  now knows. That is a deliberate, temporary gap, and closing it is a phase of
+  its own with its own contract — not a line added to this service.

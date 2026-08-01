@@ -220,6 +220,41 @@ quiet again once the injection was undone.
 The full list is in [P6_INTEGRITY_RULES.md](P6_INTEGRITY_RULES.md). The health
 page now runs **179** checks.
 
+### Availability and its boundary (P7A)
+
+Twenty-eight checks in three groups.
+
+**Stock in states the policy must exclude** — a sellable location under a
+blocked, expired or archived batch; quantity in an inactive location, under an
+inactive sales point, or at a point that cannot store stock; a product or
+combination snapshot that no longer resolves; a negative derived balance. Worth
+knowing about even though the service handles them all correctly.
+
+Two are **warnings by design rather than defects**:
+`availability_general_location_excluded_quantity` and
+`availability_display_location_excluded_quantity` report real, sound stock that
+policy V1 does not publish (ADR-088). They exist so nobody is surprised by the
+gap between physical and sellable.
+
+**The service's own arithmetic**, run live over every product that holds stock:
+the breakdown reconciles, sellable never exceeds physical, no amount is
+negative, no unknown exclusion reason appears, the policy version is stamped,
+and the query count stays inside `QUERY_BUDGET` — measured, not asserted in
+prose.
+
+**The boundary**, scanned in source rather than data:
+
+- `availability_writes_stock_available`
+- `availability_registers_hook`
+- `availability_front_office_output`
+- `availability_reservation_entity`
+
+They scan by directory, so a file added tomorrow is covered without anyone
+registering it. They exist because the most dangerous change to this phase is
+the one that looks helpful (ADR-094).
+
+The health page now runs **207** checks.
+
 ## 3. Status vocabulary
 
 | Status | Meaning |

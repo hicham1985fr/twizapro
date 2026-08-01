@@ -97,3 +97,29 @@ source of truth.
 Verified after P6: `stock_available` 77 rows / 19 581 units, md5
 `628dec40e47a9d0e4229cf3fa32ee90c` — identical before and after the whole
 controlled verification, including two committed receipts.
+
+---
+
+## The boundary after P7A
+
+P7A is where the temptation peaks: the module can now answer "how many of these
+can we sell" precisely, with reasons. It still writes nothing.
+
+The three reasons, in order of importance (ADR-097):
+
+1. **Quarantined stock is real and must not be sellable.** A synchronisation
+   that did not understand dispositions would publish it — the exact failure
+   P6's quarantine disposition exists to prevent.
+2. **Nothing is reserved.** Two customers could each truthfully be told there
+   are seven. `stock_available` is read as a promise; availability without
+   reservation is not one.
+3. **It is PrestaShop's table.** Writing to it from here makes TWIZA a second
+   author of a number the store already owns, and they would disagree the first
+   time either changed alone.
+
+Synchronisation waits for reservation and allocation to exist and make it
+meaningful. Until then the boundary is held by four independent guards: the
+result payload (`usable_by_checkout: false`), the Back Office label, a test
+that scans every P7A file, and four runtime diagnostics.
+
+Full detail in [P7A_STOCKAVAILABLE_BOUNDARY.md](P7A_STOCKAVAILABLE_BOUNDARY.md).

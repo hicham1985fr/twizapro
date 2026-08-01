@@ -124,6 +124,24 @@ Everything else is unchanged. A receipt is an ordinary ledger movement once
 written: positive, immutable, correlated with its siblings, and counted by
 `SUM(quantity_delta)` like every other.
 
+## 6d. The ledger as a read model (P7A)
+
+P7A adds the module's first **read model**: availability is computed from
+`SUM(quantity_delta)` on every call, with no table, no projection and no cache
+behind it (ADR-086).
+
+That is the same refusal the ledger has made since P5. A stored "sellable"
+column would be a mutable balance wearing a different name, and it would drift
+from the ledger the first time a batch was blocked without the projection being
+told.
+
+The read is grouped: one query returns every batch/location balance for a whole
+question, with the location, sales point, batch and cooperative context joined
+in. A query per batch would be the classic N+1, and a measured budget check
+enforces it rather than a comment claiming it (ADR-095).
+
+Nothing in P7A writes to the ledger. It only ever asks.
+
 ## 7. Related
 
 - [P5_STOCK_BATCHES.md](P5_STOCK_BATCHES.md)

@@ -368,3 +368,35 @@ owns both. `post()` refuses `receipt_in` so nothing else can reach that path
 `ts_receiving_line` is the only P6 table with derived stored columns —
 `shortage_quantity` and `excess_quantity` — and they are recomputed on every
 write from the expected and received quantities, never accepted from a caller.
+
+---
+
+## P7A — the explainable availability service
+
+No table, no migration, no schema change: module 0.7.1 ships with schema still
+at 6. Availability is a **read model** computed from the ledger on every call
+(ADR-086).
+
+| Concern | Lives in |
+| --- | --- |
+| what "sellable" means, and its version | `Domain/Availability/AvailabilityPolicy.php` |
+| the eighteen exclusion reasons | `Domain/Availability/AvailabilityReason.php` |
+| the seven statuses, decided by one pure function | `Domain/Availability/AvailabilityStatus.php` |
+| the question, with two separate geographies | `Domain/Availability/AvailabilityQuery.php` |
+| the answer, and whether it reconciles | `Domain/Availability/AvailabilityResult.php`, `AvailabilityBreakdown.php` |
+| future supply, and what it is not | `Domain/Availability/SupplyOption*.php`, `PreparationEstimate.php` |
+| today, injectable | `Domain/Availability/Clock.php` |
+| answering the question | `Application/Availability/AvailabilityService.php` |
+| two grouped queries | `Infrastructure/Persistence/AvailabilityRepository.php` |
+| 28 read-only checks, including four boundary scans | `Infrastructure/Persistence/AvailabilityIntegrityRepository.php` |
+| the preview | a panel on `AdminTsStockLedger` — no new tab |
+
+Layering is unchanged, with one property worth stating: **nothing in this
+namespace writes**. Not a movement, not a batch, not a cache, not
+`stock_available`. A test scans every file the phase owns for `INSERT`,
+`UPDATE`, `DELETE`, `insert()`, `update()` and `delete()`, and the diagnostics
+repeat the scan at runtime.
+
+The service takes its `Clock` and its repository by constructor injection,
+which is what lets a test assert about the rules rather than about today's date
+(ADR-092).

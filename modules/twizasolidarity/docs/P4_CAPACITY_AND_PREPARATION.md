@@ -96,3 +96,28 @@ stock; it does not make an offer available.
 
 - [P4_COOPERATIVE_PRODUCT_OFFERS.md](P4_COOPERATIVE_PRODUCT_OFFERS.md)
 - [DECISIONS.md](DECISIONS.md) — ADR-045, ADR-047, ADR-048
+
+---
+
+## How P7A reads these numbers
+
+**Preparation days** are quoted, as a range, with a fixed disclaimer:
+
+```
+Preparation estimate: 5–8 calendar days.
+Delivery time not included.
+```
+
+`PreparationEstimate` carries `is_delivery_promise: false`, and merging two
+ranges takes the union rather than the average — the honest answer to "how long
+might this take" is the widest (ADR-092b). An inverted range is repaired rather
+than propagated, and `availability_offer_invalid_preparation_range` reports the
+underlying data.
+
+**Production capacity is never read at all.** `AvailabilityService` does not
+reference `production_capacity_quantity`, and a test asserts that it does not.
+
+A cooperative that can make 200 units a month has **no units today**. Totalling
+capacity into an availability figure would be the single most misleading thing
+that service could do — so capacity informs a human decision about supply, and
+never a number about stock (ADR-091).

@@ -115,6 +115,27 @@ second insert forced to fail:
   retry afterwards → ok, 2 movements
 ```
 
+## 7b. What a receipt means to availability (P7A)
+
+A committed receipt is what makes stock *appear* to availability — and the two
+batches it creates behave very differently there:
+
+| From the receipt | Batch status | Location type | Availability V1 |
+| --- | --- | --- | --- |
+| accepted quantity | `open` | sellable or general | sellable **only if** the location is `sellable` |
+| quarantined quantity | `blocked` | quarantine | excluded, twice over |
+| rejected quantity | — | — | never existed |
+
+The quarantined batch is excluded on two independent grounds: its location type
+and its `blocked` status. That redundancy is deliberate — unblocking a batch by
+mistake still leaves it in a quarantine location, and moving it by mistake still
+leaves it blocked.
+
+An accepted quantity received into a **general** location is real, sound stock
+that policy V1 does not publish (ADR-088). `availability_general_location_excluded_quantity`
+reports it as a warning, so the gap between physical and sellable is never a
+surprise.
+
 ## 8. Related
 
 - [P6_IDEMPOTENCY.md](P6_IDEMPOTENCY.md) — every key, and what a replay does

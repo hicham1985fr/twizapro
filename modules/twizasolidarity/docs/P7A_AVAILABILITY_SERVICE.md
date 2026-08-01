@@ -1,0 +1,97 @@
+# P7A — The Availability Service
+
+Module `twizasolidarity` 0.7.1 · schema 6 · 2026-08-01
+
+---
+
+## 1. Shape
+
+```
+AvailabilityQuery   →  AvailabilityService::answer()  →  AvailabilityResult
+                              │
+                              ├── AvailabilityRepository   (2 grouped queries)
+                              ├── AvailabilityPolicy       (what "sellable" means)
+                              └── Clock                    (injected; decides expiry)
+```
+
+The service computes and forgets. It writes nothing — not a movement, not a
+batch, not `stock_available`, not a cache — and a test asserts that no file the
+phase owns contains an `INSERT`, `UPDATE`, `DELETE` or a call to `insert()`,
+`update()` or `delete()`.
+
+## 2. The query, and its two geographies
+
+```php
+new AvailabilityQuery(
+    $idProduct,                 // required
+    $idProductAttribute,        // 0 = the whole product (sentinel, never NULL)
+    $availabilitySalesPointId,  // WHERE THE GOODS ARE
+    $idCooperative,
+    $originRegionId,            // WHERE THE GOODS CAME FROM
+    $originCityId,
+    $requestedQuantity          // 0 = "just tell me what there is"
+);
+```
+
+"Made in Fès" and "in stock in Fès" are different questions. A single
+`region_id` would silently answer whichever the implementation felt like, so
+the two dimensions are separate fields applied to different tables — the sales
+point filter to the storage location, the origin filter to the cooperative
+(ADR-093).
+
+A query restricted to one sales point **stays** restricted. Other points are
+offered as a separate summary, never folded into the local figure.
+
+## 3. Product and combination specificity
+
+The P4 rules, unchanged:
+
+- a question about a combination sees only batches whose snapshot names that
+  combination;
+- a question about the whole product (`0`) sees only product-level batches;
+- neither sweeps up the other, because the batch snapshot is matched exactly;
+- a combination question may be **supplied** by a combination-specific offer or
+  by the product-level one — but that is future supply, not stock (ADR-096).
+
+## 4. Status
+
+```php
+AvailabilityStatus::decide($sellable, $physical, $requested, $ordinary, $madeToOrder, $catalogueValid)
+```
+
+Order matters and is deliberate: a broken catalogue reference is not an
+availability answer; sellable stock beats everything; **stock present with none
+sellable** is the honest and easily-missed case; and an ordinary offer is
+reported ahead of a made-to-order one, because the weaker promise must not be
+dressed up as the stronger.
+
+| Situation | Status |
+| --- | --- |
+| requested 5, sellable 7 | `sellable_now` |
+| requested 5, sellable 3 | `partially_sellable` |
+| sellable 0, physical 12 | `physically_present_not_sellable` |
+| sellable 0, ordinary offer | `future_supply` |
+| sellable 0, made-to-order offer | `made_to_order` |
+| nothing at all | `unavailable` |
+| product does not resolve | `invalid_catalogue_reference` |
+
+## 5. Expiry
+
+`expiry_date < today` excludes a batch, where **today** comes from an injected
+`Clock` reading the store's timezone (ADR-092).
+
+The service **never** changes a batch status, posts a movement, or writes
+anything at all when it finds expired stock. It reports it and moves on.
+Near-expiry is metadata, never a refusal. A batch with no expiry never expires —
+absence of a date is not an expired date.
+
+Verified: the same batch is sellable under a clock fixed at 2026-07-01 and
+excluded under one fixed at 2026-08-01, with the batch status unchanged and the
+movement count unmoved.
+
+## 6. Related
+
+- [P7A_AVAILABILITY_POLICY.md](P7A_AVAILABILITY_POLICY.md) — what "sellable" means
+- [P7A_FUTURE_SUPPLY.md](P7A_FUTURE_SUPPLY.md) — what happens when none is sellable
+- [P7A_PERFORMANCE.md](P7A_PERFORMANCE.md) — the query budget
+- ADR-086, ADR-092, ADR-093, ADR-096 in [DECISIONS.md](DECISIONS.md)

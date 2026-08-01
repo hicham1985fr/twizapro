@@ -475,26 +475,55 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
   returns, transfers in transit, carriers, supplier portal, mobile scanning,
   image recognition, certification validation, file uploads, front-office
   output, hooks, quick-order integration.
-## P7 — Availability service
+## P7A — Explainable availability service ✅ *done — 2026-08-01*
 
-- **Goal.** Answer "how many of product P can I have *now* at sales point S, and how many later?"
-  and mirror the aggregate into `StockAvailable`.
-- **Scope.** `AvailabilityService` (immediate = sellable locations at S; national = all sellable;
-  deferred = derivable from lead times); one-way sync into `StockAvailable` via `setQuantity()`
-  (ADR-005); a nightly reconciliation report.
-- **Not in scope.** Reservation, cart, front-office display.
-- **Files.** `src/Service/AvailabilityService.php`, `src/Service/StockAvailableSyncService.php`,
-  `src/Cron/ReconcileStockCommand.php`.
-- **Acceptance.** Aggregate equals `SUM(qty_on_hand − qty_reserved)` over sellable locations after
-  every ledger operation; the existing front office and `quickorder`'s pre-check keep working
-  unchanged; the reconciliation report is empty on a clean dataset.
-- **Risks.** Overwriting `StockAvailable` with a wrong value hides or oversells real products —
-  visible to customers immediately. Mitigation: a dry-run mode that reports the delta without
-  writing, run for several days before enabling writes.
-- **Gate.** Several days of dry-run showing zero unexpected deltas.
+- **Goal.** One service that answers "what can be sold, and why not the rest",
+  derived from the ledger and explaining itself.
+- **Delivered at module 0.7.1, schema unchanged at 6.** No table, no migration,
+  no cache — availability is a read model computed on every call (ADR-086). The
+  version bump went through `cli/upgrade.php`, which found nothing pending and
+  let the reconciler write the metadata after proving the schema complete.
+- **Twelve named quantities, and no word called "available".** Physical,
+  accepted, quarantined, display, damaged, returns, general, sellable
+  candidate, blocked, expired, and two supply flags. Seventeen on hand can be
+  seven sellable, and both numbers are always reported (ADR-087).
+- **Policy V1 is versioned.** Only a `sellable`, active location at an active
+  storage-capable point, holding an `open`, unexpired batch whose product and
+  combination still resolve. `general` and `display` are excluded on purpose
+  (ADR-088), and changing any rule means minting V2.
+- **Every unit leaves with a reason**, from a closed list of eighteen, and the
+  breakdown reconciles back to the physical total — the result says whether it
+  does (ADR-089).
+- **Two geographies, never one field.** Origin is about the cooperative;
+  availability is about the storage location (ADR-093).
+- **Future supply is not availability.** A made-to-order offer reads as
+  `made_to_order`, never as stock, and a production capacity of 200/month is
+  never counted as a single unit (ADR-091). A preparation estimate always says
+  "delivery time not included" (ADR-092b).
+- **Read-only, and held by four independent guards.** The payload says
+  `usable_by_checkout: false`; the Back Office preview is labelled *Preview
+  only*; test 217 fails on any `stock_available` write, hook, front controller,
+  reservation, `sale_out` or cart interception appearing in any P7A file; and
+  four runtime diagnostics repeat the scan (ADR-094, ADR-097).
+- **Evidence.** 28 read-only checks (**207** total); **218 tests / 3776
+  assertions**; a controlled verification of 60/60 building the brief's exact
+  example — sellable 7, quarantine 2, display 3, damaged 1, general 4, physical
+  17 — with two fixed clocks disagreeing about the same batch; measured cost of
+  three queries for five batches, one query for a two-product summary;
+  `stock_available` and product fingerprints identical throughout.
+- **ADRs.** 086 … 097.
+- **Explicitly not built.** `StockAvailable` synchronisation, reservations,
+  allocation, fulfilment, `sale_out`, cart or order interception, stock hooks,
+  a synchronisation cron, quick-order integration, and any front-office output.
 
 ---
 
+## P7B — StockAvailable derived synchronisation *(not started)*
+
+- **Goal.** Publish what P7A computes, once there is something that makes it a
+  promise.
+- **Blocked on, by design.** Reservation and allocation. Availability without
+  reservation is not a promise, and `stock_available` is read as one (ADR-097).
 ## P8 — Cart context and the quick-order integration contract
 
 - **Goal.** Establish the token bridge — **without changing `quickorder`**.

@@ -104,3 +104,22 @@ The health page now runs **179** checks in total.
 
 - [DIAGNOSTICS.md](DIAGNOSTICS.md) — the whole health page
 - [P5_INTEGRITY_RULES.md](P5_INTEGRITY_RULES.md) — the ledger's own checks
+
+---
+
+## 10. What P7A adds alongside these
+
+P7A does not change any check here. It adds twenty-eight of its own, and three
+of them read the same data from the other direction:
+
+- `availability_quarantine_batch_in_sellable_location` — a batch P6 blocked,
+  now sitting somewhere it could be sold from;
+- `availability_open_batch_in_quarantine_location` — the mirror image;
+- `availability_sellable_location_expired_batch` — stock P6 accepted that has
+  since passed its expiry, still on a sellable shelf.
+
+None of them repairs anything, and none of them changes what P6 recorded. A
+committed receipt stays exactly as it was; what changes is only whether the
+resulting stock counts as sellable today.
+
+See [P7A_AVAILABILITY_POLICY.md](P7A_AVAILABILITY_POLICY.md).

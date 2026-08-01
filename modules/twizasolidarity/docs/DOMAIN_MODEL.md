@@ -709,3 +709,39 @@ location. `quarantined` → a `blocked` batch in a quarantine location.
 
 Neither the shipment, the session, the line nor the inspection is stock. Only a
 committed session is, and then only its accepted and quarantined quantities.
+
+---
+
+## Availability (P7A)
+
+```
+                    ┌── AvailabilityPolicy V1 ──┐
+                    │  sellable location only    │
+AvailabilityQuery ──┤  open batch, not expired   ├──> AvailabilityResult
+  product           │  active point that stores  │      status
+  combination (0=all)                            │      physical_on_hand
+  availability point  ← WHERE THE GOODS ARE      │      sellable_candidate
+  origin region/city  ← WHERE THEY CAME FROM     │      breakdown + reasons
+  requested quantity                             │      supply options
+                    └── Clock (injected) ────────┘      policy version
+```
+
+**Not an entity.** Availability has no table and no identity. It is a question
+asked of the ledger and an answer that is forgotten — the module's only read
+model.
+
+**Twelve named quantities, never one `available`.** `physical_on_hand` counts
+every unit the ledger holds; `sellable_candidate` counts what policy V1 would
+let a shop sell; and quarantined, display, damaged, returns, general,
+receiving, blocked and expired each have their own figure.
+
+**Two geographies, deliberately separate.** Origin is about the cooperative;
+availability is about the storage location. There is no ambiguous `region_id`
+(ADR-093).
+
+**Future supply sits beside stock, never inside it.** A made-to-order offer is
+reported as `made_to_order`, never as availability, and a production capacity
+is never read as a quantity (ADR-091).
+
+**Every unit leaves with a reason**, and the breakdown reconciles back to the
+physical total — the result says whether it does (ADR-089).

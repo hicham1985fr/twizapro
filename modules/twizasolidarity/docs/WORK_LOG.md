@@ -1598,3 +1598,103 @@ must be archived before the cleaner will remove it.
 - **No modification of** core, the theme, `quickorder`, `cooperativemaker`,
   `orderdeliverydocs`, products or `stock_available`.
 - **Nothing pushed to any remote.**
+
+---
+
+## Session — 2026-08-01 — P7A Explainable Availability Service
+
+Operator: Claude (Claude Code) · Mode: implementation on a live production store
+
+---
+
+### 1. Preflight
+
+HEAD `c0ac253e` on `master`, only the known `M modules/orderdeliverydocs`.
+PrestaShop 8.2.0 · PHP 8.1.34 · MariaDB 11.8.8. Code 0.7.0, module row 0.7.0,
+`TS_MODULE_VERSION` 0.7.0, schema 6; Module Manager showed no pending upgrade.
+208 tests / 3195 assertions. Every P2–P6 entity at zero. FO and BO HTTP 200.
+orders 596, customers 1071, products 69, `stock_available` 77 / 19 581
+(`628dec40…`), products (`8dfea863…`), `qo_notifications` 541. 69/69 products
+discoverable. Core, theme, `quickorder` and `cooperativemaker` unchanged.
+
+Backup: `twiza-db-20260801-120724.sql.gz` — `0600`, outside `public_html`,
+`gzip -t` OK, `-- Dump completed on 2026-08-01 12:07:26`, 396 tables.
+
+### 2. Versioning
+
+No new table was needed, so none was created and no empty upgrade script was
+written. Module 0.7.0 → **0.7.1**, schema unchanged at **6**, applied through
+`cli/upgrade.php`:
+
+```
+pending upgrades : none      lifecycle : nothing pending
+reconciliation   : reconciled
+    qb0j_module.version 0.7.0 -> 0.7.1
+    TS_MODULE_VERSION   0.7.0 -> 0.7.1
+```
+
+Exactly the path P5.75 built for a version bump with no migration: the
+lifecycle found nothing to run, and the reconciler wrote the metadata after
+proving the schema complete. History stayed at 6 rows; tables stayed at 24.
+
+### 3. What was built
+
+Nine domain value classes and a policy (`src/Domain/Availability/`), one query
+service, one repository of grouped reads, 28 read-only checks, and a preview
+panel on the existing ledger tab — no new tab.
+
+The design decision underneath all of it: **there is no availability table.**
+Availability is derived from `SUM(quantity_delta)` on every call. A stored copy
+would eventually disagree with the ledger, which is the same refusal the module
+has made about a mutable balance since P5.
+
+### 4. Live verification
+
+**60/60**, building the brief's exact example:
+
+```
+sellable 7 · quarantine 2 · display 3 · damaged 1 · general 4
+  physical 17, sellable candidate 7, breakdown reconciles
+  each excluded unit under its own reason
+requested 5 → sellable_now      requested 10 → partially_sellable
+block the sellable batch        → physically_present_not_sellable, still reconciles
+clock at 2026-07-01             → batch sellable
+clock at 2026-08-01             → excluded as expired; batch status unchanged,
+                                  no movement posted
+made-to-order offer, no stock   → made_to_order, future_supply false,
+                                  5–8 calendar days, delivery not included,
+                                  capacity 200/month counted as 0
+combination question            → sees no product-level stock
+sales point filter              → 17 here, 0 elsewhere, other points separate
+origin region                   → 17 for the right region, 0 for another
+query budget                    → 3 queries for 5 batches; 1 for a 2-product summary
+stock_available / products      → byte-identical throughout
+```
+
+A fixture note worth recording: the first attempt tried to place stock directly
+into quarantine, display and damaged locations with an **opening**, and P5.5
+correctly refused — an opening may only land somewhere sellable or general. The
+fixtures now do it the way reality does: open somewhere legitimate, then
+transfer. The refusal was the product working, not a defect.
+
+### 5. Evidence
+
+- **Tests:** 218 tests / 3776 assertions / 0 failures (was 208 / 3195).
+- **Diagnostics:** 207 checks, 0 flagged.
+- Fixtures removed in dependency order; every P2–P6 entity back to zero.
+- Two older assertions were corrected rather than merely updated: they asserted
+  that a migration file must exist for the declared module version, which is
+  false by design here — 0.7.1 changed no schema, and an empty upgrade script
+  would have been worse than none.
+
+### 6. Explicitly NOT done in P7A
+
+- **No `stock_available` write**, no `StockAvailable::setQuantity`, no product
+  or combination quantity change.
+- **No stock hook, no synchronisation cron.**
+- **No reservation, no allocation, no `sale_out`**, no cart or order
+  interception.
+- **No front-office output**, no `quickorder` change, and nothing in PrestaShop
+  consults these numbers.
+- **No availability table, projection or cache.**
+- **No P7B and no P8.**
