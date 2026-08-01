@@ -25,6 +25,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\StockIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\VersionIntegrityRepository;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -479,6 +480,16 @@ class DiagnosticsService
             'stock_usage_guard_not_registered' => 'A usage guard has stopped counting stock dependencies',
             'stock_append_only_surface_violated' => 'The ledger repository exposes a mutation method',
             'stock_available_written_by_twiza' => 'TWIZA writes to the PrestaShop stock_available table',
+            'module_row_missing' => 'The module is reported installed but has no module row',
+            'module_row_version_invalid' => 'The module row holds an invalid version string',
+            'module_version_row_mismatch' => 'The declared module version differs from the installed module row',
+            'module_version_config_mismatch' => 'The declared module version differs from TS_MODULE_VERSION',
+            'schema_version_config_mismatch' => 'TS_SCHEMA_VERSION differs from the schema registry',
+            'schema_history_ahead_of_code' => 'The schema history records a module version newer than the code',
+            'module_version_stale_schema_current' => 'The module row is behind the code while the schema is already current',
+            'upgrade_file_missing' => 'An upgrade file is missing for an expected transition',
+            'upgrade_file_above_declared' => 'An upgrade file exists above the declared module version',
+            'schema_history_duplicate_version' => 'A schema version is recorded more than once',
         ];
 
         $out = [];
@@ -502,6 +513,16 @@ class DiagnosticsService
         /* P5 checks. Same contract: an empty set before schema 5 exists. */
         $stockChecks = new StockIntegrityRepository();
         $checks = array_merge($checks, $stockChecks->runAll());
+
+        /* P5.75 checks. These watch the module's own version state — the one
+           thing no other check was looking at, which is how the module row sat
+           at 0.4.0 for two phases without anyone noticing (ADR-070). */
+        $versionChecks = new VersionIntegrityRepository();
+        $checks = array_merge($checks, $versionChecks->runAll(
+            \TwizaSolidarity::MODULE_VERSION,
+            \TwizaSolidarity::SCHEMA_VERSION,
+            _PS_MODULE_DIR_ . 'twizasolidarity/upgrade'
+        ));
 
         foreach ($checks as $check) {
             $out[] = [
