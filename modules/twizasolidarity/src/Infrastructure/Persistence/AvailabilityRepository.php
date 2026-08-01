@@ -54,6 +54,73 @@ final class AvailabilityRepository
     }
 
     /**
+     * The columns of a factual row — the input `AvailabilityEligibilityPolicy`
+     * classifies.
+     *
+     * Defined ONCE, and used by every query that feeds the policy. When the
+     * detailed query and the summary query each wrote their own SELECT list,
+     * the summary's list was shorter, and the missing columns became missing
+     * rules: it counted stock whose product snapshot no longer resolved,
+     * because it never selected `product_found` to check (ADR-098).
+     *
+     * The policy names what it needs in `requiredFields()`; a test asserts this
+     * list satisfies it, so a column removed here fails loudly rather than
+     * silently disabling a rule.
+     */
+    private static function factualColumns(): string
+    {
+        return 'mv.`id_ts_stock_batch`,
+                    mv.`id_ts_storage_location`,
+                    SUM(mv.`quantity_delta`) AS `balance`,
+                    bt.`code` AS `batch_code`,
+                    bt.`status` AS `batch_status`,
+                    bt.`expiry_date`,
+                    bt.`id_ts_cooperative_product_offer`,
+                    bt.`id_ts_cooperative_snapshot`,
+                    bt.`id_product_snapshot`,
+                    bt.`id_product_attribute_snapshot`,
+                    bt.`supply_mode_snapshot`,
+                    sl.`code` AS `location_code`,
+                    sl.`location_type`,
+                    sl.`active` AS `location_active`,
+                    sl.`id_ts_sales_point`,
+                    sp.`code` AS `point_code`,
+                    sp.`status` AS `point_status`,
+                    sp.`active` AS `point_active`,
+                    sp.`can_store_stock`,
+                    c.`legal_name` AS `cooperative_name`,
+                    c.`id_ts_geo_region` AS `origin_region_id`,
+                    c.`id_ts_geo_city` AS `origin_city_id`,
+                    p.`id_product` AS `product_found`,
+                    pa.`id_product_attribute` AS `combination_found`,
+                    pa.`id_product` AS `combination_product`';
+    }
+
+    /**
+     * The joins those columns come from.
+     *
+     * The catalogue joins are LEFT on purpose: a batch whose product was
+     * deleted must still appear, with `product_found` null, so the policy can
+     * exclude it explicitly. An INNER join would make the stock vanish from
+     * the report instead — the physical total would silently shrink, and the
+     * defect would be invisible exactly when it mattered.
+     */
+    private static function factualJoins(): string
+    {
+        return 'INNER JOIN `' . _DB_PREFIX_ . StockRepository::TABLE_BATCH . '` bt
+                    ON bt.`id_ts_stock_batch` = mv.`id_ts_stock_batch`
+                INNER JOIN `' . _DB_PREFIX_ . 'ts_storage_location` sl
+                    ON sl.`id_ts_storage_location` = mv.`id_ts_storage_location`
+                INNER JOIN `' . _DB_PREFIX_ . 'ts_sales_point` sp
+                    ON sp.`id_ts_sales_point` = sl.`id_ts_sales_point`
+                LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                    ON c.`id_ts_cooperative` = bt.`id_ts_cooperative_snapshot`
+                LEFT JOIN `' . _DB_PREFIX_ . 'product` p
+                    ON p.`id_product` = bt.`id_product_snapshot`
+                LEFT JOIN `' . _DB_PREFIX_ . 'product_attribute` pa
+                    ON pa.`id_product_attribute` = bt.`id_product_attribute_snapshot`';
+    }
+    /**
      * Every batch/location pair holding stock for this query, with its context.
      *
      * ONE query. The balance is `SUM(quantity_delta)` grouped by batch and
@@ -96,47 +163,11 @@ final class AvailabilityRepository
             $where[] = 'c.`id_ts_geo_city` = ' . $query->originCityId();
         }
 
-        $sql = 'SELECT
-                    mv.`id_ts_stock_batch`,
-                    mv.`id_ts_storage_location`,
-                    SUM(mv.`quantity_delta`) AS `balance`,
-                    bt.`code` AS `batch_code`,
-                    bt.`status` AS `batch_status`,
-                    bt.`expiry_date`,
-                    bt.`id_ts_cooperative_product_offer`,
-                    bt.`id_ts_cooperative_snapshot`,
-                    bt.`id_product_snapshot`,
-                    bt.`id_product_attribute_snapshot`,
-                    bt.`supply_mode_snapshot`,
-                    sl.`code` AS `location_code`,
-                    sl.`location_type`,
-                    sl.`active` AS `location_active`,
-                    sl.`id_ts_sales_point`,
-                    sp.`code` AS `point_code`,
-                    sp.`status` AS `point_status`,
-                    sp.`active` AS `point_active`,
-                    sp.`can_store_stock`,
-                    c.`legal_name` AS `cooperative_name`,
-                    c.`id_ts_geo_region` AS `origin_region_id`,
-                    c.`id_ts_geo_city` AS `origin_city_id`,
-                    p.`id_product` AS `product_found`,
-                    pa.`id_product_attribute` AS `combination_found`,
-                    pa.`id_product` AS `combination_product`
+        $sql = 'SELECT ' . self::factualColumns() . '
                 FROM `' . _DB_PREFIX_ . StockRepository::TABLE_MOVEMENT . '` mv
-                INNER JOIN `' . _DB_PREFIX_ . StockRepository::TABLE_BATCH . '` bt
-                    ON bt.`id_ts_stock_batch` = mv.`id_ts_stock_batch`
-                INNER JOIN `' . _DB_PREFIX_ . 'ts_storage_location` sl
-                    ON sl.`id_ts_storage_location` = mv.`id_ts_storage_location`
-                INNER JOIN `' . _DB_PREFIX_ . 'ts_sales_point` sp
-                    ON sp.`id_ts_sales_point` = sl.`id_ts_sales_point`
-                LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
-                    ON c.`id_ts_cooperative` = bt.`id_ts_cooperative_snapshot`
-                LEFT JOIN `' . _DB_PREFIX_ . 'product` p
-                    ON p.`id_product` = bt.`id_product_snapshot`
-                LEFT JOIN `' . _DB_PREFIX_ . 'product_attribute` pa
-                    ON pa.`id_product_attribute` = bt.`id_product_attribute_snapshot`
+                ' . self::factualJoins() . '
                 WHERE ' . implode(' AND ', $where) . '
-                GROUP BY mv.`id_ts_stock_batch`, mv.`id_ts_storage_location`
+                GROUP BY bt.`id_ts_stock_batch`, sl.`id_ts_storage_location`
                 HAVING SUM(mv.`quantity_delta`) <> 0
                 ORDER BY sp.`code` ASC, sl.`code` ASC, bt.`code` ASC';
 
@@ -237,22 +268,16 @@ final class AvailabilityRepository
             $where[] = 'sl.`id_ts_sales_point` = ' . (int) $idSalesPoint;
         }
 
-        $sql = 'SELECT bt.`id_product_snapshot`, bt.`id_product_attribute_snapshot`,
-                       bt.`status` AS `batch_status`, bt.`expiry_date`,
-                       sl.`location_type`, sl.`active` AS `location_active`,
-                       sp.`status` AS `point_status`, sp.`can_store_stock`,
-                       SUM(mv.`quantity_delta`) AS `balance`
+        /* EXACTLY the columns balances() returns, because the same policy
+           classifies both. A reduced row here is how the summary came to
+           ignore the snapshot rules in P7A (ADR-098). */
+        $sql = 'SELECT ' . self::factualColumns() . '
                 FROM `' . _DB_PREFIX_ . StockRepository::TABLE_MOVEMENT . '` mv
-                INNER JOIN `' . _DB_PREFIX_ . StockRepository::TABLE_BATCH . '` bt
-                    ON bt.`id_ts_stock_batch` = mv.`id_ts_stock_batch`
-                INNER JOIN `' . _DB_PREFIX_ . 'ts_storage_location` sl
-                    ON sl.`id_ts_storage_location` = mv.`id_ts_storage_location`
-                INNER JOIN `' . _DB_PREFIX_ . 'ts_sales_point` sp
-                    ON sp.`id_ts_sales_point` = sl.`id_ts_sales_point`
+                ' . self::factualJoins() . '
                 WHERE ' . implode(' AND ', $where) . '
-                GROUP BY bt.`id_product_snapshot`, bt.`id_product_attribute_snapshot`,
-                         bt.`id_ts_stock_batch`, sl.`id_ts_storage_location`
-                HAVING SUM(mv.`quantity_delta`) <> 0';
+                GROUP BY bt.`id_ts_stock_batch`, sl.`id_ts_storage_location`
+                HAVING SUM(mv.`quantity_delta`) <> 0
+                ORDER BY bt.`id_product_snapshot` ASC, bt.`id_product_attribute_snapshot` ASC';
 
         ++$this->queryCount;
         $rows = $this->db->executeS($sql);
@@ -261,14 +286,22 @@ final class AvailabilityRepository
     }
 
     /**
-     * Physical and sellable totals per sales point, for a summary screen.
+     * Factual rows for the per-sales-point summary.
      *
-     * ONE query. The sellable arithmetic is expressed in SQL from the same
-     * policy the service applies in PHP; a diagnostic reconciles the two.
+     * ONE query, and NO arithmetic. This method used to compute `sellable`
+     * itself, in a SQL `CASE WHEN` ending `bt.expiry_date >= CURDATE()`. That
+     * one function call was a whole second policy: it read the database
+     * server's calendar instead of the instant the request chose, so with the
+     * clock frozen at 2026-07-01 the detailed answer counted 13 units sellable
+     * and this one counted 0 (ADR-100).
+     *
+     * SQL now returns facts. PHP decides. The rows come back in the same shape
+     * every other read returns, and the application service totals them
+     * through the policy like everything else.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function salesPointSummary(int $idProduct = 0): array
+    public function salesPointRows(int $idProduct = 0): array
     {
         $where = ['1'];
 
@@ -276,28 +309,13 @@ final class AvailabilityRepository
             $where[] = 'bt.`id_product_snapshot` = ' . (int) $idProduct;
         }
 
-        $sellable = 'CASE WHEN sl.`location_type` = \'sellable\'
-                           AND sl.`active` = 1
-                           AND sp.`status` = \'active\'
-                           AND sp.`can_store_stock` = 1
-                           AND bt.`status` = \'open\'
-                           AND (bt.`expiry_date` IS NULL OR bt.`expiry_date` >= CURDATE())
-                          THEN mv.`quantity_delta` ELSE 0 END';
-
-        $sql = 'SELECT sp.`id_ts_sales_point`, sp.`code` AS `point_code`,
-                       SUM(mv.`quantity_delta`) AS `physical`,
-                       SUM(' . $sellable . ') AS `sellable`
+        $sql = 'SELECT ' . self::factualColumns() . '
                 FROM `' . _DB_PREFIX_ . StockRepository::TABLE_MOVEMENT . '` mv
-                INNER JOIN `' . _DB_PREFIX_ . StockRepository::TABLE_BATCH . '` bt
-                    ON bt.`id_ts_stock_batch` = mv.`id_ts_stock_batch`
-                INNER JOIN `' . _DB_PREFIX_ . 'ts_storage_location` sl
-                    ON sl.`id_ts_storage_location` = mv.`id_ts_storage_location`
-                INNER JOIN `' . _DB_PREFIX_ . 'ts_sales_point` sp
-                    ON sp.`id_ts_sales_point` = sl.`id_ts_sales_point`
+                ' . self::factualJoins() . '
                 WHERE ' . implode(' AND ', $where) . '
-                GROUP BY sp.`id_ts_sales_point`
+                GROUP BY bt.`id_ts_stock_batch`, sl.`id_ts_storage_location`
                 HAVING SUM(mv.`quantity_delta`) <> 0
-                ORDER BY sp.`code` ASC';
+                ORDER BY sp.`code` ASC, sl.`code` ASC';
 
         ++$this->queryCount;
         $rows = $this->db->executeS($sql);

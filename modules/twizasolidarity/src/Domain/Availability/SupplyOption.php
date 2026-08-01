@@ -40,6 +40,9 @@ final class SupplyOption
     /** @var PreparationEstimate */
     private $preparation;
 
+    /** @var bool answering a combination question with a product-level offer */
+    private $productLevelFallback;
+
     public function __construct(
         int $idOffer,
         string $offerCode,
@@ -48,7 +51,8 @@ final class SupplyOption
         string $type,
         string $supplyMode,
         int $sellableQuantity,
-        PreparationEstimate $preparation
+        PreparationEstimate $preparation,
+        bool $productLevelFallback = false
     ) {
         $this->idOffer = $idOffer;
         $this->offerCode = $offerCode;
@@ -58,6 +62,7 @@ final class SupplyOption
         $this->supplyMode = $supplyMode;
         $this->sellableQuantity = max(0, $sellableQuantity);
         $this->preparation = $preparation;
+        $this->productLevelFallback = $productLevelFallback;
     }
 
     public function idOffer(): int
@@ -95,6 +100,30 @@ final class SupplyOption
         return $this->preparation;
     }
 
+    /**
+     * Is this offer answering a COMBINATION question with a PRODUCT-level offer?
+     *
+     * A cooperative may register one offer for "argan oil" and none for the
+     * 250ml bottle in particular. Asked about the 250ml, that offer is a
+     * plausible route and nothing more: nobody has promised that size, that
+     * lead time or that price. It is offered as a possibility, marked as a
+     * fallback, and must never be rendered as a guaranteed offer for the
+     * combination (ADR-101).
+     *
+     * Present stock is never a fallback: physical units are matched on the
+     * exact snapshot, always.
+     */
+    public function isProductLevelFallback(): bool
+    {
+        return $this->productLevelFallback;
+    }
+
+    /** A fallback is never a guarantee. Nothing else here is a guarantee either. */
+    public function isGuaranteedForCombination(): bool
+    {
+        return !$this->productLevelFallback;
+    }
+
     public function isMadeToOrder(): bool
     {
         return $this->type === SupplyOptionType::MADE_TO_ORDER;
@@ -117,6 +146,8 @@ final class SupplyOption
             'supply_mode' => $this->supplyMode,
             'sellable_quantity' => $this->sellableQuantity,
             'preparation' => $this->preparation->toArray(),
+            'product_level_fallback' => $this->productLevelFallback,
+            'guaranteed_for_combination' => $this->isGuaranteedForCombination(),
         ];
     }
 }

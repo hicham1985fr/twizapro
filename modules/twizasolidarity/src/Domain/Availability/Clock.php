@@ -51,6 +51,33 @@ final class Clock
         }
     }
 
+    /**
+     * The instant this request is evaluated at, to the second.
+     *
+     * A request must ask the clock ONCE and carry the answer through every
+     * row, every total and every stamp. Reading the time repeatedly means a
+     * long report can straddle midnight and classify its first batch against
+     * one day and its last against the next — a total that reconciles against
+     * no single instant (ADR-100).
+     *
+     * Repository methods never call this. SQL never calls its own; the
+     * `CURDATE()` this replaced is exactly the bug (ADR-100).
+     */
+    public function now(): string
+    {
+        if ($this->fixedDate !== null) {
+            /* A frozen clock freezes the instant too, or a fixed-date test
+               would still produce a different stamp on every run. */
+            return $this->fixedDate . ' 00:00:00';
+        }
+
+        try {
+            return (new \DateTimeImmutable('now', new \DateTimeZone($this->timezone)))->format('Y-m-d H:i:s');
+        } catch (\Throwable $e) {
+            return date('Y-m-d H:i:s');
+        }
+    }
+
     public function timezone(): string
     {
         return $this->timezone;

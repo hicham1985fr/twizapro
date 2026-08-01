@@ -121,6 +121,18 @@ final class AvailabilityResult
         return $this->preparation;
     }
 
+    /** The single instant the whole answer was evaluated at (ADR-100). */
+    public function computedAt(): string
+    {
+        return $this->computedAt;
+    }
+
+    /** The store date the expiry rule was applied for. */
+    public function evaluationDate(): string
+    {
+        return $this->evaluatedFor;
+    }
+
     public function policyVersion(): string
     {
         return AvailabilityPolicy::VERSION;

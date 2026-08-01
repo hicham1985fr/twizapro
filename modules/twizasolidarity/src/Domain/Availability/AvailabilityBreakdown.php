@@ -30,13 +30,91 @@ final class AvailabilityBreakdown
     /** @var array<string, int> reason => excluded quantity */
     private $excludedByReason = [];
 
+    /** @var array<string, int> classification bucket => quantity */
+    private $byClassificationBucket = [];
+
+    /** @var array<string, int> non-blocking observation => quantity */
+    private $warnings = [];
+
     public function __construct()
     {
         foreach (LocationType::all() as $type) {
             $this->byLocationType[$type] = 0;
         }
+
+        foreach (AvailabilityClassification::buckets() as $bucket) {
+            $this->byClassificationBucket[$bucket] = 0;
+        }
     }
 
+    /**
+     * Take one classified row into every axis at once.
+     *
+     * THE single place a classification becomes a total. Both the detailed
+     * service and the multi-product summary call this, so their numbers are in
+     * parity by construction rather than by two additions that happen to agree
+     * today (ADR-099).
+     *
+     * @param array<string, mixed>       $row            the factual grouped row
+     * @param AvailabilityClassification $classification the policy's verdict on it
+     */
+    public function absorb(array $row, AvailabilityClassification $classification): void
+    {
+        $quantity = $classification->quantity();
+
+        /* The location-type axis stays keyed on the ACTUAL location type, not
+           on the classification bucket: `accepted_on_hand` means "physical
+           stock in sellable locations", which includes stock a batch rule
+           later held back. The two axes answer different questions. */
+        $this->addLocationType((string) ($row['location_type'] ?? ''), $quantity);
+
+        $this->addClassificationBucket($classification->bucket(), $quantity);
+
+        $sellable = $classification->countsAsSellable() ? $quantity : 0;
+
+        if (!$classification->countsAsSellable()) {
+            $this->addExclusion($classification->reason(), $quantity);
+        }
+
+        $this->addSalesPoint(
+            (int) ($row['id_ts_sales_point'] ?? 0),
+            (string) ($row['point_code'] ?? ''),
+            $quantity,
+            $sellable
+        );
+
+        $this->addCooperative(
+            (int) ($row['id_ts_cooperative_snapshot'] ?? 0),
+            (string) ($row['cooperative_name'] ?? ''),
+            $quantity,
+            $sellable
+        );
+
+        foreach ($classification->warnings() as $warning) {
+            $this->warnings[$warning] = ($this->warnings[$warning] ?? 0) + $quantity;
+        }
+    }
+
+    private function addClassificationBucket(string $bucket, int $quantity): void
+    {
+        if (!isset($this->byClassificationBucket[$bucket])) {
+            $this->byClassificationBucket[$bucket] = 0;
+        }
+
+        $this->byClassificationBucket[$bucket] += $quantity;
+    }
+
+    /** @return array<string, int> */
+    public function byClassificationBucket(): array
+    {
+        return $this->byClassificationBucket;
+    }
+
+    /** @return array<string, int> */
+    public function warnings(): array
+    {
+        return $this->warnings;
+    }
     public function addLocationType(string $type, int $quantity): void
     {
         if (!array_key_exists($type, $this->byLocationType)) {
@@ -150,8 +228,10 @@ final class AvailabilityBreakdown
             'by_location_type' => $this->byLocationType,
             'by_sales_point' => $this->bySalesPoint(),
             'by_cooperative' => $this->byCooperative(),
+            'by_classification_bucket' => $this->byClassificationBucket,
             'excluded_by_reason' => $this->excludedByReason,
             'total_excluded' => $this->totalExcluded(),
+            'warnings' => $this->warnings,
         ];
     }
 }

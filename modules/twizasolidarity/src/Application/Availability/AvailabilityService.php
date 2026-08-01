@@ -18,6 +18,13 @@
  * seven sellable, and a reason for each of the ten that are not. A total
  * nobody can account for is worse than no total.
  *
+ * NO DECISION IS TAKEN HERE. Every question of eligibility belongs to
+ * `AvailabilityEligibilityPolicy`; this service fetches rows, hands each to
+ * the policy, and totals what comes back. When it judged rows itself it kept
+ * a second, shorter copy of the rules for the summary, and the two answers
+ * diverged in production (ADR-098). An `if` about a batch, a location or an
+ * expiry date does not belong in this file.
+ *
  * @license Proprietary
  */
 
@@ -26,16 +33,16 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Application\Availability;
 
 use Twiza\Solidarity\Domain\Availability\AvailabilityBreakdown;
+use Twiza\Solidarity\Domain\Availability\AvailabilityClassification;
+use Twiza\Solidarity\Domain\Availability\AvailabilityEligibilityPolicy;
 use Twiza\Solidarity\Domain\Availability\AvailabilityPolicy;
 use Twiza\Solidarity\Domain\Availability\AvailabilityQuery;
-use Twiza\Solidarity\Domain\Availability\AvailabilityReason;
 use Twiza\Solidarity\Domain\Availability\AvailabilityResult;
 use Twiza\Solidarity\Domain\Availability\AvailabilityStatus;
 use Twiza\Solidarity\Domain\Availability\Clock;
 use Twiza\Solidarity\Domain\Availability\PreparationEstimate;
 use Twiza\Solidarity\Domain\Availability\SupplyOption;
 use Twiza\Solidarity\Domain\Availability\SupplyOptionType;
-use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityRepository;
 
 final class AvailabilityService
@@ -72,8 +79,11 @@ final class AvailabilityService
      */
     public function answer(AvailabilityQuery $query): AvailabilityResult
     {
-        $computedAt = date('Y-m-d H:i:s');
-        $today = $this->clock->today();
+        /* ONE instant for the whole request. Asked once, here, and passed
+           down — never re-read per row, and never read inside a repository
+           or in SQL (ADR-100). */
+        $computedAt = $this->clock->now();
+        $today = substr($computedAt, 0, 10);
         $breakdown = new AvailabilityBreakdown();
         $notes = [];
 
@@ -119,40 +129,24 @@ final class AvailabilityService
         $sellable = 0;
 
         foreach ($rows as $row) {
-            $balance = (int) $row['balance'];
-            $locationType = (string) $row['location_type'];
+            /* The policy decides. This loop only counts. */
+            $classification = AvailabilityEligibilityPolicy::classify($row, $today);
 
             /* Physical means physical: every unit the ledger holds, wherever
                it is and whatever state it is in. A negative balance is a
                defect, and it is REPORTED rather than clamped away. */
-            $physical += $balance;
-            $breakdown->addLocationType($locationType, $balance);
+            $physical += $classification->quantity();
 
-            $reason = $this->judge($row, $balance);
-            $counts = AvailabilityReason::isIncluded($reason);
-
-            if ($counts) {
-                $sellable += $balance;
-            } else {
-                $breakdown->addExclusion($reason, $balance);
+            if ($classification->countsAsSellable()) {
+                $sellable += $classification->quantity();
             }
 
-            $breakdown->addSalesPoint(
-                (int) $row['id_ts_sales_point'],
-                (string) $row['point_code'],
-                $balance,
-                $counts ? $balance : 0
-            );
+            /* One aggregation step, shared with the summary, so the two paths
+               cannot drift in how they add up what the policy said. */
+            $breakdown->absorb($row, $classification);
 
-            $breakdown->addCooperative(
-                (int) $row['id_ts_cooperative_snapshot'],
-                (string) ($row['cooperative_name'] ?? ''),
-                $balance,
-                $counts ? $balance : 0
-            );
-
-            if (!$counts && $this->clock->isNearExpiry($row['expiry_date'] ?? null)) {
-                $notes[] = sprintf('Batch %s is near its expiry date.', (string) $row['batch_code']);
+            if ($classification->warnings() !== []) {
+                $notes[] = sprintf('Batch %s is near its expiry date.', (string) ($row['batch_code'] ?? ''));
             }
         }
 
@@ -213,129 +207,144 @@ final class AvailabilityService
      */
     public function salesPointSummary(int $idProduct): array
     {
-        $rows = $this->repository->salesPointSummary($idProduct);
-        $out = [];
+        $evaluationDate = $this->clock->today();
+        $rows = $this->repository->salesPointRows($idProduct);
+        $points = [];
 
         foreach ($rows as $row) {
-            $out[] = [
-                'id_ts_sales_point' => (int) $row['id_ts_sales_point'],
-                'point_code' => (string) $row['point_code'],
-                'physical' => (int) $row['physical'],
-                'sellable' => max(0, (int) $row['sellable']),
-            ];
+            $id = (int) $row['id_ts_sales_point'];
+
+            if (!isset($points[$id])) {
+                $points[$id] = [
+                    'id_ts_sales_point' => $id,
+                    'point_code' => (string) ($row['point_code'] ?? ''),
+                    'physical' => 0,
+                    'sellable' => 0,
+                    'excluded' => 0,
+                    'excluded_by_reason' => [],
+                    'policy_version' => AvailabilityPolicy::VERSION,
+                ];
+            }
+
+            /* The SAME policy, over the SAME row shape, at the SAME instant as
+               the detailed answer. This total used to be computed by a SQL
+               CASE WHEN reading CURDATE(); it disagreed with the detail
+               whenever the clock was not the database server's (ADR-100). */
+            $classification = AvailabilityEligibilityPolicy::classify($row, $evaluationDate);
+            $quantity = $classification->quantity();
+
+            $points[$id]['physical'] += $quantity;
+
+            if ($classification->countsAsSellable()) {
+                $points[$id]['sellable'] += $quantity;
+            } else {
+                $points[$id]['excluded'] += $quantity;
+                $reason = $classification->reason();
+                $points[$id]['excluded_by_reason'][$reason]
+                    = ($points[$id]['excluded_by_reason'][$reason] ?? 0) + $quantity;
+            }
         }
 
-        return $out;
+        return array_values($points);
     }
 
     /**
      * Answer for several products at once, for an administration list.
      *
-     * One grouped query for the stock of all of them, then the policy applied
-     * in PHP — not one query per product (ADR-095).
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  A SUMMARY IS A COMPACT VIEW. IT IS NOT A SECOND POLICY (ADR-099).  │
+     * │                                                                     │
+     * │  It may show less than the detailed answer. It may never DECIDE     │
+     * │  differently. Every figure below comes from the same policy over    │
+     * │  the same row shape at the same instant; summarising is dropping    │
+     * │  detail, not re-judging.                                            │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * This method once carried its own six-condition boolean, and the row it
+     * was given had no catalogue columns to check — so it counted 7 units
+     * sellable for a product whose snapshot no longer resolved, where the
+     * detailed answer counted 0 (ADR-098).
+     *
+     * Still one grouped query for all the products, not one per product
+     * (ADR-095). Keyed by product then by combination, because a batch of the
+     * 250ml bottle is not stock of the 1L one (ADR-096).
      *
      * @param int[] $productIds
      *
-     * @return array<int, array{physical:int, sellable:int}> keyed by product id
+     * @return array<int, array<string, mixed>> keyed by product id
      */
     public function summariseProducts(array $productIds, int $idSalesPoint = 0): array
     {
+        $evaluationDate = $this->clock->today();
         $rows = $this->repository->balancesForProducts($productIds, $idSalesPoint);
         $out = [];
 
         foreach ($rows as $row) {
             $id = (int) $row['id_product_snapshot'];
-            $balance = (int) $row['balance'];
+            $attribute = (int) $row['id_product_attribute_snapshot'];
 
             if (!isset($out[$id])) {
-                $out[$id] = ['physical' => 0, 'sellable' => 0];
+                $out[$id] = self::emptySummary($id);
             }
 
-            $out[$id]['physical'] += $balance;
+            if (!isset($out[$id]['by_combination'][$attribute])) {
+                $out[$id]['by_combination'][$attribute] = ['physical' => 0, 'sellable' => 0];
+            }
 
-            if ($this->judgeSummaryRow($row) && $balance > 0) {
-                $out[$id]['sellable'] += $balance;
+            $classification = AvailabilityEligibilityPolicy::classify($row, $evaluationDate);
+            $quantity = $classification->quantity();
+
+            $out[$id]['physical'] += $quantity;
+            $out[$id]['by_combination'][$attribute]['physical'] += $quantity;
+            $out[$id]['by_bucket'][$classification->bucket()]
+                = ($out[$id]['by_bucket'][$classification->bucket()] ?? 0) + $quantity;
+
+            if ($classification->countsAsSellable()) {
+                $out[$id]['sellable'] += $quantity;
+                $out[$id]['by_combination'][$attribute]['sellable'] += $quantity;
+            } else {
+                $out[$id]['excluded'] += $quantity;
+                $reason = $classification->reason();
+                $out[$id]['excluded_by_reason'][$reason]
+                    = ($out[$id]['excluded_by_reason'][$reason] ?? 0) + $quantity;
+            }
+
+            foreach ($classification->warnings() as $warning) {
+                $out[$id]['warnings'][$warning] = ($out[$id]['warnings'][$warning] ?? 0) + $quantity;
             }
         }
 
         return $out;
     }
 
-    /* ═══════════════════════════ The policy ═══════════════════════════ */
-
     /**
-     * Why this balance is, or is not, sellable.
+     * The shape every summary row has, whether or not anything filled it.
      *
-     * The order of the checks is the order a person would use: is there
-     * anything there; is the place right; is the place open; is the batch in a
-     * state to sell; has it expired; does the catalogue still know what it is.
+     * Named once so a caller can rely on the keys existing — a summary that
+     * sometimes omits `excluded_by_reason` invites the `?? 0` that hides a
+     * genuine zero behind a missing key.
      *
-     * @param array<string, mixed> $row
+     * @return array<string, mixed>
      */
-    private function judge(array $row, int $balance): string
+    private static function emptySummary(int $idProduct): array
     {
-        if ($balance <= 0) {
-            return AvailabilityReason::NEGATIVE_OR_ZERO_BALANCE;
+        $buckets = [];
+
+        foreach (AvailabilityClassification::buckets() as $bucket) {
+            $buckets[$bucket] = 0;
         }
 
-        $locationType = (string) $row['location_type'];
-
-        if (!AvailabilityPolicy::isSellableLocationType($locationType)) {
-            return AvailabilityPolicy::reasonForLocationType($locationType);
-        }
-
-        if ((int) $row['location_active'] !== 1) {
-            return AvailabilityReason::LOCATION_INACTIVE;
-        }
-
-        if ((string) $row['point_status'] !== SalesPointStatus::ACTIVE || (int) $row['point_active'] !== 1) {
-            return AvailabilityReason::SALES_POINT_INACTIVE;
-        }
-
-        if ((int) $row['can_store_stock'] !== 1) {
-            return AvailabilityReason::SALES_POINT_WITHOUT_STORAGE_CAPABILITY;
-        }
-
-        $batchReason = AvailabilityPolicy::reasonForBatchStatus((string) $row['batch_status']);
-
-        if ($batchReason !== null) {
-            return $batchReason;
-        }
-
-        if ($this->clock->hasPassed($row['expiry_date'] ?? null)) {
-            return AvailabilityReason::BATCH_EXPIRED;
-        }
-
-        /* The batch froze a product and a combination. If the catalogue no
-           longer has them, the goods exist but cannot be sold as that. */
-        if ((int) ($row['product_found'] ?? 0) <= 0) {
-            return AvailabilityReason::INVALID_PRODUCT_SNAPSHOT;
-        }
-
-        $attribute = (int) $row['id_product_attribute_snapshot'];
-
-        if ($attribute > 0
-            && ((int) ($row['combination_found'] ?? 0) <= 0
-                || (int) ($row['combination_product'] ?? 0) !== (int) $row['id_product_snapshot'])) {
-            return AvailabilityReason::INVALID_COMBINATION_SNAPSHOT;
-        }
-
-        return AvailabilityReason::INCLUDED_SELLABLE;
-    }
-
-    /**
-     * The same policy, for the reduced row the multi-product query returns.
-     *
-     * @param array<string, mixed> $row
-     */
-    private function judgeSummaryRow(array $row): bool
-    {
-        return AvailabilityPolicy::isSellableLocationType((string) $row['location_type'])
-            && (int) $row['location_active'] === 1
-            && (string) $row['point_status'] === SalesPointStatus::ACTIVE
-            && (int) $row['can_store_stock'] === 1
-            && AvailabilityPolicy::isSellableBatchStatus((string) $row['batch_status'])
-            && !$this->clock->hasPassed($row['expiry_date'] ?? null);
+        return [
+            'id_product' => $idProduct,
+            'physical' => 0,
+            'sellable' => 0,
+            'excluded' => 0,
+            'excluded_by_reason' => [],
+            'by_bucket' => $buckets,
+            'by_combination' => [],
+            'warnings' => [],
+            'policy_version' => AvailabilityPolicy::VERSION,
+        ];
     }
 
     /* ═══════════════════════════ Future supply ═══════════════════════════ */
@@ -356,8 +365,19 @@ final class AvailabilityService
         $options = [];
         $preparation = null;
 
+        /* Offers come back combination-specific first (the repository orders
+           `id_product_attribute` DESC), so an exact offer is always preferred
+           to the product-level one when both exist. */
         foreach ($offers as $offer) {
             $mode = (string) $offer['default_supply_mode'];
+
+            /* A combination question answered by a product-level offer is a
+               POSSIBILITY, not a promise: nobody registered that size, its
+               lead time or its price. It is offered, and it is labelled
+               (ADR-101). Present stock is never a fallback — physical units
+               match the exact snapshot or they are not counted at all. */
+            $fallback = $query->isCombinationSpecific()
+                && (int) ($offer['id_product_attribute'] ?? 0) === 0;
 
             /* Only the in-stock option carries a quantity, and only when this
                query actually found sellable stock. */
@@ -372,7 +392,8 @@ final class AvailabilityService
                 new PreparationEstimate(
                     (int) $offer['preparation_days_min'],
                     (int) $offer['preparation_days_max']
-                )
+                ),
+                $fallback
             );
 
             $options[] = $option;
