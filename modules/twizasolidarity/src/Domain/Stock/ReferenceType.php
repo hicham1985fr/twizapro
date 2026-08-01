@@ -32,13 +32,19 @@ final class ReferenceType
     /** An opening posted by a controlled migration or CLI run. */
     public const MIGRATION = 'migration';
 
+    /** A committed receiving session (P6). */
+    public const RECEIVING = 'receiving';
+
     /** A verification fixture. */
     public const FIXTURE = 'fixture';
 
     /** @return string[] */
     public static function all(): array
     {
-        return [self::MANUAL, self::OPENING, self::TRANSFER, self::CORRECTION, self::MIGRATION, self::FIXTURE];
+        return [
+            self::MANUAL, self::OPENING, self::TRANSFER, self::CORRECTION,
+            self::MIGRATION, self::RECEIVING, self::FIXTURE,
+        ];
     }
 
     public static function isValid(?string $value): bool
@@ -87,6 +93,7 @@ final class ReferenceType
             self::TRANSFER => 'Transfer',
             self::CORRECTION => 'Correction',
             self::MIGRATION => 'Migration',
+            self::RECEIVING => 'Receiving',
             self::FIXTURE => 'Fixture',
         ];
     }

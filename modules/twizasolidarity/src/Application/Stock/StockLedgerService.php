@@ -133,6 +133,15 @@ final class StockLedgerService
             ]);
         }
 
+        /* Same reasoning for a receipt: it is the tail of a receiving commit,
+           which owns the inspection, the dispositions and the locations. The
+           generic path knows none of that (ADR-078). */
+        if (MovementType::isReceipt((string) ($movement['movement_type'] ?? ''))) {
+            return $this->refuse(self::INVALID, [
+                'A receipt cannot be posted as a plain movement. Commit a receiving session instead.',
+            ]);
+        }
+
         $key = trim((string) ($movement['idempotency_key'] ?? ''));
         $fingerprint = IdempotencyKey::fingerprint($movement);
 
@@ -217,6 +226,87 @@ final class StockLedgerService
 
             return $this->refuse(self::FAILED, ['The movement could not be written.']);
         }
+    }
+
+    /* ═══════════════════════ Receiving a receipt ═══════════════════════ */
+
+    /**
+     * Post one `receipt_in`, INSIDE a transaction the caller already holds.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THIS METHOD OPENS NO TRANSACTION AND TAKES NO LOCK.              │
+     * │                                                                   │
+     * │  MySQL has no nested transactions: a `START TRANSACTION` inside an │
+     * │  open one implicitly COMMITS it. A receipt commit posts several    │
+     * │  movements and must be atomic across all of them, so it owns the   │
+     * │  transaction and the locks, and this writes within them (ADR-077). │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * The caller is `ReceivingCommitService`, which has already locked the
+     * session, the shipment, its items, its lines and the batch. Calling this
+     * from anywhere else would post a receipt without those guarantees, which
+     * is why `post()` refuses `receipt_in` outright.
+     *
+     * @param array<string, mixed> $movement
+     * @param array<string, mixed> $batch     the locked batch row
+     *
+     * @return array{status: string, id: int, errors: string[]}
+     */
+    public function postReceiptWithinTransaction(array $movement, array $batch): array
+    {
+        $this->errors = [];
+
+        if (!MovementType::isReceipt((string) ($movement['movement_type'] ?? ''))) {
+            return $this->refuse(self::INVALID, ['This path posts receipts only.']);
+        }
+
+        if ((int) ($movement['quantity_delta'] ?? 0) <= 0) {
+            return $this->refuse(self::INVALID, ['A receipt must bring in a positive quantity.']);
+        }
+
+        if ((string) ($movement['reference_type'] ?? '') !== ReferenceType::RECEIVING) {
+            return $this->refuse(self::INVALID, ['A receipt must be referenced as receiving.']);
+        }
+
+        if ((int) ($movement['reference_id'] ?? 0) <= 0 || (int) ($movement['reference_line_id'] ?? 0) <= 0) {
+            return $this->refuse(self::INVALID, [
+                'A receipt must name the receiving session and the receiving line it came from.',
+            ]);
+        }
+
+        $fingerprint = IdempotencyKey::fingerprint($movement);
+
+        /* A replayed commit finds its own earlier work here. */
+        $existing = $this->repository->findMovementByIdempotencyKey(
+            trim((string) ($movement['idempotency_key'] ?? ''))
+        );
+
+        if ($existing !== null) {
+            return $this->resolveExisting($existing, $fingerprint);
+        }
+
+        $context = $this->buildContext($batch, (int) ($movement['id_ts_storage_location'] ?? 0));
+        $errors = StockValidator::validateMovement($movement, $context);
+
+        if ($errors !== []) {
+            $status = BatchStatus::isValid((string) ($context['batch_status'] ?? ''))
+                && !BatchStatus::accepts((string) $context['batch_status'], MovementType::RECEIPT_IN)
+                    ? self::BATCH_REFUSED
+                    : self::INVALID;
+
+            return $this->refuse($status, $errors);
+        }
+
+        $id = $this->insertMovement($movement, $fingerprint);
+
+        if ($id <= 0) {
+            /* No rollback here — the caller owns the transaction and will roll
+               the whole commit back. Rolling back from inside would undo work
+               that is not ours to undo. */
+            return $this->refuse(self::FAILED, ['The receipt movement could not be written.']);
+        }
+
+        return ['status' => self::OK, 'id' => $id, 'errors' => []];
     }
 
     /* ═══════════════════════ Opening a batch ═══════════════════════ */
@@ -1082,7 +1172,15 @@ final class StockLedgerService
      *
      * @return array<string, mixed>|null
      */
-    private function lockBatch(int $idBatch): ?array
+    /**
+     * Lock one batch row.
+     *
+     * Public since P6: the receiving commit owns its own transaction and must
+     * take the same lock, in the same way, before posting into it (ADR-077).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function lockBatch(int $idBatch): ?array
     {
         if ($idBatch <= 0) {
             return null;
@@ -1105,7 +1203,7 @@ final class StockLedgerService
      *
      * @param int[] $ids
      */
-    private function lockLocations(array $ids): void
+    public function lockLocations(array $ids): void
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static function (int $id) {
             return $id > 0;

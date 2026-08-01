@@ -35,7 +35,22 @@ final class VersionStateDb extends Db
     public $history = [];
 
     /**
-     * A complete, healthy schema-5 installation.
+     * Which module version introduced each schema version.
+     *
+     * The real history says exactly this; the double must agree with it or
+     * every check that compares the two becomes meaningless.
+     */
+    public const MODULE_VERSION_BY_SCHEMA = [
+        '1' => '0.2.0',
+        '2' => '0.3.0',
+        '3' => '0.4.0',
+        '4' => '0.5.0',
+        '5' => '0.6.0',
+        '6' => '0.7.0',
+    ];
+
+    /**
+     * A complete, healthy installation of whatever schema the code declares.
      */
     public static function healthy(): self
     {
@@ -51,13 +66,21 @@ final class VersionStateDb extends Db
             $db->uniqueIndexes[$table] = $columns;
         }
 
-        $db->history = [
-            ['schema_version' => '1', 'module_version' => '0.2.0', 'applied_at' => '2026-07-31 17:31:52', 'note' => 'initial install'],
-            ['schema_version' => '2', 'module_version' => '0.3.0', 'applied_at' => '2026-07-31 18:10:28', 'note' => 'upgrade 0.2.0 -> 0.3.0'],
-            ['schema_version' => '3', 'module_version' => '0.4.0', 'applied_at' => '2026-07-31 22:53:00', 'note' => 'upgrade 0.3.0 -> 0.4.0'],
-            ['schema_version' => '4', 'module_version' => '0.5.0', 'applied_at' => '2026-08-01 00:07:09', 'note' => 'P4'],
-            ['schema_version' => '5', 'module_version' => '0.6.0', 'applied_at' => '2026-08-01 01:16:50', 'note' => 'P5'],
-        ];
+        /* Built from the schema map and the module versions that introduced
+           each one, so the double follows the code instead of going stale at
+           every version bump. */
+        $modules = self::MODULE_VERSION_BY_SCHEMA;
+
+        foreach (\Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler::EXPECTED_SCHEMA_VERSIONS as $index => $schema) {
+            $db->history[] = [
+                'schema_version' => $schema,
+                'module_version' => $modules[$schema] ?? '0.0.0',
+                'applied_at' => '2026-07-31 12:00:0' . min(9, $index),
+                'note' => 'schema ' . $schema,
+            ];
+        }
+
+        $db->moduleRow['version'] = \TwizaSolidarity::MODULE_VERSION;
 
         return $db;
     }

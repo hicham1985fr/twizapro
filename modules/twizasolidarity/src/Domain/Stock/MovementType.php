@@ -28,8 +28,18 @@ final class MovementType
     public const CORRECTION_IN = 'correction_in';
     public const CORRECTION_OUT = 'correction_out';
 
-    /* ── reserved for later phases, NOT usable ── */
+    /* ── implemented in P6 ── */
+
+    /**
+     * A receipt from a cooperative.
+     *
+     * Posted ONLY by a committed receiving session (ADR-078). It is not an
+     * opening balance and never was: an opening declares stock that already
+     * exists, a receipt records goods that arrived and were inspected.
+     */
     public const RECEIPT_IN = 'receipt_in';
+
+    /* ── reserved for later phases, NOT usable ── */
     public const SALE_OUT = 'sale_out';
     public const CUSTOMER_RETURN_IN = 'customer_return_in';
     public const SUPPLIER_RETURN_OUT = 'supplier_return_out';
@@ -52,6 +62,7 @@ final class MovementType
             self::INTERNAL_TRANSFER_IN => 1,
             self::CORRECTION_IN => 1,
             self::CORRECTION_OUT => -1,
+            self::RECEIPT_IN => 1,
         ];
     }
 
@@ -65,7 +76,7 @@ final class MovementType
     public static function reserved(): array
     {
         return [
-            self::RECEIPT_IN, self::SALE_OUT, self::CUSTOMER_RETURN_IN,
+            self::SALE_OUT, self::CUSTOMER_RETURN_IN,
             self::SUPPLIER_RETURN_OUT, self::DAMAGE_OUT,
             self::QUARANTINE_TRANSFER, self::FULFILMENT_OUT,
         ];
@@ -112,6 +123,18 @@ final class MovementType
         return $type === self::OPENING_IN;
     }
 
+    /**
+     * Is this a movement only a receiving commit may post?
+     *
+     * Like an opening, a receipt is the tail of an operation with its own
+     * rules — inspection, dispositions, locations — that the generic posting
+     * path knows nothing about (ADR-078).
+     */
+    public static function isReceipt(?string $type): bool
+    {
+        return $type === self::RECEIPT_IN;
+    }
+
     /** Types a human posts by hand, and which therefore need a reason. */
     /**
      * Is this movement one side of an internal transfer?
@@ -155,6 +178,7 @@ final class MovementType
             self::INTERNAL_TRANSFER_IN => 'Internal transfer in',
             self::CORRECTION_IN => 'Correction in',
             self::CORRECTION_OUT => 'Correction out',
+            self::RECEIPT_IN => 'Receipt in',
         ];
     }
 }
