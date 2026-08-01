@@ -189,14 +189,28 @@
           <td>{$m.occurred_at|escape:'html':'UTF-8'}</td>
           <td>{$m.created_at|escape:'html':'UTF-8'}</td>
           <td>
-            {if !$m.reverses_movement_id}
-              <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="ts-inline"
-                    onsubmit="return confirm('{l s='Post a compensating movement that reverses this one? The original stays in the ledger.' d='Modules.Twizasolidarity.Admin' js=1}');">
-                <input type="hidden" name="id_ts_stock_movement" value="{$m.id_ts_stock_movement|intval}" />
-                <input type="hidden" name="form_nonce" value="{$ts_form_nonce|escape:'html':'UTF-8'}" />
-                <input type="text" name="reason_note" required placeholder="{l s='Reason' d='Modules.Twizasolidarity.Admin'}" />
-                <button type="submit" name="submitTsCorrection" class="btn btn-default btn-xs">{l s='Correct' d='Modules.Twizasolidarity.Admin'}</button>
-              </form>
+            {if !$m.reverses_movement_id && !$m.already_corrected}
+              {if $m.is_transfer_side}
+                {* A transfer is one operation of two movements. The confirmation
+                   names both sides, because both will be reversed (ADR-064). *}
+                {capture name='ts_pair_warning'}{l s='Correct this transfer? Both sides are reversed together: %1$d unit(s) go back from location #%2$d to location #%3$d. The original movements stay in the ledger. Correlation: %4$s' d='Modules.Twizasolidarity.Admin' sprintf=[$m.pair_quantity, $m.pair_destination, $m.pair_source, $m.correlation_key] js=1}{/capture}
+                <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="ts-inline"
+                      onsubmit="return confirm('{$smarty.capture.ts_pair_warning}');">
+                  <input type="hidden" name="id_ts_stock_movement" value="{$m.id_ts_stock_movement|intval}" />
+                  <input type="hidden" name="form_nonce" value="{$ts_form_nonce|escape:'html':'UTF-8'}" />
+                  <input type="hidden" name="correction_confirm" value="1" />
+                  <input type="text" name="reason_note" required placeholder="{l s='Reason' d='Modules.Twizasolidarity.Admin'}" />
+                  <button type="submit" name="submitTsTransferCorrection" class="btn btn-default btn-xs">{l s='Correct transfer' d='Modules.Twizasolidarity.Admin'}</button>
+                </form>
+              {else}
+                <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="ts-inline"
+                      onsubmit="return confirm('{l s='Post a compensating movement that reverses this one? The original stays in the ledger.' d='Modules.Twizasolidarity.Admin' js=1}');">
+                  <input type="hidden" name="id_ts_stock_movement" value="{$m.id_ts_stock_movement|intval}" />
+                  <input type="hidden" name="form_nonce" value="{$ts_form_nonce|escape:'html':'UTF-8'}" />
+                  <input type="text" name="reason_note" required placeholder="{l s='Reason' d='Modules.Twizasolidarity.Admin'}" />
+                  <button type="submit" name="submitTsCorrection" class="btn btn-default btn-xs">{l s='Correct' d='Modules.Twizasolidarity.Admin'}</button>
+                </form>
+              {/if}
             {/if}
           </td>
         </tr>
@@ -208,10 +222,38 @@
     {l s='Movements are never edited or deleted. Correcting one posts a new compensating movement that references it.' d='Modules.Twizasolidarity.Admin'}
   </p>
 
+  <h4>{l s='Administrative opening balance' d='Modules.Twizasolidarity.Admin'}</h4>
+
+  {if $ts_has_opening}
+    <p class="help-block">
+      {l s='This batch already has its opening balance. A batch has exactly one, and it is never replaced. Use an adjustment or a correction instead.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+  {else}
+    <p class="help-block">
+      {l s='An opening balance is not a receipt from a cooperative. It declares stock that already exists — for verification, migration, or administratively-authorised opening stock. Real receiving arrives in a later phase.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+
+    <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-actions"
+          onsubmit="return confirm('{l s='Declare this opening balance? A batch may have only one, and it cannot be undone except by a correction.' d='Modules.Twizasolidarity.Admin' js=1}');">
+      <input type="hidden" name="id_ts_stock_batch" value="{$ts_view.id_ts_stock_batch|intval}" />
+      <input type="hidden" name="form_nonce" value="{$ts_form_nonce|escape:'html':'UTF-8'}" />
+      <select class="form-control" name="id_ts_storage_location" required>
+        <option value="">{l s='Storage location' d='Modules.Twizasolidarity.Admin'}</option>
+        {foreach from=$ts_locations item=l}
+          <option value="{$l.id_ts_storage_location|intval}">{$l.label|escape:'html':'UTF-8'}</option>
+        {/foreach}
+      </select>
+      <input type="number" min="1" class="form-control" name="quantity" required placeholder="{l s='Quantity' d='Modules.Twizasolidarity.Admin'}" />
+      <input type="text" class="form-control" name="reason_note" required placeholder="{l s='Reason' d='Modules.Twizasolidarity.Admin'}" />
+      <label class="ts-confirm">
+        <input type="checkbox" name="opening_confirm" value="1" required />
+        {l s='I confirm this is an administrative declaration of existing stock, not a receipt of goods.' d='Modules.Twizasolidarity.Admin'}
+      </label>
+      <button type="submit" name="submitTsOpening" class="btn btn-default">{l s='Declare opening balance' d='Modules.Twizasolidarity.Admin'}</button>
+    </form>
+  {/if}
+
   <h4>{l s='Post a movement' d='Modules.Twizasolidarity.Admin'}</h4>
-  <p class="help-block">
-    {l s='An opening balance is not a receipt from a cooperative. It exists for verification and administratively-authorised opening stock; real receiving arrives in a later phase.' d='Modules.Twizasolidarity.Admin'}
-  </p>
 
   <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-actions">
     <input type="hidden" name="id_ts_stock_batch" value="{$ts_view.id_ts_stock_batch|intval}" />
@@ -228,7 +270,6 @@
       <option value="in">{l s='In' d='Modules.Twizasolidarity.Admin'}</option>
       <option value="out">{l s='Out' d='Modules.Twizasolidarity.Admin'}</option>
     </select>
-    <button type="submit" name="submitTsOpening" class="btn btn-default">{l s='Post opening balance' d='Modules.Twizasolidarity.Admin'}</button>
     <button type="submit" name="submitTsAdjustment" class="btn btn-default">{l s='Post adjustment' d='Modules.Twizasolidarity.Admin'}</button>
   </form>
 

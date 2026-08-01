@@ -2729,6 +2729,126 @@
         <source>An opening balance must target a sellable or general storage location.</source>
         <target>Un solde d'ouverture doit viser un emplacement vendable ou général.</target>
       </trans-unit>
+      <trans-unit id="ee34ac74bc4f7913358731a34790d2461d3d17e7" resname="Administrative opening balance">
+        <source>Administrative opening balance</source>
+        <target>Solde d'ouverture administratif</target>
+      </trans-unit>
+      <trans-unit id="f01821516065bb239db5d3f4d35a5925f6172c3f" resname="Declare opening balance">
+        <source>Declare opening balance</source>
+        <target>Déclarer le solde d'ouverture</target>
+      </trans-unit>
+      <trans-unit id="7cd5f2b88859ce17a2724c3df6032556d0db9a3a" resname="This batch already has its opening balance. A batch has exactly one, and it is never replaced. Use an adjustment or a correction instead.">
+        <source>This batch already has its opening balance. A batch has exactly one, and it is never replaced. Use an adjustment or a correction instead.</source>
+        <target>Ce lot possède déjà son solde d'ouverture. Un lot n'en a qu'un seul, et il n'est jamais remplacé. Utilisez plutôt un ajustement ou une correction.</target>
+      </trans-unit>
+      <trans-unit id="4b3fd8bba64e25da2b65e3a3b33d55ad969dd6cb" resname="An opening balance is not a receipt from a cooperative. It declares stock that already exists — for verification, migration, or administratively-authorised opening stock. Real receiving arrives in a later phase.">
+        <source>An opening balance is not a receipt from a cooperative. It declares stock that already exists — for verification, migration, or administratively-authorised opening stock. Real receiving arrives in a later phase.</source>
+        <target>Un solde d'ouverture n'est pas une réception d'une coopérative. Il déclare un stock qui existe déjà — pour vérification, migration ou stock d'ouverture autorisé administrativement. La réception réelle arrive dans une phase ultérieure.</target>
+      </trans-unit>
+      <trans-unit id="fb48f08d154d4d22c112dfb87081a718134b2f03" resname="Declare this opening balance? A batch may have only one, and it cannot be undone except by a correction.">
+        <source>Declare this opening balance? A batch may have only one, and it cannot be undone except by a correction.</source>
+        <target>Déclarer ce solde d'ouverture ? Un lot n'en admet qu'un seul, et il ne peut être annulé que par une correction.</target>
+      </trans-unit>
+      <trans-unit id="424dfd737cc0dd178832daafbc702859f163b4ae" resname="I confirm this is an administrative declaration of existing stock, not a receipt of goods.">
+        <source>I confirm this is an administrative declaration of existing stock, not a receipt of goods.</source>
+        <target>Je confirme qu'il s'agit d'une déclaration administrative d'un stock existant, et non d'une réception de marchandises.</target>
+      </trans-unit>
+      <trans-unit id="b0ec286ee78ef75f39a056c1e4ca9601eae323c1" resname="Confirm that this opening balance is an administrative declaration, not a receipt of goods.">
+        <source>Confirm that this opening balance is an administrative declaration, not a receipt of goods.</source>
+        <target>Confirmez que ce solde d'ouverture est une déclaration administrative et non une réception de marchandises.</target>
+      </trans-unit>
+      <trans-unit id="44ba2051a5ac143eb4babb68904c950ed2dc707a" resname="This batch already has an opening balance. Post an adjustment instead of a second opening.">
+        <source>This batch already has an opening balance. Post an adjustment instead of a second opening.</source>
+        <target>Ce lot possède déjà un solde d'ouverture. Enregistrez un ajustement plutôt qu'une seconde ouverture.</target>
+      </trans-unit>
+      <trans-unit id="62cd9a6211daa75d868b4b4944e0a3bd6a22cb33" resname="A draft batch is opened by declaring its opening balance, not by changing its status.">
+        <source>A draft batch is opened by declaring its opening balance, not by changing its status.</source>
+        <target>Un lot en brouillon s'ouvre en déclarant son solde d'ouverture, pas en changeant son statut.</target>
+      </trans-unit>
+      <trans-unit id="569240ebd60ef6b0c3d2cbf1ef1864e223a4b7a8" resname="Correct transfer">
+        <source>Correct transfer</source>
+        <target>Corriger le transfert</target>
+      </trans-unit>
+      <trans-unit id="c1c0b65cc113bff197f4ca13b02d5bda13f883df" resname="Correct this transfer? Both sides are reversed together: %1$d unit(s) go back from location #%2$d to location #%3$d. The original movements stay in the ledger. Correlation: %4$s">
+        <source>Correct this transfer? Both sides are reversed together: %1$d unit(s) go back from location #%2$d to location #%3$d. The original movements stay in the ledger. Correlation: %4$s</source>
+        <target>Corriger ce transfert ? Les deux côtés sont annulés ensemble : %1$d unité(s) reviennent de l'emplacement n°%2$d vers l'emplacement n°%3$d. Les mouvements d'origine restent dans le registre. Corrélation : %4$s</target>
+      </trans-unit>
+      <trans-unit id="732ee5f7c324efcd67b3154338972eee2caaef72" resname="Confirm that both sides of this transfer are to be reversed.">
+        <source>Confirm that both sides of this transfer are to be reversed.</source>
+        <target>Confirmez que les deux côtés de ce transfert doivent être annulés.</target>
+      </trans-unit>
+      <trans-unit id="77ba8758a8fc4d33361d8162d6a5931ee6fd3a47" resname="Transfer corrected. Both sides were reversed and the original movements are unchanged.">
+        <source>Transfer corrected. Both sides were reversed and the original movements are unchanged.</source>
+        <target>Transfert corrigé. Les deux côtés ont été annulés et les mouvements d'origine sont inchangés.</target>
+      </trans-unit>
+      <trans-unit id="806827717b01260c70202f986076e1de25d39ffc" resname="This movement is one side of a transfer. Use &quot;Correct transfer&quot; so that both sides are reversed together.">
+        <source>This movement is one side of a transfer. Use &quot;Correct transfer&quot; so that both sides are reversed together.</source>
+        <target>Ce mouvement est un côté d'un transfert. Utilisez « Corriger le transfert » pour que les deux côtés soient annulés ensemble.</target>
+      </trans-unit>
+      <trans-unit id="2ff491a829abaf6b30e3fba745806f7f0813646f" resname="This transfer is not recorded as a sound pair and cannot be corrected automatically. Investigate it manually.">
+        <source>This transfer is not recorded as a sound pair and cannot be corrected automatically. Investigate it manually.</source>
+        <target>Ce transfert n'est pas enregistré comme une paire valide et ne peut pas être corrigé automatiquement. Analysez-le manuellement.</target>
+      </trans-unit>
+      <trans-unit id="cd4f1f98272520df6b461dbc007cf10e50d44264" resname="Transfer correlations with more than two sides">
+        <source>Transfer correlations with more than two sides</source>
+        <target>Corrélations de transfert comptant plus de deux côtés</target>
+      </trans-unit>
+      <trans-unit id="1941080c16519cb12a1ceb513c3fda72c7c28105" resname="Transfer pairs spread across two batches">
+        <source>Transfer pairs spread across two batches</source>
+        <target>Paires de transfert réparties sur deux lots</target>
+      </trans-unit>
+      <trans-unit id="3032897d32a620030b0de58673ad8996a6a33566" resname="One side of a transfer reversed on its own">
+        <source>One side of a transfer reversed on its own</source>
+        <target>Un côté d'un transfert annulé isolément</target>
+      </trans-unit>
+      <trans-unit id="821c478e2889ba64c70c658b9ca350012be1a669" resname="Transfers where only one side carries a reversal">
+        <source>Transfers where only one side carries a reversal</source>
+        <target>Transferts dont un seul côté porte une annulation</target>
+      </trans-unit>
+      <trans-unit id="e46cb3e5e3e309c1c27cf239bf666c0bc68a45bc" resname="Transfers corrected more than once">
+        <source>Transfers corrected more than once</source>
+        <target>Transferts corrigés plus d'une fois</target>
+      </trans-unit>
+      <trans-unit id="8ed7794cbf2602708004ca1dba298386c4550dc2" resname="Transfer corrections with only one side written">
+        <source>Transfer corrections with only one side written</source>
+        <target>Corrections de transfert dont un seul côté est écrit</target>
+      </trans-unit>
+      <trans-unit id="1205d6d75971842a8bf7792a8cc3511307fc5326" resname="Transfer correction pairs that do not sum to zero">
+        <source>Transfer correction pairs that do not sum to zero</source>
+        <target>Paires de correction de transfert dont la somme n'est pas nulle</target>
+      </trans-unit>
+      <trans-unit id="807a01059fab03649b6905e6a50d04e9fddaaccf" resname="Stock batches with more than one opening balance">
+        <source>Stock batches with more than one opening balance</source>
+        <target>Lots de stock ayant plus d'un solde d'ouverture</target>
+      </trans-unit>
+      <trans-unit id="80402cb8459827864172fa72820e153091211a98" resname="Stock batches in use without an opening balance">
+        <source>Stock batches in use without an opening balance</source>
+        <target>Lots de stock utilisés sans solde d'ouverture</target>
+      </trans-unit>
+      <trans-unit id="1c169d286e77d12a4b663eeacee4be23bda47291" resname="Draft stock batches that already hold stock">
+        <source>Draft stock batches that already hold stock</source>
+        <target>Lots de stock en brouillon détenant déjà du stock</target>
+      </trans-unit>
+      <trans-unit id="2b1b38e069394de18fff804ef52c0da4142c621e" resname="Opening balances declared on a blocked, closed or archived batch">
+        <source>Opening balances declared on a blocked, closed or archived batch</source>
+        <target>Soldes d'ouverture déclarés sur un lot bloqué, clôturé ou archivé</target>
+      </trans-unit>
+      <trans-unit id="da66efa545cbf152753e7c9b80188c271171b482" resname="Opening balances with no reason">
+        <source>Opening balances with no reason</source>
+        <target>Soldes d'ouverture sans motif</target>
+      </trans-unit>
+      <trans-unit id="e495f783a18648ebc1dcd4e727e06917f8aeb79c" resname="Employee opening balances that name no employee">
+        <source>Employee opening balances that name no employee</source>
+        <target>Soldes d'ouverture employé ne nommant aucun employé</target>
+      </trans-unit>
+      <trans-unit id="d2d2ef9f4901b12dcde721c6f64af7fdbef80bca" resname="Opening balances whose reference and actor disagree">
+        <source>Opening balances whose reference and actor disagree</source>
+        <target>Soldes d'ouverture dont la référence et l'acteur ne concordent pas</target>
+      </trans-unit>
+      <trans-unit id="373d254d163d194fb8db51ced0a49c024bab4d34" resname="Stock batches with conflicting opening balances">
+        <source>Stock batches with conflicting opening balances</source>
+        <target>Lots de stock aux soldes d'ouverture contradictoires</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

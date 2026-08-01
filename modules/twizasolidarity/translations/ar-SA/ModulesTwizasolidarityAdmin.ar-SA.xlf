@@ -2729,6 +2729,126 @@
         <source>An opening balance must target a sellable or general storage location.</source>
         <target>يجب أن يستهدف الرصيد الافتتاحي موقعاً قابلاً للبيع أو عاماً.</target>
       </trans-unit>
+      <trans-unit id="ee34ac74bc4f7913358731a34790d2461d3d17e7" resname="Administrative opening balance">
+        <source>Administrative opening balance</source>
+        <target>رصيد افتتاحي إداري</target>
+      </trans-unit>
+      <trans-unit id="f01821516065bb239db5d3f4d35a5925f6172c3f" resname="Declare opening balance">
+        <source>Declare opening balance</source>
+        <target>إعلان الرصيد الافتتاحي</target>
+      </trans-unit>
+      <trans-unit id="7cd5f2b88859ce17a2724c3df6032556d0db9a3a" resname="This batch already has its opening balance. A batch has exactly one, and it is never replaced. Use an adjustment or a correction instead.">
+        <source>This batch already has its opening balance. A batch has exactly one, and it is never replaced. Use an adjustment or a correction instead.</source>
+        <target>تتوفر هذه الدفعة على رصيدها الافتتاحي. لكل دفعة رصيد افتتاحي واحد لا يُستبدل أبداً. استعمل تعديلاً أو تصحيحاً عوض ذلك.</target>
+      </trans-unit>
+      <trans-unit id="4b3fd8bba64e25da2b65e3a3b33d55ad969dd6cb" resname="An opening balance is not a receipt from a cooperative. It declares stock that already exists — for verification, migration, or administratively-authorised opening stock. Real receiving arrives in a later phase.">
+        <source>An opening balance is not a receipt from a cooperative. It declares stock that already exists — for verification, migration, or administratively-authorised opening stock. Real receiving arrives in a later phase.</source>
+        <target>الرصيد الافتتاحي ليس استلاماً من تعاونية. إنه إعلان عن مخزون قائم فعلاً — للتحقق أو الترحيل أو المخزون الافتتاحي المرخّص إدارياً. الاستلام الفعلي يأتي في مرحلة لاحقة.</target>
+      </trans-unit>
+      <trans-unit id="fb48f08d154d4d22c112dfb87081a718134b2f03" resname="Declare this opening balance? A batch may have only one, and it cannot be undone except by a correction.">
+        <source>Declare this opening balance? A batch may have only one, and it cannot be undone except by a correction.</source>
+        <target>هل تعلن هذا الرصيد الافتتاحي؟ لا تقبل الدفعة إلا واحداً، ولا يمكن التراجع عنه إلا بتصحيح.</target>
+      </trans-unit>
+      <trans-unit id="424dfd737cc0dd178832daafbc702859f163b4ae" resname="I confirm this is an administrative declaration of existing stock, not a receipt of goods.">
+        <source>I confirm this is an administrative declaration of existing stock, not a receipt of goods.</source>
+        <target>أؤكد أن هذا إعلان إداري عن مخزون قائم، وليس استلاماً لبضاعة.</target>
+      </trans-unit>
+      <trans-unit id="b0ec286ee78ef75f39a056c1e4ca9601eae323c1" resname="Confirm that this opening balance is an administrative declaration, not a receipt of goods.">
+        <source>Confirm that this opening balance is an administrative declaration, not a receipt of goods.</source>
+        <target>أكّد أن هذا الرصيد الافتتاحي إعلان إداري وليس استلاماً لبضاعة.</target>
+      </trans-unit>
+      <trans-unit id="44ba2051a5ac143eb4babb68904c950ed2dc707a" resname="This batch already has an opening balance. Post an adjustment instead of a second opening.">
+        <source>This batch already has an opening balance. Post an adjustment instead of a second opening.</source>
+        <target>تتوفر هذه الدفعة على رصيد افتتاحي. سجّل تعديلاً عوض رصيد افتتاحي ثانٍ.</target>
+      </trans-unit>
+      <trans-unit id="62cd9a6211daa75d868b4b4944e0a3bd6a22cb33" resname="A draft batch is opened by declaring its opening balance, not by changing its status.">
+        <source>A draft batch is opened by declaring its opening balance, not by changing its status.</source>
+        <target>تُفتح الدفعة المسودة بإعلان رصيدها الافتتاحي، لا بتغيير حالتها.</target>
+      </trans-unit>
+      <trans-unit id="569240ebd60ef6b0c3d2cbf1ef1864e223a4b7a8" resname="Correct transfer">
+        <source>Correct transfer</source>
+        <target>تصحيح التحويل</target>
+      </trans-unit>
+      <trans-unit id="c1c0b65cc113bff197f4ca13b02d5bda13f883df" resname="Correct this transfer? Both sides are reversed together: %1$d unit(s) go back from location #%2$d to location #%3$d. The original movements stay in the ledger. Correlation: %4$s">
+        <source>Correct this transfer? Both sides are reversed together: %1$d unit(s) go back from location #%2$d to location #%3$d. The original movements stay in the ledger. Correlation: %4$s</source>
+        <target>هل تصحّح هذا التحويل؟ يُعكس الجانبان معاً: %1$d وحدة تعود من الموقع رقم %2$d إلى الموقع رقم %3$d. تبقى الحركات الأصلية في السجل. مفتاح الربط: %4$s</target>
+      </trans-unit>
+      <trans-unit id="732ee5f7c324efcd67b3154338972eee2caaef72" resname="Confirm that both sides of this transfer are to be reversed.">
+        <source>Confirm that both sides of this transfer are to be reversed.</source>
+        <target>أكّد أن جانبَي هذا التحويل سيُعكسان معاً.</target>
+      </trans-unit>
+      <trans-unit id="77ba8758a8fc4d33361d8162d6a5931ee6fd3a47" resname="Transfer corrected. Both sides were reversed and the original movements are unchanged.">
+        <source>Transfer corrected. Both sides were reversed and the original movements are unchanged.</source>
+        <target>تم تصحيح التحويل. عُكس الجانبان وبقيت الحركات الأصلية دون تغيير.</target>
+      </trans-unit>
+      <trans-unit id="806827717b01260c70202f986076e1de25d39ffc" resname="This movement is one side of a transfer. Use &quot;Correct transfer&quot; so that both sides are reversed together.">
+        <source>This movement is one side of a transfer. Use &quot;Correct transfer&quot; so that both sides are reversed together.</source>
+        <target>هذه الحركة أحد جانبَي تحويل. استعمل «تصحيح التحويل» ليُعكس الجانبان معاً.</target>
+      </trans-unit>
+      <trans-unit id="2ff491a829abaf6b30e3fba745806f7f0813646f" resname="This transfer is not recorded as a sound pair and cannot be corrected automatically. Investigate it manually.">
+        <source>This transfer is not recorded as a sound pair and cannot be corrected automatically. Investigate it manually.</source>
+        <target>هذا التحويل غير مسجَّل كزوج سليم ولا يمكن تصحيحه آلياً. افحصه يدوياً.</target>
+      </trans-unit>
+      <trans-unit id="cd4f1f98272520df6b461dbc007cf10e50d44264" resname="Transfer correlations with more than two sides">
+        <source>Transfer correlations with more than two sides</source>
+        <target>مفاتيح ربط تحويل بأكثر من جانبين</target>
+      </trans-unit>
+      <trans-unit id="1941080c16519cb12a1ceb513c3fda72c7c28105" resname="Transfer pairs spread across two batches">
+        <source>Transfer pairs spread across two batches</source>
+        <target>أزواج تحويل موزَّعة على دفعتين</target>
+      </trans-unit>
+      <trans-unit id="3032897d32a620030b0de58673ad8996a6a33566" resname="One side of a transfer reversed on its own">
+        <source>One side of a transfer reversed on its own</source>
+        <target>جانب واحد من تحويل عُكس بمفرده</target>
+      </trans-unit>
+      <trans-unit id="821c478e2889ba64c70c658b9ca350012be1a669" resname="Transfers where only one side carries a reversal">
+        <source>Transfers where only one side carries a reversal</source>
+        <target>تحويلات يحمل جانب واحد منها عكساً</target>
+      </trans-unit>
+      <trans-unit id="e46cb3e5e3e309c1c27cf239bf666c0bc68a45bc" resname="Transfers corrected more than once">
+        <source>Transfers corrected more than once</source>
+        <target>تحويلات صُحّحت أكثر من مرة</target>
+      </trans-unit>
+      <trans-unit id="8ed7794cbf2602708004ca1dba298386c4550dc2" resname="Transfer corrections with only one side written">
+        <source>Transfer corrections with only one side written</source>
+        <target>تصحيحات تحويل كُتب منها جانب واحد فقط</target>
+      </trans-unit>
+      <trans-unit id="1205d6d75971842a8bf7792a8cc3511307fc5326" resname="Transfer correction pairs that do not sum to zero">
+        <source>Transfer correction pairs that do not sum to zero</source>
+        <target>أزواج تصحيح تحويل مجموعها ليس صفراً</target>
+      </trans-unit>
+      <trans-unit id="807a01059fab03649b6905e6a50d04e9fddaaccf" resname="Stock batches with more than one opening balance">
+        <source>Stock batches with more than one opening balance</source>
+        <target>دفعات مخزون بأكثر من رصيد افتتاحي</target>
+      </trans-unit>
+      <trans-unit id="80402cb8459827864172fa72820e153091211a98" resname="Stock batches in use without an opening balance">
+        <source>Stock batches in use without an opening balance</source>
+        <target>دفعات مخزون مستعملة دون رصيد افتتاحي</target>
+      </trans-unit>
+      <trans-unit id="1c169d286e77d12a4b663eeacee4be23bda47291" resname="Draft stock batches that already hold stock">
+        <source>Draft stock batches that already hold stock</source>
+        <target>دفعات مخزون مسودة تحتفظ بمخزون فعلاً</target>
+      </trans-unit>
+      <trans-unit id="2b1b38e069394de18fff804ef52c0da4142c621e" resname="Opening balances declared on a blocked, closed or archived batch">
+        <source>Opening balances declared on a blocked, closed or archived batch</source>
+        <target>أرصدة افتتاحية أُعلنت على دفعة محظورة أو مقفلة أو مؤرشفة</target>
+      </trans-unit>
+      <trans-unit id="da66efa545cbf152753e7c9b80188c271171b482" resname="Opening balances with no reason">
+        <source>Opening balances with no reason</source>
+        <target>أرصدة افتتاحية بلا سبب</target>
+      </trans-unit>
+      <trans-unit id="e495f783a18648ebc1dcd4e727e06917f8aeb79c" resname="Employee opening balances that name no employee">
+        <source>Employee opening balances that name no employee</source>
+        <target>أرصدة افتتاحية بفاعل موظف دون تحديد الموظف</target>
+      </trans-unit>
+      <trans-unit id="d2d2ef9f4901b12dcde721c6f64af7fdbef80bca" resname="Opening balances whose reference and actor disagree">
+        <source>Opening balances whose reference and actor disagree</source>
+        <target>أرصدة افتتاحية لا يتطابق فيها المرجع مع الفاعل</target>
+      </trans-unit>
+      <trans-unit id="373d254d163d194fb8db51ced0a49c024bab4d34" resname="Stock batches with conflicting opening balances">
+        <source>Stock batches with conflicting opening balances</source>
+        <target>دفعات مخزون بأرصدة افتتاحية متضاربة</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

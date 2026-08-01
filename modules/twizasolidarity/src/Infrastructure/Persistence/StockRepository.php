@@ -27,6 +27,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Domain\Stock\BatchStatus;
+use Twiza\Solidarity\Domain\Stock\MovementType;
 use Twiza\Solidarity\Domain\Stock\StockValidator;
 
 final class StockRepository
@@ -403,6 +404,79 @@ final class StockRepository
         }
 
         return $out;
+    }
+
+    /**
+     * How many opening movements a batch already has.
+     *
+     * A batch has at most ONE logical opening (ADR-066). This is the query
+     * that enforces it, and it is deliberately a count rather than a boolean
+     * so a diagnostic can report *how many* when the invariant is broken.
+     */
+    public function openingCount(int $idBatch): int
+    {
+        if ($idBatch <= 0) {
+            return 0;
+        }
+
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_MOVEMENT) . '`
+             WHERE `id_ts_stock_batch` = ' . (int) $idBatch . '
+               AND `movement_type` = \'' . pSQL(MovementType::OPENING_IN) . '\''
+        );
+    }
+
+    /**
+     * Every ORIGINAL movement sharing a correlation key.
+     *
+     * "Original" means it reverses nothing — a compensating movement carries
+     * the same correlation only when it is itself part of a correction pair,
+     * and must never be mistaken for a side of the transfer it corrects.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function movementsByCorrelation(string $correlation): array
+    {
+        $correlation = trim($correlation);
+
+        if ($correlation === '') {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT * FROM `' . $this->t(self::TABLE_MOVEMENT) . '`
+             WHERE `correlation_key` = \'' . pSQL($correlation) . '\'
+               AND `reverses_movement_id` IS NULL
+             ORDER BY `id_ts_stock_movement` ASC'
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * The compensating movements already written for a correlation, if any.
+     *
+     * Used to answer a repeated correction request with the SAME result rather
+     * than a refusal: asking twice is a retry, not an error (ADR-065).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function compensationsForCorrelation(string $correctionCorrelation): array
+    {
+        $correctionCorrelation = trim($correctionCorrelation);
+
+        if ($correctionCorrelation === '') {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT * FROM `' . $this->t(self::TABLE_MOVEMENT) . '`
+             WHERE `correlation_key` = \'' . pSQL($correctionCorrelation) . '\'
+               AND `reverses_movement_id` IS NOT NULL
+             ORDER BY `id_ts_stock_movement` ASC'
+        );
+
+        return is_array($rows) ? $rows : [];
     }
 
     /** How many times a movement has already been reversed. */

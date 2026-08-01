@@ -29,18 +29,53 @@ final class ReferenceType
     /** A compensating movement. */
     public const CORRECTION = 'correction';
 
+    /** An opening posted by a controlled migration or CLI run. */
+    public const MIGRATION = 'migration';
+
     /** A verification fixture. */
     public const FIXTURE = 'fixture';
 
     /** @return string[] */
     public static function all(): array
     {
-        return [self::MANUAL, self::OPENING, self::TRANSFER, self::CORRECTION, self::FIXTURE];
+        return [self::MANUAL, self::OPENING, self::TRANSFER, self::CORRECTION, self::MIGRATION, self::FIXTURE];
     }
 
     public static function isValid(?string $value): bool
     {
         return $value !== null && in_array($value, self::all(), true);
+    }
+
+    /**
+     * References an OPENING movement may carry.
+     *
+     * An opening puts physical stock into the ledger without a supplier
+     * delivery behind it, so who did it and why must be legible. A generic
+     * `manual` reference would make an administrative opening indistinguishable
+     * from an ordinary adjustment (ADR-067).
+     *
+     * @return string[]
+     */
+    public static function openingReferences(): array
+    {
+        return [self::OPENING, self::MIGRATION, self::FIXTURE];
+    }
+
+    /**
+     * The actor type each opening reference requires.
+     *
+     * `system` is deliberately absent from every entry: no unattended process
+     * may silently create physical stock.
+     *
+     * @return array<string, string>
+     */
+    public static function openingActorFor(): array
+    {
+        return [
+            self::OPENING => ActorType::EMPLOYEE,
+            self::MIGRATION => ActorType::MIGRATION,
+            self::FIXTURE => ActorType::FIXTURE,
+        ];
     }
 
     /** @return array<string, string> */
@@ -51,6 +86,7 @@ final class ReferenceType
             self::OPENING => 'Opening',
             self::TRANSFER => 'Transfer',
             self::CORRECTION => 'Correction',
+            self::MIGRATION => 'Migration',
             self::FIXTURE => 'Fixture',
         ];
     }

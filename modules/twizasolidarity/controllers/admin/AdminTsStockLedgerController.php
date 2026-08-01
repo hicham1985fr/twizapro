@@ -18,6 +18,7 @@ use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Domain\Stock\ActorType;
 use Twiza\Solidarity\Domain\Stock\BatchStatus;
 use Twiza\Solidarity\Domain\Stock\MovementType;
+use Twiza\Solidarity\Domain\Stock\ReferenceType;
 use Twiza\Solidarity\Domain\Stock\StockValidator;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
@@ -69,6 +70,7 @@ class AdminTsStockLedgerController extends ModuleAdminController
         $writeActions = [
             'submitTsBatch', 'submitTsBatchStatus', 'submitTsOpening',
             'submitTsAdjustment', 'submitTsTransfer', 'submitTsCorrection',
+            'submitTsTransferCorrection',
         ];
 
         $isWrite = false;
@@ -109,6 +111,8 @@ class AdminTsStockLedgerController extends ModuleAdminController
             $this->processTransfer();
         } elseif (Tools::isSubmit('submitTsCorrection')) {
             $this->processCorrection();
+        } elseif (Tools::isSubmit('submitTsTransferCorrection')) {
+            $this->processTransferCorrection();
         }
 
         return parent::postProcess();
@@ -192,6 +196,18 @@ class AdminTsStockLedgerController extends ModuleAdminController
             return;
         }
 
+        /* A draft becomes open by declaring its opening balance, not by a
+           status change. Otherwise the batch would be open with an empty
+           ledger, which is the one state the opening lifecycle exists to
+           prevent (ADR-066). */
+        if ($status === BatchStatus::OPEN
+            && (string) $batch['status'] === BatchStatus::DRAFT
+            && $this->repository->openingCount($id) === 0) {
+            $this->errors[] = $this->module->t('A draft batch is opened by declaring its opening balance, not by changing its status.');
+
+            return;
+        }
+
         /* Archiving a batch that still holds stock would hide a real quantity
            from every report that filters on status. */
         if ($status === BatchStatus::ARCHIVED && $this->ledger->balanceOfBatch($id) !== 0) {
@@ -209,8 +225,22 @@ class AdminTsStockLedgerController extends ModuleAdminController
         $this->confirmations[] = $this->module->t('Batch status updated.');
     }
 
+    /**
+     * The one administrative opening a batch may ever have.
+     *
+     * The form asks for an explicit acknowledgement because this operation
+     * asserts that goods exist which no receipt accounts for. It is not
+     * receiving, and the Back Office never offers to add a second one
+     * (ADR-066, ADR-067).
+     */
     private function processOpening(): void
     {
+        if (!Tools::getValue('opening_confirm')) {
+            $this->errors[] = $this->module->t('Confirm that this opening balance is an administrative declaration, not a receipt of goods.');
+
+            return;
+        }
+
         $result = $this->ledger->openBatchWithOpeningBalance(
             (int) Tools::getValue('id_ts_stock_batch'),
             (int) Tools::getValue('id_ts_storage_location'),
@@ -218,7 +248,8 @@ class AdminTsStockLedgerController extends ModuleAdminController
             $this->operationKey('open'),
             ActorType::EMPLOYEE,
             (int) ($this->context->employee->id ?? 0),
-            (string) Tools::getValue('reason_note')
+            (string) Tools::getValue('reason_note'),
+            ReferenceType::OPENING
         );
 
         $this->reportLedgerResult($result, $this->module->t('Opening balance posted.'));
@@ -281,6 +312,34 @@ class AdminTsStockLedgerController extends ModuleAdminController
     }
 
     /**
+     * Correct a transfer — both sides, one operation.
+     *
+     * The form submits either movement id; the service resolves the pair and
+     * derives its own identity, so clicking from the outbound row and clicking
+     * from the inbound row are the same request (ADR-065).
+     */
+    private function processTransferCorrection(): void
+    {
+        if (!Tools::getValue('correction_confirm')) {
+            $this->errors[] = $this->module->t('Confirm that both sides of this transfer are to be reversed.');
+
+            return;
+        }
+
+        $result = $this->ledger->correctTransfer(
+            (int) Tools::getValue('id_ts_stock_movement'),
+            ActorType::EMPLOYEE,
+            (int) ($this->context->employee->id ?? 0),
+            (string) Tools::getValue('reason_note')
+        );
+
+        $this->reportLedgerResult(
+            $result,
+            $this->module->t('Transfer corrected. Both sides were reversed and the original movements are unchanged.')
+        );
+    }
+
+    /**
      * A stable key for one submitted operation.
      *
      * Derived from what the form actually asks for, so a double-submitted form
@@ -324,6 +383,25 @@ class AdminTsStockLedgerController extends ModuleAdminController
 
             case StockLedgerService::IDEMPOTENCY_CONFLICT:
                 $this->errors[] = $this->module->t('This operation key has already been used for a different movement.');
+
+                return;
+
+            case StockLedgerService::OPENING_CONFLICT:
+                $this->errors[] = $this->module->t('This batch already has an opening balance. Post an adjustment instead of a second opening.');
+
+                return;
+
+            case StockLedgerService::TRANSFER_PAIR_REQUIRED:
+                $this->errors[] = $this->module->t('This movement is one side of a transfer. Use "Correct transfer" so that both sides are reversed together.');
+
+                return;
+
+            case StockLedgerService::MALFORMED_TRANSFER:
+                $this->errors[] = $this->module->t('This transfer is not recorded as a sound pair and cannot be corrected automatically. Investigate it manually.');
+
+                foreach ($result['errors'] as $error) {
+                    $this->errors[] = $this->module->t($error);
+                }
 
                 return;
 
@@ -396,7 +474,7 @@ class AdminTsStockLedgerController extends ModuleAdminController
             $view = $this->repository->findBatch($viewId);
 
             if ($view !== null) {
-                $movements = $this->repository->movementsOfBatch($viewId);
+                $movements = $this->decorateMovements($this->repository->movementsOfBatch($viewId));
                 $balances = $this->repository->balancesByLocation($viewId);
                 $locations = $this->storageLocations($idLang);
             }
@@ -415,6 +493,9 @@ class AdminTsStockLedgerController extends ModuleAdminController
             'ts_balances' => $balances,
             'ts_locations' => $locations,
             'ts_view_balance' => $view === null ? 0 : $this->ledger->balanceOfBatch($viewId),
+            /* A batch has at most one opening. Once it exists the Back Office
+               offers no way to add another (ADR-066). */
+            'ts_has_opening' => $view !== null && $this->repository->openingCount($viewId) > 0,
             'ts_form_nonce' => substr(hash('sha256', (string) $viewId . (string) ($this->context->employee->id ?? 0)), 0, 16),
             'ts_link' => self::$currentIndex . '&token=' . $this->token,
         ]);
@@ -422,6 +503,68 @@ class AdminTsStockLedgerController extends ModuleAdminController
         return $this->context->smarty->fetch(
             _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/stockledger.tpl'
         );
+    }
+
+    /**
+     * Tell each row what it is, so the template offers the right operation.
+     *
+     * A transfer side gets its counterpart's location and the shared
+     * correlation key, because the confirmation must say what will happen on
+     * BOTH sides before the operator agrees to it (ADR-064).
+     *
+     * @param array<int, array<string, mixed>> $movements
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function decorateMovements(array $movements): array
+    {
+        $reversed = [];
+
+        foreach ($movements as $movement) {
+            if (!empty($movement['reverses_movement_id'])) {
+                $reversed[(int) $movement['reverses_movement_id']] = true;
+            }
+        }
+
+        foreach ($movements as $index => $movement) {
+            $isTransferSide = MovementType::isTransferSide((string) $movement['movement_type'])
+                && empty($movement['reverses_movement_id']);
+
+            $counterpart = null;
+
+            if ($isTransferSide) {
+                foreach ($movements as $other) {
+                    if ((int) $other['id_ts_stock_movement'] === (int) $movement['id_ts_stock_movement']
+                        || empty($other['correlation_key'])
+                        || (string) $other['correlation_key'] !== (string) $movement['correlation_key']
+                        || !empty($other['reverses_movement_id'])) {
+                        continue;
+                    }
+
+                    $counterpart = $other;
+                    break;
+                }
+            }
+
+            $movements[$index]['is_transfer_side'] = $isTransferSide;
+            $movements[$index]['already_corrected'] = isset($reversed[(int) $movement['id_ts_stock_movement']]);
+            $movements[$index]['pair_other_location'] = $counterpart === null
+                ? 0
+                : (int) $counterpart['id_ts_storage_location'];
+            $movements[$index]['pair_quantity'] = abs((int) $movement['quantity_delta']);
+            $movements[$index]['pair_source'] = $isTransferSide
+                ? (int) ((string) $movement['movement_type'] === MovementType::INTERNAL_TRANSFER_OUT
+                    ? $movement['id_ts_storage_location']
+                    : ($counterpart === null ? 0 : $counterpart['id_ts_storage_location']))
+                : 0;
+            $movements[$index]['pair_destination'] = $isTransferSide
+                ? (int) ((string) $movement['movement_type'] === MovementType::INTERNAL_TRANSFER_IN
+                    ? $movement['id_ts_storage_location']
+                    : ($counterpart === null ? 0 : $counterpart['id_ts_storage_location']))
+                : 0;
+        }
+
+        return $movements;
     }
 
     /**
