@@ -23,6 +23,7 @@ use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\StockIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\VersionIntegrityRepository;
@@ -480,6 +481,55 @@ class DiagnosticsService
             'stock_usage_guard_not_registered' => 'A usage guard has stopped counting stock dependencies',
             'stock_append_only_surface_violated' => 'The ledger repository exposes a mutation method',
             'stock_available_written_by_twiza' => 'TWIZA writes to the PrestaShop stock_available table',
+            'receiving_shipment_without_cooperative' => 'Shipments without a cooperative',
+            'receiving_shipment_without_point' => 'Shipments without a destination sales point',
+            'receiving_item_without_offer' => 'Shipment items whose offer is missing',
+            'receiving_item_offer_cooperative_mismatch' => 'Shipment items whose offer belongs to another cooperative',
+            'receiving_item_non_positive_quantity' => 'Shipment items with a non-positive expected quantity',
+            'receiving_shipment_completed_with_outstanding' => 'Shipments marked completed with quantity still outstanding',
+            'receiving_shipment_partial_without_remainder' => 'Shipments marked partially received with nothing remaining',
+            'receiving_shipment_status_without_session' => 'Shipments with more than one active receiving session',
+            'receiving_shipment_test_fixture' => 'Shipment, session or line test fixtures still present',
+            'receiving_multiple_active_sessions' => 'Shipments with more than one active receiving session',
+            'receiving_session_destination_mismatch' => 'Receiving sessions sent to a different sales point than their shipment',
+            'receiving_committed_without_inspection' => 'Committed sessions with a line that has no completed inspection',
+            'receiving_committed_without_movements' => 'Committed sessions that posted no receipt movement',
+            'receiving_session_test_fixture' => 'Shipment, session or line test fixtures still present',
+            'receiving_line_without_item' => 'Receiving lines whose shipment item is missing',
+            'receiving_line_negative_quantity' => 'Receiving lines whose dispositions do not add up to the received quantity',
+            'receiving_line_disposition_mismatch' => 'Receiving lines whose dispositions do not add up to the received quantity',
+            'receiving_line_shortage_excess_wrong' => 'Receiving lines with an incorrectly derived shortage or excess',
+            'receiving_accepted_without_location' => 'Accepted quantities with no accepted storage location',
+            'receiving_quarantined_without_location' => 'Quarantined quantities with no quarantine location',
+            'receiving_accepted_location_wrong_type' => 'Accepted quantities sent to a location of the wrong type',
+            'receiving_quarantine_location_wrong_type' => 'Quarantined quantities sent to a location that is not quarantine',
+            'receiving_location_point_mismatch' => 'Receiving lines using a location of another sales point',
+            'receiving_cumulative_exceeds_expected' => 'Shipment items received beyond what was expected without a reason',
+            'receiving_line_test_fixture' => 'Shipment, session or line test fixtures still present',
+            'receiving_intended_null_as_zero' => 'Receiving records storing a misleading zero or date sentinel instead of NULL',
+            'receiving_inspection_decision_mismatch' => 'Inspection decisions that contradict the recorded quantities',
+            'receiving_inspection_without_employee' => 'Completed inspections that name no employee',
+            'receiving_critical_finding_fully_accepted' => 'Critical findings recorded alongside full acceptance',
+            'receiving_expired_accepted' => 'Expired goods accepted into stock',
+            'receiving_finding_invalid_vocabulary' => 'Findings whose inspection is missing',
+            'receiving_inspection_invalid_vocabulary' => 'Inspections whose receiving line is missing',
+            'receiving_duplicate_receipt_key' => 'Duplicate receipt batches for one line and disposition',
+            'receiving_receipt_wrong_sign' => 'Receipt movements with a non-positive quantity',
+            'receiving_receipt_without_reference' => 'Receipt movements without a receiving reference',
+            'receiving_receipt_location_mismatch' => 'Receipt movements whose location contradicts their receiving line',
+            'receiving_receipt_batch_missing' => 'Receipt movements whose batch is missing',
+            'receiving_receipt_batch_snapshot_mismatch' => 'Receipt batches whose snapshots contradict their offer at receipt time',
+            'receiving_dispositions_share_batch' => 'Accepted and quarantined quantities merged into one batch',
+            'receiving_rejected_created_stock' => 'Rejected quantities that produced a batch or a movement',
+            'receiving_duplicate_batch_for_disposition' => 'Duplicate receipt batches for one line and disposition',
+            'receiving_opening_with_receiving_reference' => 'Opening balances carrying a receiving reference',
+            'receiving_committed_line_altered' => 'Committed sessions with a line that has no completed inspection',
+            'receiving_orphan_finding' => 'Findings whose inspection is missing',
+            'receiving_orphan_inspection' => 'Inspections whose receiving line is missing',
+            'receiving_orphan_line' => 'Receiving lines whose session is missing',
+            'receiving_orphan_session' => 'Receiving sessions whose shipment is missing',
+            'receiving_orphan_shipment_item' => 'Shipment items whose shipment is missing',
+            'receiving_usage_guard_not_registered' => 'A receiving usage guard has stopped counting its dependencies',
             'module_row_missing' => 'The module is reported installed but has no module row',
             'module_row_version_invalid' => 'The module row holds an invalid version string',
             'module_version_row_mismatch' => 'The declared module version differs from the installed module row',
@@ -513,6 +563,10 @@ class DiagnosticsService
         /* P5 checks. Same contract: an empty set before schema 5 exists. */
         $stockChecks = new StockIntegrityRepository();
         $checks = array_merge($checks, $stockChecks->runAll());
+
+        /* P6 checks. Same contract: an empty set before schema 6 exists. */
+        $receivingChecks = new ReceivingIntegrityRepository();
+        $checks = array_merge($checks, $receivingChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat

@@ -1338,11 +1338,14 @@ $r->test('35. Nothing imports or links legacy records automatically', function (
             if (!$fileInfo->isFile() || $fileInfo->getExtension() !== 'php') {
                 continue;
             }
-            $contents = (string) file_get_contents($fileInfo->getPathname());
+            /* Comments stripped, and the pattern matches an identifier
+               rather than a bare word: prose containing "important" is not an
+               import routine, and a scanner that cannot tell the difference
+               reports noise instead of defects. */
+            $contents = strip_php_comments((string) file_get_contents($fileInfo->getPathname()));
 
-            /* Any write into ts_cooperative that also mentions the legacy table
-               would be an import path. */
-            if (preg_match('/import|migrateLegacy|copyFromLegacy|autoLink/i', $contents)) {
+            if (preg_match('/\\bfunction\\s+\\w*(import|migrateLegacy|copyFromLegacy|autoLink)\\w*\\s*\\(/i', $contents)
+                || preg_match('/\\b(importLegacy|migrateLegacy|copyFromLegacy|autoLink)\\b/i', $contents)) {
                 $offenders[] = $fileInfo->getFilename();
             }
         }
