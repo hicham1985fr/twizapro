@@ -143,3 +143,23 @@ A verified backup was taken before any modification.
 - [P4_COOPERATIVE_PRODUCT_OFFERS.md](P4_COOPERATIVE_PRODUCT_OFFERS.md)
 - [P3_MIGRATION.md](P3_MIGRATION.md) — the 2 → 3 migration this one follows
 - [INSTALLATION.md](INSTALLATION.md)
+
+---
+
+## 10. Version-state note (P5.75)
+
+This migration was applied by calling `upgrade_module_0_5_0($module)` directly.
+The migration itself was correct and complete: schema 4 was created, the history
+row was recorded, and `TS_SCHEMA_VERSION` and `TS_MODULE_VERSION` were both
+updated to `4` and `0.5.0`.
+
+What did **not** happen is `Module::upgradeModuleVersion()`, which is the only
+writer of `PREFIX_module`.`version` and lives inside
+`Module::runUpgradeModule()`. The row stayed at `0.4.0`.
+
+P5.75 reconciled it by completing the lifecycle. Re-running
+`upgrade_module_0_5_0()` was proven to be a no-op first — it returns `true`,
+adopts the existing tables, and duplicates no tab, configuration key, seeded
+region or history row. See
+[P5_75_MODULE_VERSION_RECONCILIATION.md](P5_75_MODULE_VERSION_RECONCILIATION.md)
+§2.8 and ADR-070.

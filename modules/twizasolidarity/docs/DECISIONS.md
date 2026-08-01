@@ -2120,3 +2120,125 @@ CLI only, and its own approval.
 - **Consequences.** The distinction is enforced (service), visible (Back
   Office), and audited (`stock_opening_reference_actor_mismatch` and six other
   read-only checks), rather than being a naming convention.
+
+---
+
+### ADR-068 — Module version metadata must match the declared code
+
+- **Date.** 2026-08-01 (P5.75). **Status.** **accepted**.
+- **Decision.** These three must always be equal: the version the code declares
+  (`TwizaSolidarity::MODULE_VERSION`), the version PrestaShop has registered
+  (`PREFIX_module`.`version`), and the module's own mirror
+  (`TS_MODULE_VERSION`). Any disagreement is a defect, not a cosmetic detail.
+- **Why it matters.** `PREFIX_module`.`version` is the *only* input to
+  `Module::needUpgrade()`. While it read `0.4.0` against code at `0.6.0`,
+  PrestaShop believed two upgrades were outstanding and offered them — an
+  upgrade that had already happened. Had either script not been idempotent,
+  accepting that offer would have re-run a migration on a live store; had
+  either returned `false`, `runUpgradeModule()` would have **disabled the
+  module**.
+- **Consequences.** The equality is enforced by `ModuleVersionReconciler` and
+  watched by three read-only checks. Verified live: the row went `0.4.0` →
+  `0.6.0`, and `Module::needUpgrade()` now returns null.
+
+---
+
+### ADR-069 — Schema version and module version are separate but coherent
+
+- **Date.** 2026-08-01 (P5.75). **Status.** **accepted**.
+- **Decision.** The two remain independent. Code changes without schema changes
+  — P5.5 shipped a whole phase with no migration — so a module version is not a
+  schema version and the two must not be derived from each other.
+- **The authority for each.** `ts_schema_version` is the truth about the
+  schema; `TS_SCHEMA_VERSION` is a **mirror** of it, refreshed *from* the
+  registry and never from a declared constant. `TwizaSolidarity::SCHEMA_VERSION`
+  is what the code expects to find, and a disagreement with the registry is a
+  reported defect rather than something to overwrite.
+- **Coherence, not equality.** The relationship that must hold is: the schema
+  the declared version implies is fully applied. That is what
+  `ModuleVersionReconciler::verify()` proves — table by table, column by column,
+  index by index — before any metadata is written.
+- **Consequences.** Reconciling a module version never advances a schema
+  version, and never can: the reconciler contains no `CREATE`, no `INSERT` and
+  no reference to the history table.
+
+---
+
+### ADR-070 — A CLI upgrade harness must complete the PrestaShop lifecycle
+
+- **Date.** 2026-08-01 (P5.75). **Status.** **accepted**.
+- **Context.** P4 and P5 were applied by scripts that called
+  `upgrade_module_0_5_0($module)` and `upgrade_module_0_6_0($module)` directly.
+  Those functions do the module's own bookkeeping — schema history,
+  `TS_SCHEMA_VERSION`, `TS_MODULE_VERSION` — so everything the module owns was
+  correct. But `PREFIX_module`.`version` is written only by
+  `Module::upgradeModuleVersion()`, reachable only from
+  `Module::runUpgradeModule()` and `loadUpgradeVersionList()`, and nothing
+  called either. The row silently kept `0.4.0` for two phases.
+- **Decision.** Upgrades run through `cli/upgrade.php`, which drives
+  `initUpgradeModule()` → `runUpgradeModule()` → `upgradeModuleVersion()` —
+  the same three calls `ModuleManager::upgradeMigration()` makes — or through
+  the Module Manager itself. Calling an `upgrade_module_*()` function directly
+  is not an upgrade; it is half of one.
+- **The CLI gap it closes.** `initUpgradeModule()` gates on `$module->installed`
+  and `$module->database_version`, which the Back Office populates when it
+  builds the module list and a bare CLI bootstrap leaves null. The script sets
+  them from the module table first. It also re-enables the module if a failed
+  upgrade disabled it, because on a live store that outcome must never be
+  silent.
+- **Consequences.** The fix is durable rather than one-off: the next phase
+  cannot repeat the mistake by using the tool the module ships. Verified live —
+  the lifecycle ran both upgrades idempotently and set the row to `0.6.0`, after
+  which the explicit reconciler reported `already_coherent`, having found
+  nothing left to do.
+
+---
+
+### ADR-071 — Metadata reconciliation requires schema proof, and writes no history
+
+- **Date.** 2026-08-01 (P5.75). **Status.** **accepted**.
+- **Decision.** `ModuleVersionReconciler` writes `PREFIX_module`.`version` and
+  `TS_MODULE_VERSION`, and nothing else, and only after proving that every
+  schema the declared version implies is already fully applied: 18 tables, one
+  history row per version with no duplicate and no gap, every table each
+  recorded version introduced, the required columns, and the UNIQUE indexes on
+  `code` and `idempotency_key`.
+- **Why the index check.** P5 claims a retry cannot post a movement twice
+  *because the database refuses it*. If that index were missing the claim would
+  be false, and stamping the installation `0.6.0` would be endorsing a guarantee
+  that is not enforced. A version number is a claim about what the code
+  guarantees, so it may only be written when the guarantees exist.
+- **It never writes schema history.** Not one row, ever. History records what
+  actually happened, including that schema 3 was applied while the module was
+  `0.4.0`. Inventing a row so the metadata looks tidy would destroy the only
+  record of the real sequence — the record this phase's root-cause analysis was
+  built from.
+- **Not a general bypass.** It cannot create a table, run a migration or
+  advance a schema version, and refuses outright when anything is incomplete,
+  ahead of the code, duplicated or missing. The supported path is the lifecycle
+  (ADR-070); this is the guard in front of it and the fallback behind it.
+- **Consequences.** Idempotent — a coherent state reports `already_coherent`
+  and writes nothing. The gate proved itself during development by refusing on
+  a wrong column expectation instead of writing anyway.
+
+---
+
+### ADR-072 — Version diagnostics report; they never repair
+
+- **Date.** 2026-08-01 (P5.75). **Status.** **accepted**.
+- **Decision.** The ten version checks on the health page are SELECT-only and
+  offer no repair button, matching the ledger's integrity checks (ADR-063).
+- **Why.** These values disagree for a *reason*, and the reason is what matters.
+  A stale module row after a CLI upgrade means the harness was wrong; a history
+  row ahead of the code means the wrong code is deployed; a missing upgrade file
+  means the release is incomplete. Each needs a different response, and a button
+  that makes all three symptoms disappear would hide all three causes.
+- **What they show.** Severity and the actual values — "code declares 0.6.0,
+  module row reads 0.4.0" — because "these two disagree" without saying what
+  they are is not a diagnostic. No credential, path or key is exposed; only
+  version strings and upgrade file names.
+- **Consequences.** The mismatch that survived two phases would now be visible
+  on the health page the moment it appeared. Verified: with the state doubled to
+  what P5.75 found, `module_version_row_mismatch` and
+  `module_version_stale_schema_current` both fire; against the real reconciled
+  installation, all ten read clean.

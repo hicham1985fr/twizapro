@@ -310,3 +310,28 @@ The two new repository reads — `StockRepository::openingCount()` and
 Layering is unchanged: the controller holds no SQL, the domain holds no
 database, the integrity repository is SELECT-only, and nothing outside
 `StockRepository` writes to the module's stock tables.
+
+---
+
+## P5.75 — module version and upgrade state
+
+No business code changed. P5.75 added the pieces that keep the module's own
+version bookkeeping honest.
+
+| Concern | Lives in |
+| --- | --- |
+| the supported upgrade path | `cli/upgrade.php` — drives `initUpgradeModule()` → `runUpgradeModule()` → `upgradeModuleVersion()` |
+| proving the schema is complete before trusting a version | `ModuleVersionReconciler::verify()` |
+| writing the two metadata values, and only those | `ModuleVersionReconciler::reconcile()` |
+| simulating PrestaShop's upgrade decision without side effects | `ModuleVersionReconciler::pendingUpgrades()` |
+| watching for disagreement | `VersionIntegrityRepository` — ten SELECT-only checks |
+
+Three layering rules hold as before: the reconciler touches only the module row
+and two configuration keys — never a business table, never the schema history;
+the integrity repository is SELECT-only; and the CLI tool contains no migration
+logic of its own, delegating entirely to PrestaShop's machinery.
+
+`cli/` is a new directory, carrying the same `index.php` guard as every other.
+It is the first CLI entry point the module ships; the fixture cleaner and the
+migration harnesses before it lived outside the module, which is part of how
+the upgrade lifecycle came to be performed incompletely (ADR-070).

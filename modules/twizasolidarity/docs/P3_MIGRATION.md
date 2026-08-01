@@ -142,3 +142,17 @@ A verified database backup was taken before any modification, via
 - [P3_STORAGE_LOCATIONS.md](P3_STORAGE_LOCATIONS.md)
 - [P2_MIGRATION.md](P2_MIGRATION.md) — the 1 → 2 migration this one follows
 - [INSTALLATION.md](INSTALLATION.md)
+
+---
+
+## 10. Version-state note (P5.75)
+
+This is the **last** migration whose `PREFIX_module`.`version` was written,
+because it was the last one driven through `Module::initUpgradeModule()` and
+`runUpgradeModule()`. That is why the module row read `0.4.0` — the version this
+migration installed — until P5.75, while the code had moved on to `0.6.0`.
+
+Nothing about this migration was wrong. The two that followed used a different
+harness. See
+[P5_75_MODULE_VERSION_RECONCILIATION.md](P5_75_MODULE_VERSION_RECONCILIATION.md)
+and ADR-070.

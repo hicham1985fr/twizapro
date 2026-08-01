@@ -407,6 +407,37 @@ ls -1t "$BK"/twiza-db-*.sql.gz | tail -n +15 | xargs -r rm -f
 
 ---
 
+## 8b. A version-state mismatch (P5.75)
+
+A mismatch between the declared version, `PREFIX_module`.`version` and
+`TS_MODULE_VERSION` is **not** a rollback situation. Nothing is broken: the
+schema is whatever the history says it is, and the data is untouched. What is
+wrong is a number PrestaShop reads to decide whether to offer an upgrade.
+
+Diagnose first, on the health page or from the CLI:
+
+```bash
+php modules/twizasolidarity/cli/upgrade.php --dry-run
+```
+
+Then:
+
+| What the dry run says | Do |
+| --- | --- |
+| preconditions pass, state incoherent | run `cli/upgrade.php` — it completes the lifecycle |
+| preconditions fail | **stop**. The schema is incomplete, ahead of the code, or duplicated. Read the listed problems; this is a real rollback or restore question |
+| module row *ahead* of the code | the deployed code is older than the installation. Deploy the right code; do not reconcile downwards |
+| coherent | nothing to do |
+
+The reconciler refuses rather than writing when it cannot prove the schema is
+complete, so an incoherent state stays visible instead of being papered over
+(ADR-071).
+
+**Restoring a backup does not fix this by itself.** A dump taken before P5.75
+carries the stale row, so a restore reintroduces it — correct, since the dump is
+a faithful record. Run `cli/upgrade.php` again after any restore from before
+2026-08-01.
+
 ## 9. Rollback decision table
 
 | Situation | Correct action | Database restore needed? |

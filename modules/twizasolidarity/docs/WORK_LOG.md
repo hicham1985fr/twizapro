@@ -1357,3 +1357,130 @@ diagnostics clean; `stock_available`, product, order, customer and
 - **No modification of** core, the theme, `quickorder`, `cooperativemaker`,
   `orderdeliverydocs`, products or `stock_available`.
 - **Nothing pushed to any remote.**
+
+---
+
+## Session — 2026-08-01 — P5.75 Module Version and Upgrade-State Reconciliation
+
+Operator: Claude (Claude Code) · Mode: implementation on a live production store
+Governance: `P5.5 FUNCTIONALLY ACCEPTED — MODULE VERSION STATE RECONCILIATION REQUIRED. P6 BLOCKED.`
+
+---
+
+### 1. Preflight
+
+HEAD `7c660d59` on `master`, only the known `M modules/orderdeliverydocs` in the
+working tree. Module installed and enabled; 180 tests / 2534 assertions; FO and
+BO HTTP 200; 0 batches, 0 movements, 0 offers, 0 fixtures, 0 hooks; orders 596,
+customers 1071, products 69, `stock_available` 77 / 19 581, `qo_notifications`
+541. No drift.
+
+Version state recorded rather than assumed:
+
+```
+$this->version                 0.6.0
+MODULE_VERSION / SCHEMA_VERSION 0.6.0 / 5
+PREFIX_module.version          0.4.0     ← the only wrong value
+TS_MODULE_VERSION              0.6.0     ← inspected, NOT stale
+TS_SCHEMA_VERSION              5
+ts_schema_version              5 rows, one per version, module 0.2.0 → 0.6.0
+upgrade files                  0.3.0, 0.4.0, 0.5.0, 0.6.0
+```
+
+Backup taken and verified before any modification:
+`twiza-db-20260801-103921.sql.gz` (6 258 254 bytes, `gzip -t` OK, 390 tables,
+complete dump terminator).
+
+### 2. Root cause
+
+Read from `classes/module/Module.php` and `src/Core/Module/ModuleManager.php`:
+`PREFIX_module`.`version` is written **only** by
+`Module::upgradeModuleVersion()`, reachable from `runUpgradeModule()`,
+`loadUpgradeVersionList()` (when the pending list is empty) and
+`ModuleManager::upgradeMigration()`.
+
+The P2→P3 harness called `initUpgradeModule()` + `runUpgradeModule()` +
+`upgradeModuleVersion()` — hence the row reached `0.4.0`. The P4 and P5
+harnesses called `upgrade_module_0_5_0($module)` and
+`upgrade_module_0_6_0($module)` directly. Those functions write the schema
+history, `TS_SCHEMA_VERSION` and `TS_MODULE_VERSION` themselves, which is why
+all three were correct, and never touch the module row.
+
+With the row at `0.4.0`, `Module::needUpgrade()` returned true and
+`loadUpgradeVersionList()` selected `0.5.0` and `0.6.0` — an upgrade that had
+already happened.
+
+### 3. Idempotency proof, before anything was changed
+
+All four upgrade functions re-run in their own process against the schema they
+had already been applied to: every one returned `true` with no error, and
+nothing was duplicated — tables 18→18, tab rows 6→6 with identical ids,
+`TS_*` configuration keys 4→4 with identical values, regions 12→12, schema
+history 5→5 byte-identical, `ps_module.version` untouched, business data
+untouched. 20/20.
+
+This mattered: `runUpgradeModule()` calls `$this->disable()` on a script that
+returns `false`, so an unproven run could have left a live store with a silently
+disabled module.
+
+### 4. What changed
+
+- `src/Infrastructure/Installation/ModuleVersionReconciler.php` — proves the
+  schema the declared version implies is fully applied (18 tables, one history
+  row per version with no duplicate or gap, every table each recorded version
+  introduced, required columns, UNIQUE indexes on `code` and
+  `idempotency_key`), then writes `PREFIX_module`.`version` and
+  `TS_MODULE_VERSION` and nothing else. Never writes schema history.
+- `cli/upgrade.php` (+ `cli/index.php`) — the supported CLI upgrade path:
+  boots the kernel, registers the autoloader, populates `installed` and
+  `database_version`, delegates to PrestaShop's own three calls, re-enables a
+  module a failed upgrade disabled, and reconciles metadata only behind the
+  proof. `--dry-run` writes nothing.
+- `src/Infrastructure/Persistence/VersionIntegrityRepository.php` — ten
+  SELECT-only checks, wired into `DiagnosticsService` with labels.
+- `tests/VersionStateDb.php` — a scriptable `Db` describing states the live
+  database must never be put into.
+
+### 5. Applied
+
+`php modules/twizasolidarity/cli/upgrade.php`, twice:
+
+```
+run 1  registered 0.4.0 · pending 0.5.0, 0.6.0
+       lifecycle      : ran 0.5.0, 0.6.0, success=true
+       reconciliation : already_coherent
+       → module.version 0.4.0 -> 0.6.0
+run 2  pending none · lifecycle nothing pending · reconciliation already_coherent
+```
+
+`already_coherent` on run 1 is the finding: PrestaShop's lifecycle did the whole
+job and the reconciler found nothing left to do. It gated; it did not act.
+
+### 6. Evidence
+
+- **Live verification:** 7/7 (phase A, the mismatch) + 48/48 (phase B) — end
+  state, no-op replay, Module Manager decision, disable/enable, diagnostics,
+  fixtures, business counters.
+- **Schema history unchanged**, byte-identical, 5 rows. No row invented.
+- **Diagnostics:** 130 checks, 0 flagged.
+- **Tests:** 191 tests / 2686 assertions / 0 failures (was 180 / 2534).
+- `Module::needUpgrade()` returns null; no upgrade file is selected.
+- Business counters and `stock_available` / product fingerprints identical
+  before and after.
+
+One check initially reported the module as disabled after a disable/enable in
+the same process — `Module::isEnabled()` answers from a per-request static
+cache. The database row, the `module_shop` row and a fresh process all said
+enabled; the check was corrected to read the truth rather than the cache.
+
+### 7. Explicitly NOT done in P5.75
+
+- **No P6.** No receiving, no quality inspection, no new business table or
+  workflow.
+- **No schema change** — schema stays 5, no migration run for its own sake.
+- **No fabricated schema-history row**, and no rewrite of an existing one.
+- **No new business configuration key.**
+- **No uninstall/reinstall** — it was neither necessary nor justified.
+- **No modification of** core, the theme, `quickorder`, `cooperativemaker`,
+  `orderdeliverydocs`, products or `stock_available`.
+- **Nothing pushed to any remote.**

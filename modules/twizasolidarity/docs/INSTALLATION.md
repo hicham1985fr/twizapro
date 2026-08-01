@@ -134,6 +134,34 @@ enforced by this project (ADR-021):
 Because migrations are additive, rolling back a migration means rolling back the *code*, not the
 schema. A leftover unused column is harmless; a dropped one is not.
 
+## 8b. Upgrading (P5.75)
+
+```bash
+bash /home/u811419378/twiza-backups/backup-db.sh
+php modules/twizasolidarity/cli/upgrade.php --dry-run
+php modules/twizasolidarity/cli/upgrade.php
+```
+
+The dry run reports the declared version, the registered version, which upgrade
+files PrestaShop would select, whether the schema preconditions pass, and
+whether the state is coherent. It writes nothing.
+
+The real run drives PrestaShop's own upgrade machinery. It needs the same CLI
+bootstrap as everything else here — `config.inc.php`, plus the Symfony kernel
+booted into the global `$kernel` — and additionally populates `installed` and
+`database_version` on the module instance, which the Back Office fills in when
+it builds the module list and a bare CLI bootstrap leaves null.
+
+Afterwards these must all agree:
+
+```
+declared module version = PREFIX_module.version = TS_MODULE_VERSION
+schema registry         = TS_SCHEMA_VERSION
+```
+
+The health page checks exactly that, ten ways. Do not call
+`upgrade_module_*()` directly — see ADR-070 for what that costs.
+
 ## 9. Uninstalling
 
 See `UNINSTALL_POLICY.md`. In short: a standard uninstall removes technical registrations only and

@@ -396,6 +396,43 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
 
 ---
 
+## P5.75 — Module version and upgrade-state reconciliation ✅ *done — 2026-08-01*
+
+- **Why.** The P5.5 report noted in passing that `PREFIX_module`.`version` read
+  `0.4.0` while the code declared `0.6.0`. Governance made it a phase of its own
+  before P6.
+- **Root cause, demonstrated from code and database state.** P2→P3 was applied
+  through PrestaShop's own lifecycle, which writes the module row. P4 and P5
+  were applied by calling `upgrade_module_0_5_0()` and `upgrade_module_0_6_0()`
+  **directly**. Those functions do the module's own bookkeeping — so the schema
+  history, `TS_SCHEMA_VERSION` and `TS_MODULE_VERSION` were all correct — but
+  `PREFIX_module`.`version` is written only by
+  `Module::upgradeModuleVersion()`, inside `Module::runUpgradeModule()`, which
+  nothing called. Exactly one value was wrong; `TS_MODULE_VERSION` was never
+  stale.
+- **What it risked.** PrestaShop offered an upgrade that had already happened.
+  Not corruption — the scripts are idempotent — but `runUpgradeModule()`
+  **disables the module** on a script that returns `false`, so a live store
+  could have been left silently disabled.
+- **Corrective path.** Strategy A: complete the supported lifecycle, through a
+  CLI entry point the module now ships (`cli/upgrade.php`), gated by a
+  reconciler that proves the schema is complete before any metadata is written
+  and refuses otherwise.
+- **Evidence.** All four upgrade scripts re-run against the schema they had
+  already been applied to: `true`, no error, and nothing duplicated — 18 tables,
+  6 tabs with identical ids, 4 configuration keys, 12 regions, 5 history rows,
+  byte-identical. Then the lifecycle ran for real: the row went `0.4.0` →
+  `0.6.0`, the schema history was **not touched**, and the reconciler reported
+  `already_coherent` — it gated, it did not act. A second run is a clean no-op.
+  Ten new read-only checks (**130** total); **191 tests / 2686 assertions**;
+  disable/enable preserves coherence; `Module::needUpgrade()` now returns null.
+- **ADRs.** 068 (metadata must match the code), 069 (schema and module versions
+  are separate but coherent), 070 (a CLI harness must complete the lifecycle),
+  071 (reconciliation requires schema proof and writes no history), 072 (version
+  diagnostics report, never repair).
+
+---
+
 ## P6 — Receiving and quality inspection
 
 - **Goal.** Turn a physical arrival into sellable batches.

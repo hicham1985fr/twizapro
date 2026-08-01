@@ -160,6 +160,38 @@ forever, which is worth less than no check at all.
 
 The stock section now runs **52** checks.
 
+### Module version state (P5.75)
+
+Ten checks on the module's own version bookkeeping — the one thing nothing was
+watching, which is how `PREFIX_module`.`version` sat two versions behind the
+code for two phases without a single warning.
+
+| Key | Detects |
+| --- | --- |
+| `module_row_missing` | the module reports installed but has no module row |
+| `module_row_version_invalid` | the module row holds something that is not a version |
+| `module_version_row_mismatch` | the declared version differs from the module row |
+| `module_version_config_mismatch` | the declared version differs from `TS_MODULE_VERSION` |
+| `schema_version_config_mismatch` | `TS_SCHEMA_VERSION` differs from the schema registry |
+| `schema_history_ahead_of_code` | the history names a module version newer than the code |
+| `module_version_stale_schema_current` | the row is behind the code while the schema is already current — a phantom pending upgrade |
+| `upgrade_file_missing` | a transition the history implies has no upgrade file |
+| `upgrade_file_above_declared` | an upgrade file exists above the declared version |
+| `schema_history_duplicate_version` | one schema version recorded more than once |
+
+Each reports the **actual values** in its sample — "code declares 0.6.0, module
+row reads 0.4.0" — because naming a disagreement without naming the values is
+not a diagnostic. Only version strings and file names are exposed; no
+credential, path or key.
+
+None of them repairs anything, and none offers a button that would (ADR-072).
+These values disagree for a reason, and the reasons need different responses: a
+stale row after a CLI upgrade means the harness was wrong, a history ahead of
+the code means the wrong code is deployed, a missing file means the release is
+incomplete.
+
+The health page now runs **130** checks.
+
 ## 3. Status vocabulary
 
 | Status | Meaning |

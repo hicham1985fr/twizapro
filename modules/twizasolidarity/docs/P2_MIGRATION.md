@@ -168,3 +168,16 @@ province. No ad-hoc SQL was used. Full audit trail in `P2_5_BASELINE_CLOSURE.md`
 
 **Current baseline: 0 `TEST-*` records, 12 seeded regions, 0 orphan translations,
 0 problems across all 18 integrity checks.**
+
+---
+
+## 10. Version-state note (P5.75)
+
+This migration went through PrestaShop's full lifecycle, so
+`PREFIX_module`.`version` was updated along with everything else. P4 and P5 did
+not, and P5.75 explains why and what it cost — see
+[P5_75_MODULE_VERSION_RECONCILIATION.md](P5_75_MODULE_VERSION_RECONCILIATION.md).
+
+The guidance in §7 above — that a CLI upgrade must populate `$module->installed`
+and `$module->database_version` before `Module::initUpgradeModule()` — is now
+implemented once, in `cli/upgrade.php`, rather than rewritten per phase.

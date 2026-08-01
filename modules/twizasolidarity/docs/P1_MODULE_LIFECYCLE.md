@@ -176,6 +176,36 @@ To repeat the lifecycle check on any environment:
 
 If any step deviates, stop and follow `ROLLBACK_PLAN.md` rather than continuing.
 
+## 9b. Upgrade (P5.75)
+
+Install and uninstall are described above. **Upgrade** is the third lifecycle
+operation, and the one that was being performed incompletely until P5.75.
+
+PrestaShop decides everything from `PREFIX_module`.`version` — the *registered*
+version. `Module::needUpgrade()` compares it with the declared version;
+`loadUpgradeVersionList()` selects the files between the two;
+`runUpgradeModule()` runs them and, on success, writes the row.
+
+Calling an `upgrade_module_*()` function directly runs the migration and the
+module's own bookkeeping, but **never that last write** — which is how the row
+sat at `0.4.0` while the code was at `0.6.0` for two phases (ADR-070).
+
+Use:
+
+```bash
+php modules/twizasolidarity/cli/upgrade.php --dry-run
+php modules/twizasolidarity/cli/upgrade.php
+```
+
+or the Module Manager. Both run the same PrestaShop code. Full detail in
+[P5_75_UPGRADE_LIFECYCLE.md](P5_75_UPGRADE_LIFECYCLE.md).
+
+One consequence worth knowing before running any upgrade: **a failed upgrade
+disables the module.** `runUpgradeModule()` calls `$this->disable()` on the
+first script that returns `false`. The CLI tool re-enables a module that was
+enabled before, but the real protection is proving the scripts are idempotent
+against the current schema *first*.
+
 ## 10. Known limitations
 
 - **Scripted installs need a booted kernel.** `Module::install()` requires the Symfony container.

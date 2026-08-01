@@ -117,3 +117,22 @@ of the same kind as the price journal: an operational act must not destroy it.
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)
 - [P4_MIGRATION.md](P4_MIGRATION.md)
 - [P4_5_MIGRATION_FAILURE_PATHS.md](P4_5_MIGRATION_FAILURE_PATHS.md)
+
+---
+
+## 9. Version-state note (P5.75)
+
+Applied by calling `upgrade_module_0_6_0($module)` directly, with the same
+consequence as P4: schema 5, the history row, `TS_SCHEMA_VERSION=5` and
+`TS_MODULE_VERSION=0.6.0` were all written correctly, and
+`PREFIX_module`.`version` was not — it is written only by
+`Module::upgradeModuleVersion()`, which nothing called.
+
+P5.75 completed the lifecycle. `upgrade_module_0_6_0()` was first proven to be a
+safe no-op against the schema it had already created, then PrestaShop re-ran it
+through `runUpgradeModule()` and wrote the row. No table, tab, configuration
+key or history row was duplicated, and the ledger was untouched — it was empty
+at the time, and remains so.
+
+P5.5 needed no migration at all, which is exactly why a module version and a
+schema version cannot be derived from each other (ADR-069).
