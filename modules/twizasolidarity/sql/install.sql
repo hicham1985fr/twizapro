@@ -612,3 +612,184 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_quality_inspection_finding` (
   KEY `idx_ts_finding_code` (`finding_code`),
   KEY `idx_ts_finding_severity` (`severity`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────
+ *  P8 — CART AND ORDER CONTEXT (schema 7)
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * A CONTEXT IS NOT A RESERVATION (ADR-102).
+ *
+ * Nothing in these three tables holds stock, promises stock, or prevents
+ * anyone else from buying the same units. They record what a customer was
+ * TOLD and what they ASKED FOR, so that when an order appears we can say
+ * which quote it came from. Two customers can hold two contexts for the last
+ * jar, and both quotes are honest — availability was a fact about the moment
+ * it was calculated, not a claim about the future.
+ *
+ * There is deliberately no `quantity_reserved` column anywhere below. Adding
+ * one would make this a reservation table with a misleading name.
+ *
+ * NO CUSTOMER PERSONAL DATA (ADR-109). No name, phone, email, address or IP.
+ * PrestaShop already stores all of it and is the place a deletion request is
+ * honoured; a second copy here would be a second place to forget.
+ */
+
+/*
+ * One shopping intention: who is asking, through what channel, for delivery
+ * how, and until when the answer stands.
+ *
+ * `context_token_hash` is a HASH. The plaintext token is returned to the
+ * caller once and stored nowhere (ADR-104), so this column is useless to
+ * anyone who obtains a database dump.
+ *
+ * `id_cart` is nullable because the quick-order flow creates its cart during
+ * submission — at quote time there is nothing to point at. It is UNIQUE when
+ * present: one cart, one context.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cart_context` (
+  `id_ts_cart_context` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_cart` INT UNSIGNED NULL DEFAULT NULL,
+  `context_token_hash` CHAR(64) NOT NULL,
+  `context_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+
+  `sales_channel` VARCHAR(24) NOT NULL,
+  `origin_sales_point_id` INT UNSIGNED NULL DEFAULT NULL,
+  `kiosk_device_id` VARCHAR(64) NULL DEFAULT NULL,
+
+  `fulfillment_mode` VARCHAR(24) NOT NULL,
+  `fulfillment_policy` VARCHAR(32) NOT NULL,
+
+  `origin_region_id` INT UNSIGNED NULL DEFAULT NULL,
+  `pickup_sales_point_id` INT UNSIGNED NULL DEFAULT NULL,
+
+  `availability_policy_version` VARCHAR(32) NOT NULL,
+  `availability_calculated_at` DATETIME NOT NULL,
+
+  `plan_version` VARCHAR(16) NOT NULL DEFAULT 'TS_PLAN_V1',
+  `expires_at` DATETIME NOT NULL,
+  `consumed_at` DATETIME NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_cart_context`),
+  /* One token, one context. The database refuses a collision rather than
+     leaving two rows for one secret. */
+  UNIQUE KEY `uq_ts_cart_context_token` (`context_token_hash`),
+  /* One cart, one context — enforced here, not by a check in PHP that a
+     concurrent request could race past. */
+  UNIQUE KEY `uq_ts_cart_context_cart` (`id_cart`),
+  KEY `idx_ts_cart_context_status` (`context_status`),
+  KEY `idx_ts_cart_context_channel` (`sales_channel`),
+  KEY `idx_ts_cart_context_expires` (`expires_at`),
+  KEY `idx_ts_cart_context_consumed` (`consumed_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * What was quoted, for one product line, frozen at one instant.
+ *
+ * Every `quoted_*` column is a SNAPSHOT — what availability said at
+ * `availability_calculated_at`, not a live figure and not a claim that the
+ * stock is still there. Re-reading them later tells you what the customer was
+ * shown, which is exactly what a dispute needs and exactly what a fulfilment
+ * decision must NOT use.
+ *
+ * There is no batch id, no cooperative allocation, no location: choosing
+ * which units serve this line is P9's job, and recording a guess here would
+ * be a decision made by the wrong phase (ADR-102).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cart_item_plan` (
+  `id_ts_cart_item_plan` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_cart_context` INT UNSIGNED NOT NULL,
+
+  `id_product` INT UNSIGNED NOT NULL,
+  /* 0 means "the product itself", the same sentinel P4 and P7A use. */
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+  `requested_quantity` INT UNSIGNED NOT NULL,
+
+  `quoted_status` VARCHAR(32) NOT NULL,
+  `quoted_physical_quantity` INT NOT NULL DEFAULT 0,
+  `quoted_sellable_candidate` INT NOT NULL DEFAULT 0,
+  `quoted_future_supply_type` VARCHAR(32) NULL DEFAULT NULL,
+
+  `quoted_preparation_days_min` INT UNSIGNED NULL DEFAULT NULL,
+  `quoted_preparation_days_max` INT UNSIGNED NULL DEFAULT NULL,
+  /* Always 0 in P8. A preparation range is not a delivery promise
+     (ADR-092b), and this column exists to keep saying so. */
+  `quoted_is_delivery_promise` TINYINT(1) NOT NULL DEFAULT 0,
+
+  `availability_policy_version` VARCHAR(32) NOT NULL,
+  `availability_calculated_at` DATETIME NOT NULL,
+
+  `plan_payload_hash` CHAR(64) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_cart_item_plan`),
+  KEY `idx_ts_item_plan_context` (`id_ts_cart_context`),
+  KEY `idx_ts_item_plan_product` (`id_product`, `id_product_attribute`),
+  KEY `idx_ts_item_plan_hash` (`plan_payload_hash`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * The binding between a real PrestaShop order and the context it came from.
+ *
+ * Written ONLY after the order exists. Both unique keys matter and they say
+ * different things: one order cannot consume two contexts, and one context
+ * cannot serve two orders. Together they are what makes a replayed token
+ * impossible rather than merely unlikely (ADR-105).
+ *
+ * The snapshot columns are COPIED from the context rather than joined. A join
+ * would show today's context; this table has to show what was true when the
+ * order was placed, even if the context row is later corrected.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_context` (
+  `id_ts_order_context` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_cart` INT UNSIGNED NOT NULL,
+  `id_ts_cart_context` INT UNSIGNED NOT NULL,
+
+  `plan_payload_hash` CHAR(64) NOT NULL,
+  `sales_channel` VARCHAR(24) NOT NULL,
+  `fulfillment_mode` VARCHAR(24) NOT NULL,
+  `fulfillment_policy` VARCHAR(32) NOT NULL,
+
+  `availability_policy_version` VARCHAR(32) NOT NULL,
+  `availability_calculated_at` DATETIME NOT NULL,
+
+  `attachment_status` VARCHAR(16) NOT NULL DEFAULT 'attached',
+  `attached_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_order_context`),
+  UNIQUE KEY `uq_ts_order_context_order` (`id_order`),
+  UNIQUE KEY `uq_ts_order_context_context` (`id_ts_cart_context`),
+  KEY `idx_ts_order_context_cart` (`id_cart`),
+  KEY `idx_ts_order_context_channel` (`sales_channel`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * Attachment attempts that did NOT produce a binding.
+ *
+ * A separate table on purpose. `ts_order_context` means "this order is
+ * integrated"; putting failures in it with a status column would mean every
+ * future query had to remember to filter, and one that forgot would report
+ * refused orders as attached.
+ *
+ * `id_order` is NOT unique here: a double submission produces two orders and
+ * two rows, which is precisely the evidence we want to keep.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_context_failure` (
+  `id_ts_order_context_failure` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_order` INT UNSIGNED NULL DEFAULT NULL,
+  `id_cart` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_cart_context` INT UNSIGNED NULL DEFAULT NULL,
+  /* The token FINGERPRINT — twelve characters of the hash, never the token
+     and never the whole hash (ADR-109). Enough to match a row by eye. */
+  `token_fingerprint` VARCHAR(16) NULL DEFAULT NULL,
+  `failure_code` VARCHAR(48) NOT NULL,
+  `sales_channel` VARCHAR(24) NULL DEFAULT NULL,
+  `detail` VARCHAR(255) NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_order_context_failure`),
+  KEY `idx_ts_ocf_order` (`id_order`),
+  KEY `idx_ts_ocf_context` (`id_ts_cart_context`),
+  KEY `idx_ts_ocf_code` (`failure_code`),
+  KEY `idx_ts_ocf_created` (`created_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

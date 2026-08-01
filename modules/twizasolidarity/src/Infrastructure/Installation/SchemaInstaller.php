@@ -141,6 +141,12 @@ class SchemaInstaller
             'ts_quality_inspection',
             'ts_quality_inspection_finding',
         ],
+        '7' => [
+            'ts_cart_context',
+            'ts_cart_item_plan',
+            'ts_order_context',
+            'ts_order_context_failure',
+        ],
     ];
 
     /** @var \Db */
