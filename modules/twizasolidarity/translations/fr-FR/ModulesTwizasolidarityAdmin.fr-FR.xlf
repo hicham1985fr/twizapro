@@ -2141,6 +2141,594 @@
         <source>Offers whose product uses a flagged tax rules group</source>
         <target>Offres dont le produit utilise un groupe de taxes signalé</target>
       </trans-unit>
+      <trans-unit id="6d15ded360715347c30e93c3120d3c78b5a73eed" resname="Stock batches">
+        <source>Stock batches</source>
+        <target>Lots de stock</target>
+      </trans-unit>
+      <trans-unit id="9e48ce8d5ae4e488fcf2a3e93bb4e8faa5092c62" resname="A batch is a quantity of goods received under one offer, with its purchase price and supply mode frozen at creation. Its quantity is the sum of its ledger movements: there is no editable stock figure anywhere.">
+        <source>A batch is a quantity of goods received under one offer, with its purchase price and supply mode frozen at creation. Its quantity is the sum of its ledger movements: there is no editable stock figure anywhere.</source>
+        <target>Un lot est une quantité de marchandises reçue au titre d'une offre, avec son prix d'achat et son mode d'approvisionnement figés à la création. Sa quantité est la somme de ses mouvements de registre : aucun chiffre de stock modifiable n'existe nulle part.</target>
+      </trans-unit>
+      <trans-unit id="6fe1552fea4844dc14954a45334a338fc8ea1429" resname="Batch, lot, offer or product">
+        <source>Batch, lot, offer or product</source>
+        <target>Lot, référence, offre ou produit</target>
+      </trans-unit>
+      <trans-unit id="ba89923f480eb892251495850cf97254523fd5f9" resname="Expired only">
+        <source>Expired only</source>
+        <target>Périmés uniquement</target>
+      </trans-unit>
+      <trans-unit id="29f73ea204a92dfccc7237590b958cffa54a1d80" resname="With stock">
+        <source>With stock</source>
+        <target>Avec stock</target>
+      </trans-unit>
+      <trans-unit id="d22bb0b10f9d74190b8e8b72dcd80f13ee68d4ea" resname="Empty only">
+        <source>Empty only</source>
+        <target>Vides uniquement</target>
+      </trans-unit>
+      <trans-unit id="df70fc7991d3f1476ee9b62f9991c5a0f2c589e0" resname="Production">
+        <source>Production</source>
+        <target>Production</target>
+      </trans-unit>
+      <trans-unit id="ba8f571e0f93e1c1532af206aa8ee39bb19f1cb9" resname="Expiry">
+        <source>Expiry</source>
+        <target>Péremption</target>
+      </trans-unit>
+      <trans-unit id="23649260e056198e675c1ff8dc1d0c7b310ff8b9" resname="Ledger balance">
+        <source>Ledger balance</source>
+        <target>Solde du registre</target>
+      </trans-unit>
+      <trans-unit id="accf40c89baa4fa88e6a7ff11e1f805beecafd3f" resname="Created">
+        <source>Created</source>
+        <target>Créé le</target>
+      </trans-unit>
+      <trans-unit id="ac14e13cb8717560ec407736505d4cecfbd8cd59" resname="No batch matches these filters.">
+        <source>No batch matches these filters.</source>
+        <target>Aucun lot ne correspond à ces filtres.</target>
+      </trans-unit>
+      <trans-unit id="5766f4bb4a92eda5c4c7fe9a4c7c5fa720352e30" resname="View movements">
+        <source>View movements</source>
+        <target>Voir les mouvements</target>
+      </trans-unit>
+      <trans-unit id="d71fdd4bf66a568eb8fd076fdb4f6ef3f963f4b0" resname="There is no delete action for a batch or a movement. The ledger is append-only: a mistake is corrected by posting a compensating movement.">
+        <source>There is no delete action for a batch or a movement. The ledger is append-only: a mistake is corrected by posting a compensating movement.</source>
+        <target>Il n'existe aucune action de suppression pour un lot ou un mouvement. Le registre est en ajout seul : une erreur se corrige en enregistrant un mouvement compensatoire.</target>
+      </trans-unit>
+      <trans-unit id="d53a187145f1c0aa4ca257f6e6f9097ae6080433" resname="New batch">
+        <source>New batch</source>
+        <target>Nouveau lot</target>
+      </trans-unit>
+      <trans-unit id="85313a11ae3394b2a71aa4e183b8b59554aea817" resname="A new batch is created as a draft and holds no stock. Its purchase price and supply mode are copied from the offer at this moment and never change afterwards, even if the offer is later edited.">
+        <source>A new batch is created as a draft and holds no stock. Its purchase price and supply mode are copied from the offer at this moment and never change afterwards, even if the offer is later edited.</source>
+        <target>Un nouveau lot est créé en brouillon et ne contient aucun stock. Son prix d'achat et son mode d'approvisionnement sont copiés de l'offre à cet instant et ne changent plus, même si l'offre est modifiée par la suite.</target>
+      </trans-unit>
+      <trans-unit id="3898b9aa06204b6c19b999c3411e15a3ba8c987b" resname="Offer">
+        <source>Offer</source>
+        <target>Offre</target>
+      </trans-unit>
+      <trans-unit id="77b5cd69b35f13c0c7713b788acc07d1b2e464ef" resname="Supplier lot">
+        <source>Supplier lot</source>
+        <target>Lot fournisseur</target>
+      </trans-unit>
+      <trans-unit id="be95fbdf80e834afc94dd05fc7b791c07e102ade" resname="Production date">
+        <source>Production date</source>
+        <target>Date de production</target>
+      </trans-unit>
+      <trans-unit id="6b440cd5068018a3303145563b2440098d7c3f0f" resname="Expiry date">
+        <source>Expiry date</source>
+        <target>Date de péremption</target>
+      </trans-unit>
+      <trans-unit id="919079f0a859d7c8a71715de95995f48299c72e3" resname="Create draft batch">
+        <source>Create draft batch</source>
+        <target>Créer un lot en brouillon</target>
+      </trans-unit>
+      <trans-unit id="1aa2f31ee7ccbdf2fc8c6c567cdca2fb29dac2a6" resname="Ledger">
+        <source>Ledger</source>
+        <target>Registre</target>
+      </trans-unit>
+      <trans-unit id="d219c68101f532de10add2cf42fb9dbeca73d3be" resname="Location">
+        <source>Location</source>
+        <target>Emplacement</target>
+      </trans-unit>
+      <trans-unit id="90eef613042c5a51f542421065b68b886d473807" resname="Balance">
+        <source>Balance</source>
+        <target>Solde</target>
+      </trans-unit>
+      <trans-unit id="89f89c02cf47e091e726a4e07b88af0966806897" resname="ID">
+        <source>ID</source>
+        <target>ID</target>
+      </trans-unit>
+      <trans-unit id="44f6af6945544c0bab016a9160df6abb0cefcb60" resname="Quantity">
+        <source>Quantity</source>
+        <target>Quantité</target>
+      </trans-unit>
+      <trans-unit id="d4fad1467e17c77c7a33b019ceb356c5aed52fdf" resname="Running balance">
+        <source>Running balance</source>
+        <target>Solde cumulé</target>
+      </trans-unit>
+      <trans-unit id="2b6a8b85da6426d3a8c097b6ab86004fc6a17321" resname="Correlation">
+        <source>Correlation</source>
+        <target>Corrélation</target>
+      </trans-unit>
+      <trans-unit id="db1c784524e1b54011a95823026161f7c8517fe0" resname="Reference">
+        <source>Reference</source>
+        <target>Référence</target>
+      </trans-unit>
+      <trans-unit id="ac5956ba53cd75e48d28c5ae368a9c1dbdb1d545" resname="Reverses">
+        <source>Reverses</source>
+        <target>Annule</target>
+      </trans-unit>
+      <trans-unit id="cbd19b5c397e027a0164811d83f5bde303ac9e4f" resname="Actor">
+        <source>Actor</source>
+        <target>Acteur</target>
+      </trans-unit>
+      <trans-unit id="32be3d4820b904ad78699466cd2659da910ac009" resname="Occurred at">
+        <source>Occurred at</source>
+        <target>Survenu le</target>
+      </trans-unit>
+      <trans-unit id="f3eade06e8f326816f3cbb71e9d57a3b1be3291b" resname="Recorded at">
+        <source>Recorded at</source>
+        <target>Enregistré le</target>
+      </trans-unit>
+      <trans-unit id="481ebeea8a3bc1507e258453b46ca54890f04d6f" resname="This batch has no movements yet.">
+        <source>This batch has no movements yet.</source>
+        <target>Ce lot n'a encore aucun mouvement.</target>
+      </trans-unit>
+      <trans-unit id="32491a41b4895e32906b79402f431447465b7c51" resname="Post a compensating movement that reverses this one? The original stays in the ledger.">
+        <source>Post a compensating movement that reverses this one? The original stays in the ledger.</source>
+        <target>Enregistrer un mouvement compensatoire qui annule celui-ci ? L'original reste dans le registre.</target>
+      </trans-unit>
+      <trans-unit id="48e09e45c570a5fc20d51a90faf1c88a9a965b16" resname="Correct">
+        <source>Correct</source>
+        <target>Corriger</target>
+      </trans-unit>
+      <trans-unit id="af449c539cd602807a6c30593d94596310a83730" resname="Movements are never edited or deleted. Correcting one posts a new compensating movement that references it.">
+        <source>Movements are never edited or deleted. Correcting one posts a new compensating movement that references it.</source>
+        <target>Les mouvements ne sont jamais modifiés ni supprimés. Corriger un mouvement enregistre un nouveau mouvement compensatoire qui le référence.</target>
+      </trans-unit>
+      <trans-unit id="74c5a91278fde9f19edd28c6fbce9f8bfc5e702f" resname="Post a movement">
+        <source>Post a movement</source>
+        <target>Enregistrer un mouvement</target>
+      </trans-unit>
+      <trans-unit id="065639a8d4aac2f6809a3c9ca3bc7e669c40af7b" resname="An opening balance is not a receipt from a cooperative. It exists for verification and administratively-authorised opening stock; real receiving arrives in a later phase.">
+        <source>An opening balance is not a receipt from a cooperative. It exists for verification and administratively-authorised opening stock; real receiving arrives in a later phase.</source>
+        <target>Un solde d'ouverture n'est pas une réception depuis une coopérative. Il sert à la vérification et au stock initial autorisé administrativement ; la réception réelle arrivera dans une phase ultérieure.</target>
+      </trans-unit>
+      <trans-unit id="aef36502d67b0520654deb764dd055a7e905cfdd" resname="In">
+        <source>In</source>
+        <target>Entrée</target>
+      </trans-unit>
+      <trans-unit id="220e06ba2fee80b4bcad90f5feda8bd52bbc2667" resname="Out">
+        <source>Out</source>
+        <target>Sortie</target>
+      </trans-unit>
+      <trans-unit id="1a2229a46f427635ab9373c2c7af9be21886a056" resname="Post opening balance">
+        <source>Post opening balance</source>
+        <target>Enregistrer le solde d'ouverture</target>
+      </trans-unit>
+      <trans-unit id="e573dff2e6be8587642f00dbddbcf4ee3659c483" resname="Post adjustment">
+        <source>Post adjustment</source>
+        <target>Enregistrer un ajustement</target>
+      </trans-unit>
+      <trans-unit id="3f66052a107eaf9bae7cad0f61fb462f47ec2c47" resname="From">
+        <source>From</source>
+        <target>De</target>
+      </trans-unit>
+      <trans-unit id="ae79ea1e9c6391a9ed83a2e18a031b835feec0c9" resname="To">
+        <source>To</source>
+        <target>Vers</target>
+      </trans-unit>
+      <trans-unit id="b59109da4aa01ec795bc0d918f1ca5427c50f654" resname="Transfer between locations">
+        <source>Transfer between locations</source>
+        <target>Transférer entre emplacements</target>
+      </trans-unit>
+      <trans-unit id="e9798f12f50aa39e7b71a2d985e7d156eb71ea86" resname="A transfer moves stock between two storage locations of the same sales point. Moving goods between distant sales points is not instantaneous and needs a shipment workflow, which this version does not implement.">
+        <source>A transfer moves stock between two storage locations of the same sales point. Moving goods between distant sales points is not instantaneous and needs a shipment workflow, which this version does not implement.</source>
+        <target>Un transfert déplace du stock entre deux emplacements du même point de vente. Déplacer des marchandises entre points de vente distants n'est pas instantané et nécessite un flux d'expédition, non implémenté dans cette version.</target>
+      </trans-unit>
+      <trans-unit id="c9d313b845bdaa52c08711441a5a7fffe3429560" resname="Block reason">
+        <source>Block reason</source>
+        <target>Motif du blocage</target>
+      </trans-unit>
+      <trans-unit id="a928c314205ca0d4ce2669a35c8fc7c31d161fe2" resname="Change batch status">
+        <source>Change batch status</source>
+        <target>Changer le statut du lot</target>
+      </trans-unit>
+      <trans-unit id="deef03aecedc67809a8d0e132e932bcb39a274c2" resname="The selected offer does not exist.">
+        <source>The selected offer does not exist.</source>
+        <target>L'offre sélectionnée n'existe pas.</target>
+      </trans-unit>
+      <trans-unit id="cf699b8c3863d194bebfc0bcbc06eb6110e3483b" resname="The batch could not be created.">
+        <source>The batch could not be created.</source>
+        <target>Le lot n'a pas pu être créé.</target>
+      </trans-unit>
+      <trans-unit id="7a711aaa885c8689ee0fc3ee6bff90f62257a06e" resname="Batch created as a draft. It holds no stock until an opening movement is posted.">
+        <source>Batch created as a draft. It holds no stock until an opening movement is posted.</source>
+        <target>Lot créé en brouillon. Il ne contient aucun stock tant qu'un mouvement d'ouverture n'est pas enregistré.</target>
+      </trans-unit>
+      <trans-unit id="dcb396232713070807598612168ded571ef39c99" resname="This batch does not exist.">
+        <source>This batch does not exist.</source>
+        <target>Ce lot n'existe pas.</target>
+      </trans-unit>
+      <trans-unit id="c0a6fdf3202c2776371e73ad39a7aa029a12c99c" resname="A batch that still holds stock cannot be archived. Move or correct the remaining quantity first.">
+        <source>A batch that still holds stock cannot be archived. Move or correct the remaining quantity first.</source>
+        <target>Un lot contenant encore du stock ne peut pas être archivé. Déplacez ou corrigez d'abord la quantité restante.</target>
+      </trans-unit>
+      <trans-unit id="572cca4e92991f4ce17a381940286510812cd7b7" resname="The batch status could not be updated.">
+        <source>The batch status could not be updated.</source>
+        <target>Le statut du lot n'a pas pu être mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="21575efed80e3517e53e82c2ac655dea5a2f3106" resname="Batch status updated.">
+        <source>Batch status updated.</source>
+        <target>Statut du lot mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="550b307ce7fcc91eefc38ea7a33af45a0bac4e25" resname="Opening balance posted.">
+        <source>Opening balance posted.</source>
+        <target>Solde d'ouverture enregistré.</target>
+      </trans-unit>
+      <trans-unit id="6486e4a3bcd34e7d924b43e72466f9ad25092f62" resname="Adjustment posted.">
+        <source>Adjustment posted.</source>
+        <target>Ajustement enregistré.</target>
+      </trans-unit>
+      <trans-unit id="173886f445a875f255ab824b4f070dc75b4a413b" resname="Transfer posted as two balanced movements.">
+        <source>Transfer posted as two balanced movements.</source>
+        <target>Transfert enregistré sous forme de deux mouvements équilibrés.</target>
+      </trans-unit>
+      <trans-unit id="4908811bad99938029273453a2f52cfaf104311e" resname="Correction posted. The original movement is unchanged.">
+        <source>Correction posted. The original movement is unchanged.</source>
+        <target>Correction enregistrée. Le mouvement d'origine est inchangé.</target>
+      </trans-unit>
+      <trans-unit id="5bcff7da10dedb4e564ad5b4a9593376fcaf5ef4" resname="This operation was already recorded. Nothing was posted twice.">
+        <source>This operation was already recorded. Nothing was posted twice.</source>
+        <target>Cette opération a déjà été enregistrée. Rien n'a été enregistré deux fois.</target>
+      </trans-unit>
+      <trans-unit id="6ec0eca8145425b090450e52f7e7adfcd1521e61" resname="This operation key has already been used for a different movement.">
+        <source>This operation key has already been used for a different movement.</source>
+        <target>Cette clé d'opération a déjà été utilisée pour un mouvement différent.</target>
+      </trans-unit>
+      <trans-unit id="47d753c864bf230480729c4295068d41411b55ca" resname="The movement could not be posted.">
+        <source>The movement could not be posted.</source>
+        <target>Le mouvement n'a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="cf9b77061f7b3126b49d50a6fa68f7ca8c26b7a3" resname="Open">
+        <source>Open</source>
+        <target>Ouvert</target>
+      </trans-unit>
+      <trans-unit id="d050dc683d34a0c8f6850eb8ab0dffac3886c695" resname="Opening balance in">
+        <source>Opening balance in</source>
+        <target>Entrée de solde d'ouverture</target>
+      </trans-unit>
+      <trans-unit id="269dd69131173a2746f576fcc8f9839dee40c17b" resname="Manual adjustment in">
+        <source>Manual adjustment in</source>
+        <target>Ajustement manuel en entrée</target>
+      </trans-unit>
+      <trans-unit id="8bbeb3d3b2aad1f677cac63bd69b5413cb5caa14" resname="Manual adjustment out">
+        <source>Manual adjustment out</source>
+        <target>Ajustement manuel en sortie</target>
+      </trans-unit>
+      <trans-unit id="fff362b8b9f14e3365536b13ca6871c6199af748" resname="Internal transfer out">
+        <source>Internal transfer out</source>
+        <target>Transfert interne sortant</target>
+      </trans-unit>
+      <trans-unit id="830c78060a786fcc2d50ef0bf427fb807b58811f" resname="Internal transfer in">
+        <source>Internal transfer in</source>
+        <target>Transfert interne entrant</target>
+      </trans-unit>
+      <trans-unit id="422abd1bb4d968c74eee336284f6392dd4c266e1" resname="Correction in">
+        <source>Correction in</source>
+        <target>Correction en entrée</target>
+      </trans-unit>
+      <trans-unit id="a6f98d9c1afacb421d218f50f921ce3fe62bc5b1" resname="Correction out">
+        <source>Correction out</source>
+        <target>Correction en sortie</target>
+      </trans-unit>
+      <trans-unit id="079711ea16f37fe42258753446c0815351870043" resname="Employee">
+        <source>Employee</source>
+        <target>Employé</target>
+      </trans-unit>
+      <trans-unit id="bc0792d8dc81e8aa30b987246a5ce97c40cd6833" resname="System">
+        <source>System</source>
+        <target>Système</target>
+      </trans-unit>
+      <trans-unit id="6e458173eef4a800366eeb68965cf8f147c4756b" resname="Migration">
+        <source>Migration</source>
+        <target>Migration</target>
+      </trans-unit>
+      <trans-unit id="b79957adcf9f3730b2dfc85a7ef0e7996d01b27b" resname="Fixture">
+        <source>Fixture</source>
+        <target>Fixture de test</target>
+      </trans-unit>
+      <trans-unit id="4e836fdc2572ab23d5dc8c36bd613ac6b0f82d63" resname="Manual">
+        <source>Manual</source>
+        <target>Manuel</target>
+      </trans-unit>
+      <trans-unit id="56e44065a5645a008497882a7901c06811fe6298" resname="Opening">
+        <source>Opening</source>
+        <target>Ouverture</target>
+      </trans-unit>
+      <trans-unit id="cbb4cc49824bf79827cde838e005848027ca0a38" resname="Transfer">
+        <source>Transfer</source>
+        <target>Transfert</target>
+      </trans-unit>
+      <trans-unit id="7f26406a3eed152c6bae1e45400557fb972c96c0" resname="Correction">
+        <source>Correction</source>
+        <target>Correction</target>
+      </trans-unit>
+      <trans-unit id="be46c67e254b7d2691c5f399c173dca8e9dac9b7" resname="The product selector service is unavailable">
+        <source>The product selector service is unavailable</source>
+        <target>Le service de sélection de produit est indisponible</target>
+      </trans-unit>
+      <trans-unit id="48aaa756ba65622fec57cf67dde3f45aeb6d0813" resname="The migration error collector is unavailable">
+        <source>The migration error collector is unavailable</source>
+        <target>Le collecteur d'erreurs de migration est indisponible</target>
+      </trans-unit>
+      <trans-unit id="e179ed55ebe8827d8e0457c7228244c3e02b6626" resname="Optional values stored as a misleading zero instead of NULL">
+        <source>Optional values stored as a misleading zero instead of NULL</source>
+        <target>Valeurs optionnelles stockées comme un zéro trompeur au lieu de NULL</target>
+      </trans-unit>
+      <trans-unit id="85b6f96af480a6daec88e52e0ceb003cec7d3d12" resname="Stock batches whose offer no longer exists">
+        <source>Stock batches whose offer no longer exists</source>
+        <target>Lots dont l'offre n'existe plus</target>
+      </trans-unit>
+      <trans-unit id="783b50fd505cca233336f7125a2f7562c226a964" resname="Stock batches whose cooperative snapshot no longer resolves">
+        <source>Stock batches whose cooperative snapshot no longer resolves</source>
+        <target>Lots dont l'instantané de coopérative ne se résout plus</target>
+      </trans-unit>
+      <trans-unit id="4af6bed2fefabd2b517e148842bd1effadc71e9b" resname="Stock batches whose product no longer exists">
+        <source>Stock batches whose product no longer exists</source>
+        <target>Lots dont le produit n'existe plus</target>
+      </trans-unit>
+      <trans-unit id="2ed358382113051ead0fcb7204daac91e892494e" resname="Stock batches with an invalid combination snapshot">
+        <source>Stock batches with an invalid combination snapshot</source>
+        <target>Lots avec un instantané de combinaison invalide</target>
+      </trans-unit>
+      <trans-unit id="014f3160a2f11990d3adbc10e5ba48c12746c1c0" resname="Stock batches with an invalid price or currency snapshot">
+        <source>Stock batches with an invalid price or currency snapshot</source>
+        <target>Lots avec un instantané de prix ou de devise invalide</target>
+      </trans-unit>
+      <trans-unit id="c81491b893c173ebbfe6ae9c696666c6698eb5fd" resname="Stock batches with an unknown supply mode or status">
+        <source>Stock batches with an unknown supply mode or status</source>
+        <target>Lots avec un mode d'approvisionnement ou un statut inconnu</target>
+      </trans-unit>
+      <trans-unit id="98fcd09211afd42fea46f04eccadbd9070cfc660" resname="Stock batches whose expiry date precedes production">
+        <source>Stock batches whose expiry date precedes production</source>
+        <target>Lots dont la date de péremption précède la production</target>
+      </trans-unit>
+      <trans-unit id="dc62b2b3e05c62d8882d82b067a435899bae0da8" resname="Expired stock batches that still hold stock">
+        <source>Expired stock batches that still hold stock</source>
+        <target>Lots périmés contenant encore du stock</target>
+      </trans-unit>
+      <trans-unit id="2c0de21ba5aca934f4aaa10320146225b35d8f48" resname="Archived stock batches with a non-zero balance">
+        <source>Archived stock batches with a non-zero balance</source>
+        <target>Lots archivés avec un solde non nul</target>
+      </trans-unit>
+      <trans-unit id="b7660fd9a41aa2b0782327c1975829802fca9390" resname="Duplicate stock batch codes">
+        <source>Duplicate stock batch codes</source>
+        <target>Codes de lot en double</target>
+      </trans-unit>
+      <trans-unit id="6e875cb12e90a278bc075bb606ef7650ea5a815a" resname="Duplicate supplier lot references within one offer">
+        <source>Duplicate supplier lot references within one offer</source>
+        <target>Références de lot fournisseur en double au sein d'une même offre</target>
+      </trans-unit>
+      <trans-unit id="05b4cc75f0f5f363da15a617507ce611ccd28478" resname="Stock batch test fixtures still present">
+        <source>Stock batch test fixtures still present</source>
+        <target>Fixtures de test de lots encore présentes</target>
+      </trans-unit>
+      <trans-unit id="96b87e2af14a402ff1bd2a5778b723e05397d421" resname="Ledger movements whose batch is missing">
+        <source>Ledger movements whose batch is missing</source>
+        <target>Mouvements dont le lot est manquant</target>
+      </trans-unit>
+      <trans-unit id="af2942d7bb0c65589d565c8dd4b41fcc012c4f06" resname="Ledger movements whose storage location is missing">
+        <source>Ledger movements whose storage location is missing</source>
+        <target>Mouvements dont l'emplacement est manquant</target>
+      </trans-unit>
+      <trans-unit id="7afc8426d56888a3e90e20b177ea2003c07ba71b" resname="Ledger movements that change nothing">
+        <source>Ledger movements that change nothing</source>
+        <target>Mouvements qui ne changent rien</target>
+      </trans-unit>
+      <trans-unit id="8ec44a6349092cd6d495b29766e3daa87dea22e6" resname="Ledger movements whose sign contradicts their type">
+        <source>Ledger movements whose sign contradicts their type</source>
+        <target>Mouvements dont le signe contredit le type</target>
+      </trans-unit>
+      <trans-unit id="0b2cab98655ef3dedb2a7e3ba125c8f5a6090ac6" resname="Duplicate idempotency keys in the ledger">
+        <source>Duplicate idempotency keys in the ledger</source>
+        <target>Clés d'idempotence en double dans le registre</target>
+      </trans-unit>
+      <trans-unit id="cb0e126b045a40595133b59972ff149a6ec918a9" resname="Transfers missing one of their two sides">
+        <source>Transfers missing one of their two sides</source>
+        <target>Transferts auxquels il manque un des deux côtés</target>
+      </trans-unit>
+      <trans-unit id="7ffd6cf6add55aac6e248aebee8dced72718ad31" resname="Transfer pairs that do not sum to zero">
+        <source>Transfer pairs that do not sum to zero</source>
+        <target>Paires de transfert dont la somme n'est pas nulle</target>
+      </trans-unit>
+      <trans-unit id="ec7e439adf3b64e321729dfd62241a60b7152bc0" resname="Transfers whose source and destination are the same">
+        <source>Transfers whose source and destination are the same</source>
+        <target>Transferts dont la source et la destination sont identiques</target>
+      </trans-unit>
+      <trans-unit id="6f9a44c31d0e1f64f892fb144d4c41799f1d666e" resname="Ledger movements reversed more than once">
+        <source>Ledger movements reversed more than once</source>
+        <target>Mouvements annulés plus d'une fois</target>
+      </trans-unit>
+      <trans-unit id="f155fa0c0d1247797936c36b144e96fafa17b7d3" resname="Corrections that do not exactly reverse their original">
+        <source>Corrections that do not exactly reverse their original</source>
+        <target>Corrections qui n'annulent pas exactement leur original</target>
+      </trans-unit>
+      <trans-unit id="8b1d49baec691a0ed4040e0587529d79080c3cf4" resname="Manual adjustments or corrections with no reason">
+        <source>Manual adjustments or corrections with no reason</source>
+        <target>Ajustements manuels ou corrections sans motif</target>
+      </trans-unit>
+      <trans-unit id="16db59b6ab04062b8b1bf05c8f157c3c5f330ef8" resname="Ledger movements with an invalid actor">
+        <source>Ledger movements with an invalid actor</source>
+        <target>Mouvements avec un acteur invalide</target>
+      </trans-unit>
+      <trans-unit id="ebf332bcab8b9a9288cb13fd3534594c2dba141e" resname="Ledger movements with an unknown reference type">
+        <source>Ledger movements with an unknown reference type</source>
+        <target>Mouvements avec un type de référence inconnu</target>
+      </trans-unit>
+      <trans-unit id="b88c6d47d48f1f42dc5eca4de36e9cccd939093f" resname="Ledger movements created before their batch">
+        <source>Ledger movements created before their batch</source>
+        <target>Mouvements créés avant leur lot</target>
+      </trans-unit>
+      <trans-unit id="7570ac98085346874a1b963db50ff404b7177cfd" resname="Ledger movements in an inactive storage location">
+        <source>Ledger movements in an inactive storage location</source>
+        <target>Mouvements dans un emplacement inactif</target>
+      </trans-unit>
+      <trans-unit id="607f99628f8437b14afd165d2392e8b80e9eab3f" resname="Ledger movements in a sales point that cannot store stock">
+        <source>Ledger movements in a sales point that cannot store stock</source>
+        <target>Mouvements dans un point de vente ne pouvant pas stocker</target>
+      </trans-unit>
+      <trans-unit id="5df3e9ee7d382d7bd95fa3ad68d857b3a8762fb3" resname="Opening balances in an invalid location type">
+        <source>Opening balances in an invalid location type</source>
+        <target>Soldes d'ouverture dans un type d'emplacement invalide</target>
+      </trans-unit>
+      <trans-unit id="a92896925baf81fc6067ee260a422d38b607c37a" resname="Ledger movements posted to a closed or archived batch">
+        <source>Ledger movements posted to a closed or archived batch</source>
+        <target>Mouvements enregistrés sur un lot clos ou archivé</target>
+      </trans-unit>
+      <trans-unit id="584514a433129506c182f098662dac16724e295d" resname="Ledger references stored as a misleading zero instead of NULL">
+        <source>Ledger references stored as a misleading zero instead of NULL</source>
+        <target>Références de registre stockées comme un zéro trompeur au lieu de NULL</target>
+      </trans-unit>
+      <trans-unit id="241b05dcea725b3c08f1026468b7a98765a026b1" resname="Ledger test fixtures still present">
+        <source>Ledger test fixtures still present</source>
+        <target>Fixtures de test du registre encore présentes</target>
+      </trans-unit>
+      <trans-unit id="061c954165bb80f022f75d6792cec1369a020f20" resname="Negative stock balance in a storage location">
+        <source>Negative stock balance in a storage location</source>
+        <target>Solde de stock négatif dans un emplacement</target>
+      </trans-unit>
+      <trans-unit id="686205c0f9b69841fc88ddad36c9fb6383ea41a0" resname="Negative stock balance on a batch">
+        <source>Negative stock balance on a batch</source>
+        <target>Solde de stock négatif sur un lot</target>
+      </trans-unit>
+      <trans-unit id="c7f507c684bf688168a09f94dee1c4907f6552c7" resname="A usage guard has stopped counting stock dependencies">
+        <source>A usage guard has stopped counting stock dependencies</source>
+        <target>Un garde-fou d'utilisation ne compte plus les dépendances de stock</target>
+      </trans-unit>
+      <trans-unit id="a30d680c948c62c93e8ea5420b3c2661cfdec6b6" resname="The ledger repository exposes a mutation method">
+        <source>The ledger repository exposes a mutation method</source>
+        <target>Le dépôt du registre expose une méthode de modification</target>
+      </trans-unit>
+      <trans-unit id="4ebb928d23928a94a8b2fd2e37b138f845be0389" resname="TWIZA writes to the PrestaShop stock_available table">
+        <source>TWIZA writes to the PrestaShop stock_available table</source>
+        <target>TWIZA écrit dans la table stock_available de PrestaShop</target>
+      </trans-unit>
+      <trans-unit id="5f07d7e48b6b445dccc9633602d5e1bd196ebbdf" resname="Stock ledger">
+        <source>Stock ledger</source>
+        <target>Registre des stocks</target>
+      </trans-unit>
+      <trans-unit id="e8dfe9169f2661898dfbd7b5730b2105cb1c8c76" resname="A batch code is required.">
+        <source>A batch code is required.</source>
+        <target>Un code de lot est requis.</target>
+      </trans-unit>
+      <trans-unit id="4dad5f1505017c268565f6152ce71fc63e5f87d7" resname="This code is already used by another batch.">
+        <source>This code is already used by another batch.</source>
+        <target>Ce code est déjà utilisé par un autre lot.</target>
+      </trans-unit>
+      <trans-unit id="0ec3dcbee79259612e48db0b2fd85ba7f40714d7" resname="An offer is required.">
+        <source>An offer is required.</source>
+        <target>Une offre est requise.</target>
+      </trans-unit>
+      <trans-unit id="35bc2db477b2a0ece67ca1e15d53e7c4bb53abfa" resname="The purchase price snapshot does not match the offer.">
+        <source>The purchase price snapshot does not match the offer.</source>
+        <target>L'instantané du prix d'achat ne correspond pas à l'offre.</target>
+      </trans-unit>
+      <trans-unit id="f23a15b98aab6be0972c2eceb0ac2432aeea0969" resname="The supply mode snapshot does not match the offer.">
+        <source>The supply mode snapshot does not match the offer.</source>
+        <target>L'instantané du mode d'approvisionnement ne correspond pas à l'offre.</target>
+      </trans-unit>
+      <trans-unit id="d37b268325e8764c0e5de11f9915805abed90165" resname="The purchase price snapshot must be greater than zero.">
+        <source>The purchase price snapshot must be greater than zero.</source>
+        <target>L'instantané du prix d'achat doit être supérieur à zéro.</target>
+      </trans-unit>
+      <trans-unit id="3e40d291e46594ea4a44978f7db8eddb4316a0ea" resname="The product does not exist in the catalogue.">
+        <source>The product does not exist in the catalogue.</source>
+        <target>Le produit n'existe pas dans le catalogue.</target>
+      </trans-unit>
+      <trans-unit id="7ff539ff9d536e15227840dc1157e3417c850325" resname="The combination reference is not valid.">
+        <source>The combination reference is not valid.</source>
+        <target>La référence de combinaison n'est pas valide.</target>
+      </trans-unit>
+      <trans-unit id="23f80457145e5e11746b3abb6d3095bd564a0638" resname="The combination does not exist.">
+        <source>The combination does not exist.</source>
+        <target>La combinaison n'existe pas.</target>
+      </trans-unit>
+      <trans-unit id="8554c16263bccd0e6e3598ca9a1b897d536f2f61" resname="Unknown batch status.">
+        <source>Unknown batch status.</source>
+        <target>Statut de lot inconnu.</target>
+      </trans-unit>
+      <trans-unit id="4707c5694ad780cfedb79fee178a39869b8c2559" resname="The production date is not a valid date.">
+        <source>The production date is not a valid date.</source>
+        <target>La date de production n'est pas valide.</target>
+      </trans-unit>
+      <trans-unit id="03ffd7be60b0d62bf73737a5215c65d1ede86b2d" resname="The expiry date is not a valid date.">
+        <source>The expiry date is not a valid date.</source>
+        <target>La date de péremption n'est pas valide.</target>
+      </trans-unit>
+      <trans-unit id="8ce0c01dc0323b5ade9388129e69d6763d72cb1f" resname="The expiry date cannot be earlier than the production date.">
+        <source>The expiry date cannot be earlier than the production date.</source>
+        <target>La date de péremption ne peut pas précéder la date de production.</target>
+      </trans-unit>
+      <trans-unit id="d6b933d8e51a36818b9b81ae5a921171fea6d032" resname="This movement type is reserved for a later phase and cannot be used yet.">
+        <source>This movement type is reserved for a later phase and cannot be used yet.</source>
+        <target>Ce type de mouvement est réservé à une phase ultérieure et ne peut pas encore être utilisé.</target>
+      </trans-unit>
+      <trans-unit id="6c6823e62c35430ca8c8b4ae30bb7ecea7586ede" resname="Unknown movement type.">
+        <source>Unknown movement type.</source>
+        <target>Type de mouvement inconnu.</target>
+      </trans-unit>
+      <trans-unit id="e3c7bea5f120ccc883c544fdb3dbaca3d4402e5c" resname="A movement must change the quantity: a delta of zero is not a movement.">
+        <source>A movement must change the quantity: a delta of zero is not a movement.</source>
+        <target>Un mouvement doit modifier la quantité : un delta nul n'est pas un mouvement.</target>
+      </trans-unit>
+      <trans-unit id="1f4d3651193ee100126e46587070d87b8bfb5486" resname="The quantity must be a whole number.">
+        <source>The quantity must be a whole number.</source>
+        <target>La quantité doit être un nombre entier.</target>
+      </trans-unit>
+      <trans-unit id="b0ce7031c1c3406f810fa155173a11823c74dbc6" resname="The batch does not exist.">
+        <source>The batch does not exist.</source>
+        <target>Le lot n'existe pas.</target>
+      </trans-unit>
+      <trans-unit id="a5705294d0c1c5ffaedf46e9a2f6a52df38c2b75" resname="A stable idempotency key of at least 8 characters is required.">
+        <source>A stable idempotency key of at least 8 characters is required.</source>
+        <target>Une clé d'idempotence stable d'au moins 8 caractères est requise.</target>
+      </trans-unit>
+      <trans-unit id="872b989e0cc8a0dac14081defcd7d66bf9dcc617" resname="Unknown actor type.">
+        <source>Unknown actor type.</source>
+        <target>Type d'acteur inconnu.</target>
+      </trans-unit>
+      <trans-unit id="8487ba9f0785880921da18197bcca0426ccf7163" resname="An employee movement must record which employee posted it.">
+        <source>An employee movement must record which employee posted it.</source>
+        <target>Un mouvement d'employé doit indiquer quel employé l'a enregistré.</target>
+      </trans-unit>
+      <trans-unit id="0a25a2d1195abf6ff2a14118e7dfb0d7aeb3ed53" resname="Unknown reference type.">
+        <source>Unknown reference type.</source>
+        <target>Type de référence inconnu.</target>
+      </trans-unit>
+      <trans-unit id="e3fc14b31272f2f504d41d2637a5fbebe9571ff7" resname="A manual adjustment or correction must record a reason.">
+        <source>A manual adjustment or correction must record a reason.</source>
+        <target>Un ajustement manuel ou une correction doit indiquer un motif.</target>
+      </trans-unit>
+      <trans-unit id="fbc2e0a6cbacb4295a0bb582abea408ae45d67c2" resname="The storage location is not active.">
+        <source>The storage location is not active.</source>
+        <target>L'emplacement n'est pas actif.</target>
+      </trans-unit>
+      <trans-unit id="79e137af9d01f9e2f386d8cf4cd38ad9e53cf747" resname="The storage location belongs to a sales point that cannot store stock.">
+        <source>The storage location belongs to a sales point that cannot store stock.</source>
+        <target>L'emplacement appartient à un point de vente ne pouvant pas stocker.</target>
+      </trans-unit>
+      <trans-unit id="7ed2a17961ed32739f7f5cb4a85a49f22e9f533f" resname="The storage location belongs to an archived sales point.">
+        <source>The storage location belongs to an archived sales point.</source>
+        <target>L'emplacement appartient à un point de vente archivé.</target>
+      </trans-unit>
+      <trans-unit id="8cd66c888dd0d6a704eb1a33a1831c97cbae4c5b" resname="Adding stock to a damaged or returns location requires an explicit reason.">
+        <source>Adding stock to a damaged or returns location requires an explicit reason.</source>
+        <target>Ajouter du stock dans un emplacement « endommagé » ou « retours » exige un motif explicite.</target>
+      </trans-unit>
+      <trans-unit id="0702af2aa570479e268f84be71467d7f6f802d9d" resname="An opening balance must target a sellable or general storage location.">
+        <source>An opening balance must target a sellable or general storage location.</source>
+        <target>Un solde d'ouverture doit viser un emplacement vendable ou général.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -1,0 +1,266 @@
+{*
+ * TWIZA Solidarity — stock batches and the append-only ledger.
+ *
+ * There is no edit and no delete for a movement. A mistake is corrected by
+ * posting a compensating movement that references the original.
+ *
+ * @license Proprietary
+ *}
+
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-archive"></i> {l s='Stock batches' d='Modules.Twizasolidarity.Admin'}
+    <span class="badge">{$ts_count|intval}</span>
+  </div>
+
+  <p class="help-block">
+    {l s='A batch is a quantity of goods received under one offer, with its purchase price and supply mode frozen at creation. Its quantity is the sum of its ledger movements: there is no editable stock figure anywhere.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <form method="get" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-filters">
+    <input type="hidden" name="controller" value="AdminTsStockLedger" />
+    <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+
+    <input type="text" class="form-control" name="ts_search" placeholder="{l s='Batch, lot, offer or product' d='Modules.Twizasolidarity.Admin'}"
+           value="{$ts_filters.search|escape:'html':'UTF-8'}" />
+
+    <select class="form-control" name="ts_status">
+      <option value="">{l s='Any status' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_statuses item=s}
+        <option value="{$s.value|escape:'html':'UTF-8'}"{if $ts_filters.status == $s.value} selected="selected"{/if}>{$s.label|escape:'html':'UTF-8'}</option>
+      {/foreach}
+    </select>
+
+    <select class="form-control" name="ts_supply_mode">
+      <option value="">{l s='Any supply mode' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_supply_modes item=m}
+        <option value="{$m.value|escape:'html':'UTF-8'}"{if $ts_filters.supply_mode == $m.value} selected="selected"{/if}>{$m.label|escape:'html':'UTF-8'}</option>
+      {/foreach}
+    </select>
+
+    <label class="ts-checkbox"><input type="checkbox" name="ts_expired" value="1"{if $ts_filters.expired} checked="checked"{/if} /> {l s='Expired only' d='Modules.Twizasolidarity.Admin'}</label>
+    <label class="ts-checkbox"><input type="checkbox" name="ts_has_balance" value="1"{if $ts_filters.has_balance} checked="checked"{/if} /> {l s='With stock' d='Modules.Twizasolidarity.Admin'}</label>
+    <label class="ts-checkbox"><input type="checkbox" name="ts_zero_balance" value="1"{if $ts_filters.zero_balance} checked="checked"{/if} /> {l s='Empty only' d='Modules.Twizasolidarity.Admin'}</label>
+
+    <button type="submit" class="btn btn-default"><i class="icon-search"></i> {l s='Filter' d='Modules.Twizasolidarity.Admin'}</button>
+  </form>
+
+  <table class="table ts-table">
+    <thead>
+      <tr>
+        <th>{l s='Code' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Cooperative' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Product' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Combination' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Purchase price' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Supply mode' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Production' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Expiry' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Ledger balance' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Locations' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Created' d='Modules.Twizasolidarity.Admin'}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {if $ts_count == 0}
+        <tr><td colspan="13">{l s='No batch matches these filters.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+      {/if}
+      {foreach from=$ts_batches item=b}
+        <tr>
+          <td><code>{$b.code|escape:'html':'UTF-8'}</code></td>
+          <td>{if $b.cooperative_name}{$b.cooperative_name|escape:'html':'UTF-8'}{else}<span class="ts-badge ts-error">{l s='missing' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
+          <td>{if $b.product_found}#{$b.id_product_snapshot|intval} {$b.product_name|escape:'html':'UTF-8'}{else}<span class="ts-badge ts-error">{l s='product missing' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
+          <td>{if $b.id_product_attribute_snapshot == 0}<span class="ts-badge ts-info">{l s='Whole product' d='Modules.Twizasolidarity.Admin'}</span>{else}#{$b.id_product_attribute_snapshot|intval}{/if}</td>
+          <td>{$b.purchase_price_snapshot|escape:'html':'UTF-8'} {$b.currency_iso_snapshot|escape:'html':'UTF-8'}</td>
+          <td>{$b.supply_mode_snapshot|escape:'html':'UTF-8'}</td>
+          <td>{if $b.production_date}{$b.production_date|escape:'html':'UTF-8'}{else}—{/if}</td>
+          <td>{if $b.expiry_date}{$b.expiry_date|escape:'html':'UTF-8'}{else}—{/if}</td>
+          <td>{$b.status|escape:'html':'UTF-8'}</td>
+          <td><strong>{$b.ledger_balance|intval}</strong></td>
+          <td>{$b.location_count|intval}</td>
+          <td>{$b.created_at|escape:'html':'UTF-8'}</td>
+          <td>
+            <a class="btn btn-default btn-xs" href="{$ts_link|escape:'html':'UTF-8'}&amp;view={$b.id_ts_stock_batch|intval}">
+              <i class="icon-search"></i> {l s='View movements' d='Modules.Twizasolidarity.Admin'}
+            </a>
+          </td>
+        </tr>
+      {/foreach}
+    </tbody>
+  </table>
+
+  <p class="help-block">
+    {l s='There is no delete action for a batch or a movement. The ledger is append-only: a mistake is corrected by posting a compensating movement.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+</div>
+
+<div class="panel">
+  <div class="panel-heading"><i class="icon-plus"></i> {l s='New batch' d='Modules.Twizasolidarity.Admin'}</div>
+  <p class="help-block">
+    {l s='A new batch is created as a draft and holds no stock. Its purchase price and supply mode are copied from the offer at this moment and never change afterwards, even if the offer is later edited.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+  <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="ts-form">
+    <div class="row">
+      <div class="col-lg-3">
+        <label>{l s='Code' d='Modules.Twizasolidarity.Admin'} <sup class="ts-required">*</sup></label>
+        <input type="text" class="form-control" name="code" required />
+      </div>
+      <div class="col-lg-4">
+        <label>{l s='Offer' d='Modules.Twizasolidarity.Admin'} <sup class="ts-required">*</sup></label>
+        <select class="form-control" name="id_ts_cooperative_product_offer" required>
+          <option value="">—</option>
+          {foreach from=$ts_offers item=o}
+            <option value="{$o.id_ts_cooperative_product_offer|intval}">{$o.code|escape:'html':'UTF-8'} — {$o.purchase_price|escape:'html':'UTF-8'} {$o.currency_iso|escape:'html':'UTF-8'}</option>
+          {/foreach}
+        </select>
+      </div>
+      <div class="col-lg-2">
+        <label>{l s='Supplier lot' d='Modules.Twizasolidarity.Admin'}</label>
+        <input type="text" class="form-control" name="supplier_lot_reference" />
+      </div>
+      <div class="col-lg-3">
+        <label>{l s='Production date' d='Modules.Twizasolidarity.Admin'}</label>
+        <input type="date" class="form-control" name="production_date" />
+        <label>{l s='Expiry date' d='Modules.Twizasolidarity.Admin'}</label>
+        <input type="date" class="form-control" name="expiry_date" />
+      </div>
+    </div>
+    <button type="submit" name="submitTsBatch" class="btn btn-primary"><i class="icon-save"></i> {l s='Create draft batch' d='Modules.Twizasolidarity.Admin'}</button>
+  </form>
+</div>
+
+{if $ts_view}
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-list"></i> {l s='Ledger' d='Modules.Twizasolidarity.Admin'} — <code>{$ts_view.code|escape:'html':'UTF-8'}</code>
+    <span class="badge">{$ts_view_balance|intval}</span>
+  </div>
+
+  <table class="table ts-table">
+    <thead>
+      <tr>
+        <th>{l s='Location' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Balance' d='Modules.Twizasolidarity.Admin'}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {foreach from=$ts_balances item=bal}
+        <tr><td>#{$bal.id_ts_storage_location|intval}</td><td><strong>{$bal.balance|intval}</strong></td></tr>
+      {/foreach}
+    </tbody>
+  </table>
+
+  <table class="table ts-table">
+    <thead>
+      <tr>
+        <th>{l s='ID' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Type' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Quantity' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Location' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Running balance' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Correlation' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Reference' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Reverses' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Actor' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Reason' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Occurred at' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Recorded at' d='Modules.Twizasolidarity.Admin'}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {if $ts_movements|@count == 0}
+        <tr><td colspan="13">{l s='This batch has no movements yet.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+      {/if}
+      {foreach from=$ts_movements item=m}
+        <tr>
+          <td>#{$m.id_ts_stock_movement|intval}</td>
+          <td>{$m.movement_type|escape:'html':'UTF-8'}</td>
+          <td><strong>{if $m.quantity_delta > 0}+{/if}{$m.quantity_delta|intval}</strong></td>
+          <td>#{$m.id_ts_storage_location|intval}</td>
+          <td>{$m.running_balance|intval}</td>
+          <td>{if $m.correlation_key}{$m.correlation_key|escape:'html':'UTF-8'}{else}—{/if}</td>
+          <td>{if $m.reference_type}{$m.reference_type|escape:'html':'UTF-8'}{else}—{/if}</td>
+          <td>{if $m.reverses_movement_id}#{$m.reverses_movement_id|intval}{else}—{/if}</td>
+          <td>{$m.actor_type|escape:'html':'UTF-8'}{if $m.actor_id} #{$m.actor_id|intval}{/if}</td>
+          <td>{if $m.reason_note}{$m.reason_note|escape:'html':'UTF-8'}{else}—{/if}</td>
+          <td>{$m.occurred_at|escape:'html':'UTF-8'}</td>
+          <td>{$m.created_at|escape:'html':'UTF-8'}</td>
+          <td>
+            {if !$m.reverses_movement_id}
+              <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="ts-inline"
+                    onsubmit="return confirm('{l s='Post a compensating movement that reverses this one? The original stays in the ledger.' d='Modules.Twizasolidarity.Admin' js=1}');">
+                <input type="hidden" name="id_ts_stock_movement" value="{$m.id_ts_stock_movement|intval}" />
+                <input type="hidden" name="form_nonce" value="{$ts_form_nonce|escape:'html':'UTF-8'}" />
+                <input type="text" name="reason_note" required placeholder="{l s='Reason' d='Modules.Twizasolidarity.Admin'}" />
+                <button type="submit" name="submitTsCorrection" class="btn btn-default btn-xs">{l s='Correct' d='Modules.Twizasolidarity.Admin'}</button>
+              </form>
+            {/if}
+          </td>
+        </tr>
+      {/foreach}
+    </tbody>
+  </table>
+
+  <p class="help-block">
+    {l s='Movements are never edited or deleted. Correcting one posts a new compensating movement that references it.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <h4>{l s='Post a movement' d='Modules.Twizasolidarity.Admin'}</h4>
+  <p class="help-block">
+    {l s='An opening balance is not a receipt from a cooperative. It exists for verification and administratively-authorised opening stock; real receiving arrives in a later phase.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-actions">
+    <input type="hidden" name="id_ts_stock_batch" value="{$ts_view.id_ts_stock_batch|intval}" />
+    <input type="hidden" name="form_nonce" value="{$ts_form_nonce|escape:'html':'UTF-8'}" />
+    <select class="form-control" name="id_ts_storage_location" required>
+      <option value="">{l s='Storage location' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_locations item=l}
+        <option value="{$l.id_ts_storage_location|intval}">{$l.label|escape:'html':'UTF-8'}</option>
+      {/foreach}
+    </select>
+    <input type="number" min="1" class="form-control" name="quantity" required placeholder="{l s='Quantity' d='Modules.Twizasolidarity.Admin'}" />
+    <input type="text" class="form-control" name="reason_note" required placeholder="{l s='Reason' d='Modules.Twizasolidarity.Admin'}" />
+    <select class="form-control" name="direction">
+      <option value="in">{l s='In' d='Modules.Twizasolidarity.Admin'}</option>
+      <option value="out">{l s='Out' d='Modules.Twizasolidarity.Admin'}</option>
+    </select>
+    <button type="submit" name="submitTsOpening" class="btn btn-default">{l s='Post opening balance' d='Modules.Twizasolidarity.Admin'}</button>
+    <button type="submit" name="submitTsAdjustment" class="btn btn-default">{l s='Post adjustment' d='Modules.Twizasolidarity.Admin'}</button>
+  </form>
+
+  <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-actions">
+    <input type="hidden" name="id_ts_stock_batch" value="{$ts_view.id_ts_stock_batch|intval}" />
+    <input type="hidden" name="form_nonce" value="{$ts_form_nonce|escape:'html':'UTF-8'}" />
+    <select class="form-control" name="id_from_location" required>
+      <option value="">{l s='From' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_locations item=l}<option value="{$l.id_ts_storage_location|intval}">{$l.label|escape:'html':'UTF-8'}</option>{/foreach}
+    </select>
+    <select class="form-control" name="id_to_location" required>
+      <option value="">{l s='To' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_locations item=l}<option value="{$l.id_ts_storage_location|intval}">{$l.label|escape:'html':'UTF-8'}</option>{/foreach}
+    </select>
+    <input type="number" min="1" class="form-control" name="quantity" required placeholder="{l s='Quantity' d='Modules.Twizasolidarity.Admin'}" />
+    <input type="text" class="form-control" name="reason_note" required placeholder="{l s='Reason' d='Modules.Twizasolidarity.Admin'}" />
+    <button type="submit" name="submitTsTransfer" class="btn btn-default">{l s='Transfer between locations' d='Modules.Twizasolidarity.Admin'}</button>
+  </form>
+  <p class="help-block">
+    {l s='A transfer moves stock between two storage locations of the same sales point. Moving goods between distant sales points is not instantaneous and needs a shipment workflow, which this version does not implement.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-actions">
+    <input type="hidden" name="id_ts_stock_batch" value="{$ts_view.id_ts_stock_batch|intval}" />
+    <input type="hidden" name="form_nonce" value="{$ts_form_nonce|escape:'html':'UTF-8'}" />
+    <select class="form-control" name="new_status">
+      {foreach from=$ts_statuses item=s}
+        <option value="{$s.value|escape:'html':'UTF-8'}"{if $ts_view.status == $s.value} selected="selected"{/if}>{$s.label|escape:'html':'UTF-8'}</option>
+      {/foreach}
+    </select>
+    <input type="text" class="form-control" name="block_reason" placeholder="{l s='Block reason' d='Modules.Twizasolidarity.Admin'}" />
+    <button type="submit" name="submitTsBatchStatus" class="btn btn-default">{l s='Change batch status' d='Modules.Twizasolidarity.Admin'}</button>
+  </form>
+</div>
+{/if}
