@@ -533,6 +533,18 @@ final class StockRepository
             );
         }
 
+        /* P10: fulfillment allocations, for the same reason one step further
+           on. A fulfillment allocation is the record of which units served a
+           real order; the movements already pinned this batch, but a plan
+           that was cancelled before any movement would otherwise leave
+           nothing holding the batch in place. */
+        if ($this->tableExists('ts_fulfillment_allocation')) {
+            $usage['fulfillment_allocations'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t('ts_fulfillment_allocation') . '`
+                 WHERE `id_ts_stock_batch` = ' . (int) $id
+            );
+        }
+
         return $usage;
     }
 

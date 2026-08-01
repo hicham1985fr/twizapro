@@ -24,6 +24,7 @@ use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityParityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\FulfillmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReservationIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
@@ -579,6 +580,57 @@ class DiagnosticsService
             'prevalidation_hook_unavailable' => 'Quick Order exposes no pre-validation hook',
             'front_office_beyond_contract_block' => 'Front-office output beyond the contract block',
             /* P9 — reservations and batch allocation. */
+            /* P10 — fulfillment and the sale that proves stock left. */
+            'fulfillment_without_order' => 'Fulfillments whose order is missing',
+            'fulfillment_without_order_context' => 'Fulfillments whose order context is missing',
+            'fulfillment_without_reservation' => 'Fulfillments whose reservation is missing',
+            'fulfillment_reservation_not_confirmed' => 'Fulfillments planned against an unconfirmed reservation',
+            'duplicate_fulfillment_per_context' => 'Order contexts with more than one fulfillment',
+            'fulfillment_payload_hash_mismatch' => 'Fulfillments whose payload no longer matches the order context',
+            'fulfillment_without_item' => 'Fulfillments with no item',
+            'fulfillment_item_without_fulfillment' => 'Fulfillment items whose fulfillment is missing',
+            'fulfillment_item_without_order_detail' => 'Fulfillment items whose order line is missing',
+            'fulfillment_item_without_reservation_item' => 'Fulfillment items whose reservation item is missing',
+            'fulfillment_allocation_without_item' => 'Fulfillment allocations with no item',
+            'fulfillment_allocation_without_source' => 'Fulfillment allocations whose reservation allocation is missing',
+            'fulfillment_invalid_type' => 'Fulfillments with an undeclared type',
+            'fulfillment_invalid_status' => 'Fulfillments with an undeclared status',
+            'fulfillment_invalid_delivery_mode' => 'Fulfillments with an undeclared delivery mode',
+            'fulfillment_mode_type_mismatch' => 'Fulfillments whose type contradicts their delivery mode',
+            'fulfillment_context_mode_mismatch' => 'Fulfillments whose delivery mode differs from the order context',
+            'fulfillment_item_invalid_status' => 'Fulfillment items with an undeclared status',
+            'fulfillment_partial_status_written' => 'Fulfillments written as partially completed, which P10 never does',
+            'fulfillment_item_partial_status_written' => 'Fulfillment items written as partially consumed, which P10 never does',
+            'fulfillment_invalid_failure_code' => 'Fulfillments with an undeclared failure code',
+            'fulfillment_allocation_invalid_reason' => 'Fulfillment allocations with no allocation reason',
+            'fulfillment_item_product_mismatch' => 'Fulfillment items whose product differs from the order line',
+            'fulfillment_item_combination_mismatch' => 'Fulfillment items whose combination differs from the order line',
+            'fulfillment_item_requested_mismatch' => 'Fulfillment items whose requested quantity differs from the order line',
+            'fulfillment_item_planned_below_requested' => 'Fulfillment items planned below the requested quantity',
+            'fulfillment_item_planned_mismatch_reservation' => 'Fulfillment items planning more than the reservation held',
+            'fulfillment_allocation_sum_mismatch' => 'Fulfillment items whose allocations do not sum to the planned quantity',
+            'fulfillment_allocation_quantity_invalid' => 'Fulfillment allocations with a non-positive quantity',
+            'fulfillment_snapshot_diverged' => 'Fulfillment allocations that no longer match the reservation they were copied from',
+            'fulfillment_consumed_above_planned' => 'Fulfillment items that consumed more than they planned',
+            'fulfillment_completed_with_partial_quantity' => 'Fulfillments completed without consuming everything planned',
+            'completed_fulfillment_without_movement' => 'Fulfillments completed with no sale movement behind them',
+            'sale_movement_without_fulfillment' => 'Sale movements that belong to no fulfillment',
+            'sale_movement_wrong_sign' => 'Sale movements that add stock instead of removing it',
+            'sale_movement_without_allocation_line' => 'Sale movements whose allocation line is missing',
+            'duplicate_sale_for_allocation' => 'Allocations that left the ledger more than once',
+            'sale_movement_quantity_mismatch' => 'Sale movements whose quantity differs from the allocation',
+            'sale_movement_batch_location_mismatch' => 'Sale movements taken from a batch or location nobody planned',
+            'sale_movement_invalid_reason' => 'Sale movements with no recognised handover, pickup or dispatch reason',
+            'sale_movement_invalid_actor' => 'Sale movements not recorded by an employee',
+            'reservation_consumed_too_early' => 'Reservations marked consumed before their movements exist',
+            'reservation_confirmed_despite_consumption' => 'Reservations still holding stock that has already left',
+            'consumed_reservation_still_allocating' => 'Consumed reservations with no fulfillment behind them',
+            'confirmed_reservation_without_fulfillment' => 'Confirmed reservations that were never planned',
+            'failed_fulfillment_with_movements' => 'Failed fulfillments that nonetheless have sale movements',
+            'p10_stock_available_write' => 'P10 code writing to stock_available',
+            'p10_product_modification' => 'P10 code modifying products',
+            'p10_unapproved_hook' => 'P10 code registering or handling a hook',
+            'p10_out_of_scope_entity' => 'P10 code defining a replenishment or settlement entity',
             'reservation_without_cart_context' => 'Reservations whose cart context is missing',
             'reservation_without_item' => 'Reservations with no item line',
             'reservation_with_multiple_items' => 'Reservations with more than one item line',
@@ -756,6 +808,12 @@ class DiagnosticsService
            movement a reservation must never grow (ADR-118). */
         $reservationChecks = new ReservationIntegrityRepository();
         $checks = array_merge($checks, $reservationChecks->runAll());
+
+        /* P10 checks. Structure, vocabulary, quantities, the movements that
+           prove stock left, and the two directions of the reservation/ledger
+           disagreement that would double-subtract. Empty before schema 10. */
+        $fulfillmentChecks = new FulfillmentIntegrityRepository();
+        $checks = array_merge($checks, $fulfillmentChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat

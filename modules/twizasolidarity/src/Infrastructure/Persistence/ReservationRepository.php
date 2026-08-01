@@ -462,6 +462,44 @@ final class ReservationRepository
         );
     }
 
+    /**
+     * What still points at this reservation.
+     *
+     * A fulfillment copied this reservation's allocations, so the reservation
+     * is the provenance of every unit that left for the order. Removing it
+     * would leave the fulfillment unable to say where its plan came from.
+     *
+     * @return array<string, int>
+     */
+    public function reservationUsage(int $id): array
+    {
+        $usage = [];
+
+        if ($id <= 0) {
+            return $usage;
+        }
+
+        $fulfillments = _DB_PREFIX_ . 'ts_order_fulfillment';
+
+        if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($fulfillments) . '\'')) {
+            return $usage;
+        }
+
+        $usage['fulfillments'] = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . $fulfillments . '`
+             WHERE `id_ts_stock_reservation` = ' . (int) $id
+        );
+
+        $usage['fulfillment_items'] = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_fulfillment_item` fi
+             JOIN `' . $fulfillments . '` f
+                 ON f.`id_ts_order_fulfillment` = fi.`id_ts_order_fulfillment`
+             WHERE f.`id_ts_stock_reservation` = ' . (int) $id
+        );
+
+        return $usage;
+    }
+
     /** A short, unique, human-quotable reference. */
     public function nextCode(string $now): string
     {

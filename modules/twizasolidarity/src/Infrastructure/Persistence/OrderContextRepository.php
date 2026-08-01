@@ -175,6 +175,43 @@ final class OrderContextRepository
         return is_array($rows) ? $rows : [];
     }
 
+    /**
+     * What still points at this order context.
+     *
+     * A context is the record of what a customer was told and which order it
+     * became. Once a reservation or a fulfillment names it, removing it would
+     * leave those rows pointing at nothing — and they are precisely the rows
+     * somebody consults when an order goes wrong (ADR-125).
+     *
+     * @return array<string, int>
+     */
+    public function orderContextUsage(int $id): array
+    {
+        $usage = [];
+
+        if ($id <= 0) {
+            return $usage;
+        }
+
+        foreach ([
+            'reservations' => ['ts_stock_reservation', 'id_ts_order_context'],
+            'fulfillments' => ['ts_order_fulfillment', 'id_ts_order_context'],
+        ] as $label => [$table, $column]) {
+            $full = _DB_PREFIX_ . $table;
+
+            /* Asked, not assumed: an install can sit at schema 8 or 9. */
+            if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($full) . '\'')) {
+                continue;
+            }
+
+            $usage[$label] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $full . '` WHERE `' . bqSQL($column) . '` = ' . (int) $id
+            );
+        }
+
+        return $usage;
+    }
+
     public function countAll(): int
     {
         return (int) $this->db->getValue(

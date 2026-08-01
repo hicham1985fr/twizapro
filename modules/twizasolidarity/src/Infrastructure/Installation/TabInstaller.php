@@ -27,6 +27,7 @@ class TabInstaller
     public const OFFERS_TAB_CLASS = 'AdminTsCooperativeOffers';
     public const LEDGER_TAB_CLASS = 'AdminTsStockLedger';
     public const RECEIVING_TAB_CLASS = 'AdminTsReceiving';
+    public const FULFILLMENTS_TAB_CLASS = 'AdminTsFulfillments';
 
     /** @var string */
     private $moduleName;
@@ -60,6 +61,7 @@ class TabInstaller
             ['class' => self::OFFERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'local_offer'],
             ['class' => self::LEDGER_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'inventory'],
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'local_shipping'],
+            ['class' => self::FULFILLMENTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'assignment_turned_in'],
         ];
     }
 
@@ -117,6 +119,11 @@ class TabInstaller
                 'fr' => 'Réceptions',
                 'ar' => 'الاستلامات',
                 'en' => 'Receiving',
+            ],
+            self::FULFILLMENTS_TAB_CLASS => [
+                'fr' => 'Exécutions de commande',
+                'ar' => 'تنفيذ الطلبات',
+                'en' => 'Fulfillments',
             ],
         ];
     }

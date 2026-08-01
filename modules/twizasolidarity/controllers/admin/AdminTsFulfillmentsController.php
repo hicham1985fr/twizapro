@@ -1,0 +1,221 @@
+<?php
+/**
+ * TWIZA Solidarity — Back Office: fulfillments.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  THE ONLY WRITES ARE THE SEVEN NAMED ACTIONS, ALL POST.                 │
+ * │                                                                         │
+ * │  There is no batch picker, no editable quantity, no "post a sale_out"   │
+ * │  form, no delete, and no way to release a confirmed reservation. Each   │
+ * │  of those would let a person do by hand something the whole design      │
+ * │  arranges to be impossible — and a screen that can serve an order from  │
+ * │  the wrong batch will eventually serve one from the wrong batch         │
+ * │  (ADR-137).                                                             │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * No SQL here. Every read goes through `FulfillmentRepository`, every write
+ * through one of the four services, which own the locks and the transactions.
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentConsumptionService;
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentLifecycleService;
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentPlanningService;
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentReconciliationService;
+use Twiza\Solidarity\Domain\Fulfillment\ConsumptionTransition;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentFailure;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentItemStatus;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentStatus;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentType;
+use Twiza\Solidarity\Domain\Fulfillment\SaleOutPolicy;
+use Twiza\Solidarity\Infrastructure\Persistence\FulfillmentRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class AdminTsFulfillmentsController extends ModuleAdminController
+{
+    /** @var FulfillmentRepository */
+    private $fulfillments;
+
+    /** @var FulfillmentLifecycleService */
+    private $lifecycle;
+
+    /** @var FulfillmentConsumptionService */
+    private $consumption;
+
+    /** @var FulfillmentReconciliationService */
+    private $reconciliation;
+
+    public function __construct()
+    {
+        $this->bootstrap = true;
+        $this->table = FulfillmentRepository::TABLE_FULFILLMENT;
+        $this->lang = false;
+        parent::__construct();
+
+        $this->fulfillments = new FulfillmentRepository();
+        $this->lifecycle = new FulfillmentLifecycleService();
+        $this->consumption = new FulfillmentConsumptionService();
+        $this->reconciliation = new FulfillmentReconciliationService();
+    }
+
+    public function initContent()
+    {
+        $this->handleActions();
+
+        $filters = [];
+
+        if (Tools::getValue('ts_status') !== false && Tools::getValue('ts_status') !== '') {
+            $filters['fulfillment_status'] = (string) Tools::getValue('ts_status');
+        }
+
+        if ((int) Tools::getValue('ts_order') > 0) {
+            $filters['id_order'] = (int) Tools::getValue('ts_order');
+        }
+
+        $rows = $this->fulfillments->search($filters, 50);
+        $view = [];
+
+        foreach ($rows as $row) {
+            $id = (int) $row['id_ts_order_fulfillment'];
+            $items = $this->fulfillments->itemsFor($id);
+            $allocations = $this->fulfillments->allocationsFor($id);
+            $movements = $this->fulfillments->movementsFor($id);
+
+            $byItem = [];
+
+            foreach ($allocations as $allocation) {
+                $byItem[(int) $allocation['id_ts_fulfillment_item']][] = $allocation;
+            }
+
+            foreach ($items as $index => $item) {
+                $items[$index]['allocations'] = $byItem[(int) $item['id_ts_fulfillment_item']] ?? [];
+            }
+
+            $row['items'] = $items;
+            $row['movement_ids'] = implode(', ', array_column($movements, 'id_ts_stock_movement'));
+            $row['movement_count'] = count($movements);
+            /* Shown so a reader can see whether an action is offered because
+               the status allows it, rather than guessing from the buttons. */
+            $row['can_prepare'] = FulfillmentStatus::canTransition(
+                (string) $row['fulfillment_status'], FulfillmentStatus::PREPARING);
+            $row['can_ready'] = FulfillmentStatus::canTransition(
+                (string) $row['fulfillment_status'], FulfillmentStatus::READY);
+            $row['can_consume'] = FulfillmentStatus::acceptsConsumption((string) $row['fulfillment_status']);
+            $row['can_cancel'] = FulfillmentStatus::canTransition(
+                (string) $row['fulfillment_status'], FulfillmentStatus::CANCELLED)
+                && $row['movement_count'] === 0;
+            $row['completing_transition'] = FulfillmentType::completingTransition(
+                (string) $row['fulfillment_type']);
+            $row['failure_label'] = $row['failure_code'] === null
+                ? ''
+                : ($this->l(FulfillmentFailure::labels()[(string) $row['failure_code']] ?? (string) $row['failure_code']));
+
+            $view[] = $row;
+        }
+
+        $this->context->smarty->assign([
+            'ts_fulfillments' => $view,
+            'ts_statuses' => FulfillmentStatus::labels(),
+            'ts_item_statuses' => FulfillmentItemStatus::labels(),
+            'ts_types' => FulfillmentType::labels(),
+            'ts_transitions' => ConsumptionTransition::labels(),
+            'ts_filter_status' => (string) Tools::getValue('ts_status'),
+            'ts_filter_order' => (int) Tools::getValue('ts_order'),
+            'ts_total' => $this->fulfillments->countAll(),
+            'ts_reconciliation' => $this->reconciliation->detect(50),
+            'ts_sale_policy' => SaleOutPolicy::describe(),
+            'ts_token' => $this->token,
+            'ts_current' => self::$currentIndex,
+        ]);
+
+        $this->content .= $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/fulfillments.tpl'
+        );
+
+        parent::initContent();
+    }
+
+    /**
+     * The seven actions, and nothing else.
+     *
+     * POST only. A GET that consumed stock would be triggered by a browser
+     * prefetching a link, and the customer's jar would leave the ledger
+     * because somebody hovered over a button.
+     */
+    private function handleActions(): void
+    {
+        if (!Tools::isSubmit('submitTsFulfillmentAction') || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        if (!$this->access('edit')) {
+            $this->errors[] = $this->l('You do not have permission to change a fulfillment.');
+
+            return;
+        }
+
+        $id = (int) Tools::getValue('id_ts_order_fulfillment');
+        $action = (string) Tools::getValue('ts_action');
+        $employee = (int) $this->context->employee->id;
+
+        switch ($action) {
+            case 'plan':
+                $result = (new FulfillmentPlanningService())->plan(
+                    (int) Tools::getValue('id_ts_order_context'), 'employee', $employee);
+                break;
+
+            case 'preparing':
+                $result = $this->lifecycle->markPreparing($id);
+                break;
+
+            case 'ready':
+                $result = $this->lifecycle->markReady($id);
+                break;
+
+            case ConsumptionTransition::HANDOVER:
+            case ConsumptionTransition::PICKUP:
+            case ConsumptionTransition::DISPATCH:
+                /* The actor is the logged-in employee, taken from the session
+                   and never from the form. A posted actor id would let one
+                   person record a sale in another's name. */
+                $result = $this->consumption->consume($id, $action, 'employee', $employee,
+                    (string) Tools::getValue('ts_note') ?: null);
+                break;
+
+            case 'cancel':
+                $result = $this->lifecycle->cancel($id, (string) Tools::getValue('ts_note') ?: null);
+                break;
+
+            default:
+                $this->errors[] = $this->l('That action is not available.');
+
+                return;
+        }
+
+        if (!empty($result['ok'])) {
+            $this->confirmations[] = (string) $result['message'];
+
+            /* Said out loud on the screen, because an operator who cancels a
+               fulfillment reasonably assumes the stock came back. It did not. */
+            if (!empty($result['reservation_still_confirmed'])) {
+                $this->warnings[] = $this->l('The reservation is still confirmed and still holds the stock. Releasing it needs an order cancellation workflow, which does not exist yet.');
+            }
+
+            return;
+        }
+
+        $this->errors[] = (string) $result['message'];
+    }
+
+    /** Read-only reconciliation. It is offered as a report, never as a repair here. */
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+    }
+}

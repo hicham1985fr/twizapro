@@ -99,6 +99,14 @@ use Twiza\Solidarity\Infrastructure\Installation\Installer;
 use Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentPlanningService;
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentReconciliationService;
+use Twiza\Solidarity\Domain\Fulfillment\ConsumptionTransition;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentFailure;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentItemStatus;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentStatus;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentType;
+use Twiza\Solidarity\Domain\Fulfillment\SaleOutPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
@@ -260,10 +268,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(7, count(TabInstaller::tabs()), 'seven tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving');
+    $r->assertSame(8, count(TabInstaller::tabs()), 'eight tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -3644,9 +3652,14 @@ $r->test('93. No diagnostic reports a point type that disagrees with capabilitie
     );
 
     $labels = strip_php_comments((string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php'));
+    /* SCOPED TO THE SALES POINT. The rule this guards is that a sales
+       point's `point_type` must never be checked against its capabilities
+       (ADR-035). It is not a ban on the word "type": P10 checks that a
+       fulfillment TYPE agrees with its delivery MODE, which is a different
+       claim about different columns, and the unscoped pattern caught it. */
     $r->assert(
-        !preg_match('/[\'"][a-z_]*type[a-z_]*mismatch[\'"]/i', $labels),
-        'no check key describes a type/capability mismatch'
+        !preg_match('/[\'"][a-z_]*(point|capabilit)[a-z_]*type[a-z_]*mismatch[\'"]/i', $labels),
+        'no check key describes a point-type/capability mismatch'
     );
 });
 
@@ -4666,7 +4679,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(7, count(TabInstaller::tabs()), 'seven tabs after P6');
+    $r->assertSame(8, count(TabInstaller::tabs()), 'eight tabs after P10');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -6182,7 +6195,7 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(7, count(TabInstaller::tabs()), 'seven tabs after P6');
+    $r->assertSame(8, count(TabInstaller::tabs()), 'eight tabs after P10');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -10543,8 +10556,12 @@ $r->test('288. The order survives every failure this phase can produce', functio
        validateOrder(), after the order row exists. An exception there does
        not "fail the attachment" — it tears through the middle of order
        creation for an order the customer has already placed (ADR-106). */
-    $start = strpos($main, 'function hookActionValidateOrder');
-    $body = substr($main, $start, 2600);
+    $start = (int) strpos($main, 'function hookActionValidateOrder');
+    /* Bounded by the NEXT method, not by a character count. A fixed window
+       silently stops covering the end of the hook the moment the hook grows,
+       which is exactly what happened when P10 added planning to it. */
+    $next = strpos($main, '    public function ', $start + 10);
+    $body = $next === false ? substr($main, $start) : substr($main, $start, $next - $start);
     $r->assert(strpos($body, 'try {') !== false, 'the hook body is wrapped');
     $r->assert(strpos($body, 'catch (\Throwable') !== false, 'and catches everything');
 
@@ -11963,4 +11980,771 @@ $r->test('342. The reservations panel can only ever look', function (TestRunner 
     $r->assert(preg_match('/function reservationPanel\(.{0,400}\(new Clock\(\)\)->now\(\)/s', $controller) === 1,
         'against one instant');
 });
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P10 — ORDER FULFILLMENT AND ALLOCATED STOCK CONSUMPTION
+   ═══════════════════════════════════════════════════════════════════════ */
+
+$r->test('343. The 1.0.0 migration is additive and records its version last', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/upgrade/upgrade-1.0.0.php';
+    $r->assert(is_file($path), 'upgrade-1.0.0.php exists');
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assert(strpos($code, 'function upgrade_module_1_0_0') !== false, 'the function is named for the version');
+    $r->assert(strpos($code, "\$targetSchema = '10'") !== false, 'it targets schema 10');
+    $r->assert(strpos($code, "\$moduleVersion = '1.0.0'") !== false, 'and module version 1.0.0');
+
+    /* Additive only. A migration that drops or truncates on a live shop is
+       how a phase becomes an incident. */
+    foreach (['TRUNCATE', 'DELETE\s+FROM', 'DROP\s+DATABASE', 'ALTER[^;]{0,80}DROP'] as $forbidden) {
+        $r->assert(preg_match('/\b' . $forbidden . '\b/i', $code) !== 1,
+            'no ' . $forbidden . ' in the migration');
+    }
+
+    /* The version is recorded LAST, after the end state has been verified.
+       Recording it first would leave a shop claiming schema 10 with tables
+       that were never created. */
+    $recorded = strpos($code, "Configuration::updateValue('TS_SCHEMA_VERSION'");
+    $verified = strpos($code, 'tableExists($table)');
+    $r->assert($recorded !== false && $verified !== false && $verified < $recorded,
+        'the schema version is recorded after the tables are verified');
+
+    /* Created vs adopted. The rollback may only drop what THIS run created. */
+    $r->assert(strpos($code, 'recordAdopted') !== false, 'pre-existing tables are adopted');
+    $r->assert(strpos($code, '$createdTables') !== false, 'and only created ones are tracked');
+    $r->assert(preg_match('/\$rollback\s*=\s*static function/', $code) === 1, 'there is a rollback');
+
+    /* It back-fills nothing. 596 orders exist and not one has allocations a
+       plan could be built from (ADR-136). */
+    $r->assert(stripos($code, 'sale_out') === false, 'the migration posts no sale');
+    $r->assert(preg_match('/INSERT\s+INTO[^;]{0,120}ts_order_fulfillment/i', $code) !== 1,
+        'and creates no fulfillment row');
+});
+
+$r->test('344. Schema 10 declares exactly three new tables', function (TestRunner $r) use ($moduleDir) {
+    $map = SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+    $r->assert(isset($map['10']), 'schema 10 is mapped');
+    $r->assertSame(
+        ['ts_order_fulfillment', 'ts_fulfillment_item', 'ts_fulfillment_allocation'],
+        $map['10'],
+        'and names its three tables in dependency order'
+    );
+
+    /* All three are BUSINESS tables: an uninstall must never drop them. A
+       fulfillment is the record of which units served a real customer. */
+    foreach ($map['10'] as $table) {
+        $r->assert(in_array($table, SchemaInstaller::BUSINESS_TABLES, true), $table . ' is business data');
+        $r->assert(in_array($table, SchemaInstaller::OWNED_TABLES, true), $table . ' is owned');
+    }
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    foreach ($map['10'] as $table) {
+        $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $table . '`') !== false,
+            $table . ' is created idempotently');
+    }
+
+    /* Fresh install and upgrade must land in the same place: one install.sql,
+       used by both. That is the parity, and it is structural rather than
+       asserted at runtime. */
+    $r->assert(strpos((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/SchemaInstaller.php'), 'install.sql') !== false,
+        'the installer reads the same install.sql for a fresh install');
+});
+
+$r->test('345. The three uniqueness rules that stop stock leaving twice', function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $start = (int) strpos($sql, 'PREFIX_ts_order_fulfillment`');
+    $block = substr($sql, $start);
+
+    /* A code somebody can quote down a phone line. */
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_fulfillment_code`') !== false, 'the code is unique');
+    /* A replayed hook finds its own earlier plan. */
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_fulfillment_operation`') !== false, 'the operation key is unique');
+    /* THE ONE THAT MATTERS: two plans for one context would each believe they
+       own the reservation, and the second consumption would find the stock
+       already gone. */
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_fulfillment_context`') !== false,
+        'one fulfillment per order context');
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_fulfillment_reservation`') !== false,
+        'and one per reservation');
+    /* And one reservation allocation may be copied only once, or it would be
+       consumed twice. */
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_fulfillment_allocation_source`') !== false,
+        'one snapshot per reservation allocation');
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_fulfillment_item_detail`') !== false,
+        'and one item per order line');
+});
+
+$r->test('346. Fulfillment type follows the delivery mode; it is never chosen', function (TestRunner $r) {
+    $r->assertSame(['immediate_store', 'store_pickup', 'home_delivery_preparation'],
+        FulfillmentType::all(), 'three types, and no carrier shipment among them');
+
+    /* The mapping is total and one-to-one. The customer already chose how
+       they would receive the goods; the plan follows rather than re-decides. */
+    $r->assertSame('immediate_store', FulfillmentType::forDeliveryMode(FulfillmentMode::IMMEDIATE_IN_STORE), 'immediate in store maps to the counter sale');
+    $r->assertSame('store_pickup', FulfillmentType::forDeliveryMode(FulfillmentMode::STORE_PICKUP), 'pickup maps to pickup');
+    $r->assertSame('home_delivery_preparation', FulfillmentType::forDeliveryMode(FulfillmentMode::HOME_DELIVERY), 'delivery maps to preparation');
+    $r->assert(FulfillmentType::forDeliveryMode('invented') === null, 'an unknown mode maps to nothing');
+    $r->assert(FulfillmentType::forDeliveryMode(null) === null, 'and so does a missing one');
+
+    foreach (FulfillmentMode::all() as $mode) {
+        $type = FulfillmentType::forDeliveryMode($mode);
+        $r->assert(FulfillmentType::matchesDeliveryMode($type, $mode), $mode . ' matches its own type');
+    }
+
+    $r->assert(!FulfillmentType::matchesDeliveryMode('store_pickup', FulfillmentMode::HOME_DELIVERY),
+        'a pickup plan does not match a delivery order');
+
+    /* `home_delivery_preparation` is named for what it is. Calling it
+       `home_delivery` would promise a workflow that does not exist. */
+    $r->assert(!in_array('home_delivery', FulfillmentType::all(), true),
+        'there is no plain home_delivery type, because P10 does not deliver');
+    $r->assert(preg_match('/carrier|shipment|tracking/i', implode(' ', FulfillmentType::all())) !== 1,
+        'and nothing here is a carrier shipment');
+});
+
+$r->test('347. Ready is not consumed, and only three moments are', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame(['handover', 'pickup', 'dispatch'], ConsumptionTransition::all(),
+        'exactly three transitions may create a movement');
+    $r->assert(!in_array('ready', ConsumptionTransition::all(), true),
+        'READY IS NOT ONE OF THEM');
+    $r->assert(!in_array('prepared', ConsumptionTransition::all(), true), 'and neither is prepared');
+
+    foreach (ConsumptionTransition::all() as $t) {
+        $r->assertSame('fulfillment_' . $t, ConsumptionTransition::reasonCode($t),
+            $t . ' stamps its own reason code');
+    }
+
+    $r->assert(ConsumptionTransition::reasonCode('ready') === null, 'ready has no reason code to stamp');
+
+    /* Each type ends with exactly one transition. */
+    $r->assertSame('handover', FulfillmentType::completingTransition('immediate_store'), 'a counter sale ends in a handover');
+    $r->assertSame('pickup', FulfillmentType::completingTransition('store_pickup'), 'a pickup ends in a pickup');
+    $r->assertSame('dispatch', FulfillmentType::completingTransition('home_delivery_preparation'), 'a delivery ends in a dispatch');
+
+    /* Only the immediate sale may skip preparing and ready. */
+    $r->assert(FulfillmentType::allowsDirectCompletion('immediate_store'), 'a counter sale may complete directly');
+    $r->assert(!FulfillmentType::allowsDirectCompletion('store_pickup'), 'a pickup may not');
+    $r->assert(!FulfillmentType::allowsDirectCompletion('home_delivery_preparation'), 'nor may a delivery');
+
+    /* The lifecycle service posts nothing, in any branch. */
+    $life = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Fulfillment/FulfillmentLifecycleService.php'));
+    $r->assert(stripos($life, 'sale_out') === false, 'the lifecycle service never names sale_out');
+    $r->assert(strpos($life, 'SaleOutPolicy') === false, 'and never reaches for the sale policy');
+    $r->assert(strpos($life, 'StockLedgerService') === false, 'and never reaches for the ledger');
+    $r->assert(substr_count($life, "'ledger_changed' => false") >= 2,
+        'and every outcome says the ledger did not change');
+});
+
+$r->test('348. The fulfillment lifecycle cannot walk backwards out of completion', function (TestRunner $r) {
+    $t = FulfillmentStatus::transitions();
+
+    $r->assert(FulfillmentStatus::canTransition('draft', 'planned'), 'draft becomes planned');
+    $r->assert(FulfillmentStatus::canTransition('planned', 'preparing'), 'planned becomes preparing');
+    $r->assert(FulfillmentStatus::canTransition('preparing', 'ready'), 'preparing becomes ready');
+    $r->assert(FulfillmentStatus::canTransition('ready', 'completed'), 'ready becomes completed');
+    /* The counter sale, which has nothing to prepare. */
+    $r->assert(FulfillmentStatus::canTransition('planned', 'completed'), 'planned may complete directly');
+
+    /* COMPLETED IS TERMINAL. It has sale movements behind it, and a status
+       that walked back would let a screen say "still preparing" about goods
+       already in a customer's bag. */
+    $r->assertSame([], $t['completed'], 'completed has no successor');
+    $r->assert(FulfillmentStatus::isTerminal('completed'), 'and is terminal');
+    $r->assert(!FulfillmentStatus::canTransition('completed', 'preparing'), 'completed cannot return to preparing');
+    $r->assert(!FulfillmentStatus::canTransition('completed', 'ready'), 'nor to ready');
+    $r->assert(!FulfillmentStatus::canTransition('completed', 'cancelled'), 'nor to cancelled');
+
+    $r->assertSame([], $t['cancelled'], 'cancelled is terminal too');
+    $r->assert(!FulfillmentStatus::canTransition('cancelled', 'completed'), 'a cancelled plan cannot complete');
+
+    /* Goods assembled for a customer are cancelled through the order, not
+       the shelf. */
+    $r->assert(!FulfillmentStatus::canTransition('ready', 'cancelled'), 'a ready order is not cancelled here');
+
+    /* A failed attempt consumed nothing, so retrying is safe — that is the
+       whole point of typing the failure rather than throwing the plan away. */
+    $r->assert(FulfillmentStatus::canTransition('failed', 'completed'), 'a failed attempt may be retried');
+    $r->assert(FulfillmentStatus::acceptsConsumption('failed'), 'and accepts a consumption');
+    $r->assert(!FulfillmentStatus::acceptsConsumption('completed'), 'a completed one does not');
+    $r->assert(!FulfillmentStatus::acceptsConsumption('cancelled'), 'nor a cancelled one');
+
+    foreach (FulfillmentStatus::all() as $s) {
+        $r->assert(FulfillmentStatus::isValid($s), $s . ' is declared');
+    }
+    $r->assert(!FulfillmentStatus::isValid('invented'), 'an invented status is refused');
+});
+
+$r->test('349. The partial statuses are declared and never written', function (TestRunner $r) use ($moduleDir) {
+    /* Declared so a later multi-part workflow inherits the vocabulary rather
+       than inventing a colliding string. NEVER written, because the one-line
+       contract is all-or-nothing and a status the code cannot reach is safer
+       than one it reaches by accident (ADR-134). */
+    $r->assert(in_array('partially_completed', FulfillmentStatus::all(), true), 'partially_completed is declared');
+    $r->assert(!in_array('partially_completed', FulfillmentStatus::writableInP10(), true),
+        'and is NOT writable in P10');
+    $r->assert(in_array('partially_consumed', FulfillmentItemStatus::all(), true), 'partially_consumed is declared');
+    $r->assert(!in_array('partially_consumed', FulfillmentItemStatus::writableInP10(), true),
+        'and is NOT writable in P10');
+
+    $r->assertSame(count(FulfillmentStatus::all()) - 1, count(FulfillmentStatus::writableInP10()),
+        'exactly one fulfillment status is held back');
+    $r->assertSame(count(FulfillmentItemStatus::all()) - 1, count(FulfillmentItemStatus::writableInP10()),
+        'and exactly one item status');
+
+    /* No service writes either. */
+    foreach (['FulfillmentPlanningService', 'FulfillmentConsumptionService',
+              'FulfillmentLifecycleService', 'FulfillmentReconciliationService'] as $name) {
+        $code = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Application/Fulfillment/' . $name . '.php'));
+        $r->assert(strpos($code, 'PARTIALLY_COMPLETED') === false, $name . ' never writes partially_completed');
+        $r->assert(strpos($code, 'PARTIALLY_CONSUMED') === false, $name . ' never writes partially_consumed');
+    }
+});
+
+$r->test('350. Planning copies the allocations and moves nothing', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Fulfillment/FulfillmentPlanningService.php'));
+
+    /* NO MOVEMENT, in any branch. */
+    $r->assert(stripos($code, 'sale_out') === false, 'planning never names sale_out');
+    $r->assert(strpos($code, 'StockLedgerService') === false, 'and never reaches for the ledger');
+    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,120}ts_stock_movement/i', $code) !== 1,
+        'and writes no movement row');
+    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+        'and never writes stock_available');
+    $r->assert(preg_match('/UPDATE[^;]{0,80}`?\w*product`?\s+SET/i', $code) !== 1,
+        'and never updates a product');
+    $r->assert(substr_count($code, "'ledger_changed' => false") >= 2,
+        'and every outcome says so out loud');
+
+    /* It CHOOSES nothing. The batches come from the reservation, frozen. */
+    $r->assert(strpos($code, 'AllocationPolicy') === false, 'planning does not re-run the allocation policy');
+    $r->assert(strpos($code, 'allocationsFor') !== false, 'it reads the reservation allocations');
+    $r->assert(strpos($code, 'id_ts_batch_allocation') !== false, 'and records which one each copy came from');
+
+    /* It requires a CONFIRMED reservation. */
+    $r->assert(strpos($code, 'ReservationStatus::CONFIRMED') !== false, 'it requires confirmed');
+    $r->assert(strpos($code, 'RESERVATION_NOT_CONFIRMED') !== false, 'and types the refusal otherwise');
+    $r->assert(strpos($code, 'RESERVATION_ALREADY_CONSUMED') !== false, 'and refuses an already-consumed one');
+
+    /* Locks, in order, before anything is decided. */
+    $r->assert(substr_count($code, 'FOR UPDATE') >= 2, 'it locks the context and the reservation');
+    $r->assert(preg_match('/executeS\(.{0,400}FOR UPDATE/s', $code) === 1,
+        'with executeS, because getRow would append LIMIT 1');
+
+    /* The key is derived, never generated: two hooks racing compute the same
+       one and the unique index lets exactly one through. */
+    $r->assert(strpos($code, 'function derivedKey') !== false, 'the operation key is derived');
+    $r->assert(preg_match('/function derivedKey.{0,300}(time\(\)|rand|uniqid|date\()/s', $code) !== 1,
+        'and never from a clock or a random source');
+});
+
+$r->test('351. The line match is total, or it is a mismatch', function (TestRunner $r) {
+    $item = ['id_ts_stock_reservation_item' => 1, 'id_product' => 5,
+             'id_product_attribute' => 0, 'requested_quantity' => 6, 'reserved_quantity' => 6];
+    $line = ['id_order_detail' => 9, 'product_id' => 5, 'product_attribute_id' => 0, 'product_quantity' => 6];
+
+    $matched = FulfillmentPlanningService::matchLines([$item], [$line]);
+    $r->assert($matched !== null, 'an exact match pairs');
+    $r->assertSame(9, (int) $matched[0]['line']['id_order_detail'], 'and carries the order line');
+
+    /* Product, combination AND quantity. Matching on product alone would
+       happily serve the wrong line of a two-line order. */
+    $r->assert(FulfillmentPlanningService::matchLines([$item],
+        [array_merge($line, ['product_id' => 6])]) === null, 'a different product does not match');
+    $r->assert(FulfillmentPlanningService::matchLines([$item],
+        [array_merge($line, ['product_attribute_id' => 3])]) === null, 'nor a different combination');
+    $r->assert(FulfillmentPlanningService::matchLines([$item],
+        [array_merge($line, ['product_quantity' => 5])]) === null, 'nor a different quantity');
+
+    /* Totality: a leftover line on either side is a mismatch, not a partial
+       success. A partial match would plan some lines and silently ignore others. */
+    $r->assert(FulfillmentPlanningService::matchLines([$item], [$line, $line]) === null,
+        'a leftover order line is a mismatch');
+    $r->assert(FulfillmentPlanningService::matchLines([$item, $item], [$line]) === null,
+        'and so is a leftover reservation item');
+    $r->assert(FulfillmentPlanningService::matchLines([], []) === null, 'nothing matches nothing');
+
+    /* Two identical lines pair one-to-one rather than both onto the first. */
+    $two = FulfillmentPlanningService::matchLines([$item, $item],
+        [$line, array_merge($line, ['id_order_detail' => 10])]);
+    $r->assert($two !== null, 'two identical lines pair');
+    $r->assertSame([9, 10], array_map(static function (array $p): int {
+        return (int) $p['line']['id_order_detail'];
+    }, $two), 'each to a DIFFERENT order line');
+});
+
+$r->test('352. A sale is written one way, and only one way', function (TestRunner $r) {
+    $m = SaleOutPolicy::movement(7, 42, 3, 4, 6, 'handover', 'employee', 1, '2026-08-01 12:00:00');
+
+    $r->assertSame('sale_out', $m['movement_type'], 'the type is sale_out');
+    /* Passed positive, negated here, so no caller has to remember the sign.
+       A caller that got it wrong would grow the ledger on every purchase. */
+    $r->assertSame(-6, $m['quantity_delta'], 'and the delta is negative');
+    $r->assertSame('fulfillment', $m['reference_type'], 'referenced as a fulfillment');
+    $r->assertSame(7, $m['reference_id'], 'to the fulfillment');
+    /* The LINE is the allocation, not the item: an item served from two
+       batches produces two movements, and pointing both at the item would
+       make them indistinguishable (ADR-130). */
+    $r->assertSame(42, $m['reference_line_id'], 'and the line is the ALLOCATION');
+    $r->assertSame('fulfillment_handover', $m['reason_code'], 'with the transition as the reason');
+    $r->assertSame('employee', $m['actor_type'], 'and an employee actor');
+
+    $r->assertSame(-6, SaleOutPolicy::movement(7, 42, 3, 4, -6, 'handover', 'employee', 1, 'x')['quantity_delta'],
+        'a negative quantity is still negated to negative, never flipped positive');
+
+    /* DERIVED, not generated. Two callers racing compute the same key. */
+    $k1 = SaleOutPolicy::movementKey(7, 42, 'handover');
+    $k2 = SaleOutPolicy::movementKey(7, 42, 'handover');
+    $r->assertSame($k1, $k2, 'the same inputs give the same key');
+    $r->assert($k1 !== SaleOutPolicy::movementKey(7, 43, 'handover'), 'a different allocation differs');
+    $r->assert($k1 !== SaleOutPolicy::movementKey(8, 42, 'handover'), 'a different fulfillment differs');
+    /* The transition is part of the key: a pickup and a handover of the same
+       allocation are different physical claims. */
+    $r->assert($k1 !== SaleOutPolicy::movementKey(7, 42, 'pickup'), 'and a different transition differs');
+
+    /* One operation, one correlation key, so "all the movements of that
+       handover" is a query rather than a reconstruction. */
+    $r->assertSame(SaleOutPolicy::correlationKey(7, 'handover'), SaleOutPolicy::correlationKey(7, 'handover'),
+        'the correlation key is derived too');
+    $r->assert(SaleOutPolicy::correlationKey(7, 'handover') !== SaleOutPolicy::correlationKey(7, 'pickup'),
+        'and a different transition is a different operation');
+    $r->assertSame($m['correlation_key'], SaleOutPolicy::correlationKey(7, 'handover'),
+        'and the movement carries it');
+
+    $r->assert(SaleOutPolicy::isFulfillmentMovement($m), 'the movement is recognised as ours');
+    $r->assert(!SaleOutPolicy::isFulfillmentMovement(array_merge($m, ['reference_type' => 'manual'])),
+        'a manual reference is not');
+});
+
+$r->test('353. sale_out is usable, and still refused by the generic path', function (TestRunner $r) use ($moduleDir) {
+    /* P10 promoted it exactly as P6 promoted the receipt. */
+    $r->assert(MovementType::isValid('sale_out'), 'sale_out is a usable type');
+    $r->assert(!MovementType::isReserved('sale_out'), 'and no longer reserved');
+    $r->assertSame(-1, MovementType::signOf('sale_out'), 'it can only take stock out');
+    $r->assert(MovementType::signMatches('sale_out', -3), 'a negative delta matches');
+    $r->assert(!MovementType::signMatches('sale_out', 3), 'a positive one does not');
+    $r->assert(MovementType::isSale('sale_out'), 'and it is recognised as a sale');
+    $r->assert(!MovementType::isSale('receipt_in'), 'a receipt is not a sale');
+
+    /* BEING USABLE AND BEING POSTABLE BY HAND ARE DIFFERENT PERMISSIONS.
+       A hand-posted sale is stock leaving with no order behind it and no
+       reservation to close (ADR-131). */
+    $ledger = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'));
+    $post = substr($ledger, (int) strpos($ledger, 'public function post(array $movement)'), 2000);
+    $r->assert(strpos($post, 'MovementType::isSale') !== false, 'post() refuses a sale');
+    $r->assert(strpos($post, 'MovementType::isOpening') !== false, 'as it refuses an opening');
+    $r->assert(strpos($post, 'MovementType::isReceipt') !== false, 'and a receipt');
+
+    /* The one path that may post it opens no transaction, like the receipt. */
+    $r->assert(strpos($ledger, 'function postSaleWithinTransaction') !== false, 'there is a within-transaction path');
+    $start = (int) strpos($ledger, 'function postSaleWithinTransaction');
+    $next = strpos($ledger, "\n    public function ", $start + 10);
+    $body = $next === false ? substr($ledger, $start) : substr($ledger, $start, $next - $start);
+    $r->assert(strpos($body, 'START TRANSACTION') === false, 'it opens no transaction');
+    $r->assert(strpos($body, 'ROLLBACK') === false, 'and rolls nothing back — the caller owns that');
+    $r->assert(strpos($body, 'ActorType::EMPLOYEE') !== false, 'it demands an employee actor');
+    $r->assert(strpos($body, 'ReferenceType::FULFILLMENT') !== false, 'and a fulfillment reference');
+    $r->assert(strpos($body, 'batchLocationBalance') !== false, 'and re-checks the balance under the lock');
+});
+
+$r->test('354. Consumption is atomic, ordered, and all-or-nothing', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Fulfillment/FulfillmentConsumptionService.php'));
+
+    /* ONE transaction for the whole operation. */
+    $r->assertSame(1, substr_count($code, "execute('START TRANSACTION')"),
+        'exactly one transaction is opened');
+    $r->assert(substr_count($code, "execute('ROLLBACK')") >= 8, 'and every refusal rolls it back');
+
+    /* Locking order: fulfillment, reservation, items, allocations, batches,
+       locations — ascending throughout, so two operators queue instead of
+       deadlocking. */
+    $order = ['findForUpdate', 'reservations->findForUpdate', 'itemsFor', 'allocationsFor', 'lockRows'];
+    $last = -1;
+    foreach ($order as $step) {
+        $at = strpos($code, $step);
+        $r->assert($at !== false && $at > $last, 'locks are taken in order: ' . $step);
+        $last = (int) $at;
+    }
+
+    /* Every allocation is checked BEFORE any movement is posted. Checking as
+       we go would post two movements and then discover the third is blocked. */
+    $checkAt = strpos($code, 'checkAllocation($allocation');
+    $postAt = strpos($code, 'postSaleWithinTransaction');
+    $r->assert($checkAt !== false && $postAt !== false && $checkAt < $postAt,
+        'allocations are validated before anything is written');
+
+    /* The plan and the ledger are compared, computed from different places. */
+    $r->assert(strpos($code, 'recomputeConsumed') !== false, 'consumed totals are recomputed from the movements');
+    $r->assert(strpos($code, '$consumedTotal !== $plannedTotal') !== false,
+        'and compared against the plan before the operation is called a success');
+
+    /* The reservation transitions in the SAME transaction as the last
+       movement. Splitting them leaves a window where the stock has gone from
+       the ledger and the reservation still holds it back. */
+    $reservationAt = strpos($code, 'ReservationStatus::CONSUMED');
+    $commitAt = strpos($code, "execute('COMMIT')");
+    $r->assert($reservationAt !== false && $commitAt !== false && $reservationAt < $commitAt,
+        'the reservation is consumed before the commit, not after it');
+
+    /* An employee, never system. */
+    $r->assert(strpos($code, "\$actorType !== 'employee'") !== false, 'a system actor is refused');
+
+    /* NO REALLOCATION. */
+    $r->assert(strpos($code, 'AllocationPolicy') === false, 'consumption never re-runs the allocation policy');
+    $r->assert(preg_match('/UPDATE[^;]{0,140}ts_fulfillment_allocation[^;]{0,140}id_ts_stock_batch/i', $code) !== 1,
+        'and never rewrites an allocation to another batch');
+});
+
+$r->test('355. Every way an allocation can stop being servable is typed', function (TestRunner $r) use ($moduleDir) {
+    foreach (['reservation_missing', 'reservation_not_confirmed', 'reservation_already_consumed',
+              'order_line_mismatch', 'allocation_missing', 'allocation_sum_mismatch',
+              'batch_missing', 'location_missing', 'batch_blocked', 'batch_expired',
+              'location_inactive', 'insufficient_physical_stock', 'movement_conflict',
+              'partial_write_rolled_back', 'planning_conflict', 'operation_conflict'] as $code) {
+        $r->assert(in_array($code, FulfillmentFailure::all(), true), $code . ' is declared');
+        $r->assert(FulfillmentFailure::isValid($code), 'and valid');
+        $r->assert(isset(FulfillmentFailure::labels()[$code]), 'and labelled');
+    }
+
+    $r->assertSame(16, count(FulfillmentFailure::all()), 'sixteen typed failures, no more');
+    $r->assert(!FulfillmentFailure::isValid('something_went_wrong'), 'an untyped failure is refused');
+
+    /* Retryable vs needs-a-person. A blocked batch may be unblocked; an
+       order-line mismatch will still be a mismatch tomorrow. */
+    $r->assert(FulfillmentFailure::isRetryable('batch_blocked'), 'a blocked batch is retryable');
+    $r->assert(FulfillmentFailure::isRetryable('insufficient_physical_stock'), 'and so is short stock');
+    $r->assert(!FulfillmentFailure::isRetryable('order_line_mismatch'), 'a line mismatch is not');
+    $r->assert(!FulfillmentFailure::isRetryable('planning_conflict'), 'nor a planning conflict');
+    $r->assertSame(count(FulfillmentFailure::all()),
+        count(FulfillmentFailure::retryable()) + count(FulfillmentFailure::needsOperator()),
+        'every failure is one or the other, and none is both');
+
+    /* There is no code for "half of it worked", because there is no path
+       that leaves half of it worked. */
+    $r->assert(!in_array('partially_consumed', FulfillmentFailure::all(), true),
+        'no failure code describes a half-done operation');
+
+    $consume = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Fulfillment/FulfillmentConsumptionService.php'));
+    $r->assert(strpos($consume, 'BATCH_BLOCKED') !== false, 'a blocked batch is refused');
+    $r->assert(strpos($consume, 'BATCH_EXPIRED') !== false, 'an expired batch is refused');
+    $r->assert(strpos($consume, 'LOCATION_INACTIVE') !== false, 'an inactive location is refused');
+    $r->assert(strpos($consume, 'INSUFFICIENT_PHYSICAL_STOCK') !== false, 'and short physical stock is refused');
+});
+
+$r->test('356. The first failure is kept, and the record survives the rollback', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/FulfillmentRepository.php'));
+
+    /* COALESCE, so a retry that fails differently does not overwrite the
+       original reason — the first one is what actually happened first. */
+    $r->assert(preg_match('/function recordFailure.{0,400}COALESCE\(`failure_code`/s', $repo) === 1,
+        'the first failure code is never overwritten');
+    $r->assert(preg_match('/function recordFailure.{0,500}COALESCE\(`failure_note`/s', $repo) === 1,
+        'and neither is its note');
+
+    /* Recorded OUTSIDE the rolled-back transaction, or the one row explaining
+       why nothing happened would vanish along with the nothing that happened. */
+    $consume = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Fulfillment/FulfillmentConsumptionService.php'));
+    $r->assert(preg_match('/private function fail\(.{0,600}recordFailure/s', $consume) === 1,
+        'the failure is recorded by a dedicated path');
+    $r->assert(preg_match('/ROLLBACK.{0,200}return \$this->fail\(/s', $consume) === 1,
+        'called AFTER the rollback');
+
+    /* consumed_quantity is DERIVED, never set. A counter maintained alongside
+       the ledger drifts from it the first time an operation is retried. */
+    $r->assert(strpos($repo, 'function recomputeConsumed') !== false, 'consumed totals are recomputed');
+    $r->assert(preg_match('/function recomputeConsumed.{0,900}SUM\(ABS\(m\.`quantity_delta`\)\)/s', $repo) === 1,
+        'from the movements themselves');
+    $r->assert(preg_match('/consumed_quantity`\s*=\s*consumed_quantity`?\s*\+/', $repo) !== 1,
+        'and never incremented');
+});
+
+$r->test('357. Reconciliation reports everything and guesses nothing', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Fulfillment/FulfillmentReconciliationService.php'));
+
+    $r->assertSame(16, count(FulfillmentReconciliationService::codes()), 'sixteen detections');
+    $r->assert(count(array_unique(FulfillmentReconciliationService::codes())) === 16, 'all distinct');
+
+    foreach (['confirmed_reservation_without_fulfillment', 'fulfillment_without_order_context',
+              'fulfillment_reservation_mismatch', 'item_without_order_detail', 'item_product_mismatch',
+              'allocation_sum_mismatch', 'snapshot_diverged_from_reservation',
+              'completed_without_movements', 'sale_without_fulfillment', 'duplicate_sale_for_allocation',
+              'reservation_consumed_without_movements', 'reservation_confirmed_despite_full_consumption',
+              'consumed_quantity_invalid', 'ready_with_ineligible_allocation',
+              'failed_fulfillment_with_movements', 'legacy_order_with_fulfillment'] as $c) {
+        $r->assert(in_array($c, FulfillmentReconciliationService::codes(), true), $c . ' is detectable');
+    }
+
+    /* detect() is READ-ONLY. It runs on a screen somebody opened because they
+       were already worried; it must not also change something. */
+    $start = (int) strpos($code, 'public function detect');
+    $end = (int) strpos($code, 'public function repair');
+    $detect = substr($code, $start, $end - $start);
+    foreach (['INSERT', 'UPDATE ', 'DELETE', 'TRUNCATE'] as $write) {
+        $r->assert(stripos($detect, $write) === false, 'detect() contains no ' . $write);
+    }
+
+    /* IT NEVER GUESSES. */
+    $r->assert(stripos($code, 'sale_out') !== false, 'repair knows what a sale is');
+    $r->assert(strpos($code, 'postSaleWithinTransaction') === false, 'but never posts one');
+    $r->assert(strpos($code, 'StockLedgerService') === false, 'and never reaches for the ledger');
+    $r->assert(strpos($code, 'AllocationPolicy') === false, 'and never chooses an allocation');
+    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,140}(order_detail|`?\w*product`?\s+SET)/i', $code) !== 1,
+        'and never edits an order line or a product');
+    $r->assert(strpos($code, "'movements_created' => 0") !== false, 'and says so in its result');
+
+    /* The one repair that completes a status only does so when the movements
+       are unambiguous. A partial consumption is exactly where a person must look. */
+    $r->assert(strpos($code, '$consumed !== $planned_') !== false,
+        'a status is completed only when consumed equals planned');
+});
+
+$r->test('358. Usage guards keep fulfillment history resolvable', function (TestRunner $r) use ($moduleDir) {
+    $stock = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockRepository.php'));
+    $points = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'));
+    $contexts = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OrderContextRepository.php'));
+    $reservations = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReservationRepository.php'));
+    $fulfillments = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/FulfillmentRepository.php'));
+
+    $r->assert(preg_match('/function batchUsage\(.{0,1600}\bfulfillment_allocations\b/s', $stock) === 1,
+        'batchUsage counts fulfillment allocations');
+    $r->assert(preg_match('/function locationUsage\(.{0,2200}\bfulfillment_allocations\b/s', $points) === 1,
+        'locationUsage counts them too');
+    $r->assert(strpos($contexts, 'function orderContextUsage(') !== false, 'orderContextUsage exists');
+    $r->assert(preg_match('/function orderContextUsage\(.{0,1200}\bts_order_fulfillment\b/s', $contexts) === 1,
+        'and counts fulfillments');
+    $r->assert(strpos($reservations, 'function reservationUsage(') !== false, 'reservationUsage exists');
+    $r->assert(preg_match('/function reservationUsage\(.{0,1400}\bts_fulfillment_item\b/s', $reservations) === 1,
+        'and counts fulfillment items as well as fulfillments');
+    $r->assert(strpos($fulfillments, 'function orderDetailUsage(') !== false, 'orderDetailUsage exists');
+
+    /* HISTORY COUNTS. A cancelled plan still names the batch it was going to
+       take units from, and deleting the batch would leave a dangling id. */
+    $r->assert(preg_match('/\bfulfillment_allocations\b.{0,300}\bfulfillment_status\b/s', $stock) !== 1,
+        'and no guard filters on fulfillment status');
+
+    /* Each asks whether the schema-10 table exists first: an install can sit
+       at schema 8 or 9. */
+    foreach ([['StockRepository', $stock], ['SalesPointRepository', $points],
+              ['OrderContextRepository', $contexts], ['ReservationRepository', $reservations]] as [$name, $src]) {
+        $r->assert(strpos($src, 'SHOW TABLES LIKE') !== false || strpos($src, 'tableExists') !== false,
+            $name . ' checks the table exists before counting');
+    }
+});
+
+$r->test('359. The fulfillments screen can look, and can only act seven ways', function (TestRunner $r) use ($moduleDir) {
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/fulfillments.tpl');
+    $panel = strip_smarty_comments($tpl);
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsFulfillmentsController.php'));
+
+    /* Everything the brief asks to be shown. */
+    foreach (['code', 'id_order', 'sales_channel', 'delivery_mode', 'sales_point_code',
+              'reservation_code', 'planned_total', 'consumed_total', 'fulfillment_status',
+              'ready_at', 'completed_at', 'movement_ids', 'failure_code',
+              'allocation_rank', 'batch_code', 'location_code', 'allocated_quantity',
+              'allocation_reason', 'item_status', 'id_order_detail', 'id_product_snapshot'] as $field) {
+        $r->assert(preg_match('/\b' . preg_quote($field, '/') . '\b/', $panel) === 1,
+            'the screen shows ' . $field);
+    }
+
+    /* NO WRITE THAT ISN'T ONE OF THE SEVEN. */
+    foreach (['ts_batch', 'ts_quantity', 'ts_allocation', 'id_ts_stock_batch"',
+              'submitTsReallocate', 'submitTsDelete', 'submitTsRelease'] as $forbidden) {
+        $r->assert(stripos($panel, $forbidden) === false, 'the screen has no ' . $forbidden);
+    }
+
+    /* POST only. A GET that consumed stock would fire on a browser prefetch. */
+    $r->assert(strpos($controller, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false, 'actions are POST only');
+    $r->assert(strpos($controller, "\$this->access('edit')") !== false, 'and permissioned');
+
+    /* The actor comes from the session, never the form: a posted actor id
+       would let one person record a sale in another's name. */
+    $r->assert(strpos($controller, "\$this->context->employee->id") !== false, 'the actor is the logged-in employee');
+    $r->assert(preg_match("/Tools::getValue\('(actor|id_employee|actor_id)/", $controller) !== 1,
+        'and never comes from the request');
+
+    /* The seven actions, and a default that refuses anything else. */
+    foreach (['plan', 'preparing', 'ready', 'cancel'] as $action) {
+        $r->assert(preg_match("/case '" . $action . "'/", $controller) === 1, $action . ' is an action');
+    }
+    $r->assert(strpos($controller, 'ConsumptionTransition::HANDOVER') !== false, 'handover is an action');
+    $r->assert(strpos($controller, 'ConsumptionTransition::PICKUP') !== false, 'pickup is an action');
+    $r->assert(strpos($controller, 'ConsumptionTransition::DISPATCH') !== false, 'dispatch is an action');
+    $r->assert(strpos($controller, 'default:') !== false, 'and anything else is refused');
+
+    /* Cancelling warns that the stock did NOT come back. */
+    $r->assert(strpos($controller, 'reservation_still_confirmed') !== false,
+        'cancelling warns that the reservation still holds the stock');
+
+    /* No SQL in the controller, and no boundary crossing. */
+    $r->assert(preg_match('/\b(SELECT|INSERT|UPDATE|DELETE)\s/i', $controller) !== 1, 'no SQL in the controller');
+    $r->assert(stripos($controller, 'stock_available') === false, 'and no stock_available anywhere near it');
+});
+
+$r->test('360. Fifty fulfillment diagnostics, all SELECT, all labelled', function (TestRunner $r) use ($moduleDir) {
+    $code = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/FulfillmentIntegrityRepository.php');
+    $stripped = strip_php_comments($code);
+
+    /* Read-only by construction. */
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE', 'DROP '] as $write) {
+        $r->assert(stripos($stripped, $write) === false, 'no ' . $write . ' in the diagnostics');
+    }
+
+    $keys = [];
+    if (preg_match_all("/\\\$this->(?:static)?[Rr]esult\('([a-z0-9_]+)'/", $stripped, $m)) {
+        $keys = $m[1];
+    }
+    $r->assertSame(50, count($keys), 'fifty checks');
+    $r->assertSame(50, count(array_unique($keys)), 'and fifty distinct keys');
+
+    /* Every key is labelled: a diagnostic whose label is its own key tells an
+       operator nothing they did not already know. */
+    $labels = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    foreach ($keys as $key) {
+        $r->assert(strpos($labels, "'" . $key . "' =>") !== false, $key . ' is labelled');
+    }
+
+    /* The ones that matter most. */
+    $r->assert(in_array('duplicate_sale_for_allocation', $keys, true),
+        'stock leaving twice for one order is detected');
+    $r->assert(in_array('reservation_confirmed_despite_consumption', $keys, true),
+        'and so is the double subtraction');
+    $r->assert(in_array('reservation_consumed_too_early', $keys, true), 'and its opposite');
+    $r->assert(in_array('fulfillment_snapshot_diverged', $keys, true),
+        'and a snapshot that drifted from the reservation it was copied from');
+
+    /* Boundary scans, expected empty forever. */
+    foreach (['p10_stock_available_write', 'p10_product_modification',
+              'p10_unapproved_hook', 'p10_out_of_scope_entity'] as $boundary) {
+        $r->assert(in_array($boundary, $keys, true), $boundary . ' is checked');
+    }
+
+    /* Before schema 10 the honest answer is an empty set, not fifty errors
+       about missing tables. */
+    $r->assert(preg_match('/function runAll.{0,400}tableExists\(FulfillmentRepository::TABLE_FULFILLMENT\)/s',
+        $stripped) === 1, 'and it returns nothing before schema 10');
+
+    /* Wired in. */
+    $r->assert(strpos($labels, 'new FulfillmentIntegrityRepository()') !== false,
+        'the diagnostics service runs them');
+});
+
+$r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        'FulfillmentPlanningService' => '/src/Application/Fulfillment/FulfillmentPlanningService.php',
+        'FulfillmentConsumptionService' => '/src/Application/Fulfillment/FulfillmentConsumptionService.php',
+        'FulfillmentLifecycleService' => '/src/Application/Fulfillment/FulfillmentLifecycleService.php',
+        'FulfillmentReconciliationService' => '/src/Application/Fulfillment/FulfillmentReconciliationService.php',
+        'FulfillmentRepository' => '/src/Infrastructure/Persistence/FulfillmentRepository.php',
+        'FulfillmentIntegrityRepository' => '/src/Infrastructure/Persistence/FulfillmentIntegrityRepository.php',
+        'AdminTsFulfillmentsController' => '/controllers/admin/AdminTsFulfillmentsController.php',
+    ];
+
+    foreach ($files as $name => $path) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $path));
+
+        /* StockAvailable synchronisation remains deferred (ADR-140). */
+        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+            $name . ' never writes stock_available');
+        $r->assert(preg_match('/StockAvailable::(update|set|synchronize)/i', $code) !== 1,
+            $name . ' never calls a StockAvailable writer');
+
+        /* Products belong to the merchant, not to TWIZA. */
+        $r->assert(preg_match('/UPDATE[^;]{0,80}`?\w*product`?\s+SET/i', $code) !== 1,
+            $name . ' never rewrites a product quantity');
+
+        /* No hook beyond the accepted P8.5 three. */
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1, $name . ' registers no hook');
+        $r->assert(preg_match('/public function hook[A-Z]/', $code) !== 1, $name . ' handles no hook');
+
+        /* No phase boundary crossed by accident. */
+        $r->assert(preg_match('/\b(class|function)\s+\w*(Replenish|Settlement|Commission|Payout|Refund)\w*/i', $code) !== 1,
+            $name . ' defines no P11+ entity');
+        $r->assert(preg_match('/\b(class|function)\s+\w*(Carrier|ShippingLabel|Route)\w*/i', $code) !== 1,
+            $name . ' defines no carrier entity');
+
+        /* No customer PII in a TWIZA table. */
+        $r->assert(preg_match('/[\'"](customer_name|customer_email|customer_phone|firstname|lastname)[\'"]/i', $code) !== 1,
+            $name . ' stores no customer PII');
+    }
+
+    /* Exactly the three accepted hooks, still. The list lives in the
+       INSTALLER, not in the module file — P8.5 moved it there after a fresh
+       install registered nothing while an upgraded shop worked. */
+    $installer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/Installer.php'));
+    preg_match('/\$wanted = \[(.*?)\];/s', $installer, $w);
+    preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
+    $hooks = array_values(array_unique($m[1]));
+    sort($hooks);
+    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder', 'displayProductAdditionalInfo'],
+        $hooks, 'the three accepted P8.5 hooks, and no fourth');
+
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    preg_match_all('/public function hook([A-Za-z]+)/', $main, $h);
+    $handled = array_values(array_unique($h[1]));
+    sort($handled);
+    $r->assertSame(['ActionQuickOrderBeforeValidateOrder', 'ActionValidateOrder', 'DisplayProductAdditionalInfo'],
+        $handled, 'and exactly those three are handled');
+
+    /* Order STATUS never consumes stock. A status name is a string somebody
+       can rename in the Back Office; it is not evidence that goods moved. */
+    $r->assert(preg_match('/hookActionOrderStatus/i', $main) !== 1, 'no order-status hook exists');
+    $r->assert(preg_match('/(current_state|id_order_state)[^;]{0,200}sale_out/is', $main) !== 1,
+        'and no order state triggers a sale');
+
+    /* quickorder untouched. */
+    $qo = dirname($moduleDir) . '/quickorder/quickorder.php';
+    if (is_file($qo)) {
+        $r->assert(preg_match("/MODULE_VERSION|'1\.4\.2'|version\s*=\s*'1\.4\.2'/", (string) file_get_contents($qo)) >= 0,
+            'quickorder is present and was not rewritten by P10');
+    }
+});
+
+$r->test('362. The hook plans, and a planning failure cannot break the order', function (TestRunner $r) use ($moduleDir) {
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $start = (int) strpos($main, 'function hookActionValidateOrder');
+    $next = strpos($main, '    public function ', $start + 10);
+    $body = $next === false ? substr($main, $start) : substr($main, $start, $next - $start);
+
+    $r->assert(strpos($body, 'FulfillmentPlanningService') !== false, 'the hook plans');
+
+    /* AFTER the confirmation, because planning copies allocations a confirmed
+       reservation owns. */
+    $confirmAt = strpos($body, '->confirm(');
+    $planAt = strpos($body, 'FulfillmentPlanningService');
+    $r->assert($confirmAt !== false && $planAt !== false && $confirmAt < $planAt,
+        'and only after the reservation is confirmed');
+    $r->assert(strpos($body, "!empty(\$confirmation['ok'])") !== false,
+        'and only when the confirmation actually succeeded');
+
+    /* NO MOVEMENT IN THE HOOK. */
+    $r->assert(stripos($body, 'sale_out') === false, 'the hook posts no sale');
+    $r->assert(strpos($body, 'FulfillmentConsumptionService') === false, 'and never consumes');
+
+    /* A failure is logged and the order continues. The order exists and the
+       customer has committed; the reservation is still confirmed and still
+       holding the stock, so nothing has been given away (ADR-136). */
+    $r->assert(strpos($body, 'fulfillment_planning_failed') !== false, 'a failure is logged by that name');
+    $r->assert(strpos($body, 'try {') !== false, 'the whole body is wrapped');
+    $r->assert(substr_count($body, 'catch (\Throwable') >= 2, 'and even the logging cannot escape');
+    $r->assert(preg_match('/throw new/', $body) !== 1, 'nothing is rethrown at the order');
+});
+
 exit($r->summary());

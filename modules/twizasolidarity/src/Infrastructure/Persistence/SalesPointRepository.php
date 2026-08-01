@@ -601,6 +601,19 @@ class SalesPointRepository
             );
         }
 
+        /* P10: fulfillment allocations name this location as the place goods
+           were to be taken from. Kept for the same reason, and counted even
+           when the plan was cancelled before any movement. */
+        $fulfillmentTable = _DB_PREFIX_ . 'ts_fulfillment_allocation';
+        $fulfillmentExists = $this->db->executeS('SHOW TABLES LIKE \'' . pSQL($fulfillmentTable) . '\'');
+
+        if (is_array($fulfillmentExists) && $fulfillmentExists !== []) {
+            $usage['fulfillment_allocations'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $fulfillmentTable . '`
+                 WHERE `id_ts_storage_location` = ' . (int) $id
+            );
+        }
+
         return $usage;
     }
 
