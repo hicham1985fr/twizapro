@@ -35,6 +35,9 @@ if (!defined('_PS_VERSION_')) {
 require_once __DIR__ . '/config/autoload.php';
 
 use Twiza\Solidarity\Application\Cart\CartPlanPreValidator;
+use Twiza\Solidarity\Application\Reservation\ReservationLifecycleService;
+use Twiza\Solidarity\Application\Reservation\ReservationService;
+use Twiza\Solidarity\Domain\Reservation\ReleaseReason;
 use Twiza\Solidarity\Application\Cart\CartPlanService;
 use Twiza\Solidarity\Application\Cart\OrderAttachmentService;
 use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
@@ -434,6 +437,26 @@ class TwizaSolidarity extends Module
             $verdict = $service->check($token);
 
             if ($verdict['ok']) {
+                /* ── P9: hold the stock BEFORE the order exists ──────────
+                
+                   This is the only moment a refusal is still cheap. After
+                   validateOrder() the order exists and can only be recorded
+                   (ADR-106) — so if the stock is gone, the customer must
+                   find out here, not from a support ticket next week.
+                
+                   The reservation is created before the order deliberately.
+                   Reservation and validateOrder() cannot share a transaction,
+                   so one of them has to go first, and the one that can be
+                   safely UNDONE is this one (ADR-121). */
+                $reservation = (new ReservationService())->reserve(
+                    (int) $verdict['id_ts_cart_context']
+                );
+
+                if (!$reservation['granted']) {
+                    /* Out of stock, at the last honest moment. */
+                    return $this->t('That is no longer available in the quantity requested. Please reload the page.');
+                }
+
                 return '';
             }
 
@@ -516,7 +539,7 @@ class TwizaSolidarity extends Module
             $channel = PlanTokenChannel::readChannel();
 
             $service = new OrderAttachmentService();
-            $service->attach(
+            $attachment = $service->attach(
                 $token,
                 $idOrder,
                 $idCart,
@@ -525,6 +548,31 @@ class TwizaSolidarity extends Module
                 $contractRequired,
                 $resolved['mismatch']
             );
+
+            /* ── P9: the order now owns the reservation ──────────────────
+            
+               Only after attachment, and only when it succeeded: confirming
+               against an order context that does not exist would leave a
+               confirmed claim pointing at nothing (ADR-121).
+            
+               Confirmed is NOT consumed. The stock is still on the shelf and
+               still held back from everybody else; it leaves when a sale_out
+               movement is posted, which is P10 (ADR-118). */
+            if (!empty($attachment['attached']) && (int) $attachment['id_ts_cart_context'] > 0) {
+                (new ReservationLifecycleService())->confirm(
+                    (int) $attachment['id_ts_cart_context'],
+                    (int) $attachment['id_ts_order_context']
+                );
+            } elseif ((int) $attachment['id_ts_cart_context'] > 0) {
+                /* The order exists but TWIZA could not attach it. Releasing
+                   the reservation NOW rather than waiting for its TTL: the
+                   failure is already known, and ten minutes of sterilised
+                   stock helps nobody (ADR-121). The order is untouched. */
+                (new ReservationLifecycleService())->releaseForContext(
+                    (int) $attachment['id_ts_cart_context'],
+                    ReleaseReason::ORDER_CREATION_FAILED
+                );
+            }
 
             /* Spent either way, and cleared whenever it disagreed with the
                POST. A token left behind would be presented again by this
