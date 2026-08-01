@@ -330,6 +330,112 @@ final class SettlementCalculationService
             : self::refuse('not_cancellable', 'The period could not be cancelled.', $idPeriod);
     }
 
+    /**
+     * Create a period without opening it.
+     *
+     * A draft claims a window but does not yet accept a calculation. It exists
+     * so an operator can propose next month's boundaries, have somebody else
+     * look at them, and only then let the window start collecting money
+     * (ADR-169). The overlap check runs on the DRAFT, not just on the open,
+     * because a draft that overlaps is a mistake worth catching while it is
+     * still cheap to move.
+     *
+     * @return array<string, mixed>
+     */
+    public function draftPeriod(string $start, string $end, int $idEmployee): array
+    {
+        $refusal = $this->validateWindow($start, $end, $idEmployee);
+
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        $now = $this->clock->now();
+
+        $id = $this->repository->createPeriod([
+            'code' => $this->repository->nextPeriodCode($now),
+            'period_start' => $start,
+            'period_end' => $end,
+            'period_status' => PeriodStatus::DRAFT,
+            'policy_version' => SettlementPolicy::VERSION,
+            'opened_by_employee' => $idEmployee,
+            'opened_at' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return $id > 0
+            ? self::accept('period_drafted', 'Period drafted. It does not collect anything until it is opened.', $id)
+            : self::refuse('period_not_written', 'The period could not be written.');
+    }
+
+    /**
+     * Open a drafted period so calculation may run against it.
+     *
+     * @return array<string, mixed>
+     */
+    public function openDraft(int $idPeriod, int $idEmployee): array
+    {
+        if ($idEmployee <= 0) {
+            return self::refuse('employee_required', 'Opening a period must name the employee who did it.');
+        }
+
+        $period = $this->repository->findPeriod($idPeriod);
+
+        if ($period === null) {
+            return self::refuse('period_missing', 'No such period.');
+        }
+
+        /* Re-checked at OPENING, not only at drafting. A period drafted last
+           week may overlap one opened since, and the window only starts
+           claiming movements now. */
+        $overlapping = $this->repository->overlappingPeriods(
+            (string) $period['period_start'], (string) $period['period_end'], $idPeriod);
+
+        if ($overlapping !== []) {
+            return self::refuse('period_overlap',
+                'That window overlaps period ' . (string) $overlapping[0]['code'] . '.', $idPeriod);
+        }
+
+        $now = $this->clock->now();
+
+        return $this->repository->transitionPeriod($idPeriod, (string) $period['period_status'],
+            PeriodStatus::OPEN, ['opened_by_employee' => $idEmployee, 'opened_at' => $now,
+                'updated_at' => $now])
+            ? self::accept('period_opened', 'Period opened.', $idPeriod)
+            : self::refuse('not_transitionable',
+                'A ' . (string) $period['period_status'] . ' period cannot be opened.', $idPeriod);
+    }
+
+    /**
+     * The rules a window must satisfy, in one place.
+     *
+     * @return array<string, mixed>|null refusal, or null when the window is sound
+     */
+    private function validateWindow(string $start, string $end, int $idEmployee, int $excludeId = 0): ?array
+    {
+        if ($idEmployee <= 0) {
+            return self::refuse('employee_required', 'A period must name the employee who opened it.');
+        }
+
+        if (strtotime($start) === false || strtotime($end) === false) {
+            return self::refuse('invalid_dates', 'Those dates cannot be read.');
+        }
+
+        if (strtotime($start) >= strtotime($end)) {
+            return self::refuse('invalid_dates', 'The period start must be before its end.');
+        }
+
+        $overlapping = $this->repository->overlappingPeriods($start, $end, $excludeId);
+
+        if ($overlapping !== []) {
+            return self::refuse('period_overlap',
+                'That window overlaps period ' . (string) $overlapping[0]['code'] . '.');
+        }
+
+        return null;
+    }
+
     /** @return array<string, mixed> */
     private static function accept(string $code, string $message, int $id): array
     {

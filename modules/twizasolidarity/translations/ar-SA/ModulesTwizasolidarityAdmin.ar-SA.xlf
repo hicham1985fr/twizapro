@@ -4073,6 +4073,438 @@
           <source>Acknowledgement statuses are operator-recorded. TWIZA sends nothing to cooperatives and receives nothing back; a status says what somebody entered, not what a cooperative confirmed.</source>
           <target>حالات الإقرار يسجّلها المشغِّل. تويزة لا ترسل شيئاً إلى التعاونيات ولا تستقبل منها شيئاً؛ الحالة تقول ما أدخله شخص، لا ما أكّدته تعاونية.</target>
         </trans-unit>
+      <trans-unit id="aa833f9bfedcb871014fbd776ca92fa93e5889a0">
+        <source>A payment can only be recorded against an approved statement. Paying an unapproved figure would pay a number nobody agreed.</source>
+        <target>لا يمكن تسجيل دفعة إلا على كشف معتمد. دفع مبلغ غير معتمد يعني دفع رقم لم يوافق عليه أحد.</target>
+      </trans-unit>
+      <trans-unit id="7bb2ee60f7c827edc60d8b88c01b63027b0c23e4">
+        <source>Actual</source>
+        <target>الواقع</target>
+      </trans-unit>
+      <trans-unit id="40246092a11180a0779d1e1b793b730de7b84534">
+        <source>Add adjustment</source>
+        <target>إضافة تعديل</target>
+      </trans-unit>
+      <trans-unit id="ce5b2f728b4e40300d039c61ff98e87fbb86393f">
+        <source>Adjustments</source>
+        <target>التعديلات</target>
+      </trans-unit>
+      <trans-unit id="43dc8532f7e57be250d7397de3d14085d51516f0">
+        <source>Amount</source>
+        <target>المبلغ</target>
+      </trans-unit>
+      <trans-unit id="a2d81fc298bf935a3320410c5bad0193bd09599e">
+        <source>Amount (always positive)</source>
+        <target>المبلغ (موجب دائمًا)</target>
+      </trans-unit>
+      <trans-unit id="60c9449ac8917fcf42ee7bf638e8bb98207eec14">
+        <source>An adjustment never replaces a line. It is added beside it, with a sign carried by its type, a reason, and the employee who made it.</source>
+        <target>التعديل لا يعوّض السطر أبدًا. يُضاف بجانبه، بإشارة يحملها نوعه، وبسبب، وباسم الموظف الذي سجّله.</target>
+      </trans-unit>
+      <trans-unit id="79867ec172282dc75788d52b97752c81f8fdaf57">
+        <source>An operator must decide</source>
+        <target>يجب أن يقرّر مشغّل</target>
+      </trans-unit>
+      <trans-unit id="ee3b232ab5db9df56cf388d6c32f42cb54b75b2e">
+        <source>Approve period</source>
+        <target>اعتماد الفترة</target>
+      </trans-unit>
+      <trans-unit id="45f053dc732762c8c17889da40821807b746247b">
+        <source>Arithmetic</source>
+        <target>الحساب</target>
+      </trans-unit>
+      <trans-unit id="0cf15f01ceba77beea297694b23fe30b8cfe4887">
+        <source>Bank transfer made outside TWIZA</source>
+        <target>تحويل بنكي تم خارج تويزا</target>
+      </trans-unit>
+      <trans-unit id="f74880b3233a65795bf0da1b465535581da8881e">
+        <source>Begin review</source>
+        <target>بدء المراجعة</target>
+      </trans-unit>
+      <trans-unit id="8e5903a8e4db846e7bd2adbb644be5510902e488">
+        <source>Calculate</source>
+        <target>احتساب</target>
+      </trans-unit>
+      <trans-unit id="757d86654eda4bfb9dd951106ae1f3040ec42976">
+        <source>Calculated</source>
+        <target>محتسب</target>
+      </trans-unit>
+      <trans-unit id="d7652ff179cea48e815a7b781a8273a23541285c">
+        <source>Calculating</source>
+        <target>قيد الاحتساب</target>
+      </trans-unit>
+      <trans-unit id="8f33058d7790f3341b2ebaebdf1fa1719d4f2a70">
+        <source>Cancel empty period</source>
+        <target>إلغاء الفترة الفارغة</target>
+      </trans-unit>
+      <trans-unit id="a1bf92eff40dd4adea2328f9e0f7c938ae031dec">
+        <source>Cancelled</source>
+        <target>ملغى</target>
+      </trans-unit>
+      <trans-unit id="96ad35cbb96cf7ba7e9bd8b8370c1f3bf9509823">
+        <source>Cash handed over</source>
+        <target>نقد مُسلَّم</target>
+      </trans-unit>
+      <trans-unit id="b0ba66a06f45a7b8942ff48bb4091e62d1cd0f2e">
+        <source>Cheque given</source>
+        <target>شيك مُسلَّم</target>
+      </trans-unit>
+      <trans-unit id="309835b4dda8f879aefeff0575c5e205d267918b">
+        <source>Commercial dispute</source>
+        <target>نزاع تجاري</target>
+      </trans-unit>
+      <trans-unit id="8a5afe72d594a4708d7b113dec09578e33c99f09">
+        <source>Cooperative settlements</source>
+        <target>تسويات التعاونيات</target>
+      </trans-unit>
+      <trans-unit id="d051a8c33121d143223f354b98c0454227a2946a">
+        <source>Create draft period</source>
+        <target>إنشاء فترة مسودة</target>
+      </trans-unit>
+      <trans-unit id="b4d65b893211337cbe9f8b2dff152cc24f20037f">
+        <source>Credit — TWIZA owes more</source>
+        <target>دائن — تويزا مدينة بأكثر</target>
+      </trans-unit>
+      <trans-unit id="9cbc8e2731dd2b469a10670d5bb4937dcc21b557">
+        <source>Cumulative recorded</source>
+        <target>المجموع المسجَّل</target>
+      </trans-unit>
+      <trans-unit id="e070de224434a2acd352b35cec46f34f9e08e1b2">
+        <source>Currency</source>
+        <target>العملة</target>
+      </trans-unit>
+      <trans-unit id="135ea77e2fb3a43f7df1c6499861f4583d599121">
+        <source>Debit — TWIZA owes less</source>
+        <target>مدين — تويزا مدينة بأقل</target>
+      </trans-unit>
+      <trans-unit id="465681c6870b8a7a74715019a093d1968ff02910">
+        <source>Disputed</source>
+        <target>متنازع عليه</target>
+      </trans-unit>
+      <trans-unit id="ad8e9f9ee69094c7db25374219eba2b522aa1b8f">
+        <source>Eligibility reason</source>
+        <target>سبب الاستحقاق</target>
+      </trans-unit>
+      <trans-unit id="a1b059440b8f18819ef63c3fd282bb118d3f7f53">
+        <source>Eligible movements</source>
+        <target>الحركات المستحقة</target>
+      </trans-unit>
+      <trans-unit id="c7fb3177257942197ffaf1f26b2e8b00b4f667b2">
+        <source>Entity</source>
+        <target>الكيان</target>
+      </trans-unit>
+      <trans-unit id="7f2f6a15cf8da2b27e5a4af47b58e7ad71c0b3d9">
+        <source>Error</source>
+        <target>خطأ</target>
+      </trans-unit>
+      <trans-unit id="b32ef340ea4702fd5f41dbe4001671d76174ef71">
+        <source>Explanation</source>
+        <target>الشرح</target>
+      </trans-unit>
+      <trans-unit id="3ce37f1321a1df7acda07b02703feaf9ec4a6639">
+        <source>Fulfillment</source>
+        <target>التحضير</target>
+      </trans-unit>
+      <trans-unit id="9580a6176fdb5a2890827ee6c7306f0c4505ee0d">
+        <source>Gross</source>
+        <target>الإجمالي</target>
+      </trans-unit>
+      <trans-unit id="e6e5bd843b82f5ed8ffeb4db41528de03331427e">
+        <source>Internal note</source>
+        <target>ملاحظة داخلية</target>
+      </trans-unit>
+      <trans-unit id="8270c743cc235425dbdae69da5876b128d2d4175">
+        <source>Line amount</source>
+        <target>مبلغ السطر</target>
+      </trans-unit>
+      <trans-unit id="891ebccd5baa32daed16fb5a0825ca7a4464931f">
+        <source>Lock</source>
+        <target>إقفال</target>
+      </trans-unit>
+      <trans-unit id="a798882f1c31099bb9500e2da62c0874d8dbed78">
+        <source>Locked</source>
+        <target>مقفل</target>
+      </trans-unit>
+      <trans-unit id="2591782a0bb6d3320cfe7e8cb6143300d77f3391">
+        <source>Manual correction</source>
+        <target>تصحيح يدوي</target>
+      </trans-unit>
+      <trans-unit id="aa4d408e709881a3f5e7e59e2431b115b10f73c0">
+        <source>Mark disputed</source>
+        <target>وسم كمتنازع عليه</target>
+      </trans-unit>
+      <trans-unit id="88306943fea7e76f9cd57cae0ea6d8b32d2e8434">
+        <source>Method</source>
+        <target>الوسيلة</target>
+      </trans-unit>
+      <trans-unit id="7e1e96da05ea34cefb3f92b54f542bdca272fed6">
+        <source>More than the remaining amount is refused, not warned about. An overpayment would make a cooperative appear to owe TWIZA money, and nothing in this module can resolve that.</source>
+        <target>أي مبلغ يتجاوز المتبقي يُرفض، لا يُنبَّه عليه فقط. الدفع الزائد يجعل التعاونية تبدو مدينة لتويزا، ولا شيء في هذه الوحدة يعالج ذلك.</target>
+      </trans-unit>
+      <trans-unit id="dc812752b758972aef424a8f84837913571199c0">
+        <source>Movement</source>
+        <target>الحركة</target>
+      </trans-unit>
+      <trans-unit id="9bb81c2eccbed59ee8cbe296f1278f0ca1f364cc">
+        <source>Net</source>
+        <target>الصافي</target>
+      </trans-unit>
+      <trans-unit id="d3db99c0e045070d87f23c33f426f5d67218d1ad">
+        <source>No money was transferred. TWIZA executed no bank operation.</source>
+        <target>لم يُحوَّل أي مال. لم تنفّذ تويزا أي عملية بنكية.</target>
+      </trans-unit>
+      <trans-unit id="e6f913a2ac6bb49879173db1bf01cce054ae1c27">
+        <source>No settlement period yet.</source>
+        <target>لا توجد فترة تسوية بعد.</target>
+      </trans-unit>
+      <trans-unit id="9e40b9ae949c3510b96ee208bf9229e6a38d237d">
+        <source>No statement yet.</source>
+        <target>لا يوجد كشف بعد.</target>
+      </trans-unit>
+      <trans-unit id="84b0d32be3f05ab8c0519fc02c825ca4c348f0b9">
+        <source>Nothing payable</source>
+        <target>لا شيء مستحق</target>
+      </trans-unit>
+      <trans-unit id="e1e00197dc86cbd90b856e874bd1e9fb4e89346d">
+        <source>Offset against an existing balance</source>
+        <target>مقاصّة على رصيد قائم</target>
+      </trans-unit>
+      <trans-unit id="5fb80304a24a6bb83620bc756f062d2abdd87d13">
+        <source>Open period</source>
+        <target>فتح فترة</target>
+      </trans-unit>
+      <trans-unit id="c4f1f5b1d49f90d5437402166829d6b471bf1593">
+        <source>Opened</source>
+        <target>فُتحت في</target>
+      </trans-unit>
+      <trans-unit id="dc9d4584a55464cd571719ee0066acb16d411f86">
+        <source>Paid</source>
+        <target>مدفوع</target>
+      </trans-unit>
+      <trans-unit id="be0593f72a6f907cedc14ebd08ddf88eb69db099">
+        <source>Paid at</source>
+        <target>تاريخ الدفع</target>
+      </trans-unit>
+      <trans-unit id="bc9fe7ce0c10e7a23f8f9fa3c15294ad5a3549ed">
+        <source>Partially paid</source>
+        <target>مدفوع جزئيًا</target>
+      </trans-unit>
+      <trans-unit id="6341babe95879b518642786c68f980712a17afe6">
+        <source>Payload hash</source>
+        <target>بصمة الكشف</target>
+      </trans-unit>
+      <trans-unit id="9dfea4047acfeeca445a888bceed5233f5b867c3">
+        <source>Payment status</source>
+        <target>حالة الدفع</target>
+      </trans-unit>
+      <trans-unit id="170a28a9db6d27d7212fc6dc249434a57517e7bc">
+        <source>Period</source>
+        <target>الفترة</target>
+      </trans-unit>
+      <trans-unit id="188b85ec390bcd626f7d321eb551569fcc47a9c8">
+        <source>Prices and quantities are never editable here. A settlement line is priced from the batch snapshot; corrections are made as adjustments, which are signed and attributed.</source>
+        <target>الأسعار والكميات غير قابلة للتعديل هنا إطلاقًا. سطر التسوية يُسعَّر من لقطة الدفعة؛ والتصحيحات تمر عبر تعديلات موقّعة ومنسوبة إلى صاحبها.</target>
+      </trans-unit>
+      <trans-unit id="2a494af7a700a6ba15919f7f66de470332726197">
+        <source>Read-only. Every line below is priced from the batch snapshot recorded when the goods were received. There is no field here that changes a price or a quantity.</source>
+        <target>للقراءة فقط. كل سطر أدناه مُسعَّر من لقطة الدفعة المسجّلة عند استلام البضاعة. لا يوجد هنا أي حقل يغيّر سعرًا أو كمية.</target>
+      </trans-unit>
+      <trans-unit id="8c2d9db100f474dcd82a2b0dbd7903df4f132f78">
+        <source>Ready for review</source>
+        <target>جاهز للمراجعة</target>
+      </trans-unit>
+      <trans-unit id="1949253467316ada5e5b5d5f10955b00f15490e8">
+        <source>Reason code</source>
+        <target>رمز السبب</target>
+      </trans-unit>
+      <trans-unit id="99df89ee002d0a521054593da23024c892d92e36">
+        <source>Recompute derived value</source>
+        <target>إعادة احتساب القيمة المشتقّة</target>
+      </trans-unit>
+      <trans-unit id="f3d2411fca09ef0e241b0a69e16681a1146b5702">
+        <source>Record a payment made elsewhere</source>
+        <target>تسجيل دفعة تمت في مكان آخر</target>
+      </trans-unit>
+      <trans-unit id="3a5b0def771b14e87738871675c6154d1acc9d9e">
+        <source>Recorded as paid</source>
+        <target>مسجَّل كمدفوع</target>
+      </trans-unit>
+      <trans-unit id="664aa757ff9ea7f52091f184afad4354ba6b04dc">
+        <source>Recorded by</source>
+        <target>سجّله</target>
+      </trans-unit>
+      <trans-unit id="5076b8cb709a2d5eb871db7b3c2e2c1d662ca67a">
+        <source>Recorded externally</source>
+        <target>مسجَّل خارجيًا</target>
+      </trans-unit>
+      <trans-unit id="6eb342105b960b93447899e893cac7e9b25d42d0">
+        <source>Recorded in total</source>
+        <target>المجموع المسجَّل</target>
+      </trans-unit>
+      <trans-unit id="6c0969c6d705416596bb4cd0f4acdd066ebd1bdb">
+        <source>Recorded payments</source>
+        <target>الدفعات المسجَّلة</target>
+      </trans-unit>
+      <trans-unit id="195671a5d63d03639c60a37d469b13d18d33813d">
+        <source>Recording a payment does not transfer any money. TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.</source>
+        <target>تسجيل الدفعة لا يحوّل أي مال. تويزا لا تنفّذ أي عملية بنكية ولا تحتفظ بأي بيانات بنكية؛ الأمر مجرد تدوين لتحويل تم في مكان آخر.</target>
+      </trans-unit>
+      <trans-unit id="e9f76f28906285c35143e86a6739f9a3f95dadec">
+        <source>Recording a payment is not paying.</source>
+        <target>تسجيل الدفعة ليس دفعًا.</target>
+      </trans-unit>
+      <trans-unit id="a06edf7494628d7b00dddb00a8ac8ea3422bb88e">
+        <source>Remaining payable</source>
+        <target>المتبقي المستحق</target>
+      </trans-unit>
+      <trans-unit id="bc5284ebe2779b8de7f303bad69112f6558e314f">
+        <source>Reported, never decided. Nothing here creates a payment, approves a statement, changes a price or a quantity, or deletes a line. Where a repair is offered it only recomputes a derived value from rows that already exist.</source>
+        <target>يُبلَّغ عنه، ولا يُقرَّر أبدًا. لا شيء هنا يُنشئ دفعة، ولا يعتمد كشفًا، ولا يغيّر سعرًا أو كمية، ولا يحذف سطرًا. وحين يُعرض إصلاح فهو يقتصر على إعادة احتساب قيمة مشتقّة من سطور موجودة سلفًا.</target>
+      </trans-unit>
+      <trans-unit id="39a0684fc5a8b8cbacd942382e4350e51d7b14f1">
+        <source>Rounding adjustment</source>
+        <target>تعديل تقريب</target>
+      </trans-unit>
+      <trans-unit id="6fe001cd5e8b3835374ec03cd71d6e8eae4dbaa4">
+        <source>Safe repair</source>
+        <target>إصلاح آمن</target>
+      </trans-unit>
+      <trans-unit id="09caf2e13a635de5c2287f4708a877ba1db7d235">
+        <source>Settled movements</source>
+        <target>الحركات المسوّاة</target>
+      </trans-unit>
+      <trans-unit id="c3ef6ad423bace0780ecfbd32316a73c21984297">
+        <source>Settlement periods</source>
+        <target>فترات التسوية</target>
+      </trans-unit>
+      <trans-unit id="de314fa0c9d9e359b633f2fdab4659c886fe5986">
+        <source>Severity</source>
+        <target>الخطورة</target>
+      </trans-unit>
+      <trans-unit id="50a279de829f2dc398ac2ac7c9367508ea4b5df5">
+        <source>Show all</source>
+        <target>عرض الكل</target>
+      </trans-unit>
+      <trans-unit id="1e6e30c04fabec8b3f3b10152c6c0fc4b77016da">
+        <source>Signed amount</source>
+        <target>المبلغ بإشارته</target>
+      </trans-unit>
+      <trans-unit id="0cd1a326fcdb838980b50ad37d28463c26edfdf3">
+        <source>Statement detail</source>
+        <target>تفاصيل الكشف</target>
+      </trans-unit>
+      <trans-unit id="5653cebc057d4791ce07031ad9286e729de6d691">
+        <source>Statements</source>
+        <target>الكشوف</target>
+      </trans-unit>
+      <trans-unit id="f7710dc5a9b0dff5fba6d8efe834bbc9cc05fee8">
+        <source>Submit for review</source>
+        <target>إحالة للمراجعة</target>
+      </trans-unit>
+      <trans-unit id="54b864dbd393e8aa2b65c157176b46125865589f">
+        <source>The amount is always positive; the type carries the sign. A negative amount on a credit would silently become a debit.</source>
+        <target>المبلغ موجب دائمًا؛ والنوع هو الذي يحمل الإشارة. مبلغ سالب على قيد دائن يتحوّل إلى مدين دون أن ينتبه أحد.</target>
+      </trans-unit>
+      <trans-unit id="22ef1d1b10da7906debc6ce1f04b31e7da4e9562">
+        <source>The end is excluded: a sale at midnight belongs to exactly one period and never to both.</source>
+        <target>النهاية غير مشمولة: بيع عند منتصف الليل ينتمي إلى فترة واحدة فقط، لا إلى الاثنتين.</target>
+      </trans-unit>
+      <trans-unit id="021714ea8f70d7df6dde0a501a4e0cd2e00e8ec0">
+        <source>The stored status disagrees with the payments recorded.</source>
+        <target>الحالة المخزّنة لا تطابق الدفعات المسجَّلة.</target>
+      </trans-unit>
+      <trans-unit id="b7f182ba805f7bc3f12945f018752f041e0e1fc5">
+        <source>These are records, not transfers.</source>
+        <target>هذه سجلات، وليست تحويلات.</target>
+      </trans-unit>
+      <trans-unit id="2f43c33a543daa81debb67e5f5273ba9847b7e20">
+        <source>These happened inside a period that is already closed. They are not appended; they wait for the next open period.</source>
+        <target>وقعت داخل فترة أُقفلت سلفًا. لا تُضاف إليها؛ بل تنتظر الفترة المفتوحة التالية.</target>
+      </trans-unit>
+      <trans-unit id="2d65cedee174aac84244ece81aa56cc609e5bc98">
+        <source>This statement can no longer be adjusted. Once approved the figure has been agreed, and a later adjustment would move an agreed number.</source>
+        <target>لم يعد بالإمكان تعديل هذا الكشف. بعد الاعتماد يكون الرقم قد اتُّفق عليه، وأي تعديل لاحق يحرّك رقمًا متفقًا عليه.</target>
+      </trans-unit>
+      <trans-unit id="dfaa8e517f482a0122dffce7251f1e5a12b8a008">
+        <source>This statement has no lines.</source>
+        <target>هذا الكشف لا يتضمن أي سطر.</target>
+      </trans-unit>
+      <trans-unit id="7e3e171a15d4c42296765868f4131af6df1b2400">
+        <source>Under review</source>
+        <target>قيد المراجعة</target>
+      </trans-unit>
+      <trans-unit id="8c5e901719b45b6b160615ee50a0c042cbfa8c6d">
+        <source>Unit purchase price</source>
+        <target>سعر الشراء للوحدة</target>
+      </trans-unit>
+      <trans-unit id="50cc12f69e8ff3ceee134780342567ff10a2014a">
+        <source>Unpaid</source>
+        <target>غير مدفوع</target>
+      </trans-unit>
+      <trans-unit id="18758f26bd0fd831e34aafa9b057fd86453ce7ab">
+        <source>Unsettled movements</source>
+        <target>الحركات غير المسوّاة</target>
+      </trans-unit>
+      <trans-unit id="e997a4f19aaed57c8ad82740c2b8c776d63651e5">
+        <source>Until (excluded)</source>
+        <target>حتى (غير مشمولة)</target>
+      </trans-unit>
+      <trans-unit id="de3c9bd7db9a5b6c64a10a0f81068a5313da0f6a">
+        <source>View lines</source>
+        <target>عرض السطور</target>
+      </trans-unit>
+      <trans-unit id="daf58e5b9476ed406eab790ce5552635b5dde4f2">
+        <source>View statements</source>
+        <target>عرض الكشوف</target>
+      </trans-unit>
+      <trans-unit id="e9c45563358e813f157ba81b33143542165ba84e">
+        <source>Warning</source>
+        <target>تنبيه</target>
+      </trans-unit>
+      <trans-unit id="41dfc0a6c92707948578891c51d98c6443be63cc">
+        <source>Window</source>
+        <target>النافذة الزمنية</target>
+      </trans-unit>
+      <trans-unit id="90e78c88317dc5ed99d42f75cc6b1450f46e9bbd">
+        <source>You can read settlements but not change them.</source>
+        <target>يمكنك الاطلاع على التسويات دون تعديلها.</target>
+      </trans-unit>
+      <trans-unit id="bfffbd7d9aabb12a20d162b35458892144c1feab">
+        <source>You do not have permission to change settlements.</source>
+        <target>ليست لديك صلاحية تعديل التسويات.</target>
+      </trans-unit>
+      <trans-unit id="6a93ce77547d41bef5ff3b79b5f5835f9ff70c55">
+        <source>checks out</source>
+        <target>مطابق</target>
+      </trans-unit>
+      <trans-unit id="5dcbdf371f181b9b7a41a4be7be70f8cbee67da7">
+        <source>expected</source>
+        <target>المتوقَّع</target>
+      </trans-unit>
+      <trans-unit id="24c032c9c70ce44b84da5c92e52b15972e806f5f">
+        <source>filtered by period</source>
+        <target>مُرشَّح حسب الفترة</target>
+      </trans-unit>
+      <trans-unit id="5d6200f8cf98af475edcac2c97f966ad156ed51f">
+        <source>late</source>
+        <target>متأخر</target>
+      </trans-unit>
+      <trans-unit id="c4908aa1fe7d16c677e6bcacc8679c4ee6b63ad3">
+        <source>not approved yet</source>
+        <target>لم يُعتمد بعد</target>
+      </trans-unit>
+      <trans-unit id="ce59d0f436dba3ba0a6a76043041a5e787c3b835">
+        <source>periods</source>
+        <target>فترات</target>
+      </trans-unit>
+      <trans-unit id="842ce669acb945529ec16bc86178b0888cb3944e">
+        <source>settled movements</source>
+        <target>حركات مسوّاة</target>
+      </trans-unit>
+      <trans-unit id="43395b32aa4ff3266a7f69c7342e8056c982b042">
+        <source>statements</source>
+        <target>كشوف</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

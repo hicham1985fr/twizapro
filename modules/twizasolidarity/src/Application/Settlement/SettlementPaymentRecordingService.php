@@ -65,6 +65,25 @@ final class SettlementPaymentRecordingService
         ];
     }
 
+    /**
+     * How each method reads on screen.
+     *
+     * Every label says where the money actually moved, because "bank transfer"
+     * on its own is exactly the phrase that would let somebody believe TWIZA
+     * had made one.
+     *
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::METHOD_BANK_TRANSFER => 'Bank transfer made outside TWIZA',
+            self::METHOD_CASH => 'Cash handed over',
+            self::METHOD_CHEQUE => 'Cheque given',
+            self::METHOD_OFFSET => 'Offset against an existing balance',
+        ];
+    }
+
     public static function isValidMethod(?string $value): bool
     {
         return $value !== null && in_array($value, self::methods(), true);

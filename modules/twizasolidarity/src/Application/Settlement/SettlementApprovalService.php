@@ -23,6 +23,7 @@ namespace Twiza\Solidarity\Application\Settlement;
 
 use Twiza\Solidarity\Domain\Availability\Clock;
 use Twiza\Solidarity\Domain\Settlement\AdjustmentType;
+use Twiza\Solidarity\Domain\Settlement\PeriodStatus;
 use Twiza\Solidarity\Domain\Settlement\SettlementPolicy;
 use Twiza\Solidarity\Domain\Settlement\StatementStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\SettlementRepository;
@@ -379,6 +380,87 @@ final class SettlementApprovalService
                 ];
             }, $adjustments),
         ]));
+    }
+
+    /**
+     * Approve a whole period.
+     *
+     * Refused while any statement in it is still unapproved. Approving the
+     * period is the act that says "these are the figures for this month"; if
+     * one cooperative's statement is still under review, that sentence is not
+     * yet true, and approving anyway would close a window over a number
+     * nobody had agreed (ADR-170).
+     *
+     * It approves NO statement itself. Each is approved individually, by the
+     * employee who checked it.
+     *
+     * @return array<string, mixed>
+     */
+    public function approvePeriod(int $idPeriod, int $idEmployee): array
+    {
+        if ($idEmployee <= 0) {
+            return self::refuse('employee_required', 'An approval must name the employee who made it.');
+        }
+
+        $period = $this->repository->findPeriod($idPeriod);
+
+        if ($period === null) {
+            return self::refuse('period_missing', 'No such period.');
+        }
+
+        $pending = [];
+
+        foreach ($this->repository->searchStatements(['id_ts_settlement_period' => $idPeriod], 500) as $s) {
+            if (!StatementStatus::isApproved((string) $s['statement_status'])) {
+                $pending[] = (string) $s['code'] . ' (' . (string) $s['statement_status'] . ')';
+            }
+        }
+
+        if ($pending !== []) {
+            return self::refuse('statements_pending',
+                'These statements are not approved yet: ' . implode(', ', $pending) . '.', $idPeriod);
+        }
+
+        $now = $this->clock->now();
+
+        return $this->repository->transitionPeriod($idPeriod, (string) $period['period_status'],
+            PeriodStatus::APPROVED, ['closed_by_employee' => $idEmployee, 'closed_at' => $now,
+                'updated_at' => $now])
+            ? array_merge(self::accept('period_approved', 'Period approved.', 0),
+                ['id_ts_settlement_period' => $idPeriod])
+            : self::refuse('not_transitionable',
+                'A ' . (string) $period['period_status'] . ' period cannot be approved.', $idPeriod);
+    }
+
+    /**
+     * Lock an approved period.
+     *
+     * Locking adds nothing to the arithmetic — the statements were already
+     * immutable at approval. It records that the month is done being looked
+     * at, and it is the state a late movement reports against.
+     *
+     * @return array<string, mixed>
+     */
+    public function lockPeriod(int $idPeriod, int $idEmployee): array
+    {
+        if ($idEmployee <= 0) {
+            return self::refuse('employee_required', 'Locking must name the employee who did it.');
+        }
+
+        $period = $this->repository->findPeriod($idPeriod);
+
+        if ($period === null) {
+            return self::refuse('period_missing', 'No such period.');
+        }
+
+        $now = $this->clock->now();
+
+        return $this->repository->transitionPeriod($idPeriod, (string) $period['period_status'],
+            PeriodStatus::LOCKED, ['updated_at' => $now])
+            ? array_merge(self::accept('period_locked', 'Period locked.', 0),
+                ['id_ts_settlement_period' => $idPeriod])
+            : self::refuse('not_transitionable',
+                'A ' . (string) $period['period_status'] . ' period cannot be locked.', $idPeriod);
     }
 
     /** @return array<string, mixed> */

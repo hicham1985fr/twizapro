@@ -208,6 +208,42 @@ final class SettlementRepository
         return is_array($rows) ? $rows : [];
     }
 
+    /**
+     * How many sales fall in a window, and how many of those are still owed
+     * for — counted, not listed.
+     *
+     * `eligible` counts only the supply modes V1 settles on sale, so a window
+     * full of purchased-mode sales does not report work that will never be
+     * done. `unsettled` is the subset with no settlement line; on a closed
+     * period that number is the late movements, which is why the screen can
+     * label them without recomputing anything.
+     *
+     * @return array{eligible: int, unsettled: int, cooperatives: int}
+     */
+    public function periodMovementCounts(string $start, string $end): array
+    {
+        $modes = implode(',', array_map(static function (string $m): string {
+            return '"' . pSQL($m) . '"';
+        }, SettlementPolicy::settlesOnSale()));
+
+        $window = 'FROM `' . _DB_PREFIX_ . 'ts_stock_movement` m
+             JOIN `' . _DB_PREFIX_ . 'ts_stock_batch` b ON b.`id_ts_stock_batch` = m.`id_ts_stock_batch`
+             WHERE m.`movement_type` = "' . pSQL(MovementType::SALE_OUT) . '"
+               AND b.`supply_mode_snapshot` IN (' . $modes . ')
+               AND m.`occurred_at` >= "' . pSQL($start) . '"
+               AND m.`occurred_at` < "' . pSQL($end) . '"';
+
+        $unsettled = ' AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . self::TABLE_LINE . '` sl
+                   WHERE sl.`id_ts_stock_movement` = m.`id_ts_stock_movement`)';
+
+        return [
+            'eligible' => (int) $this->db->getValue('SELECT COUNT(*) ' . $window),
+            'unsettled' => (int) $this->db->getValue('SELECT COUNT(*) ' . $window . $unsettled),
+            'cooperatives' => (int) $this->db->getValue(
+                'SELECT COUNT(DISTINCT b.`id_ts_cooperative_snapshot`) ' . $window),
+        ];
+    }
+
     /** Is this movement already on a settlement line? */
     public function isMovementSettled(int $idMovement): bool
     {
