@@ -119,6 +119,33 @@ function upgrade_module_1_2_0($module)
         }
     }
 
+    /* ── Step 1b: relax `payload_hash` where an earlier run created it NOT
+          NULL. A statement nobody has approved has no fingerprint, and a
+          placeholder would put a value there a reader could mistake for a
+          real one. Data-preserving, idempotent, and skipped when the column
+          is already nullable. ────────────────────────────────────────────── */
+
+    try {
+        $db = \Db::getInstance();
+        $column = $db->executeS(
+            'SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'ts_settlement_statement` LIKE \'payload_hash\''
+        );
+
+        if (is_array($column) && $column !== [] && strtoupper((string) $column[0]['Null']) === 'NO') {
+            $db->execute(
+                'ALTER TABLE `' . _DB_PREFIX_ . 'ts_settlement_statement`
+                 MODIFY `payload_hash` CHAR(64) NULL DEFAULT NULL'
+            );
+            $logger->info('Upgrade 1.2.0 relaxed payload_hash to nullable');
+        }
+    } catch (\Throwable $e) {
+        $module->addUpgradeError('Upgrade 1.2.0: payload_hash could not be relaxed: ' . $e->getMessage());
+        $logger->error('Upgrade 1.2.0 payload_hash alter failed', ['message' => $e->getMessage()]);
+        $rollback();
+
+        return false;
+    }
+
     /* ── Step 2: tabs (idempotent) ──────────────────────────────────────── */
 
     try {

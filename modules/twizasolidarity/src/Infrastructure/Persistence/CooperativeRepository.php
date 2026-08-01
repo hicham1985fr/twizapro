@@ -357,6 +357,22 @@ class CooperativeRepository
             );
         }
 
+        /* P12: a statement is what TWIZA owes, and a line is why. Neither may
+           be orphaned by removing the cooperative they name — a debt does not
+           stop existing because a record was tidied away (ADR-163). */
+        $statements = _DB_PREFIX_ . 'ts_settlement_statement';
+
+        if ($this->db->executeS('SHOW TABLES LIKE \'' . pSQL($statements) . '\'')) {
+            $usage['settlement_statements'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $statements . '`
+                 WHERE `id_ts_cooperative_snapshot` = ' . (int) $id
+            );
+            $usage['settlement_lines'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_settlement_line`
+                 WHERE `id_ts_cooperative_snapshot` = ' . (int) $id
+            );
+        }
+
         return $usage;
     }
 

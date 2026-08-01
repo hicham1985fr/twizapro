@@ -173,7 +173,9 @@ final class SettlementCalculationService
                         'currency_iso' => $currency,
                         'policy_version' => SettlementPolicy::VERSION,
                         'calculated_at' => $now,
-                        'payload_hash' => '',
+                        /* NULL until approval: an unapproved statement has no
+                           fingerprint, and a placeholder would look like one. */
+                        'payload_hash' => null,
                         'created_at' => $now,
                         'updated_at' => $now,
                     ]);

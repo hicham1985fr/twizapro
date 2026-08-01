@@ -1462,10 +1462,12 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_statement` (
   `paid_at` DATETIME NULL DEFAULT NULL,
   `payment_reference` VARCHAR(128) NULL DEFAULT NULL,
 
-  /* Frozen at approval. If the content changes afterwards the hash stops
-     matching, and a diagnostic says so rather than the change passing
-     silently (ADR-160). */
-  `payload_hash` CHAR(64) NOT NULL,
+  /* NULL until approval, and frozen at it. A statement nobody has agreed
+     has no fingerprint, and writing a placeholder would put a value there
+     that a reader could mistake for a real one. Once approved it is set, and
+     if the content changes afterwards the hash stops matching — a diagnostic
+     says so rather than the change passing silently (ADR-160). */
+  `payload_hash` CHAR(64) NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL,
   `updated_at` DATETIME NOT NULL,
   PRIMARY KEY (`id_ts_settlement_statement`),

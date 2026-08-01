@@ -465,6 +465,30 @@ final class FulfillmentRepository
     }
 
     /**
+     * What still points at this fulfillment.
+     *
+     * New in P12: a settlement line names the fulfillment its movement served,
+     * and a financial record must outlive the operational one it came from.
+     *
+     * @return array<string, int>
+     */
+    public function fulfillmentUsage(int $id): array
+    {
+        $table = _DB_PREFIX_ . 'ts_settlement_line';
+
+        if ($id <= 0 || !$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($table) . '\'')) {
+            return [];
+        }
+
+        return [
+            'settlement_lines' => (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $table . '`
+                 WHERE `id_ts_order_fulfillment` = ' . (int) $id
+            ),
+        ];
+    }
+
+    /**
      * What still points at this order line.
      *
      * @return array<string, int>

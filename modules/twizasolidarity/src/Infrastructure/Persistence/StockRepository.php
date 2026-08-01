@@ -538,6 +538,16 @@ final class StockRepository
            real order; the movements already pinned this batch, but a plan
            that was cancelled before any movement would otherwise leave
            nothing holding the batch in place. */
+        /* P12: a settlement line is a financial record naming this batch as
+           the economic source of what was sold. It outlives everything else
+           here, and a batch it points at can never be hard-deleted. */
+        if ($this->tableExists('ts_settlement_line')) {
+            $usage['settlement_lines'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t('ts_settlement_line') . '`
+                 WHERE `id_ts_stock_batch` = ' . (int) $id
+            );
+        }
+
         if ($this->tableExists('ts_fulfillment_allocation')) {
             $usage['fulfillment_allocations'] = (int) $this->db->getValue(
                 'SELECT COUNT(*) FROM `' . $this->t('ts_fulfillment_allocation') . '`
@@ -554,6 +564,33 @@ final class StockRepository
      * Registered into `OfferRepository::offerUsage()` so a fixture offer with
      * a batch cannot be removed.
      */
+    /**
+     * What still points at one MOVEMENT.
+     *
+     * New in P12. A settled movement is the evidence behind a payment; the
+     * ledger is append-only anyway, and this makes the financial dependency
+     * legible to a fixture cleanup that would otherwise remove it first.
+     *
+     * @return array<string, int>
+     */
+    public function movementUsage(int $id): array
+    {
+        $usage = [];
+
+        if ($id <= 0) {
+            return $usage;
+        }
+
+        if ($this->tableExists('ts_settlement_line')) {
+            $usage['settlement_lines'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t('ts_settlement_line') . '`
+                 WHERE `id_ts_stock_movement` = ' . (int) $id
+            );
+        }
+
+        return $usage;
+    }
+
     public function batchesForOffer(int $idOffer): int
     {
         if ($idOffer <= 0) {
