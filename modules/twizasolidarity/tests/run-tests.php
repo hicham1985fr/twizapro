@@ -34,6 +34,12 @@ use Twiza\Solidarity\Domain\Offer\OfferValidator;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Infrastructure\Catalogue\ProductCatalogue;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
+use Twiza\Solidarity\Domain\Stock\ActorType;
+use Twiza\Solidarity\Domain\Stock\BatchStatus;
+use Twiza\Solidarity\Domain\Stock\IdempotencyKey;
+use Twiza\Solidarity\Domain\Stock\MovementType;
+use Twiza\Solidarity\Domain\Stock\ReferenceType;
+use Twiza\Solidarity\Domain\Stock\StockValidator;
 use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
 use Twiza\Solidarity\Domain\SalesPoint\LocationType;
 use Twiza\Solidarity\Domain\SalesPoint\OpeningHours;
@@ -157,8 +163,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('0.5.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.5.0');
-    $r->assertSame('4', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 4');
+    $r->assertSame('0.6.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.6.0');
+    $r->assertSame('5', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 5');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -208,10 +214,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(5, count(TabInstaller::tabs()), 'five tabs: parent + cooperatives + geography + sales points + offers');
+    $r->assertSame(6, count(TabInstaller::tabs()), 'six tabs: parent + cooperatives + geography + sales points + offers + stock ledger');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -284,6 +290,11 @@ $r->test('8. Schema SQL uses placeholders, never a hard-coded prefix', function 
 
 /* ── 9. No destructive business DROP TABLE anywhere ───────────────────── */
 $r->test('9. No destructive business DROP/TRUNCATE exists in the module', function (TestRunner $r) use ($moduleDir) {
+    /* StockIntegrityRepository SEARCHES the module source for writes to
+       stock_available, so its own detection regex contains the words INSERT,
+       UPDATE and DELETE FROM. It executes none of them — test 159 pins that
+       separately, by asserting the class calls no write method at all. */
+    $detectorOnly = 'StockIntegrityRepository.php';
     /**
      * Scan EXECUTABLE code only. Comments are stripped first, so a docblock or a
      * policy sentence that merely names a destructive statement is not a finding
@@ -319,7 +330,7 @@ $r->test('9. No destructive business DROP/TRUNCATE exists in the module', functi
      * UninstallPolicy declares the policy as human-readable text; it is proven
      * inert below by asserting it performs no database access at all.
      */
-    $policyDeclarationFiles = ['UninstallPolicy.php'];
+    $policyDeclarationFiles = ['UninstallPolicy.php', $detectorOnly];
 
     $hits = [];
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir));
@@ -397,8 +408,8 @@ $r->test('10. Uninstall policy retains business data by design', function (TestR
     $removesText = strtolower(implode(' ', $scope['removes']));
     $r->assert(strpos($removesText, 'drop') === false, 'nothing in the remove list drops a table');
 
-    $r->assertSame(15, count(SchemaInstaller::BUSINESS_TABLES), 'P4 declares 15 business tables: 8 from P2, 5 from P3, 2 from P4');
-    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'the module owns 16 tables: 1 technical + 15 business');
+    $r->assertSame(17, count(SchemaInstaller::BUSINESS_TABLES), 'P5 declares 17 business tables: 8 from P2, 5 from P3, 2 from P4, 2 from P5');
+    $r->assertSame(18, count(SchemaInstaller::OWNED_TABLES), 'the module owns 18 tables: 1 technical + 17 business');
     $r->assertSame('ts_schema_version', SchemaInstaller::OWNED_TABLES[0], 'the technical table is the schema registry');
     $r->assert(!in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true), 'the registry is NOT classified as business data');
     $r->assert(UninstallPolicy::futureBusinessDataRule() !== [], 'the future business-data rule is documented');
@@ -845,9 +856,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3, 4],
+        [1, 2, 3, 4, 5],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1, 2, 3 and 4'
+        'tables are mapped to schema versions 1 through 5'
     );
     $r->assertSame(
         8,
@@ -1347,12 +1358,12 @@ $r->test('35. Nothing imports or links legacy records automatically', function (
 });
 
 /* ── 36. Still no P3 entity, no hook, no front-office output ──────────── */
-$r->test('36. No P5 entity, hook or front-office output has appeared', function (TestRunner $r) use ($moduleDir) {
+$r->test('36. No P6 entity, hook or front-office output has appeared', function (TestRunner $r) use ($moduleDir) {
     /* No P5 table. The P3 and P4 deliverables are asserted in tests 39, 99
        and 121; everything below belongs to a later phase and must not exist
        yet. */
     foreach ([
-        'ts_warehouse', 'ts_stock', 'ts_stock_batch', 'ts_stock_movement',
+        'ts_warehouse', 'ts_receipt', 'ts_quality_inspection', 'ts_stock_shipment',
         'ts_reservation', 'ts_fulfillment', 'ts_settlement', 'ts_kiosk',
     ] as $table) {
         $r->assert(
@@ -1360,12 +1371,12 @@ $r->test('36. No P5 entity, hook or front-office output has appeared', function 
             'no "' . $table . '" table is owned'
         );
     }
-    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'exactly 16 owned tables after P4');
-    $r->assertSame(15, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 15 business tables after P4');
+    $r->assertSame(18, count(SchemaInstaller::OWNED_TABLES), 'exactly 18 owned tables after P5');
+    $r->assertSame(17, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 17 business tables after P5');
     $r->assertSame(
-        [1, 2, 3, 4],
+        [1, 2, 3, 4, 5],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 4 was introduced'
+        'no schema version beyond 5 was introduced'
     );
 
     /* No hook. */
@@ -2290,8 +2301,8 @@ $r->test('62. P3 creates no link to a product or a cooperative', function (TestR
 $r->test('63. P3 introduces no P4 entity, hook or front-office output', function (TestRunner $r) use ($moduleDir) {
     /* No stock, movement, batch, transfer or reservation table. */
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
-    foreach (['ts_stock', 'ts_movement', 'ts_batch', 'ts_transfer', 'ts_reservation', 'ts_inventory'] as $p4) {
-        $r->assert(strpos($sql, '`PREFIX_' . $p4) === false, 'no ' . $p4 . ' table exists yet');
+    foreach (['ts_receipt', 'ts_transfer', 'ts_reservation', 'ts_inventory'] as $later) {
+        $r->assert(strpos($sql, '`PREFIX_' . $later) === false, 'no ' . $later . ' table exists yet');
     }
 
     /* No hook is registered: the module is still Back Office only. */
@@ -2553,8 +2564,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('0.5.0', $version[1], 'the module version is 0.5.0');
-    $r->assertSame('4', $schema[1], 'the schema version is 4');
+    $r->assertSame('0.6.0', $version[1], 'the module version is 0.6.0');
+    $r->assertSame('5', $schema[1], 'the schema version is 5');
 
     /* The migration filename must match the declared module version, or
        PrestaShop will never run it. */
@@ -3271,23 +3282,23 @@ $r->test('89. A fresh install and an upgraded install produce the same schema', 
 });
 
 /* ── 90. the P3/P4 boundary ───────────────────────────────────────────── */
-$r->test('90. No P5 entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
+$r->test('90. No P6 entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
 
     foreach ([
-        'ts_stock', 'ts_stock_batch', 'ts_stock_movement', 'ts_reservation',
+        'ts_receipt', 'ts_reservation',
         'ts_fulfillment', 'ts_settlement', 'ts_settlement_item',
-        'ts_kiosk', 'ts_inventory', 'ts_transfer',
-    ] as $p5) {
-        $r->assert(strpos($sql, '`PREFIX_' . $p5 . '`') === false, 'no ' . $p5 . ' table exists');
-        $r->assert(!in_array($p5, SchemaInstaller::OWNED_TABLES, true), $p5 . ' is not owned');
+        'ts_kiosk', 'ts_inventory', 'ts_transfer', 'ts_quality_inspection',
+    ] as $p6) {
+        $r->assert(strpos($sql, '`PREFIX_' . $p6 . '`') === false, 'no ' . $p6 . ' table exists');
+        $r->assert(!in_array($p6, SchemaInstaller::OWNED_TABLES, true), $p6 . ' is not owned');
     }
 
-    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'still exactly 16 owned tables');
+    $r->assertSame(18, count(SchemaInstaller::OWNED_TABLES), 'still exactly 18 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4],
+        [1, 2, 3, 4, 5],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 4'
+        'still no schema version beyond 5'
     );
 
     /* No hook, still. */
@@ -3620,8 +3631,8 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('0.5.0', $version[1], 'the module version is 0.5.0');
-    $r->assertSame('4', $schema[1], 'the schema version is 4');
+    $r->assertSame('0.6.0', $version[1], 'the module version is 0.6.0');
+    $r->assertSame('5', $schema[1], 'the schema version is 5');
 
     $r->assert(
         file_exists($moduleDir . '/upgrade/upgrade-' . $version[1] . '.php'),
@@ -3634,7 +3645,7 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     );
 
     /* Every earlier migration still targets its own schema version. */
-    foreach (['0.3.0' => "'2'", '0.4.0' => "'3'", '0.5.0' => "'4'"] as $file => $target) {
+    foreach (['0.3.0' => "'2'", '0.4.0' => "'3'", '0.5.0' => "'4'", '0.6.0' => "'5'"] as $file => $target) {
         $source = (string) file_get_contents($moduleDir . '/upgrade/upgrade-' . $file . '.php');
         $r->assert(strpos($source, $target) !== false, 'upgrade-' . $file . ' still targets schema ' . trim($target, "'"));
     }
@@ -3657,7 +3668,7 @@ $r->test('99. A fresh install produces exactly the schema the registry maps', fu
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(16, count($created), 'sixteen tables after P4');
+    $r->assertSame(18, count($created), 'eighteen tables after P5');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -4116,10 +4127,16 @@ $r->test('114. Supply mode is a proposed arrangement that creates no stock', fun
     $r->assert(strpos($body, '`supply_mode`') === false, 'not the more permanent-sounding supply_mode');
 
     /* No supply mode creates stock, because P4 has no stock at all. */
-    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
-    foreach (['ts_stock', 'ts_stock_batch', 'ts_stock_movement'] as $p5) {
-        $r->assert(strpos($sql, '`PREFIX_' . $p5 . '`') === false, 'no ' . $p5 . ' table exists');
+    /* P5 created the batch and movement tables. What stays true is that the
+       OFFER carries no quantity: the supply mode still creates no stock. */
+    $offerBody = $tableBody($moduleDir, 'ts_cooperative_product_offer');
+    foreach (['quantity_on_hand', 'balance', 'stock_level'] as $forbidden) {
+        $r->assert(strpos($offerBody, '`' . $forbidden . '`') === false, 'the offer has no `' . $forbidden . '` column');
     }
+    $r->assert(
+        strpos($offerBody, '`default_supply_mode`') !== false,
+        'and the supply mode remains a label on the offer, not a quantity'
+    );
 });
 
 /* ── 115. an offer stores no quantity and no location ─────────────────── */
@@ -4327,11 +4344,11 @@ $r->test('120. The offers controller contains no SQL', function (TestRunner $r) 
 });
 
 /* ── 121. no P5 entity, hook or front-office output ───────────────────── */
-$r->test('121. P4 introduces no P5 entity, hook or front-office output', function (TestRunner $r) use ($moduleDir) {
+$r->test('121. No P6 entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
 
     foreach ([
-        'ts_stock', 'ts_stock_batch', 'ts_stock_movement', 'ts_reservation',
+        'ts_receipt', 'ts_reservation',
         'ts_fulfillment', 'ts_settlement', 'ts_settlement_item', 'ts_kiosk',
         'ts_inventory', 'ts_transfer', 'ts_quality_inspection', 'ts_shipment',
     ] as $later) {
@@ -4339,12 +4356,12 @@ $r->test('121. P4 introduces no P5 entity, hook or front-office output', functio
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'exactly 16 owned tables after P4');
-    $r->assertSame(15, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 15 business tables');
+    $r->assertSame(18, count(SchemaInstaller::OWNED_TABLES), 'exactly 18 owned tables after P5');
+    $r->assertSame(17, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 17 business tables');
     $r->assertSame(
-        [1, 2, 3, 4],
+        [1, 2, 3, 4, 5],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 4'
+        'no schema version beyond 5'
     );
 
     $offenders = [];
@@ -4420,7 +4437,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(5, count(TabInstaller::tabs()), 'five tabs after P4');
+    $r->assertSame(6, count(TabInstaller::tabs()), 'six tabs after P5');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -5014,20 +5031,22 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
 });
 
 /* ── 138. P4.5 introduced nothing it was not asked to ─────────────────── */
-$r->test('138. P4.5 adds no stock entity, hook, front-office output or schema change', function (TestRunner $r) use ($moduleDir) {
+$r->test('138. No P6 receiving entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     /* No schema change: P4.5 is a behaviour closure. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'4'/", $main) === 1, 'the schema version is still 4');
-    $r->assertSame(16, count(SchemaInstaller::OWNED_TABLES), 'still 16 owned tables');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'5'/", $main) === 1, 'the schema version is 5');
+    $r->assertSame(18, count(SchemaInstaller::OWNED_TABLES), '18 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4],
+        [1, 2, 3, 4, 5],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no new schema version'
+        'and no schema version beyond 5'
     );
 
+    /* The P5 tables are asserted in tests 140 and 157. Everything below
+       belongs to P6 or later and must not exist yet. */
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
-    foreach (['ts_stock', 'ts_stock_batch', 'ts_stock_movement', 'ts_reservation', 'ts_inventory'] as $stock) {
-        $r->assert(strpos($sql, '`PREFIX_' . $stock . '`') === false, 'no ' . $stock . ' table exists');
+    foreach (['ts_receipt', 'ts_quality_inspection', 'ts_reservation', 'ts_inventory', 'ts_stock_shipment'] as $later) {
+        $r->assert(strpos($sql, '`PREFIX_' . $later . '`') === false, 'no ' . $later . ' table exists');
     }
 
     $offenders = [];
@@ -5051,6 +5070,886 @@ $r->test('138. P4.5 adds no stock entity, hook, front-office output or schema ch
     $r->assertSame([], array_values(array_unique($offenders)), 'no hook, no protected-module write, no catalogue write');
 
     $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+});
+
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   P5 — Stock batches and the append-only ledger
+
+   The constitutional rule: there is no "set the quantity" operation. Every
+   change is a new immutable movement, and every balance is a SUM. Most of
+   what follows asserts the absence of the things that would break that.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 139. the migration to schema 5 ───────────────────────────────────── */
+$r->test('139. Schema 5 arrives through an additive, self-contained migration', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/upgrade/upgrade-0.6.0.php';
+    $r->assert(file_exists($path), 'upgrade-0.6.0.php exists');
+
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assert(strpos($code, 'upgrade_module_0_6_0') !== false, 'it declares the function PrestaShop calls');
+    $r->assert(strpos($code, "'5'") !== false, 'and targets schema 5');
+
+    foreach (['DROP TABLE', 'DROP COLUMN', 'TRUNCATE', 'DELETE FROM', 'ALTER TABLE', 'DROP DATABASE'] as $forbidden) {
+        $r->assert(stripos($code, $forbidden) === false, 'the migration contains no ' . $forbidden);
+    }
+
+    $r->assert(strpos($code, 'recordAdopted') !== false, 'pre-existing tables are journalled as adopted');
+    $r->assert(strpos($code, '$module->_errors[]') === false, 'it never touches the protected property');
+    $r->assert(strpos($code, 'addUpgradeError') !== false, 'it reports through the public collector');
+
+    $recordPos = strpos($code, '$versions->record(');
+    $tabPos = strpos($code, '$tabs->install(');
+    $r->assert($recordPos !== false && $tabPos !== false && $tabPos < $recordPos, 'the version is recorded last');
+});
+
+/* ── 140. version, schema and fresh-install parity ────────────────────── */
+$r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.6\.0'/", $main) === 1, 'the module version is 0.6.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'5'/", $main) === 1, 'the schema version is 5');
+
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
+    $created = $m[1];
+
+    $registered = [];
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION as $tables) {
+        foreach ($tables as $table) {
+            $registered[] = $table;
+        }
+    }
+
+    sort($created);
+    sort($registered);
+    $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
+    $r->assertSame(18, count($created), 'eighteen tables after P5');
+
+    $creates = preg_match_all('/CREATE TABLE/i', $sql);
+    $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
+    $r->assertSame($creates, $guarded, 'every CREATE TABLE is guarded by IF NOT EXISTS');
+
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION['5'] as $table) {
+        $r->assert(in_array($table, $created, true), $table . ' is part of a fresh install');
+        $r->assert(in_array($table, SchemaInstaller::BUSINESS_TABLES, true), $table . ' is business data');
+        $r->assert(in_array($table, SchemaInstaller::OWNED_TABLES, true), $table . ' is owned');
+    }
+
+    $owned = SchemaInstaller::OWNED_TABLES;
+    sort($owned);
+    $r->assertSame($registered, $owned, 'OWNED_TABLES matches the schema map');
+});
+
+/* ── 141. the created/adopted rollback contract, proven by execution ──── */
+$r->test('141. A failed install rolls back created tables and keeps adopted ones', function (TestRunner $r) use ($moduleDir) {
+    /* This is proven for real against an in-memory Db double, so no database
+       is touched — see tests/InMemoryDb.php. Reading the code would not have
+       caught the defect this test exists because of: install() used to journal
+       created tables only on SUCCESS, so a mid-file failure journalled nothing
+       and the rollback dropped nothing. */
+    require_once $moduleDir . '/tests/InMemoryDb.php';
+
+    $db = new InMemoryDb(['ts_schema_version', 'ts_geo_region']);
+    $db->failCreateOf('ts_offer_price_history');
+
+    $installer = new SchemaInstaller($moduleDir . '/sql', $db);
+    $journal = new InstallJournal();
+
+    $ok = $installer->install($journal);
+
+    $r->assertSame(false, $ok, 'install() reports failure');
+    $r->assertSame(1, count($installer->getErrors()), 'and collects exactly one message');
+
+    $created = array_values(array_map(
+        static function (array $entry) {
+            return $entry['identifier'];
+        },
+        array_filter($journal->undoable(), static function (array $entry) {
+            return $entry['kind'] === InstallJournal::KIND_TABLE;
+        })
+    ));
+
+    $r->assert($created !== [], 'tables created before the failure ARE journalled as created');
+    $r->assert(!in_array('ts_geo_region', $created, true), 'the pre-existing table is NOT journalled as created');
+    $r->assert(!$journal->wasCreated(InstallJournal::KIND_TABLE, 'ts_geo_region'), 'it is adopted, not created');
+
+    foreach ($created as $table) {
+        $installer->dropCreatedTable($table);
+    }
+
+    $remaining = $db->tableNames();
+    sort($remaining);
+    $r->assertSame(['ts_geo_region', 'ts_schema_version'], $remaining, 'only the adopted structures survive');
+});
+
+/* ── 142. the ledger has no mutable quantity ──────────────────────────── */
+$r->test('142. Neither table stores a mutable quantity or balance', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    $batch = $columnsOf($tableBody($moduleDir, 'ts_stock_batch'));
+    $r->assert($batch !== [], 'the batch table parses');
+
+    foreach ([
+        'quantity', 'qty', 'current_quantity', 'quantity_on_hand', 'qty_on_hand',
+        'balance', 'stock_level', 'available_quantity', 'qty_reserved',
+    ] as $forbidden) {
+        $r->assert(!in_array($forbidden, $batch, true), 'ts_stock_batch has no `' . $forbidden . '` column');
+    }
+
+    /* The movement table has exactly one quantity column, and it is a DELTA. */
+    $movementBody = $tableBody($moduleDir, 'ts_stock_movement');
+    $movement = $columnsOf($movementBody);
+    $r->assert(in_array('quantity_delta', $movement, true), 'a movement carries a delta');
+    foreach (['quantity', 'balance', 'running_balance', 'quantity_after'] as $forbidden) {
+        $r->assert(!in_array($forbidden, $movement, true), 'ts_stock_movement has no `' . $forbidden . '` column');
+    }
+
+    /* Signed, and an integer: PrestaShop quantities are whole numbers. */
+    $r->assert(
+        preg_match('/`quantity_delta` INT NOT NULL/i', $movementBody) === 1,
+        'quantity_delta is a signed INT, so an outflow can be negative'
+    );
+    $r->assert(stripos($movementBody, '`quantity_delta` INT UNSIGNED') === false, 'and it is not UNSIGNED');
+    $r->assert(stripos($movementBody, 'DECIMAL') === false, 'no decimal quantity exists in P5');
+    $r->assert(stripos($movementBody, 'FLOAT') === false, 'and no float');
+
+    /* No projection table either: a derived balance must stay derived. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    foreach (['ts_stock_balance', 'ts_stock_projection', 'ts_stock_summary'] as $projection) {
+        $r->assert(strpos($sql, '`PREFIX_' . $projection . '`') === false, 'no ' . $projection . ' table exists');
+    }
+});
+
+/* ── 143. balances are derived ────────────────────────────────────────── */
+$r->test('143. Every balance is a SUM over the ledger', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockRepository.php'
+    ));
+
+    foreach (['batchBalance', 'batchLocationBalance', 'balancesByLocation', 'offerBalance'] as $method) {
+        $r->assert(strpos($repo, 'function ' . $method) !== false, $method . '() exists');
+    }
+
+    /* Each of them sums, and none of them reads a stored column. */
+    /* Aliased or not: SUM(`quantity_delta`) and SUM(m.`quantity_delta`). */
+    $sums = preg_match_all('/SUM\(\s*[a-z]{0,3}\.?`?quantity_delta`?\s*\)/i', $repo);
+    $r->assert($sums >= 4, 'the balance methods all use SUM over quantity_delta (' . $sums . ' found)');
+
+    /* No setter, anywhere. */
+    foreach (['setBalance', 'setQuantity', 'updateBalance', 'recalculateBalance', 'writeBalance'] as $forbidden) {
+        $r->assert(strpos($repo, 'function ' . $forbidden) === false, 'there is no ' . $forbidden . '()');
+    }
+
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+    foreach (['balanceOfBatch', 'balanceOfBatchLocation', 'balanceOfOffer'] as $method) {
+        $r->assert(strpos($service, 'function ' . $method) !== false, 'the service exposes ' . $method . '()');
+    }
+});
+
+/* ── 144. append-only enforcement ─────────────────────────────────────── */
+$r->test('144. The ledger has no update and no ordinary delete', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockRepository.php'
+    ));
+
+    foreach (['updateMovement', 'deleteMovement', 'editMovement', 'removeMovement'] as $forbidden) {
+        $r->assert(strpos($repo, 'function ' . $forbidden) === false, 'there is no ' . $forbidden . '()');
+    }
+    $r->assert(
+        !preg_match('/update\(\s*\n?\s*self::TABLE_MOVEMENT/', $repo),
+        'nothing updates the movement table'
+    );
+
+    /* Exactly one delete, and it is the fixture cascade. */
+    $deletes = preg_match_all('/delete\(\s*\n?\s*self::TABLE_MOVEMENT/', $repo);
+    $r->assertSame(1, $deletes, 'exactly one delete against the movement table exists');
+    preg_match('/function deleteBatchCascadeForFixture\(int \$idBatch\): DeletionOutcome\s*\{(.*?)\n    \}/s', $repo, $m);
+    $r->assert(strpos($m[1] ?? '', 'TABLE_MOVEMENT') !== false, 'and it lives in the fixture cascade');
+
+    /* The controller and template offer no route to either. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsStockLedgerController.php'
+    ));
+    $r->assert(strpos($controller, 'deleteBatchCascadeForFixture') === false, 'the controller never calls the cascade');
+    $r->assert(strpos($controller, 'TABLE_MOVEMENT') === false, 'and never names the movement table');
+
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/stockledger.tpl');
+    $r->assert(
+        !preg_match('/name="submitTs(DeleteMovement|EditMovement|MovementDelete)/', $template),
+        'the Back Office has no edit or delete control for a movement'
+    );
+    $r->assert(strpos($template, 'append-only') !== false, 'and the page says the ledger is append-only');
+
+    /* Uninstall retains both tables: a stock ledger is business history. */
+    foreach (['ts_stock_batch', 'ts_stock_movement'] as $table) {
+        $r->assert(in_array($table, SchemaInstaller::BUSINESS_TABLES, true), $table . ' survives a standard uninstall');
+    }
+});
+
+/* ── 145. movement types and their signs ──────────────────────────────── */
+$r->test('145. Each movement type fixes the sign it may carry', function (TestRunner $r) {
+    $expected = [
+        MovementType::OPENING_IN => 1,
+        MovementType::MANUAL_ADJUSTMENT_IN => 1,
+        MovementType::MANUAL_ADJUSTMENT_OUT => -1,
+        MovementType::INTERNAL_TRANSFER_OUT => -1,
+        MovementType::INTERNAL_TRANSFER_IN => 1,
+        MovementType::CORRECTION_IN => 1,
+        MovementType::CORRECTION_OUT => -1,
+    ];
+
+    $r->assertSame($expected, MovementType::signs(), 'the sign map is exactly the seven P5 types');
+    $r->assertSame(7, count(MovementType::all()), 'seven types are usable');
+
+    foreach ($expected as $type => $sign) {
+        $r->assertSame($sign, MovementType::signOf($type), $type . ' has sign ' . $sign);
+        $r->assert(MovementType::signMatches($type, $sign * 5), $type . ' accepts its own sign');
+        $r->assert(!MovementType::signMatches($type, -$sign * 5), $type . ' refuses the opposite sign');
+        $r->assert(!MovementType::signMatches($type, 0), $type . ' refuses a zero delta');
+    }
+
+    /* Reserved types are named so a later phase cannot collide, and refused
+       so nothing can post one before its workflow exists. */
+    foreach (MovementType::reserved() as $reserved) {
+        $r->assert(MovementType::isReserved($reserved), $reserved . ' is reserved');
+        $r->assert(!MovementType::isValid($reserved), $reserved . ' cannot be posted yet');
+        $r->assertSame(0, MovementType::signOf($reserved), 'and has no sign');
+    }
+    $r->assert(in_array('receipt_in', MovementType::reserved(), true), 'receiving is reserved for P6');
+    $r->assert(in_array('sale_out', MovementType::reserved(), true), 'selling is reserved');
+
+    $r->assert(!MovementType::isValid('invented_type'), 'an invented type is refused');
+    $r->assert(!MovementType::isValid(null), 'and so is a missing one');
+
+    /* A correction always opposes what it reverses. */
+    $r->assertSame(MovementType::CORRECTION_OUT, MovementType::compensatingFor(MovementType::OPENING_IN), 'an inflow is reversed by a correction out');
+    $r->assertSame(MovementType::CORRECTION_IN, MovementType::compensatingFor(MovementType::MANUAL_ADJUSTMENT_OUT), 'an outflow is reversed by a correction in');
+});
+
+/* ── 146. movement validation ─────────────────────────────────────────── */
+$r->test('146. A movement must be non-zero, typed, located and attributed', function (TestRunner $r) {
+    $context = [
+        'batch_exists' => true, 'batch_status' => BatchStatus::OPEN,
+        'location_exists' => true, 'location_active' => true,
+        'location_type' => LocationType::SELLABLE,
+        'point_can_store_stock' => true, 'point_archived' => false, 'point_id' => 1,
+    ];
+
+    $valid = [
+        'id_ts_stock_batch' => 1, 'id_ts_storage_location' => 1,
+        'movement_type' => MovementType::MANUAL_ADJUSTMENT_IN, 'quantity_delta' => 5,
+        'idempotency_key' => 'OP-VALID-0001', 'reason_note' => 'a reason',
+        'actor_type' => ActorType::EMPLOYEE, 'actor_id' => 3,
+        'reference_type' => ReferenceType::MANUAL,
+    ];
+
+    $r->assertSame([], StockValidator::validateMovement($valid, $context), 'the baseline movement is valid');
+
+    $r->assert(StockValidator::validateMovement(array_merge($valid, ['quantity_delta' => 0]), $context) !== [], 'a zero delta is refused');
+    $r->assert(StockValidator::validateMovement(array_merge($valid, ['quantity_delta' => -5]), $context) !== [], 'the wrong sign is refused');
+    $r->assert(StockValidator::validateMovement(array_merge($valid, ['movement_type' => 'receipt_in']), $context) !== [], 'a reserved type is refused');
+    $r->assert(StockValidator::validateMovement(array_merge($valid, ['idempotency_key' => 'short']), $context) !== [], 'a weak idempotency key is refused');
+    $r->assert(StockValidator::validateMovement(array_merge($valid, ['actor_type' => 'customer']), $context) !== [], 'an unknown actor is refused');
+    $r->assert(StockValidator::validateMovement(array_merge($valid, ['actor_id' => 0]), $context) !== [], 'an employee movement without an id is refused');
+    $r->assert(StockValidator::validateMovement(array_merge($valid, ['reference_type' => 'order']), $context) !== [], 'a reference type outside the vocabulary is refused');
+    $r->assert(StockValidator::validateMovement(array_merge($valid, ['reason_note' => '', 'reason_code' => '']), $context) !== [], 'a manual adjustment without a reason is refused');
+
+    /* A system actor needs no id — only an employee does. */
+    $system = array_merge($valid, ['actor_type' => ActorType::SYSTEM, 'actor_id' => null]);
+    $r->assertSame([], StockValidator::validateMovement($system, $context), 'a system movement needs no actor id');
+    $r->assert(ActorType::requiresActorId(ActorType::EMPLOYEE), 'an employee carries an id');
+    foreach ([ActorType::SYSTEM, ActorType::MIGRATION, ActorType::FIXTURE] as $type) {
+        $r->assert(!ActorType::requiresActorId($type), $type . ' does not');
+    }
+    $r->assert(!ActorType::isValid('customer'), 'there is no customer actor in P5');
+});
+
+/* ── 147. where a movement may land ───────────────────────────────────── */
+$r->test('147. A movement must land in a usable storage location', function (TestRunner $r) {
+    $base = [
+        'id_ts_stock_batch' => 1, 'id_ts_storage_location' => 1,
+        'movement_type' => MovementType::MANUAL_ADJUSTMENT_IN, 'quantity_delta' => 5,
+        'idempotency_key' => 'OP-LOCATION-01', 'reason_note' => 'a reason',
+        'actor_type' => ActorType::SYSTEM,
+    ];
+    $context = [
+        'batch_exists' => true, 'batch_status' => BatchStatus::OPEN,
+        'location_exists' => true, 'location_active' => true,
+        'location_type' => LocationType::SELLABLE,
+        'point_can_store_stock' => true, 'point_archived' => false, 'point_id' => 1,
+    ];
+
+    $r->assert(StockValidator::validateMovement($base, array_merge($context, ['location_exists' => false])) !== [], 'a missing location is refused');
+    $r->assert(StockValidator::validateMovement($base, array_merge($context, ['location_active' => false])) !== [], 'an inactive location is refused');
+    $r->assert(StockValidator::validateMovement($base, array_merge($context, ['point_can_store_stock' => false])) !== [], 'a point that cannot store stock is refused');
+    $r->assert(StockValidator::validateMovement($base, array_merge($context, ['point_archived' => true])) !== [], 'an archived point is refused');
+
+    /* Adding stock to damaged or returns is a claim about the goods. */
+    foreach ([LocationType::DAMAGED, LocationType::RETURNS] as $type) {
+        $withoutReason = array_merge($base, ['reason_note' => '', 'reason_code' => 'X']);
+        $errors = StockValidator::validateMovement($withoutReason, array_merge($context, ['location_type' => $type]));
+        $r->assert($errors !== [], 'an inflow into ' . $type . ' without an explicit reason is refused');
+    }
+
+    /* An opening balance describes ordinary stock on hand. */
+    $opening = array_merge($base, ['movement_type' => MovementType::OPENING_IN]);
+    foreach ([LocationType::SELLABLE, LocationType::GENERAL] as $ok) {
+        $r->assertSame([], StockValidator::validateMovement($opening, array_merge($context, ['location_type' => $ok, 'batch_status' => BatchStatus::DRAFT])), 'an opening balance may target ' . $ok);
+    }
+    foreach ([LocationType::QUARANTINE, LocationType::RECEIVING, LocationType::DISPLAY] as $notOk) {
+        $r->assert(StockValidator::validateMovement($opening, array_merge($context, ['location_type' => $notOk, 'batch_status' => BatchStatus::DRAFT])) !== [], 'an opening balance may not target ' . $notOk);
+    }
+});
+
+/* ── 148. batch status governs what may be posted ─────────────────────── */
+$r->test('148. Batch status decides which movements are accepted', function (TestRunner $r) {
+    /* A draft accepts only its opening movement. */
+    $r->assert(BatchStatus::accepts(BatchStatus::DRAFT, MovementType::OPENING_IN), 'a draft accepts its opening balance');
+    foreach ([MovementType::MANUAL_ADJUSTMENT_IN, MovementType::MANUAL_ADJUSTMENT_OUT, MovementType::INTERNAL_TRANSFER_IN] as $type) {
+        $r->assert(!BatchStatus::accepts(BatchStatus::DRAFT, $type), 'a draft refuses ' . $type);
+    }
+
+    /* Open accepts everything. */
+    foreach (MovementType::all() as $type) {
+        $r->assert(BatchStatus::accepts(BatchStatus::OPEN, $type), 'an open batch accepts ' . $type);
+    }
+
+    /* Blocked stops goods leaving but not a mistake being fixed. */
+    $r->assert(!BatchStatus::accepts(BatchStatus::BLOCKED, MovementType::MANUAL_ADJUSTMENT_OUT), 'a blocked batch refuses ordinary outflow');
+    $r->assert(!BatchStatus::accepts(BatchStatus::BLOCKED, MovementType::INTERNAL_TRANSFER_OUT), 'and refuses transfer out');
+    $r->assert(BatchStatus::accepts(BatchStatus::BLOCKED, MovementType::MANUAL_ADJUSTMENT_IN), 'but accepts inflow');
+    $r->assert(BatchStatus::accepts(BatchStatus::BLOCKED, MovementType::CORRECTION_OUT), 'and accepts a correction');
+
+    /* Closed and archived accept nothing at all. */
+    foreach ([BatchStatus::CLOSED, BatchStatus::ARCHIVED] as $status) {
+        foreach (MovementType::all() as $type) {
+            $r->assert(!BatchStatus::accepts($status, $type), 'a ' . $status . ' batch refuses ' . $type);
+        }
+    }
+
+    /* `depleted` and `available` are deliberately not statuses. */
+    $r->assertSame(['draft', 'open', 'blocked', 'closed', 'archived'], BatchStatus::all(), 'five statuses exist');
+    $r->assert(!BatchStatus::isValid('depleted'), 'depleted is derived from the balance, not stored');
+    $r->assert(!BatchStatus::isValid('available'), 'available needs quality and sellability, which P5 does not have');
+
+    $r->assert(BatchStatus::canTransition(BatchStatus::ARCHIVED, BatchStatus::DRAFT), 'archiving is reversible to draft');
+    $r->assert(!BatchStatus::canTransition(BatchStatus::ARCHIVED, BatchStatus::OPEN), 'but not straight back to open');
+});
+
+/* ── 149. batch snapshots are frozen ──────────────────────────────────── */
+$r->test('149. A batch freezes the offer economics and never re-reads them', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    $columns = $columnsOf($tableBody($moduleDir, 'ts_stock_batch'));
+
+    foreach ([
+        'id_ts_cooperative_snapshot', 'id_product_snapshot', 'id_product_attribute_snapshot',
+        'purchase_price_snapshot', 'currency_iso_snapshot', 'supply_mode_snapshot',
+    ] as $snapshot) {
+        $r->assert(in_array($snapshot, $columns, true), 'the batch stores ' . $snapshot);
+    }
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockRepository.php'
+    ));
+
+    /* updateBatch() must not be able to touch a snapshot. */
+    preg_match('/function updateBatch\(int \$id, array \$data\): bool\s*\{(.*?)\n    \}/s', $repo, $m);
+    $update = $m[1] ?? '';
+    $r->assert($update !== '', 'updateBatch() exists');
+    foreach (['snapshot', 'purchase_price_snapshot', 'supply_mode_snapshot'] as $frozen) {
+        $r->assert(strpos($update, $frozen) === false, 'updateBatch() cannot write ' . $frozen);
+    }
+
+    /* And the price is a DECIMAL, like the offer's. */
+    $body = $tableBody($moduleDir, 'ts_stock_batch');
+    $r->assert(preg_match('/`purchase_price_snapshot` DECIMAL\(20,6\)/i', $body) === 1, 'the frozen price is DECIMAL(20,6)');
+    $r->assert(stripos($body, 'FLOAT') === false, 'and never a float');
+
+    /* The validator checks each snapshot against the offer AT CREATION. */
+    $validator = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Stock/StockValidator.php'
+    ));
+    foreach (['offer_cooperative_id', 'offer_product_id', 'offer_attribute_id', 'offer_price', 'offer_supply_mode'] as $check) {
+        $r->assert(strpos($validator, $check) !== false, 'creation validates the snapshot against ' . $check);
+    }
+});
+
+/* ── 150. batch data rules ────────────────────────────────────────────── */
+$r->test('150. A batch needs a unique code, a positive price, MAD and valid dates', function (TestRunner $r) use ($moduleDir, $tableBody) {
+    $offer = [
+        'offer_exists' => true, 'offer_cooperative_id' => 7, 'offer_product_id' => 42,
+        'offer_attribute_id' => 0, 'offer_price' => '12.500000', 'offer_supply_mode' => SupplyMode::CONSIGNMENT,
+        'product_exists' => true, 'combination_product_id' => 0, 'id' => 0, 'code_taken_by' => 0,
+    ];
+    $batch = [
+        'code' => 'BATCH-01', 'id_ts_cooperative_product_offer' => 3,
+        'id_ts_cooperative_snapshot' => 7, 'id_product_snapshot' => 42,
+        'id_product_attribute_snapshot' => 0, 'purchase_price_snapshot' => '12.500000',
+        'currency_iso_snapshot' => 'MAD', 'supply_mode_snapshot' => SupplyMode::CONSIGNMENT,
+        'status' => BatchStatus::DRAFT, 'production_date' => null, 'expiry_date' => null,
+    ];
+
+    $r->assertSame([], StockValidator::validateBatch($batch, $offer), 'the baseline batch is valid');
+
+    $r->assert(StockValidator::validateBatch(array_merge($batch, ['code' => '']), $offer) !== [], 'an empty code is refused');
+    $r->assert(StockValidator::validateBatch($batch, array_merge($offer, ['code_taken_by' => 9])) !== [], 'a duplicate code is refused');
+    $r->assert(StockValidator::validateBatch(array_merge($batch, ['purchase_price_snapshot' => '0.000000']), array_merge($offer, ['offer_price' => '0.000000'])) !== [], 'a zero price is refused');
+    $r->assert(StockValidator::validateBatch(array_merge($batch, ['currency_iso_snapshot' => 'EUR']), $offer) !== [], 'another currency is refused');
+    $r->assert(StockValidator::validateBatch(array_merge($batch, ['supply_mode_snapshot' => 'rental']), $offer) !== [], 'an unknown supply mode is refused');
+    $r->assert(StockValidator::validateBatch($batch, array_merge($offer, ['product_exists' => false])) !== [], 'a missing product is refused');
+
+    /* A snapshot that disagrees with the offer is refused at creation. */
+    $r->assert(StockValidator::validateBatch(array_merge($batch, ['purchase_price_snapshot' => '99.000000']), $offer) !== [], 'a price snapshot that does not match the offer is refused');
+    $r->assert(StockValidator::validateBatch(array_merge($batch, ['supply_mode_snapshot' => SupplyMode::PURCHASED]), $offer) !== [], 'a supply mode snapshot that does not match is refused');
+
+    /* Dates: optional, real NULL, and consistent. */
+    $r->assertSame([], StockValidator::validateDates(['production_date' => null, 'expiry_date' => null]), 'both dates may be absent');
+    $r->assertSame([], StockValidator::validateDates(['production_date' => '2026-01-01', 'expiry_date' => '2026-06-01']), 'a normal range is accepted');
+    $r->assert(StockValidator::validateDates(['production_date' => '2026-06-01', 'expiry_date' => '2026-01-01']) !== [], 'expiry before production is refused');
+    $r->assert(StockValidator::validateDates(['production_date' => '2026-02-30', 'expiry_date' => null]) !== [], 'an impossible date is refused');
+    $r->assertSame(null, StockValidator::normaliseDate('0000-00-00'), 'the zero date normalises to NULL');
+    $r->assertSame(null, StockValidator::normaliseDate(''), 'and so does an empty string');
+
+    $body = $tableBody($moduleDir, 'ts_stock_batch');
+    $r->assert(preg_match('/`production_date` DATE NULL DEFAULT NULL/i', $body) === 1, 'production_date is nullable');
+    $r->assert(preg_match('/`expiry_date` DATE NULL DEFAULT NULL/i', $body) === 1, 'expiry_date is nullable');
+    $r->assert(strpos($body, 'uq_ts_batch_code') !== false, 'a UNIQUE index backs the code');
+
+    /* The supplier lot is information, not identity. */
+    $r->assert(strpos($body, 'UNIQUE KEY `idx_ts_batch_lot`') === false, 'the supplier lot is NOT globally unique');
+    $r->assert(strpos($body, 'KEY `idx_ts_batch_lot`') !== false, 'it is merely indexed');
+});
+
+/* ── 151. idempotency ─────────────────────────────────────────────────── */
+$r->test('151. A retried operation cannot move stock twice', function (TestRunner $r) use ($moduleDir, $tableBody) {
+    /* The guarantee is in the SCHEMA, not in PHP: two concurrent inserts
+       cannot both win a UNIQUE index. */
+    $body = $tableBody($moduleDir, 'ts_stock_movement');
+    $r->assert(
+        strpos($body, 'UNIQUE KEY `uq_ts_movement_idempotency` (`idempotency_key`)') !== false,
+        'idempotency_key is UNIQUE in the database'
+    );
+    $r->assert(strpos($body, '`payload_fingerprint`') !== false, 'and a payload fingerprint sits beside it');
+
+    $r->assert(IdempotencyKey::isValid('OP-ABCDEFGH'), 'a reasonable key is accepted');
+    $r->assert(!IdempotencyKey::isValid('short'), 'a short key is refused');
+    $r->assert(!IdempotencyKey::isValid(''), 'an empty key is refused');
+    $r->assert(!IdempotencyKey::isValid(null), 'a missing key is refused');
+
+    /* Derived per-side keys are distinct but reproducible. */
+    $out = IdempotencyKey::derive('OP-TRANSFER-1', 'out');
+    $in = IdempotencyKey::derive('OP-TRANSFER-1', 'in');
+    $r->assert($out !== $in, 'the two sides of a transfer get different keys');
+    $r->assertSame($out, IdempotencyKey::derive('OP-TRANSFER-1', 'out'), 'and derivation is reproducible');
+    $r->assert(strlen($out) <= IdempotencyKey::MAX_LENGTH, 'a derived key fits the column');
+    $r->assert(strlen(IdempotencyKey::derive(str_repeat('K', 200), 'out')) <= IdempotencyKey::MAX_LENGTH, 'even from a very long operation key');
+
+    /* The fingerprint covers what makes a movement what it is, and excludes
+       the timestamp and actor — a retry a minute later is still the same
+       operation, not a conflict. */
+    $payload = [
+        'id_ts_stock_batch' => 1, 'id_ts_storage_location' => 2,
+        'movement_type' => MovementType::MANUAL_ADJUSTMENT_OUT, 'quantity_delta' => -3,
+    ];
+    $same = IdempotencyKey::fingerprint($payload);
+    $r->assertSame($same, IdempotencyKey::fingerprint($payload), 'the fingerprint is stable');
+    $r->assertSame($same, IdempotencyKey::fingerprint(array_merge($payload, ['occurred_at' => '2026-01-01 00:00:00', 'actor_id' => 9])), 'a different time or actor is still the same operation');
+    $r->assert($same !== IdempotencyKey::fingerprint(array_merge($payload, ['quantity_delta' => -4])), 'a different quantity is a different operation');
+    $r->assert($same !== IdempotencyKey::fingerprint(array_merge($payload, ['id_ts_storage_location' => 3])), 'a different location is a different operation');
+
+    /* And the service distinguishes a retry from a conflict. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+    $r->assert(strpos($service, 'ALREADY_APPLIED') !== false, 'a genuine retry returns the existing movement');
+    $r->assert(strpos($service, 'IDEMPOTENCY_CONFLICT') !== false, 'a reused key with a different payload is refused');
+});
+
+/* ── 152. locking and negative-stock prevention ───────────────────────── */
+$r->test('152. Negative stock is prevented under a row lock, in deterministic order', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+
+    /* The batch row is locked, and the lock uses executeS() because
+       PrestaShop appends LIMIT 1 to getRow(), which breaks FOR UPDATE. */
+    preg_match('/function lockBatch\(int \$idBatch\): \?array\s*\{(.*?)\n    \}/s', $service, $m);
+    $lock = $m[1] ?? '';
+    $r->assert($lock !== '', 'lockBatch() exists');
+    $r->assert(strpos($lock, 'FOR UPDATE') !== false, 'it locks the row');
+    $r->assert(strpos($lock, 'executeS') !== false, 'using executeS()');
+    $r->assert(strpos($lock, 'getRow') === false, 'not getRow(), which would append LIMIT 1');
+
+    /* Locations are locked in ascending id order — the ORDER is the point. */
+    preg_match('/function lockLocations\(array \$ids\): void\s*\{(.*?)\n    \}/s', $service, $l);
+    $lockLocations = $l[1] ?? '';
+    $r->assert($lockLocations !== '', 'lockLocations() exists');
+    $r->assert(strpos($lockLocations, 'sort($ids, SORT_NUMERIC)') !== false, 'ids are sorted ascending before locking');
+    $r->assert(strpos($lockLocations, 'FOR UPDATE') !== false, 'and each is locked');
+
+    /* The balance check happens AFTER the lock, inside the transaction. */
+    preg_match('/function post\(array \$movement\): array\s*\{(.*?)\n    \}/s', $service, $p);
+    $post = $p[1] ?? '';
+    $r->assert($post !== '', 'post() exists');
+    $transactionPos = strpos($post, 'START TRANSACTION');
+    $lockPos = strpos($post, '$this->lockBatch(');
+    $balancePos = strpos($post, 'batchLocationBalance');
+    $insertPos = strpos($post, '$this->insertMovement(');
+    $r->assert($transactionPos !== false && $lockPos !== false && $balancePos !== false && $insertPos !== false, 'all four steps are present');
+    $r->assert($transactionPos < $lockPos, 'the transaction opens before the lock');
+    $r->assert($lockPos < $balancePos, 'the lock is taken before the balance is read');
+    $r->assert($balancePos < $insertPos, 'and the balance is checked before the write');
+
+    $r->assert(strpos($post, 'INSUFFICIENT_STOCK') !== false, 'an insufficient balance is refused explicitly');
+    $r->assert(
+        preg_match('/\$current \+ \$delta < 0/', $post) === 1,
+        'the check is balance + delta >= 0'
+    );
+});
+
+/* ── 153. transfers ───────────────────────────────────────────────────── */
+$r->test('153. A transfer is two balanced movements or none', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+
+    preg_match('/function transfer\(.*?\n    \}/s', $service, $m);
+    $transfer = $m[0] ?? '';
+    $r->assert($transfer !== '', 'transfer() exists');
+
+    $r->assert(strpos($transfer, 'INTERNAL_TRANSFER_OUT') !== false, 'it writes an outbound side');
+    $r->assert(strpos($transfer, 'INTERNAL_TRANSFER_IN') !== false, 'and an inbound side');
+    $r->assert(strpos($transfer, 'START TRANSACTION') !== false, 'in one transaction');
+    $r->assert(
+        preg_match('/\$outId <= 0 \|\| \$inId <= 0/', $transfer) === 1,
+        'and either both sides exist or neither does'
+    );
+
+    /* Both sides share a correlation key, with derived per-side idempotency. */
+    $r->assert(strpos($transfer, "IdempotencyKey::derive(\$operationKey, 'out')") !== false, 'the out side derives its key');
+    $r->assert(strpos($transfer, "IdempotencyKey::derive(\$operationKey, 'in')") !== false, 'the in side derives its key');
+    $r->assert(strpos($transfer, '$correlation') !== false, 'and both carry the same correlation key');
+
+    /* Same sales point only — a ledger entry must not imply instant logistics. */
+    $r->assert(
+        strpos($transfer, "(int) \$fromContext['point_id'] !== (int) \$toContext['point_id']") !== false,
+        'a cross-point transfer is refused in P5'
+    );
+    $r->assert(strpos($transfer, 'source and destination must be different') !== false, 'and so is a transfer to the same location');
+
+    /* Locks are taken in a deterministic order. */
+    $r->assert(strpos($transfer, '$this->lockLocations(') !== false, 'both locations are locked deterministically');
+});
+
+/* ── 154. corrections ─────────────────────────────────────────────────── */
+$r->test('154. A correction compensates and never edits the original', function (TestRunner $r) use ($moduleDir, $tableBody, $columnsOf) {
+    $columns = $columnsOf($tableBody($moduleDir, 'ts_stock_movement'));
+    $r->assert(in_array('reverses_movement_id', $columns, true), 'a movement can reference the one it reverses');
+    $r->assert(in_array('correlation_key', $columns, true), 'and can be correlated with siblings');
+
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+
+    preg_match('/function correct\(.*?\n    \}/s', $service, $m);
+    $correct = $m[0] ?? '';
+    $r->assert($correct !== '', 'correct() exists');
+
+    $r->assert(strpos($correct, 'MovementType::compensatingFor') !== false, 'the compensating type opposes the original');
+    $r->assert(
+        preg_match('/-\(\(int\) \$target\[\x27quantity_delta\x27\]\)/', $correct) === 1,
+        'and the delta is exactly negated'
+    );
+    $r->assert(strpos($correct, 'reverses_movement_id') !== false, 'the compensating movement references the original');
+
+    /* Once only. */
+    $r->assert(strpos($correct, 'reversalCount') !== false, 'a movement already reversed is detected');
+    $r->assert(strpos($correct, 'ALREADY_REVERSED') !== false, 'and refused');
+
+    /* A correction obeys the negative-stock rule like anything else. */
+    $r->assert(strpos($correct, 'INSUFFICIENT_STOCK') !== false, 'a correction that would go negative is refused');
+
+    /* Reason required, and a transfer is corrected as a pair. */
+    $r->assert(strpos($correct, 'A correction must record a reason.') !== false, 'a reason is required');
+    $r->assert(strpos($correct, 'siblingsOfCorrelation') !== false, 'correcting a transfer corrects both sides');
+
+    /* Nothing in the method updates the original row. */
+    $r->assert(!preg_match('/->update\(/', $correct), 'the original movement is never updated');
+});
+
+/* ── 155. usage guards include stock ──────────────────────────────────── */
+$r->test('155. Offers, cooperatives and locations are guarded by the ledger', function (TestRunner $r) use ($moduleDir) {
+    $offers = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+    preg_match('/function offerUsage\(int \$id\): array\s*\{(.*?)\n    \}/s', $offers, $m);
+    $r->assert(strpos($m[1] ?? '', "'stock_batches'") !== false, 'offerUsage() counts batches');
+    $r->assert(strpos($m[1] ?? '', 'ts_stock_batch') !== false, 'against the batch table');
+
+    $cleaner = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Maintenance/FixtureCleaner.php'
+    ));
+    preg_match('/function cooperativeUsage\(int \$id\): array\s*\{(.*?)\n    \}/s', $cleaner, $c);
+    $r->assert(strpos($c[1] ?? '', "'stock_batches'") !== false, 'cooperativeUsage() counts batches');
+    $r->assert(
+        strpos($c[1] ?? '', 'id_ts_cooperative_snapshot') !== false,
+        'counted from the frozen snapshot, so a batch blocks removal even if its offer is gone'
+    );
+
+    $points = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+    preg_match('/function locationUsage\(int \$id\): array\s*\{(.*?)\n    \}/s', $points, $l);
+    $r->assert(strpos($l[1] ?? '', "'stock_movements'") !== false, 'locationUsage() counts movements');
+    $r->assert(
+        strpos($l[1] ?? '', 'ts_stock_movement') !== false,
+        'so a location with ledger history cannot be deleted even at a zero balance'
+    );
+
+    /* Batch fixtures can be removed, but only through the guarded CLI path. */
+    $r->assert(strpos($cleaner, 'function removeBatchFixture') !== false, 'a batch fixture can be removed');
+    preg_match('/function removeBatchFixture\(string \$code\): DeletionOutcome\s*\{(.*?)\n    \}/s', $cleaner, $b);
+    $body = $b[1] ?? '';
+    $r->assert(strpos($body, 'isAllowedContext') !== false, 'CLI only');
+    $r->assert(strpos($body, 'isFixtureCode') !== false, 'fixture marker required');
+    $r->assert(strpos($body, 'ARCHIVED') !== false, 'and it must be archived first');
+});
+
+/* ── 156. no StockAvailable synchronisation ───────────────────────────── */
+$r->test('156. P5 never writes to PrestaShop stock_available', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,120}stock_available/i', $code)) {
+            $offenders[] = basename($path) . ':stock-available-write';
+        }
+        if (preg_match('/StockAvailable::(update|set|synchronize)/i', $code)) {
+            $offenders[] = basename($path) . ':stock-available-api';
+        }
+        /* No stock hook, no product hook, no order hook. */
+        if (preg_match('/->registerHook\s*\(/', $code)) {
+            $offenders[] = basename($path) . ':hook';
+        }
+        if (preg_match('/public function hook[A-Z]/', $code)) {
+            $offenders[] = basename($path) . ':handler';
+        }
+    }
+
+    $r->assertSame([], array_values(array_unique($offenders)), 'nothing writes to stock_available and no hook exists');
+
+    /* And a run-time diagnostic watches for it too. */
+    $integrity = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockIntegrityRepository.php'
+    );
+    $r->assert(strpos($integrity, 'stock_available_written_by_twiza') !== false, 'a diagnostic reports any such write');
+
+    /* No front-office output, still. */
+    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
+    $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+});
+
+/* ── 157. no P6 entity has appeared ───────────────────────────────────── */
+$r->test('157. P5 introduces no receiving, quality, reservation or fulfilment entity', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    foreach ([
+        'ts_receipt', 'ts_stock_shipment', 'ts_quality_inspection', 'ts_replenishment_request',
+        'ts_reservation', 'ts_fulfillment', 'ts_settlement', 'ts_settlement_item', 'ts_kiosk',
+    ] as $later) {
+        $r->assert(strpos($sql, '`PREFIX_' . $later . '`') === false, 'no ' . $later . ' table exists');
+        $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
+    }
+
+    $r->assertSame(18, count(SchemaInstaller::OWNED_TABLES), 'exactly 18 owned tables after P5');
+    $r->assertSame(17, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 17 business tables');
+    $r->assertSame(
+        [1, 2, 3, 4, 5],
+        array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
+        'no schema version beyond 5'
+    );
+
+    /* The reserved movement types name the future without enabling it. */
+    foreach (['receipt_in', 'sale_out', 'fulfilment_out', 'quarantine_transfer'] as $reserved) {
+        $r->assert(MovementType::isReserved($reserved), $reserved . ' is named');
+        $r->assert(!MovementType::isValid($reserved), 'and cannot be posted');
+    }
+
+    /* No FEFO, no allocation, no availability. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        /* Word-boundary: `reserved()` is the list of movement types held
+           back for later phases, not a reservation routine. */
+        if (preg_match('/function\s+(allocate|reserveStock|computeAvailability|fefo|fifo)\s*\(/i', $code)) {
+            $offenders[] = basename($path);
+        }
+    }
+    $r->assertSame([], $offenders, 'no allocation, reservation or availability routine exists');
+});
+
+/* ── 158. no SQL in the ledger controller, and every write is guarded ─── */
+$r->test('158. The ledger controller holds no SQL and guards every write', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/controllers/admin/AdminTsStockLedgerController.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    foreach (['SELECT ', 'INSERT INTO', 'UPDATE ', 'DELETE FROM', '_DB_PREFIX_'] as $sql) {
+        $r->assert(stripos($code, $sql) === false, 'it contains no "' . trim($sql) . '"');
+    }
+    $r->assert(!preg_match('/Db::getInstance\(\)/', $code), 'and never reaches for the database directly');
+
+    $r->assert(strpos($code, "REQUEST_METHOD'] !== 'POST'") !== false, 'writes require a POST');
+    $r->assert(preg_match('/tabAccess\[\s*[\'"]edit[\'"]\s*\]/', $code) === 1, 'and the edit permission');
+    $r->assert(strpos($code, 'viewAccess()') !== false, 'and an authenticated employee');
+
+    /* Every ledger write records the employee who made it. */
+    $r->assert(
+        substr_count($code, 'ActorType::EMPLOYEE') >= 4,
+        'each ledger action records an employee actor'
+    );
+
+    /* The operation key is derived from the submitted form, not the clock, so
+       a double submit is recognised as a retry. */
+    preg_match('/function operationKey\(string \$prefix\): string\s*\{(.*?)\n    \}/s', $code, $m);
+    $key = $m[1] ?? '';
+    $r->assert($key !== '', 'operationKey() exists');
+    $r->assert(strpos($key, 'time()') === false, 'it does not use the clock');
+    $r->assert(strpos($key, 'rand') === false, 'nor randomness');
+    $r->assert(strpos($key, 'hash(') !== false, 'it hashes what the form actually asked for');
+});
+
+/* ── 159. the P5 diagnostics ──────────────────────────────────────────── */
+$r->test('159. The ledger diagnostics are read-only and cover the invariants', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Infrastructure/Persistence/StockIntegrityRepository.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    foreach ([
+        'stock_batch_without_offer', 'stock_batch_product_missing', 'stock_batch_invalid_economics',
+        'stock_batch_invalid_dates', 'stock_batch_archived_with_balance', 'stock_batch_duplicate_code',
+        'stock_movement_without_batch', 'stock_movement_zero_delta', 'stock_movement_sign_mismatch',
+        'stock_movement_duplicate_idempotency', 'stock_transfer_incomplete_pair',
+        'stock_transfer_pair_not_balanced', 'stock_movement_reversed_twice',
+        'stock_reversal_sign_invalid', 'stock_movement_missing_reason', 'stock_movement_invalid_actor',
+        'stock_negative_balance_by_location', 'stock_negative_balance_by_batch',
+        'stock_usage_guard_not_registered', 'stock_append_only_surface_violated',
+        'stock_available_written_by_twiza', 'stock_intended_null_as_zero',
+    ] as $key) {
+        $r->assert(strpos($code, $key) !== false, $key . ' is reported');
+    }
+
+    $labels = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    foreach (['stock_batch_without_offer', 'stock_negative_balance_by_batch', 'stock_available_written_by_twiza'] as $key) {
+        $r->assert(strpos($labels, "'" . $key . "'") !== false, $key . ' has a label');
+    }
+
+    /* This class SEARCHES the module source for writes to stock_available,
+       so its own detection regex contains the words INSERT and DELETE. Match
+       the executable statement forms instead — a $this->db->insert(...) call
+       or a query string that is actually run. */
+    foreach (['->insert(', '->update(', '->delete(', '->execute('] as $write) {
+        $r->assert(strpos($code, $write) === false, 'the repository never calls ' . trim($write, '->('));
+    }
+    $r->assert(
+        !preg_match('/executeS\(\s*[\'"](INSERT|UPDATE|DELETE|ALTER|DROP|TRUNCATE|REPLACE)/i', $code),
+        'and runs no write statement'
+    );
+    $r->assert(
+        substr_count($code, 'INSERT INTO') === 1,
+        'the only occurrence of INSERT is inside the stock_available detector'
+    );
+    $r->assert(!preg_match('/function (repair|fix|autoFix|heal)/i', $code), 'nothing repairs anything');
+    $r->assert(strpos($code, 'tableExists') !== false, 'it survives an installation below schema 5');
+
+    /* The sign check is generated from the domain map, so the two cannot
+       drift apart silently. */
+    $r->assert(strpos($code, 'MovementType::signs()') !== false, 'the sign diagnostic is generated from the domain');
+});
+
+/* ── 160. earlier guarantees still hold ───────────────────────────────── */
+$r->test('160. P4 and P4.5 guarantees survive P5', function (TestRunner $r) use ($moduleDir) {
+    /* Price history is still append-only. */
+    $offers = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+    $r->assert(!preg_match('/update\(\s*self::TABLE_PRICE_HISTORY/', $offers), 'price history still has no update');
+    $r->assertSame(1, preg_match_all('/delete\(\s*\n?\s*self::TABLE_PRICE_HISTORY/', $offers), 'and still exactly one delete');
+
+    /* The product selector still reaches the whole catalogue. */
+    $catalogue = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Catalogue/ProductCatalogue.php'
+    ));
+    $r->assert(strpos($catalogue, 'function searchProducts') !== false, 'searchProducts() still exists');
+    $r->assert(strpos($catalogue, 'ctype_digit') !== false, 'an exact id is still a lookup');
+    $r->assert(strpos($catalogue, 'ORDER BY p.`active` DESC, pl.`name` ASC, p.`id_product` ASC') !== false, 'ordering is still deterministic');
+
+    /* No external access to the protected error property. */
+    $offenders = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        if (basename($path) === 'twizasolidarity.php') {
+            continue;
+        }
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/->_errors/', $code) || preg_match('/ReflectionProperty|setAccessible/', $code)) {
+            $offenders[] = basename($path);
+        }
+    }
+    $r->assertSame([], $offenders, 'nothing reaches into the protected error property');
+
+    /* quickorder and the catalogue remain untouched. */
+    $writes = [];
+    foreach (p3_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,160}(qo_notifications|quickorder|cooperativemaker|orderdeliverydocs)/i', $code)) {
+            $writes[] = basename($path) . ':protected-module';
+        }
+        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)\s+`?\'?\s*\.?\s*_DB_PREFIX_\s*\.\s*\'(product|product_lang|product_attribute|orders|customer)[a-z_]*\'/i', $code)) {
+            $writes[] = basename($path) . ':core-table';
+        }
+    }
+    $r->assertSame([], array_values(array_unique($writes)), 'no protected module or core table is written');
+});
+
+/* ── 161. the ledger tab is labelled in three languages ───────────────── */
+$r->test('161. The stock ledger tab is labelled in French, Arabic and English', function (TestRunner $r) use ($moduleDir) {
+    $labels = TabInstaller::labelsByTab();
+    $r->assert(isset($labels['AdminTsStockLedger']), 'the ledger tab has labels');
+
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(
+            isset($labels['AdminTsStockLedger'][$iso]) && $labels['AdminTsStockLedger'][$iso] !== '',
+            'the tab is labelled in ' . $iso
+        );
+    }
+    $r->assert(
+        preg_match('/[\x{0600}-\x{06FF}]/u', $labels['AdminTsStockLedger']['ar']) === 1,
+        'the Arabic label is in Arabic script'
+    );
+
+    $r->assertSame(6, count(TabInstaller::tabs()), 'six tabs after P5');
+    $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
+    $r->assert(
+        file_exists($moduleDir . '/controllers/admin/AdminTsStockLedgerController.php'),
+        'the controller it points at exists'
+    );
+
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $path = $moduleDir . '/translations/' . $locale . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf';
+        $doc = new DOMDocument();
+        $r->assert($doc->load($path), $locale . ' catalogue is valid XML');
+
+        $units = [];
+        foreach ($doc->getElementsByTagName('trans-unit') as $unit) {
+            $target = $unit->getElementsByTagName('target')->item(0);
+            $units[$unit->getAttribute('resname')] = $target ? trim($target->nodeValue) : '';
+        }
+
+        foreach (['Stock batches', 'Ledger balance', 'Internal transfer out', 'Running balance'] as $source) {
+            $r->assert(isset($units[$source]) && $units[$source] !== '', '"' . $source . '" is translated into ' . $locale);
+        }
+    }
 });
 
 
