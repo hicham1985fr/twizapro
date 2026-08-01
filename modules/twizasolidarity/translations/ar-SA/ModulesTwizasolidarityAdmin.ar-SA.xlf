@@ -2849,6 +2849,654 @@
         <source>Stock batches with conflicting opening balances</source>
         <target>دفعات مخزون بأرصدة افتتاحية متضاربة</target>
       </trans-unit>
+      <trans-unit id="7a70be8a58cec91e47e00cbdae28976086c95e2f" resname="Shipments">
+        <source>Shipments</source>
+        <target>الاستلامات</target>
+      </trans-unit>
+      <trans-unit id="0cd0f284cf8eb481bc8fea95a4361c8425f1bcff" resname="Shipment">
+        <source>Shipment</source>
+        <target>إرسالية</target>
+      </trans-unit>
+      <trans-unit id="d33406a65fd6d7eb563ff9de11f13080cfd942ef" resname="New shipment">
+        <source>New shipment</source>
+        <target>إرسالية جديدة</target>
+      </trans-unit>
+      <trans-unit id="0f4abe5cc332e373c5266416ba25b1caefc56e52" resname="Shipment code">
+        <source>Shipment code</source>
+        <target>رمز الإرسالية</target>
+      </trans-unit>
+      <trans-unit id="6866dcc4bd4b4445ff1b664c74764c933b432fb5" resname="No shipment yet.">
+        <source>No shipment yet.</source>
+        <target>لا توجد إرساليات بعد.</target>
+      </trans-unit>
+      <trans-unit id="097883c4ae7d61b67285776aae4246a326ee3616" resname="Create draft shipment">
+        <source>Create draft shipment</source>
+        <target>إنشاء إرسالية مسودة</target>
+      </trans-unit>
+      <trans-unit id="d42713493ca811109d8a2a18c46b93f70cff4c27" resname="Destination">
+        <source>Destination</source>
+        <target>الوجهة</target>
+      </trans-unit>
+      <trans-unit id="0dc6c7cad9cde907528402e51d6263aac2a7852f" resname="Destination sales point">
+        <source>Destination sales point</source>
+        <target>نقطة البيع المستقبِلة</target>
+      </trans-unit>
+      <trans-unit id="29b910815a0a4ce707a15efcdc4957fafcc75337" resname="Delivery note reference">
+        <source>Delivery note reference</source>
+        <target>مرجع سند التسليم</target>
+      </trans-unit>
+      <trans-unit id="52aa722fc06ff75afe8dbaf130891cb87d538fbf" resname="External reference">
+        <source>External reference</source>
+        <target>المرجع الخارجي</target>
+      </trans-unit>
+      <trans-unit id="0b941ea96a6f2ce83255b4420a807fae330849c8" resname="Expected date">
+        <source>Expected date</source>
+        <target>التاريخ المتوقع</target>
+      </trans-unit>
+      <trans-unit id="6ac87f344682d77465baf96d3e12cab476d2b954" resname="Expected">
+        <source>Expected</source>
+        <target>متوقَّع</target>
+      </trans-unit>
+      <trans-unit id="12763ba35aff8c06ce1708bc93b19ae81c7c863c" resname="Expected items">
+        <source>Expected items</source>
+        <target>المواد المنتظرة</target>
+      </trans-unit>
+      <trans-unit id="24c24bc097321b00773c65a1484aa7e8b396c8a4" resname="Expected quantity">
+        <source>Expected quantity</source>
+        <target>الكمية المتوقعة</target>
+      </trans-unit>
+      <trans-unit id="a22d66c8578a038b9abc26fd3744f34810f965ca" resname="Arrived">
+        <source>Arrived</source>
+        <target>وصلت</target>
+      </trans-unit>
+      <trans-unit id="44d25b5d1b6d98c7d090ca3609aca11ae2815fa0" resname="Items">
+        <source>Items</source>
+        <target>المواد</target>
+      </trans-unit>
+      <trans-unit id="27548c4fc95d7c7fdabb7df9f94a1e05cc1d7cb7" resname="Received">
+        <source>Received</source>
+        <target>المستلَم</target>
+      </trans-unit>
+      <trans-unit id="cc632b5e2fd25e472765bc5ff12eb8477a7019f4" resname="Remaining">
+        <source>Remaining</source>
+        <target>المتبقي</target>
+      </trans-unit>
+      <trans-unit id="4a211932145bc861bac599002042007889684285" resname="Lot">
+        <source>Lot</source>
+        <target>الدفعة</target>
+      </trans-unit>
+      <trans-unit id="f269270c60bb65b921f5ab040d396ac516bd1bf8" resname="Any type">
+        <source>Any type</source>
+        <target>أي نوع</target>
+      </trans-unit>
+      <trans-unit id="bee2f41c132ee972275425a4ca7e683480e2a780" resname="Code, external reference or cooperative">
+        <source>Code, external reference or cooperative</source>
+        <target>الرمز أو المرجع الخارجي أو التعاونية</target>
+      </trans-unit>
+      <trans-unit id="583e68e6fe7a7f91c509490a8949d7a29e93b4ad" resname="Add expected item">
+        <source>Add expected item</source>
+        <target>إضافة مادة منتظرة</target>
+      </trans-unit>
+      <trans-unit id="fb328a9c5e17971472674a3f296c9cf8bf5000b0" resname="This shipment lists nothing yet.">
+        <source>This shipment lists nothing yet.</source>
+        <target>لا تتضمن هذه الإرسالية أي مادة بعد.</target>
+      </trans-unit>
+      <trans-unit id="7c53eea435eeaa740b8db0ace7b08a4549fa6831" resname="Remove this expected item?">
+        <source>Remove this expected item?</source>
+        <target>هل تحذف هذه المادة المنتظرة؟</target>
+      </trans-unit>
+      <trans-unit id="e963907dac5cd5c017869b4c96c18021c9bd058b" resname="Remove">
+        <source>Remove</source>
+        <target>حذف</target>
+      </trans-unit>
+      <trans-unit id="0bd3e223b4b3387beb0b9e6d12a640edc857818c" resname="Received — permanent">
+        <source>Received — permanent</source>
+        <target>مستلَم — نهائي</target>
+      </trans-unit>
+      <trans-unit id="ec624be091ff39f1c2619f560eb680e911597e57" resname="A shipment records what a cooperative is sending and what arrived at the door. It is not stock: stock exists only once a receiving session is committed and receipt movements are posted to the ledger.">
+        <source>A shipment records what a cooperative is sending and what arrived at the door. It is not stock: stock exists only once a receiving session is committed and receipt movements are posted to the ledger.</source>
+        <target>تسجّل الإرسالية ما ترسله التعاونية وما وصل إلى الباب. وهي ليست مخزوناً: لا يوجد المخزون إلا بعد اعتماد جلسة استلام وتسجيل حركات الاستلام في السجل.</target>
+      </trans-unit>
+      <trans-unit id="15e5086c990d6f692bde91e656ed3a38ad501240" resname="Receiving session">
+        <source>Receiving session</source>
+        <target>جلسة استلام</target>
+      </trans-unit>
+      <trans-unit id="699827c895d3de3a8bf1e11b39f37b82b79a94c9" resname="Receiving sessions">
+        <source>Receiving sessions</source>
+        <target>جلسات الاستلام</target>
+      </trans-unit>
+      <trans-unit id="e9b4504468644920581730b4508958aeadb48784" resname="No receiving session on this shipment yet.">
+        <source>No receiving session on this shipment yet.</source>
+        <target>لا توجد جلسة استلام على هذه الإرسالية بعد.</target>
+      </trans-unit>
+      <trans-unit id="5e888ff554d90c96c655ab18733206469e7c3e58" resname="Start receiving">
+        <source>Start receiving</source>
+        <target>بدء الاستلام</target>
+      </trans-unit>
+      <trans-unit id="f7f1997c6cd1aa051279675742272a956e7db628" resname="Session">
+        <source>Session</source>
+        <target>الجلسة</target>
+      </trans-unit>
+      <trans-unit id="c6fd3870c86e7422a0146e1e2a052437fb8e51e2" resname="Lines">
+        <source>Lines</source>
+        <target>السطور</target>
+      </trans-unit>
+      <trans-unit id="faa9e7e7ef5a264c58c68a4a0b9c8bd54241450a" resname="Started">
+        <source>Started</source>
+        <target>بدأت</target>
+      </trans-unit>
+      <trans-unit id="82606b0cf26d6cd87c85c3928958b4e1b8d4f86b" resname="Committed">
+        <source>Committed</source>
+        <target>مُعتمدة</target>
+      </trans-unit>
+      <trans-unit id="47fdd17a7c1c5dc6c9344ac55a76402ae4d31f47" resname="Change session status">
+        <source>Change session status</source>
+        <target>تغيير حالة الجلسة</target>
+      </trans-unit>
+      <trans-unit id="1de4283d12488c57bbed94522e5aba493b2f21e1" resname="Nothing counted yet.">
+        <source>Nothing counted yet.</source>
+        <target>لم يُحصَ شيء بعد.</target>
+      </trans-unit>
+      <trans-unit id="4e39567064b69fa15af25d11c20f1e578e1a5d07" resname="Note (optional)">
+        <source>Note (optional)</source>
+        <target>ملاحظة (اختيارية)</target>
+      </trans-unit>
+      <trans-unit id="b533c3fe80d32db29e900ca6682bf73f38849cb3" resname="Nothing recorded here is stock. The ledger learns of this delivery only when the receipt is committed, and then all at once.">
+        <source>Nothing recorded here is stock. The ledger learns of this delivery only when the receipt is committed, and then all at once.</source>
+        <target>لا شيء مما يُسجَّل هنا يُعدّ مخزوناً. لا يعلم السجل بهذه الإرسالية إلا عند اعتماد الاستلام، ودفعة واحدة.</target>
+      </trans-unit>
+      <trans-unit id="a5f0627f466375cbc23c450d3900f618ce5a7903" resname="This session is committed. Its counts, inspections and findings are permanent and cannot be edited. A mistake is corrected by a compensating ledger movement, not by rewriting what was counted.">
+        <source>This session is committed. Its counts, inspections and findings are permanent and cannot be edited. A mistake is corrected by a compensating ledger movement, not by rewriting what was counted.</source>
+        <target>هذه الجلسة معتمدة. إحصاؤها وفحوصها وملاحظاتها نهائية ولا تقبل التعديل. يُصحَّح الخطأ بحركة تعويضية في السجل، لا بإعادة كتابة ما أُحصي.</target>
+      </trans-unit>
+      <trans-unit id="9e93b6907da21cccf04378ed2f85bdee69b3ff27" resname="This session is ready to commit. Committing it creates stock in the ledger and makes everything recorded here permanent.">
+        <source>This session is ready to commit. Committing it creates stock in the ledger and makes everything recorded here permanent.</source>
+        <target>هذه الجلسة جاهزة للاعتماد. اعتمادها يُنشئ مخزوناً في السجل ويجعل كل ما سُجّل هنا نهائياً.</target>
+      </trans-unit>
+      <trans-unit id="b64c0a4d763c369bdcdf28d5b0b461a2744c4522" resname="Save count">
+        <source>Save count</source>
+        <target>حفظ الإحصاء</target>
+      </trans-unit>
+      <trans-unit id="61a0572c4893ef34311320d84c82df88bea83e11" resname="Accepted">
+        <source>Accepted</source>
+        <target>مقبول</target>
+      </trans-unit>
+      <trans-unit id="15f4df9f567adc325f4909e089907ae34c122058" resname="Quarantined">
+        <source>Quarantined</source>
+        <target>محجوز</target>
+      </trans-unit>
+      <trans-unit id="27eeb7a291bfc566447d9cd928e98caf90f70ee6" resname="Rejected">
+        <source>Rejected</source>
+        <target>مرفوض</target>
+      </trans-unit>
+      <trans-unit id="7ce60ebb3022af6b641f6eb90b019da5d920329f" resname="Shortage">
+        <source>Shortage</source>
+        <target>النقص</target>
+      </trans-unit>
+      <trans-unit id="a1ad1cd0df10d5b78ddd5c10568c7b6ba49956bd" resname="Excess">
+        <source>Excess</source>
+        <target>الفائض</target>
+      </trans-unit>
+      <trans-unit id="3c68e098043cb782f6d792ffaef088971a0c3002" resname="Accepted location">
+        <source>Accepted location</source>
+        <target>موقع المقبول</target>
+      </trans-unit>
+      <trans-unit id="3725dada45da751be4abd4efff1de8bbf36371c1" resname="Quarantine location">
+        <source>Quarantine location</source>
+        <target>موقع الحجر</target>
+      </trans-unit>
+      <trans-unit id="7e42af40b40b7f0be86b064aa7031fd500c019eb" resname="Lot received">
+        <source>Lot received</source>
+        <target>الدفعة المستلَمة</target>
+      </trans-unit>
+      <trans-unit id="160637613d830f922bf9fb2549975f7c8d1fa744" resname="Lot / expiry">
+        <source>Lot / expiry</source>
+        <target>الدفعة / الصلاحية</target>
+      </trans-unit>
+      <trans-unit id="a81611f89a4bf01b07afc96a48cf3d565e2d8c35" resname="Note — required if more arrived than expected">
+        <source>Note — required if more arrived than expected</source>
+        <target>ملاحظة — إلزامية إذا وصل أكثر من المتوقع</target>
+      </trans-unit>
+      <trans-unit id="b45039cb6498a7c50015a9322ba609404985adf9" resname="dispositions do not add up">
+        <source>dispositions do not add up</source>
+        <target>التوزيعات لا تساوي المستلَم</target>
+      </trans-unit>
+      <trans-unit id="d3ce4618efaae8bf391d0768eaf2c4b834adfb9b" resname="Inspection">
+        <source>Inspection</source>
+        <target>الفحص</target>
+      </trans-unit>
+      <trans-unit id="d24fed0abf07033f2b747fc156e9c1b9b5cfd48c" resname="Inspection note">
+        <source>Inspection note</source>
+        <target>ملاحظة الفحص</target>
+      </trans-unit>
+      <trans-unit id="863b6ef782e3c354a93da930df4f22f86477ef1c" resname="Complete inspection">
+        <source>Complete inspection</source>
+        <target>إنهاء الفحص</target>
+      </trans-unit>
+      <trans-unit id="ca9b7e7e1f0de006274c76d88ed2eb52be2fdbd6" resname="Findings">
+        <source>Findings</source>
+        <target>الملاحظات</target>
+      </trans-unit>
+      <trans-unit id="b001e79ca093b7b6775fee39256e2248389cf876" resname="Add finding">
+        <source>Add finding</source>
+        <target>إضافة ملاحظة</target>
+      </trans-unit>
+      <trans-unit id="34fb0b84ecdb0c23a0e8d8b57a74740cfad3fd7d" resname="Units affected">
+        <source>Units affected</source>
+        <target>الوحدات المعنية</target>
+      </trans-unit>
+      <trans-unit id="8784b83c9d66a8fad22379657a78051aa751d234" resname="What was found">
+        <source>What was found</source>
+        <target>ما تم رصده</target>
+      </trans-unit>
+      <trans-unit id="1210cdffc1810f2947084bec43397aa36018c6bf" resname="critical">
+        <source>critical</source>
+        <target>حرجة</target>
+      </trans-unit>
+      <trans-unit id="71f8e7976e4cbc4561c9d62fb283e7f788202acb" resname="none">
+        <source>none</source>
+        <target>لا شيء</target>
+      </trans-unit>
+      <trans-unit id="b0b5cc9ffde01ecd8bc27e10e9dc1c55ff8fff80" resname="The recorded quantities describe:">
+        <source>The recorded quantities describe:</source>
+        <target>الكميات المسجَّلة تصف:</target>
+      </trans-unit>
+      <trans-unit id="fee3fe25d9433e4b56890e1408457cdd4c260cbc" resname="Commit receipt">
+        <source>Commit receipt</source>
+        <target>اعتماد الاستلام</target>
+      </trans-unit>
+      <trans-unit id="6d52a0ccf01cf31ac4561fb1ea7af1eea4400333" resname="Not ready to commit:">
+        <source>Not ready to commit:</source>
+        <target>غير جاهز للاعتماد:</target>
+      </trans-unit>
+      <trans-unit id="3ce84a8b97094db4a940470ea2c82ffb9fed4a2e" resname="Commit this receipt? Stock will be created in the ledger, and the counts, inspections and findings become permanent.">
+        <source>Commit this receipt? Stock will be created in the ledger, and the counts, inspections and findings become permanent.</source>
+        <target>هل تعتمد هذا الاستلام؟ سيُنشأ مخزون في السجل، وتصبح الإحصاءات والفحوص والملاحظات نهائية.</target>
+      </trans-unit>
+      <trans-unit id="bafb427b691062fccdb05d4dada3d8a0520d169f" resname="I confirm this receipt creates stock and cannot be edited afterwards.">
+        <source>I confirm this receipt creates stock and cannot be edited afterwards.</source>
+        <target>أؤكد أن هذا الاستلام يُنشئ مخزوناً ولا يمكن تعديله بعد ذلك.</target>
+      </trans-unit>
+      <trans-unit id="8394bc6b26fee6eb6e30e6ca7e4ca869bcd8913e" resname="Shipment created as a draft. It holds no stock: only a committed receipt does.">
+        <source>Shipment created as a draft. It holds no stock: only a committed receipt does.</source>
+        <target>أُنشئت الإرسالية كمسودة. لا تحتفظ بأي مخزون: الاستلام المعتمد وحده يفعل ذلك.</target>
+      </trans-unit>
+      <trans-unit id="db2f0c5b7bc28ff2821d3e56308ced50d78b7125" resname="Shipment updated.">
+        <source>Shipment updated.</source>
+        <target>تم تحديث الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="c1ab30b958cfd3009c02584c2db4d34ee5bf8b66" resname="Shipment status updated.">
+        <source>Shipment status updated.</source>
+        <target>تم تحديث حالة الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="80500c22f0dbb4fdc201aac7e33383753fc83472" resname="Shipment item saved. Nothing is stock until a receipt is committed.">
+        <source>Shipment item saved. Nothing is stock until a receipt is committed.</source>
+        <target>حُفظت المادة. لا شيء يُعدّ مخزوناً حتى يُعتمد استلام.</target>
+      </trans-unit>
+      <trans-unit id="c32052e9f87722e80e4563c10f6e378491938151" resname="Shipment item removed.">
+        <source>Shipment item removed.</source>
+        <target>حُذفت المادة.</target>
+      </trans-unit>
+      <trans-unit id="553db4259e8298977ccb5beeef726fceb673c31d" resname="This item has already been received and cannot be removed.">
+        <source>This item has already been received and cannot be removed.</source>
+        <target>استُلمت هذه المادة سابقاً ولا يمكن حذفها.</target>
+      </trans-unit>
+      <trans-unit id="0c565841dea7ae9c2cec3c26bd877ace2ec30afd" resname="A shipment cannot be announced before it lists what is coming.">
+        <source>A shipment cannot be announced before it lists what is coming.</source>
+        <target>لا يمكن الإعلان عن إرسالية قبل تحديد ما ستحمله.</target>
+      </trans-unit>
+      <trans-unit id="1123c1f87a75373d121f89c39b25c67f6e0ff346" resname="Receiving session started.">
+        <source>Receiving session started.</source>
+        <target>بدأت جلسة الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="8fde73fd4dfa6f2f331764d51a96b855d059dfeb" resname="Count saved. It is not stock until the receipt is committed.">
+        <source>Count saved. It is not stock until the receipt is committed.</source>
+        <target>حُفظ الإحصاء. ليس مخزوناً حتى يُعتمد الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="e1553bbc9cdea2093057c54653579a5b21450675" resname="Finding recorded.">
+        <source>Finding recorded.</source>
+        <target>سُجّلت الملاحظة.</target>
+      </trans-unit>
+      <trans-unit id="44e7319e5bb6ae05135656c9c7719786ee8db5b8" resname="Inspection saved.">
+        <source>Inspection saved.</source>
+        <target>حُفظ الفحص.</target>
+      </trans-unit>
+      <trans-unit id="ca81f98eac3161839f94ca935e1814196f6451ed" resname="Receiving session updated.">
+        <source>Receiving session updated.</source>
+        <target>تم تحديث جلسة الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="10d044cf010638870f232431477ed2aa723f2962" resname="This receipt was already committed. Nothing was posted twice.">
+        <source>This receipt was already committed. Nothing was posted twice.</source>
+        <target>سبق اعتماد هذا الاستلام. لم يُسجَّل شيء مرتين.</target>
+      </trans-unit>
+      <trans-unit id="00fe71e7370858f7042710144111d5d0afb5086e" resname="Every counted line needs a completed quality inspection before the receipt can be committed.">
+        <source>Every counted line needs a completed quality inspection before the receipt can be committed.</source>
+        <target>يحتاج كل سطر مُحصى إلى فحص جودة مكتمل قبل اعتماد الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="3a9a00dd92b63803c3aff3f0ba0101d1d32b475f" resname="A different receipt is already recorded under this session key.">
+        <source>A different receipt is already recorded under this session key.</source>
+        <target>سُجّل استلام مختلف تحت مفتاح هذه الجلسة.</target>
+      </trans-unit>
+      <trans-unit id="9f42603f158cd73a5952a9e92d6be329c67981ce" resname="Confirm that this receipt creates stock and cannot be edited afterwards.">
+        <source>Confirm that this receipt creates stock and cannot be edited afterwards.</source>
+        <target>أكّد أن هذا الاستلام يُنشئ مخزوناً ولا يمكن تعديله بعد ذلك.</target>
+      </trans-unit>
+      <trans-unit id="90f13ad06dba0f4dd0ee31db18e8c23627a12ea6" resname="A committed receiving session is permanent and cannot be changed.">
+        <source>A committed receiving session is permanent and cannot be changed.</source>
+        <target>جلسة الاستلام المعتمدة نهائية ولا تقبل التغيير.</target>
+      </trans-unit>
+      <trans-unit id="35d8c954d362e88bffabf97d4e343b6b1a32b55c" resname="This operation was already recorded. Nothing was started twice.">
+        <source>This operation was already recorded. Nothing was started twice.</source>
+        <target>سُجّلت هذه العملية سابقاً. لم يبدأ شيء مرتين.</target>
+      </trans-unit>
+      <trans-unit id="4372626ef159a3e2c05e331efb871f81c7798ce7" resname="The operation could not be completed.">
+        <source>The operation could not be completed.</source>
+        <target>تعذّر إتمام العملية.</target>
+      </trans-unit>
+      <trans-unit id="8173eb4f2efbc47f7933694e838736c16d7ccf93" resname="This shipment does not exist.">
+        <source>This shipment does not exist.</source>
+        <target>هذه الإرسالية غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="34212f6317a490866a25a62666ad62eccfb5b849" resname="This shipment can no longer be edited.">
+        <source>This shipment can no longer be edited.</source>
+        <target>لم يعد بالإمكان تعديل هذه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="c05c154ee4f332151dcca3dba8aa126f938f9066" resname="This shipment can no longer have its items changed.">
+        <source>This shipment can no longer have its items changed.</source>
+        <target>لم يعد بالإمكان تغيير مواد هذه الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="9bf7fae10543926f607a606e5888a36a3ffa4c21" resname="This shipment item does not exist.">
+        <source>This shipment item does not exist.</source>
+        <target>مادة الإرسالية هذه غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="f15a416d17e5413a45dbd0add31b565913f6369c" resname="The shipment could not be created.">
+        <source>The shipment could not be created.</source>
+        <target>تعذّر إنشاء الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="21f2f36354ffb598063564b94dd215ae350a3e35" resname="The shipment could not be saved.">
+        <source>The shipment could not be saved.</source>
+        <target>تعذّر حفظ الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="3107a56dc51bc5a9a12dafa47c1ec43a07b2c2ec" resname="The shipment status could not be updated.">
+        <source>The shipment status could not be updated.</source>
+        <target>تعذّر تحديث حالة الإرسالية.</target>
+      </trans-unit>
+      <trans-unit id="075f300ce3f63146a61971244845581c1eaabf55" resname="The shipment item could not be saved.">
+        <source>The shipment item could not be saved.</source>
+        <target>تعذّر حفظ المادة.</target>
+      </trans-unit>
+      <trans-unit id="9753f7466f37c456e7d3031e6f4ea2d34aba33e8" resname="The shipment item could not be removed.">
+        <source>The shipment item could not be removed.</source>
+        <target>تعذّر حذف المادة.</target>
+      </trans-unit>
+      <trans-unit id="dca2990ea087f03f95e213afe8668c9cfe3c5adf" resname="The receipt could not be committed.">
+        <source>The receipt could not be committed.</source>
+        <target>تعذّر اعتماد الاستلام.</target>
+      </trans-unit>
+      <trans-unit id="33898bb0d3ce67dee4a50c5d6338f99787ff6f48" resname="Cooperative delivery">
+        <source>Cooperative delivery</source>
+        <target>توصيل من تعاونية</target>
+      </trans-unit>
+      <trans-unit id="f367f54200122e66bb064403b56cb4655190d61d" resname="Manually expected delivery">
+        <source>Manually expected delivery</source>
+        <target>توصيل مُدخل يدوياً</target>
+      </trans-unit>
+      <trans-unit id="63b0b575c4f87fe76f0667025240f5e4a4c1335b" resname="In transit">
+        <source>In transit</source>
+        <target>في الطريق</target>
+      </trans-unit>
+      <trans-unit id="2f8f376ad77b41aefe2d6138e21002a48664661c" resname="Receiving">
+        <source>Receiving</source>
+        <target>استلام</target>
+      </trans-unit>
+      <trans-unit id="f324e18565f25a2861eaac59fec5e7043ff81004" resname="Partially received">
+        <source>Partially received</source>
+        <target>مستلَمة جزئياً</target>
+      </trans-unit>
+      <trans-unit id="7810ca2eec9994e430b34bfbe7314516c25672d5" resname="Counting">
+        <source>Counting</source>
+        <target>إحصاء</target>
+      </trans-unit>
+      <trans-unit id="4f9c2ac91e1249c51928fb5a92ea3d17df8a2d9f" resname="Ready to commit">
+        <source>Ready to commit</source>
+        <target>جاهزة للاعتماد</target>
+      </trans-unit>
+      <trans-unit id="b6bd42e4e7302e5e9a15930c8fcdb73fc2c0cf18" resname="In progress">
+        <source>In progress</source>
+        <target>قيد التنفيذ</target>
+      </trans-unit>
+      <trans-unit id="ab3e2a1429792256c12dc071eee2b31e2e90a48b" resname="Partial acceptance">
+        <source>Partial acceptance</source>
+        <target>قبول جزئي</target>
+      </trans-unit>
+      <trans-unit id="2b03b59293b6fc7101306f5d9ae1e96327bb419a" resname="Reject">
+        <source>Reject</source>
+        <target>رفض</target>
+      </trans-unit>
+      <trans-unit id="bb54db510a92908a5a4df79fc1ad1eae8df50ec3" resname="Accept">
+        <source>Accept</source>
+        <target>قبول</target>
+      </trans-unit>
+      <trans-unit id="0eb5ed506e4923c28d7f4a8aa69efe99b3ad75d1" resname="Information">
+        <source>Information</source>
+        <target>معلومة</target>
+      </trans-unit>
+      <trans-unit id="100b45547163e78958046d8a6d59ab6cda5004bf" resname="Minor">
+        <source>Minor</source>
+        <target>طفيفة</target>
+      </trans-unit>
+      <trans-unit id="8a52ed17c589876ec64358a50e9fe14e754ddc3f" resname="Major">
+        <source>Major</source>
+        <target>كبيرة</target>
+      </trans-unit>
+      <trans-unit id="04b7b26c8ca22122a71856009611809d72957d96" resname="Critical">
+        <source>Critical</source>
+        <target>حرجة</target>
+      </trans-unit>
+      <trans-unit id="052db953702f7f7fd15777919198dc720b7ec664" resname="Packaging damaged">
+        <source>Packaging damaged</source>
+        <target>تغليف متضرر</target>
+      </trans-unit>
+      <trans-unit id="0270dfa617cb9787880db62353b128d75b74b042" resname="Quantity mismatch">
+        <source>Quantity mismatch</source>
+        <target>اختلاف في الكمية</target>
+      </trans-unit>
+      <trans-unit id="fc103f04a3bc3ed4f61aec9002065d16bc36bfe0" resname="Wrong product">
+        <source>Wrong product</source>
+        <target>منتج خاطئ</target>
+      </trans-unit>
+      <trans-unit id="396241fc297ea2016c0c64cf92855928c16918a4" resname="Wrong combination">
+        <source>Wrong combination</source>
+        <target>تركيبة خاطئة</target>
+      </trans-unit>
+      <trans-unit id="239ec5fe911058cce60be7297a2b0a47e57e1817" resname="Visible damage">
+        <source>Visible damage</source>
+        <target>ضرر ظاهر</target>
+      </trans-unit>
+      <trans-unit id="fc1fc26160d21b3c417089ccbdf551ff23cf32c2" resname="Missing label">
+        <source>Missing label</source>
+        <target>ملصق ناقص</target>
+      </trans-unit>
+      <trans-unit id="9a0efa288c7eb5ecab3d5b0a113bf8e7facf994b" resname="Near expiry">
+        <source>Near expiry</source>
+        <target>قارب انتهاء الصلاحية</target>
+      </trans-unit>
+      <trans-unit id="023e9ed189d5c53fb2faaad3877afbd57e086d26" resname="Document missing">
+        <source>Document missing</source>
+        <target>وثيقة ناقصة</target>
+      </trans-unit>
+      <trans-unit id="6e6a6f2086bb5fe5dbfd17d8d5f502d48759834b" resname="Other">
+        <source>Other</source>
+        <target>أخرى</target>
+      </trans-unit>
+      <trans-unit id="5b889dedb53fd3953538c263d6f0dbd67c6e5be4" resname="Receipt in">
+        <source>Receipt in</source>
+        <target>استلام وارد</target>
+      </trans-unit>
+      <trans-unit id="bdc4255d68e159e2c193076bcaae7e8679824094" resname="Shipments without a cooperative">
+        <source>Shipments without a cooperative</source>
+        <target>إرساليات بلا تعاونية</target>
+      </trans-unit>
+      <trans-unit id="1b5284845e01c301b55be2185a3f7ec3797fe3df" resname="Shipments without a destination sales point">
+        <source>Shipments without a destination sales point</source>
+        <target>إرساليات بلا نقطة بيع مستقبِلة</target>
+      </trans-unit>
+      <trans-unit id="6785a1328fecb3366ad6f7e055fe974d7df0fb6a" resname="Shipment items whose offer is missing">
+        <source>Shipment items whose offer is missing</source>
+        <target>مواد إرسالية عرضها مفقود</target>
+      </trans-unit>
+      <trans-unit id="b6da2b730822baaf0128621b2f33e6c0856ffe2a" resname="Shipment items whose offer belongs to another cooperative">
+        <source>Shipment items whose offer belongs to another cooperative</source>
+        <target>مواد عرضها يخص تعاونية أخرى</target>
+      </trans-unit>
+      <trans-unit id="a2853957536613b5c9c7ff77c93d611399507d4d" resname="Shipment items with a non-positive expected quantity">
+        <source>Shipment items with a non-positive expected quantity</source>
+        <target>مواد بكمية متوقعة غير موجبة</target>
+      </trans-unit>
+      <trans-unit id="22c2a3f42400ad6e9bc66d479a970326fd313498" resname="Shipments with more than one active receiving session">
+        <source>Shipments with more than one active receiving session</source>
+        <target>إرساليات بأكثر من جلسة استلام نشطة</target>
+      </trans-unit>
+      <trans-unit id="5de74763bb57b9dcef8431970a329a906757cb53" resname="Receiving sessions sent to a different sales point than their shipment">
+        <source>Receiving sessions sent to a different sales point than their shipment</source>
+        <target>جلسات استلام في نقطة بيع غير وجهة إرساليتها</target>
+      </trans-unit>
+      <trans-unit id="1b782efc2140b76d46e4fcc6b41f24a0dd4e6db1" resname="Committed sessions with a line that has no completed inspection">
+        <source>Committed sessions with a line that has no completed inspection</source>
+        <target>جلسات معتمدة فيها سطر بلا فحص مكتمل</target>
+      </trans-unit>
+      <trans-unit id="b929df167400b8de7bf8afa2eff33406cda0f047" resname="Receiving lines whose shipment item is missing">
+        <source>Receiving lines whose shipment item is missing</source>
+        <target>سطور استلام مادتها مفقودة</target>
+      </trans-unit>
+      <trans-unit id="5260ef35af6e24cc6788644cfd235ca399592f2f" resname="Receiving lines whose dispositions do not add up to the received quantity">
+        <source>Receiving lines whose dispositions do not add up to the received quantity</source>
+        <target>سطور لا تساوي توزيعاتها الكمية المستلَمة</target>
+      </trans-unit>
+      <trans-unit id="30b49e58a16b7ef17aca4ad9d6505ebfcf1fe881" resname="Receiving lines with an incorrectly derived shortage or excess">
+        <source>Receiving lines with an incorrectly derived shortage or excess</source>
+        <target>سطور بنقص أو فائض محسوب خطأً</target>
+      </trans-unit>
+      <trans-unit id="2a8dee07d5e7f232106731f989222bf5b153dbe2" resname="Accepted quantities with no accepted storage location">
+        <source>Accepted quantities with no accepted storage location</source>
+        <target>كميات مقبولة بلا موقع تخزين</target>
+      </trans-unit>
+      <trans-unit id="8bd5b613245aba2c19c08ded07e02029d5c2c93d" resname="Quarantined quantities with no quarantine location">
+        <source>Quarantined quantities with no quarantine location</source>
+        <target>كميات محجوزة بلا موقع حجر</target>
+      </trans-unit>
+      <trans-unit id="6de6090aeb5e46265a2c5c74832fd347594bcba6" resname="Accepted quantities sent to a location of the wrong type">
+        <source>Accepted quantities sent to a location of the wrong type</source>
+        <target>كميات مقبولة أُرسلت إلى موقع من نوع غير مسموح</target>
+      </trans-unit>
+      <trans-unit id="e145e2c5aea8a53c17d567995aba5506f9747281" resname="Quarantined quantities sent to a location that is not quarantine">
+        <source>Quarantined quantities sent to a location that is not quarantine</source>
+        <target>كميات محجوزة أُرسلت إلى موقع ليس للحجر</target>
+      </trans-unit>
+      <trans-unit id="57fb2a324e33710e9752bc3aa9ca5948fd8e4372" resname="Receiving lines using a location of another sales point">
+        <source>Receiving lines using a location of another sales point</source>
+        <target>سطور تستعمل موقعاً لنقطة بيع أخرى</target>
+      </trans-unit>
+      <trans-unit id="dfe4972a716b16c305982b40e0bf0405b4b07d3e" resname="Inspection decisions that contradict the recorded quantities">
+        <source>Inspection decisions that contradict the recorded quantities</source>
+        <target>قرارات فحص تناقض الكميات المسجَّلة</target>
+      </trans-unit>
+      <trans-unit id="8c37cff8ea28b234cd0744f85d818f2c475c86b4" resname="Completed inspections that name no employee">
+        <source>Completed inspections that name no employee</source>
+        <target>فحوص مكتملة لا تذكر أي موظف</target>
+      </trans-unit>
+      <trans-unit id="4d843cb43010290815d9945cf34fb155df346afa" resname="Critical findings recorded alongside full acceptance">
+        <source>Critical findings recorded alongside full acceptance</source>
+        <target>ملاحظات حرجة مع قبول كامل</target>
+      </trans-unit>
+      <trans-unit id="762ee7f543b444b9b04009fadf982807489439e2" resname="Expired goods accepted into stock">
+        <source>Expired goods accepted into stock</source>
+        <target>بضاعة منتهية الصلاحية قُبلت في المخزون</target>
+      </trans-unit>
+      <trans-unit id="21d20f350a06c917c161b5739506a88b6c8ae539" resname="Committed sessions that posted no receipt movement">
+        <source>Committed sessions that posted no receipt movement</source>
+        <target>جلسات معتمدة لم تُسجّل أي حركة استلام</target>
+      </trans-unit>
+      <trans-unit id="f7f012e5fa1c7296adba1412b7c35ac0b03e75f5" resname="Receipt movements with a non-positive quantity">
+        <source>Receipt movements with a non-positive quantity</source>
+        <target>حركات استلام بكمية غير موجبة</target>
+      </trans-unit>
+      <trans-unit id="4af7c9dc2bc6454449820561e993093615317466" resname="Receipt movements without a receiving reference">
+        <source>Receipt movements without a receiving reference</source>
+        <target>حركات استلام بلا مرجع استلام</target>
+      </trans-unit>
+      <trans-unit id="abb1918d9bf2517e617138edf416c60388a60249" resname="Receipt movements whose location contradicts their receiving line">
+        <source>Receipt movements whose location contradicts their receiving line</source>
+        <target>حركات استلام موقعها يناقض سطرها</target>
+      </trans-unit>
+      <trans-unit id="664ec9ee577ac5d522a1e0712eb8486d0a2fdedc" resname="Receipt movements whose batch is missing">
+        <source>Receipt movements whose batch is missing</source>
+        <target>حركات استلام دفعتها مفقودة</target>
+      </trans-unit>
+      <trans-unit id="770cdf3fa12386db8b4a68570c1849abb71374c0" resname="Receipt batches whose snapshots contradict their offer at receipt time">
+        <source>Receipt batches whose snapshots contradict their offer at receipt time</source>
+        <target>دفعات استلام لقطاتها تناقض عرضها</target>
+      </trans-unit>
+      <trans-unit id="03b2b7184e3b013b983be2dd573a30f33a6507ea" resname="Accepted and quarantined quantities merged into one batch">
+        <source>Accepted and quarantined quantities merged into one batch</source>
+        <target>كميات مقبولة ومحجوزة دُمجت في دفعة واحدة</target>
+      </trans-unit>
+      <trans-unit id="91c3e06da22e2964c2cd6cdaf9bcc6dd438615e1" resname="Rejected quantities that produced a batch or a movement">
+        <source>Rejected quantities that produced a batch or a movement</source>
+        <target>كميات مرفوضة أنتجت دفعة أو حركة</target>
+      </trans-unit>
+      <trans-unit id="342c7034b99fbd816acacf15cb7952b1a3aa1468" resname="Duplicate receipt batches for one line and disposition">
+        <source>Duplicate receipt batches for one line and disposition</source>
+        <target>دفعات استلام مكررة لنفس السطر والتوزيع</target>
+      </trans-unit>
+      <trans-unit id="75f3c1b1eeacdfd04dfd014aca8f3e99ac8d2ece" resname="Shipment items received beyond what was expected without a reason">
+        <source>Shipment items received beyond what was expected without a reason</source>
+        <target>مواد استُلمت فوق المتوقع بلا سبب</target>
+      </trans-unit>
+      <trans-unit id="bb8ac4bb168c626f99a3ad7d0b9bdce84b082679" resname="Shipments marked completed with quantity still outstanding">
+        <source>Shipments marked completed with quantity still outstanding</source>
+        <target>إرساليات مكتملة رغم بقاء كميات</target>
+      </trans-unit>
+      <trans-unit id="8a016d2dc5d78d4bed2be525b04f351af5796bae" resname="Shipments marked partially received with nothing remaining">
+        <source>Shipments marked partially received with nothing remaining</source>
+        <target>إرساليات مستلَمة جزئياً دون متبقٍ</target>
+      </trans-unit>
+      <trans-unit id="8e5d2d554a75351a2dbcf48458516e69b89ba394" resname="Shipment, session or line test fixtures still present">
+        <source>Shipment, session or line test fixtures still present</source>
+        <target>بيانات اختبار إرسالية أو جلسة أو سطر ما زالت موجودة</target>
+      </trans-unit>
+      <trans-unit id="55d9a562c69a052f9768cd8721898324be3869e7" resname="Opening balances carrying a receiving reference">
+        <source>Opening balances carrying a receiving reference</source>
+        <target>أرصدة افتتاحية تحمل مرجع استلام</target>
+      </trans-unit>
+      <trans-unit id="4c9c720c02fca22a84fa33654d5dd6437ea8e2c3" resname="Findings whose inspection is missing">
+        <source>Findings whose inspection is missing</source>
+        <target>ملاحظات فحصها مفقود</target>
+      </trans-unit>
+      <trans-unit id="d0af347e26ce838e0a4cc0603624d96a836f925a" resname="Inspections whose receiving line is missing">
+        <source>Inspections whose receiving line is missing</source>
+        <target>فحوص سطرها مفقود</target>
+      </trans-unit>
+      <trans-unit id="45fbb442176d7d19d68a38ffb7847222bad64306" resname="Receiving lines whose session is missing">
+        <source>Receiving lines whose session is missing</source>
+        <target>سطور جلستها مفقودة</target>
+      </trans-unit>
+      <trans-unit id="94de314887b2ce2a1ba82814088914e515e57b82" resname="Receiving sessions whose shipment is missing">
+        <source>Receiving sessions whose shipment is missing</source>
+        <target>جلسات إرساليتها مفقودة</target>
+      </trans-unit>
+      <trans-unit id="724b36554e741330f1935b606a80d112de5c2a7b" resname="Shipment items whose shipment is missing">
+        <source>Shipment items whose shipment is missing</source>
+        <target>مواد إرساليتها مفقودة</target>
+      </trans-unit>
+      <trans-unit id="b663d2dc40a127eb728c3e9fa50710254ddf4bef" resname="Receiving records storing a misleading zero or date sentinel instead of NULL">
+        <source>Receiving records storing a misleading zero or date sentinel instead of NULL</source>
+        <target>سجلات استلام تخزّن صفراً أو تاريخاً وهمياً بدل NULL</target>
+      </trans-unit>
+      <trans-unit id="2e6a779f996cf4a81455c73f495d711ad0751674" resname="A receiving usage guard has stopped counting its dependencies">
+        <source>A receiving usage guard has stopped counting its dependencies</source>
+        <target>توقّف أحد حراس الاستعمال عن عدّ تبعياته</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
