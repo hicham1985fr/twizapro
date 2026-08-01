@@ -78,6 +78,14 @@ class SchemaInstaller
         'ts_order_fulfillment',
         'ts_fulfillment_item',
         'ts_fulfillment_allocation',
+        /* schema 11 — a policy, a calculation, a request and what it became.
+           An uninstall must not destroy a supply conversation either. */
+        'ts_replenishment_policy',
+        'ts_replenishment_need',
+        'ts_replenishment_request',
+        'ts_replenishment_request_item',
+        'ts_replenishment_shipment_link',
+        'ts_shipment_remainder_closure',
     ];
 
     /**
@@ -130,6 +138,14 @@ class SchemaInstaller
         'ts_order_fulfillment',
         'ts_fulfillment_item',
         'ts_fulfillment_allocation',
+        /* schema 11 — a policy, a calculation, a request and what it became.
+           An uninstall must not destroy a supply conversation either. */
+        'ts_replenishment_policy',
+        'ts_replenishment_need',
+        'ts_replenishment_request',
+        'ts_replenishment_request_item',
+        'ts_replenishment_shipment_link',
+        'ts_shipment_remainder_closure',
     ];
 
     /**
@@ -193,6 +209,14 @@ class SchemaInstaller
             'ts_order_fulfillment',
             'ts_fulfillment_item',
             'ts_fulfillment_allocation',
+        ],
+        '11' => [
+            'ts_replenishment_policy',
+            'ts_replenishment_need',
+            'ts_replenishment_request',
+            'ts_replenishment_request_item',
+            'ts_replenishment_shipment_link',
+            'ts_shipment_remainder_closure',
         ],
     ];
 

@@ -1093,3 +1093,265 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_fulfillment_allocation` (
   KEY `idx_ts_fulfillment_allocation_batch_location` (`id_ts_stock_batch`, `id_ts_storage_location`),
   KEY `idx_ts_fulfillment_allocation_rank` (`id_ts_fulfillment_item`, `allocation_rank`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P11 — REPLENISHMENT REQUESTS AND STOCK SUPPLY PLANNING (schema 11)
+
+   ┌────────────────────────────────────────────────────────────────────────┐
+   │  A REQUEST IS NOT STOCK, AND IT IS NOT A PURCHASE.                      │
+   │                                                                         │
+   │  Nothing in these six tables is on a shelf. A policy is a threshold. A  │
+   │  need is a calculation. A request is somebody asking a cooperative to   │
+   │  make or send something. NONE of it changes the ledger, availability,   │
+   │  `stock_available`, a batch, or a customer reservation.                 │
+   │                                                                         │
+   │  Goods become stock at exactly one place, unchanged since P6: a         │
+   │  COMMITTED receiving session posting `receipt_in` (ADR-150).            │
+   └────────────────────────────────────────────────────────────────────────┘
+
+   And no money moves. There is a quoted price here and it is a SNAPSHOT of
+   what an offer said at approval — evidence of the terms agreed, not an
+   invoice, not a settlement, and not an amount anybody is owed (ADR-147).
+
+   No foreign keys and no cascades, as everywhere else: integrity is enforced
+   by the application and audited by the diagnostics.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/*
+ * When one sales point should re-order one product.
+ *
+ * Keyed on product + COMBINATION + sales point. Not on product alone: a shop
+ * that is out of the 500g jars is out of them whatever the 1kg shelf looks
+ * like, and a policy that could not tell them apart would order the wrong
+ * thing (ADR-141).
+ *
+ * The cooperative is deliberately ABSENT. A need says "this point needs this
+ * many of that product". Who supplies it is a separate decision, made later,
+ * by a person — and building the supplier into the need would decide it in
+ * advance and call it arithmetic (ADR-141).
+ *
+ * These are PLANNING values. Not one of them is a quantity on a shelf.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_replenishment_policy` (
+  `id_ts_replenishment_policy` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  /* 0 means "the product itself" — the same sentinel P4, P7A, P8, P9 and
+     P10 use. Changing it here would make five phases disagree. */
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+
+  `reorder_point` INT UNSIGNED NOT NULL DEFAULT 0,
+  `target_stock_level` INT UNSIGNED NOT NULL,
+  `minimum_order_quantity` INT UNSIGNED NOT NULL DEFAULT 1,
+  `maximum_order_quantity` INT UNSIGNED NULL DEFAULT NULL,
+  `review_period_days` INT UNSIGNED NULL DEFAULT NULL,
+
+  `policy_status` VARCHAR(16) NOT NULL DEFAULT 'draft',
+  `policy_version` VARCHAR(32) NOT NULL,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
+  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_replenishment_policy`),
+  UNIQUE KEY `uq_ts_replenishment_policy_code` (`code`),
+  /* ONE ACTIVE POLICY PER PRODUCT / COMBINATION / POINT. Two would each
+     compute a need from the same free stock, and both would be ordered.
+     The `active` column is part of the key so the history of superseded
+     policies survives alongside the one in force. */
+  UNIQUE KEY `uq_ts_replenishment_policy_scope` (`id_product`, `id_product_attribute`, `id_ts_sales_point`, `active`),
+  KEY `idx_ts_replenishment_policy_point` (`id_ts_sales_point`),
+  KEY `idx_ts_replenishment_policy_product` (`id_product`, `id_product_attribute`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * What the arithmetic said, at one instant, and why.
+ *
+ * IMMUTABLE. Every input is snapshotted beside the answer, so a suggestion of
+ * eleven can be re-derived six weeks later without re-running anything. A
+ * stored suggestion with no stored inputs is a number nobody can argue with,
+ * which is worse than no number at all (ADR-142).
+ *
+ * `stale_inbound_snapshot` is recorded SEPARATELY from `expected_inbound`
+ * and is NOT part of projected supply. A shipment that was promised two
+ * months ago and never arrived is not supply; counting it forever is how a
+ * shop convinces itself it has stock coming that nobody is sending (ADR-143).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_replenishment_need` (
+  `id_ts_replenishment_need` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_replenishment_policy` INT UNSIGNED NOT NULL,
+
+  `calculation_status` VARCHAR(16) NOT NULL DEFAULT 'calculated',
+  `calculated_at` DATETIME NOT NULL,
+  `policy_version` VARCHAR(32) NOT NULL,
+
+  `sellable_candidate_snapshot` INT NOT NULL DEFAULT 0,
+  `active_reserved_snapshot` INT NOT NULL DEFAULT 0,
+  `free_to_reserve_snapshot` INT NOT NULL DEFAULT 0,
+  `expected_inbound_snapshot` INT NOT NULL DEFAULT 0,
+  `stale_inbound_snapshot` INT NOT NULL DEFAULT 0,
+  `projected_supply_snapshot` INT NOT NULL DEFAULT 0,
+  `suggested_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  `need_payload_hash` CHAR(64) NOT NULL,
+
+  `resolved_at` DATETIME NULL DEFAULT NULL,
+  `resolution_type` VARCHAR(24) NULL DEFAULT NULL,
+  `resolution_reference_id` INT UNSIGNED NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_replenishment_need`),
+  UNIQUE KEY `uq_ts_replenishment_need_code` (`code`),
+  /* The same policy, the same inputs, the same day: one row. A screen that
+     is refreshed twice must not leave two needs for somebody to reconcile. */
+  UNIQUE KEY `uq_ts_replenishment_need_payload` (`id_ts_replenishment_policy`, `need_payload_hash`),
+  KEY `idx_ts_replenishment_need_policy` (`id_ts_replenishment_policy`),
+  KEY `idx_ts_replenishment_need_resolved` (`resolved_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * Somebody asking a cooperative to supply something.
+ *
+ * NOT a purchase order, NOT a commitment, NOT an acknowledgement that the
+ * cooperative agreed. It is TWIZA's side of a conversation, and the statuses
+ * say which part of the conversation it is in.
+ *
+ * A request is approved by a PERSON. There is no path — none — from a
+ * calculated need to an approved request without an employee id on the row
+ * (ADR-144).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_replenishment_request` (
+  `id_ts_replenishment_request` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+
+  `request_status` VARCHAR(32) NOT NULL DEFAULT 'draft',
+  `request_source` VARCHAR(24) NOT NULL DEFAULT 'manual',
+  `priority` VARCHAR(16) NOT NULL DEFAULT 'normal',
+
+  `requested_by_employee` INT UNSIGNED NOT NULL,
+  `requested_at` DATETIME NOT NULL,
+
+  `approved_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `approved_at` DATETIME NULL DEFAULT NULL,
+
+  `cancelled_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `cancelled_at` DATETIME NULL DEFAULT NULL,
+  `cancellation_reason` VARCHAR(255) NULL DEFAULT NULL,
+
+  `operation_key` VARCHAR(64) NOT NULL,
+  `payload_hash` CHAR(64) NOT NULL,
+
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_replenishment_request`),
+  UNIQUE KEY `uq_ts_replenishment_request_code` (`code`),
+  /* One key, one request. A double-clicked button asks once. */
+  UNIQUE KEY `uq_ts_replenishment_request_operation` (`operation_key`),
+  KEY `idx_ts_replenishment_request_point` (`id_ts_sales_point`),
+  KEY `idx_ts_replenishment_request_status` (`request_status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * One product on a request, and the commercial terms as they stood.
+ *
+ * The quoted columns are FROZEN AT APPROVAL. When the cooperative later
+ * raises its price, the approved request keeps saying what was agreed —
+ * because "what did we agree" and "what does the offer say today" are
+ * different questions, and only the first one settles a dispute (ADR-147).
+ *
+ * They are snapshots, NOT an amount owed. Nothing here is a settlement.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_replenishment_request_item` (
+  `id_ts_replenishment_request_item` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_replenishment_request` INT UNSIGNED NOT NULL,
+  `id_ts_replenishment_need` INT UNSIGNED NULL DEFAULT NULL,
+
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  `requested_quantity` INT UNSIGNED NOT NULL,
+  `approved_quantity` INT UNSIGNED NULL DEFAULT NULL,
+
+  /* Optional in draft, REQUIRED before approval: an approved request with no
+     offer names no cooperative, and nobody can convert it. */
+  `id_ts_cooperative_product_offer` INT UNSIGNED NULL DEFAULT NULL,
+
+  `quoted_purchase_price` DECIMAL(20,6) NULL DEFAULT NULL,
+  `quoted_currency_iso` CHAR(3) NULL DEFAULT NULL,
+  `quoted_supply_mode` VARCHAR(16) NULL DEFAULT NULL,
+  `quoted_preparation_days_min` INT UNSIGNED NULL DEFAULT NULL,
+  `quoted_preparation_days_max` INT UNSIGNED NULL DEFAULT NULL,
+
+  `item_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  `selection_reason` VARCHAR(48) NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_replenishment_request_item`),
+  /* One line per product and combination per request. Two lines for the same
+     jar would be ordered twice. */
+  UNIQUE KEY `uq_ts_replenishment_item_scope` (`id_ts_replenishment_request`, `id_product`, `id_product_attribute`),
+  KEY `idx_ts_replenishment_item_request` (`id_ts_replenishment_request`),
+  KEY `idx_ts_replenishment_item_offer` (`id_ts_cooperative_product_offer`),
+  KEY `idx_ts_replenishment_item_need` (`id_ts_replenishment_need`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * Which shipment a request line became.
+ *
+ * A relation table rather than a column on either side, because the link is
+ * evidence in its own right: it is what stops a request being converted
+ * twice, and it survives after both sides have moved on.
+ *
+ * Append-only. Nothing updates or deletes a link.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_replenishment_shipment_link` (
+  `id_ts_replenishment_shipment_link` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_replenishment_request` INT UNSIGNED NOT NULL,
+  `id_ts_replenishment_request_item` INT UNSIGNED NOT NULL,
+  `id_ts_stock_shipment` INT UNSIGNED NOT NULL,
+  `id_ts_stock_shipment_item` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_replenishment_shipment_link`),
+  /* ONE LINK PER REQUEST ITEM. This is what makes conversion idempotent at
+     the database level rather than only in the service. */
+  UNIQUE KEY `uq_ts_replenishment_link_item` (`id_ts_replenishment_request_item`),
+  KEY `idx_ts_replenishment_link_request` (`id_ts_replenishment_request`),
+  KEY `idx_ts_replenishment_link_shipment` (`id_ts_stock_shipment`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * "The rest of this shipment is not coming."
+ *
+ * P6 has no way to close the remainder of a partially received shipment, so
+ * the outstanding quantity counts as expected supply forever. This table is
+ * the smallest thing that fixes it: an APPEND-ONLY record that a person
+ * decided the remainder will not arrive.
+ *
+ * A separate table rather than columns on the shipment, deliberately. P6's
+ * lifecycle is accepted and in use; adding mutable state to it would mean
+ * changing a phase that is already reviewed. An append-only side table
+ * changes nothing that exists (ADR-146).
+ *
+ * IT CREATES NO STOCK, alters no committed receiving, and deletes no item.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_shipment_remainder_closure` (
+  `id_ts_shipment_remainder_closure` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_stock_shipment` INT UNSIGNED NOT NULL,
+  `id_ts_stock_shipment_item` INT UNSIGNED NOT NULL,
+  `closed_quantity` INT UNSIGNED NOT NULL,
+  `closure_reason` VARCHAR(48) NOT NULL,
+  `closure_note` VARCHAR(255) NULL DEFAULT NULL,
+  `closed_by_employee` INT UNSIGNED NOT NULL,
+  `closed_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_shipment_remainder_closure`),
+  /* One closure per item. Closing twice would subtract the remainder twice
+     and could drive the outstanding quantity negative. */
+  UNIQUE KEY `uq_ts_shipment_closure_item` (`id_ts_stock_shipment_item`),
+  KEY `idx_ts_shipment_closure_shipment` (`id_ts_stock_shipment`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
