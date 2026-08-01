@@ -34,6 +34,7 @@ if (!defined('_PS_VERSION_')) {
 
 require_once __DIR__ . '/config/autoload.php';
 
+use Twiza\Solidarity\Application\Cart\CartPlanPreValidator;
 use Twiza\Solidarity\Application\Cart\CartPlanService;
 use Twiza\Solidarity\Application\Cart\OrderAttachmentService;
 use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
@@ -380,6 +381,73 @@ class TwizaSolidarity extends Module
                far worse outcome than a missing contract block. */
             try {
                 (new Logger())->error('Contract block failed to render', [
+                    'exception' => get_class($e),
+                    'message' => substr($e->getMessage(), 0, 200),
+                ]);
+            } catch (\Throwable $ignored) {
+            }
+
+            return '';
+        }
+    }
+
+    /**
+     * The last moment before an order exists. Refuse here, or not at all.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE ONLY PLACE A REFUSAL IS CHEAP.                                 │
+     * │                                                                     │
+     * │  After `validateOrder()` the order exists, has been counted, and    │
+     * │  may already have sent a notification. A problem found THEN can     │
+     * │  only be recorded (ADR-106). A problem found here costs the         │
+     * │  customer a message and nothing else.                               │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * It refuses ONLY when the submission came from a contract-required
+     * entry point. Legacy traffic — which is all of this shop's traffic
+     * today — is never blocked by TWIZA, whatever it does or does not carry
+     * (ADR-114).
+     *
+     * It reserves nothing, allocates nothing and moves no stock. It reads.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return string empty to proceed, a message to refuse
+     */
+    public function hookActionQuickOrderBeforeValidateOrder($params)
+    {
+        try {
+            /* Not our contract, not our business. This is the branch that
+               keeps every existing product page working exactly as before. */
+            if (!PlanTokenChannel::contractRequired()) {
+                return '';
+            }
+
+            $resolved = PlanTokenChannel::resolve();
+            $token = $resolved['token'];
+
+            if ($token === null) {
+                return $this->t('This order could not be prepared. Please reload the page and try again.');
+            }
+
+            $service = new CartPlanPreValidator();
+            $verdict = $service->check($token);
+
+            if ($verdict['ok']) {
+                return '';
+            }
+
+            /* The customer is told to retry, never WHY in detail: an expired
+               token and an unknown one are different findings for us and the
+               same instruction for them, and spelling out which is which
+               would tell an attacker whether a token existed (ADR-109). */
+            return $this->t('This order could not be prepared. Please reload the page and try again.');
+        } catch (\Throwable $e) {
+            /* An error in OUR pre-check must not cost the customer a sale.
+               The order proceeds, and `actionValidateOrder` will record
+               whatever it finds. */
+            try {
+                (new Logger())->error('Pre-validation failed; the order was allowed to proceed', [
                     'exception' => get_class($e),
                     'message' => substr($e->getMessage(), 0, 200),
                 ]);

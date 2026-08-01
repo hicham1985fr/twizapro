@@ -36,6 +36,7 @@ use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
 use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
 use Twiza\Solidarity\Domain\Cart\PlanPayload;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
+use Twiza\Solidarity\Domain\Cart\TokenTransport;
 
 final class CartContextIntegrityRepository
 {
@@ -73,6 +74,7 @@ final class CartContextIntegrityRepository
             $this->vocabularyChecks(),
             $this->matchingChecks(),
             $this->privacyChecks(),
+            $this->transportChecks(),
             $this->boundaryChecks()
         );
     }
@@ -402,6 +404,266 @@ final class CartContextIntegrityRepository
                  WHERE `kiosk_device_id` LIKE \'' . pSQL(self::FIXTURE_PREFIX) . '%\'',
                 '`id_ts_cart_context`'),
         ];
+    }
+
+    /* ═══════════════════ P8.5 — how the token travelled ═══════════════════ */
+
+    /**
+     * Eighteen checks on the submission contract.
+     *
+     * The point of most of them is the RETIREMENT of the cookie. A deprecated
+     * transport that nobody counts is a deprecated transport nobody ever
+     * removes, and this is what turns "we should stop using that" into a
+     * number somebody can watch go to zero (ADR-113).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function transportChecks(): array
+    {
+        $oc = _DB_PREFIX_ . OrderContextRepository::TABLE_ORDER_CONTEXT;
+        $fail = _DB_PREFIX_ . OrderContextRepository::TABLE_FAILURE;
+
+        /* Before schema 8 the column does not exist, and asking about it would
+           be an error rather than a finding. */
+        if (!$this->columnExists(OrderContextRepository::TABLE_ORDER_CONTEXT, 'token_transport')) {
+            return [];
+        }
+
+        return [
+            /* 46 — the deprecated transport, counted. The number this phase
+               exists to drive to zero. */
+            $this->result('token_transport_legacy_cookie_used', self::SEVERITY_WARNING,
+                'FROM `' . $oc . '` WHERE `token_transport` = \'' . pSQL(TokenTransport::LEGACY_COOKIE) . '\'',
+                '`id_order`'),
+
+            /* 47 */ $this->result('token_transport_invalid', self::SEVERITY_ERROR,
+                'FROM `' . $oc . '`
+                 WHERE `token_transport` NOT IN (' . self::quoteList(TokenTransport::all()) . ')',
+                '`id_order`'),
+
+            /* 48 — a binding with no transport evidence at all. */
+            $this->result('token_transport_missing_evidence', self::SEVERITY_ERROR,
+                'FROM `' . $oc . '` WHERE `token_transport` IS NULL OR `token_transport` = \'\'',
+                '`id_order`'),
+
+            /* 49 — the POST and the cookie disagreed. Not a refusal: the POST
+               won and the order attached. It counts lingering cookies. */
+            $this->result('token_cookie_post_mismatch', self::SEVERITY_WARNING,
+                'FROM `' . $fail . '`
+                 WHERE `failure_code` = \'' . pSQL(AttachmentFailure::COOKIE_POST_MISMATCH) . '\'',
+                '`id_order`'),
+
+            /* 50 — a contract page promised a plan and none arrived. Unlike an
+               ordinary tokenless order, this one is a fault (ADR-114). */
+            $this->result('contract_required_without_token', self::SEVERITY_ERROR,
+                'FROM `' . $fail . '`
+                 WHERE `failure_code` = \'' . pSQL(AttachmentFailure::CONTRACT_TOKEN_REQUIRED) . '\'',
+                '`id_order`'),
+
+            /* 51 — the extension point quickorder must provide. Without it the
+               POST transport silently degrades to the cookie, which is exactly
+               the failure this phase removed. */
+            $this->staticResult('quickorder_extension_point_unavailable', self::SEVERITY_ERROR,
+                $this->quickorderExtensionMissing() ? 1 : 0,
+                $this->quickorderExtensionMissing()
+                    ? 'quickorder does not dispatch quickorder:beforeSubmit'
+                    : ''),
+
+            /* 52 — quickorder changed from the version this contract was
+               agreed against. Not automatically wrong; automatically worth
+               knowing. */
+            $this->staticResult('quickorder_version_unexpected', self::SEVERITY_WARNING,
+                $this->quickorderVersion() === self::EXPECTED_QUICKORDER_VERSION ? 0 : 1,
+                $this->quickorderVersion()),
+
+            /* 53 — TWIZA's own listener. */
+            $this->staticResult('contract_listener_unavailable', self::SEVERITY_ERROR,
+                is_file(_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/hook/contract.tpl') ? 0 : 1,
+                'views/templates/hook/contract.tpl'),
+
+            /* 54 — a verification run left open. The P8 failure, as a check:
+               rows created by a harness that never finished are still in the
+               orders table (ADR-116). */
+            $this->staticResult('verification_run_left_open', self::SEVERITY_ERROR,
+                count($this->openVerificationRuns()), implode(', ', $this->openVerificationRuns())),
+
+            /* 55 — verification orders still present, whatever the ledger
+               says. Asked of the DATA rather than of the bookkeeping, so a
+               deleted ledger file cannot hide them. */
+            $this->result('verification_orders_present', self::SEVERITY_ERROR,
+                'FROM `' . _DB_PREFIX_ . 'orders` WHERE `payment` LIKE \'TS-VERIFY-%\'', '`id_order`'),
+
+            /* 56 — the contract entry point is on. Informational: somebody
+               turned it on deliberately, and it is worth seeing on the
+               diagnostics screen rather than only in a config table. */
+            $this->staticResult('contract_entry_point_enabled', self::SEVERITY_WARNING,
+                (int) \Configuration::get('TS_CONTRACT_ENTRY_POINT') === 1 ? 1 : 0,
+                'TS_CONTRACT_ENTRY_POINT'),
+
+            /* 57 — enforcement on without rendering on. That combination
+               cannot work: no page issues a token, so every submission from a
+               contract page would fail. */
+            $this->staticResult('contract_required_without_entry_point', self::SEVERITY_ERROR,
+                ((int) \Configuration::get('TS_CONTRACT_REQUIRED') === 1
+                    && (int) \Configuration::get('TS_CONTRACT_ENTRY_POINT') !== 1) ? 1 : 0,
+                'TS_CONTRACT_REQUIRED is on while TS_CONTRACT_ENTRY_POINT is off'),
+
+            /* 58 — a token in the failure log. The fingerprint column holds
+               twelve characters; anything token-shaped is a leak (ADR-109). */
+            $this->result('token_plaintext_in_failure_log', self::SEVERITY_ERROR,
+                'FROM `' . $fail . '`
+                 WHERE `detail` REGEXP \'[a-f0-9]{64}\'', '`id_ts_order_context_failure`'),
+
+            /* 59 — the harness must never reach for a generic order-purging
+               module. Source scan, because the danger is a future edit. */
+            $this->staticResult('harness_uses_generic_purge', self::SEVERITY_ERROR,
+                $this->harnessUsesGenericPurge() ? 1 : 0,
+                'cli/verification-harness.php'),
+
+            /* 60 — several contexts from one browser is NOT an error. The
+               check exists to say so out loud: it is exactly what multi-tab
+               looks like, and somebody reading a context list needs to know
+               that before they "fix" it. */
+            $this->staticResult('multiple_contexts_per_session_informational', self::SEVERITY_WARNING,
+                0, 'several live contexts at once are normal multi-tab behaviour'),
+
+            /* 61 */ $this->result('order_context_transport_not_post', self::SEVERITY_WARNING,
+                'FROM `' . $oc . '` WHERE `token_transport` <> \'' . pSQL(TokenTransport::POST) . '\'',
+                '`id_order`'),
+
+            /* 62 — the pre-validation hook, if quickorder ever gains one. */
+            $this->staticResult('prevalidation_hook_unavailable', self::SEVERITY_WARNING,
+                $this->quickorderHasPreValidationHook() ? 0 : 1,
+                'actionQuickOrderBeforeValidateOrder'),
+
+            /* 63 — front-office output beyond the contract block. The block is
+               the ONE thing P8.5 authorised on the storefront, and it prints
+               no availability; anything else in the namespace rendering to the
+               front is a boundary crossing (ADR-114). */
+            $this->staticResult('front_office_beyond_contract_block', self::SEVERITY_ERROR,
+                count($this->unexpectedFrontOfficeFiles()),
+                implode(', ', $this->unexpectedFrontOfficeFiles())),
+        ];
+    }
+
+    /** The quickorder version this contract was agreed against. */
+    public const EXPECTED_QUICKORDER_VERSION = '1.4.2';
+
+    private function quickorderVersion(): string
+    {
+        $path = _PS_MODULE_DIR_ . 'quickorder/quickorder.php';
+
+        if (!is_file($path)) {
+            return 'absent';
+        }
+
+        if (preg_match("/\\\$this->version\\s*=\\s*'([^']+)'/", (string) file_get_contents($path), $m)) {
+            return $m[1];
+        }
+
+        return 'unknown';
+    }
+
+    private function quickorderExtensionMissing(): bool
+    {
+        $path = _PS_MODULE_DIR_ . 'quickorder/views/templates/hook/quickorder_form.tpl';
+
+        if (!is_file($path)) {
+            return true;
+        }
+
+        return strpos((string) file_get_contents($path), 'quickorder:beforeSubmit') === false;
+    }
+
+    private function quickorderHasPreValidationHook(): bool
+    {
+        $path = _PS_MODULE_DIR_ . 'quickorder/controllers/front/submit.php';
+
+        if (!is_file($path)) {
+            return false;
+        }
+
+        return strpos((string) file_get_contents($path), 'actionQuickOrderBeforeValidateOrder') !== false;
+    }
+
+    private function harnessUsesGenericPurge(): bool
+    {
+        $path = _PS_MODULE_DIR_ . 'twizasolidarity/cli/verification-harness.php';
+
+        if (!is_file($path)) {
+            return false;
+        }
+
+        $code = self::withoutComments((string) file_get_contents($path));
+
+        foreach (['deleteorders', 'purgeorders', 'ordersdelete', 'truncate'] as $needle) {
+            if (stripos($code, $needle) !== false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return string[] */
+    private function openVerificationRuns(): array
+    {
+        $dir = _PS_MODULE_DIR_ . 'twizasolidarity/var/verification-runs';
+
+        if (!is_dir($dir)) {
+            return [];
+        }
+
+        $open = [];
+
+        foreach ((array) glob($dir . '/*.json') as $path) {
+            $data = json_decode((string) file_get_contents((string) $path), true);
+
+            if (is_array($data) && ($data['status'] ?? '') === 'open') {
+                $open[] = (string) ($data['run_id'] ?? basename((string) $path));
+            }
+        }
+
+        return $open;
+    }
+
+    /**
+     * Front-office templates in this module that are NOT the contract block.
+     *
+     * @return string[]
+     */
+    private function unexpectedFrontOfficeFiles(): array
+    {
+        $allowed = ['contract.tpl'];
+        $unexpected = [];
+
+        foreach ([_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/front',
+                  _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/hook'] as $dir) {
+            if (!is_dir($dir)) {
+                continue;
+            }
+
+            foreach ((array) glob($dir . '/*.tpl') as $path) {
+                if (!in_array(basename((string) $path), $allowed, true)) {
+                    $unexpected[] = basename((string) $path);
+                }
+            }
+        }
+
+        return $unexpected;
+    }
+
+    private function columnExists(string $table, string $column): bool
+    {
+        if (!$this->tableExists($table)) {
+            return false;
+        }
+
+        $rows = $this->db->executeS(
+            'SHOW COLUMNS FROM `' . _DB_PREFIX_ . $table . '` LIKE \'' . pSQL($column) . '\''
+        );
+
+        return is_array($rows) && $rows !== [];
     }
 
     /* ═══════════════════════ The boundary P8 must not cross ═══════════════ */

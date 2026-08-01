@@ -121,7 +121,8 @@ class Installer
                    Both hooks are core PrestaShop ones. Neither changes how
                    orders are created; one asks to be told when one is, and
                    the other renders a block that is OFF by default. */
-                $wanted = ['actionValidateOrder', 'displayProductAdditionalInfo'];
+                $wanted = ['actionValidateOrder', 'displayProductAdditionalInfo',
+                    'actionQuickOrderBeforeValidateOrder'];
                 $registered = [];
 
                 foreach ($wanted as $hook) {

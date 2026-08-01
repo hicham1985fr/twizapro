@@ -152,7 +152,8 @@ function upgrade_module_0_8_1($module)
 
        Non-fatal: a module that is installed but not listening is a diagnosable
        state, not a broken migration. */
-    foreach (['actionValidateOrder', 'displayProductAdditionalInfo'] as $hook) {
+    foreach (['actionValidateOrder', 'displayProductAdditionalInfo',
+              'actionQuickOrderBeforeValidateOrder'] as $hook) {
         try {
             if (!$module->isRegisteredInHook($hook)) {
                 if (!$module->registerHook($hook)) {
