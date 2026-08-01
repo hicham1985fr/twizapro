@@ -21,6 +21,7 @@
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --location=<id>
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --sales-point=TEST-SP-01
  *   php modules/twizasolidarity/bin/cleanup-fixtures.php --offer=TEST-OFFER-01
+ *   php modules/twizasolidarity/bin/cleanup-fixtures.php --batch=TEST-BATCH-01
  *
  * Add --dry-run to report what would happen without changing anything.
  *
@@ -59,7 +60,7 @@ use Twiza\Solidarity\Infrastructure\Maintenance\FixtureCleaner;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
-$options = getopt('', ['list', 'cooperative::', 'province::', 'city::', 'region::', 'sales-point::', 'location::', 'offer::', 'dry-run']);
+$options = getopt('', ['list', 'cooperative::', 'province::', 'city::', 'region::', 'sales-point::', 'location::', 'offer::', 'batch::', 'dry-run']);
 $dryRun = array_key_exists('dry-run', $options);
 
 $cleaner = new FixtureCleaner();
@@ -149,6 +150,14 @@ if (array_key_exists('list', $options)) {
         if (!$found) {
             echo "  none\n";
         }
+    }
+
+    $batchFixtures = $cleaner->listBatchFixtures();
+    echo "Stock batch fixtures:\n";
+    if ($batchFixtures === []) { echo "  none\n"; }
+    foreach ($batchFixtures as $row) {
+        printf("  %-18s id=%-4d offer=%-4d status=%s\n", $row['code'],
+            (int) $row['id_ts_stock_batch'], (int) $row['id_ts_cooperative_product_offer'], $row['status']);
     }
 
     $offerFixtures = $cleaner->listOfferFixtures();
@@ -263,7 +272,20 @@ if (!empty($options['offer'])) {
     }
 }
 
-$actions = ['cooperative', 'province', 'city', 'region', 'sales-point', 'location', 'offer'];
+if (!empty($options['batch'])) {
+    $code = (string) $options['batch'];
+
+    if ($dryRun) {
+        echo "  would attempt     batch $code (with its ledger movements)\n";
+    } else {
+        $exit |= $report("batch $code", $cleaner->removeBatchFixture($code));
+        foreach ($cleaner->getLog() as $line) {
+            echo "                    · $line\n";
+        }
+    }
+}
+
+$actions = ['cooperative', 'province', 'city', 'region', 'sales-point', 'location', 'offer', 'batch'];
 $requested = false;
 foreach ($actions as $action) {
     if (isset($options[$action])) {

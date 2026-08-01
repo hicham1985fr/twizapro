@@ -564,8 +564,10 @@ class SalesPointRepository
         $usage = [];
 
         $references = [
-            // 'stock_batches'  => ['ts_stock_batch',    'id_ts_storage_location'],
-            // 'stock_movements'=> ['ts_stock_movement', 'id_ts_storage_location'],
+            /* P5 — a location the ledger ever touched can never be removed,
+               EVEN AT A ZERO BALANCE. The movements name it, and deleting it
+               would make that history unreadable. */
+            'stock_movements' => ['ts_stock_movement', 'id_ts_storage_location'],
         ];
 
         foreach ($references as $label => [$table, $column]) {

@@ -37,7 +37,9 @@ use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
+use Twiza\Solidarity\Domain\Stock\BatchStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\StockRepository;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -125,6 +127,10 @@ final class FixtureCleaner
         $references = [
             /* P4 — a cooperative that supplies anything cannot be removed. */
             'offers' => ['ts_cooperative_product_offer', 'id_ts_cooperative'],
+            /* P5 — counted from the batch's frozen cooperative snapshot rather
+               than through the offer, so a batch still blocks removal even if
+               its offer were somehow gone. */
+            'stock_batches' => ['ts_stock_batch', 'id_ts_cooperative_snapshot'],
             // 'stock_batch' => ['ts_stock_batch',         'id_ts_cooperative'],
             // 'settlements' => ['ts_settlement',          'id_ts_cooperative'],
         ];
@@ -520,6 +526,90 @@ final class FixtureCleaner
         return $outcome;
     }
 
+    /* ═══════════════════════ P5 — batch fixtures ═══════════════════════ */
+
+    /**
+     * Remove ONE stock-batch fixture and its ledger movements.
+     *
+     * This is the ONLY path in the module that deletes a stock movement, and
+     * it is deliberately narrow: CLI only, `TEST-` marker required, and the
+     * batch must be archived first. The ledger is append-only for business
+     * data (ADR-053) — a verification fixture is not business data, and this
+     * is how it leaves without weakening that rule.
+     *
+     * Movements go with their batch: a movement whose batch is gone is an
+     * orphan the diagnostics would report forever.
+     */
+    public function removeBatchFixture(string $code): DeletionOutcome
+    {
+        $code = trim($code);
+        $this->log = [];
+
+        if (!self::isAllowedContext()) {
+            $this->log[] = 'refused: not a CLI context';
+
+            return DeletionOutcome::failed('Fixture cleanup may only run from the command line.');
+        }
+
+        if (!self::isFixtureCode($code)) {
+            $this->log[] = 'refused: "' . $code . '" does not carry the ' . self::FIXTURE_PREFIX . ' marker';
+
+            return DeletionOutcome::failed(
+                'Refused: only codes beginning with ' . self::FIXTURE_PREFIX . ' can be removed.'
+            );
+        }
+
+        $table = _DB_PREFIX_ . StockRepository::TABLE_BATCH;
+
+        if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($table) . '\'')) {
+            $this->log[] = 'the batch table does not exist';
+
+            return DeletionOutcome::notFound();
+        }
+
+        $stock = new StockRepository($this->db);
+        $id = $stock->batchIdByCode($code);
+
+        if ($id <= 0) {
+            $this->log[] = 'no batch with code "' . $code . '"';
+
+            return DeletionOutcome::notFound();
+        }
+
+        $batch = $stock->findBatch($id);
+
+        if ((string) ($batch['status'] ?? '') !== BatchStatus::ARCHIVED) {
+            $this->log[] = 'refused: batch #' . $id . ' is not archived (status='
+                . (string) ($batch['status'] ?? '?') . ')';
+
+            return DeletionOutcome::failed('Archive the batch before removing it.');
+        }
+
+        $usage = $stock->batchUsage($id);
+        $this->log[] = 'batch #' . $id . ' is archived and marked as a fixture';
+        $this->log[] = 'ledger movements to remove: ' . ($usage['stock_movements'] ?? 0);
+
+        $outcome = $stock->deleteBatchCascadeForFixture($id);
+        $this->log[] = 'outcome: ' . $outcome->status();
+
+        return $outcome;
+    }
+
+    /**
+     * Batches whose code carries the fixture marker. Read-only.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listBatchFixtures(): array
+    {
+        $table = _DB_PREFIX_ . StockRepository::TABLE_BATCH;
+
+        if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($table) . '\'')) {
+            return [];
+        }
+
+        return (new StockRepository($this->db))->listBatchFixtures(self::FIXTURE_PREFIX);
+    }
     /**
      * Offers whose code carries the fixture marker. Read-only.
      *
