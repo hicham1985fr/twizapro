@@ -1,0 +1,102 @@
+# P5 — Stock Batches
+
+Module `twizasolidarity` 0.6.0 · schema 5 · 2026-08-01
+
+A **batch** is a quantity of goods received under one cooperative offer, with
+its economics frozen at creation.
+
+---
+
+## 1. Snapshots: the point of the entity
+
+At creation a batch **copies and freezes** six values from the offer:
+
+| Snapshot | Why it is frozen |
+|---|---|
+| `id_ts_cooperative_snapshot` | who supplied *these* goods |
+| `id_product_snapshot` | what they are |
+| `id_product_attribute_snapshot` | which combination — `0` = whole product |
+| `purchase_price_snapshot` | **what will be settled** |
+| `currency_iso_snapshot` | MAD, stored explicitly |
+| `supply_mode_snapshot` | how these goods are owned |
+
+**Nothing re-reads the offer for an existing batch.** `updateBatch()` cannot
+write a snapshot column — the method does not include them.
+
+Verified live: editing the fixture offer from `8.400000` consignment to
+`99.990000` purchased left the batch reading `8.400000` consignment.
+
+See [ADR-054](DECISIONS.md).
+
+---
+
+## 2. There is no quantity column
+
+A batch stores **no quantity at all**. Its stock is the sum of its movements.
+The absence is asserted by a test over the schema.
+
+---
+
+## 3. Status
+
+| Status | Accepts |
+|---|---|
+| `draft` | **only** the opening movement |
+| `open` | everything |
+| `blocked` | inflow and corrections; **no ordinary outflow** |
+| `closed` | nothing |
+| `archived` | nothing |
+
+`blocked` stops goods leaving; it does not stop a mistake being fixed.
+
+**`depleted` is not a status** — it is derived from the balance, and storing it
+would create a second truth. **`available` is not a status either**: commercial
+availability needs quality acceptance (P6) and a sellability decision (P7).
+
+Archiving never deletes a batch or its movements, and a batch that still holds
+stock cannot be archived.
+
+---
+
+## 4. Dates
+
+`production_date` and `expiry_date` are optional and stored as **real SQL
+NULL** when absent — never `0000-00-00`, which reads as a date rather than an
+absence.
+
+When both are present, `expiry_date >= production_date`.
+
+**P5 acts on neither.** There is no FEFO, no automatic unavailability, no
+allocation. Diagnostics report an expired batch that still holds stock, and P6
+and P7 will use the data.
+
+---
+
+## 5. Identity
+
+`code` is the identity and is **UNIQUE**.
+
+`supplier_lot_reference` is **information, not identity** — two cooperatives may
+legitimately use the same lot number. It is indexed, never unique, and a
+diagnostic reports a duplicate **within one offer** as a warning.
+
+---
+
+## 6. Creation rules
+
+A batch can only be created when the offer exists, the snapshots match it, the
+product exists, the combination (if any) belongs to that product, the price is
+greater than zero, the currency is MAD, the supply mode is known, the dates are
+consistent, and the code is unique.
+
+**After creation** those facts may change in the outside world — a product may
+be deleted, the offer archived — and the batch is unaffected. Diagnostics report
+the broken reference; nothing rewrites the snapshot.
+
+---
+
+## 7. Related
+
+- [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)
+- [P4_COOPERATIVE_PRODUCT_OFFERS.md](P4_COOPERATIVE_PRODUCT_OFFERS.md)
+- [DECISIONS.md](DECISIONS.md) — ADR-054

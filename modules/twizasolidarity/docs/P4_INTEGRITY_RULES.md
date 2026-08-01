@@ -3,6 +3,8 @@
 Module `twizasolidarity` 0.5.0 · schema 4 · 2026-07-31
 
 P4 adds **24 read-only checks**, taking the health page from 41 to **65**.
+P4.5 adds 3, and P5 adds 37 — the page now runs **105**. See
+[P5_INTEGRITY_RULES.md](P5_INTEGRITY_RULES.md).
 P4.5 adds **3 administration-conformance checks**, taking it to **68**.
 
 ---

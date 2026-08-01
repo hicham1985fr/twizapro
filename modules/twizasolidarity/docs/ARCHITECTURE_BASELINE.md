@@ -197,25 +197,38 @@ schema fingerprints of `orders`, `order_detail`, `customer`, `product`, `stock_a
 
 ---
 
-## 9. TWIZA Solidarity module — as built in P4 (2026-07-31)
+## 9. TWIZA Solidarity module — as built in P5 (2026-08-01)
 
 | Item | Value |
 | --- | --- |
-| Module version | **0.5.0** |
-| Schema version | **4** |
+| Module version | **0.6.0** |
+| Schema version | **5** |
 | Installed / enabled | Yes / Yes |
-| Owned tables | **16** — 1 technical (`ts_schema_version`) + 15 business |
+| Owned tables | **18** — 1 technical (`ts_schema_version`) + 17 business |
 | Business tables | `ts_geo_region(_lang)`, `ts_geo_province(_lang)`, `ts_geo_city(_lang)`, `ts_cooperative(_lang)`, `ts_sales_point(_lang)`, `ts_sales_point_hours`, `ts_storage_location(_lang)` |
 | Foreign keys / cascades | **none** — application-enforced, diagnostics-verified (ADR-025, ADR-026, ADR-031) |
 | Seeded reference data | the **12** Moroccan regions, ISO 3166-2:MA codes, FR/AR/EN names |
 | Configuration keys | **4** — 3 technical from P1 + `TS_DEFAULT_SALES_POINT_ID` (ADR-039) |
-| Admin tabs | **5** — `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography`, `AdminTsSalesPoints`, `AdminTsCooperativeOffers` |
+| Admin tabs | **6** — `AdminTwizaSolidarity` (parent) → `AdminTsCooperatives`, `AdminTsGeography`, `AdminTsSalesPoints`, `AdminTsCooperativeOffers`, `AdminTsStockLedger` |
 | Registered hooks | **0** — unchanged (ADR-023) |
 | Front-office output | **None** |
 | Overrides added | **0** |
-| Translations | FR + AR XLIFF, **534 units each**, no empty target |
-| Tests | **138 tests / 1915 assertions**, no database access |
-| Integrity checks | **68**, strictly read-only — 37 P2/P3 business, 4 schema conformance, 24 offers, 3 administration conformance |
+| Translations | FR + AR XLIFF, **681 units each**, no empty target |
+| Tests | **161 tests / 2331 assertions**, no database access |
+| Integrity checks | **105**, strictly read-only — 37 P2/P3 business, 4 schema conformance, 24 offers, 3 administration conformance, 37 stock ledger |
+
+### P5 additions
+
+`StockBatch` freezes the offer's economics at creation and stores **no
+quantity**; `StockMovement` is an **append-only ledger** of signed deltas, and
+every balance is a `SUM` computed on demand ([ADR-053](DECISIONS.md),
+[ADR-054](DECISIONS.md)). Negative stock is prevented inside the transaction,
+under `SELECT … FOR UPDATE`, with locks taken in ascending id order
+([ADR-058](DECISIONS.md), [ADR-059](DECISIONS.md)). `idempotency_key` is UNIQUE
+in the schema, so a retried request cannot post twice
+([ADR-057](DECISIONS.md)). **Nothing is written to `stock_available`**, and
+nothing will be until quality acceptance and sellability exist
+([ADR-061](DECISIONS.md)).
 
 ### P4 additions
 
@@ -248,10 +261,13 @@ SalesPointStatus, LocationType, OpeningHours, SalesPointValidator) ·
 `src/Domain/Offer/` (SupplyMode, OfferStatus, OfferEligibility, CapacityPeriod,
 OfferValidator) · `src/Application/SalesPoint/` (DefaultFulfilmentService) ·
 `src/Application/Offer/` (CooperativeStateCascade) ·
+`src/Domain/Stock/` (BatchStatus, MovementType, ActorType, ReferenceType,
+IdempotencyKey, StockValidator) · `src/Application/Stock/`
+(StockLedgerService) ·
 `src/Infrastructure/Catalogue/` (ProductCatalogue — read-only, searchable, paginated) ·
 `src/Infrastructure/Persistence/` (SchemaVersionRepository, GeographyRepository,
 CooperativeRepository, SalesPointRepository, IntegrityRepository,
-SalesPointIntegrityRepository, OfferRepository, OfferIntegrityRepository) ·
+SalesPointIntegrityRepository, OfferRepository, OfferIntegrityRepository,\nStockRepository, StockIntegrityRepository) ·
 `src/Infrastructure/Installation/` (Installer,
 SchemaInstaller, TabInstaller, ConfigurationInstaller, InstallJournal, UninstallPolicy,
 RegionSeeder) · `src/Infrastructure/Maintenance/` (FixtureCleaner) ·

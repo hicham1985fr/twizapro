@@ -128,10 +128,12 @@ module offers, and it is guarded on four fronts:
 The outcome is a `DeletionOutcome`, not a boolean: `deleted`, `blocked_in_use`
 (with the blocking counts), `not_found`, or `failed`.
 
-`locationUsage()` is the **single registration point** where P4 and P5 add their
-reference counts — stock rows, movements, reservations, order lines. It returns
-an empty set today; the guard strengthens automatically as the schema grows,
-without the deletion code changing.
+`locationUsage()` is the **single registration point** where later phases add
+their reference counts. **P5 registered `stock_movements`**: a location the
+ledger has ever touched can no longer be deleted — **even at a zero balance** —
+because the movements name it, and removing it would make that history
+unreadable. Verified live: deletion returned `blocked_in_use` with
+`{"stock_movements":1}`.
 
 > The locking read uses `executeS()`, not `getValue()`. PrestaShop appends
 > `LIMIT 1` to `getValue()` and `getRow()`, which is a syntax error after

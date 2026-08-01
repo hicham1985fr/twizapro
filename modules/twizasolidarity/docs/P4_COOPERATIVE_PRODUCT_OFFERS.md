@@ -102,8 +102,10 @@ half-applied update. `archived → draft` is reversible; `archived → approved`
 not.
 
 `OfferRepository::deleteOffer()` exists **only** for the CLI fixture cleaner. It
-re-checks usage inside the transaction under `SELECT … FOR UPDATE`, and
-`offerUsage()` is the single registration point where P5 adds stock batches.
+re-checks usage inside the transaction under `SELECT … FOR UPDATE`.
+**P5 registered `stock_batches` in `offerUsage()`**: an offer that produced
+stock can no longer be removed, because the batch froze its economics from that
+offer and deleting it would strand a batch whose provenance cannot be read.
 
 ---
 

@@ -223,7 +223,45 @@ modelled by `SellableEligibility` (derived, never stored):
 
 ---
 
-## 5. StockBatch — *V1*
+## 5. StockBatch — *V1* — ✅ **implemented in P5** (see `P5_STOCK_BATCHES.md`)
+
+**Responsibility.** A quantity of goods received under one cooperative offer,
+with its economics **frozen at creation**.
+
+**Key fields** — as built, verified against `SHOW CREATE TABLE` on 2026-08-01:
+
+`id_ts_stock_batch`, `code` (UNIQUE), `id_ts_cooperative_product_offer`,
+`id_ts_cooperative_snapshot`, `id_product_snapshot`,
+`id_product_attribute_snapshot` (**0 = whole product**),
+`purchase_price_snapshot` DECIMAL(20,6), `currency_iso_snapshot`,
+`supply_mode_snapshot`, `supplier_lot_reference`, `production_date`,
+`expiry_date`, `status`, `block_reason`, `notes_internal`,
+`created_by_employee`, `created_at`, `updated_at`.
+
+**There is NO quantity column.** The quantity of a batch is
+`SUM(quantity_delta)` over its movements ([ADR-053](DECISIONS.md)).
+
+**States.** `draft`, `open`, `blocked`, `closed`, `archived`. `depleted` is
+derived from the balance and `available` needs P6/P7 — neither is stored.
+
+**Invariants.**
+- The six `*_snapshot` values are copied from the offer at creation and
+  **never re-read** ([ADR-054](DECISIONS.md)).
+- `purchase_price_snapshot > 0`, currency `MAD`.
+- `expiry_date >= production_date` when both are present; both are real SQL
+  NULL when absent, never `0000-00-00`.
+- A batch holding stock cannot be archived.
+- No delete: archiving keeps the batch and its movements.
+
+> **Superseded P0 sketch.** The original model put `qty_received`,
+> `qty_on_hand`, `qty_reserved`, `qty_sold`, `qty_returned` and
+> `qty_written_off` on the batch. **None was built.** Mutable quantity columns
+> are exactly what an append-only ledger exists to replace: every one of those
+> figures is a query over `ts_stock_movement`. See ADR-053.
+
+---
+
+## 5b. Original P0 sketch — StockBatch
 
 **Responsibility.** The atomic unit of owned stock. **The heart of the model.** Each batch freezes
 one acquisition price for one quantity of one product from one cooperative at one location.
@@ -254,7 +292,35 @@ one acquisition price for one quantity of one product from one cooperative at on
 
 ---
 
-## 6. StockMovement — *V1*
+## 6. StockMovement — *V1* — ✅ **implemented in P5** (see `P5_STOCK_LEDGER.md`)
+
+**Responsibility.** One immutable entry in the append-only stock ledger.
+
+**Key fields** — as built:
+
+`id_ts_stock_movement`, `id_ts_stock_batch`, `id_ts_storage_location`,
+`movement_type`, `quantity_delta` (**signed INT**), `idempotency_key`
+(**UNIQUE**), `payload_fingerprint`, `correlation_key`, `reference_type`,
+`reference_id`, `reference_line_id`, `reverses_movement_id`, `reason_code`,
+`reason_note`, `actor_type`, `actor_id`, `occurred_at`, `created_at`.
+
+**Invariants.**
+- **Append-only**: no update, no ordinary delete, no Back Office edit
+  ([ADR-053](DECISIONS.md)).
+- `quantity_delta != 0`, and its sign must match its type
+  ([ADR-055](DECISIONS.md)).
+- `idempotency_key` is UNIQUE **in the schema**, so a retry cannot post twice
+  ([ADR-057](DECISIONS.md)).
+- An outflow is refused unless the balance, recomputed inside the transaction
+  under a row lock, stays ≥ 0 ([ADR-058](DECISIONS.md)).
+- A transfer writes two correlated movements summing to zero, within one sales
+  point ([ADR-060](DECISIONS.md)).
+- A mistake is corrected by a compensating movement, once only
+  ([ADR-062](DECISIONS.md)).
+
+---
+
+## 6b. Original P0 sketch — StockMovement
 
 **Responsibility.** Append-only ledger. Every quantity change in the system, with its cause.
 

@@ -66,7 +66,10 @@ Verified live (P1 and again in P2): after uninstall the module row and all tabs 
 `TS_MODULE_VERSION` and `TS_LOG_LEVEL` were gone, and **every table** — the schema registry with its
 history rows plus every geography and cooperative row — survived, along with `TS_SCHEMA_VERSION`.
 
-**As of P4** the retained set is **16 tables**: 1 technical + 15 business, now including
+**As of P5** the retained set is **18 tables**: 1 technical + 17 business, now
+including `ts_stock_batch` and the append-only `ts_stock_movement` — a stock
+ledger is business history of the same kind as the price journal, and an
+operational act must never destroy it. It also includes
 `ts_cooperative_product_offer` and the append-only `ts_offer_price_history` —
 an acquisition-price journal is exactly the kind of financial history a standard
 uninstall must never destroy. It also includes

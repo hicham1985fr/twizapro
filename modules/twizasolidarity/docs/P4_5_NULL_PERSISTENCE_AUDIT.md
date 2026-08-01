@@ -60,6 +60,18 @@ genuinely opens at 00:00.
 **Result: every write path that can carry a NULL already passes the flag.** No
 column in the module persists an intended NULL as a misleading zero.
 
+### P5 additions — audited, both correct
+
+| Table | Column | Type | `$null_values` | Stored as |
+|---|---|---|---|---|
+| `ts_stock_batch` | `production_date`, `expiry_date` | DATE | **yes** | `NULL`, never `0000-00-00` |
+| `ts_stock_batch` | `supplier_lot_reference`, `block_reason`, `notes_internal`, `created_by_employee` | mixed | **yes** | `NULL` |
+| `ts_stock_movement` | `correlation_key`, `reference_type`, `reference_id`, `reference_line_id`, `reverses_movement_id`, `reason_code`, `reason_note`, `actor_id` | mixed | **yes** | `NULL`, never `0` |
+
+A `reference_id` of `0` would read as "row 0"; a `0000-00-00` expiry would read
+as a real date. Both are reported by `stock_intended_null_as_zero`.
+
+
 ---
 
 ## 3. Writes that do NOT pass the flag, and why that is correct

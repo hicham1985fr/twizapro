@@ -1,0 +1,96 @@
+# P5 — The Stock Ledger
+
+Module `twizasolidarity` 0.6.0 · schema 5 · 2026-08-01
+
+---
+
+## 1. The constitutional rule
+
+> **There is no "set the stock quantity" operation. Every change in stock is a
+> new, immutable StockMovement.**
+
+The quantity of anything is the **sum of the movements that apply to it**,
+computed on demand:
+
+| Question | Query |
+|---|---|
+| How much of this batch exists? | `SUM(quantity_delta) GROUP BY batch` |
+| How much is in this location? | `SUM(quantity_delta) GROUP BY batch, location` |
+| How much has this offer supplied? | `SUM(quantity_delta)` joined through the batch |
+
+**No mutable quantity or balance column exists anywhere** — not on the batch,
+not on the movement, and not in a projection table. See
+[ADR-053](DECISIONS.md).
+
+---
+
+## 2. What is forbidden
+
+- updating the quantity of an existing movement;
+- deleting a business movement;
+- storing a `current_quantity` on a batch;
+- adjusting a balance directly;
+- fixing a mistake by erasing the original.
+
+A mistake is corrected by a **compensating movement** that references the
+original and reverses it ([P5_TRANSFERS_AND_CORRECTIONS.md](P5_TRANSFERS_AND_CORRECTIONS.md)).
+
+---
+
+## 3. Append-only, enforced
+
+| Layer | How |
+|---|---|
+| Repository | no `updateMovement()`, no `deleteMovement()`; a test asserts the absence |
+| SQL | exactly **one** `DELETE` against the movement table, inside `deleteBatchCascadeForFixture()` |
+| Back Office | no edit and no delete control; the page says so |
+| Uninstall | both tables are business data and are **retained** |
+| Fixture cleanup | CLI only, `TEST-` marker, batch archived first, movements removed with their batch |
+| Diagnostics | a check reports if a mutation method ever appears on the repository |
+
+---
+
+## 4. Balances are queries, not columns
+
+`StockLedgerService` exposes `balanceOfBatch()`, `balanceOfBatchLocation()` and
+`balanceOfOffer()`. `StockRepository::balancesByLocation()` returns the
+per-location breakdown, and the batch list computes its balance as a subquery.
+
+**A projection table is deliberately absent.** One would be legitimate at scale
+— but it must be derived, fully rebuildable, and never the source of truth. With
+zero rows today it would be machinery guarding a problem that does not exist,
+and one more thing that can silently disagree.
+
+---
+
+## 5. Reading the ledger
+
+The Back Office movement view shows, per movement: id, type, signed quantity,
+location, **running balance**, correlation key, reference, the movement it
+reverses, actor, reason, when it occurred and when it was recorded.
+
+The running balance is computed while reading, in occurrence order. It is not
+stored.
+
+---
+
+## 6. The limitation, stated plainly
+
+This is **application-level** immutability. The module's database user holds
+`UPDATE` and `DELETE` on its own tables, so direct SQL can still alter a row and
+**no application guarantee can prevent that** ([ADR-063](DECISIONS.md)).
+
+What exists instead is detection — negative balances, unbalanced transfer pairs,
+double reversals, sign/type mismatches, duplicate idempotency keys, and
+movements created before their batch. See
+[P5_INTEGRITY_RULES.md](P5_INTEGRITY_RULES.md).
+
+---
+
+## 7. Related
+
+- [P5_STOCK_BATCHES.md](P5_STOCK_BATCHES.md)
+- [P5_MOVEMENT_TYPES.md](P5_MOVEMENT_TYPES.md)
+- [P5_LOCKING_AND_CONCURRENCY.md](P5_LOCKING_AND_CONCURRENCY.md)
+- [P5_IDEMPOTENCY.md](P5_IDEMPOTENCY.md)
+- [P5_STOCKAVAILABLE_BOUNDARY.md](P5_STOCKAVAILABLE_BOUNDARY.md)

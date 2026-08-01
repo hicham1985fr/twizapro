@@ -1123,3 +1123,150 @@ plainly is better than implying a guarantee the code does not make.
 - **No modification of `quickorder`, core, the theme, `cooperativemaker`,
   `orderdeliverydocs`, or any existing override.**
 - **Nothing pushed to any remote.**
+
+---
+
+# P5 — Stock Batches and the Append-Only Stock Ledger
+
+**Date.** 2026-08-01 · **Module** 0.5.0 → **0.6.0** · **Schema** 4 → **5**
+**Branch.** `master`, from `0812198e`. **Nothing pushed to any remote.**
+
+## 1. Preflight
+
+All fifteen checks passed. HEAD `0812198e`, module 0.5.0 / schema 4, installed
+and enabled, 138 tests / 1915 assertions, FO/BO 200, 12 regions, 0 cooperatives,
+0 sales points, 0 locations, 0 offers, no stock tables, 0 fixtures, 0 hooks.
+All 69 products still discoverable through the P4.5 selector (69/69 by search,
+69/69 by `describeProduct()`).
+
+Counters: orders 596, customers 1071, products 69, `stock_available` 77 /
+19,581, `qo_notifications` 541, legacy cooperatives 9.
+
+Backup `twiza-db-20260801-000739.sql.gz`: `0600`, outside `public_html`,
+`gzip -t` OK, 388 tables, valid trailer, untracked.
+
+## 2. The mandatory rollback gate — and what it caught
+
+The gate required proving the created/adopted contract **by execution**, in
+isolation, without using the store database as disposable. I built
+`tests/InMemoryDb.php`: a `Db` subclass that understands `SHOW TABLES LIKE`,
+`CREATE TABLE` and `DROP TABLE` and touches no database at all.
+
+**It found a real defect on the first run.**
+
+`SchemaInstaller::install()` journalled created tables only *after every
+statement had succeeded*. A statement failing half way through returned `false`
+**before** recording anything as created. `rollbackFailedInstall()` drops
+precisely what the journal reports — so it would have dropped **nothing**,
+leaving the tables that attempt had already created stranded in the database.
+
+The `"only"` half of the P1 promise held. The `"rolls back"` half did not, and
+had not since P1.
+
+Fixed by journalling on every exit path. Re-proven: 13 tables journalled as
+created and removed, the adopted table and the registry surviving, one message
+collected, no fatal. This is exactly why the gate demanded execution rather
+than a reading of the code.
+
+## 3. What was built
+
+Two tables. `StockBatch` with six frozen snapshots and **no quantity column**;
+`StockMovement`, append-only, carrying a signed delta and a UNIQUE idempotency
+key.
+
+Domain: `BatchStatus`, `MovementType`, `ActorType`, `ReferenceType`,
+`IdempotencyKey`, `StockValidator`. Application: `StockLedgerService`.
+Infrastructure: `StockRepository`, `StockIntegrityRepository`. Back Office:
+`AdminTsStockLedger`.
+
+Eleven ADRs (053–063), nine documents, 147 FR/AR units per locale, 37
+diagnostics, 23 tests.
+
+## 4. The decisions that shaped it
+
+**No "set the quantity" operation.** The obvious model is a `quantity` column
+that goes up and down; it is also the model that cannot answer "how did we get
+here?" and where a lost UPDATE silently destroys stock.
+
+**Idempotency in the schema, not in PHP.** A PHP check can be overtaken by a
+concurrent request; two inserts cannot both win a UNIQUE index. This directly
+addresses P0's risk R2 — `quickorder` has no idempotency guard, and once stock
+hangs off that path a double submit would consume stock twice.
+
+**The balance is recomputed after the lock.** `SELECT SUM(...)` → compare →
+`INSERT` is wrong under concurrency: both requests read a sufficient balance and
+both write, and nothing errors.
+
+**Transfers stay within one sales point.** A transfer records an outflow and an
+inflow at the same instant. Between two locations of one depot that is accurate;
+between Casablanca and Agadir it is a lie, and P7's availability would sell
+stock that is on a lorry.
+
+**Nothing is written to `stock_available`.** The ledger records *physical*
+quantity. What may be *sold* excludes quarantine, damage, returns and
+non-sellable locations — and deciding that needs P6 and P7. Mirroring now would
+publish quarantined stock as buyable, and the failure would be invisible until
+a customer bought it.
+
+## 5. Defects found and fixed
+
+| # | What | Severity | Resolution |
+| --- | --- | --- | --- |
+| 69 | `SchemaInstaller::install()` journalled created tables only on success, so a mid-file failure left them stranded | **Moderate** | Journal on every exit path. Found by the mandatory isolated proof, not by reading the code — and latent since P1 |
+| 70 | `SchemaInstaller::OWNED_TABLES` / `BUSINESS_TABLES` needed the two new tables, or uninstall would not have known to retain them | Minor | Added; caught by the suite |
+
+## 6. Defects in my own tests and harnesses
+
+| # | What | Resolution |
+| --- | --- | --- |
+| 71 | Test 143 counted `SUM(\`quantity_delta\`)` and missed the aliased `SUM(m.\`quantity_delta\`)` | **My test was crude.** Now matches both forms |
+| 72 | Test 157 flagged `MovementType.php` for a "reserve" routine — it was `reserved()`, the list of types held back for later phases | **My test was crude**, and backwards. Now uses a word boundary |
+| 73 | Tests 9 and 159 flagged `StockIntegrityRepository` for containing INSERT/DELETE — it *searches* the module source for writes to `stock_available`, so its own regex contains those words | **My tests were crude**, the fourth time this class of false positive has appeared. Test 159 now asserts the class calls no write method at all, and pins that INSERT appears exactly once |
+| 74 | The verification script was run twice and the second pass posted a −8 adjustment that the first had refused | **Not a code defect** — the balance was 10 rather than 7 by then, so it was correctly allowed. But it made the output misleading, so I cleaned the fixtures and re-ran once for an authoritative record |
+
+## 7. Eleven earlier tests rescoped
+
+Tests 3, 6, 9, 10, 22, 36, 63, 71, 90, 98, 99, 114, 121, 123 and 138 pinned the
+pre-P5 baseline. Each moved to the new measurement with its guarantee intact.
+Tests 36, 90, 121 and 138 now guard the **P5/P6** boundary. Test 114 previously
+asserted no stock tables exist; it now asserts what actually stays true — the
+**offer** carries no quantity, and its supply mode remains a label.
+
+Final: **161 tests / 2331 assertions, all passing.**
+
+## 8. Live verification
+
+Fixture cooperative → offer → sales point → two locations → batch, then:
+opening 10 (balance 10, draft→open); same key same payload (`already_applied`,
+still one movement); same key different payload (`idempotency_conflict`);
+adjust −3 (7); attempt −8 (**refused**, still 7); transfer 2 (MAIN 5, second 2,
+total 7, **pair sum 0**); a transfer to a non-existent destination (**no partial
+write**); correct the −3 (back to 10); correct it again (`already_reversed`);
+original movement unchanged.
+
+Editing the offer to `99.990000` purchased left the batch reading `8.400000`
+consignment.
+
+Guards: `offerUsage` `{"stock_batches":1}`, `cooperativeUsage`
+`{"offers":1,"stock_batches":1}`, `locationUsage` `{"stock_movements":4}`, and
+deleting a location with history returned `BLOCKED_IN_USE`.
+
+Fixtures removed in dependency order. Diagnostics: **105 checks, 0 flagged**.
+
+**`stock_available` and every product fingerprint identical before and after.**
+
+## 9. Explicitly NOT done in P5
+
+- **No receiving, shipment, replenishment, quality inspection or advanced
+  quarantine workflow.**
+- **No reservation, allocation, fulfilment, sales-point routing or customer
+  availability.**
+- **No `stock_available` synchronisation**, no stock/product/order hook, no
+  cron, no front-office output.
+- **No FEFO/FIFO, no fair-allocation scoring, no automatic stock import**, and
+  no automatic creation of offers or cooperatives.
+- **No settlements or commissions.**
+- **No mutable balance table**, and no projection.
+- **No modification of `quickorder`, core, the theme, `cooperativemaker`,
+  `orderdeliverydocs`, products or `stock_available`.**
+- **Nothing pushed to any remote.**

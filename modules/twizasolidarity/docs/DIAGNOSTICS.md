@@ -70,6 +70,13 @@ Read-only checks covering translation completeness, geography consistency, exter
 health and code uniqueness. Each reports a count, a severity, sample identifiers and the admin
 screen where it is corrected by hand. **Nothing is repaired automatically.**
 
+**P5 raised the total to 105**, adding 37 checks for the stock ledger: batch
+snapshot integrity, movement sign and vocabulary, transfer pair balance, double
+reversal, negative balances, and three that check the GUARDS rather than the
+data — a usage guard that stopped counting, a mutation method appearing on the
+ledger repository, and any write to `stock_available`. See
+`P5_INTEGRITY_RULES.md`.
+
 **P4.5 raised the total to 68**, adding three checks for failures that are
 silent by nature: the product selector service being absent, the migration
 error collector being absent, and an intended NULL persisted as a misleading
@@ -116,7 +123,8 @@ php modules/twizasolidarity/bin/cleanup-fixtures.php --list
 ```
 
 Targets: `--cooperative=CODE`, `--province=ID`, `--city=ID`, `--region=ID`,
-`--sales-point=CODE`, `--location=ID`, and since P4 `--offer=CODE`. Add `--dry-run` to report
+`--sales-point=CODE`, `--location=ID`, `--offer=CODE`, and since P5
+`--batch=CODE` (which removes the batch's ledger movements with it). Add `--dry-run` to report
 without changing anything.
 
 Removing a sales point fixture requires it to be archived, inactive, not the

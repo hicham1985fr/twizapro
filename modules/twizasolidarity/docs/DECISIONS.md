@@ -59,6 +59,17 @@ Created 2026-07-31 (P0). **Revised 2026-07-31 (P0.5)** following the review verd
 | 050 | Catalogue data quality is reported, never repaired | **accepted (new in P4)** |
 | 051 | Acquisition price: DECIMAL(20,6), MAD, internal only | **accepted (new in P4)** |
 | 052 | Administration completeness is a correctness property | **accepted (new in P4.5)** |
+| 053 | The ledger is the source of truth, and append-only | **accepted (new in P5)** |
+| 054 | A batch freezes the offer economics | **accepted (new in P5)** |
+| 055 | Signed integer deltas from a closed vocabulary | **accepted (new in P5)** |
+| 056 | `opening_in` is not a receipt | **accepted (new in P5)** |
+| 057 | Idempotency keys, enforced by the database | **accepted (new in P5)** |
+| 058 | Negative stock is prevented under a row lock | **accepted (new in P5)** |
+| 059 | Deterministic lock ordering | **accepted (new in P5)** |
+| 060 | Internal transfers stay within one sales point | **accepted (new in P5)** |
+| 061 | No StockAvailable synchronisation before P7 | **accepted (new in P5)** |
+| 062 | Corrections are compensating movements | **accepted (new in P5)** |
+| 063 | Application-level immutability, stated honestly | **accepted (new in P5)** |
 
 > ADR-002 (*SalesPoint independent from Multistore*, P0) stated the principle.
 > **ADR-033 is its implemented form**, and extends it to `ps_store`, which P0 had
@@ -1771,3 +1782,234 @@ CLI only, and its own approval.
 
   This ADR **binds later phases**: any P5+ administrative screen listing stock
   batches, movements or settlements must be able to reach every row it governs.
+
+---
+
+### ADR-053 — The ledger is the source of truth, and it is append-only
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Context.** The obvious model is a `quantity` column on the batch that goes
+  up and down. It is also the model that cannot answer "how did we get here?",
+  and the one where a lost UPDATE silently destroys stock.
+- **Decision.** **There is no "set the quantity" operation.** Every change is a
+  new, immutable `StockMovement` carrying a signed delta. The quantity of
+  anything — a batch, a batch in one location, an offer — is `SUM(quantity_delta)`
+  computed on demand. **No mutable quantity or balance column exists anywhere**,
+  and a test asserts the absence for both tables.
+
+  Append-only means: no `updateMovement()`, no `deleteMovement()`, no Back
+  Office control that edits or removes a row, and no reason field that can be
+  rewritten after the fact. The single `DELETE` against the movement table is
+  the fixture cascade, reachable only from the CLI cleaner behind the `TEST-`
+  marker.
+- **Alternatives.**
+  (a) *A mutable quantity column.* Rejected: it loses history, and two
+  concurrent writes lose stock.
+  (b) *A ledger plus a cached balance column.* Rejected for P5. A projection is
+  legitimate at scale, but it must be derived, fully rebuildable, and never the
+  source of truth — and with zero rows today it would be machinery guarding
+  against a performance problem that does not exist.
+- **Consequences.** Every quantity is reconstructible from the movements that
+  produced it. Cost: a balance is a `SUM` rather than a column read. If a
+  projection becomes necessary, it is added as a derived, rebuildable read
+  model with its rebuild procedure documented — never as a second truth.
+
+---
+
+### ADR-054 — A batch freezes the offer's economics
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Context.** A batch is received under an offer. If it read the offer's price
+  when a settlement was computed, renegotiating the offer would silently rewrite
+  what is owed for goods received months earlier.
+- **Decision.** At creation a batch **copies and freezes** the cooperative id,
+  product id, combination id, purchase price, currency and default supply mode
+  from the offer. Every one is a `*_snapshot` column. **Nothing re-reads the
+  offer for an existing batch**, and `updateBatch()` cannot write a snapshot
+  column — the method simply does not include them.
+- **Consequences.** Verified live: editing the fixture offer from `8.400000`
+  consignment to `99.990000` purchased left the batch reading `8.400000`
+  consignment. An offer may be edited or archived freely without falsifying
+  history. Cost: the same values are stored twice, which is the point —
+  redundancy is what makes the record independent.
+
+---
+
+### ADR-055 — Signed integer deltas, from a closed vocabulary
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Decision.** `quantity_delta` is a **signed INT**: inbound positive, outbound
+  negative, **never zero**. Each of the seven P5 movement types fixes the sign it
+  may carry, and a mismatch is refused rather than stored.
+
+  Seven further types — `receipt_in`, `sale_out`, `customer_return_in`,
+  `supplier_return_out`, `damage_out`, `quarantine_transfer`, `fulfilment_out` —
+  are **named but not usable**. Naming them stops a later phase inventing a
+  colliding string; refusing them stops anything posting a movement whose
+  workflow does not exist yet.
+- **Alternatives.** *A DECIMAL quantity.* Deferred: PrestaShop quantities are
+  integers, and weight-based goods need a unit-of-measure model that P5 does not
+  have. Adding decimals later is an additive column change; guessing now is a
+  half-built feature.
+
+---
+
+### ADR-056 — `opening_in` is not a receipt
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Context.** P5 needs some way to put stock into the ledger, but real
+  receiving — with supplier delivery, quality acceptance and quarantine — is P6.
+- **Decision.** `opening_in` exists for **verification, initial migration and
+  administratively-authorised opening stock**. It is not a receipt from a
+  cooperative, and the Back Office says so on the page. It targets only
+  `sellable` or `general` locations, requires a reason and an actor, and creates
+  the batch and its opening balance in **one transaction**.
+- **Consequences.** P6 adds `receipt_in` as the normal path. `opening_in` then
+  becomes what it already is: an administrative exception with its own audit
+  trail. No bulk import exists, deliberately.
+
+---
+
+### ADR-057 — Idempotency keys, enforced by the database
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Context.** P0 recorded risk R2: `quickorder` has no idempotency guard, so a
+  double-submitted form creates two orders today. Once stock hangs off that
+  path, a double submit consumes stock twice.
+- **Decision.** Every movement carries a **stable** `idempotency_key`, and the
+  column is **UNIQUE in the schema**. The guarantee is therefore in the
+  database, not in PHP: two concurrent inserts cannot both win.
+
+  Beside it sits a `payload_fingerprint`. **Same key + same payload** is a
+  genuine retry and returns the existing movement (`already_applied`). **Same
+  key + different payload** is a programming error and is refused
+  (`idempotency_conflict`) and logged.
+
+  The fingerprint deliberately excludes the timestamp and the actor: retrying a
+  minute later, or from another session, is still the same operation. A key must
+  never be derived from the clock — it would change on the retry and defeat the
+  mechanism entirely.
+
+  A transfer derives two per-side keys from one operation key, so a retry
+  reproduces both and cannot half-apply.
+- **Consequences.** Verified live: re-sending the same key with the same payload
+  produced no second movement and left the balance at 10; re-sending it with a
+  different payload was refused.
+
+---
+
+### ADR-058 — Negative stock is prevented under a row lock
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Context.** The obvious check — `SELECT SUM(...)`, compare, then `INSERT` —
+  is wrong under concurrency. Two requests can both read a sufficient balance
+  and both write, and the stock goes negative with no error anywhere.
+- **Decision.** Every outflow follows a fixed sequence: **open a transaction →
+  lock the batch row with `SELECT … FOR UPDATE` → recompute the balance inside
+  the transaction → check `balance + delta >= 0` → insert → commit.**
+  The balance is recomputed *after* the lock; a value read before it is
+  worthless.
+
+  The lock uses `executeS()`, not `getRow()`: PrestaShop appends `LIMIT 1`,
+  which is a syntax error after `FOR UPDATE` — the defect found in P2.5.
+- **Consequences.** Verified live: with 7 in stock, an attempt to take 8 was
+  refused and the balance stayed 7. Cost: every outflow serialises on its batch
+  row. That is the correct trade — a batch is exactly the granularity at which
+  stock contention is real.
+
+---
+
+### ADR-059 — Deterministic lock ordering
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Context.** A transfer locks two locations. Two transfers between the same
+  pair in opposite directions, each locking its own source first, deadlock.
+- **Decision.** Locks are always taken in **ascending id order** — batches by
+  `id_ts_stock_batch`, then locations by `id_ts_storage_location`. Ordering is
+  applied in code (`sort($ids, SORT_NUMERIC)`), not left to the order the caller
+  happened to pass.
+- **Consequences.** Two operations touching the same rows acquire them in the
+  same sequence, so one waits instead of both dying. Every future multi-row
+  operation must obey the same rule.
+
+---
+
+### ADR-060 — Internal transfers stay within one sales point
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Context.** A transfer writes an outflow and an inflow at the same instant.
+  Between two storage locations of the same depot that is accurate. Between
+  Casablanca and Agadir it is a lie: the goods are on a lorry, belonging to
+  neither.
+- **Decision.** In P5 a transfer may only move stock **between storage locations
+  of the same sales point**. A cross-point transfer is refused with an
+  explanation.
+- **Alternatives.** *Allow it and treat the ledger as administrative.* Rejected:
+  the ledger would report stock as present at the destination before it arrived,
+  and P7's availability would sell it.
+- **Consequences.** Moving goods between sales points needs a shipment workflow
+  with goods-in-transit, which is a later phase. Until then the restriction
+  keeps the ledger honest about where things physically are.
+
+---
+
+### ADR-061 — No `StockAvailable` synchronisation before P7
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Context.** PrestaShop's `stock_available` drives what customers can buy. The
+  tempting move is to mirror the TWIZA ledger into it as soon as the ledger
+  exists.
+- **Decision.** **P5 writes nothing to `stock_available`.** No hook, no cron, no
+  API call, no front-office output. A test scans every module file for a write
+  or a `StockAvailable::update()` call, and a run-time diagnostic reports one if
+  it ever appears.
+- **Why the order matters.** The ledger records **physical quantity**. What may
+  be sold is a different number: it excludes quarantined goods, damaged goods,
+  returns awaiting inspection, and anything in a non-sellable location. That
+  distinction needs quality acceptance (P6) and a sellability decision (P7).
+  Mirroring physical quantity into `stock_available` now would publish
+  quarantined stock as buyable — the failure would be invisible until a customer
+  bought something that should not have been sold.
+- **Consequences.** The two systems stay separate until something can correctly
+  translate between them. Verified live: an MD5 fingerprint over
+  `stock_available` was identical before and after the whole P5 verification.
+
+---
+
+### ADR-062 — Corrections are compensating movements
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Decision.** A wrong movement is **never edited or deleted**. A correction
+  posts a **new** movement with the opposite sign, referencing the original
+  through `reverses_movement_id`, carrying its own idempotency key, a reason and
+  an actor.
+
+  A movement may be reversed **once**. Correcting one side of a transfer
+  corrects **both**, because half a transfer is not a state the ledger should be
+  able to reach.
+
+  A correction obeys every other rule, including negative-stock prevention:
+  reversing an inflow whose goods have since left is **refused**, not silently
+  allowed to drive the balance negative.
+- **Consequences.** The ledger shows what happened *and* what was corrected,
+  which is what an audit needs. Verified live: correcting a −3 adjustment
+  returned the balance to 10, a second correction of the same movement was
+  refused, and the original row was unchanged.
+
+---
+
+### ADR-063 — Application-level immutability, stated honestly
+
+- **Date.** 2026-08-01 (P5). **Status.** **accepted**.
+- **Decision.** The ledger is append-only **through the application**. It is
+  **not** tamper-proof against direct SQL: the module's database user holds
+  `UPDATE` and `DELETE` on its own tables — PrestaShop requires broad
+  privileges, and the fixture cascade needs `DELETE`.
+- **What exists instead.** Detection. Diagnostics report negative balances,
+  unbalanced transfer pairs, movements reversed twice, corrections that do not
+  exactly reverse their original, sign/type mismatches, duplicate idempotency
+  keys, and movements created before the batch they belong to.
+- **Consequences.** Genuine tamper-evidence would need a separate database user,
+  triggers refusing `UPDATE`/`DELETE`, or per-row hash chaining. None is
+  implemented. Saying so plainly is better than implying a guarantee the code
+  does not make — the same position taken for price history in P4.5.

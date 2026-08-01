@@ -94,8 +94,10 @@ ids start at 1, so it cannot collide with a real one.
 
 ## 5. What P5 must do with this
 
-P5 copies the offer's **current** price onto a `StockBatch` and **freezes it
-there** (ADR-020, ADR-045).
+P5 does exactly this: `StockBatch.purchase_price_snapshot` is copied from the
+offer at creation and **never re-read** ([ADR-054](DECISIONS.md)). Verified
+live — editing the offer from `8.400000` to `99.990000` left the batch reading
+`8.400000`.
 
 It must **not** walk the price history to re-price an old batch. The history
 exists so a human can reconstruct what was agreed and when — not as a lookup

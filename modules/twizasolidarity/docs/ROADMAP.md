@@ -303,7 +303,7 @@ a change "from 0.000000" and would have turned an absent maximum quantity into
 
 ---
 
-## P5 — Stock batches and the stock ledger
+## P5 — Stock batches and the stock ledger ✅ *done — 2026-08-01*
 
 - **Goal.** The core of the system: batch stock with frozen acquisition price, plus an append-only
   movement ledger.
@@ -319,6 +319,47 @@ a change "from 0.000000" and would have turned an absent maximum quantity into
 - **Risks.** ⚠️ **Highest-risk phase.** Ledger bugs are silent and compound. Mitigation: this is the
   first phase that gets automated tests (see P1 gate on tooling); reconciliation report from day one.
 - **Gate.** Concurrency and reconciliation evidence reviewed before proceeding.
+
+### P5 outcome
+
+Delivered at module **0.6.0**, schema **5**. `ts_stock_batch` and the
+append-only `ts_stock_movement`.
+
+**The constitutional rule holds:** there is no "set the quantity" operation and
+no mutable quantity or balance column anywhere. Every balance is a `SUM` over
+the ledger (ADR-053).
+
+**Deviations from the sketch above, each recorded as an ADR.** The batch does
+**not** carry `qty_received` / `qty_on_hand` / `qty_reserved` / `qty_sold` /
+`qty_returned` / `qty_written_off` — every one of those is a query, not a
+column. Ownership is a frozen `supply_mode_snapshot` copied from the offer
+(ADR-054). Internal transfers are restricted to storage locations of the **same
+sales point**, because a ledger entry must not imply instantaneous logistics
+between cities (ADR-060).
+
+Also delivered: idempotency enforced by a **UNIQUE index**, so a retried request
+cannot post twice (ADR-057); negative-stock prevention inside the transaction
+under `SELECT … FOR UPDATE` with deterministic lock ordering (ADR-058,
+ADR-059); atomic transfers and compensating corrections (ADR-062); usage guards
+extended so an offer with a batch, a cooperative with a batch and a location
+with ledger history all become undeletable; **37 read-only checks (105 total)**;
+**161 tests / 2331 assertions**; 147 FR/AR translation units per locale (681
+each).
+
+**Nothing is written to `stock_available`** (ADR-061) — the ledger records
+physical quantity, and what may be *sold* needs quality acceptance (P6) and a
+sellability decision (P7).
+
+**Verified live:** opening 10 → adjust −3 → refuse −8 → transfer 2 → correct
+the −3 → refuse a second correction, with balances 10 / 7 / 7 / (5+2) / 10 / 10
+at each step; the pair summing to zero; a failed transfer leaving no partial
+write; and the batch snapshots unchanged after the offer was edited to
+`99.990000` purchased. `stock_available` and every product fingerprint were
+identical before and after.
+
+**A rollback defect was found before the live run**, by the mandatory isolated
+proof: `SchemaInstaller::install()` journalled created tables only on success,
+so a mid-file failure would have left them stranded. Fixed and re-proven.
 
 ---
 
