@@ -636,8 +636,16 @@ class SalesPointRepository
                cannot be removed: both name it, and both are permanent. */
             'shipments' => ['ts_stock_shipment', 'id_ts_sales_point'],
             'receiving_sessions' => ['ts_receiving_session', 'id_ts_sales_point'],
+            /* P10 — a fulfillment names the point it was served from. This
+               entry sat commented out through P10 itself; the fulfillment
+               guards covered batches, locations, contexts, reservations and
+               order lines, and nobody noticed the point. */
+            'fulfillments' => ['ts_order_fulfillment', 'id_ts_sales_point'],
+            /* P11 — a policy is a threshold somebody set FOR this point, and a
+               request is stock somebody asked for it. Both name it. */
+            'replenishment_policies' => ['ts_replenishment_policy', 'id_ts_sales_point'],
+            'replenishment_requests' => ['ts_replenishment_request', 'id_ts_sales_point'],
             // 'stock_batches' => ['ts_stock_batch',      'id_ts_sales_point'],
-            // 'fulfilments'   => ['ts_order_fulfillment','id_ts_sales_point'],
             // 'kiosk_devices' => ['ts_kiosk_device',     'id_ts_sales_point'],
         ];
 

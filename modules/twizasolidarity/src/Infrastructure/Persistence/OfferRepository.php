@@ -524,6 +524,12 @@ final class OfferRepository
             /* P6 — the offer is what a shipment item promises and what the
                batch froze its economics from. Both must keep it. */
             'shipment_items' => ['ts_stock_shipment_item', 'id_ts_cooperative_product_offer'],
+            /* P11 — a replenishment line names this offer as the source it
+               was ordered from, and its frozen price came from here. Deleting
+               the offer would leave an approved request unable to say what it
+               agreed to (ADR-147). Historical lines count: a cancelled request
+               is still a record of what was asked for. */
+            'replenishment_request_items' => ['ts_replenishment_request_item', 'id_ts_cooperative_product_offer'],
             // 'settlements'   => ['ts_settlement_item','id_ts_cooperative_product_offer'],
         ];
 

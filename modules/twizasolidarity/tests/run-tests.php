@@ -107,6 +107,13 @@ use Twiza\Solidarity\Domain\Fulfillment\FulfillmentItemStatus;
 use Twiza\Solidarity\Domain\Fulfillment\FulfillmentStatus;
 use Twiza\Solidarity\Domain\Fulfillment\FulfillmentType;
 use Twiza\Solidarity\Domain\Fulfillment\SaleOutPolicy;
+use Twiza\Solidarity\Application\Replenishment\ReplenishmentNeedService;
+use Twiza\Solidarity\Application\Replenishment\ReplenishmentReconciliationService;
+use Twiza\Solidarity\Domain\Replenishment\OfferSelectionPolicy;
+use Twiza\Solidarity\Domain\Replenishment\ReplenishmentPolicy;
+use Twiza\Solidarity\Domain\Replenishment\RequestSource;
+use Twiza\Solidarity\Domain\Replenishment\RequestStatus;
+use Twiza\Solidarity\Infrastructure\Persistence\ReplenishmentRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
@@ -268,10 +275,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(8, count(TabInstaller::tabs()), 'eight tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments');
+    $r->assertSame(9, count(TabInstaller::tabs()), 'nine tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -4679,7 +4686,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(8, count(TabInstaller::tabs()), 'eight tabs after P10');
+    $r->assertSame(9, count(TabInstaller::tabs()), 'nine tabs after P11');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -6202,7 +6209,7 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(8, count(TabInstaller::tabs()), 'eight tabs after P10');
+    $r->assertSame(9, count(TabInstaller::tabs()), 'nine tabs after P11');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -12759,6 +12766,703 @@ $r->test('362. The hook plans, and a planning failure cannot break the order', f
     $r->assert(strpos($body, 'try {') !== false, 'the whole body is wrapped');
     $r->assert(substr_count($body, 'catch (\Throwable') >= 2, 'and even the logging cannot escape');
     $r->assert(preg_match('/throw new/', $body) !== 1, 'nothing is rethrown at the order');
+});
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P11 — REPLENISHMENT REQUESTS AND STOCK SUPPLY PLANNING
+   ═══════════════════════════════════════════════════════════════════════ */
+
+$r->test('363. The 1.1.0 migration is additive and infers no policy', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/upgrade/upgrade-1.1.0.php';
+    $r->assert(is_file($path), 'upgrade-1.1.0.php exists');
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assert(strpos($code, 'function upgrade_module_1_1_0') !== false, 'the function is named for the version');
+    $r->assert(strpos($code, "\$targetSchema = '11'") !== false, 'it targets schema 11');
+    $r->assert(strpos($code, "\$moduleVersion = '1.1.0'") !== false, 'and module version 1.1.0');
+
+    foreach (['TRUNCATE', 'DELETE\s+FROM', 'DROP\s+DATABASE'] as $forbidden) {
+        $r->assert(preg_match('/\b' . $forbidden . '\b/i', $code) !== 1, 'no ' . $forbidden . ' in the migration');
+    }
+
+    $recorded = strpos($code, "Configuration::updateValue('TS_SCHEMA_VERSION'");
+    $verified = strpos($code, 'tableExists($table)');
+    $r->assert($recorded !== false && $verified !== false && $verified < $recorded,
+        'the schema version is recorded after the tables are verified');
+
+    $r->assert(strpos($code, 'recordAdopted') !== false, 'pre-existing tables are adopted');
+    $r->assert(preg_match('/\$rollback\s*=\s*static function/', $code) === 1, 'there is a rollback');
+
+    /* IT INFERS NO POLICY. Generating a reorder point for 69 products would
+       invent 69 numbers nobody has judged (ADR-141). */
+    $r->assert(preg_match('/INSERT\s+INTO[^;]{0,140}ts_replenishment/i', $code) !== 1,
+        'the migration creates no policy, need or request');
+    $r->assert(stripos($code, 'reorder_point') === false, 'and names no threshold at all');
+});
+
+$r->test('364. Schema 11 declares six new tables, all business data', function (TestRunner $r) use ($moduleDir) {
+    $map = SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+    $r->assert(isset($map['11']), 'schema 11 is mapped');
+    $r->assertSame([
+        'ts_replenishment_policy', 'ts_replenishment_need', 'ts_replenishment_request',
+        'ts_replenishment_request_item', 'ts_replenishment_shipment_link', 'ts_shipment_remainder_closure',
+    ], $map['11'], 'six tables, in dependency order');
+
+    foreach ($map['11'] as $table) {
+        $r->assert(in_array($table, SchemaInstaller::BUSINESS_TABLES, true), $table . ' is business data');
+        $r->assert(in_array($table, SchemaInstaller::OWNED_TABLES, true), $table . ' is owned');
+    }
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    foreach ($map['11'] as $table) {
+        $r->assert(strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $table . '`') !== false,
+            $table . ' is created idempotently');
+    }
+
+    $block = strip_sql_comments(substr($sql, (int) strpos($sql, 'PREFIX_ts_replenishment_policy`')));
+
+    /* One active policy per scope: two would each compute a need from the same
+       free stock, and both would be ordered. */
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_replenishment_policy_scope`') !== false,
+        'one active policy per product, combination and point');
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_replenishment_request_operation`') !== false,
+        'one request per operation key');
+    /* THE ONE THAT MAKES CONVERSION IDEMPOTENT AT THE DATABASE LEVEL. */
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_replenishment_link_item`') !== false,
+        'one shipment link per request line');
+    $r->assert(strpos($block, 'UNIQUE KEY `uq_ts_shipment_closure_item`') !== false,
+        'one remainder closure per shipment line');
+
+    /* NOT ONE OF THESE TABLES CARRIES A LEDGER COLUMN. */
+    $r->assert(stripos($block, 'quantity_delta') === false, 'no replenishment table carries a quantity_delta');
+    $r->assert(stripos($block, 'movement_type') === false, 'and none carries a movement type');
+});
+
+$r->test('365. A need belongs to a product, a combination and a point', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $start = (int) strpos($sql, 'PREFIX_ts_replenishment_policy`');
+    $end = (int) strpos($sql, 'PREFIX_ts_replenishment_need`');
+    $policy = substr($sql, $start, $end - $start);
+
+    $r->assert(strpos($policy, '`id_product`') !== false, 'a policy names a product');
+    $r->assert(strpos($policy, '`id_product_attribute`') !== false, 'and a combination');
+    $r->assert(strpos($policy, '`id_ts_sales_point`') !== false, 'and a sales point');
+
+    /* THE COOPERATIVE IS DELIBERATELY ABSENT. A need says "this point needs
+       this many of that product"; who supplies it is a separate decision made
+       later by a person. Building the supplier into the need would decide it
+       in advance and call it arithmetic (ADR-141). */
+    $r->assert(strpos($policy, 'id_ts_cooperative') === false,
+        'and NOT a cooperative — the supplier is chosen later, by a person');
+    $r->assert(strpos($policy, 'purchase_price') === false, 'a policy carries no supplier price');
+});
+
+$r->test('366. The suggestion is bounded, integer, and never invented', function (TestRunner $r) {
+    $policy = ['reorder_point' => 5, 'target_stock_level' => 15,
+               'minimum_order_quantity' => 4, 'maximum_order_quantity' => null];
+
+    /* The brief's worked example. */
+    $r->assertSame(11, ReplenishmentPolicy::suggest(4, $policy), 'free 4 suggests 11');
+    $r->assertSame(10, ReplenishmentPolicy::suggest(5, $policy), 'at the reorder point it still fires');
+
+    /* ABOVE the reorder point means NO need at all, not a small one. A policy
+       that trickled out orders every time a jar sold would flood cooperatives
+       with requests for two units. */
+    $r->assertSame(0, ReplenishmentPolicy::suggest(6, $policy), 'one above it, nothing');
+    $r->assertSame(0, ReplenishmentPolicy::suggest(20, $policy), 'and nothing when well stocked');
+
+    /* The minimum RAISES a real need; it never invents one. */
+    $tiny = ['reorder_point' => 10, 'target_stock_level' => 11,
+             'minimum_order_quantity' => 6, 'maximum_order_quantity' => null];
+    $r->assertSame(6, ReplenishmentPolicy::suggest(10, $tiny), 'a need of one is raised to the minimum of six');
+    $r->assertSame(0, ReplenishmentPolicy::suggest(11, $tiny), 'but a zero need stays zero');
+
+    $capped = array_merge($policy, ['maximum_order_quantity' => 8]);
+    $r->assertSame(8, ReplenishmentPolicy::suggest(0, $capped), 'the maximum caps it');
+
+    $describe = ReplenishmentPolicy::describe();
+    $r->assert(strpos($describe['forecasting'], 'none') === 0, 'the policy says it forecasts nothing');
+    $r->assertSame('REPLENISHMENT_POLICY_V1', ReplenishmentPolicy::VERSION, 'and is versioned');
+});
+
+$r->test('367. Thresholds that could not work are refused', function (TestRunner $r) {
+    $sound = ['reorder_point' => 5, 'target_stock_level' => 15, 'minimum_order_quantity' => 1,
+              'id_product' => 3, 'id_ts_sales_point' => 2];
+    $r->assertSame([], ReplenishmentPolicy::validate($sound), 'a sound policy validates');
+
+    /* Equal thresholds fire and then ask for nothing, which reads as "no need"
+       and is the hardest kind of bug to notice. */
+    $r->assert(ReplenishmentPolicy::validate(array_merge($sound, ['target_stock_level' => 5])) !== [],
+        'a target equal to the reorder point is refused');
+    $r->assert(ReplenishmentPolicy::validate(array_merge($sound, ['reorder_point' => -1])) !== [],
+        'a negative reorder point is refused');
+    $r->assert(ReplenishmentPolicy::validate(array_merge($sound, ['minimum_order_quantity' => 0])) !== [],
+        'a zero minimum order is refused');
+    $r->assert(ReplenishmentPolicy::validate(array_merge($sound,
+        ['minimum_order_quantity' => 5, 'maximum_order_quantity' => 3])) !== [],
+        'a maximum below the minimum is refused');
+    $r->assert(ReplenishmentPolicy::validate(array_merge($sound, ['id_product' => 0])) !== [],
+        'a policy with no product is refused');
+    $r->assert(ReplenishmentPolicy::validate(array_merge($sound, ['id_ts_sales_point' => 0])) !== [],
+        'and one with no sales point');
+});
+
+$r->test('368. The need service asks; it does not compute stock itself', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentNeedService.php'));
+
+    /* It ASKS the phases that own the numbers. */
+    $r->assert(strpos($code, 'ReservationAwareAvailabilityService') !== false, 'it asks P9 for free-to-reserve');
+    $r->assert(strpos($code, 'outstandingInbound') !== false, 'and P6 for outstanding inbound');
+
+    /* It re-implements NONE of them. A second opinion about the shelf would
+       disagree with the first on the day it mattered (ADR-142). */
+    $r->assert(preg_match('/SUM\([^)]*quantity_delta/i', $code) !== 1, 'it never sums the ledger itself');
+    $r->assert(strpos($code, 'AvailabilityPolicy') === false, 'and never re-runs the availability policy');
+    $r->assert(strpos($code, 'AllocationPolicy') === false, 'and never re-runs the allocation policy');
+
+    /* ONE clock instant, read once. Three readings could snapshot free stock
+       at one moment and inbound at another, and the stored arithmetic would
+       not add up when somebody checked it. */
+    $r->assertSame(1, substr_count($code, '$this->clock->now()'), 'the clock is read exactly once');
+
+    $r->assert(stripos($code, 'sale_out') === false, 'it posts no sale');
+    $r->assert(stripos($code, 'receipt_in') === false, 'and no receipt');
+    $r->assert(strpos($code, 'StockLedgerService') === false, 'and never reaches for the ledger');
+    $r->assert(substr_count($code, "'stock_changed' => false") >= 2, 'and every outcome says so');
+});
+
+$r->test('369. Stale inbound is separated, reported, and not counted', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame(30, ReplenishmentPolicy::STALE_INBOUND_DAYS, 'thirty days');
+    $r->assertSame('EXPECTED_INBOUND_STALE_DAYS_V1', ReplenishmentPolicy::STALE_INBOUND_VERSION,
+        'and it is a NAMED policy constant, not a number buried in a query');
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReplenishmentRepository.php'));
+
+    /* Only committed shipments count. A draft is somebody still typing; a
+       completed or cancelled one is over. */
+    $r->assertSame(['expected', 'in_transit', 'arrived', 'receiving', 'partially_received'],
+        ReplenishmentRepository::inboundStatuses(), 'five statuses count as expected supply');
+    $r->assert(!in_array('draft', ReplenishmentRepository::inboundStatuses(), true), 'a draft does not');
+    $r->assert(!in_array('completed', ReplenishmentRepository::inboundStatuses(), true), 'nor a completed one');
+    $r->assert(!in_array('cancelled', ReplenishmentRepository::inboundStatuses(), true), 'nor a cancelled one');
+
+    /* MATCHED TO P6. Using a different measure would make the two phases
+       report different outstanding figures for one shipment. */
+    $r->assert(strpos($repo, 'rl.`received_quantity`') !== false,
+        'it uses received_quantity, exactly as P6 does');
+    $r->assert(strpos($repo, 'accepted_quantity') === false,
+        'and not accepted+quarantined, which would disagree with P6');
+
+    /* Never negative: over-receiving is a receiving problem, and must not read
+       here as negative supply and quietly inflate a need. */
+    $r->assert(strpos($repo, "max(0, (int) \$row['expected_quantity']") !== false,
+        'and remaining can never go negative');
+
+    /* Stale is SEPARATED, not dropped (ADR-143). */
+    $r->assert(preg_match('/\$stale \+= \$remaining/', $repo) === 1, 'stale is accumulated separately');
+    $r->assert(preg_match('/\$expected \+= \$remaining/', $repo) === 1, 'and never added to expected');
+    $r->assert(strpos($repo, "'is_stale' => \$isStale") !== false, 'and each line says which it is');
+
+    /* Projected supply uses expected ONLY. */
+    $need = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentNeedService.php'));
+    $r->assert(preg_match("/\\\$projected = \\\$free \\+ \\(int\\) \\\$inbound\\['expected'\\]/", $need) === 1,
+        'projected supply adds expected inbound and NOT stale');
+});
+
+$r->test('370. A need snapshot stores every input beside the answer', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $start = (int) strpos($sql, 'PREFIX_ts_replenishment_need`');
+    $end = (int) strpos($sql, 'PREFIX_ts_replenishment_request`');
+    $need = substr($sql, $start, $end - $start);
+
+    foreach (['sellable_candidate_snapshot', 'active_reserved_snapshot', 'free_to_reserve_snapshot',
+              'expected_inbound_snapshot', 'stale_inbound_snapshot', 'projected_supply_snapshot',
+              'suggested_quantity', 'policy_version', 'calculated_at'] as $column) {
+        $r->assert(strpos($need, '`' . $column . '`') !== false, 'the snapshot stores ' . $column);
+    }
+
+    /* A stored suggestion with no stored inputs is a number nobody can argue
+       with, which is worse than no number at all (ADR-142). */
+    $r->assert(strpos($need, 'UNIQUE KEY `uq_ts_replenishment_need_payload`') !== false,
+        'and one calculation per policy per payload');
+
+    $sound = ['free_to_reserve_snapshot' => 4, 'expected_inbound_snapshot' => 3,
+              'projected_supply_snapshot' => 7, 'sellable_candidate_snapshot' => 10,
+              'active_reserved_snapshot' => 6];
+    $r->assert(ReplenishmentNeedService::snapshotIsCoherent($sound), 'a coherent snapshot passes');
+    $r->assert(!ReplenishmentNeedService::snapshotIsCoherent(
+        array_merge($sound, ['projected_supply_snapshot' => 99])),
+        'and one whose arithmetic does not add up fails');
+
+    /* The payload hash buckets by DAY: a screen refreshed at 09:00 and 09:05
+       is one calculation, a different day is a different one. */
+    $h1 = ReplenishmentNeedService::payloadHash(1, ['a' => 1], '2026-08-01 09:00:00');
+    $h2 = ReplenishmentNeedService::payloadHash(1, ['a' => 1], '2026-08-01 09:05:00');
+    $h3 = ReplenishmentNeedService::payloadHash(1, ['a' => 1], '2026-08-02 09:00:00');
+    $r->assertSame($h1, $h2, 'the same day and inputs give the same hash');
+    $r->assert($h1 !== $h3, 'a different day does not');
+    $r->assert($h1 !== ReplenishmentNeedService::payloadHash(1, ['a' => 2], '2026-08-01 09:00:00'),
+        'and neither do different inputs');
+
+    /* A zero need is not stored by default: a table filling with "nothing
+       needed" is one nobody reads. */
+    $svc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentNeedService.php'));
+    $r->assert(strpos($svc, "'no_need'") !== false, 'a zero need reports no_need');
+    $r->assert(strpos($svc, 'bool $recordZero = false') !== false, 'and is not recorded unless asked');
+});
+
+
+$r->test('371. Offer selection ranks by speed, and price is fourth', function (TestRunner $r) {
+    $slowCheap = ['id_ts_cooperative_product_offer' => 1, 'id_product_attribute' => 0,
+        'preparation_days_max' => 21, 'preparation_days_min' => 14,
+        'purchase_price' => '5.000000', 'created_at' => '2020-01-01 00:00:00'];
+    $fastDear = ['id_ts_cooperative_product_offer' => 2, 'id_product_attribute' => 0,
+        'preparation_days_max' => 3, 'preparation_days_min' => 1,
+        'purchase_price' => '20.000000', 'created_at' => '2020-01-01 00:00:00'];
+
+    $ranked = OfferSelectionPolicy::rank([$slowCheap, $fastDear], 0);
+    /* A replenishment exists because a shelf is empty, and the cheapest jar
+       that arrives in three weeks does not fill it (ADR-145). */
+    $r->assertSame(2, (int) $ranked[0]['id_ts_cooperative_product_offer'],
+        'THE FASTER OFFER WINS, even at four times the price');
+
+    /* The MAXIMUM decides on its own, isolated from the minimum. Both of
+       these promise "as soon as one day"; only the worst case differs, and the
+       worst case is what a shelf actually waits for. The cheap one would win
+       on price if the maximum stopped ranking — which is exactly what a
+       mutation removing that criterion did, undetected, until this case. */
+    $wideCheap = ['id_ts_cooperative_product_offer' => 11, 'id_product_attribute' => 0,
+        'preparation_days_max' => 21, 'preparation_days_min' => 1,
+        'purchase_price' => '5.000000', 'created_at' => '2020-01-01 00:00:00'];
+    $tightDear = ['id_ts_cooperative_product_offer' => 12, 'id_product_attribute' => 0,
+        'preparation_days_max' => 3, 'preparation_days_min' => 1,
+        'purchase_price' => '20.000000', 'created_at' => '2020-01-01 00:00:00'];
+    $ranked = OfferSelectionPolicy::rank([$wideCheap, $tightDear], 0);
+    $r->assertSame(12, (int) $ranked[0]['id_ts_cooperative_product_offer'],
+        'at equal MINIMUM, the tighter maximum wins over a cheaper wider one');
+
+    $sameSpeedDear = array_merge($fastDear,
+        ['id_ts_cooperative_product_offer' => 3, 'purchase_price' => '30.000000']);
+    $ranked = OfferSelectionPolicy::rank([$sameSpeedDear, $fastDear], 0);
+    $r->assertSame(2, (int) $ranked[0]['id_ts_cooperative_product_offer'],
+        'at equal speed, the cheaper one wins');
+
+    /* An exact combination beats everything, including a faster product-level
+       offer: ordering the wrong size is worse than ordering slowly. */
+    $exactSlow = ['id_ts_cooperative_product_offer' => 4, 'id_product_attribute' => 7,
+        'preparation_days_max' => 30, 'preparation_days_min' => 30,
+        'purchase_price' => '99.000000', 'created_at' => '2024-01-01 00:00:00'];
+    $ranked = OfferSelectionPolicy::rank([$fastDear, $exactSlow], 7);
+    $r->assertSame(4, (int) $ranked[0]['id_ts_cooperative_product_offer'],
+        'the exact combination outranks a faster product-level offer');
+
+    $r->assert(OfferSelectionPolicy::isExact($exactSlow, 7), 'it is recognised as exact');
+    $r->assert(OfferSelectionPolicy::isFallback($fastDear, 7), 'and the other as a fallback');
+    $r->assert(!OfferSelectionPolicy::isFallback($fastDear, 0), 'a product line has no fallback');
+    $r->assertSame(OfferSelectionPolicy::REASON_PRODUCT_FALLBACK,
+        OfferSelectionPolicy::reasonFor($fastDear, 7, 1), 'and the fallback is reported as such');
+
+    /* TOTAL comparator, like P9's: usort is not stable, so an unstable
+       explanation would differ on every page load. */
+    $many = [];
+    for ($i = 1; $i <= 6; ++$i) {
+        $many[] = ['id_ts_cooperative_product_offer' => $i, 'id_product_attribute' => 0,
+            'preparation_days_max' => 5, 'preparation_days_min' => 2,
+            'purchase_price' => '10.000000', 'created_at' => '2025-01-01 00:00:00'];
+    }
+    $a = array_column(OfferSelectionPolicy::rank($many, 0), 'id_ts_cooperative_product_offer');
+    $b = array_column(OfferSelectionPolicy::rank(array_reverse($many), 0), 'id_ts_cooperative_product_offer');
+    $r->assertSame($a, $b, 'identical offers rank identically whatever order they arrive in');
+    $r->assertSame([1, 2, 3, 4, 5, 6], $a, 'broken by the primary key, so nothing compares equal');
+
+    $r->assert(strpos(OfferSelectionPolicy::describe()['fairness'], 'none') === 0,
+        'and no fairness scoring is applied');
+});
+
+$r->test('372. Capacity is informational, and absent means unknown', function (TestRunner $r) use ($moduleDir) {
+    $stated = ['production_capacity_quantity' => 50, 'production_capacity_period' => 'month'];
+    $silent = ['production_capacity_quantity' => null, 'production_capacity_period' => null];
+
+    $w = OfferSelectionPolicy::capacityWarning($stated, 80);
+    $r->assert($w['known'], 'a stated capacity is known');
+    $r->assert($w['exceeds'], 'and 80 exceeds 50');
+    $r->assertSame(50, $w['capacity'], 'and the figure is reported');
+    $r->assert(!OfferSelectionPolicy::capacityWarning($stated, 20)['exceeds'], '20 does not exceed it');
+
+    /* ABSENT MEANS UNKNOWN, NOT ZERO. Treating an unstated capacity as zero
+       would exclude every cooperative that has not filled the field in
+       (ADR-148). */
+    $u = OfferSelectionPolicy::capacityWarning($silent, 1000);
+    $r->assert(!$u['known'], 'an unstated capacity is not known');
+    $r->assert(!$u['exceeds'], 'AND DOES NOT READ AS EXCEEDED');
+    $r->assert($u['capacity'] === null, 'and reports no figure');
+
+    /* Nothing reserves or decrements it. */
+    foreach (['ReplenishmentNeedService', 'ReplenishmentRequestService',
+              'ReplenishmentOfferSelectionService', 'ReplenishmentConversionService'] as $name) {
+        $code = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Application/Replenishment/' . $name . '.php'));
+        $r->assert(preg_match('/UPDATE[^;]{0,160}production_capacity/i', $code) !== 1,
+            $name . ' never decrements capacity');
+    }
+
+    $r->assert(strpos(OfferSelectionPolicy::describe()['capacity'], 'informational') !== false,
+        'and the policy says it is informational');
+});
+
+$r->test('373. Approval is human, recomputes the need, and freezes the terms', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentRequestService.php'));
+
+    /* AN EMPLOYEE, ALWAYS. There is no path from a calculation to an approval
+       (ADR-144). */
+    $r->assert(preg_match('/function approve\(int \$idRequest, int \$idEmployee/', $code) === 1,
+        'approve() demands an employee id');
+    $r->assert(strpos($code, '$idEmployee <= 0') !== false, 'and refuses a zero one');
+    $r->assert(strpos($code, 'employee_required') !== false, 'with a typed refusal');
+
+    /* No other service may approve. */
+    foreach (['ReplenishmentNeedService', 'ReplenishmentConversionService',
+              'ReplenishmentReconciliationService', 'ReplenishmentOfferSelectionService'] as $name) {
+        $other = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Application/Replenishment/' . $name . '.php'));
+        $r->assert(strpos($other, '->approve(') === false, $name . ' never approves anything');
+    }
+
+    /* The need is RECOMPUTED, not trusted from the snapshot: the shelf may
+       have been restocked since the draft was raised. */
+    $r->assert(strpos($code, 'needs->calculate(') !== false, 'approval recomputes the current need');
+    $r->assert(strpos($code, 'need_already_met') !== false, 'and refuses when every line is covered');
+    $r->assert(strpos($code, 'override_reason_required') !== false, 'unless an override gives a reason');
+
+    /* AN OFFER IS REQUIRED, and revalidated rather than trusted. */
+    $r->assert(strpos($code, 'offer_required') !== false, 'an approved line must carry an offer');
+    $r->assert(strpos($code, 'validateSelection(') !== false, 'and its eligibility is revalidated');
+
+    /* THE TERMS ARE FROZEN (ADR-147). */
+    $r->assert(strpos($code, 'quoteFor(') !== false, 'the quote is taken at approval');
+    $selection = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentOfferSelectionService.php'));
+    foreach (['quoted_purchase_price', 'quoted_currency_iso', 'quoted_supply_mode',
+              'quoted_preparation_days_min', 'quoted_preparation_days_max'] as $frozen) {
+        $r->assert(strpos($selection, $frozen) !== false, $frozen . ' is frozen');
+    }
+
+    /* And a frozen price is evidence of terms, not an amount owed. */
+    $r->assert(preg_match('/\b(class|function)\s+\w*(Settlement|Payment|Invoice|Payout)\w*/i', $code) !== 1,
+        'nothing here is a settlement');
+
+    /* The operation key is never a timestamp alone. */
+    $r->assert(preg_match('/function derivedKey.{0,300}(time\(\)|date\(|uniqid|rand)/s', $code) !== 1,
+        'and the operation key is derived from the payload, never the clock');
+    $r->assert(RequestStatus::isEditable('draft'), 'a draft is editable');
+    $r->assert(!RequestStatus::isEditable('approved'), 'AN APPROVED REQUEST IS NOT');
+});
+
+$r->test('374. Conversion creates a shipment, and never stock', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentConversionService.php'));
+
+    /* AN EXPECTED SHIPMENT IS NOT STOCK. Goods become stock at exactly one
+       place, unchanged since P6 (ADR-149, ADR-150). */
+    $r->assert(strpos($code, 'ShipmentStatus::EXPECTED') !== false, 'the shipment starts expected');
+    $r->assert(strpos($code, 'cooperative_delivery') !== false, 'and is typed cooperative_delivery');
+    $r->assert(stripos($code, 'receipt_in') === false, 'it posts no receipt');
+    $r->assert(stripos($code, 'sale_out') === false, 'and no sale');
+    $r->assert(strpos($code, 'StockLedgerService') === false, 'and never reaches for the ledger');
+    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,140}(ts_stock_batch|ts_stock_movement)/i', $code) !== 1,
+        'and writes no batch or movement');
+    $r->assert(strpos($code, "'batch_created' => false") !== false, 'and says so in its result');
+
+    /* Lot and dates stay NULL: they are facts about goods that exist. */
+    $r->assert(preg_match("/'supplier_lot_reference' => null/", $code) === 1, 'the lot reference stays null');
+    $r->assert(preg_match("/'expiry_date' => null/", $code) === 1, 'and so do the dates');
+
+    /* A DRAFT CANNOT BE CONVERTED (ADR-144). */
+    $r->assert(strpos($code, 'acceptsConversion') !== false, 'only an approved request converts');
+    $r->assert(strpos($code, 'not_convertible') !== false, 'with a typed refusal otherwise');
+    $r->assert(!RequestStatus::acceptsConversion('draft'), 'a draft does not accept conversion');
+    $r->assert(RequestStatus::acceptsConversion('approved'), 'an approved request does');
+
+    /* ATOMIC ACROSS COOPERATIVES. */
+    /* Scoped to convert(). The file also holds closeRemainder(), which is a
+       separate operation and owns its own transaction — counting across the
+       whole file would assert something that is not true and not desirable. */
+    $convertStart = (int) strpos($code, 'public function convert(');
+    $convertEnd = (int) strpos($code, 'public function closeRemainder(');
+    $convert = substr($code, $convertStart, $convertEnd - $convertStart);
+    $r->assertSame(1, substr_count($convert, "execute('START TRANSACTION')"),
+        'convert() opens exactly one transaction');
+    $r->assert(substr_count($convert, "execute('ROLLBACK')") >= 6,
+        'and every failure rolls the whole thing back');
+    $r->assert(strpos($code, 'ksort($groups)') !== false, 'cooperatives are grouped deterministically');
+
+    /* Idempotent at the database level, not only in the service. */
+    $r->assert(strpos($code, 'linkCountForItem') !== false, 'an already-linked line is refused');
+    $r->assert(strpos($code, 'already_converted') !== false, 'and a replay returns what it made');
+});
+
+$r->test('375. Remainder closure is append-only and changes no P6 lifecycle', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentConversionService.php'));
+
+    /* Only where a remainder can meaningfully be abandoned. An `expected`
+       shipment has not arrived at all; closing it would be cancelling it,
+       which is P6's. */
+    $r->assert(strpos($code, 'ShipmentStatus::PARTIALLY_RECEIVED') !== false, 'partially received may be closed');
+    $r->assert(strpos($code, 'status_not_closable') !== false, 'and other statuses are refused');
+    $r->assert(strpos($code, 'receiving_in_progress') !== false,
+        'an open receiving session blocks a closure');
+    $r->assert(strpos($code, 'reason_required') !== false, 'a closure needs a reason');
+    $r->assert(strpos($code, 'already_closed') !== false, 'and closing twice is a replay');
+
+    /* IT CREATES NO STOCK and alters no committed receiving. */
+    $r->assert(preg_match('/(UPDATE|DELETE\s+FROM)[^;]{0,140}ts_receiving_line/i', $code) !== 1,
+        'it touches no committed receiving line');
+    $r->assert(preg_match('/(UPDATE|DELETE\s+FROM)[^;]{0,140}ts_stock_shipment_item/i', $code) !== 1,
+        'and deletes no shipment item');
+
+    /* An APPEND-ONLY side table, so P6's accepted lifecycle is unchanged
+       (ADR-146). */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(strpos($sql, 'PREFIX_ts_shipment_remainder_closure') !== false, 'the closure has its own table');
+    $shipment = substr($sql, (int) strpos($sql, 'PREFIX_ts_stock_shipment`'), 1500);
+    $r->assert(stripos($shipment, 'closed_quantity') === false,
+        'and the shipment table itself was not altered');
+});
+
+$r->test('376. Reconciliation reports twenty-two things and decides none', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentReconciliationService.php'));
+
+    $r->assertSame(22, count(ReplenishmentReconciliationService::codes()), 'twenty-two detections');
+    $r->assertSame(22, count(array_unique(ReplenishmentReconciliationService::codes())), 'all distinct');
+
+    /* detect() is READ-ONLY. */
+    $start = (int) strpos($code, 'public function detect');
+    $end = (int) strpos($code, 'public function repair');
+    $detect = substr($code, $start, $end - $start);
+    foreach (['INSERT', 'UPDATE ', 'DELETE', 'TRUNCATE'] as $write) {
+        $r->assert(stripos($detect, $write) === false, 'detect() contains no ' . $write);
+    }
+
+    /* IT NEVER DECIDES. */
+    $r->assert(strpos($code, '->approve(') === false, 'repair never approves');
+    $r->assert(strpos($code, 'OfferSelectionPolicy') === false, 'never picks a cooperative');
+    $r->assert(preg_match("/'approved_quantity' =>/", $code) !== 1, 'never changes a quantity');
+    $r->assert(stripos($code, 'receipt_in') === false, 'never receives a shipment');
+    $r->assert(strpos($code, 'StockLedgerService') === false, 'never touches the ledger');
+    $r->assert(preg_match('/\b(Settlement|Payout)\b/', $code) !== 1, 'and never pays anybody');
+
+    foreach (['approvals_made', 'cooperatives_selected', 'quantities_changed', 'shipments_created'] as $field) {
+        $r->assert(strpos($code, "'" . $field . "' => 0") !== false, 'repair reports ' . $field . ' as zero');
+    }
+    $r->assert(strpos($code, "'stock_changed' => false") !== false, 'and no stock change');
+});
+
+$r->test('377. Fifty replenishment diagnostics, all SELECT, all labelled', function (TestRunner $r) use ($moduleDir) {
+    $code = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReplenishmentIntegrityRepository.php');
+    $stripped = strip_php_comments($code);
+
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE', 'DROP '] as $write) {
+        $r->assert(stripos($stripped, $write) === false, 'no ' . $write . ' in the diagnostics');
+    }
+
+    $keys = [];
+    if (preg_match_all("/\\\$this->(?:static)?[Rr]esult\('([a-z0-9_]+)'/", $stripped, $m)) {
+        $keys = $m[1];
+    }
+    $r->assertSame(50, count($keys), 'fifty checks');
+    $r->assertSame(50, count(array_unique($keys)), 'and fifty distinct keys');
+
+    $labels = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    foreach ($keys as $key) {
+        $r->assert(strpos($labels, "'" . $key . "' =>") !== false, $key . ' is labelled');
+    }
+
+    /* The three that would hide an empty shelf. */
+    $r->assert(in_array('replenishment_need_arithmetic_mismatch', $keys, true),
+        'a snapshot that does not add up is detected');
+    $r->assert(in_array('replenishment_stale_inbound_counted', $keys, true),
+        'and stale supply counted as real');
+    $r->assert(in_array('replenishment_closed_remainder_mismatch', $keys, true),
+        'and a closure that overstates the remainder');
+
+    /* The one that proves approval is human. */
+    $r->assert(in_array('replenishment_approved_without_employee', $keys, true),
+        'an approval with no employee is detected');
+    /* And the one that proves the reserved source is never written. */
+    $r->assert(in_array('replenishment_reserved_source_written', $keys, true),
+        'a reserved request source is detected');
+
+    foreach (['p11_created_stock', 'p11_product_modification',
+              'p11_unapproved_hook', 'p11_settlement_entity'] as $boundary) {
+        $r->assert(in_array($boundary, $keys, true), $boundary . ' is checked');
+    }
+
+    /* The boundary scan STRIPS COMMENTS. Every P11 file explains in prose that
+       it never posts a receipt, and a scan that read the prose reported the
+       explanation as the violation — which it did on its first run. */
+    $r->assert(strpos($stripped, 'stripComments') !== false, 'the source scan strips comments first');
+    $r->assert(strpos($stripped, 'token_get_all') !== false, 'using the tokeniser, not a regex');
+
+    $r->assert(preg_match('/function runAll.{0,300}tableExists\(ReplenishmentRepository::TABLE_POLICY\)/s',
+        $stripped) === 1, 'and it returns nothing before schema 11');
+    $r->assert(strpos($labels, 'new ReplenishmentIntegrityRepository()') !== false,
+        'the diagnostics service runs them');
+});
+
+$r->test('378. Usage guards keep replenishment history resolvable', function (TestRunner $r) use ($moduleDir) {
+    $offers = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'));
+    $coops = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CooperativeRepository.php'));
+    $points = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'));
+    $shipments = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ShipmentRepository.php'));
+
+    $r->assert(preg_match('/function offerUsage\(.{0,1800}\bts_replenishment_request_item\b/s', $offers) === 1,
+        'offerUsage counts replenishment lines');
+    $r->assert(strpos($coops, 'function cooperativeUsage(') !== false, 'cooperativeUsage exists');
+    $r->assert(preg_match('/function cooperativeUsage\(.{0,2400}\bts_replenishment_request_item\b/s', $coops) === 1,
+        'and counts them too');
+    $r->assert(preg_match('/function salesPointUsage\(.{0,2200}\bts_replenishment_policy\b/s', $points) === 1,
+        'salesPointUsage counts policies');
+    $r->assert(preg_match('/function salesPointUsage\(.{0,2200}\bts_replenishment_request\b/s', $points) === 1,
+        'and requests');
+    /* P10 left this one commented out; the fulfillment guards covered
+       batches, locations, contexts, reservations and order lines, and nobody
+       noticed the point. */
+    $r->assert(preg_match('/function salesPointUsage\(.{0,2200}\bts_order_fulfillment\b/s', $points) === 1,
+        'and fulfillments, which P10 had left commented out');
+    $r->assert(strpos($shipments, 'function shipmentUsage(') !== false, 'shipmentUsage exists');
+    $r->assert(preg_match('/function shipmentUsage\(.{0,1800}\bts_replenishment_shipment_link\b/s', $shipments) === 1,
+        'and counts conversion links');
+    $r->assert(preg_match('/function shipmentUsage\(.{0,1800}\bts_shipment_remainder_closure\b/s', $shipments) === 1,
+        'and remainder closures');
+
+    /* History counts: a cancelled request is still the record of what was
+       asked for, and no guard filters on status. */
+    $r->assert(preg_match('/\bts_replenishment_request_item\b[^;]{0,300}\brequest_status\b/s', $offers) !== 1,
+        'and no guard filters on request status');
+});
+
+$r->test('379. The replenishment screen creates no stock and approves nothing itself', function (TestRunner $r) use ($moduleDir) {
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/replenishment.tpl'));
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsReplenishmentController.php'));
+
+    foreach (['reorder_point', 'target_stock_level', 'minimum_order_quantity',
+              'free_to_reserve_snapshot', 'expected_inbound_snapshot', 'stale_inbound_snapshot',
+              'projected_supply_snapshot', 'suggested_quantity', 'calculated_at', 'policy_version',
+              'request_status', 'request_source', 'priority', 'requested_quantity', 'approved_quantity',
+              'quoted_purchase_price', 'quoted_preparation_days_max', 'cooperative_code',
+              'offer_code', 'shipment_code'] as $field) {
+        $r->assert(preg_match('/\b' . preg_quote($field, '/') . '\b/', $tpl) === 1,
+            'the screen shows ' . $field);
+    }
+
+    /* NO STOCK, NO RECEIPT, NO PAYMENT FORM. */
+    foreach (['submitTsAdjust', 'receipt_commit', 'ts_batch', 'ts_movement', 'stock_available'] as $forbidden) {
+        $r->assert(stripos($tpl, $forbidden) === false, 'the screen has no ' . $forbidden);
+        $r->assert(stripos($controller, $forbidden) === false, 'and neither does the controller');
+    }
+
+    $r->assert(strpos($controller, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false, 'actions are POST only');
+    $r->assert(strpos($controller, "\$this->access('edit')") !== false, 'and permissioned');
+
+    /* THE EMPLOYEE COMES FROM THE SESSION. A posted employee id would let one
+       person approve a purchase in another's name (ADR-144). */
+    $r->assert(strpos($controller, '$this->context->employee->id') !== false,
+        'the approving employee is the logged-in one');
+    $r->assert(preg_match("/Tools::getValue\('(ts_employee|id_employee|employee)/", $controller) !== 1,
+        'and never comes from the request');
+
+    /* An override is offered explicitly, never applied silently. */
+    $r->assert(strpos($controller, 'override_available') !== false,
+        'a refused approval offers an override rather than taking one');
+    $r->assert(strpos($controller, 'default:') !== false, 'and any other action is refused');
+    $r->assert(preg_match('/\b(SELECT|INSERT|UPDATE|DELETE)\s/i', $controller) !== 1, 'no SQL in the controller');
+
+    $labels = TabInstaller::labelsByTab();
+    $r->assert(isset($labels['AdminTsReplenishment']), 'the replenishment tab is labelled');
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(!empty($labels['AdminTsReplenishment'][$iso]), 'in ' . $iso);
+    }
+    $r->assert(preg_match('/[\x{0600}-\x{06FF}]/u', $labels['AdminTsReplenishment']['ar']) === 1,
+        'and the Arabic label is in Arabic script');
+});
+
+$r->test('380. P11 stays inside its boundaries', function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        'ReplenishmentNeedService' => '/src/Application/Replenishment/ReplenishmentNeedService.php',
+        'ReplenishmentRequestService' => '/src/Application/Replenishment/ReplenishmentRequestService.php',
+        'ReplenishmentOfferSelectionService' => '/src/Application/Replenishment/ReplenishmentOfferSelectionService.php',
+        'ReplenishmentConversionService' => '/src/Application/Replenishment/ReplenishmentConversionService.php',
+        'ReplenishmentReconciliationService' => '/src/Application/Replenishment/ReplenishmentReconciliationService.php',
+        'ReplenishmentRepository' => '/src/Infrastructure/Persistence/ReplenishmentRepository.php',
+        'ReplenishmentIntegrityRepository' => '/src/Infrastructure/Persistence/ReplenishmentIntegrityRepository.php',
+        'AdminTsReplenishmentController' => '/controllers/admin/AdminTsReplenishmentController.php',
+    ];
+
+    foreach ($files as $name => $path) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $path));
+
+        /* NO STOCK. Goods become stock in receiving, and nowhere else. */
+        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,160}(ts_stock_batch|ts_stock_movement)/i', $code) !== 1,
+            $name . ' creates no batch or movement');
+        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+            $name . ' never writes stock_available');
+        $r->assert(preg_match('/UPDATE[^;]{0,80}`?\w*product`?\s+SET/i', $code) !== 1,
+            $name . ' never rewrites a product');
+
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1, $name . ' registers no hook');
+        $r->assert(preg_match('/public function hook[A-Z]/', $code) !== 1, $name . ' handles no hook');
+
+        /* No money. A quoted price is a snapshot of agreed terms, not an
+           amount owed; settlement is P12's (ADR-147). */
+        $r->assert(preg_match('/\b(class|function)\s+\w*(Settlement|Commission|Payout|Payment|Invoice|Bank)\w*/i', $code) !== 1,
+            $name . ' defines no settlement or payment entity');
+        $r->assert(preg_match('/\biban\b|\bbank_account\b/i', $code) !== 1, $name . ' stores no bank details');
+
+        /* No forecasting, no fairness scoring, no carrier. */
+        $r->assert(preg_match('/\b(class|function)\s+\w*(Forecast|Seasonal|Fairness|Carrier|ShippingLabel)\w*/i', $code) !== 1,
+            $name . ' defines no forecast, fairness or carrier entity');
+
+        $r->assert(preg_match('/[\'"](customer_name|customer_email|customer_phone|firstname|lastname)[\'"]/i', $code) !== 1,
+            $name . ' stores no customer PII');
+    }
+
+    /* Still exactly the three accepted hooks. */
+    $installer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/Installer.php'));
+    preg_match('/\$wanted = \[(.*?)\];/s', $installer, $w);
+    preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
+    $hooks = array_values(array_unique($m[1]));
+    sort($hooks);
+    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder', 'displayProductAdditionalInfo'],
+        $hooks, 'the three accepted P8.5 hooks, and no fourth');
+
+    /* No front-office output. Replenishment is entirely internal. */
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(stripos($main, 'replenishment') === false,
+        'and the module file mentions no replenishment at all');
+
+    /* `availability_alert` is declared and never written. */
+    $r->assert(in_array('availability_alert', RequestSource::all(), true), 'the reserved source is declared');
+    $r->assert(!RequestSource::isWritable('availability_alert'), 'and is NOT writable in P11');
+    $r->assertSame(count(RequestSource::all()) - 1, count(RequestSource::writableInP11()),
+        'exactly one source is held back');
 });
 
 exit($r->summary());

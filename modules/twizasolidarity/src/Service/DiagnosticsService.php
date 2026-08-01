@@ -25,6 +25,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityParityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfillmentIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\ReplenishmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReservationIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
@@ -580,6 +581,57 @@ class DiagnosticsService
             'prevalidation_hook_unavailable' => 'Quick Order exposes no pre-validation hook',
             'front_office_beyond_contract_block' => 'Front-office output beyond the contract block',
             /* P9 — reservations and batch allocation. */
+            /* P11 — thresholds, arithmetic, and a request that is not stock. */
+            'replenishment_policy_without_product' => 'Replenishment policies whose product is missing',
+            'replenishment_policy_invalid_combination' => 'Replenishment policies naming a combination that does not exist',
+            'replenishment_policy_without_sales_point' => 'Replenishment policies whose sales point is missing',
+            'replenishment_policy_duplicate_active' => 'More than one active policy for the same product and sales point',
+            'replenishment_policy_target_not_above_reorder' => 'Policies whose target is not above the reorder point',
+            'replenishment_policy_invalid_order_bounds' => 'Policies with an invalid minimum or maximum order quantity',
+            'replenishment_policy_invalid_status' => 'Policies with an undeclared status',
+            'replenishment_policy_stale_version' => 'Policies written by an older policy version',
+            'replenishment_need_without_policy' => 'Needs whose policy is missing',
+            'replenishment_need_arithmetic_mismatch' => 'Needs whose stored arithmetic does not add up',
+            'replenishment_need_negative_suggestion' => 'Needs suggesting a negative quantity',
+            'replenishment_need_stale_policy_version' => 'Needs calculated by an older policy version',
+            'replenishment_stale_inbound_counted' => 'Needs counting stale expected inbound as real supply',
+            'replenishment_closed_remainder_mismatch' => 'Closures claiming more than the shipment ever expected',
+            'replenishment_closure_without_shipment_item' => 'Remainder closures whose shipment line is missing',
+            'replenishment_need_unresolved_after_conversion' => 'Needs still unresolved after their request became a shipment',
+            'replenishment_need_resolution_incomplete' => 'Needs marked resolved without saying how',
+            'replenishment_request_without_sales_point' => 'Requests whose sales point is missing',
+            'replenishment_request_without_items' => 'Requests with no lines',
+            'replenishment_item_without_request' => 'Request lines whose request is missing',
+            'replenishment_item_invalid_requested_quantity' => 'Request lines with a non-positive requested quantity',
+            'replenishment_item_invalid_approved_quantity' => 'Request lines with a non-positive approved quantity',
+            'replenishment_approved_item_without_offer' => 'Approved request lines with no offer, and therefore no cooperative',
+            'replenishment_request_invalid_status' => 'Requests with an undeclared status',
+            'replenishment_request_invalid_source' => 'Requests with an undeclared source',
+            'replenishment_reserved_source_written' => 'Requests written with a source this phase never uses',
+            'replenishment_approved_without_employee' => 'Approved requests with no approving employee',
+            'replenishment_approved_without_timestamp' => 'Approved requests with no approval time',
+            'replenishment_cancelled_without_reason' => 'Cancelled requests with no reason or no employee',
+            'replenishment_request_without_requester' => 'Requests with no requesting employee',
+            'replenishment_item_offer_missing' => 'Request lines whose offer no longer exists',
+            'replenishment_item_offer_product_mismatch' => 'Request lines whose offer is for a different product',
+            'replenishment_item_offer_combination_mismatch' => 'Request lines whose offer is for a different combination',
+            'replenishment_item_offer_not_eligible' => 'Live request lines whose offer is no longer eligible',
+            'replenishment_item_cooperative_not_eligible' => 'Live request lines whose cooperative is no longer eligible',
+            'replenishment_quoted_price_invalid' => 'Request lines with a negative quoted price',
+            'replenishment_quoted_currency_not_mad' => 'Request lines quoted in a currency other than MAD',
+            'replenishment_quoted_supply_mode_invalid' => 'Request lines with an undeclared supply mode',
+            'replenishment_quoted_preparation_invalid' => 'Request lines whose preparation range is inverted',
+            'replenishment_converted_without_shipment' => 'Requests marked converted with no shipment behind them',
+            'replenishment_duplicate_conversion' => 'Request lines converted into more than one shipment line',
+            'replenishment_link_without_request_item' => 'Shipment links whose request line is missing',
+            'replenishment_link_without_shipment_item' => 'Shipment links whose shipment line is missing',
+            'replenishment_shipment_quantity_mismatch' => 'Shipments expecting a different quantity than was approved',
+            'replenishment_shipment_destination_mismatch' => 'Shipments sent to a different point than the request',
+            'replenishment_shipment_cooperative_mismatch' => 'Shipments raised against a different cooperative than the offer',
+            'p11_created_stock' => 'Replenishment code creating stock, a movement or a receipt',
+            'p11_product_modification' => 'Replenishment code modifying products',
+            'p11_unapproved_hook' => 'Replenishment code registering or handling a hook',
+            'p11_settlement_entity' => 'Replenishment code defining a settlement or payment entity',
             /* P10 — fulfillment and the sale that proves stock left. */
             'fulfillment_without_order' => 'Fulfillments whose order is missing',
             'fulfillment_without_order_context' => 'Fulfillments whose order context is missing',
@@ -814,6 +866,12 @@ class DiagnosticsService
            disagreement that would double-subtract. Empty before schema 10. */
         $fulfillmentChecks = new FulfillmentIntegrityRepository();
         $checks = array_merge($checks, $fulfillmentChecks->runAll());
+
+        /* P11 checks. Policies, the arithmetic of a need, requests, the
+           terms frozen at approval, and the links a conversion leaves behind.
+           Empty before schema 11. */
+        $replenishmentChecks = new ReplenishmentIntegrityRepository();
+        $checks = array_merge($checks, $replenishmentChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat

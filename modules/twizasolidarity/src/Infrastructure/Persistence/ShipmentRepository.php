@@ -277,6 +277,50 @@ final class ShipmentRepository
         );
     }
 
+    /**
+     * What still points at this shipment.
+     *
+     * A shipment that a replenishment request became, or whose remainder was
+     * explicitly closed, carries evidence somebody will want later: the link
+     * is what proves the request was not converted twice, and the closure is
+     * what records that a person decided the rest was not coming (ADR-146).
+     *
+     * @return array<string, int>
+     */
+    public function shipmentUsage(int $id): array
+    {
+        $usage = [];
+
+        if ($id <= 0) {
+            return $usage;
+        }
+
+        $usage['items'] = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_ITEM) . '`
+             WHERE `id_ts_stock_shipment` = ' . (int) $id
+        );
+
+        $references = [
+            'receiving_sessions' => ['ts_receiving_session', 'id_ts_stock_shipment'],
+            'replenishment_links' => ['ts_replenishment_shipment_link', 'id_ts_stock_shipment'],
+            'remainder_closures' => ['ts_shipment_remainder_closure', 'id_ts_stock_shipment'],
+        ];
+
+        foreach ($references as $label => [$table, $column]) {
+            $full = _DB_PREFIX_ . $table;
+
+            if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($full) . '\'')) {
+                continue;
+            }
+
+            $usage[$label] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $full . '` WHERE `' . bqSQL($column) . '` = ' . (int) $id
+            );
+        }
+
+        return $usage;
+    }
+
     /* ═══════════════════════════ Locks ═══════════════════════════ */
 
     /**

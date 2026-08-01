@@ -1,0 +1,251 @@
+<?php
+/**
+ * TWIZA Solidarity — Back Office: replenishment planning.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  NO BUTTON ON THIS SCREEN CREATES STOCK.                                │
+ * │                                                                         │
+ * │  No stock adjustment, no receipt commit, no supplier payment, and no    │
+ * │  path that approves a request without an employee pressing approve.     │
+ * │  Goods become stock in receiving, and nowhere else (ADR-150).           │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * The approve button carries the logged-in employee id from the session, never
+ * from the form. A posted employee id would let one person approve a purchase
+ * in another's name — and an approval is the one act in this phase that
+ * commits TWIZA to anything (ADR-144).
+ *
+ * No SQL here. Every read goes through `ReplenishmentRepository`, every write
+ * through one of the five services, which own the locks and the transactions.
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+use Twiza\Solidarity\Application\Replenishment\ReplenishmentConversionService;
+use Twiza\Solidarity\Application\Replenishment\ReplenishmentNeedService;
+use Twiza\Solidarity\Application\Replenishment\ReplenishmentOfferSelectionService;
+use Twiza\Solidarity\Application\Replenishment\ReplenishmentReconciliationService;
+use Twiza\Solidarity\Application\Replenishment\ReplenishmentRequestService;
+use Twiza\Solidarity\Domain\Replenishment\OfferSelectionPolicy;
+use Twiza\Solidarity\Domain\Replenishment\ReplenishmentPolicy;
+use Twiza\Solidarity\Domain\Replenishment\RequestSource;
+use Twiza\Solidarity\Domain\Replenishment\RequestStatus;
+use Twiza\Solidarity\Infrastructure\Persistence\ReplenishmentRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class AdminTsReplenishmentController extends ModuleAdminController
+{
+    /** @var ReplenishmentRepository */
+    private $repository;
+
+    /** @var ReplenishmentNeedService */
+    private $needs;
+
+    /** @var ReplenishmentRequestService */
+    private $requests;
+
+    /** @var ReplenishmentConversionService */
+    private $conversion;
+
+    /** @var ReplenishmentOfferSelectionService */
+    private $offers;
+
+    /** @var ReplenishmentReconciliationService */
+    private $reconciliation;
+
+    public function __construct()
+    {
+        $this->bootstrap = true;
+        $this->table = ReplenishmentRepository::TABLE_POLICY;
+        $this->lang = false;
+        parent::__construct();
+
+        $this->repository = new ReplenishmentRepository();
+        $this->needs = new ReplenishmentNeedService();
+        $this->requests = new ReplenishmentRequestService();
+        $this->conversion = new ReplenishmentConversionService();
+        $this->offers = new ReplenishmentOfferSelectionService();
+        $this->reconciliation = new ReplenishmentReconciliationService();
+    }
+
+    public function initContent()
+    {
+        $this->handleActions();
+
+        $requests = [];
+
+        foreach ($this->repository->searchRequests([], 50) as $row) {
+            $id = (int) $row['id_ts_replenishment_request'];
+            $row['items'] = $this->repository->requestItems($id);
+            $row['links'] = $this->repository->linksFor($id);
+            $status = (string) $row['request_status'];
+            $row['can_approve'] = RequestStatus::canTransition($status, RequestStatus::APPROVED);
+            $row['can_convert'] = RequestStatus::acceptsConversion($status);
+            $row['can_cancel'] = RequestStatus::canTransition($status, RequestStatus::CANCELLED);
+            $row['is_editable'] = RequestStatus::isEditable($status);
+            $requests[] = $row;
+        }
+
+        $this->context->smarty->assign([
+            'ts_policies' => $this->repository->searchPolicies([], 50),
+            'ts_needs' => $this->repository->searchNeeds(['unresolved' => true], 50),
+            'ts_requests' => $requests,
+            'ts_request_statuses' => RequestStatus::labels(),
+            'ts_request_sources' => RequestSource::labels(),
+            'ts_policy_describe' => ReplenishmentPolicy::describe(),
+            'ts_selection_describe' => OfferSelectionPolicy::describe(),
+            'ts_reconciliation' => $this->reconciliation->detect(50),
+            'ts_counts' => [
+                'policies' => $this->repository->countPolicies(),
+                'needs' => $this->repository->countNeeds(),
+                'requests' => $this->repository->countRequests(),
+            ],
+            'ts_token' => $this->token,
+            'ts_current' => self::$currentIndex,
+        ]);
+
+        $this->content .= $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/replenishment.tpl'
+        );
+
+        parent::initContent();
+    }
+
+    /**
+     * The actions, and nothing else.
+     *
+     * POST only. A GET that approved a purchase would be triggered by a
+     * browser prefetching a link, and a cooperative would receive an order
+     * because somebody hovered over a button.
+     */
+    private function handleActions(): void
+    {
+        if (!Tools::isSubmit('submitTsReplenishmentAction') || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+            return;
+        }
+
+        if (!$this->access('edit')) {
+            $this->errors[] = $this->l('You do not have permission to change replenishment planning.');
+
+            return;
+        }
+
+        /* From the session, never the form. */
+        $employee = (int) $this->context->employee->id;
+        $action = (string) Tools::getValue('ts_action');
+        $id = (int) Tools::getValue('ts_id');
+
+        switch ($action) {
+            case 'calculate':
+                $result = $this->needs->calculateAndRecord($id);
+                break;
+
+            case 'draft_from_need':
+                $result = $this->draftFromNeed($id, $employee);
+                break;
+
+            case 'approve':
+                $result = $this->requests->approve(
+                    $id, $employee,
+                    (bool) Tools::getValue('ts_override'),
+                    (string) Tools::getValue('ts_reason') ?: null
+                );
+                break;
+
+            case 'convert':
+                $result = $this->conversion->convert($id, $employee);
+                break;
+
+            case 'cancel':
+                $result = $this->requests->cancel($id, $employee, (string) Tools::getValue('ts_reason'));
+                break;
+
+            case 'close_remainder':
+                $result = $this->conversion->closeRemainder(
+                    $id, $employee,
+                    (string) Tools::getValue('ts_reason') ?: 'not_expected',
+                    (string) Tools::getValue('ts_note') ?: null
+                );
+                break;
+
+            case 'toggle_policy':
+                $policy = $this->repository->findPolicy($id);
+                $result = $policy === null
+                    ? ['ok' => false, 'message' => $this->l('No such policy.')]
+                    : ['ok' => $this->repository->updatePolicy($id, [
+                        'active' => (int) $policy['active'] === 1 ? 0 : 1,
+                        'policy_status' => (int) $policy['active'] === 1
+                            ? ReplenishmentPolicy::STATUS_SUSPENDED : ReplenishmentPolicy::STATUS_ACTIVE,
+                        'updated_at' => date('Y-m-d H:i:s'),
+                    ]), 'message' => $this->l('Policy updated.')];
+                break;
+
+            default:
+                $this->errors[] = $this->l('That action is not available.');
+
+                return;
+        }
+
+        if (!empty($result['ok'])) {
+            $this->confirmations[] = (string) ($result['message'] ?? $this->l('Done.'));
+
+            if (!empty($result['warnings'])) {
+                foreach ((array) $result['warnings'] as $warning) {
+                    $this->warnings[] = (string) $warning;
+                }
+            }
+
+            return;
+        }
+
+        $this->errors[] = (string) ($result['message'] ?? $this->l('That action could not be completed.'));
+
+        /* An override is offered EXPLICITLY rather than applied silently: the
+           refusal says the shelf is already covered, and overriding it is a
+           decision somebody has to make and give a reason for. */
+        if (!empty($result['override_available'])) {
+            $this->warnings[] = $this->l('You can override this, but the override needs a written reason.');
+        }
+    }
+
+    /**
+     * Turn a calculated need into a draft request.
+     *
+     * The suggestion becomes a REQUESTED quantity on a DRAFT. It does not
+     * become an approved order, and no cooperative is attached — the operator
+     * picks the offer and approves (ADR-144, ADR-145).
+     *
+     * @return array<string, mixed>
+     */
+    private function draftFromNeed(int $idNeed, int $employee): array
+    {
+        $need = $this->repository->findNeed($idNeed);
+
+        if ($need === null) {
+            return ['ok' => false, 'message' => $this->l('No such need.')];
+        }
+
+        $policy = $this->repository->findPolicy((int) $need['id_ts_replenishment_policy']);
+
+        if ($policy === null) {
+            return ['ok' => false, 'message' => $this->l('That need has no policy.')];
+        }
+
+        return $this->requests->createDraft(
+            (int) $policy['id_ts_sales_point'],
+            [[
+                'id_product' => (int) $policy['id_product'],
+                'id_product_attribute' => (int) $policy['id_product_attribute'],
+                'requested_quantity' => (int) $need['suggested_quantity'],
+                'id_ts_replenishment_need' => $idNeed,
+            ]],
+            $employee,
+            RequestSource::POLICY_SUGGESTION
+        );
+    }
+}

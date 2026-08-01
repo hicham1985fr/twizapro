@@ -305,6 +305,61 @@ class CooperativeRepository
      * active, because "active" is what later phases will read to decide whether
      * it may supply stock.
      */
+    /**
+     * What still points at this cooperative.
+     *
+     * A cooperative that has ever supplied, been offered, or been asked for
+     * something cannot be hard-deleted — every one of those rows names it, and
+     * a dangling cooperative id answers no future question.
+     *
+     * Historical counts. A cancelled request is still the record of what was
+     * asked for, and an archived offer is still what a batch froze its
+     * economics from.
+     *
+     * @return array<string, int>
+     */
+    public function cooperativeUsage(int $id): array
+    {
+        $usage = [];
+
+        if ($id <= 0) {
+            return $usage;
+        }
+
+        $direct = [
+            'offers' => ['ts_cooperative_product_offer', 'id_ts_cooperative'],
+            'shipments' => ['ts_stock_shipment', 'id_ts_cooperative'],
+        ];
+
+        foreach ($direct as $label => [$table, $column]) {
+            $full = _DB_PREFIX_ . $table;
+
+            /* Asked, not assumed: an install can sit at an earlier schema. */
+            if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($full) . '\'')) {
+                continue;
+            }
+
+            $usage[$label] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $full . '` WHERE `' . bqSQL($column) . '` = ' . (int) $id
+            );
+        }
+
+        /* P11 — reached through the offer, because a request line names an
+           offer rather than a cooperative directly. */
+        $items = _DB_PREFIX_ . 'ts_replenishment_request_item';
+
+        if ($this->db->executeS('SHOW TABLES LIKE \'' . pSQL($items) . '\'')) {
+            $usage['replenishment_request_items'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $items . '` i
+                 JOIN `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+                     ON o.`id_ts_cooperative_product_offer` = i.`id_ts_cooperative_product_offer`
+                 WHERE o.`id_ts_cooperative` = ' . (int) $id
+            );
+        }
+
+        return $usage;
+    }
+
     public function archive(int $id): bool
     {
         if ($id <= 0) {

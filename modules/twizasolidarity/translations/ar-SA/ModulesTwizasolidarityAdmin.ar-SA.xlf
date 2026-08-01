@@ -3701,6 +3701,326 @@
         <source>Read-only. Expiry runs from the command line and release requires an explicit reason, because a reservation moved by accident is stock promised to the wrong customer.</source>
         <target>للقراءة فقط. تُنفَّذ الإنهاءات من سطر الأوامر ويتطلب التحرير سبباً صريحاً، لأن حجزاً يُنقل بالخطأ هو مخزون وُعد به الزبون الخطأ.</target>
       </trans-unit>
+        <trans-unit id="c3cd636a585b20c40ac2df5ffb403e83cb2eef51" resname="Actions">
+          <source>Actions</source>
+          <target>إجراءات</target>
+        </trans-unit>
+        <trans-unit id="1860771a4a60d1d9158d98c7d63853919827ec4f" resname="A fulfillment records how an order is to be served. Planning and marking an order ready move no stock. Stock leaves the ledger only when somebody confirms that goods physically left our custody.">
+          <source>A fulfillment records how an order is to be served. Planning and marking an order ready move no stock. Stock leaves the ledger only when somebody confirms that goods physically left our custody.</source>
+          <target>يسجّل التنفيذ كيف ستُخدم الطلبية. التخطيط ووضع علامة «جاهز» لا يحرّكان أي مخزون. لا يغادر المخزون السجل إلا عندما يؤكّد شخص أن البضاعة خرجت فعلياً من عهدتنا.</target>
+        </trans-unit>
+        <trans-unit id="c249df168c399a3f1f1572d9e1b97d116b59b0cc" resname="Allocated">
+          <source>Allocated</source>
+          <target>المخصَّص</target>
+        </trans-unit>
+        <trans-unit id="b3b4b553d5c3aeca81b5291729b0ad2a4bdfcbb0" resname="Allocation reason">
+          <source>Allocation reason</source>
+          <target>سبب التخصيص</target>
+        </trans-unit>
+        <trans-unit id="8bf1ef5668b1aa8218115f5e8e419a984186f72c" resname="Batch">
+          <source>Batch</source>
+          <target>الدفعة</target>
+        </trans-unit>
+        <trans-unit id="3cabb391aef79c4a14c5d6f2b8ab3c31828968ce" resname="Completed at">
+          <source>Completed at</source>
+          <target>اكتمل في</target>
+        </trans-unit>
+        <trans-unit id="109ed9d19b3b2c859826d10c618e1cb144c1df0e" resname="Delivery mode">
+          <source>Delivery mode</source>
+          <target>طريقة التسليم</target>
+        </trans-unit>
+        <trans-unit id="1656649117e437fcfba93420c2b3f76dd76878b7" resname="Failure">
+          <source>Failure</source>
+          <target>الإخفاق</target>
+        </trans-unit>
+        <trans-unit id="57e8becd7a43b7f8da415fd92a0d624b500d3ad3" resname="Finding">
+          <source>Finding</source>
+          <target>الملاحظة</target>
+        </trans-unit>
+        <trans-unit id="7e1f61845860ace8471b91cba554ce88d45f691f" resname="Fulfillments">
+          <source>Fulfillments</source>
+          <target>تنفيذ الطلبات</target>
+        </trans-unit>
+        <trans-unit id="09aa10a8d89e419647e4708c6134b7978352c605" resname="Fulfillments and their allocations">
+          <source>Fulfillments and their allocations</source>
+          <target>التنفيذات وتخصيصاتها</target>
+        </trans-unit>
+        <trans-unit id="d578433e6cf19a2c77934f7b429faf7ecf98bdf7" resname="How a sale is written">
+          <source>How a sale is written</source>
+          <target>كيف تُكتب عملية البيع</target>
+        </trans-unit>
+        <trans-unit id="85bb7097d2fc59ad7719e9da2e00e665baf6c757" resname="Item status">
+          <source>Item status</source>
+          <target>حالة السطر</target>
+        </trans-unit>
+        <trans-unit id="4e8d3b179395b90ae24a065a2a55a3a016bf1c40" resname="Movement IDs">
+          <source>Movement IDs</source>
+          <target>معرّفات الحركات</target>
+        </trans-unit>
+        <trans-unit id="d123b05945772a84d8792e5e50152eca002befac" resname="No fulfillment yet.">
+          <source>No fulfillment yet.</source>
+          <target>لا يوجد أي تنفيذ بعد.</target>
+        </trans-unit>
+        <trans-unit id="fbcd47996e53bfa1359eab42a46f9635e7d19adb" resname="Order line">
+          <source>Order line</source>
+          <target>سطر الطلبية</target>
+        </trans-unit>
+        <trans-unit id="9cbe42aaff6033b7c9c52581f0c42a0598b76109" resname="Planned">
+          <source>Planned</source>
+          <target>المخطَّط</target>
+        </trans-unit>
+        <trans-unit id="96a9b7cdbe400c8b44756e76d158b85eb3370995" resname="Preparing">
+          <source>Preparing</source>
+          <target>قيد التحضير</target>
+        </trans-unit>
+        <trans-unit id="87744bee1b269a22083762d8525acac8f3d8f197" resname="Product / combination">
+          <source>Product / combination</source>
+          <target>المنتج / التركيبة</target>
+        </trans-unit>
+        <trans-unit id="dd48a1149548f0b07ddec97e040571c91978fbab" resname="Rank">
+          <source>Rank</source>
+          <target>الرتبة</target>
+        </trans-unit>
+        <trans-unit id="20c7c5522fc28c5817550dd82bc3272eb6a991c7" resname="Ready">
+          <source>Ready</source>
+          <target>جاهز</target>
+        </trans-unit>
+        <trans-unit id="327142597488ba20b346251cc9cd7e18458e4af7" resname="Ready at">
+          <source>Ready at</source>
+          <target>جاهز في</target>
+        </trans-unit>
+        <trans-unit id="a24ae3a9d75cfef84bca06648ad31fa9f4e2b5f6" resname="Reconciliation findings">
+          <source>Reconciliation findings</source>
+          <target>ملاحظات المطابقة</target>
+        </trans-unit>
+        <trans-unit id="588c1dd99157dfc8d2894926d39b89bb52c7ec29" resname="The reservation stays confirmed and keeps holding the stock.">
+          <source>The reservation stays confirmed and keeps holding the stock.</source>
+          <target>يبقى الحجز مؤكَّداً ويستمر في حجب المخزون.</target>
+        </trans-unit>
+        <trans-unit id="8f170359f7ba621d3c8acebe721884bfc643be77" resname="These are reported, never repaired here. Nothing on this screen guesses an allocation or posts a movement.">
+          <source>These are reported, never repaired here. Nothing on this screen guesses an allocation or posts a movement.</source>
+          <target>هذه ملاحظات تُبلَّغ ولا تُصلَح هنا. لا شيء في هذه الشاشة يخمّن تخصيصاً أو يسجّل حركة.</target>
+        </trans-unit>
+        <trans-unit id="4933516831e55b9abf968722fd9c128daa0b0a36" resname="This item has no allocation.">
+          <source>This item has no allocation.</source>
+          <target>هذا السطر بلا أي تخصيص.</target>
+        </trans-unit>
+        <trans-unit id="73ce8c78630967e19550712f97b1fb206a8111e7" resname="This posts the sale movements. It says the goods physically left.">
+          <source>This posts the sale movements. It says the goods physically left.</source>
+          <target>هذا يسجّل حركات البيع. إنه إقرار بأن البضاعة غادرت فعلياً.</target>
+        </trans-unit>
+        <trans-unit id="782430a7aa721971ecd9c15ab0a90b194aec0ab5" resname="That action is not available.">
+          <source>That action is not available.</source>
+          <target>هذا الإجراء غير متاح.</target>
+        </trans-unit>
+        <trans-unit id="61e359d3db0998d45de5d142727891ce64badab5" resname="The reservation is still confirmed and still holds the stock. Releasing it needs an order cancellation workflow, which does not exist yet.">
+          <source>The reservation is still confirmed and still holds the stock. Releasing it needs an order cancellation workflow, which does not exist yet.</source>
+          <target>الحجز ما زال مؤكَّداً وما زال يحجب المخزون. تحريره يتطلب مساراً لإلغاء الطلبية، وهو غير موجود بعد.</target>
+        </trans-unit>
+        <trans-unit id="14a1e51ca6b3d1000fefb75b255aab6f29095964" resname="You do not have permission to change a fulfillment.">
+          <source>You do not have permission to change a fulfillment.</source>
+          <target>ليست لديك صلاحية تعديل تنفيذ الطلب.</target>
+        </trans-unit>
+        <trans-unit id="2bb6b986c5d6fb26dd9dd1054b545ce022371b0c" resname="active">
+          <source>active</source>
+          <target>نشط</target>
+        </trans-unit>
+        <trans-unit id="7b2c7f146abaceddea3a325e15cfbbf2fa9b976e" resname="Approve">
+          <source>Approve</source>
+          <target>اعتماد</target>
+        </trans-unit>
+        <trans-unit id="b953668f0a6d7f15b929beef3ae28428e38720f2" resname="Approved by">
+          <source>Approved by</source>
+          <target>اعتمده</target>
+        </trans-unit>
+        <trans-unit id="ec8b92084470b44257730fa99b4146ff6a0aad73" resname="A replenishment request asks a cooperative to supply something in future. It is not stock, not a purchase order, and not a payment. Goods become stock only when a receiving session is committed.">
+          <source>A replenishment request asks a cooperative to supply something in future. It is not stock, not a purchase order, and not a payment. Goods become stock only when a receiving session is committed.</source>
+          <target>طلب إعادة التموين هو طلب من تعاونية لتوفير شيء مستقبلاً. ليس مخزوناً ولا أمر شراء ولا دفعة مالية. لا تصبح البضاعة مخزوناً إلا بعد اعتماد جلسة استلام.</target>
+        </trans-unit>
+        <trans-unit id="b3747834b87f18eb0e85e8fb72c7abbb66dccfd1" resname="Calculated at">
+          <source>Calculated at</source>
+          <target>حُسب في</target>
+        </trans-unit>
+        <trans-unit id="666d8fe7c088359e10aa15a9121bc3eff59650c5" resname="Calculate need">
+          <source>Calculate need</source>
+          <target>احسب الحاجة</target>
+        </trans-unit>
+        <trans-unit id="97f5fc9913452619dba1eb9319a56b9ea5ac9c1a" resname="Convert to shipment">
+          <source>Convert to shipment</source>
+          <target>حوّل إلى شحنة</target>
+        </trans-unit>
+        <trans-unit id="d30800a77cdf2d5460b2b2f52ac070004e962311" resname="Create draft request">
+          <source>Create draft request</source>
+          <target>أنشئ طلباً مسودة</target>
+        </trans-unit>
+        <trans-unit id="1090140ab80ceef4d50f1d2efdf0efaeafb944b5" resname="Creates an expected shipment. It does not create stock.">
+          <source>Creates an expected shipment. It does not create stock.</source>
+          <target>ينشئ شحنة متوقَّعة. لا ينشئ مخزوناً.</target>
+        </trans-unit>
+        <trans-unit id="af1cffb5a1eb384acf5b1993d6edcbf95c7ba0af" resname="Expected inbound">
+          <source>Expected inbound</source>
+          <target>الوارد المتوقَّع</target>
+        </trans-unit>
+        <trans-unit id="75f527181b574f84568f33f67adc3b267a6fef9c" resname="Free">
+          <source>Free</source>
+          <target>المتاح</target>
+        </trans-unit>
+        <trans-unit id="552c80f0f86b147d212aa4c883a49367964893eb" resname="frozen at approval">
+          <source>frozen at approval</source>
+          <target>مجمَّد عند الاعتماد</target>
+        </trans-unit>
+        <trans-unit id="4c74a00b0ee28297a84d46374314f0ff7e96374c" resname="How a need and a supplier are decided">
+          <source>How a need and a supplier are decided</source>
+          <target>كيف تُحدَّد الحاجة والمورّد</target>
+        </trans-unit>
+        <trans-unit id="a13f5675148611797f237c8dcc2e17c5067d130a" resname="Latest suggestion">
+          <source>Latest suggestion</source>
+          <target>آخر اقتراح</target>
+        </trans-unit>
+        <trans-unit id="f548ee25689520a8165684d96d1498c8def4e3b0" resname="Line status">
+          <source>Line status</source>
+          <target>حالة السطر</target>
+        </trans-unit>
+        <trans-unit id="ad1d4d9738d62c3c9a32a80e3b22617ec401207f" resname="Linked shipments">
+          <source>Linked shipments</source>
+          <target>الشحنات المرتبطة</target>
+        </trans-unit>
+        <trans-unit id="5ab949072c364519759f77669b3f0531e8fcc2a6" resname="Min / max order">
+          <source>Min / max order</source>
+          <target>أدنى/أقصى طلب</target>
+        </trans-unit>
+        <trans-unit id="edb0489b235f5f39706cfdbe6ca5a79435293140" resname="needs">
+          <source>needs</source>
+          <target>حاجات</target>
+        </trans-unit>
+        <trans-unit id="2c1f9bf525d8bf24102471fbec9ad739818f2570" resname="No replenishment policy yet.">
+          <source>No replenishment policy yet.</source>
+          <target>لا توجد سياسة إعادة تموين بعد.</target>
+        </trans-unit>
+        <trans-unit id="5346cdb76a43b1642be85162b943cbc398eac357" resname="No replenishment request yet.">
+          <source>No replenishment request yet.</source>
+          <target>لا يوجد طلب إعادة تموين بعد.</target>
+        </trans-unit>
+        <trans-unit id="cb825ad80d18f01ac38e19423b1e04f3e13a5b58" resname="not counted as supply">
+          <source>not counted as supply</source>
+          <target>غير محسوب كتوريد</target>
+        </trans-unit>
+        <trans-unit id="44b554a28a0497cb4abb318544ae43f953075629" resname="No unresolved need.">
+          <source>No unresolved need.</source>
+          <target>لا توجد حاجة غير محلولة.</target>
+        </trans-unit>
+        <trans-unit id="e757f5e64a2b87ba44d756bec784fbc3b9b25240" resname="policies">
+          <source>policies</source>
+          <target>سياسات</target>
+        </trans-unit>
+        <trans-unit id="8d61184962dda249c7c096096c40ff46b825f4a7" resname="Policies">
+          <source>Policies</source>
+          <target>السياسات</target>
+        </trans-unit>
+        <trans-unit id="d7a9ca3db0abfd1858aa36d889cae064a120d3ea" resname="Policy version">
+          <source>Policy version</source>
+          <target>إصدار السياسة</target>
+        </trans-unit>
+        <trans-unit id="886cbff9d9df761ec642945e519631a23ed173a2" resname="Priority">
+          <source>Priority</source>
+          <target>الأولوية</target>
+        </trans-unit>
+        <trans-unit id="de7fd8fa0fda75cd8da19c73b2fcb6d278bd4171" resname="Projected supply">
+          <source>Projected supply</source>
+          <target>التوريد المتوقَّع</target>
+        </trans-unit>
+        <trans-unit id="ccd6fa9693343300288dfb4f0be39ea9bddcaee3" resname="Quoted price">
+          <source>Quoted price</source>
+          <target>السعر المتَّفق عليه</target>
+        </trans-unit>
+        <trans-unit id="7947e92e3c8e49d85a930b90886dfbfd756ad636" resname="reason">
+          <source>reason</source>
+          <target>السبب</target>
+        </trans-unit>
+        <trans-unit id="d1fed430976daf3ea9b3e75df6e7597030da5acf" resname="Reorder point">
+          <source>Reorder point</source>
+          <target>حد إعادة الطلب</target>
+        </trans-unit>
+        <trans-unit id="5b4fab1229fc5af0f8fed0283569e3871f5cda1d" resname="Replenishment">
+          <source>Replenishment</source>
+          <target>إعادة التموين</target>
+        </trans-unit>
+        <trans-unit id="33ed4ca5b190635388416489466417ed5e9d54b7" resname="Reported, never decided. Nothing here approves a request, picks a cooperative, changes a quantity or creates stock.">
+          <source>Reported, never decided. Nothing here approves a request, picks a cooperative, changes a quantity or creates stock.</source>
+          <target>يُبلَّغ ولا يُقرَّر. لا شيء هنا يعتمد طلباً أو يختار تعاونية أو يغيّر كمية أو ينشئ مخزوناً.</target>
+        </trans-unit>
+        <trans-unit id="5108c2f7e94f38ca64af427de0fb5d1d8b5da0dc" resname="Requested by">
+          <source>Requested by</source>
+          <target>طلبه</target>
+        </trans-unit>
+        <trans-unit id="54faec366d11efdac0f9d2da560e273f92288c2a" resname="requests">
+          <source>requests</source>
+          <target>طلبات</target>
+        </trans-unit>
+        <trans-unit id="f7194e6a0d0b838382b202853e7c198d693fbabc" resname="Requests">
+          <source>Requests</source>
+          <target>الطلبات</target>
+        </trans-unit>
+        <trans-unit id="b40e0c112dc437a375f2a56478886e209a463ecc" resname="Selection reason">
+          <source>Selection reason</source>
+          <target>سبب الاختيار</target>
+        </trans-unit>
+        <trans-unit id="6da13addb000b67d42a6d66391713819e634149f" resname="Source">
+          <source>Source</source>
+          <target>المصدر</target>
+        </trans-unit>
+        <trans-unit id="892cd0af00974639321f9e6dfefd40191a3f6bb3" resname="Stale inbound">
+          <source>Stale inbound</source>
+          <target>وارد متقادم</target>
+        </trans-unit>
+        <trans-unit id="7fcd8d44c6f295423534073543e6050ddd8cf497" resname="Suggested">
+          <source>Suggested</source>
+          <target>المقترَح</target>
+        </trans-unit>
+        <trans-unit id="61ad50a9b9189cc3cf1874568e35e7901ff4c982" resname="Target">
+          <source>Target</source>
+          <target>المستهدف</target>
+        </trans-unit>
+        <trans-unit id="95f8748ea75737d81ddf127b0555d70ad4bcfe5d" resname="This commits TWIZA to asking the cooperative. It freezes the price and preparation terms.">
+          <source>This commits TWIZA to asking the cooperative. It freezes the price and preparation terms.</source>
+          <target>هذا يلزم تويزة بمخاطبة التعاونية، ويجمّد السعر ومدد التحضير.</target>
+        </trans-unit>
+        <trans-unit id="c7b144f1eff327f6e803ba4202ccaece88b4d51a" resname="Unresolved needs">
+          <source>Unresolved needs</source>
+          <target>حاجات غير محلولة</target>
+        </trans-unit>
+        <trans-unit id="e2bcda84facb3954e32539ae66300758b6d834b2" resname="Done.">
+          <source>Done.</source>
+          <target>تم.</target>
+        </trans-unit>
+        <trans-unit id="0bd72dd94bc059e2de0d67c5f65582956e2d0f8f" resname="No such need.">
+          <source>No such need.</source>
+          <target>هذه الحاجة غير موجودة.</target>
+        </trans-unit>
+        <trans-unit id="3ca2d619dc4f7ea71846dfea8b9f551d3ddf1f75" resname="No such policy.">
+          <source>No such policy.</source>
+          <target>هذه السياسة غير موجودة.</target>
+        </trans-unit>
+        <trans-unit id="446b1415fc3de51fb37b84bb626552b5744f0e92" resname="Policy updated.">
+          <source>Policy updated.</source>
+          <target>تم تحديث السياسة.</target>
+        </trans-unit>
+        <trans-unit id="961cb08f9102596c760c4d7c2a984345b87a5fc9" resname="That action could not be completed.">
+          <source>That action could not be completed.</source>
+          <target>تعذّر إتمام هذا الإجراء.</target>
+        </trans-unit>
+        <trans-unit id="5714159b403d48c13f0e0ec3d1333e4b11870362" resname="That need has no policy.">
+          <source>That need has no policy.</source>
+          <target>هذه الحاجة بلا سياسة.</target>
+        </trans-unit>
+        <trans-unit id="8cbcf3c8d59feffe2c9c078bcdb55e38547bcf53" resname="You can override this, but the override needs a written reason.">
+          <source>You can override this, but the override needs a written reason.</source>
+          <target>يمكنك تجاوز ذلك، لكن التجاوز يتطلب سبباً مكتوباً.</target>
+        </trans-unit>
+        <trans-unit id="b8f6fadbd53b71b476d42ef2e4f4a0a83a04cc6e" resname="You do not have permission to change replenishment planning.">
+          <source>You do not have permission to change replenishment planning.</source>
+          <target>ليست لديك صلاحية تعديل تخطيط إعادة التموين.</target>
+        </trans-unit>
     </body>
   </file>
 </xliff>
