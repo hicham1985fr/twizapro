@@ -21,6 +21,7 @@ use Twiza\Solidarity\Infrastructure\Installation\RegionSeeder;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
+use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
@@ -481,6 +482,34 @@ class DiagnosticsService
             'stock_usage_guard_not_registered' => 'A usage guard has stopped counting stock dependencies',
             'stock_append_only_surface_violated' => 'The ledger repository exposes a mutation method',
             'stock_available_written_by_twiza' => 'TWIZA writes to the PrestaShop stock_available table',
+            'availability_sellable_location_blocked_batch' => 'Sellable locations holding stock from a blocked batch',
+            'availability_sellable_location_expired_batch' => 'Sellable locations holding expired stock',
+            'availability_sellable_location_archived_batch' => 'Sellable locations holding stock from a closed or archived batch',
+            'availability_balance_in_inactive_location' => 'Stock sitting in an inactive storage location',
+            'availability_balance_under_inactive_point' => 'Stock sitting under an inactive sales point',
+            'availability_balance_without_storage_capability' => 'Stock at a sales point that cannot store stock',
+            'availability_product_snapshot_missing' => 'Stock whose product no longer exists in the catalogue',
+            'availability_combination_snapshot_invalid' => 'Stock whose combination no longer resolves',
+            'availability_negative_derived_balance' => 'Negative derived balance at a batch and location',
+            'availability_quarantine_batch_in_sellable_location' => 'A quarantined batch sitting in a sellable location',
+            'availability_open_batch_in_quarantine_location' => 'An open batch sitting in a quarantine location',
+            'availability_general_location_excluded_quantity' => 'Stock in general storage, excluded by availability policy V1',
+            'availability_display_location_excluded_quantity' => 'Stock on display, excluded by availability policy V1',
+            'availability_offer_invalid_preparation_range' => 'Offers whose preparation range cannot be quoted',
+            'availability_made_to_order_zero_preparation' => 'Made-to-order offers claiming no preparation time',
+            'availability_active_offer_ineligible_cooperative' => 'Active offers under an ineligible cooperative',
+            'availability_negative_amount' => 'Availability answers containing a negative amount',
+            'availability_breakdown_not_reconciled' => 'Availability breakdowns that do not reconcile to the physical total',
+            'availability_sellable_exceeds_physical' => 'Availability answers where sellable exceeds physical',
+            'availability_unknown_exclusion_reason' => 'Availability answers citing an unknown exclusion reason',
+            'availability_policy_version_missing' => 'Availability answers with no policy version',
+            'availability_query_budget_exceeded' => 'Availability answers exceeding the query budget',
+            'availability_writes_stock_available' => 'An availability file writes to stock_available',
+            'availability_registers_hook' => 'An availability file registers a hook',
+            'availability_front_office_output' => 'An availability file produces front-office output',
+            'availability_reservation_entity' => 'An availability file defines a reservation or allocation entity',
+            'availability_test_fixture' => 'Availability test fixtures still present',
+            'availability_service_unavailable' => 'The availability service could not answer',
             'receiving_shipment_without_cooperative' => 'Shipments without a cooperative',
             'receiving_shipment_without_point' => 'Shipments without a destination sales point',
             'receiving_item_without_offer' => 'Shipment items whose offer is missing',
@@ -567,6 +596,11 @@ class DiagnosticsService
         /* P6 checks. Same contract: an empty set before schema 6 exists. */
         $receivingChecks = new ReceivingIntegrityRepository();
         $checks = array_merge($checks, $receivingChecks->runAll());
+
+        /* P7A checks. Availability is a read model, so these check both the
+           data it reads and the boundary it must not cross. */
+        $availabilityChecks = new AvailabilityIntegrityRepository();
+        $checks = array_merge($checks, $availabilityChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat
