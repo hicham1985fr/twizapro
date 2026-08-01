@@ -285,3 +285,28 @@ PrestaShop core, `quickorder`, the `twiza` theme, every other module, all five p
 overrides, and every pre-existing table. Schema fingerprints of `orders`, `order_detail`,
 `customer`, `product`, `stock_available`, `qo_notifications` **and the legacy `cooperative`,
 `cooperative_lang`, `cooperative_product`** were identical across all five migration phases.
+
+---
+
+## P5.5 — ledger correction and opening-balance closure
+
+No new layer, no new table, no new column. P5.5 changed where two rules live.
+
+| Rule | Now enforced in |
+| --- | --- |
+| a transfer side is not correctable alone | `StockLedgerService::correct()` — refuses with `transfer_pair_required` |
+| a transfer is corrected as an atomic pair | `StockLedgerService::correctTransfer()` |
+| what a sound transfer pair looks like | `StockLedgerService::validateTransferPair()` — pure, static, directly tested |
+| who may declare an opening | `StockLedgerService::validateOpeningProvenance()` + `ReferenceType::openingActorFor()` |
+| one opening per batch | `StockLedgerService::openBatchWithOpeningBalance()`, under the batch lock |
+| an opening is not an ordinary movement | `StockLedgerService::post()` — refuses `opening_in` |
+| a draft is not opened by a status change | `AdminTsStockLedgerController::processBatchStatus()` |
+| the correction key prefix | `IdempotencyKey::TRANSFER_CORRECTION_PREFIX`, shared with the integrity SQL |
+
+The two new repository reads — `StockRepository::openingCount()` and
+`movementsByCorrelation()` — are SELECTs. The ledger repository still exposes no
+`updateMovement()` and no `deleteMovement()`, and never will.
+
+Layering is unchanged: the controller holds no SQL, the domain holds no
+database, the integrity repository is SELECT-only, and nothing outside
+`StockRepository` writes to the module's stock tables.

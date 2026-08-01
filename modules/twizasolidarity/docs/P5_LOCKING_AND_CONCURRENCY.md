@@ -74,6 +74,29 @@ transaction, which is what makes the pair atomic.
 
 ---
 
+## 5b. The two P5.5 operations (P5.5)
+
+**Correcting a transfer** takes the same locks a transfer does, and in the same
+order: batch `FOR UPDATE`, then **both** locations ascending by id. It must,
+because it writes to both of them. The destination's balance is then recomputed
+inside the transaction — the goods may have moved on since the transfer, in
+which case reversing it is refused with `insufficient_stock` rather than allowed
+to go negative.
+
+The existence check for an earlier correction runs **twice**: once before any
+lock, to avoid pointless work, and once under the lock, because another request
+may have corrected the same transfer in between. Only the second one is a
+guarantee.
+
+**Opening a batch** locks the batch and counts existing openings *inside* the
+transaction. Two operators clicking at once therefore cannot both pass the
+one-opening rule: the second waits on the lock and then sees the first's
+movement.
+
+Neither operation takes a lock the transfer path does not already take, so no
+new lock-ordering pair was introduced and the ADR-059 order still holds
+globally.
+
 ## 6. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)

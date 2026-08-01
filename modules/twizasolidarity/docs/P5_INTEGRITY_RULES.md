@@ -107,6 +107,44 @@ two known catalogue warnings — no structural errors. After cleanup:
 
 ---
 
+## 4b. P5.5 checks
+
+Fifteen further read-only checks, each proven to fire on the shape it claims to
+detect and to go quiet once that shape is removed.
+
+Transfers and corrections:
+
+| Key | Detects |
+| --- | --- |
+| `stock_transfer_incomplete_pair` | a correlation with exactly one side (narrowed in P5.5) |
+| `stock_transfer_too_many_sides` | a correlation with more than two sides |
+| `stock_transfer_pair_cross_batch` | one transfer spanning two batches |
+| `stock_transfer_side_corrected_alone` | a compensation against a transfer side outside a proper transfer correction |
+| `stock_transfer_partial_reversal` | a sound pair where only one side carries a reversal |
+| `stock_transfer_corrected_twice` | more than two compensations under one correction key |
+| `stock_correction_pair_incomplete` | a compensation pair with one half written |
+| `stock_correction_pair_not_balanced` | a compensation pair that does not sum to zero |
+
+Openings:
+
+| Key | Detects |
+| --- | --- |
+| `stock_batch_multiple_openings` | more than one opening on a batch |
+| `stock_batch_open_without_opening` | a non-draft batch in use with no opening |
+| `stock_batch_draft_with_balance` | a draft that already holds stock |
+| `stock_opening_on_ineligible_batch` | an opening onto a blocked, closed or archived batch |
+| `stock_opening_missing_reason` | an opening with no reason at all |
+| `stock_opening_employee_without_actor` | an employee opening naming no employee |
+| `stock_opening_reference_actor_mismatch` | reference and actor disagree, including a `system` opening |
+| `stock_opening_conflicting_payload` | two openings on one batch that disagree about what they declare |
+
+`stock_transfer_pair_not_balanced` and `stock_transfer_same_location` already
+existed and cover the remaining two P5.5 shapes.
+
+The SQL reads the correction prefix from
+`IdempotencyKey::TRANSFER_CORRECTION_PREFIX`, the same constant the service
+writes, so the checks cannot drift away from what they audit.
+
 ## 5. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)

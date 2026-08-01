@@ -2013,3 +2013,110 @@ CLI only, and its own approval.
   triggers refusing `UPDATE`/`DELETE`, or per-row hash chaining. None is
   implemented. Saying so plainly is better than implying a guarantee the code
   does not make — the same position taken for price history in P4.5.
+
+---
+
+### ADR-064 — A transfer is one logical operation of two movements
+
+- **Date.** 2026-08-01 (P5.5). **Status.** **accepted**.
+- **Context.** P5 allowed `correct()` to reverse a single movement, whatever it
+  was. Given one side of a transfer it wrote one compensating movement, leaving
+  the ledger claiming goods had arrived somewhere they never left. Reproduced
+  before the fix.
+- **Decision.** A transfer is **one operation represented by two movements**
+  sharing a `correlation_key`. The generic single-movement correction path
+  **refuses** a transfer side with `transfer_pair_required`, before opening a
+  transaction. Transfers are corrected only through `correctTransfer()`, which
+  resolves the whole pair.
+- **Why refuse rather than redirect.** Silently routing the request to the pair
+  path would mean the operator asked for one operation and got another. The
+  refusal names the correct operation instead.
+- **Malformed pairs.** If the stored pair is not sound — one side, more than
+  two, mismatched batches, same location, quantities that do not cancel,
+  different correlation keys — automatic correction is **refused entirely** and
+  the shape is reported by a diagnostic. A partial compensation would turn one
+  broken record into two. There is no automatic repair.
+- **Consequences.** Half a transfer is no longer a reachable state through the
+  application. Verified live: a single-side correction returned
+  `transfer_pair_required` and wrote nothing; a lone injected transfer side
+  returned `malformed_transfer` and was flagged by
+  `stock_transfer_incomplete_pair`.
+
+---
+
+### ADR-065 — A transfer correction is one atomic compensating pair
+
+- **Date.** 2026-08-01 (P5.5). **Status.** **accepted**.
+- **Decision.** Correcting a transfer writes `correction_in` at the original
+  source and `correction_out` at the original destination, equal in magnitude,
+  in **one transaction**. Either both exist or neither does.
+- **Identity.** The operation identity is **derived**, never supplied:
+  `transfer-correction:<original-correlation-key>`, with per-side keys
+  `<operation-key>:source` and `<operation-key>:destination`. Nothing comes from
+  the clock or from which side the operator clicked, so a request through either
+  original movement computes the same keys and the second returns the first's
+  result. The prefix lives in `IdempotencyKey::TRANSFER_CORRECTION_PREFIX`, read
+  by both the service and the integrity SQL.
+- **Repeat versus conflict.** A repeat is confirmed by comparing the stored
+  `payload_fingerprint` with the fingerprint of what the request would write:
+  equal → `already_applied` and the existing pair; different →
+  `idempotency_conflict`; only one half present → `malformed_transfer`, not a
+  silent completion.
+- **Locking.** Batch `FOR UPDATE`, then **both** locations ascending by id, then
+  the destination's balance is recomputed inside the transaction. Reversing a
+  transfer whose goods have since left the destination is refused with
+  `insufficient_stock` rather than allowed to go negative.
+- **Consequences.** Verified live: correcting from the OUT id wrote `#32`/`#33`
+  and restored 10/0; the same request through the IN id returned
+  `already_applied` with the same two ids and no new movement; forcing the
+  second insert to fail left neither side behind, and the retry then succeeded.
+
+---
+
+### ADR-066 — One logical opening operation per batch
+
+- **Date.** 2026-08-01 (P5.5). **Status.** **accepted**.
+- **Context.** P5 accepted a second `opening_in` with a different idempotency
+  key — balance 10 became 15 — and `post()` accepted `opening_in` directly,
+  bypassing the opening path entirely. Both reproduced before the fix.
+- **Decision.** A batch has **at most one** logical opening operation.
+  `openBatchWithOpeningBalance()` is the only way to create one, and `post()`
+  refuses `opening_in` outright. The count is taken inside the transaction,
+  after the batch lock, so two concurrent requests cannot both pass it.
+- **Outcomes.** Same operation re-sent → `already_applied`. Same key, different
+  payload → `idempotency_conflict`. A different second opening →
+  `opening_conflict`. A later increase is a `manual_adjustment_in`.
+- **Transactional consistency.** The movement is inserted **before** the
+  `draft → open` transition, both inside one transaction. A batch can therefore
+  never be open with no opening movement. For the same reason the Back Office
+  refuses a manual `draft → open` status change on a batch that has no opening.
+- **Eligibility.** Only `draft` and `open` may receive one. `blocked` is refused
+  **explicitly**, not through `BatchStatus::accepts()`, which permits inflow
+  into a blocked batch — right for a receipt, wrong for a claim about the past.
+- **Consequences.** Verified live: the opening posted once, re-sent
+  idempotently, and a different second opening was refused with the balance
+  unchanged at 10.
+
+---
+
+### ADR-067 — An opening balance is administrative, not receiving
+
+- **Date.** 2026-08-01 (P5.5). **Status.** **accepted**.
+- **Decision.** `opening_in` **declares stock that already exists**. It is never
+  a receipt from a cooperative. Three provenances are legitimate, each pinned to
+  its own actor: `opening`+`employee`, `migration`+`migration`,
+  `fixture`+`fixture`.
+- **No unattended creation.** `system` appears in none of them. No unattended
+  process may silently bring physical stock into existence; an employee opening
+  must additionally name the employee who authorised it.
+- **Implies nothing else.** An opening creates no receiving record, no quality
+  acceptance, no customer availability, and writes nothing to
+  `stock_available` (ADR-061 still holds). P6's receiving will use `receipt_in`,
+  which remains reserved and refused by `MovementType::isValid()`.
+- **Said out loud in the interface.** The Back Office section is titled
+  *Administrative opening balance*, states that it is not supplier receiving,
+  requires a reason and an explicit server-checked confirmation, and disappears
+  once the batch has its opening — there is no "add another opening" anywhere.
+- **Consequences.** The distinction is enforced (service), visible (Back
+  Office), and audited (`stock_opening_reference_actor_mismatch` and six other
+  read-only checks), rather than being a naming convention.

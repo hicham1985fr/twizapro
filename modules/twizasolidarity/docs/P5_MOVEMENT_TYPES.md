@@ -82,6 +82,29 @@ which would read as "row 0".
 
 ---
 
+## 5b. Opening provenance (P5.5)
+
+`opening_in` may be recorded under exactly three reference types, each pinned to
+one actor:
+
+| `reference_type` | required `actor_type` | meaning |
+| --- | --- | --- |
+| `opening` | `employee` | administratively-authorised opening stock, entered in the Back Office |
+| `migration` | `migration` | initial stock brought in by a controlled migration or CLI |
+| `fixture` | `fixture` | a test fixture, removable only by the guarded cleaner |
+
+`system` appears in none of them: no unattended process may create physical
+stock. An employee opening must additionally name the employee. The pairing is
+enforced by `StockLedgerService::validateOpeningProvenance()` and audited by
+`stock_opening_reference_actor_mismatch`.
+
+`MovementType::isOpening()` and `MovementType::isTransferSide()` exist so that
+the two operations the generic paths must refuse can be recognised in one place
+rather than by comparing strings at each call site.
+
+P6's receiving will use `receipt_in`, which stays reserved and refused by
+`isValid()`. It will not reuse `opening_in` (ADR-067).
+
 ## 6. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)

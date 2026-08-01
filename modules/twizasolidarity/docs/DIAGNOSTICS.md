@@ -133,6 +133,33 @@ runs in dependency order or not at all. Every removal re-checks usage inside the
 transaction under `SELECT … FOR UPDATE` and returns a `DeletionOutcome`, not a
 boolean.
 
+### Transfer correction and opening balance (P5.5)
+
+Fifteen checks added in P5.5, all `error` severity, all targeting
+`AdminTsStockLedger`:
+
+- transfer shape — `stock_transfer_too_many_sides`,
+  `stock_transfer_pair_cross_batch`;
+- half-corrected transfers — `stock_transfer_side_corrected_alone`,
+  `stock_transfer_partial_reversal`, `stock_transfer_corrected_twice`;
+- compensation pairs — `stock_correction_pair_incomplete`,
+  `stock_correction_pair_not_balanced`;
+- openings — `stock_batch_multiple_openings`,
+  `stock_batch_open_without_opening`, `stock_batch_draft_with_balance`,
+  `stock_opening_on_ineligible_batch`, `stock_opening_missing_reason`,
+  `stock_opening_employee_without_actor`,
+  `stock_opening_reference_actor_mismatch`,
+  `stock_opening_conflicting_payload`.
+
+`stock_transfer_incomplete_pair` was narrowed to mean a correlation with exactly
+one side; more than two sides is now reported separately.
+
+Each was verified against injected data: quiet before, firing during, quiet
+again after removal. A check that never matches anything passes silently
+forever, which is worth less than no check at all.
+
+The stock section now runs **52** checks.
+
 ## 3. Status vocabulary
 
 | Status | Meaning |

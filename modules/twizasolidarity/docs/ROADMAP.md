@@ -363,6 +363,39 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
 
 ---
 
+## P5.5 — Ledger correction and opening-balance closure ✅ *done — 2026-08-01*
+
+- **Why.** P5 review returned `PARTIALLY ACCEPTED`. Two invariants were claimed
+  but not delivered, and both were reproduced before anything was written: a
+  transfer could be corrected **one side at a time**, and a batch could be given
+  a **second opening balance** (10 → 15) or an `opening_in` posted straight
+  through the generic path.
+- **Scope.** Exactly four things: atomic correction of internal transfers; an
+  explicit lifecycle for opening movements; diagnostics and tests for both; and
+  documentation alignment. No schema change — nothing here needed one.
+- **Delivered.** `correct()` refuses a transfer side (`transfer_pair_required`);
+  `correctTransfer()` resolves the pair from **either** original movement,
+  validates it completely, and writes an atomic compensating pair under a
+  derived identity `transfer-correction:<original-correlation-key>` with
+  `:source` / `:destination` keys — so the operation is idempotent whichever
+  side is used. A malformed transfer is refused whole, never half-corrected.
+  `post()` refuses `opening_in`; a batch has one opening, enforced under the
+  batch lock; only `draft` and `open` may receive one; the opening movement and
+  the `draft → open` transition are one transaction; the Back Office labels it
+  **Administrative opening balance**, demands an explicit confirmation, and
+  offers no second one.
+- **Evidence.** 15 new read-only checks (**52** in the stock section), each
+  proven to fire on injected data and go quiet again; **180 tests / 2534
+  assertions**; 30 new FR/AR translation units per locale (711 each); an 18-step
+  live verification on TEST- fixtures, 64/64, with `stock_available`, products,
+  orders, customers and `qo_notifications` fingerprint-identical before and
+  after.
+- **ADRs.** 064 (a transfer is one operation), 065 (its correction is one atomic
+  compensating pair), 066 (one opening per batch), 067 (an opening is
+  administrative, not receiving).
+
+---
+
 ## P6 — Receiving and quality inspection
 
 - **Goal.** Turn a physical arrival into sellable batches.

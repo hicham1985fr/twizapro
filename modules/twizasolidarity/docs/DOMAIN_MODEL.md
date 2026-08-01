@@ -630,3 +630,34 @@ CartContext ──1:N── CartItemPlan ─ ─ ─(commit)─ ─ ─► Order
 | CooperativeSettlement, SettlementItem | V1-min | Consignment only |
 | Badge, BadgeEvidence | ❌ | P16 |
 | Fair-allocation policy | ❌ | P17 — needs real data first |
+
+---
+
+## Stock operations (P5.5)
+
+Two ledger operations are **not** single movements, and the model says so
+explicitly.
+
+**Transfer.** One operation, two movements sharing a `correlation_key`. It is
+created as a pair and corrected as a pair. Correcting it writes a second pair —
+`correction_in` at the original source, `correction_out` at the original
+destination — under a derived correlation key
+`transfer-correction:<original>`, each side naming the original movement it
+reverses. The original movements are never touched. A stored pair that is not
+sound is refused, never half-corrected.
+
+**Opening.** One operation per batch, for the batch's whole life. It declares
+stock that already exists; it is not receiving, implies no availability, and
+writes nothing to `stock_available`. Its provenance is one of three
+reference/actor pairs — `opening`+`employee`, `migration`+`migration`,
+`fixture`+`fixture` — and never `system`. The opening movement and the
+`draft → open` transition are one transaction, so a batch is never open without
+one.
+
+Neither operation added a table or a column: both are expressed with the
+existing `correlation_key`, `idempotency_key`, `payload_fingerprint`,
+`reverses_movement_id`, `reference_type` and `actor_type` fields. Schema stays
+at 5.
+
+See [P5_5_TRANSFER_CORRECTION.md](P5_5_TRANSFER_CORRECTION.md) and
+[P5_5_OPENING_BALANCE.md](P5_5_OPENING_BALANCE.md).

@@ -1270,3 +1270,90 @@ Fixtures removed in dependency order. Diagnostics: **105 checks, 0 flagged**.
 - **No modification of `quickorder`, core, the theme, `cooperativemaker`,
   `orderdeliverydocs`, products or `stock_available`.**
 - **Nothing pushed to any remote.**
+
+---
+
+## Session — 2026-08-01 — P5.5 Ledger Correction and Opening-Balance Closure
+
+Operator: Claude (Claude Code) · Mode: implementation on a live production store
+Governance: `P5 PARTIALLY ACCEPTED — TRANSFER-CORRECTION AND OPENING-IN CLOSURE REQUIRED. P6 BLOCKED.`
+
+---
+
+### 1. Preflight
+
+HEAD `df86144c` on `master`, module 0.6.0, schema 5, installed and enabled;
+161 tests / 2331 assertions; 0 batches, 0 movements, 0 offers, 0 fixtures, 0
+hooks; FO and BO HTTP 200; orders 596, customers 1071, products 69,
+`stock_available` 77 rows / 19 581 units, `qo_notifications` 541. The only
+working-tree change was the known `M modules/orderdeliverydocs`. No drift.
+
+Backup taken and verified before any modification:
+`twiza-db-20260801-004834.sql.gz` (6 253 860 bytes, `gzip -t` OK).
+
+### 2. The defects, reproduced before any code
+
+```
+PROBE A — a SECOND opening with a different key
+    first opening  : ok balance=10
+    second opening : ok balance=15   *** ACCEPTED — DEFECT
+    opening_in movements now: 2 (must be 1)
+
+PROBE B — opening_in posted directly through post()
+    post(opening_in): ok              *** ACCEPTED — DEFECT
+
+PROBE C — correcting a transfer from each side, with different operation keys
+    correct via OUT : ok id=17
+    correct via IN  : already_reversed id=0   (refused, not idempotent)
+```
+
+Probe fixtures were removed before implementation began.
+
+### 3. What changed
+
+`StockLedgerService` — `post()` refuses `opening_in`;
+`openBatchWithOpeningBalance()` gained the one-opening rule, provenance
+validation and an explicit eligibility check; `correct()` refuses a transfer
+side; new `correctTransfer()`, `compensationPair()`, `existingCompensation()`,
+`validateTransferPair()`, `validateOpeningProvenance()`,
+`transferCorrectionKey()`. The now-unused `siblingsOfCorrelation()` was removed.
+
+`IdempotencyKey` — `TRANSFER_CORRECTION_PREFIX` and `transferCorrection()`,
+shared with the integrity SQL. `MovementType` — `isOpening()`,
+`isTransferSide()`. `ReferenceType` — `MIGRATION`, `openingReferences()`,
+`openingActorFor()`. `StockRepository` — `openingCount()`,
+`movementsByCorrelation()`, `compensationsForCorrelation()` (SELECTs).
+`StockIntegrityRepository` — `transferChecks()` and `openingChecks()`, 15 new
+checks; `stock_transfer_incomplete_pair` narrowed to exactly one side.
+
+Back Office — a separate *Administrative opening balance* section with a
+server-checked confirmation, hidden once the batch has its opening; a distinct
+*Correct transfer* action whose confirmation names both sides, the quantity,
+source, destination and the original correlation; a refusal of the manual
+`draft → open` status change on a batch with no opening.
+
+### 4. Evidence
+
+- **Tests:** 180 tests / 2534 assertions / 0 failures (was 161 / 2331).
+- **Diagnostics:** 52 stock checks; each of the 15 new ones proven quiet →
+  firing on injected data → quiet again after removal (15/15).
+- **Live verification:** 18 steps on TEST- fixtures, **64 ok, 0 failed**,
+  including a forced failure between the two compensation sides using a `Db`
+  subclass that fails the second `INSERT` — neither side persisted, and the
+  retry then succeeded.
+- **Translations:** +30 units per locale (711 each), both catalogues valid XML.
+
+Fixtures removed in dependency order; 0 batches, 0 movements, 0 fixtures;
+diagnostics clean; `stock_available`, product, order, customer and
+`qo_notifications` fingerprints identical before and after.
+
+### 5. Explicitly NOT done in P5.5
+
+- **No P6.** No receiving, no shipment, no quality inspection, no `receipt_in`.
+- **No schema change** — schema stays at 5, no table and no column added.
+- **No `stock_available` write**, no hook, no cron, no front-office output.
+- **No automatic repair** of malformed transfers, in the Back Office or
+  anywhere else.
+- **No modification of** core, the theme, `quickorder`, `cooperativemaker`,
+  `orderdeliverydocs`, products or `stock_available`.
+- **Nothing pushed to any remote.**

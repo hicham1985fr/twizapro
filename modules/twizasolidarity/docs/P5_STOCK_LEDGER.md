@@ -87,6 +87,25 @@ movements created before their batch. See
 
 ---
 
+## 6b. Two operations are not plain movements (P5.5)
+
+`post()` writes one movement and knows nothing about operations that span
+several. Two things are therefore **not** reachable through it:
+
+- **`opening_in`** — refused outright. An opening is a lifecycle operation with
+  a one-per-batch rule the generic path cannot see. Use
+  `openBatchWithOpeningBalance()`.
+- **correcting a transfer side** — `correct()` refuses a transfer side with
+  `transfer_pair_required`. A transfer is one operation of two movements, and
+  half of it is not a state the ledger should be able to reach. Use
+  `correctTransfer()`.
+
+Everything else — manual adjustments, and corrections of anything that is not a
+transfer side — still goes through `post()` and `correct()` unchanged.
+
+See [P5_5_OPENING_BALANCE.md](P5_5_OPENING_BALANCE.md) and
+[P5_5_TRANSFER_CORRECTION.md](P5_5_TRANSFER_CORRECTION.md).
+
 ## 7. Related
 
 - [P5_STOCK_BATCHES.md](P5_STOCK_BATCHES.md)

@@ -80,6 +80,34 @@ is equally retry-safe.
 
 ---
 
+## 6b. Transfer corrections and openings (P5.5)
+
+A transfer correction has a **derived** identity — the one case where the key is
+not supplied by the caller at all:
+
+```
+transfer-correction:<original-correlation-key>
+transfer-correction:<original-correlation-key>:source
+transfer-correction:<original-correlation-key>:destination
+```
+
+This is what makes the operation idempotent *from either side*: a request
+through the OUT movement and a request through the IN movement compute the same
+three strings, so the second finds the first's pair. Correcting through the
+second movement returns `already_applied` with the same two ids — in P5 it
+returned `already_reversed`, a refusal, which is not idempotence.
+
+The repeat is confirmed by fingerprint, not by presence alone. Because
+`IdempotencyKey::fingerprint()` excludes the reason and the actor, a second
+operator correcting the same transfer with different wording gets the same pair
+rather than a spurious conflict; a request that would write a *different* pair
+under the same keys gets `idempotency_conflict`; and a half-recorded previous
+correction gets `malformed_transfer` rather than being quietly completed.
+
+An **opening** is idempotent on its supplied key in the ordinary way, with one
+addition: a *different* key on a batch that already has an opening is
+`opening_conflict`, not a second movement.
+
 ## 7. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)

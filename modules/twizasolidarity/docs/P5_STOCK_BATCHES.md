@@ -95,6 +95,22 @@ the broken reference; nothing rewrites the snapshot.
 
 ---
 
+## 6b. Opening (P5.5)
+
+A batch is created as a **draft** holding nothing, and becomes **open** by
+declaring its opening balance — never by a status change. `draft → open` is a
+legal transition, but the Back Office refuses it on a batch with no opening,
+because it would produce an open batch with an empty ledger.
+
+A batch has **at most one** opening operation, enforced under the batch lock
+inside the transaction. A different second opening is refused with
+`opening_conflict`; a later increase is a `manual_adjustment_in`. Only `draft`
+and `open` may receive an opening: `blocked`, `closed` and `archived` are
+refused, `blocked` explicitly rather than through `BatchStatus::accepts()`.
+
+Full rules: [P5_5_OPENING_BALANCE.md](P5_5_OPENING_BALANCE.md), ADR-066,
+ADR-067.
+
 ## 7. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)

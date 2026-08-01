@@ -74,6 +74,20 @@ left is **refused**, not silently allowed to drive the balance negative.
 
 ---
 
+## 3b. Superseded by P5.5
+
+Section 2 described correcting a transfer as a pair, but the P5 implementation
+did not deliver it: `correct()` could reverse a single transfer side, and the
+correction's identity came from the caller, so the two sides produced two
+different operations.
+
+P5.5 closed this. `correct()` now **refuses** a transfer side; a transfer is
+corrected only through `correctTransfer()`, whose identity is derived from the
+original correlation key and is therefore identical whichever side is used. The
+authoritative description is
+**[P5_5_TRANSFER_CORRECTION.md](P5_5_TRANSFER_CORRECTION.md)** (ADR-064,
+ADR-065).
+
 ## 4. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)
