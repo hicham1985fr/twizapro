@@ -13,7 +13,11 @@
 
 declare(strict_types=1);
 
+use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Stock\StockLedgerService;
+use Twiza\Solidarity\Domain\Availability\AvailabilityPolicy;
+use Twiza\Solidarity\Domain\Availability\AvailabilityQuery;
+use Twiza\Solidarity\Domain\Availability\AvailabilityReason;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Domain\Stock\ActorType;
 use Twiza\Solidarity\Domain\Stock\BatchStatus;
@@ -42,6 +46,9 @@ class AdminTsStockLedgerController extends ModuleAdminController
     /** @var SalesPointRepository */
     private $points;
 
+    /** @var AvailabilityService read-only; it writes nothing, anywhere */
+    private $availability;
+
     public function __construct()
     {
         $this->bootstrap = true;
@@ -54,6 +61,7 @@ class AdminTsStockLedgerController extends ModuleAdminController
         $this->ledger = new StockLedgerService();
         $this->offers = new OfferRepository();
         $this->points = new SalesPointRepository();
+        $this->availability = new AvailabilityService();
     }
 
     public function initContent()
@@ -492,11 +500,18 @@ class AdminTsStockLedgerController extends ModuleAdminController
             'ts_movements' => $movements,
             'ts_balances' => $balances,
             'ts_locations' => $locations,
+            'ts_points' => $this->points->search($idLang, []),
             'ts_view_balance' => $view === null ? 0 : $this->ledger->balanceOfBatch($viewId),
             /* A batch has at most one opening. Once it exists the Back Office
                offers no way to add another (ADR-066). */
             'ts_has_opening' => $view !== null && $this->repository->openingCount($viewId) > 0,
             'ts_form_nonce' => substr(hash('sha256', (string) $viewId . (string) ($this->context->employee->id ?? 0)), 0, 16),
+            /* P7A — a read-only preview. No repair button, no sync button,
+               and nothing here is used by checkout (ADR-094). */
+            'ts_availability' => $this->availabilityPreview(),
+            'ts_availability_policy' => AvailabilityPolicy::VERSION,
+            'ts_availability_policy_notes' => AvailabilityPolicy::describe(),
+            'ts_availability_reasons' => AvailabilityReason::labels(),
             'ts_link' => self::$currentIndex . '&token=' . $this->token,
         ]);
 
@@ -567,6 +582,44 @@ class AdminTsStockLedgerController extends ModuleAdminController
         return $movements;
     }
 
+
+    /**
+     * Answer an availability question typed into the preview form.
+     *
+     * Read-only in the strongest sense available here: the service it calls
+     * writes nothing, and this method only reads request values and renders
+     * what came back. Returns null when nothing was asked.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function availabilityPreview(): ?array
+    {
+        $idProduct = (int) Tools::getValue('ts_av_product');
+
+        if ($idProduct <= 0) {
+            return null;
+        }
+
+        $query = new AvailabilityQuery(
+            $idProduct,
+            (int) Tools::getValue('ts_av_combination'),
+            (int) Tools::getValue('ts_av_point'),
+            (int) Tools::getValue('ts_av_cooperative'),
+            0,
+            0,
+            (int) Tools::getValue('ts_av_quantity')
+        );
+
+        $result = $this->availability->answer($query);
+
+        return [
+            'result' => $result->toArray(),
+            /* Offered separately so a single-point question is not silently
+               widened: the answer above stays restricted to what was asked,
+               and this is a distinct summary (P7A.8). */
+            'other_points' => $this->availability->salesPointSummary($idProduct),
+        ];
+    }
     /**
      * Storage locations that can legally receive stock.
      *

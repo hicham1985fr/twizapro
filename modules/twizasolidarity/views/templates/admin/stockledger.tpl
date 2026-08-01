@@ -305,3 +305,164 @@
   </form>
 </div>
 {/if}
+
+{* ═══════════════════════ P7A — Availability preview ═══════════════════════
+   Read-only. Nothing on this panel writes, synchronises or reserves anything,
+   and no part of PrestaShop consults these numbers (ADR-094).
+   ═══════════════════════════════════════════════════════════════════════════ *}
+
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-search"></i> {l s='Availability preview' d='Modules.Twizasolidarity.Admin'}
+    <span class="badge">{$ts_availability_policy|escape:'html':'UTF-8'}</span>
+  </div>
+
+  <div class="alert alert-warning">
+    <strong>{l s='Preview only.' d='Modules.Twizasolidarity.Admin'}</strong>
+    {l s='These figures are derived from the TWIZA ledger. They are not synchronized with PrestaShop stock, are not used by checkout, and reserve nothing.' d='Modules.Twizasolidarity.Admin'}
+  </div>
+
+  <ul class="help-block">
+    {foreach from=$ts_availability_policy_notes item=note}
+      <li>{$note|escape:'html':'UTF-8'}</li>
+    {/foreach}
+  </ul>
+
+  <form method="get" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-filters">
+    <input type="hidden" name="controller" value="AdminTsStockLedger" />
+    <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+
+    <input type="number" min="1" class="form-control" name="ts_av_product" required
+           value="{$smarty.get.ts_av_product|intval}"
+           placeholder="{l s='Product ID' d='Modules.Twizasolidarity.Admin'}" />
+    <input type="number" min="0" class="form-control" name="ts_av_combination"
+           value="{$smarty.get.ts_av_combination|intval}"
+           placeholder="{l s='Combination ID (0 = whole product)' d='Modules.Twizasolidarity.Admin'}" />
+
+    <select class="form-control" name="ts_av_point">
+      <option value="0">{l s='Any sales point' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_points item=p}
+        <option value="{$p.id_ts_sales_point|intval}"{if $smarty.get.ts_av_point == $p.id_ts_sales_point} selected="selected"{/if}>{$p.code|escape:'html':'UTF-8'}</option>
+      {/foreach}
+    </select>
+
+    <input type="number" min="0" class="form-control" name="ts_av_quantity"
+           value="{$smarty.get.ts_av_quantity|intval}"
+           placeholder="{l s='Requested quantity' d='Modules.Twizasolidarity.Admin'}" />
+
+    <button type="submit" class="btn btn-default">{l s='Preview availability' d='Modules.Twizasolidarity.Admin'}</button>
+  </form>
+
+  {if $ts_availability}
+    {assign var='av' value=$ts_availability.result}
+
+    <table class="table">
+      <tbody>
+        <tr>
+          <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+          <td colspan="3"><strong>{$av.status|escape:'html':'UTF-8'}</strong>
+            {if $av.requested_quantity > 0}
+              — {l s='requested' d='Modules.Twizasolidarity.Admin'} {$av.requested_quantity|intval}
+            {/if}
+          </td>
+        </tr>
+        <tr>
+          <th>{l s='Physical on hand' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.physical_on_hand|intval}</td>
+          <th>{l s='Sellable candidate' d='Modules.Twizasolidarity.Admin'}</th>
+          <td><strong>{$av.sellable_candidate|intval}</strong></td>
+        </tr>
+        <tr>
+          <th>{l s='Quarantined' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.quarantined_on_hand|intval}</td>
+          <th>{l s='On display' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.display_on_hand|intval}</td>
+        </tr>
+        <tr>
+          <th>{l s='Damaged' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.damaged_on_hand|intval}</td>
+          <th>{l s='Returns' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.returns_on_hand|intval}</td>
+        </tr>
+        <tr>
+          <th>{l s='General storage' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.general_on_hand|intval}</td>
+          <th>{l s='Receiving area' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.receiving_on_hand|intval}</td>
+        </tr>
+        <tr>
+          <th>{l s='Blocked' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.blocked_quantity|intval}</td>
+          <th>{l s='Expired' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.expired_quantity|intval}</td>
+        </tr>
+        <tr>
+          <th>{l s='Evaluated for' d='Modules.Twizasolidarity.Admin'}</th><td>{$av.evaluated_for_date|escape:'html':'UTF-8'}</td>
+          <th>{l s='Reconciles' d='Modules.Twizasolidarity.Admin'}</th>
+          <td>{if $av.reconciles}{l s='Yes' d='Modules.Twizasolidarity.Admin'}{else}<strong>{l s='NO' d='Modules.Twizasolidarity.Admin'}</strong>{/if}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h4>{l s='Why quantities are not sellable' d='Modules.Twizasolidarity.Admin'}</h4>
+    <table class="table">
+      <thead><tr>
+        <th>{l s='Reason' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Quantity' d='Modules.Twizasolidarity.Admin'}</th>
+      </tr></thead>
+      <tbody>
+        {if $av.breakdown.excluded_by_reason|@count == 0}
+          <tr><td colspan="2">{l s='Nothing is excluded.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+        {/if}
+        {foreach from=$av.breakdown.excluded_by_reason key=reason item=qty}
+          <tr>
+            <td>{if isset($ts_availability_reasons[$reason])}{$ts_availability_reasons[$reason]|escape:'html':'UTF-8'}{else}{$reason|escape:'html':'UTF-8'}{/if}</td>
+            <td>{$qty|intval}</td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+
+    <h4>{l s='By sales point' d='Modules.Twizasolidarity.Admin'}</h4>
+    <table class="table">
+      <thead><tr>
+        <th>{l s='Sales point' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Physical' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Sellable' d='Modules.Twizasolidarity.Admin'}</th>
+      </tr></thead>
+      <tbody>
+        {if $ts_availability.other_points|@count == 0}
+          <tr><td colspan="3">{l s='No stock at any sales point.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+        {/if}
+        {foreach from=$ts_availability.other_points item=sp}
+          <tr>
+            <td>{$sp.point_code|escape:'html':'UTF-8'}</td>
+            <td>{$sp.physical|intval}</td>
+            <td>{$sp.sellable|intval}</td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+
+    <h4>{l s='Future supply' d='Modules.Twizasolidarity.Admin'}</h4>
+    {if $av.supply_options|@count == 0}
+      <p class="help-block">{l s='No eligible offer could supply this product.' d='Modules.Twizasolidarity.Admin'}</p>
+    {else}
+      <table class="table">
+        <thead><tr>
+          <th>{l s='Offer' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Cooperative' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Kind' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Preparation' d='Modules.Twizasolidarity.Admin'}</th>
+        </tr></thead>
+        <tbody>
+          {foreach from=$av.supply_options item=o}
+            <tr>
+              <td>{$o.offer_code|escape:'html':'UTF-8'}</td>
+              <td>{$o.cooperative_name|escape:'html':'UTF-8'}</td>
+              <td>{$o.type|escape:'html':'UTF-8'}</td>
+              <td>{$o.preparation.description|escape:'html':'UTF-8'}</td>
+            </tr>
+          {/foreach}
+        </tbody>
+      </table>
+    {/if}
+
+    {if $av.notes|@count > 0}
+      <ul class="help-block">
+        {foreach from=$av.notes item=note}<li>{$note|escape:'html':'UTF-8'}</li>{/foreach}
+      </ul>
+    {/if}
+  {/if}
+</div>
