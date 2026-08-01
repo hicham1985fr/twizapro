@@ -22,6 +22,16 @@ use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
 use Twiza\Solidarity\Domain\Cooperative\CooperativeValidator;
 use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
+use Twiza\Solidarity\Domain\Receiving\DispositionType;
+use Twiza\Solidarity\Domain\Receiving\FindingCode;
+use Twiza\Solidarity\Domain\Receiving\FindingSeverity;
+use Twiza\Solidarity\Domain\Receiving\InspectionDecision;
+use Twiza\Solidarity\Domain\Receiving\InspectionStatus;
+use Twiza\Solidarity\Domain\Receiving\ReceiptIdentity;
+use Twiza\Solidarity\Domain\Receiving\ReceivingValidator;
+use Twiza\Solidarity\Domain\Receiving\SessionStatus;
+use Twiza\Solidarity\Domain\Receiving\ShipmentStatus;
+use Twiza\Solidarity\Domain\Receiving\ShipmentType;
 use Twiza\Solidarity\Domain\Geography\AreaType;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
@@ -7029,6 +7039,916 @@ $r->test('191. An idempotent replay does not overwrite the first correction', fu
     $r->assert($material !== '', 'fingerprint() exists');
     $r->assert(strpos($material, 'reason') === false, 'the fingerprint ignores the reason');
     $r->assert(strpos($material, 'actor') === false, 'and the actor');
+});
+/* ══════════════════════════════════════════════════════════════════════════
+   P6 — receiving, quality inspection and receipt posting.
+
+   The quantity equations, the location rules and the decision/quantity
+   agreement are pure static functions, so they are exercised directly.
+   Everything that needs a database — transactions, locks, atomicity — is
+   asserted against the source, which is the honest limit of a dependency-free
+   harness, and was additionally proven live during the controlled
+   verification.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+$receivingSource = static function (string $moduleDir, string $relative): string {
+    return strip_php_comments((string) file_get_contents($moduleDir . $relative));
+};
+
+/** The body of one method, comments already stripped. */
+$methodOf = static function (string $source, string $name): string {
+    if (preg_match('/function ' . preg_quote($name, '/') . '\(.*?\n    \}/s', $source, $m) !== 1) {
+        return '';
+    }
+
+    return $m[0];
+};
+
+/** A receiving line, as the tables store it. */
+$line = static function (array $overrides = []): array {
+    return array_merge([
+        'received_quantity' => 10,
+        'accepted_quantity' => 7,
+        'quarantined_quantity' => 2,
+        'rejected_quantity' => 1,
+        'id_ts_storage_location_accepted' => 11,
+        'id_ts_storage_location_quarantine' => 12,
+        'notes_internal' => 'counted on the dock',
+    ], $overrides);
+};
+
+/** The context the validator needs to judge a sound line. */
+$lineContext = static function (array $overrides = []): array {
+    return array_merge([
+        'expected_quantity' => 10,
+        'shipment_point_id' => 3,
+        'expiry_is_past' => false,
+        'accepted_location_id' => 11,
+        'accepted_location_exists' => true,
+        'accepted_location_active' => true,
+        'accepted_location_type' => LocationType::SELLABLE,
+        'accepted_location_point_id' => 3,
+        'accepted_location_point_can_store' => true,
+        'quarantine_location_id' => 12,
+        'quarantine_location_exists' => true,
+        'quarantine_location_active' => true,
+        'quarantine_location_type' => LocationType::QUARANTINE,
+        'quarantine_location_point_id' => 3,
+    ], $overrides);
+};
+
+$r->test('192. The 0.7.0 migration is additive, idempotent and records the version last', function (TestRunner $r) use ($moduleDir) {
+    $file = $moduleDir . '/upgrade/upgrade-0.7.0.php';
+    $r->assert(is_file($file), 'upgrade-0.7.0.php exists');
+
+    $source = strip_php_comments((string) file_get_contents($file));
+
+    $r->assert(strpos($source, 'function upgrade_module_0_7_0') !== false, 'it defines the function PrestaShop will call');
+    $r->assert(strpos($source, '$targetSchema = \'6\'') !== false, 'it targets schema 6');
+    $r->assert(strpos($source, '$moduleVersion = \'0.7.0\'') !== false, 'and module version 0.7.0');
+
+    /* Additive only. */
+    foreach (['DROP TABLE', 'TRUNCATE', 'DELETE FROM', 'ALTER TABLE'] as $destructive) {
+        $r->assert(stripos($source, $destructive) === false, 'it contains no ' . $destructive);
+    }
+
+    /* Adopt, do not recreate. */
+    $r->assert(strpos($source, 'tableExists(') !== false, 'it checks whether each table already exists');
+    $r->assert(strpos($source, 'recordAdopted(') !== false, 'and adopts the ones that do');
+
+    /* Version last, and guarded. */
+    $recordAt = strpos($source, '$versions->record(');
+    $tabAt = strpos($source, 'TabInstaller');
+    $r->assert($recordAt !== false && $tabAt !== false, 'both the tab install and the version record happen');
+    $r->assert($tabAt < $recordAt, 'the schema version is recorded last, after everything else worked');
+    $r->assert(strpos($source, 'hasVersion(') !== false, 'and only when it is not already recorded');
+
+    /* Errors are collected, never fatal. */
+    $r->assert(strpos($source, 'addUpgradeError(') !== false, 'errors go to the public collector');
+    $r->assert(strpos($source, '$module->_errors') === false, 'never to $module->_errors, which is protected');
+
+    /* Rollback drops only what this attempt created. */
+    $r->assert(strpos($source, 'dropCreatedTable(') !== false, 'a failure drops what it created');
+});
+
+$r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.0'/", $main) === 1, 'the code declares 0.7.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'6'/", $main) === 1, 'and schema 6');
+
+    /* The reconciler must know schema 6 exists, or it would refuse to
+       reconcile the very version this phase ships. */
+    $r->assert(
+        in_array('6', ModuleVersionReconciler::EXPECTED_SCHEMA_VERSIONS, true),
+        'the reconciler expects schema 6'
+    );
+
+    /* Fresh-install parity: every schema-6 table is created by install.sql and
+       owned, so a fresh install and an upgraded one land in the same place. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION['6'] as $table) {
+        $r->assert(
+            strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $table . '`') !== false,
+            $table . ' is created by a fresh install too'
+        );
+        $r->assert(in_array($table, SchemaInstaller::OWNED_TABLES, true), $table . ' is owned');
+        $r->assert(in_array($table, SchemaInstaller::BUSINESS_TABLES, true), $table . ' is business data, retained on uninstall');
+    }
+
+    $r->assertSame(6, count(SchemaInstaller::TABLES_BY_SCHEMA_VERSION['6']), 'schema 6 adds exactly six tables');
+
+    /* The CLI upgrade path is the supported one, and P6 used it. */
+    $r->assert(is_file($moduleDir . '/cli/upgrade.php'), 'the CLI upgrade entry point is still shipped');
+});
+
+$r->test('194. A shipment is not stock, and its lifecycle says so', function (TestRunner $r) use ($moduleDir) {
+    /* No quantity column anywhere in the shipment tables that a report could
+       mistake for stock. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    preg_match('/CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_shipment`.*?ENGINE=/s', $sql, $m);
+    $shipmentTable = $m[0] ?? '';
+    $r->assert($shipmentTable !== '', 'the shipment table is defined');
+    $r->assert(strpos($shipmentTable, 'quantity') === false, 'a shipment stores no quantity total');
+
+    /* Vocabulary. */
+    $r->assertSame(
+        ['cooperative_delivery', 'manual_expected_delivery'],
+        ShipmentType::all(),
+        'two shipment types are usable in P6'
+    );
+    foreach (['sales_point_transfer', 'customer_return', 'supplier_return'] as $reserved) {
+        $r->assert(ShipmentType::isReserved($reserved), $reserved . ' is named');
+        $r->assert(!ShipmentType::isValid($reserved), 'and refused');
+    }
+
+    $r->assertSame(9, count(ShipmentStatus::all()), 'nine shipment statuses');
+
+    /* Transitions: cancelled and archived can never be received. */
+    $r->assert(!ShipmentStatus::acceptsReceiving(ShipmentStatus::CANCELLED), 'a cancelled shipment cannot be received');
+    $r->assert(!ShipmentStatus::acceptsReceiving(ShipmentStatus::ARCHIVED), 'nor an archived one');
+    $r->assert(!ShipmentStatus::acceptsReceiving(ShipmentStatus::COMPLETED), 'nor a completed one');
+    $r->assert(!ShipmentStatus::acceptsReceiving(ShipmentStatus::DRAFT), 'nor a draft, whose items may still change');
+    $r->assert(ShipmentStatus::acceptsReceiving(ShipmentStatus::ARRIVED), 'an arrived shipment can be');
+    $r->assert(ShipmentStatus::acceptsReceiving(ShipmentStatus::PARTIALLY_RECEIVED), 'and so can a partly received one');
+
+    /* Items are editable only before receiving starts. */
+    $r->assert(ShipmentStatus::acceptsItemEditing(ShipmentStatus::DRAFT), 'a draft accepts item edits');
+    $r->assert(!ShipmentStatus::acceptsItemEditing(ShipmentStatus::RECEIVING), 'a shipment being received does not');
+
+    /* The post-commit status is derived, never chosen. */
+    $r->assertSame(ShipmentStatus::COMPLETED, ShipmentStatus::afterCommit(0), 'nothing outstanding means completed');
+    $r->assertSame(ShipmentStatus::PARTIALLY_RECEIVED, ShipmentStatus::afterCommit(3), 'something outstanding means partially received');
+
+    /* No hard delete anywhere. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ShipmentRepository.php'
+    ));
+    $r->assert(strpos($repository, 'function delete(') === false, 'there is no deleteShipment()');
+    $r->assert(substr_count($repository, '$this->db->delete(') === 1, 'the only delete is for an unreceived item');
+});
+
+$r->test('195. A shipment item is positive and belongs to the sending cooperative', function (TestRunner $r) {
+    $context = [
+        'offer_exists' => true,
+        'offer_cooperative_id' => 5,
+        'shipment_cooperative_id' => 5,
+        'shipment_accepts_item_editing' => true,
+    ];
+    $item = [
+        'id_ts_cooperative_product_offer' => 9,
+        'expected_quantity' => 10,
+        'production_date' => '2026-01-01',
+        'expiry_date' => '2027-01-01',
+    ];
+
+    $r->assertSame([], ReceivingValidator::validateShipmentItem($item, $context), 'a sound item raises nothing');
+
+    foreach ([0, -1] as $quantity) {
+        $r->assert(
+            ReceivingValidator::validateShipmentItem(array_merge($item, ['expected_quantity' => $quantity]), $context) !== [],
+            'an expected quantity of ' . $quantity . ' is refused'
+        );
+    }
+
+    $problems = ReceivingValidator::validateShipmentItem($item, array_merge($context, ['offer_cooperative_id' => 6]));
+    $r->assert($problems !== [], 'an offer from another cooperative is refused');
+    $r->assert(
+        strpos(implode(' ', $problems), 'different cooperative') !== false,
+        'and says why: the offer decides the economics the batch will freeze'
+    );
+
+    $r->assert(
+        ReceivingValidator::validateShipmentItem($item, array_merge($context, ['offer_exists' => false])) !== [],
+        'a missing offer is refused'
+    );
+    $r->assert(
+        ReceivingValidator::validateShipmentItem($item, array_merge($context, ['shipment_accepts_item_editing' => false])) !== [],
+        'and so is an edit once receiving has begun'
+    );
+    $r->assert(
+        ReceivingValidator::validateShipmentItem(
+            array_merge($item, ['production_date' => '2027-06-01']),
+            $context
+        ) !== [],
+        'an expiry before production is refused'
+    );
+
+    /* Dates are NULL, never a sentinel (P4.5 audit). */
+    $r->assertSame(null, ReceivingValidator::dateOrNull('0000-00-00'), 'the zero date reads as NULL');
+    $r->assertSame(null, ReceivingValidator::dateOrNull(''), 'and so does an empty string');
+    $r->assertSame('2026-05-04', ReceivingValidator::dateOrNull('2026-05-04'), 'a real date survives');
+});
+
+$r->test('196. A receiving session is idempotent, single and consistent with its shipment', function (TestRunner $r) use ($moduleDir, $receivingSource, $methodOf) {
+    $source = $receivingSource($moduleDir, '/src/Application/Receiving/ReceivingSessionService.php');
+    $start = $methodOf($source, 'start');
+
+    $r->assert($start !== '', 'start() exists');
+    $r->assert(strpos($start, 'findSessionByIdempotencyKey') !== false, 'a repeat start is recognised by its key');
+    $r->assert(strpos($start, 'ALREADY_STARTED') !== false, 'and returns the session already open');
+    $r->assert(strpos($start, 'IDEMPOTENCY_CONFLICT') !== false, 'the same key on another shipment is a conflict');
+
+    /* One active session, checked under the shipment lock. */
+    $lockAt = strpos($start, '$this->shipments->lock(');
+    $activeAt = strpos($start, 'activeSessionOf(');
+    $r->assert($lockAt !== false && $activeAt !== false, 'both the lock and the check exist');
+    $r->assert($lockAt < $activeAt, 'the one-active-session rule is enforced under the lock');
+    $r->assert(strpos($start, 'SESSION_CONFLICT') !== false, 'a second active session is refused');
+
+    /* Destination consistency, and nothing outstanding means nothing to do. */
+    $r->assert(strpos($start, 'acceptsReceiving(') !== false, 'the shipment status is checked');
+    $r->assert(strpos($start, 'outstandingQuantity(') !== false, 'and so is what remains outstanding');
+    $r->assert(
+        strpos($start, '$shipment[\'id_ts_sales_point\']') !== false,
+        'the session takes its sales point from the shipment, so the two cannot disagree'
+    );
+
+    /* Session vocabulary. */
+    $r->assertSame(7, count(SessionStatus::all()), 'seven session statuses');
+    $r->assert(SessionStatus::isCommitted(SessionStatus::COMMITTED), 'committed is recognised');
+    $r->assert(!SessionStatus::isEditable(SessionStatus::COMMITTED), 'a committed session is not editable');
+    $r->assert(!SessionStatus::isActive(SessionStatus::COMMITTED), 'nor active');
+    $r->assert(SessionStatus::isActive(SessionStatus::FAILED), 'a failed session still occupies its shipment');
+    $r->assertSame([], SessionStatus::transitions()[SessionStatus::COMMITTED], 'committed leads nowhere');
+    $r->assert(
+        in_array(SessionStatus::READY_TO_COMMIT, SessionStatus::transitions()[SessionStatus::FAILED], true),
+        'a failed commit returns to ready, not to draft: the count and inspection are still valid'
+    );
+});
+
+$r->test('197. The receiving quantity equations hold, and shortage and excess are derived', function (TestRunner $r) use ($line, $lineContext) {
+    /* The core invariant. */
+    $r->assertSame([], ReceivingValidator::validateLine($line(), $lineContext()), 'a balanced line raises nothing');
+
+    $problems = ReceivingValidator::validateLine($line(['accepted_quantity' => 8]), $lineContext());
+    $r->assert($problems !== [], 'dispositions that do not add up are refused');
+    $r->assert(strpos(implode(' ', $problems), 'add up') !== false, 'and say so');
+
+    /* Derivation, not submission. */
+    $derived = ReceivingValidator::deriveQuantities(
+        array_merge($line(['received_quantity' => 7]), ['shortage_quantity' => 99, 'excess_quantity' => 99]),
+        10
+    );
+    $r->assertSame(3, $derived['shortage'], 'shortage is expected minus received');
+    $r->assertSame(0, $derived['excess'], 'and excess is zero when less arrived');
+
+    $derived = ReceivingValidator::deriveQuantities($line(['received_quantity' => 14]), 10);
+    $r->assertSame(0, $derived['shortage'], 'shortage is zero when more arrived');
+    $r->assertSame(4, $derived['excess'], 'and excess is received minus expected');
+
+    $derived = ReceivingValidator::deriveQuantities($line(), 10);
+    $r->assertSame(0, $derived['shortage'], 'an exact delivery has no shortage');
+    $r->assertSame(0, $derived['excess'], 'and no excess');
+
+    /* A submitted shortage is discarded — it is an opinion, not arithmetic. */
+    $r->assert(
+        in_array('shortage_quantity', ReceivingValidator::detectForbiddenFields(['shortage_quantity' => 5]), true),
+        'a submitted shortage is a forbidden field'
+    );
+    $r->assert(
+        in_array('excess_quantity', ReceivingValidator::detectForbiddenFields(['excess_quantity' => 5]), true),
+        'and so is a submitted excess'
+    );
+
+    /* More than expected needs a reason. */
+    $noReason = ReceivingValidator::validateLine(
+        $line(['received_quantity' => 14, 'accepted_quantity' => 11, 'notes_internal' => '']),
+        $lineContext()
+    );
+    $r->assert($noReason !== [], 'an excess with no reason is refused');
+    $r->assert(strpos(implode(' ', $noReason), 'Record why') !== false, 'and asks for one');
+
+    $withReason = ReceivingValidator::validateLine(
+        $line(['received_quantity' => 14, 'accepted_quantity' => 11, 'notes_internal' => 'two extra jars arrived']),
+        $lineContext()
+    );
+    $r->assertSame([], $withReason, 'and accepted once the reason is recorded');
+});
+
+$r->test('198. Accepted and quarantined quantities need the right kind of location', function (TestRunner $r) use ($line, $lineContext) {
+    /* Accepted. */
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['accepted_location_id' => 0])) !== [],
+        'an accepted quantity with no location is refused'
+    );
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['accepted_location_type' => LocationType::QUARANTINE])) !== [],
+        'accepting into a quarantine location is refused'
+    );
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['accepted_location_type' => LocationType::DISPLAY])) !== [],
+        'and so is accepting onto a display shelf — P6 takes the strict position'
+    );
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['accepted_location_active' => false])) !== [],
+        'an inactive location is refused'
+    );
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['accepted_location_point_id' => 99])) !== [],
+        'a location of another sales point is refused'
+    );
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['accepted_location_point_can_store' => false])) !== [],
+        'and a point that cannot store stock is refused'
+    );
+
+    $r->assertSame(
+        [LocationType::SELLABLE, LocationType::GENERAL],
+        ReceivingValidator::acceptedLocationTypes(),
+        'accepted goods go to a sellable or general location, and nowhere else'
+    );
+
+    /* Quarantined. */
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['quarantine_location_id' => 0])) !== [],
+        'a quarantined quantity with no location is refused'
+    );
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['quarantine_location_type' => LocationType::SELLABLE])) !== [],
+        'quarantining into a sellable location is refused'
+    );
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['quarantine_location_point_id' => 99])) !== [],
+        'and a quarantine location of another sales point is refused'
+    );
+
+    /* Rejected needs no location, and must not carry one. */
+    $rejectedOnly = $line([
+        'received_quantity' => 4, 'accepted_quantity' => 0,
+        'quarantined_quantity' => 0, 'rejected_quantity' => 4,
+    ]);
+    $r->assertSame(
+        [],
+        ReceivingValidator::validateLine(
+            array_merge($rejectedOnly, [
+                'id_ts_storage_location_accepted' => 0,
+                'id_ts_storage_location_quarantine' => 0,
+            ]),
+            $lineContext(['expected_quantity' => 4])
+        ),
+        'a wholly rejected line with no location is sound'
+    );
+    $r->assert(
+        ReceivingValidator::validateLine($rejectedOnly, $lineContext(['expected_quantity' => 4])) !== [],
+        'and a wholly rejected line that names one is refused'
+    );
+
+    /* Expired goods may be held or refused, never shelved. */
+    $r->assert(
+        ReceivingValidator::validateLine($line(), $lineContext(['expiry_is_past' => true])) !== [],
+        'expired goods cannot be accepted'
+    );
+    $r->assertSame(
+        [],
+        ReceivingValidator::validateLine(
+            $line(['received_quantity' => 3, 'accepted_quantity' => 0, 'quarantined_quantity' => 3, 'rejected_quantity' => 0]),
+            $lineContext(['expected_quantity' => 3, 'expiry_is_past' => true])
+        ),
+        'but they may be quarantined'
+    );
+});
+
+$r->test('199. An inspection decision must describe the quantities recorded', function (TestRunner $r) {
+    /* The four rules, each way round. */
+    $r->assert(InspectionDecision::matchesQuantities('accept', 10, 10, 0, 0), 'accept means everything accepted');
+    $r->assert(!InspectionDecision::matchesQuantities('accept', 10, 7, 2, 1), 'and not a split load');
+
+    $r->assert(InspectionDecision::matchesQuantities('quarantine', 10, 0, 10, 0), 'quarantine means everything held');
+    $r->assert(!InspectionDecision::matchesQuantities('quarantine', 10, 0, 8, 2), 'and not partly refused');
+
+    $r->assert(InspectionDecision::matchesQuantities('reject', 10, 0, 0, 10), 'reject means everything refused');
+    $r->assert(!InspectionDecision::matchesQuantities('reject', 10, 1, 0, 9), 'and not one accepted unit');
+
+    $r->assert(InspectionDecision::matchesQuantities('partial_accept', 10, 7, 2, 1), 'a split load is a partial acceptance');
+    $r->assert(InspectionDecision::matchesQuantities('partial_accept', 10, 6, 4, 0), 'and so is two dispositions');
+    $r->assert(!InspectionDecision::matchesQuantities('partial_accept', 10, 10, 0, 0), 'full acceptance is not partial');
+
+    $r->assert(!InspectionDecision::matchesQuantities('accept', 0, 0, 0, 0), 'nothing received decides nothing');
+    $r->assert(!InspectionDecision::matchesQuantities('invented', 10, 10, 0, 0), 'an invented decision is refused');
+
+    /* The suggestion offered to the interface. */
+    $r->assertSame('accept', InspectionDecision::impliedBy(10, 10, 0, 0), 'ten accepted implies accept');
+    $r->assertSame('quarantine', InspectionDecision::impliedBy(10, 0, 10, 0), 'ten held implies quarantine');
+    $r->assertSame('reject', InspectionDecision::impliedBy(10, 0, 0, 10), 'ten refused implies reject');
+    $r->assertSame('partial_accept', InspectionDecision::impliedBy(10, 7, 2, 1), 'a split implies partial acceptance');
+    $r->assertSame(null, InspectionDecision::impliedBy(0, 0, 0, 0), 'and nothing received implies nothing');
+
+    /* Statuses. */
+    $r->assertSame(4, count(InspectionStatus::all()), 'four inspection statuses');
+    $r->assert(InspectionStatus::canTransition('pending', 'in_progress'), 'pending may start');
+    $r->assert(InspectionStatus::canTransition('in_progress', 'completed'), 'and may complete');
+    $r->assert(!InspectionStatus::canTransition('completed', 'in_progress'), 'a completed inspection does not reopen');
+    $r->assertSame([], InspectionStatus::transitions()['completed'], 'completed leads nowhere');
+});
+
+$r->test('200. A critical finding cannot sit alongside full acceptance', function (TestRunner $r) {
+    $quantities = ReceivingValidator::deriveQuantities([
+        'received_quantity' => 10, 'accepted_quantity' => 10,
+        'quarantined_quantity' => 0, 'rejected_quantity' => 0,
+    ], 10);
+
+    $inspection = [
+        'status' => InspectionStatus::COMPLETED,
+        'overall_decision' => InspectionDecision::ACCEPT,
+        'inspected_by_employee' => 3,
+    ];
+
+    $r->assertSame([], ReceivingValidator::validateInspection($inspection, [], $quantities),
+        'full acceptance with no findings is sound');
+
+    $r->assertSame([], ReceivingValidator::validateInspection($inspection, [
+        ['finding_code' => FindingCode::MISSING_LABEL, 'severity' => FindingSeverity::MINOR],
+    ], $quantities), 'and a minor finding does not block it');
+
+    $critical = ReceivingValidator::validateInspection($inspection, [
+        ['finding_code' => FindingCode::VISIBLE_DAMAGE, 'severity' => FindingSeverity::CRITICAL],
+    ], $quantities);
+    $r->assert($critical !== [], 'a critical finding with full acceptance is refused');
+    $r->assert(strpos(implode(' ', $critical), 'Quarantine or reject') !== false, 'and says what to do instead');
+
+    /* The same finding is fine when the affected quantity was held. */
+    $split = ReceivingValidator::deriveQuantities([
+        'received_quantity' => 10, 'accepted_quantity' => 8,
+        'quarantined_quantity' => 2, 'rejected_quantity' => 0,
+    ], 10);
+    $r->assertSame([], ReceivingValidator::validateInspection(
+        array_merge($inspection, ['overall_decision' => InspectionDecision::PARTIAL_ACCEPT]),
+        [['finding_code' => FindingCode::VISIBLE_DAMAGE, 'severity' => FindingSeverity::CRITICAL, 'quantity_affected' => 2]],
+        $split
+    ), 'a critical finding with the affected quantity quarantined is sound');
+
+    /* A completed inspection names its inspector. */
+    $r->assert(
+        ReceivingValidator::validateInspection(array_merge($inspection, ['inspected_by_employee' => 0]), [], $quantities) !== [],
+        'a completed inspection with no employee is refused'
+    );
+
+    /* The finding vocabulary is closed. */
+    $r->assertSame(10, count(FindingCode::all()), 'ten finding codes');
+    $r->assert(!FindingCode::isValid('made_up_code'), 'an invented code is refused');
+    $r->assert(FindingCode::requiresDescription(FindingCode::OTHER), '"other" must describe itself');
+    $r->assert(
+        ReceivingValidator::validateFinding(['finding_code' => FindingCode::OTHER, 'severity' => 'info', 'description' => ''], $quantities) !== [],
+        'and is refused without a description'
+    );
+    $r->assert(
+        ReceivingValidator::validateFinding(
+            ['finding_code' => FindingCode::EXPIRED, 'severity' => 'major', 'quantity_affected' => 99],
+            $quantities
+        ) !== [],
+        'a finding cannot affect more units than arrived'
+    );
+    $r->assert(FindingSeverity::isCritical(FindingSeverity::CRITICAL), 'critical is recognised');
+    $r->assert(FindingSeverity::rank('critical') > FindingSeverity::rank('minor'), 'and outranks minor');
+});
+
+$r->test('201. The receipt commit is atomic, locked in order, and needs an inspection', function (TestRunner $r) use ($moduleDir, $receivingSource, $methodOf) {
+    $source = $receivingSource($moduleDir, '/src/Application/Receiving/ReceivingCommitService.php');
+    $commit = $methodOf($source, 'commit');
+    $plan = $methodOf($source, 'buildPlan');
+
+    $r->assert($commit !== '', 'commit() exists');
+
+    /* One transaction for the whole receipt. */
+    $r->assertSame(1, substr_count($commit, 'START TRANSACTION'), 'one transaction covers the whole commit');
+    $r->assertSame(1, substr_count($commit, '\'COMMIT\''), 'and one commit');
+    $r->assert(substr_count($commit, 'ROLLBACK') >= 8, 'every refusal and failure rolls back');
+
+    /* Locks, in the documented order. */
+    $order = [
+        'lockSession(' => 'the session',
+        '$this->shipments->lock(' => 'the shipment',
+        'lockItems(' => 'its items',
+        'lockLines(' => 'its lines',
+    ];
+    $previous = -1;
+    foreach ($order as $needle => $what) {
+        $at = strpos($commit, $needle);
+        $r->assert($at !== false, $what . ' is locked');
+        $r->assert($at > $previous, 'and ' . $what . ' comes in the documented order');
+        $previous = $at === false ? $previous : $at;
+    }
+    $r->assert(strpos($source, 'ORDER BY `id_ts_stock_shipment_item` ASC FOR UPDATE') !== false
+        || strpos((string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/ShipmentRepository.php'), 'ASC FOR UPDATE') !== false,
+        'items are locked ascending by id');
+
+    /* The plan is built and validated before anything is written. */
+    $r->assert($plan !== '', 'the plan is built in one place');
+    $planAt = strpos($commit, 'buildPlan(');
+    $writeAt = strpos($commit, 'resolveBatch(');
+    $r->assert($planAt !== false && $writeAt !== false && $planAt < $writeAt,
+        'the whole plan is validated before the first batch is created');
+
+    /* Inspection required. */
+    $r->assert(strpos($plan, 'InspectionStatus::isComplete') !== false, 'each line needs a completed inspection');
+    $r->assert(strpos($plan, 'INSPECTION_REQUIRED') !== false, 'and a missing one is named as the reason');
+    $r->assert(strpos($plan, 'validateInspection(') !== false, 'the decision is re-checked against the quantities');
+    $r->assert(strpos($plan, 'validateLine(') !== false, 'and so are the quantities and locations');
+
+    /* The movement is posted inside the transaction, without opening another. */
+    $r->assert(strpos($commit, 'postReceiptWithinTransaction(') !== false,
+        'receipts are posted through the transaction-aware path');
+    $ledger = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+    $within = '';
+    if (preg_match('/function postReceiptWithinTransaction\(.*?\n    \}/s', $ledger, $m) === 1) {
+        $within = $m[0];
+    }
+    $r->assert($within !== '', 'that path exists');
+    $r->assert(strpos($within, 'START TRANSACTION') === false,
+        'and opens no transaction of its own: MySQL would silently commit the outer one');
+    $r->assert(strpos($within, 'ROLLBACK') === false, 'nor rolls back work that is not its to undo');
+});
+
+$r->test('202. A receipt creates separate batches with frozen snapshots', function (TestRunner $r) use ($moduleDir, $receivingSource, $methodOf) {
+    $source = $receivingSource($moduleDir, '/src/Application/Receiving/ReceivingCommitService.php');
+    $resolve = $methodOf($source, 'resolveBatch');
+
+    $r->assert($resolve !== '', 'resolveBatch() exists');
+
+    /* Snapshots frozen from the offer at receipt time. */
+    foreach ([
+        'purchase_price_snapshot',
+        'currency_iso_snapshot',
+        'supply_mode_snapshot',
+        'id_ts_cooperative_snapshot',
+        'id_product_snapshot',
+    ] as $frozen) {
+        $r->assert(strpos($resolve, $frozen) !== false, $frozen . ' is frozen onto the batch');
+    }
+
+    /* The lot and dates come from what was RECEIVED first. */
+    $r->assert(
+        strpos($resolve, '$line[\'supplier_lot_reference_snapshot\']') !== false,
+        'the lot is taken from what arrived, not from what was promised'
+    );
+
+    /* Separate batches per disposition. */
+    $r->assertSame(BatchStatus::OPEN, DispositionType::batchStatusFor(DispositionType::ACCEPTED),
+        'an accepted batch is open');
+    $r->assertSame(BatchStatus::BLOCKED, DispositionType::batchStatusFor(DispositionType::QUARANTINED),
+        'a quarantined batch is blocked');
+    $r->assertSame(null, DispositionType::batchStatusFor(DispositionType::REJECTED),
+        'and a rejected quantity gets no batch at all');
+
+    $r->assert(!DispositionType::createsStock(DispositionType::REJECTED), 'rejected goods are not stock');
+    $r->assertSame([DispositionType::ACCEPTED, DispositionType::QUARANTINED], DispositionType::stocked(),
+        'only accepted and quarantined quantities reach the ledger');
+
+    /* The plan only ever loops over the stocked dispositions. */
+    $plan = $methodOf($source, 'buildPlan');
+    $r->assert(strpos($plan, 'DispositionType::stocked()') !== false,
+        'the plan iterates the stocked dispositions only');
+
+    /* No automatic merge into an existing batch: the code is derived per
+       line and disposition, so a different line cannot land in the same one. */
+    $r->assert(strpos($resolve, 'ReceiptIdentity::batchCode(') !== false, 'the batch code is derived');
+    $r->assert(
+        strpos($resolve, '$entry[\'item\'][\'id_ts_stock_shipment_item\']') !== false
+            && strpos($resolve, '$entry[\'disposition\']') !== false,
+        'from the item and the disposition, among other things'
+    );
+});
+
+$r->test('203. Receipt identity is derived, so a replay finds its own earlier work', function (TestRunner $r) {
+    $session = 'RCV-SESSION-KEY-01';
+
+    /* Deterministic. */
+    $r->assertSame(
+        ReceiptIdentity::batchCode('SHIP-1', 'RS-1', 7, 'accepted'),
+        ReceiptIdentity::batchCode('SHIP-1', 'RS-1', 7, 'accepted'),
+        'the same line and disposition compute the same batch code'
+    );
+    $r->assert(
+        ReceiptIdentity::batchCode('SHIP-1', 'RS-1', 7, 'accepted')
+            !== ReceiptIdentity::batchCode('SHIP-1', 'RS-1', 7, 'quarantined'),
+        'accepted and quarantined never share a batch code'
+    );
+    $r->assert(
+        ReceiptIdentity::batchCode('SHIP-1', 'RS-1', 7, 'accepted')
+            !== ReceiptIdentity::batchCode('SHIP-1', 'RS-1', 8, 'accepted'),
+        'nor do two different items'
+    );
+    $r->assert(
+        ReceiptIdentity::batchCode('SHIP-1', 'RS-1', 7, 'accepted')
+            !== ReceiptIdentity::batchCode('SHIP-1', 'RS-2', 7, 'accepted'),
+        'nor two different sessions'
+    );
+
+    /* Bounded and readable. */
+    $long = ReceiptIdentity::batchCode(str_repeat('LONGSHIPMENTCODE', 8), 'RS-1', 7, 'accepted');
+    $r->assert(strlen($long) <= ReceiptIdentity::BATCH_CODE_MAX, 'a long shipment code still yields a bounded batch code');
+    $r->assert(ReceiptIdentity::isReceiptBatchCode($long), 'and it is still recognisable as a receipt batch');
+    $r->assert(!ReceiptIdentity::isReceiptBatchCode('TEST-BATCH-01'), 'an ordinary batch code is not');
+
+    /* Movement keys: one per session, line and disposition. */
+    $accepted = ReceiptIdentity::movementKey($session, 5, 'accepted');
+    $quarantined = ReceiptIdentity::movementKey($session, 5, 'quarantined');
+    $r->assert($accepted !== $quarantined, 'two dispositions on one line are two movements');
+    $r->assertSame($accepted, ReceiptIdentity::movementKey($session, 5, 'accepted'), 'and a replay computes the same key');
+    $r->assert(
+        ReceiptIdentity::movementKey($session, 5, 'accepted') !== ReceiptIdentity::movementKey($session, 6, 'accepted'),
+        'two lines are two movements'
+    );
+
+    /* One correlation ties a commit together. */
+    $r->assertSame(
+        ReceiptIdentity::correlationKey($session),
+        ReceiptIdentity::correlationKey($session),
+        'the correlation key is stable'
+    );
+    $r->assert(
+        strpos(ReceiptIdentity::correlationKey($session), ReceiptIdentity::OPERATION_PREFIX) === 0,
+        'and is greppable in the ledger'
+    );
+
+    /* Nothing from the clock or from chance. */
+    $identity = strip_php_comments((string) file_get_contents(
+        dirname(__DIR__) . '/src/Domain/Receiving/ReceiptIdentity.php'
+    ));
+    foreach (['time()', 'date(', 'uniqid', 'rand(', 'microtime'] as $volatile) {
+        $r->assert(strpos($identity, $volatile) === false, 'the identity uses no ' . $volatile);
+    }
+});
+
+$r->test('204. A receipt is receipt_in, never opening_in, and never posted directly', function (TestRunner $r) use ($moduleDir) {
+    /* The type is usable, positive, and its own thing. */
+    $r->assert(MovementType::isValid(MovementType::RECEIPT_IN), 'receipt_in is a usable type');
+    $r->assertSame(1, MovementType::signOf(MovementType::RECEIPT_IN), 'and always positive');
+    $r->assert(!MovementType::isReserved(MovementType::RECEIPT_IN), 'it is no longer reserved');
+    $r->assert(MovementType::isReceipt(MovementType::RECEIPT_IN), 'it is recognised as a receipt');
+    $r->assert(!MovementType::isReceipt(MovementType::OPENING_IN), 'an opening is not');
+    $r->assert(!MovementType::isOpening(MovementType::RECEIPT_IN), 'and a receipt is not an opening');
+
+    /* The generic path refuses it. */
+    $ledger = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+    $post = '';
+    if (preg_match('/function post\(.*?\n    \}/s', $ledger, $m) === 1) {
+        $post = $m[0];
+    }
+    $r->assert(strpos($post, 'MovementType::isReceipt') !== false, 'post() recognises a receipt');
+    $r->assert(
+        strpos($post, 'Commit a receiving session instead') !== false,
+        'and refuses it, naming the operation that may post one'
+    );
+    $r->assert(
+        strpos($post, 'MovementType::isReceipt') < strpos($post, 'START TRANSACTION'),
+        'before opening a transaction'
+    );
+
+    /* The receiving reference type exists and is distinct. */
+    $r->assert(ReferenceType::isValid(ReferenceType::RECEIVING), 'receiving is a valid reference type');
+    $r->assert(
+        !in_array(ReferenceType::RECEIVING, ReferenceType::openingReferences(), true),
+        'and is not one an opening may carry'
+    );
+
+    /* The transaction-aware path insists on the full reference. */
+    $within = '';
+    if (preg_match('/function postReceiptWithinTransaction\(.*?\n    \}/s', $ledger, $m) === 1) {
+        $within = $m[0];
+    }
+    $r->assert(strpos($within, 'ReferenceType::RECEIVING') !== false, 'a receipt must be referenced as receiving');
+    $r->assert(strpos($within, 'reference_line_id') !== false, 'and must name its receiving line');
+    $r->assert(strpos($within, 'quantity_delta\'] ?? 0) <= 0') !== false, 'and must be positive');
+});
+
+$r->test('205. A committed receiving record is immutable', function (TestRunner $r) use ($moduleDir, $receivingSource, $methodOf) {
+    $repository = $receivingSource($moduleDir, '/src/Infrastructure/Persistence/ReceivingRepository.php');
+    $service = $receivingSource($moduleDir, '/src/Application/Receiving/ReceivingSessionService.php');
+    $controller = $receivingSource($moduleDir, '/controllers/admin/AdminTsReceivingController.php');
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/receiving.tpl');
+
+    /* Every write path checks editability first. */
+    foreach (['saveLine', 'saveInspection', 'addFinding', 'changeStatus'] as $method) {
+        $body = $methodOf($service, $method);
+        $r->assert($body !== '', $method . '() exists');
+        $r->assert(
+            strpos($body, 'isEditable(') !== false || strpos($body, 'isCommitted(') !== false,
+            $method . '() refuses a committed session'
+        );
+        $r->assert(strpos($body, 'IMMUTABLE') !== false, 'and says so explicitly');
+    }
+
+    /* No update method for a finding, and no delete for a committed anything. */
+    $r->assert(strpos($repository, 'function updateFinding') === false, 'there is no updateFinding()');
+    $r->assert(strpos($repository, 'function deleteLine') === false, 'no deleteLine()');
+    $r->assert(strpos($repository, 'function deleteSession') === false, 'no deleteSession()');
+    $r->assert(strpos($repository, 'function deleteInspection') === false, 'no deleteInspection()');
+
+    /* The Back Office offers nothing to click on a committed session. */
+    $r->assert(strpos($template, '{if $ts_session_editable}') !== false, 'the forms are conditional');
+    $r->assert(
+        strpos($template, 'permanent and cannot be edited') !== false,
+        'and a committed session says why there is nothing to edit'
+    );
+
+    /* A commit does not rewrite what an earlier one recorded. */
+    $commitService = $receivingSource($moduleDir, '/src/Application/Receiving/ReceivingCommitService.php');
+    $describe = $methodOf($commitService, 'describeCommitted');
+    $r->assert($describe !== '', 'a replay is described, not re-executed');
+    $r->assert(strpos($describe, 'ALREADY_COMMITTED') !== false, 'and reported as already committed');
+    foreach (['insert', 'update', 'changeSessionStatus', 'resolveBatch'] as $write) {
+        $r->assert(strpos($describe, $write) === false, 'a replay performs no ' . $write);
+    }
+
+    /* The controller never offers an edit for a committed record. */
+    $r->assert(
+        strpos($controller, 'ts_session_editable') !== false,
+        'the controller decides editability from the session status'
+    );
+});
+
+$r->test('206. P6 writes no stock_available, no product, no hook and no front office', function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        '/src/Domain/Receiving/ReceivingValidator.php',
+        '/src/Domain/Receiving/ReceiptIdentity.php',
+        '/src/Domain/Receiving/ShipmentStatus.php',
+        '/src/Domain/Receiving/SessionStatus.php',
+        '/src/Domain/Receiving/InspectionDecision.php',
+        '/src/Domain/Receiving/DispositionType.php',
+        '/src/Application/Receiving/ReceivingCommitService.php',
+        '/src/Application/Receiving/ReceivingSessionService.php',
+        '/src/Infrastructure/Persistence/ShipmentRepository.php',
+        '/src/Infrastructure/Persistence/ReceivingRepository.php',
+        '/controllers/admin/AdminTsReceivingController.php',
+    ];
+
+    foreach ($files as $file) {
+        $source = strip_php_comments((string) file_get_contents($moduleDir . $file));
+
+        $r->assert(strpos($source, 'stock_available') === false, $file . ' never names stock_available');
+        $r->assert(strpos($source, 'StockAvailable') === false, $file . ' never uses StockAvailable');
+        $r->assert(strpos($source, 'registerHook') === false, $file . ' registers no hook');
+        $r->assert(!preg_match('/public function hook[A-Z]/', $source), $file . ' defines no hook handler');
+
+        foreach (['quickorder', 'qo_notifications', 'cooperativemaker', 'orderdeliverydocs'] as $offLimits) {
+            $r->assert(strpos($source, $offLimits) === false, $file . ' never touches ' . $offLimits);
+        }
+
+        /* No write to a catalogue table. */
+        $r->assert(
+            !preg_match('/(INSERT INTO|UPDATE|DELETE FROM)\s+`?\'?\s*\.?\s*_DB_PREFIX_\s*\.\s*\'(product|product_lang|product_attribute)/i', $source),
+            $file . ' writes to no catalogue table'
+        );
+    }
+
+    /* Still no front-office output anywhere in the module. */
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+
+    /* P7 and later remain unbuilt. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    foreach ([
+        'ts_availability', 'ts_reservation', 'ts_allocation', 'ts_fulfillment',
+        'ts_replenishment_request', 'ts_settlement', 'ts_kiosk',
+    ] as $later) {
+        $r->assert(strpos($sql, '`PREFIX_' . $later . '`') === false, 'no ' . $later . ' table exists');
+        $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
+    }
+
+    /* And no availability or replenishment service. */
+    foreach (['AvailabilityService', 'ReplenishmentService', 'ReservationService', 'AllocationService'] as $absent) {
+        $r->assert(
+            !is_file($moduleDir . '/src/Application/Stock/' . $absent . '.php')
+                && !is_file($moduleDir . '/src/Application/Receiving/' . $absent . '.php'),
+            $absent . ' does not exist'
+        );
+    }
+});
+
+$r->test('207. The receiving guards and diagnostics are complete and read-only', function (TestRunner $r) use ($moduleDir) {
+    /* Usage guards register their P6 dependencies. */
+    $cleaner = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Maintenance/FixtureCleaner.php'
+    ));
+    $r->assert(strpos($cleaner, "'shipments' => ['ts_stock_shipment'") !== false,
+        'cooperativeUsage() counts shipments');
+
+    $offers = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php'
+    ));
+    $r->assert(strpos($offers, "'shipment_items' => ['ts_stock_shipment_item'") !== false,
+        'offerUsage() counts shipment items');
+
+    $points = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'
+    ));
+    $r->assert(strpos($points, "'shipments' => ['ts_stock_shipment'") !== false,
+        'salesPointUsage() counts shipments');
+    $r->assert(strpos($points, "'receiving_sessions' => ['ts_receiving_session'") !== false,
+        'and receiving sessions');
+    $r->assert(strpos($points, "'receiving_accepted' => ['ts_receiving_line'") !== false,
+        'locationUsage() counts accepted receiving lines');
+    $r->assert(strpos($points, "'receiving_quarantine' => ['ts_receiving_line'") !== false,
+        'and quarantine ones');
+
+    /* The diagnostics cover the required shapes and repair nothing. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReceivingIntegrityRepository.php'
+    ));
+    $service = strip_php_comments((string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php'));
+
+    $keys = [
+        'receiving_shipment_without_cooperative', 'receiving_shipment_without_point',
+        'receiving_item_without_offer', 'receiving_item_offer_cooperative_mismatch',
+        'receiving_item_non_positive_quantity', 'receiving_shipment_status_without_session',
+        'receiving_multiple_active_sessions', 'receiving_session_destination_mismatch',
+        'receiving_committed_without_inspection', 'receiving_line_without_item',
+        'receiving_line_negative_quantity', 'receiving_line_disposition_mismatch',
+        'receiving_line_shortage_excess_wrong', 'receiving_accepted_without_location',
+        'receiving_quarantined_without_location', 'receiving_accepted_location_wrong_type',
+        'receiving_quarantine_location_wrong_type', 'receiving_location_point_mismatch',
+        'receiving_inspection_decision_mismatch', 'receiving_inspection_without_employee',
+        'receiving_critical_finding_fully_accepted', 'receiving_expired_accepted',
+        'receiving_committed_without_movements', 'receiving_duplicate_receipt_key',
+        'receiving_receipt_wrong_sign', 'receiving_receipt_without_reference',
+        'receiving_receipt_location_mismatch', 'receiving_receipt_batch_missing',
+        'receiving_receipt_batch_snapshot_mismatch', 'receiving_dispositions_share_batch',
+        'receiving_rejected_created_stock', 'receiving_duplicate_batch_for_disposition',
+        'receiving_cumulative_exceeds_expected', 'receiving_shipment_completed_with_outstanding',
+        'receiving_shipment_partial_without_remainder', 'receiving_committed_line_altered',
+        'receiving_shipment_test_fixture', 'receiving_usage_guard_not_registered',
+        'receiving_opening_with_receiving_reference', 'receiving_orphan_finding',
+        'receiving_orphan_inspection', 'receiving_orphan_line', 'receiving_orphan_session',
+        'receiving_orphan_shipment_item', 'receiving_intended_null_as_zero',
+    ];
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, '\'' . $key . '\'') !== false, $key . ' is checked');
+        $r->assert(strpos($service, '\'' . $key . '\' =>') !== false, $key . ' is labelled');
+    }
+
+    /* Read-only: the SQL construct, not the bare word. */
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE TABLE', 'DROP TABLE', 'ALTER TABLE'] as $write) {
+        $r->assert(stripos($repo, $write) === false, 'the receiving diagnostics contain no ' . $write);
+    }
+    /* Every check is a FROM clause handed to result(), which prefixes the
+       SELECT. So the strong statement is not "it contains SELECTs" but
+       "the only place it runs SQL is result(), and result() only counts". */
+    $r->assert(substr_count($repo, '$this->db->getValue(') === 1, 'exactly one place runs a counting query');
+    $r->assert(substr_count($repo, '$this->db->executeS(') === 2, 'and two run a reading query — the sample and SHOW TABLES');
+    $r->assert(
+        preg_match('/\\$count = \\(int\\) \\$this->db->getValue\\(\x27SELECT COUNT\\(\\*\\) \x27 \\. \\$from\\)/', $repo) === 1,
+        'and that query is a COUNT over the check\x27s own FROM clause'
+    );
+    $r->assert(substr_count($repo, '$this->result(') > 40, 'over forty checks are declared through it');
+});
+
+$r->test('208. Fixture cleanup stays restricted, and P6 adds no configuration key', function (TestRunner $r) use ($moduleDir) {
+    $cleaner = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Maintenance/FixtureCleaner.php'
+    ));
+
+    /* Everything the cleaner removes still has to carry the marker. */
+    $r->assert(strpos($cleaner, 'FIXTURE_PREFIX') !== false, 'the fixture marker is still required');
+    $r->assert(
+        substr_count($cleaner, 'does not start with the fixture marker') >= 1,
+        'and a record without it is refused'
+    );
+
+    /* P6 introduced no configuration key. */
+    $inventory = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/ConfigurationInstaller.php'
+    ));
+    foreach (['RECEIVING', 'SHIPMENT', 'INSPECTION'] as $absent) {
+        $r->assert(strpos($inventory, 'TS_' . $absent) === false, 'no TS_' . $absent . ' configuration key was added');
+    }
+
+    /* The uninstall policy retains the new business tables. */
+    $r->assert(
+        count(SchemaInstaller::BUSINESS_TABLES) === count(SchemaInstaller::OWNED_TABLES) - 1,
+        'every owned table except the schema registry is business data'
+    );
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION['6'] as $table) {
+        $r->assert(
+            in_array($table, SchemaInstaller::BUSINESS_TABLES, true),
+            $table . ' is retained on uninstall, like every other business table'
+        );
+    }
 });
 
 exit($r->summary());
