@@ -53,3 +53,18 @@ invoice or a payment. That is P12's, and P12 does not exist.
 
 A diagnostic reports where a quote and a current offer differ — not as an
 error, but so an operator can see it.
+
+## Two kinds of approval
+
+A **replenishment** approval commits TWIZA to asking for goods. A **settlement**
+approval agrees what TWIZA owes for goods that already left. They share a shape
+— an employee from the session, one transaction, a status that only moves
+forward — and nothing else.
+
+Settlement approval additionally verifies its arithmetic **twice**, in SQL and
+in bcmath, and refuses on any disagreement rather than picking a winner. It
+then freezes a payload hash, after which the statement takes no adjustment and
+no line (ADR-160).
+
+A period is approved only when every statement in it is (ADR-170), and
+approving the period approves no statement itself.

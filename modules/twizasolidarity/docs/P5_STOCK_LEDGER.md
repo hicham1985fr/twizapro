@@ -164,3 +164,21 @@ and `receipt_in` in the family of movements that are the tail of an operation
 the generic path knows nothing about (ADR-131).
 
 The balance is still, and only, `SUM(quantity_delta)`.
+
+## The ledger is what money is owed for (P12)
+
+A cooperative is owed money because goods LEFT, and the only evidence that
+goods left is a `sale_out` movement in this ledger (ADR-155).
+
+Eligibility is decided by **`occurred_at`**, not `created_at`. When goods left
+is a fact about the world; when the row was written is a fact about the
+software, and a movement backdated by an operator belongs to the period it
+happened in.
+
+Settlement **reads** the ledger and never writes to it. The controlled
+verification asserts the movement count is identical before and after a full
+calculation, approval and payment cycle, and every calculation result carries
+`ledger_changed => false`.
+
+`movementUsage()` reports when a movement is behind a settlement line, so it
+cannot be removed out from under one.

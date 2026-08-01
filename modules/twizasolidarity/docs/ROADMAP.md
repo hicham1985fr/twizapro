@@ -953,3 +953,11 @@ any kind is written.
 
 **Note on the P0.5 closures.** The two gates that blocked P1 are now closed. The remaining open
 gates block later phases only — none of them blocks P1 infrastructure work.
+
+## P12.5 — Settlement operational and assurance closure — **done** (2026-08-02)
+
+Reconciliation service, Back Office, 68 test topics, 12 mutations, FR/AR
+translations, 12 new documents, ADR-155 … ADR-171. No schema change: fresh
+install and live were already identical.
+
+**P13 not started.** No Returns, no Order Cancellation, no Financial Reversal.

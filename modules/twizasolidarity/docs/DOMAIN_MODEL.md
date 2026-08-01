@@ -897,3 +897,31 @@ StockShipment (P6) ──┬── expected_at ─┐
 
 Freshness is a **derived classification**, not stored state. Nothing writes
 it, so nothing can be edited into disagreeing with the dates it came from.
+
+## Settlement (P12, closed in P12.5)
+
+**SettlementPeriod** — a window and a status. `draft → open → calculating →
+ready_for_review → approved → locked → archived`. Windows are half-open and may
+not overlap while live; gaps are permitted.
+
+**SettlementStatement** — what one cooperative is owed for one period in one
+currency, enforced by a unique key rather than by convention. Immutable from
+approval, fingerprinted by a SHA-256 payload hash that is NULL before approval
+and never rewritten afterwards.
+
+**SettlementLine** — one `sale_out` movement, priced from the batch snapshot.
+UNIQUE on the movement **alone**, so one sale cannot be paid on two statements.
+
+**SettlementAdjustment** — append-only. The amount is always positive; the type
+carries the sign.
+
+**SettlementPayment** — a record that somebody paid, elsewhere. Append-only,
+idempotent on (statement, amount, reference), refused if it would exceed the
+net. The statement's `payment_status` is derived from these rows and never
+assigned.
+
+Full detail: [P12_SETTLEMENT_POLICY.md](P12_SETTLEMENT_POLICY.md),
+[P12_SETTLEMENT_PERIODS.md](P12_SETTLEMENT_PERIODS.md),
+[P12_SETTLEMENT_STATEMENTS.md](P12_SETTLEMENT_STATEMENTS.md),
+[P12_SETTLEMENT_LINES.md](P12_SETTLEMENT_LINES.md),
+[P12_ADJUSTMENTS.md](P12_ADJUSTMENTS.md), [P12_PAYMENTS.md](P12_PAYMENTS.md).

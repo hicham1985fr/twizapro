@@ -15,7 +15,7 @@
  * There is no editable price and no editable quantity on this screen, in any
  * state. A settlement line is priced from the batch snapshot; a form field
  * over that number would make the snapshot advisory, and the whole guarantee
- * of P12 is that it is not (ADR-156, ADR-168). Corrections are made as
+ * of P12 is that it is not (ADR-156, ADR-164). Corrections are made as
  * ADJUSTMENTS, which are signed, attributed and additive — a correction that
  * leaves a trail rather than one that replaces the original figure.
  *
@@ -129,7 +129,7 @@ class AdminTsSettlementsController extends ModuleAdminController
             /* Translated HERE, not in the template. The domain returns English
                because a status is a domain fact, not a piece of copy; the
                screen is what a Moroccan operator reads, so the screen is where
-               it becomes French or Arabic (ADR-171). */
+               it becomes French or Arabic (ADR-168). */
             'ts_period_statuses' => $this->translated(PeriodStatus::labels()),
             'ts_statement_statuses' => $this->translated(StatementStatus::labels()),
             'ts_payment_statuses' => $this->translated(PaymentStatus::labels()),

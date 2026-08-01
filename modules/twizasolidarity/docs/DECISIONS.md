@@ -3722,3 +3722,258 @@ CLI only, and its own approval.
   nothing else.
 - **Enforced** by a diagnostic requiring an employee behind any acknowledgement
   status, and by tests asserting the policy never mentions acknowledgement.
+
+### ADR-155 — Settlement derives from `sale_out`, and from nothing else
+
+- **Date.** 2026-08-01 (P12, restated P12.5). **Status.** **accepted**.
+- **Decision.** A cooperative is owed money because goods LEFT. The only
+  evidence that goods left is a `sale_out` movement in the append-only ledger.
+  No other movement type, no order status, no invoice, no shipment record
+  creates an obligation.
+- **Why.** Every other candidate is a statement of intent that can be
+  reversed without anything leaving a shelf. An order can be cancelled, a
+  status can be clicked back, an invoice can be voided. A `sale_out` is a
+  ledger row that says the balance went down, and it is written by exactly
+  one place — fulfillment consumption (ADR-141).
+- **Consequence.** Eligibility is decided by `occurred_at`, not `created_at`:
+  when goods left is a fact about the world; when the row was written is a
+  fact about the software. A movement backdated by an operator belongs to the
+  period it happened in.
+- **Enforced** by `SettlementPolicy::classify()` returning
+  `not_a_sale_movement` for every other type, and by tests asserting seven of
+  them individually.
+
+### ADR-156 — The batch price snapshot is the financial truth
+
+- **Date.** 2026-08-01 (P12, restated P12.5). **Status.** **accepted**.
+- **Decision.** A settlement line is priced from `purchase_price_snapshot` on
+  the batch the units came from. Not the current offer price, not the product
+  price, not a price looked up at settlement time.
+- **Why.** The batch snapshot records what was agreed when those specific
+  units were received. A cooperative that renegotiated last week did not
+  renegotiate the jars that sold last month.
+- **Consequence.** Settlement joins neither `ts_cooperative_product_offer` nor
+  `product`. Changing either changes nothing already settled, and nothing not
+  yet settled either — the price travels with the goods.
+- **Enforced** by tests asserting that no settlement file joins the offer or
+  product tables, by a diagnostic, and by a mutation that swaps the snapshot
+  for the current offer price and is caught.
+
+### ADR-157 — One movement is settled once, in the whole system
+
+- **Date.** 2026-08-01 (P12). **Status.** **accepted**.
+- **Decision.** `uq_ts_settlement_line_movement` is UNIQUE on
+  `id_ts_stock_movement` **alone**, not on (statement, movement).
+- **Why.** A composite key would let the same sale be paid on two statements
+  and both would look internally correct. The constraint has to be
+  system-wide because the mistake it prevents is system-wide.
+- **Consequence.** A replayed calculation adds nothing; a concurrent
+  calculation loses the race at the database rather than in application code.
+  Reconciliation still counts lines per movement, because a constraint that
+  was dropped during a migration is exactly the situation worth detecting.
+
+### ADR-158 — Purchased supply is excluded from sale-based V1
+
+- **Date.** 2026-08-01 (P12). **Status.** **accepted**.
+- **Decision.** Only `consignment` and `made_to_order` settle on sale.
+  `purchased` stock is reported as
+  `prepaid_or_external_settlement_required` — a distinct reason, not a
+  generic exclusion.
+- **Why.** Purchased stock was already paid for when it was received. Settling
+  it again on sale would pay twice. It is not that purchased stock owes
+  nothing; it is that what it owes was settled by a process V1 does not model.
+- **Consequence.** A shop selling purchased stock sees an explicit reason on
+  every excluded movement rather than silence. Reconciliation distinguishes a
+  purchased sale with no line (expected) from an eligible sale with no line
+  (a gap).
+
+### ADR-159 — Financial arithmetic is decimal strings, never floats
+
+- **Date.** 2026-08-01 (P12). **Status.** **accepted**.
+- **Decision.** Every money figure is a decimal string at scale 6, computed
+  with bcmath and stored in `DECIMAL(20,6)`. No float, no double, no `round()`
+  on an amount.
+- **Why.** A float error does not produce a wrong row. It produces a row that
+  is wrong by a centime, sometimes, and nobody finds it until a cooperative
+  does its own arithmetic and gets a different answer.
+- **Consequence.** Rounding exists only for DISPLAY, ROUND_HALF_UP, at two
+  decimals, and never round-trips into storage.
+- **Enforced** by a source scan in the production diagnostics, by tests over
+  seven files, and by a mutation replacing `bcmul` with float multiplication.
+
+### ADR-160 — An approved statement is immutable
+
+- **Date.** 2026-08-01 (P12, extended P12.5). **Status.** **accepted**.
+- **Decision.** Approval computes a SHA-256 payload hash over the statement's
+  totals, its lines and its adjustments, inside the same transaction that sets
+  the status. After that: no adjustment, no line, no recalculation — not even
+  the reconciliation's own "safe" recalculation, which is refused with
+  `statement_frozen`.
+- **Why.** Approval is the act that turns a calculation into an agreement. An
+  agreement that can still move is not one.
+- **The hash is never rewritten.** If a stored hash no longer matches the
+  recomputed one, that is REPORTED. Rewriting it would hide the change rather
+  than report it, which is the opposite of what a fingerprint is for.
+- **`payload_hash` is nullable**, because an unapproved statement genuinely
+  has no fingerprint. It is NULL, never `''` and never `'0'` — an empty string
+  looks like a value and would pass a `!== null` check while meaning nothing.
+
+### ADR-161 — Recording a payment is not executing one
+
+- **Date.** 2026-08-01 (P12, restated P12.5). **Status.** **accepted**.
+- **Decision.** TWIZA records that somebody paid. It does not pay. There is no
+  bank API, no gateway, no account number, no IBAN and no credential anywhere
+  in the module, in the schema or on the screen.
+- **Consequence.** Every payment result carries `money_moved => false` and
+  `bank_operation_executed => false`, so a caller can assert it rather than
+  trust a comment. The Back Office says so in a banner on every state, again
+  above the payment table, and once more as a warning AFTER a successful
+  recording — because a green "Payment recorded" is precisely where somebody
+  would assume a transfer had left the bank.
+- **Method labels say where the money moved**: "Bank transfer made outside
+  TWIZA", not "Bank transfer".
+
+### ADR-162 — Payments settle the obligation without changing it
+
+- **Date.** 2026-08-01 (P12). **Status.** **accepted**.
+- **Decision.** The approved payload hash covers statement totals, lines and
+  adjustments. It does **not** cover payments.
+- **Why.** The obligation is frozen at approval: this is what TWIZA owes. A
+  payment answers that obligation; it does not change what was owed. If
+  payments were in the payload, the fingerprint of an agreed figure would move
+  every time somebody paid part of it, and "has this changed since we agreed?"
+  would become unanswerable.
+- **Consequence.** `payment_status` is DERIVED from the sum of payment rows
+  against the net, never assigned. A settable status would let a statement be
+  marked paid with nothing recorded against it, and the cooperative would have
+  no way to show otherwise.
+- **Overpayment is REFUSED, not warned about.** Recording more than is owed
+  would make a cooperative appear to owe TWIZA money, and no workflow in this
+  module can resolve that.
+
+### ADR-163 — Adjustments are append-only and carry their sign in their type
+
+- **Date.** 2026-08-01 (P12). **Status.** **accepted**.
+- **Decision.** An adjustment amount is always positive; the TYPE carries the
+  sign. There is no update and no delete — a wrong adjustment is answered by
+  another adjustment.
+- **Why.** A negative amount on a credit would silently become a debit, and
+  the row would still read "credit" to anyone scanning the table.
+- **Consequence.** `ts_settlement_adjustment` has no `updated_at` and no
+  `updated_by`, because there is no update. The repository has no
+  `updateAdjustment` and no `deleteAdjustment`.
+
+### ADR-164 — The settlement UI cannot edit a source financial line
+
+- **Date.** 2026-08-02 (P12.5). **Status.** **accepted**.
+- **Decision.** `AdminTsSettlements` has no editable price and no editable
+  quantity, in any state, for any role. Amounts render as text. There is no
+  control to delete a line, edit a movement, change a batch, change a
+  cooperative snapshot, or execute a transfer.
+- **Why.** A form field over the batch snapshot would make the snapshot
+  advisory, and ADR-156 is the guarantee the whole phase rests on.
+- **Enforced** by the render harness asserting the ABSENCE of nine control
+  names across every rendered state, by a test scanning the template and the
+  controller, and by a mutation that adds a price input and is caught.
+- **Corrections go through adjustments**, which are signed, attributed and
+  additive — a correction that leaves a trail rather than one that replaces
+  the original figure.
+
+### ADR-165 — Reconciliation may repair derived state, and nothing else
+
+- **Date.** 2026-08-02 (P12.5). **Status.** **accepted**.
+- **Decision.** `SettlementReconciliationService` reports 22 findings, each
+  carrying `expected` and `actual` side by side. Its `analyse()` is read-only
+  in every branch. It offers exactly three actions, and every one recomputes a
+  DERIVED value from rows that already exist: totals from lines, payment
+  status from payments, and a no-op that reports a movement is already
+  eligible for the next calculation.
+- **Forbidden, with no branch that could do it:** create a payment, approve a
+  statement, change a price or a quantity, delete a line, touch a `sale_out`,
+  modify an Order or a Product, or decide which cooperative an orphaned
+  movement belongs to.
+- **Why.** Recomputing arithmetic somebody already authorised is not a
+  decision. Everything else is a financial judgement that somebody has to put
+  their name to.
+- **Consequence.** Every result carries four zero counters —
+  `payments_created`, `statements_approved`, `prices_changed`,
+  `lines_deleted` — so a caller can assert the absence rather than trust it.
+  Anything unlisted is refused as `action_not_safe`.
+
+### ADR-166 — A late movement is never silently appended
+
+- **Date.** 2026-08-02 (P12.5). **Status.** **accepted**.
+- **Decision.** An eligible sale that falls inside an already-approved period
+  is **not** appended to that statement. It remains unsettled, is eligible for
+  the next open period whose window covers it, and is reported as
+  `late_movement_in_approved_period` — a different finding from a merely
+  unsettled sale.
+- **Never done:** changing the movement's `occurred_at` to make it fit, or
+  reopening an approved statement automatically.
+- **Why.** Appending would move an agreed figure after the agreement.
+  Rewriting `occurred_at` would falsify when goods left. Reopening
+  automatically would make approval provisional.
+- **Periods and gaps.** Periods may not overlap while live — the check runs
+  both when a period is drafted and again when it is opened, because a draft
+  from last week may overlap one opened since. Gaps between periods are
+  permitted and are precisely what makes this rule workable: a late movement
+  waits for a window that covers it, and if none exists, one is opened.
+
+### ADR-167 — The "not a transfer" notice is a banner, not a tooltip
+
+- **Date.** 2026-08-02 (P12.5). **Status.** **accepted**.
+- **Decision.** The notice appears on the settlements screen in every state,
+  again above the payment table, and once more as a warning after a payment is
+  recorded.
+- **Why.** A tooltip is read by whoever already suspects. The person who needs
+  the sentence is the one who does not.
+
+### ADR-168 — Statuses are translated at the screen, not in the domain
+
+- **Date.** 2026-08-02 (P12.5). **Status.** **accepted**.
+- **Decision.** `PeriodStatus::labels()`, `StatementStatus::labels()`,
+  `PaymentStatus::labels()`, `AdjustmentType::labels()` and the payment method
+  labels return English. The controller puts them through the translator; the
+  template never does.
+- **Why.** A status is a domain fact, not a piece of copy. The screen is what a
+  Moroccan operator reads, so the screen is where it becomes French or Arabic.
+  Keys are never translated — only what a human reads.
+
+### ADR-169 — A period may be drafted before it is opened
+
+- **Date.** 2026-08-02 (P12.5). **Status.** **accepted**.
+- **Decision.** `draftPeriod()` creates a period in `draft`, which refuses to
+  calculate. `openDraft()` moves it to `open`, re-checking overlap.
+- **Why.** An operator can propose next month's boundaries, have somebody look
+  at them, and only then let the window start collecting money.
+- **`opened_at` is NOT NULL**, so a draft records when its window was proposed
+  and `openDraft()` overwrites it with when it was actually opened. The screen
+  shows nothing in that column while the period is a draft. A nullable column
+  would read better; it was not worth manufacturing a schema version for.
+
+### ADR-170 — A period is approved only when every statement in it is
+
+- **Date.** 2026-08-02 (P12.5). **Status.** **accepted**.
+- **Decision.** `approvePeriod()` is refused while any statement in the period
+  is unapproved, and it names them. It approves no statement itself.
+- **Why.** Approving the period says "these are the figures for this month".
+  If one cooperative's statement is still under review, that sentence is not
+  yet true. Each statement is approved individually, by the employee who
+  checked it.
+
+### ADR-171 — An amount has one spelling
+
+- **Date.** 2026-08-02 (P12.5). **Status.** **accepted**.
+- **Context.** `SettlementPolicy::normalise()` trimmed its input and returned
+  it. "20", "20.0" and "20.000000" are the same money and were three different
+  strings.
+- **Consequence of the old behaviour.** Two places in this phase compare
+  amounts by IDENTITY rather than by value: the payment idempotency key
+  (`sha256` of amount and reference) and the approved payload hash. One
+  payment spelled two ways produced two keys and therefore two payment rows;
+  one statement whose figures arrived spelled differently produced two hashes.
+- **Decision.** `normalise()` pads numeric input to full scale through bcmath.
+  Non-numeric input is returned trimmed rather than forced to `0.000000`,
+  because turning unreadable input into a confident zero would hide it.
+- **Found by** writing the P12.5 idempotency test, not by a failure in
+  production — the settlement tables have never held a row on this shop.

@@ -52,3 +52,14 @@ Converting one would send an order nobody agreed to.
 
 Marks each line `converted`, and resolves the need that started it. The
 resolution names the shipment, so *"what happened to that need"* has an answer.
+
+## Conversion, receiving, settlement
+
+A converted request becomes an expected shipment; a received shipment becomes a
+batch with a price snapshot; a sold batch becomes a settlement line at that
+snapshot.
+
+The price is fixed at **receiving**, not at conversion and not at settlement.
+A request approved at one price and received at another settles at what was
+received, because the batch is what records what was actually agreed for those
+units (ADR-156).

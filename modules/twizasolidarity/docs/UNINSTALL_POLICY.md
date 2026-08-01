@@ -165,3 +165,16 @@ someone's business record.
 
 There is still no destructive purge, and `UninstallPolicy::PURGE_IMPLEMENTED`
 remains false.
+
+## P12.5 — settlement data on uninstall
+
+The five settlement tables are **module-owned** and follow the existing policy:
+they are dropped only on an explicit purge, never on a plain uninstall.
+
+A settlement statement is a financial record. An uninstall that silently
+removed what TWIZA had agreed it owed cooperatives would destroy the only
+record of it.
+
+`deleteStatementCascadeForFixture()` exists for verification fixtures and says
+so in its name. It is not an operator-facing delete, and there is no
+operator-facing delete for any settlement row.

@@ -274,3 +274,20 @@ business data — a supply conversation is a record of what a cooperative was
 asked for, and an uninstall must not destroy it.
 
 The migration creates no policy and infers no threshold (ADR-141).
+
+## P12.5 — the settlements tab
+
+The tenth tab, `AdminTsSettlements`, is installed by the 1.2.0 migration
+(idempotently) and labelled in French, Arabic and English:
+
+| Language | Label |
+|---|---|
+| en | Cooperative settlements |
+| fr | Règlements coopératives |
+| ar | تسويات التعاونيات |
+
+A shop already on 1.2.0 that predates P12.5 picks the tab up by re-running
+`php modules/twizasolidarity/cli/upgrade.php` after the module version has been
+rewound — the tab installer is idempotent and creates nothing twice.
+
+No schema change accompanies P12.5. The schema is still 12.

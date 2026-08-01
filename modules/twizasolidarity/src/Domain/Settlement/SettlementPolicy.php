@@ -245,7 +245,7 @@ final class SettlementPolicy
      * hashes for one statement. An amount that can be spelled three ways
      * cannot be compared by identity, and this whole phase compares amounts
      * by identity in exactly two places that matter: the payment key and the
-     * approved payload (ADR-172).
+     * approved payload (ADR-171).
      *
      * Anything not numeric is returned trimmed rather than forced through
      * bcmath, because turning unreadable input into a confident 0.000000

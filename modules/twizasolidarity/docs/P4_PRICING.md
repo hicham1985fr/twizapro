@@ -123,3 +123,19 @@ The second is the one that catches a price changed by something other than
 
 - [P4_COOPERATIVE_PRODUCT_OFFERS.md](P4_COOPERATIVE_PRODUCT_OFFERS.md)
 - [DECISIONS.md](DECISIONS.md) — ADR-046, ADR-051
+
+## What P12 does with a price
+
+Nothing that changes it, and nothing that reads it.
+
+Settlement prices a line from `ts_stock_batch.purchase_price_snapshot` — the
+price agreed when those specific units were received — and never from the
+current offer price or the product price (ADR-156).
+
+Changing an offer price changes what the NEXT receipt will snapshot. It changes
+nothing already settled, and nothing not yet settled either: the price travels
+with the goods, not with the offer.
+
+Tests assert that no settlement file joins `ts_cooperative_product_offer` or
+`product`, and a mutation that swaps the batch snapshot for the current offer
+price is caught. See [P12_SETTLEMENT_LINES.md](P12_SETTLEMENT_LINES.md).

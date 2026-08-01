@@ -2233,3 +2233,64 @@ correctly when `expected_at` moves. Store restored exactly.
 
 **Seven mutations, all caught**, including the threshold turning exclusive and
 the policy reading its own clock.
+
+## P12.5 — Settlement operational and assurance closure (2026-08-02)
+
+Governance: `P12 PARTIALLY ACCEPTED — ADMINISTRATION, RECONCILIATION, TESTS,
+DOCUMENTATION AND I18N REQUIRED. P13 BLOCKED.`
+
+**Preflight.** HEAD `ba8514d3`, no drift, 1.2.0 everywhere, schema 12,
+392 topics / 7058 assertions / 0 failures, 507 checks / 0 problems, all
+transactional tables empty, FO/BO 200, backup
+`twiza-db-20260801-223639.sql.gz` verified (gzip OK, 417 tables, dump marker
+present).
+
+**Schema parity.** Fresh-install SQL replayed into throwaway `zz_parity_*`
+tables and diffed against live: **0 differences** across all five settlement
+tables — names, types, null rules, defaults, collations, indexes, unique keys,
+engine, charset. `payload_hash` is `char(64) NULL DEFAULT NULL`. All seven
+money columns `DECIMAL(20,6)`. **No schema version manufactured.**
+
+**Commit 1 — reconciliation.** 22 findings with expected and actual side by
+side; 3 safe actions, each recomputing a derived value; everything else refused
+as `action_not_safe`.
+
+**Commit 2 — Back Office and translations.** Tenth tab. Ten states render
+clean, plus French and Arabic. Nine forbidden control names asserted ABSENT in
+every state. 108 new strings, 1017 → 1125 units in both catalogues, anchor
+guarded so a non-matching append aborts rather than rewriting the file
+unchanged. Three lifecycle steps added that P12 left unbuilt: draft a period,
+open a draft, approve and lock a period.
+
+**Commit 3 — tests and mutations.** 392 → 460 topics, 7075 → 7683 assertions.
+The mutation harness reported 12/12 caught on its first run while the suite was
+already red for an unrelated reason — twelve vacuous passes looked exactly like
+twelve real ones. It now refuses to run unless the baseline is green and
+requires the specific topic that should have noticed to be among the failures.
+Four of the twelve then turned out to be uncovered and were closed.
+
+Two real defects fell out of writing the tests: `normalise()` did not
+canonicalise, so one payment spelled two ways produced two payment rows and one
+statement spelled two ways produced two hashes; and `draftPeriod()` wrote NULL
+into the `NOT NULL` `opened_at`. Neither had ever run in production.
+
+**Commit 4 — documentation.** 12 new documents, 15 updated, ADR-155 … ADR-171.
+
+**Controlled verification.** 29 steps live. Consignment sale of 3 at 10 →
+statement 30 → debit 2, credit 3 → net 31 → approved with a 64-character hash →
+20 recorded (partial) → 11 recorded (paid) → overpayment refused → late
+movement not appended and reported as late. Purchased excluded by name,
+made-to-order included, two cooperatives separated, a mid-flight failure rolled
+back with nothing left behind.
+
+An interrupted earlier run had abandoned two TEST orders and an open harness
+run; the diagnostics caught both, and `P85Harness::cleanupRun()` removed them.
+
+**Final state.** 460 topics / 7683 assertions / 0 failures. 507 checks / 0
+problems. All settlement and transactional tables empty. orders 596, carts 667,
+order_detail 595, customers 1071, products 69, qo_notifications 541,
+stock_available 77 rows / 19 581 units, md5
+`628dec40e47a9d0e4229cf3fa32ee90c`, product md5
+`6ed844e290016bcf79bcd03f011e51ad`. FO/BO 200. Module installed and enabled.
+
+**P13 not started.** No Returns, no Order Cancellation, no Financial Reversal.

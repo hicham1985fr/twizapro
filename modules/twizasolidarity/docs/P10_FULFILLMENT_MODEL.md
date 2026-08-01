@@ -112,3 +112,15 @@ P11 creates no fulfillment, changes no fulfillment status and posts no
 commented out through P10 itself, whose guards covered batches, locations,
 contexts, reservations and order lines but not the point a fulfillment is
 served from.
+
+## Fulfillment and settlement (P12)
+
+A settlement line records `id_ts_fulfillment_allocation`,
+`id_ts_order_fulfillment`, `id_order` and `id_order_detail` where they are
+known, so a figure can be traced back to the order behind it.
+
+All four are **nullable**. A sale can leave the ledger without an order behind
+it, and a line that could not be written without one would make the ledger the
+weaker record — which would invert the whole basis of P12.
+
+`fulfillmentUsage()` reports when a fulfillment is behind a settlement line.

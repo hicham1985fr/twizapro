@@ -136,3 +136,17 @@ it afterwards.
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)
 - [P4_COOPERATIVE_PRODUCT_OFFERS.md](P4_COOPERATIVE_PRODUCT_OFFERS.md)
 - [DECISIONS.md](DECISIONS.md) — ADR-054
+
+## The batch is the financial truth (P12)
+
+`purchase_price_snapshot`, `currency_iso_snapshot`, `supply_mode_snapshot` and
+`id_ts_cooperative_snapshot` are what a settlement line is built from. The
+batch is not just where the units came from — it is the record of what was
+agreed for them.
+
+A batch is therefore undeletable once a settlement line references it:
+`SettlementRepository::batchUsage()` reports the dependency so nothing upstream
+can remove the evidence behind a figure.
+
+Settlement writes **no** batch and **no** movement. A source scan in the
+production diagnostics enforces it.

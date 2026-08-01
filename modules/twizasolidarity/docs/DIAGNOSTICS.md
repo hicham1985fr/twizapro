@@ -517,3 +517,23 @@ comment stripping. It fired on this phase's own detector. The same gap was in
 the P2 legacy-cooperative scan and in fifteen scans across the test suite.
 
 Running total: **457 checks / 0 problems**.
+
+## P12.5 — reconciliation is not diagnostics
+
+**507 checks / 0 problems** on a clean store, of which 50 are the settlement
+checks described in [P12_INTEGRITY_RULES.md](P12_INTEGRITY_RULES.md).
+
+The diagnostics remain **read-only**: no `->execute(`, no `->insert(`, no
+`->update(`, no `->delete(`, no transaction — only `executeS()` and
+`getValue()`.
+
+`SettlementReconciliationService` is a separate thing and is reached from the
+settlements screen, not from the health screen. It answers a per-entity
+question and carries `expected` and `actual` on every finding; the diagnostics
+answer a shop-wide one and carry a count.
+
+Two checks earned their keep during P12.5 verification:
+`verification_run_left_open` and `verification_orders_present` found two TEST
+orders an interrupted run had abandoned. They were removed with
+`P85Harness::cleanupRun()`, which matches the run's exact marker and refuses to
+touch anything a real invoice or delivery points at.

@@ -168,7 +168,7 @@ final class SettlementRepository
      * `occurred_at`, not `created_at`. When goods LEFT is a fact about the
      * world; when the row was written is a fact about the software, and a
      * movement backdated by an operator belongs to the period it happened in
-     * (ADR-162).
+     * (ADR-155).
      *
      * The window is `start <= occurred_at < end` — half-open, so a movement at
      * midnight belongs to exactly one period and never to both.

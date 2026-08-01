@@ -66,3 +66,23 @@ rather than a reconstruction — which is what a rollback investigation needs.
 - an insufficient balance at that batch and location;
 - an idempotency key already used for different work;
 - the generic ledger form, always.
+
+## What a sale_out becomes in P12
+
+Money owed.
+
+A `sale_out` on a `consignment` or `made_to_order` batch, inside an open
+period's half-open window, becomes exactly one settlement line — priced from
+the batch snapshot, quantity taken as the absolute value of the negative
+delta.
+
+A `sale_out` with a **positive** delta is refused as `movement_sign_invalid`
+rather than settled as though the sign had been a typo.
+
+`uq_ts_settlement_line_movement` is UNIQUE on the movement alone, so one
+`sale_out` is settled once in the whole system — not once per statement
+(ADR-157).
+
+A `sale_out` that falls inside an already-approved period is **not** appended
+to it. It stays unsettled and waits for the next open period covering it
+(ADR-166).

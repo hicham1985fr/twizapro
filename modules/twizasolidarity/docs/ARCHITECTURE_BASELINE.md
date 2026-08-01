@@ -562,3 +562,24 @@ diagnostics — reads the same decision rather than recomputing it (ADR-153).
 
 No schema change, no version bump: the four operational dates already existed
 on `ts_stock_shipment`.
+
+## P12.5 — settlement administration and assurance
+
+`AdminTsSettlements` is the tenth Back Office tab. It contains no SQL: reads go
+through `SettlementRepository`, writes through the four settlement services,
+which own the locks and the transactions.
+
+`SettlementReconciliationService` sits beside the calculation and the
+diagnostics rather than inside either. The diagnostics answer "is anything
+wrong across the whole shop"; reconciliation answers "what exactly is wrong
+with THIS, what did I expect, what did I find, and can it be fixed safely".
+Its `analyse()` is read-only in every branch; its three repairs each recompute
+a derived value from rows that already exist (ADR-165).
+
+Domain statuses stay English and are translated at the controller, not in the
+template — a status is a domain fact, not a piece of copy (ADR-168).
+
+Schema is still **12**. The parity audit found zero differences between fresh
+install and live, so no version was manufactured.
+See [P12_5_SCHEMA_PARITY_AUDIT.md](P12_5_SCHEMA_PARITY_AUDIT.md) and
+[P12_5_OPERATIONAL_CLOSURE.md](P12_5_OPERATIONAL_CLOSURE.md).
