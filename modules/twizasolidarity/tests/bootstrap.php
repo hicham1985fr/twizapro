@@ -169,6 +169,52 @@ if (!class_exists('Db')) {
     }
 }
 
+/*
+ * A Cookie that remembers, without PrestaShop's encryption machinery.
+ *
+ * `PlanTokenChannel` type-hints the real `\Cookie`, so the tests need
+ * something that IS one. The real class needs a running shop; this one needs
+ * nothing, and the only behaviour under test is "does it hold a value and
+ * give it back".
+ */
+if (!class_exists('Cookie')) {
+    class Cookie
+    {
+        /** @var array<string, mixed> */
+        private $data = [];
+
+        /** @var int how many times write() was called — some tests count it */
+        public $writes = 0;
+
+        public function __get($key)
+        {
+            return $this->data[$key] ?? null;
+        }
+
+        public function __set($key, $value)
+        {
+            $this->data[$key] = $value;
+        }
+
+        public function __isset($key)
+        {
+            return isset($this->data[$key]);
+        }
+
+        public function __unset($key)
+        {
+            unset($this->data[$key]);
+        }
+
+        public function write()
+        {
+            ++$this->writes;
+
+            return true;
+        }
+    }
+}
+
 if (!class_exists('Configuration')) {
     class Configuration
     {

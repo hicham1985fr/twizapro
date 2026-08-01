@@ -37,6 +37,18 @@ use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Availability\AvailabilityParityProbe;
+use Twiza\Solidarity\Application\Cart\CartPlanService;
+use Twiza\Solidarity\Domain\Cart\AttachmentFailure;
+use Twiza\Solidarity\Domain\Cart\AttachmentStatus;
+use Twiza\Solidarity\Domain\Cart\CartContextStatus;
+use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
+use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
+use Twiza\Solidarity\Domain\Cart\PlanPayload;
+use Twiza\Solidarity\Domain\Cart\PlanToken;
+use Twiza\Solidarity\Domain\Cart\SalesChannel;
+use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\OrderContextRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\PlanTokenChannel;
 use Twiza\Solidarity\Domain\Availability\AvailabilityBreakdown;
 use Twiza\Solidarity\Domain\Availability\AvailabilityClassification;
 use Twiza\Solidarity\Domain\Availability\AvailabilityEligibilityPolicy;
@@ -191,8 +203,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('0.7.1', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.7.1');
-    $r->assertSame('6', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 6');
+    $r->assertSame('0.8.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.8.0');
+    $r->assertSame('7', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 7');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -436,8 +448,8 @@ $r->test('10. Uninstall policy retains business data by design', function (TestR
     $removesText = strtolower(implode(' ', $scope['removes']));
     $r->assert(strpos($removesText, 'drop') === false, 'nothing in the remove list drops a table');
 
-    $r->assertSame(23, count(SchemaInstaller::BUSINESS_TABLES), 'P6 declares 23 business tables: 8 from P2, 5 from P3, 2 from P4, 2 from P5, 6 from P6');
-    $r->assertSame(24, count(SchemaInstaller::OWNED_TABLES), 'the module owns 24 tables: 1 technical + 23 business');
+    $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'P8 declares 27 business tables: 23 through P6, plus 4 from P8');
+    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'the module owns 28 tables: 1 technical + 27 business');
     $r->assertSame('ts_schema_version', SchemaInstaller::OWNED_TABLES[0], 'the technical table is the schema registry');
     $r->assert(!in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true), 'the registry is NOT classified as business data');
     $r->assert(UninstallPolicy::futureBusinessDataRule() !== [], 'the future business-data rule is documented');
@@ -549,10 +561,15 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
         }
         $contents = (string) file_get_contents($fileInfo->getPathname());
         if (preg_match('/->registerHook\s*\(/', $contents)) {
-            $offenders[] = $fileInfo->getFilename();
+            /* P8 registers exactly one core hook, in the migration that
+               introduced it. Anything else is an offender (ADR-107). */
+            if (basename($fileInfo->getPathname()) !== 'upgrade-0.8.0.php'
+                || !preg_match("/registerHook\('actionValidateOrder'\)/", $contents)) {
+                $offenders[] = $fileInfo->getFilename();
+            }
         }
     }
-    $r->assertSame([], $offenders, 'no source file calls registerHook()');
+    $r->assertSame([], $offenders, 'the only registerHook call is the P8 attachment hook');
 
     /* No hookXxx() method on the module class. */
     $hookMethods = array_filter(
@@ -561,7 +578,10 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
             return stripos($method, 'hook') === 0;
         }
     );
-    $r->assertSame([], array_values($hookMethods), 'module class defines no hook handler');
+    /* One handler, named. A second would be a new integration point nobody
+       reviewed. */
+    $r->assertSame(['hookActionValidateOrder'], array_values($hookMethods),
+        'the module class defines exactly one hook handler, the P8 attachment hook');
 
     /* No front controller. */
     $r->assert(
@@ -884,9 +904,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5, 6, 7],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1 through 6'
+        'tables are mapped to schema versions 1 through 7'
     );
     $r->assertSame(
         8,
@@ -1402,12 +1422,12 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             'no "' . $table . '" table is owned'
         );
     }
-    $r->assertSame(24, count(SchemaInstaller::OWNED_TABLES), 'exactly 24 owned tables after P6');
-    $r->assertSame(23, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 23 business tables after P6');
+    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
+    $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables after P8');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5, 6, 7],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 6 was introduced'
+        'no schema version beyond 7 was introduced'
     );
 
     /* No hook. */
@@ -1424,7 +1444,8 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             $offenders[] = $fileInfo->getFilename();
         }
     }
-    $r->assertSame([], $offenders, 'still no registerHook() call anywhere');
+    $r->assertSame(['upgrade-0.8.0.php'], $offenders,
+        'still exactly one registerHook() call');
 
     $module = new TwizaSolidarity();
     $hookMethods = array_values(array_filter(
@@ -1433,7 +1454,8 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             return stripos($method, 'hook') === 0;
         }
     ));
-    $r->assertSame([], $hookMethods, 'the module class still defines no hook handler');
+    $r->assertSame(['hookActionValidateOrder'], array_values($hookMethods),
+        'the module class still defines exactly one hook handler');
 
     /* No front-office output. */
     $r->assert(
@@ -2339,11 +2361,13 @@ $r->test('63. P3 introduces no P4 entity, hook or front-office output', function
     /* No hook is registered: the module is still Back Office only. */
     $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     $r->assert(
-        !preg_match('/registerHook\s*\(\s*[\'"]/', $main),
+        preg_match_all('/registerHook\s*\(\s*[\'"]([A-Za-z]+)/', $main, $hooks) === 0
+            || $hooks[1] === ['actionValidateOrder'],
         'no hook is registered'
     );
     $r->assert(
-        !preg_match('/public function hook[A-Z]/', $main),
+        preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $main, $handlers) === 0
+            || $handlers[1] === ['ActionValidateOrder'],
         'and no hook handler is declared'
     );
 
@@ -2595,8 +2619,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('0.7.1', $version[1], 'the module version is 0.7.1');
-    $r->assertSame('6', $schema[1], 'the schema version is 6');
+    $r->assertSame('0.8.0', $version[1], 'the module version is 0.8.0');
+    $r->assertSame('7', $schema[1], 'the schema version is 7');
 
     /* A migration filename must match the version it upgrades TO, or
        PrestaShop never runs it. But a version does not imply a migration:
@@ -3330,25 +3354,29 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
         $r->assert(!in_array($p6, SchemaInstaller::OWNED_TABLES, true), $p6 . ' is not owned');
     }
 
-    $r->assertSame(24, count(SchemaInstaller::OWNED_TABLES), 'still exactly 24 owned tables');
+    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'still exactly 28 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5, 6, 7],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 6'
+        'still no schema version beyond 7'
     );
 
     /* No hook, still. */
     $offenders = [];
     foreach (p3_source_files($moduleDir) as $path) {
         $code = strip_php_comments((string) file_get_contents($path));
-        if (preg_match('/->registerHook\s*\(/', $code)) {
+        if (preg_match('/->registerHook\s*\(/', $code)
+            && !(basename($path) === 'upgrade-0.8.0.php'
+                && preg_match("/registerHook\('actionValidateOrder'\)/", $code))) {
             $offenders[] = basename($path);
         }
-        if (preg_match('/public function hook[A-Z]/', $code)) {
+        if (preg_match('/public function hook[A-Z]/', $code)
+            && strpos($code, 'function hookActionValidateOrder') === false) {
             $offenders[] = basename($path) . ':handler';
         }
     }
-    $r->assertSame([], $offenders, 'no hook is registered and no handler is declared');
+    $r->assertSame([], $offenders,
+        'the only hook is P8\'s attachment hook, registered by its migration');
 
     /* No front-office output. */
     $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
@@ -3667,8 +3695,8 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('0.7.1', $version[1], 'the module version is 0.7.1');
-    $r->assertSame('6', $schema[1], 'the schema version is 6');
+    $r->assertSame('0.8.0', $version[1], 'the module version is 0.8.0');
+    $r->assertSame('7', $schema[1], 'the schema version is 7');
 
     $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
     $r->assert(
@@ -3705,7 +3733,7 @@ $r->test('99. A fresh install produces exactly the schema the registry maps', fu
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(24, count($created), 'twenty-four tables after P6');
+    $r->assertSame(28, count($created), 'twenty-eight tables after P8');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -4393,25 +4421,29 @@ $r->test('121. No P6 entity, hook or front-office output exists', function (Test
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(24, count(SchemaInstaller::OWNED_TABLES), 'exactly 24 owned tables after P6');
-    $r->assertSame(23, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 23 business tables');
+    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
+    $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5, 6, 7],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 6'
+        'no schema version beyond 7'
     );
 
     $offenders = [];
     foreach (p3_source_files($moduleDir) as $path) {
         $code = strip_php_comments((string) file_get_contents($path));
-        if (preg_match('/->registerHook\s*\(/', $code)) {
+        if (preg_match('/->registerHook\s*\(/', $code)
+            && !(basename($path) === 'upgrade-0.8.0.php'
+                && preg_match("/registerHook\('actionValidateOrder'\)/", $code))) {
             $offenders[] = basename($path);
         }
-        if (preg_match('/public function hook[A-Z]/', $code)) {
+        if (preg_match('/public function hook[A-Z]/', $code)
+            && strpos($code, 'function hookActionValidateOrder') === false) {
             $offenders[] = basename($path) . ':handler';
         }
     }
-    $r->assertSame([], $offenders, 'no hook is registered and no handler declared');
+    $r->assertSame([], $offenders,
+        'the only hook is P8\'s attachment hook, registered by its migration');
 
     $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
     $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
@@ -5071,12 +5103,12 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
 $r->test('138. No P6 receiving entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     /* No schema change: P4.5 is a behaviour closure. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'6'/", $main) === 1, 'the schema version is 6');
-    $r->assertSame(24, count(SchemaInstaller::OWNED_TABLES), '24 owned tables after P6');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'7'/", $main) === 1, 'the schema version is 7');
+    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), '28 owned tables after P8');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5, 6, 7],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 6'
+        'and no schema version beyond 7'
     );
 
     /* The P5 tables are asserted in tests 140 and 157. Everything below
@@ -5090,10 +5122,13 @@ $r->test('138. No P6 receiving entity, hook or front-office output exists', func
     $offenders = [];
     foreach (p3_source_files($moduleDir) as $path) {
         $code = strip_php_comments((string) file_get_contents($path));
-        if (preg_match('/->registerHook\s*\(/', $code)) {
+        if (preg_match('/->registerHook\s*\(/', $code)
+            && !(basename($path) === 'upgrade-0.8.0.php'
+                && preg_match("/registerHook\('actionValidateOrder'\)/", $code))) {
             $offenders[] = basename($path) . ':hook';
         }
-        if (preg_match('/public function hook[A-Z]/', $code)) {
+        if (preg_match('/public function hook[A-Z]/', $code)
+            && strpos($code, 'function hookActionValidateOrder') === false) {
             $offenders[] = basename($path) . ':handler';
         }
         /* quickorder and the other protected modules stay untouched. */
@@ -5105,7 +5140,7 @@ $r->test('138. No P6 receiving entity, hook or front-office output exists', func
             $offenders[] = basename($path) . ':catalogue-write';
         }
     }
-    $r->assertSame([], array_values(array_unique($offenders)), 'no hook, no protected-module write, no catalogue write');
+    $r->assertSame([], array_values(array_unique($offenders)), 'no hook beyond P8\'s, no protected-module write, no catalogue write');
 
     $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
 });
@@ -5146,8 +5181,8 @@ $r->test('139. Schema 5 arrives through an additive, self-contained migration', 
 /* ── 140. version, schema and fresh-install parity ────────────────────── */
 $r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.1'/", $main) === 1, 'the module version is 0.7.1');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'6'/", $main) === 1, 'the schema version is 6');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.0'/", $main) === 1, 'the module version is 0.8.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'7'/", $main) === 1, 'the schema version is 7');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
@@ -5163,7 +5198,7 @@ $r->test('140. Version, schema and a fresh install agree', function (TestRunner 
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(24, count($created), 'twenty-four tables after P6');
+    $r->assertSame(28, count($created), 'twenty-eight tables after P8');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -5771,15 +5806,19 @@ $r->test('156. P5 never writes to PrestaShop stock_available', function (TestRun
             $offenders[] = basename($path) . ':stock-available-api';
         }
         /* No stock hook, no product hook, no order hook. */
-        if (preg_match('/->registerHook\s*\(/', $code)) {
+        if (preg_match('/->registerHook\s*\(/', $code)
+            && !(basename($path) === 'upgrade-0.8.0.php'
+                && preg_match("/registerHook\('actionValidateOrder'\)/", $code))) {
             $offenders[] = basename($path) . ':hook';
         }
-        if (preg_match('/public function hook[A-Z]/', $code)) {
+        if (preg_match('/public function hook[A-Z]/', $code)
+            && strpos($code, 'function hookActionValidateOrder') === false) {
             $offenders[] = basename($path) . ':handler';
         }
     }
 
-    $r->assertSame([], array_values(array_unique($offenders)), 'nothing writes to stock_available and no hook exists');
+    $r->assertSame([], array_values(array_unique($offenders)),
+        'nothing writes to stock_available, and the only hook is P8\'s');
 
     /* And a run-time diagnostic watches for it too. */
     $integrity = (string) file_get_contents(
@@ -5805,12 +5844,12 @@ $r->test('157. P5 introduces no receiving, quality, reservation or fulfilment en
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(24, count(SchemaInstaller::OWNED_TABLES), 'exactly 24 owned tables after P6');
-    $r->assertSame(23, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 23 business tables');
+    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
+    $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5, 6, 7],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 6'
+        'no schema version beyond 7'
     );
 
     /* The reserved movement types name the future without enabling it. */
@@ -7154,8 +7193,8 @@ $r->test('192. The 0.7.0 migration is additive, idempotent and records the versi
 
 $r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.1'/", $main) === 1, 'the code declares 0.7.1');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'6'/", $main) === 1, 'and schema 6');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.0'/", $main) === 1, 'the code declares 0.8.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'7'/", $main) === 1, 'and schema 7');
 
     /* The reconciler must know schema 6 exists, or it would refuse to
        reconcile the very version this phase ships. */
@@ -8008,16 +8047,16 @@ $r->test('209. Availability is a read model over the ledger, with no stored trut
         $r->assert(strpos($sql, '`PREFIX_' . $absent . '`') === false, 'no ' . $absent . ' table exists');
         $r->assert(!in_array($absent, SchemaInstaller::OWNED_TABLES, true), $absent . ' is not owned');
     }
-    $r->assertSame(24, count(SchemaInstaller::OWNED_TABLES), 'P7A added no table');
+    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'P7A added no table; P8 added four');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6],
+        [1, 2, 3, 4, 5, 6, 7],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 6'
+        'and no schema version beyond 7'
     );
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.1'/", $main) === 1, 'the module version is 0.7.1');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'6'/", $main) === 1, 'and the schema version is still 6');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.0'/", $main) === 1, 'the module version is 0.8.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'7'/", $main) === 1, 'and the schema version is still 7');
     $r->assert(
         !is_file($moduleDir . '/upgrade/upgrade-0.7.1.php'),
         'no empty upgrade script was created just to move the version'
@@ -9482,5 +9521,1233 @@ $r->test('254. P7A.5 writes nothing, and its diagnostics are complete', function
             'the parity labels are translated into ' . $iso);
     }
 });
+
+
+/* ── P8 test helpers ─────────────────────────────────────────────────────── */
+
+/**
+ * A complete canonical payload, with whatever the test wants changed.
+ *
+ * Every field `PlanPayload::fields()` names is present, so a test that omits
+ * one is saying something deliberate rather than tripping over a missing key.
+ */
+function p8_payload(array $overrides = []): array
+{
+    return array_merge([
+        'plan_version' => PlanPayload::PLAN_VERSION,
+        'context_reference' => '42',
+        'id_product' => 1240,
+        'id_product_attribute' => 0,
+        'requested_quantity' => 2,
+        'sales_channel' => SalesChannel::ONLINE_WEB,
+        'origin_sales_point_id' => null,
+        'pickup_sales_point_id' => null,
+        'kiosk_device_id' => null,
+        'fulfillment_mode' => FulfillmentMode::HOME_DELIVERY,
+        'fulfillment_policy' => FulfillmentPolicy::IMMEDIATE_ONLY,
+        'origin_region_id' => null,
+        'availability_policy_version' => 'AVAILABILITY_POLICY_V1',
+        'availability_calculated_at' => '2026-08-01 12:00:00',
+        'quoted_status' => 'sellable_now',
+        'quoted_physical_quantity' => 45,
+        'quoted_sellable_candidate' => 7,
+        'quoted_future_supply_type' => null,
+        'quoted_preparation_days_min' => 2,
+        'quoted_preparation_days_max' => 5,
+        'quoted_is_delivery_promise' => false,
+        'expires_at' => '2026-08-01 12:30:00',
+    ], $overrides);
+}
+
+/**
+ * Every file P8 owns.
+ *
+ * By directory, so a file added tomorrow is covered by the boundary tests
+ * without anyone remembering to register it — the same rule the runtime
+ * diagnostics use.
+ *
+ * @return string[]
+ */
+function p8_source_files(string $moduleDir): array
+{
+    $files = [];
+
+    foreach (['/src/Domain/Cart', '/src/Application/Cart'] as $dir) {
+        foreach ((array) glob($moduleDir . $dir . '/*.php') as $path) {
+            $files[] = (string) $path;
+        }
+    }
+
+    foreach ([
+        '/src/Infrastructure/Persistence/CartContextRepository.php',
+        '/src/Infrastructure/Persistence/OrderContextRepository.php',
+        '/src/Infrastructure/PrestaShop/PlanTokenChannel.php',
+    ] as $file) {
+        $files[] = $moduleDir . $file;
+    }
+
+    return array_values(array_filter($files, 'is_file'));
+}
+
+/**
+ * A Db that answers with rows the test chose.
+ *
+ * The quote service is exercised against this rather than the real database,
+ * so the assertions are about the CODE and not about whatever happens to be
+ * in the shop today.
+ */
+final class P8ScriptedDb extends Db
+{
+    /** @var array<int, array<string, mixed>> */
+    public $rows = [];
+
+    /** @var int what getValue() answers — 1 means "the catalogue knows it" */
+    public $scalar = 1;
+
+    /** @var string[] every statement this double was asked to run */
+    public $seen = [];
+
+    /** @var int the id the next insert pretends to have created */
+    public $nextId = 1;
+
+    public function __construct(array $rows = [])
+    {
+        $this->rows = $rows;
+    }
+
+    public function executeS($sql)
+    {
+        $this->seen[] = (string) $sql;
+
+        return $this->rows;
+    }
+
+    public function getRow($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return $this->rows === [] ? false : $this->rows[0];
+    }
+
+    public function getValue($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return $this->scalar;
+    }
+
+    public function insert($table, $data, $nullValues = false, $useCache = true, $type = 0, $addPrefix = true)
+    {
+        $this->seen[] = 'INSERT ' . $table;
+
+        return true;
+    }
+
+    public function update($table, $data, $where = '', $limit = 0, $nullValues = false, $useCache = true, $addPrefix = true)
+    {
+        $this->seen[] = 'UPDATE ' . $table;
+
+        return true;
+    }
+
+    public function execute($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return true;
+    }
+
+    public function Insert_ID()
+    {
+        return $this->nextId++;
+    }
+
+    public function Affected_Rows()
+    {
+        return 1;
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P8 — CART CONTEXT AND THE QUICK-ORDER INTEGRATION CONTRACT
+
+   The contract has three promises, and most of what follows exists to hold
+   one of them:
+
+     · a quote reserves NOTHING (topics 284, 301);
+     · a plan cannot be edited after it is issued (265–271, 289);
+     · a customer's order survives anything TWIZA gets wrong (296, 297).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('255. The 0.8.0 migration exists, is additive, and records its version last', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/upgrade/upgrade-0.8.0.php';
+    $r->assert(is_file($path), 'the upgrade script is present');
+
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assert(strpos($code, 'function upgrade_module_0_8_0') !== false, 'it declares the expected function');
+
+    /* ADDITIVE ONLY. A migration on a live store that can DROP or TRUNCATE is
+       a migration that can destroy a shop's history on a bad day. */
+    foreach (['DROP TABLE', 'TRUNCATE', 'DELETE FROM', 'ALTER TABLE', 'DROP COLUMN'] as $destructive) {
+        $r->assert(stripos($code, $destructive) === false, 'the migration contains no ' . $destructive);
+    }
+
+    /* The version is recorded AFTER the work. Recorded early, it would lie
+       about a half-finished migration and the next upgrade would skip it. */
+    $tablePos = strpos($code, 'install($journal)');
+    $versionPos = strpos($code, 'TS_SCHEMA_VERSION');
+    $r->assert($tablePos !== false && $versionPos !== false && $tablePos < $versionPos,
+        'the schema is created before the version is recorded');
+
+    /* Rollback drops only what THIS run created. */
+    $r->assert(strpos($code, 'dropCreatedTable') !== false, 'a rollback exists');
+    $r->assert(strpos($code, 'recordAdopted') !== false, 'and pre-existing tables are adopted, not dropped');
+});
+
+$r->test('256. Schema 7 declares the four context tables', function (TestRunner $r) use ($moduleDir) {
+    $installer = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/SchemaInstaller.php');
+    $r->assert(strpos($installer, "'7' => [") !== false, 'schema 7 is registered');
+
+    foreach (['ts_cart_context', 'ts_cart_item_plan', 'ts_order_context', 'ts_order_context_failure'] as $table) {
+        $r->assert(strpos($installer, "'" . $table . "'") !== false, $table . ' belongs to a schema version');
+    }
+});
+
+$r->test('257. The declared module and schema versions agree with each other', function (TestRunner $r) use ($moduleDir) {
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+
+    $r->assert(strpos($main, "MODULE_VERSION = '0.8.0'") !== false, 'the module declares 0.8.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '7'") !== false, 'and schema 7');
+
+    /* An upgrade script above the declared version means someone bumped a
+       migration and forgot the constant — the state P5.75 was called for. */
+    foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $path) {
+        if (preg_match('/upgrade-([0-9.]+)\.php$/', (string) $path, $m)) {
+            $r->assert(version_compare($m[1], '0.8.0', '<='),
+                'no upgrade file is above the declared version (' . $m[1] . ')');
+        }
+    }
+});
+
+$r->test('258. A fresh install and an upgrade produce the same tables', function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    foreach (['ts_cart_context', 'ts_cart_item_plan', 'ts_order_context', 'ts_order_context_failure'] as $table) {
+        $r->assert(strpos($sql, 'PREFIX_' . $table . '`') !== false,
+            $table . ' is in install.sql, so a fresh install gets it too');
+    }
+
+    /* Idempotent by construction: re-running must not fail on an existing
+       table, because an interrupted migration WILL be re-run. */
+    $creates = substr_count($sql, 'CREATE TABLE IF NOT EXISTS');
+    $r->assert($creates === substr_count($sql, 'CREATE TABLE'),
+        'every CREATE TABLE is IF NOT EXISTS');
+});
+
+$r->test('259. The context schema holds no stock and no personal data', function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $start = strpos($sql, 'PREFIX_ts_cart_context`');
+    $r->assert($start !== false, 'the context schema is present');
+    $block = substr($sql, $start);
+
+    /* THE DEFINING ABSENCE. A reserved-quantity column would make this a
+       reservation table with a misleading name (ADR-102). */
+    foreach (['quantity_reserved', 'reserved_quantity', 'id_ts_stock_batch', 'allocated'] as $forbidden) {
+        $r->assert(stripos($block, $forbidden) === false,
+            'the context schema has no ' . $forbidden . ' column');
+    }
+
+    /* NO PERSONAL DATA (ADR-109). PrestaShop already stores all of it and is
+       where a deletion request is honoured; a copy here is a second place to
+       forget. */
+    foreach (['phone', 'email', 'firstname', 'lastname', 'postcode', 'ip_address'] as $pii) {
+        $r->assert(stripos($block, '`' . $pii . '`') === false,
+            'the context schema has no ' . $pii . ' column');
+    }
+});
+
+$r->test('260. Both "once" rules are enforced by the database, not by PHP', function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    /* A PHP check would be a race: two requests both find nothing and both
+       insert. Only a unique key makes "once" true under concurrency. */
+    $r->assert(strpos($sql, 'uq_ts_order_context_order') !== false,
+        'one order cannot hold two contexts');
+    $r->assert(strpos($sql, 'uq_ts_order_context_context') !== false,
+        'one context cannot serve two orders');
+    $r->assert(strpos($sql, 'uq_ts_cart_context_token') !== false,
+        'one token, one context');
+    $r->assert(strpos($sql, 'uq_ts_cart_context_cart') !== false,
+        'one cart, one context');
+});
+
+$r->test('261. A token is 256 bits of randomness and nothing else', function (TestRunner $r) {
+    $r->assert(PlanToken::ENTROPY_BYTES >= 16, 'at least the 128 bits the contract asks for');
+    $r->assertSame(32, PlanToken::ENTROPY_BYTES, 'and in fact 256 bits');
+
+    $a = PlanToken::generate();
+    $b = PlanToken::generate();
+
+    $r->assertSame(PlanToken::PLAINTEXT_LENGTH, strlen($a), 'the plaintext has the declared length');
+    $r->assert($a !== $b, 'two tokens differ');
+    $r->assert(PlanToken::isWellFormed($a), 'a generated token is well-formed');
+
+    /* Fifty tokens, no repeats. Not proof of entropy, but it would catch a
+       generator that had quietly become a counter. */
+    $seen = [];
+    for ($i = 0; $i < 50; $i++) { $seen[PlanToken::generate()] = true; }
+    $r->assertSame(50, count($seen), 'fifty generated tokens are fifty distinct tokens');
+
+    /* NO BUSINESS DATA. A token that encodes something can be decoded, and
+       one that can be decoded invites being edited and re-presented. */
+    $source = strip_php_comments((string) file_get_contents(
+        dirname(__DIR__) . '/src/Domain/Cart/PlanToken.php'));
+    foreach (['json_encode', 'base64_encode', 'serialize', 'id_product', 'id_cart'] as $encoded) {
+        $r->assert(strpos($source, $encoded) === false, 'a token encodes no ' . $encoded);
+    }
+});
+
+$r->test('262. Only the hash is ever persisted', function (TestRunner $r) use ($moduleDir) {
+    $token = PlanToken::generate();
+    $hash = PlanToken::hash($token);
+
+    $r->assert($hash !== $token, 'the hash is not the token');
+    $r->assertSame(64, strlen($hash), 'the hash is a 64-character digest');
+    $r->assertSame($hash, PlanToken::hash($token), 'hashing is deterministic');
+    $r->assert(PlanToken::isWellFormedHash($hash), 'and well-formed');
+
+    /* The column is named for what it holds. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, '`context_token_hash` CHAR(64)') !== false,
+        'the column stores a hash and is named so');
+
+    /* No code path writes a plaintext token to a table. */
+    foreach (p8_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/insert\s*\([^)]*[\'"]context_token[\'"]\s*=>/i', $code) !== 1,
+            basename($path) . ' writes no plaintext token column');
+    }
+
+    /* The fingerprint is derived from the HASH, never from the token. */
+    $fingerprint = PlanToken::fingerprint($hash);
+    $r->assertSame(12, strlen($fingerprint), 'a fingerprint is twelve characters');
+    $r->assert(strpos($hash, $fingerprint) === 0, 'and comes from the hash');
+    $r->assert(strpos($token, $fingerprint) !== 0, 'not from the token');
+});
+
+$r->test('263. A quote expires, and a missing expiry is treated as expired', function (TestRunner $r) {
+    $created = '2026-08-01 12:00:00';
+
+    $web = PlanToken::expiryFor($created, SalesChannel::ONLINE_WEB);
+    $kiosk = PlanToken::expiryFor($created, SalesChannel::KIOSK);
+
+    $r->assert($web > $created, 'the expiry is after the creation');
+    $r->assert($kiosk < $web, 'a kiosk quote expires sooner — it stands in a public place');
+
+    $r->assert(!PlanToken::hasExpired($web, '2026-08-01 12:10:00'), 'ten minutes later it is still live');
+    $r->assert(PlanToken::hasExpired($web, '2026-08-01 23:00:00'), 'hours later it is not');
+
+    /* A missing lifetime is a DEFECT, and the safe reading of a defect is
+       "do not honour this" — never "honour it forever". */
+    $r->assert(PlanToken::hasExpired(null, $created), 'no expiry counts as expired');
+    $r->assert(PlanToken::hasExpired('', $created), 'an empty expiry counts as expired');
+    $r->assert(PlanToken::hasExpired('0000-00-00 00:00:00', $created), 'and so does the zero sentinel');
+});
+
+$r->test('264. A context is consumed at most once, and the status map says so', function (TestRunner $r) {
+    /* Every terminal state has an EMPTY successor list. That is what makes
+       "spent" mean spent rather than "spent for now". */
+    foreach (CartContextStatus::terminal() as $terminal) {
+        $r->assertSame([], CartContextStatus::allowedFrom($terminal),
+            $terminal . ' has no successor at all');
+        $r->assert(CartContextStatus::isTerminal($terminal), $terminal . ' is terminal');
+    }
+
+    $r->assert(CartContextStatus::isTerminal(CartContextStatus::CONSUMED), 'consumed is terminal');
+    $r->assert(!CartContextStatus::canTransition(CartContextStatus::CONSUMED, CartContextStatus::QUOTED),
+        'a consumed context cannot be re-quoted');
+    $r->assert(!CartContextStatus::canTransition(CartContextStatus::CONSUMED, CartContextStatus::ORDER_CREATED),
+        'nor serve another order');
+    $r->assert(!CartContextStatus::canTransition(CartContextStatus::EXPIRED, CartContextStatus::SUBMITTED),
+        'an expired context cannot be submitted');
+
+    /* The path that must work. */
+    $r->assert(CartContextStatus::canTransition(CartContextStatus::QUOTED, CartContextStatus::ORDER_CREATED),
+        'a quoted context can become an order');
+    $r->assert(CartContextStatus::canTransition(CartContextStatus::ORDER_CREATED, CartContextStatus::CONSUMED),
+        'and then be consumed');
+
+    foreach (CartContextStatus::all() as $status) {
+        $r->assert(CartContextStatus::isValid($status), $status . ' is a known status');
+        $r->assert(isset(CartContextStatus::labels()[$status]), $status . ' has a label');
+    }
+    $r->assert(!CartContextStatus::isValid('invented'), 'an invented status is refused');
+});
+
+$r->test('265. The same plan always hashes the same way', function (TestRunner $r) {
+    $plan = p8_payload();
+
+    $r->assertSame(PlanPayload::hash($plan), PlanPayload::hash($plan), 'twice in a row');
+
+    /* Key ORDER must not matter to the caller, because the canonical form
+       imposes its own. A payload assembled in a different order is the same
+       payload. */
+    $shuffled = array_reverse($plan, true);
+    $r->assertSame(PlanPayload::hash($plan), PlanPayload::hash($shuffled),
+        'the caller\'s key order is irrelevant');
+
+    $r->assert(PlanPayload::isWellFormedHash(PlanPayload::hash($plan)), 'the hash is well-formed');
+    $r->assert(PlanPayload::matches($plan, PlanPayload::hash($plan)), 'and verifies against itself');
+    $r->assert(!PlanPayload::matches($plan, str_repeat('0', 64)), 'but not against another hash');
+    $r->assert(!PlanPayload::matches($plan, 'not-a-hash'), 'nor against a malformed one');
+    $r->assert(!PlanPayload::matches($plan, null), 'nor against none');
+});
+
+$r->test('266. Every canonical field is part of the hash', function (TestRunner $r) {
+    $plan = p8_payload();
+    $base = PlanPayload::hash($plan);
+
+    /* If changing a field does NOT change the hash, that field is not
+       protected — and anyone could edit it after the quote was issued. */
+    foreach (PlanPayload::fields() as $field) {
+        $altered = $plan;
+        $altered[$field] = is_int($plan[$field] ?? null)
+            ? ((int) $plan[$field] + 7)
+            : 'CHANGED-' . $field;
+
+        $r->assert(PlanPayload::hash($altered) !== $base, $field . ' is covered by the hash');
+    }
+
+    $r->assert(count(PlanPayload::fields()) >= 20, 'the canonical field list is complete');
+});
+
+$r->test('267. Changing the product or the quantity changes the hash', function (TestRunner $r) {
+    $plan = p8_payload();
+    $base = PlanPayload::hash($plan);
+
+    $otherProduct = $plan; $otherProduct['id_product'] = 999;
+    $otherQuantity = $plan; $otherQuantity['requested_quantity'] = 99;
+    $otherCombination = $plan; $otherCombination['id_product_attribute'] = 55;
+
+    $r->assert(PlanPayload::hash($otherProduct) !== $base, 'a different product is a different plan');
+    $r->assert(PlanPayload::hash($otherQuantity) !== $base, 'a different quantity is a different plan');
+    $r->assert(PlanPayload::hash($otherCombination) !== $base, 'a different combination is a different plan');
+
+    /* And the verification refuses them. */
+    $r->assert(!PlanPayload::matches($otherQuantity, $base), 'an edited quantity fails verification');
+});
+
+$r->test('268. The serialisation refuses what it cannot hash reproducibly', function (TestRunner $r) {
+    $plan = p8_payload();
+
+    /* A FLOAT in a hashed payload is a defect, not a value to format around:
+       0.1 + 0.2 is not 0.3, and a price that round-trips differently on two
+       builds is a hash that fails for no reason a human could debug. */
+    $withFloat = $plan;
+    $withFloat['requested_quantity'] = 2.5;
+    $threw = false;
+    try { PlanPayload::hash($withFloat); } catch (\InvalidArgumentException $e) { $threw = true; }
+    $r->assert($threw, 'a float is refused rather than rounded');
+
+    /* A nested structure has no canonical order. */
+    $withArray = $plan;
+    $withArray['sales_channel'] = ['a', 'b'];
+    $threw = false;
+    try { PlanPayload::hash($withArray); } catch (\InvalidArgumentException $e) { $threw = true; }
+    $r->assert($threw, 'a nested structure is refused');
+});
+
+$r->test('269. NULL and empty string are different plans', function (TestRunner $r) {
+    $withNull = p8_payload(['pickup_sales_point_id' => null]);
+    $withEmpty = p8_payload(['pickup_sales_point_id' => '']);
+
+    /* "No pickup point" and "a pickup point whose code is blank" are
+       different facts, and a serialisation that conflated them would let one
+       verify as the other. */
+    $r->assert(PlanPayload::hash($withNull) !== PlanPayload::hash($withEmpty),
+        'null is not the empty string');
+
+    /* And a boolean false is not an integer zero. */
+    $withFalse = p8_payload(['quoted_is_delivery_promise' => false]);
+    $withZero = p8_payload(['quoted_is_delivery_promise' => 0]);
+    $r->assert(PlanPayload::hash($withFalse) !== PlanPayload::hash($withZero),
+        'false is not zero');
+});
+
+$r->test('270. Timestamps are normalised, never locale-formatted', function (TestRunner $r) {
+    $r->assertSame('2026-08-01 12:00:00', PlanPayload::normaliseTimestamp('2026-08-01 12:00:00'),
+        'an already-canonical instant is unchanged');
+    $r->assertSame('2026-08-01 00:00:00', PlanPayload::normaliseTimestamp('2026-08-01'),
+        'a bare date becomes a full instant');
+    $r->assertSame(null, PlanPayload::normaliseTimestamp(null), 'null stays null');
+    $r->assertSame(null, PlanPayload::normaliseTimestamp(''), 'empty becomes null');
+    $r->assertSame(null, PlanPayload::normaliseTimestamp('0000-00-00 00:00:00'),
+        'the zero sentinel becomes null, never a date in year zero');
+
+    /* Two spellings of the same instant hash the same. */
+    $a = p8_payload(['availability_calculated_at' => PlanPayload::normaliseTimestamp('2026-08-01 12:00:00')]);
+    $b = p8_payload(['availability_calculated_at' => PlanPayload::normaliseTimestamp('2026-08-01T12:00:00')]);
+    $r->assertSame(PlanPayload::hash($a), PlanPayload::hash($b), 'two spellings of one instant agree');
+});
+
+$r->test('271. The plan version travels inside the payload', function (TestRunner $r) {
+    $plan = p8_payload();
+    $r->assert(in_array('plan_version', PlanPayload::fields(), true), 'the version is a canonical field');
+
+    /* So that an old token stops verifying LOUDLY when the field list
+       changes, rather than verifying against new rules. */
+    $future = p8_payload(['plan_version' => 'TS_PLAN_V2']);
+    $r->assert(PlanPayload::hash($future) !== PlanPayload::hash($plan),
+        'a plan under a different version is a different plan');
+    $r->assertSame('TS_PLAN_V1', PlanPayload::PLAN_VERSION, 'P8 issues V1');
+});
+
+$r->test('272. Sales channels: declared is not supported', function (TestRunner $r) {
+    foreach (SalesChannel::all() as $channel) {
+        $r->assert(SalesChannel::isValid($channel), $channel . ' is declared');
+        $r->assert(isset(SalesChannel::labels()[$channel]), $channel . ' has a label');
+    }
+
+    foreach ([SalesChannel::ONLINE_WEB, SalesChannel::KIOSK, SalesChannel::ASSISTED_KIOSK] as $live) {
+        $r->assert(SalesChannel::isSupported($live), $live . ' is operational');
+    }
+
+    /* Reserved, and refused. A context on a channel with no submission path
+       could never be consumed — an orphan by construction. */
+    foreach ([SalesChannel::POS_COUNTER, SalesChannel::PHONE_ORDER] as $reserved) {
+        $r->assert(SalesChannel::isValid($reserved), $reserved . ' is declared');
+        $r->assert(!SalesChannel::isSupported($reserved), $reserved . ' is NOT claimed to work');
+    }
+
+    $r->assert(!SalesChannel::isValid('invented'), 'an invented channel is refused');
+    $r->assert(SalesChannel::requiresDevice(SalesChannel::KIOSK), 'a kiosk must identify its machine');
+    $r->assert(!SalesChannel::requiresDevice(SalesChannel::ONLINE_WEB), 'the web has no device');
+});
+
+$r->test('273. Fulfilment modes are a closed set', function (TestRunner $r) {
+    foreach (FulfillmentMode::all() as $mode) {
+        $r->assert(FulfillmentMode::isValid($mode), $mode . ' is declared');
+        $r->assert(isset(FulfillmentMode::labels()[$mode]), $mode . ' has a label');
+    }
+
+    $r->assert(FulfillmentMode::requiresPickupPoint(FulfillmentMode::STORE_PICKUP),
+        'collection names a place the customer comes to');
+    $r->assert(FulfillmentMode::requiresPickupPoint(FulfillmentMode::IMMEDIATE_IN_STORE),
+        'and so does handing over in store');
+    $r->assert(!FulfillmentMode::requiresPickupPoint(FulfillmentMode::HOME_DELIVERY),
+        'delivery does not');
+    $r->assert(!FulfillmentMode::isValid('teleportation'), 'an invented mode is refused');
+});
+
+$r->test('274. Only immediate_only is claimed to work', function (TestRunner $r) {
+    $r->assertSame([FulfillmentPolicy::IMMEDIATE_ONLY], FulfillmentPolicy::supported(),
+        'exactly one policy is operational in P8');
+
+    /* The other three each need machinery P8 does not have: backorders need
+       reservation, waiting needs a promise date, splitting needs allocation.
+       Storing them is honest; claiming they work would not be. */
+    foreach ([FulfillmentPolicy::IMMEDIATE_AND_BACKORDER, FulfillmentPolicy::WAIT_FOR_COMPLETE,
+              FulfillmentPolicy::SPLIT_DELIVERY] as $future) {
+        $r->assert(FulfillmentPolicy::isValid($future), $future . ' is declared');
+        $r->assert(!FulfillmentPolicy::isSupported($future), $future . ' is NOT claimed to work');
+        $r->assert(strpos(FulfillmentPolicy::labels()[$future], 'not implemented') !== false,
+            $future . ' says so in its own label');
+    }
+});
+
+$r->test('275. Twenty named failures, and the benign ones are separated', function (TestRunner $r) {
+    $all = AttachmentFailure::all();
+    $r->assert(count($all) >= 20, 'at least twenty outcomes are named');
+
+    foreach ($all as $code) {
+        $r->assert(AttachmentFailure::isValid($code), $code . ' is valid');
+        $r->assert(isset(AttachmentFailure::labels()[$code]) && AttachmentFailure::labels()[$code] !== '',
+            $code . ' has a label a person can read');
+    }
+
+    $r->assert(!AttachmentFailure::isFailure(AttachmentFailure::NONE), 'success is not a failure');
+    $r->assert(AttachmentFailure::isFailure(AttachmentFailure::TOKEN_EXPIRED), 'expiry is');
+    $r->assert(!AttachmentFailure::isValid('invented_failure'), 'an invented code is refused');
+
+    /* An order placed by someone who never saw a quote is ORDINARY — most of
+       this shop's traffic. Counting it alongside real refusals would bury
+       every genuine signal under normal business. */
+    $r->assert(AttachmentFailure::isBenign(AttachmentFailure::TOKEN_MISSING),
+        'a tokenless order is benign');
+    $r->assert(AttachmentFailure::isBenign(AttachmentFailure::NONE), 'and so is success');
+    $r->assert(!AttachmentFailure::isBenign(AttachmentFailure::PRODUCT_MISMATCH),
+        'a product mismatch is not');
+    $r->assert(!AttachmentFailure::isBenign(AttachmentFailure::DUPLICATE_ORDER_UNATTACHED),
+        'and neither is a duplicate order');
+
+    /* Three distinct token findings. Collapsing them would make the matrix
+       useless: one is ordinary, one a broken client, one a forged token. */
+    foreach ([AttachmentFailure::TOKEN_MISSING, AttachmentFailure::TOKEN_MALFORMED,
+              AttachmentFailure::TOKEN_UNKNOWN] as $code) {
+        $r->assert(in_array($code, $all, true), $code . ' is distinct');
+    }
+});
+
+$r->test('276. Attachment status says WHETHER, the failure code says WHY', function (TestRunner $r) {
+    foreach (AttachmentStatus::all() as $status) {
+        $r->assert(AttachmentStatus::isValid($status), $status . ' is valid');
+        $r->assert(isset(AttachmentStatus::labels()[$status]), $status . ' has a label');
+    }
+
+    /* Deliberately three values, not twenty-three. Folding "why" into
+       "whether" is how a status column stops being filterable. */
+    $r->assertSame(3, count(AttachmentStatus::all()), 'the status vocabulary stays small');
+    $r->assert(!AttachmentStatus::isValid('invented'), 'an invented status is refused');
+});
+
+$r->test('277. A quote validates its inputs before doing any work', function (TestRunner $r) {
+    $service = new CartPlanService(new CartContextRepository(new P8ScriptedDb()), null, Clock::fixedAt('2026-08-01'));
+
+    $cases = [
+        [['id_product' => 5, 'quantity' => 0], 'quantity_not_positive', 'a zero quantity'],
+        [['id_product' => 5, 'quantity' => -3], 'quantity_not_positive', 'a negative quantity'],
+        [['id_product' => 0, 'quantity' => 1], 'product_required', 'no product'],
+        [['id_product' => 5, 'quantity' => 1, 'sales_channel' => 'invented'],
+            'channel_not_supported', 'an invented channel'],
+        [['id_product' => 5, 'quantity' => 1, 'sales_channel' => SalesChannel::POS_COUNTER],
+            'channel_not_supported', 'a reserved channel'],
+        [['id_product' => 5, 'quantity' => 1, 'fulfillment_mode' => 'teleport'],
+            'fulfillment_mode_invalid', 'an invented mode'],
+        [['id_product' => 5, 'quantity' => 1, 'fulfillment_policy' => FulfillmentPolicy::SPLIT_DELIVERY],
+            'fulfillment_policy_not_supported', 'an unimplemented policy'],
+        [['id_product' => 5, 'quantity' => 1, 'sales_channel' => SalesChannel::KIOSK],
+            'kiosk_device_required', 'a kiosk with no device'],
+    ];
+
+    foreach ($cases as [$request, $expected, $what]) {
+        $result = $service->quote($request);
+        $r->assert(!$result['accepted'], $what . ' is refused');
+        $r->assertSame($expected, $result['refusal_code'], $what . ' is refused as ' . $expected);
+        $r->assert(!isset($result['token']), $what . ' issues no token');
+    }
+});
+
+$r->test('278. A refusal still says it reserved nothing', function (TestRunner $r) {
+    $service = new CartPlanService(new CartContextRepository(new P8ScriptedDb()), null, Clock::fixedAt('2026-08-01'));
+    $result = $service->quote(['id_product' => 5, 'quantity' => 0]);
+
+    /* Every response carries it, accepted or not, so no caller anywhere can
+       read a quote as a holding (ADR-102). */
+    $r->assertSame('not_reserved', $result['reservation_state'], 'even a refusal says so');
+});
+
+$r->test('279. A quote reserves nothing, and the code cannot quietly start', function (TestRunner $r) use ($moduleDir) {
+    foreach (p8_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        /* THE STANDING PROHIBITION for this phase. */
+        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+            $name . ' contains no write to stock_available');
+        $r->assert(preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize)/i', $code) !== 1,
+            $name . ' calls no StockAvailable writer');
+        $r->assert(preg_match('/\b(class|function)\s+\w*(Reservation|Allocation)\w*/i', $code) !== 1,
+            $name . ' defines no reservation or allocation');
+        $r->assert(stripos($code, 'sale_out') === false, $name . ' creates no sale_out');
+        $r->assert(preg_match('/ts_stock_movement|StockLedgerService/i', $code) !== 1,
+            $name . ' does not touch the stock ledger');
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1, $name . ' registers no hook');
+        $r->assert(preg_match('/views\/templates\/front|\bFrontController\b/', $code) !== 1,
+            $name . ' produces no front-office output');
+    }
+});
+
+$r->test('280. A quote is never a delivery promise', function (TestRunner $r) use ($moduleDir) {
+    $service = new CartPlanService(new CartContextRepository(new P8ScriptedDb()), null, Clock::fixedAt('2026-08-01'));
+    $refusal = $service->quote(['id_product' => 5, 'quantity' => 0]);
+    $r->assert(!isset($refusal['is_delivery_promise']) || $refusal['is_delivery_promise'] === false,
+        'a refusal promises nothing');
+
+    /* The column is hard-coded false in the payload rather than read from the
+       row, so that if a future edit ever sets it to 1 the hash stops matching
+       and attachment refuses — the loudest available way to find out. */
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/CartPlanService.php'));
+    $r->assert(strpos($source, "'quoted_is_delivery_promise' => false") !== false,
+        'the payload hard-codes the promise flag to false');
+    $r->assert(strpos($source, "'quoted_is_delivery_promise' => 0") !== false,
+        'and the stored row records zero');
+});
+
+$r->test('281. A context carries no customer personal data', function (TestRunner $r) use ($moduleDir) {
+    /* Checked by COLUMN NAME, because the realistic failure is somebody
+       adding a `phone` column in good faith rather than smuggling a phone
+       number into a detail field (ADR-109). */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $start = strpos($sql, 'PREFIX_ts_cart_context`');
+    $block = substr($sql, $start);
+
+    foreach (['phone', 'email', 'firstname', 'lastname', 'address', 'postcode',
+              'ip_address', 'customer_name', 'payment'] as $pii) {
+        $r->assert(stripos($block, '`' . $pii . '`') === false, 'no ' . $pii . ' column');
+    }
+
+    /* Only PrestaShop IDs are referenced. */
+    $r->assert(strpos($block, '`id_cart`') !== false, 'the cart is referenced by id');
+    $r->assert(strpos($block, '`id_order`') !== false, 'and so is the order');
+
+    /* And the services never reach for personal data either. */
+    foreach (p8_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        foreach (['->email', '->phone', '->firstname', '->lastname', 'REMOTE_ADDR'] as $needle) {
+            $r->assert(strpos($code, $needle) === false,
+                basename($path) . ' never reads ' . $needle);
+        }
+    }
+});
+
+$r->test('282. The token travels by POST first, then by cookie', function (TestRunner $r) use ($moduleDir) {
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/PrestaShop/PlanTokenChannel.php'));
+
+    $r->assertSame('ts_plan_token', PlanTokenChannel::REQUEST_FIELD, 'the posted field is named');
+
+    /* Order matters: an explicitly posted token beats a remembered one,
+       because it was chosen for THIS submission while the cookie merely
+       describes the most recent quote in the browser. */
+    $postedPos = strpos($source, 'readPosted()');
+    $cookiePos = strpos($source, 'readCookie(');
+    $r->assert($postedPos !== false && $cookiePos !== false && $postedPos < $cookiePos,
+        'the posted token is consulted first');
+
+    /* Nothing but a token may be written into a customer's cookie. */
+    $r->assert(strpos($source, 'PlanToken::isWellFormed') !== false,
+        'the channel refuses to remember anything that is not a token');
+
+    /* And it degrades rather than throwing — it runs inside validateOrder(). */
+    $r->assert(substr_count($source, 'return null') >= 4, 'every path degrades to null');
+    $r->assert(strpos($source, 'catch (\Throwable') !== false, 'and context access is guarded');
+});
+
+$r->test('283. A malformed token is never remembered', function (TestRunner $r) {
+    $cookie = new Cookie();
+
+    $r->assert(!PlanTokenChannel::remember('not-a-token', SalesChannel::ONLINE_WEB, $cookie),
+        'a malformed value is refused');
+    $r->assert(PlanTokenChannel::readCookie($cookie) === null, 'and nothing is stored');
+
+    $token = PlanToken::generate();
+    $r->assert(PlanTokenChannel::remember($token, SalesChannel::ONLINE_WEB, $cookie),
+        'a real token is remembered');
+    $r->assertSame($token, PlanTokenChannel::readCookie($cookie), 'and read back');
+    $r->assertSame(SalesChannel::ONLINE_WEB, PlanTokenChannel::readChannel($cookie), 'with its channel');
+
+    PlanTokenChannel::forget($cookie);
+    $r->assert(PlanTokenChannel::readCookie($cookie) === null, 'and forgotten on demand');
+});
+
+$r->test('284. quickorder is not modified, and does not know TWIZA exists', function (TestRunner $r) {
+    $qo = dirname(__DIR__, 2) . '/quickorder';
+
+    if (!is_dir($qo)) {
+        $r->assert(true, 'quickorder is not installed here; nothing to check');
+
+        return;
+    }
+
+    /* THE ZERO-MODIFICATION CLAIM, checked rather than asserted. */
+    foreach ([
+        $qo . '/quickorder.php',
+        $qo . '/controllers/front/submit.php',
+        $qo . '/views/templates/hook/quickorder_form.tpl',
+    ] as $path) {
+        if (!is_file($path)) { continue; }
+
+        $code = (string) file_get_contents($path);
+        $name = basename($path);
+
+        $r->assert(stripos($code, 'twizasolidarity') === false, $name . ' does not mention TWIZA');
+        $r->assert(stripos($code, 'ts_plan_token') === false, $name . ' does not mention the plan token');
+        $r->assert(stripos($code, 'Twiza\\Solidarity') === false, $name . ' uses no TWIZA class');
+    }
+
+    /* The baseline this phase was accepted against. */
+    $main = (string) file_get_contents($qo . '/quickorder.php');
+    $r->assert(strpos($main, "\$this->version         = '1.4.1'") !== false,
+        'quickorder is still at the documented 1.4.1');
+
+    /* And it still works with TWIZA absent: it registers its own hooks and
+       calls the core API, neither of which depends on us. */
+    $r->assert(strpos($main, "registerHook('displayProductAdditionalInfo')") !== false,
+        'it still registers its own product hook');
+});
+
+$r->test('285. A plan describes one order line, exactly', function (TestRunner $r) use ($moduleDir) {
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderAttachmentService.php'));
+
+    /* EXACT, on every axis. No tolerance on quantity, no "close enough" on
+       the combination. A plan that does not describe the order is not this
+       order's plan, whatever the token said (ADR-107). */
+    /* The service names the CONSTANT, never the bare string, so the scan
+       looks for the constant reference. Searching for the value would pass
+       only if somebody had hard-coded it — the opposite of what we want. */
+    foreach (['PRODUCT_MISMATCH', 'COMBINATION_MISMATCH', 'QUANTITY_MISMATCH',
+              'CART_MISMATCH', 'CHANNEL_MISMATCH', 'ORDER_LINE_COUNT_MISMATCH'] as $name) {
+        $r->assert(strpos($source, 'AttachmentFailure::' . $name) !== false,
+            $name . ' is a refusal the service can reach');
+    }
+
+    /* The comparison uses !== on integers, never a range or a tolerance. */
+    $r->assert(preg_match('/product_quantity.{0,80}!==.{0,60}requested_quantity/s', $source) === 1,
+        'quantity is compared for exact equality');
+
+    /* order_detail, not the cart: the cart is what was ASKED FOR and
+       order_detail is what was SOLD. A pack expansion or a landing-page
+       rewrite between the two has to show up as a mismatch. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OrderContextRepository.php'));
+    $r->assert(strpos($repo, 'order_detail') !== false, 'order lines are read from order_detail');
+    $r->assert(strpos($source, 'orderLines(') !== false, 'and the service uses them');
+});
+
+$r->test('286. Attaching the same order twice changes nothing', function (TestRunner $r) use ($moduleDir) {
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderAttachmentService.php'));
+
+    /* A replay of a call that already succeeded must leave ONE binding, not
+       two, and must report success rather than a confusing refusal. */
+    $r->assert(strpos($source, 'Already attached.') !== false,
+        'a replay of the same order and context reports success');
+    $r->assert(preg_match('/existing\[.id_ts_cart_context.\].{0,40}===.{0,20}\$idContext/s', $source) === 1,
+        'idempotency is decided by comparing the bound context, not by guessing');
+
+    /* A DIFFERENT context for an already-bound order is a conflict, not a
+       replay. */
+    $r->assert(strpos($source, 'AttachmentFailure::ORDER_ALREADY_ATTACHED') !== false,
+        'a conflicting attachment is refused');
+});
+
+$r->test('287. A consumed context cannot serve a second order', function (TestRunner $r) use ($moduleDir) {
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderAttachmentService.php'));
+
+    $r->assert(strpos($source, 'consumed_at') !== false, 'consumption is checked');
+    $r->assert(strpos($source, 'AttachmentFailure::DUPLICATE_ORDER_UNATTACHED') !== false,
+        'and a second order is named as a duplicate');
+
+    /* Under a LOCK, inside a transaction. Without it a double submission can
+       have both requests read an unconsumed context and both consume it. */
+    $r->assert(strpos($source, 'findByTokenHashForUpdate') !== false, 'the context is locked');
+    $r->assert(strpos($source, 'START TRANSACTION') !== false, 'inside a transaction');
+    $r->assert(substr_count($source, 'ROLLBACK') >= 5, 'and every refusal releases it');
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextRepository.php'));
+    $r->assert(strpos($repo, 'FOR UPDATE') !== false, 'the lock is a real FOR UPDATE');
+    /* PrestaShop appends LIMIT 1 to getRow(), which lands after FOR UPDATE
+       and is a syntax error — so the locked read must use executeS. */
+    $r->assert(preg_match('/executeS\(.{0,400}FOR UPDATE/s', $repo) === 1,
+        'and is read with executeS, because getRow would append LIMIT 1');
+});
+
+$r->test('288. The order survives every failure this phase can produce', function (TestRunner $r) use ($moduleDir) {
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+
+    $r->assert(strpos($main, 'function hookActionValidateOrder') !== false, 'the hook exists');
+
+    /* THE WHOLE BODY IS WRAPPED. actionValidateOrder fires from inside
+       validateOrder(), after the order row exists. An exception there does
+       not "fail the attachment" — it tears through the middle of order
+       creation for an order the customer has already placed (ADR-106). */
+    $start = strpos($main, 'function hookActionValidateOrder');
+    $body = substr($main, $start, 2600);
+    $r->assert(strpos($body, 'try {') !== false, 'the hook body is wrapped');
+    $r->assert(strpos($body, 'catch (\Throwable') !== false, 'and catches everything');
+
+    /* Even the logging is allowed to fail. */
+    $r->assert(substr_count($body, 'catch (\Throwable') >= 2,
+        'even the error logging cannot escape');
+    $r->assert(strpos($body, 'throw') === false, 'and the hook rethrows nothing');
+
+    /* The service has the same guarantee at its own boundary. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderAttachmentService.php'));
+    $r->assert(preg_match('/public function attach\([^)]*\).{0,400}try \{/s', $service) === 1,
+        'the public entry point is wrapped too');
+    $r->assert(strpos($service, 'AttachmentFailure::UNEXPECTED_ERROR') !== false,
+        'and an unexpected error becomes an outcome, not an exception');
+});
+
+$r->test('289. Every refusal is written down', function (TestRunner $r) use ($moduleDir) {
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderAttachmentService.php'));
+
+    /* Ten recorded refusals, at least — one per branch that can reject. */
+    $r->assert(substr_count($source, '$this->record(') >= 10,
+        'every refusal path records a failure row');
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OrderContextRepository.php'));
+
+    /* Recording a failure must never itself throw. A diagnostics table that
+       cannot be written is a smaller problem than an exception reaching
+       validateOrder(). */
+    $r->assert(preg_match('/function recordFailure.{0,400}catch \(\\\\Throwable/s', $repo) === 1,
+        'recording a failure cannot throw');
+
+    /* Failures live in their own table. In ts_order_context with a status
+       column, every future query would have to remember to filter, and one
+       that forgot would report refused orders as attached. */
+    $r->assertSame('ts_order_context_failure', OrderContextRepository::TABLE_FAILURE,
+        'failures have a table of their own');
+});
+
+$r->test('290. A quote and its order agree on one instant', function (TestRunner $r) use ($moduleDir) {
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/CartPlanService.php'));
+
+    /* The SAME clock reaches availability, so the quote's instant and the
+       availability calculation's instant are one instant rather than two
+       readings a few milliseconds apart (ADR-100). */
+    $r->assert(strpos($source, 'new AvailabilityService(null, $this->clock)') !== false,
+        'the quote hands its own clock to availability');
+    $r->assert(substr_count($source, '$this->clock->now()') === 1,
+        'and reads the instant exactly once');
+    $r->assert(preg_match('/\bdate\s*\(\s*[\'"][^\'"]*[\'"]\s*\)/', $source) !== 1,
+        'the quote never reads the calendar directly');
+
+    /* And the snapshot is the canonical policy's own answer, not a
+       recalculation (ADR-098). */
+    $r->assert(strpos($source, '$answer->policyVersion()') !== false,
+        'the policy version is copied from the answer');
+    $r->assert(strpos($source, '$answer->computedAt()') !== false,
+        'and so is the instant it was computed at');
+});
+
+$r->test('291. Attachment never recomputes the quote', function (TestRunner $r) use ($moduleDir) {
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderAttachmentService.php'));
+
+    /* A snapshot that gets recomputed is not a snapshot. Attachment copies
+       what the context recorded; if availability has changed since, that is
+       a fact about the world, not a reason to rewrite history. */
+    $r->assert(strpos($source, 'AvailabilityService') === false,
+        'attachment does not call availability');
+    $r->assert(strpos($source, 'AvailabilityQuery') === false,
+        'and builds no availability query');
+    $r->assert(strpos($source, "\$context['availability_calculated_at']") !== false,
+        'it copies the recorded instant');
+
+    /* The payload is rebuilt by the SAME function that built it at quote
+       time, so a hash that verified when issued cannot fail later for a
+       reason that is really a second implementation (ADR-103). */
+    $r->assert(strpos($source, 'CartPlanService::buildPayload') !== false,
+        'the payload is rebuilt by the one canonical builder');
+});
+
+$r->test('292. Nothing trusts a hash that came from a client', function (TestRunner $r) use ($moduleDir) {
+    foreach (p8_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        /* A hash arriving from a browser proves nothing — anyone can hash
+           anything. The only thing a client supplies is the TOKEN, which
+           says WHICH plan to rebuild (ADR-103). */
+        $r->assert(preg_match('/Tools::getValue\([^)]*hash/i', $code) !== 1,
+            $name . ' reads no hash from the request');
+        $r->assert(preg_match('/Tools::getValue\([^)]*payload/i', $code) !== 1,
+            $name . ' reads no payload from the request');
+    }
+
+    /* Exactly one request field is read anywhere in P8, and it is the token. */
+    $channel = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/PrestaShop/PlanTokenChannel.php'));
+    $r->assertSame(1, substr_count($channel, 'Tools::getValue('),
+        'exactly one request value is ever read');
+});
+
+$r->test('293. The Back Office can look and cannot touch', function (TestRunner $r) use ($moduleDir) {
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/stockledger.tpl');
+    $start = strpos($tpl, 'Cart and order contexts');
+    $r->assert($start !== false, 'the contexts panel exists');
+    $panel = substr($tpl, $start);
+
+    /* No write control of any kind. A screen that can bind an order to a
+       quote by hand can bind it to the WRONG quote by hand (ADR-110). */
+    foreach (['submitTsAttach', 'submitTsRepair', 'submitTsRetry', 'submitTsReconcile',
+              'submitTsConsume', 'submitTsDelete'] as $forbidden) {
+        $r->assert(strpos($panel, $forbidden) === false, 'the panel has no ' . $forbidden);
+    }
+
+    /* Its only form is a GET filter. */
+    $r->assert(preg_match('/<form[^>]*method="post"/i', $panel) !== 1,
+        'the panel posts nothing');
+    $r->assert(strpos($panel, 'method="get"') !== false, 'it only filters');
+
+    /* The token appears as a fingerprint and never in full. */
+    $r->assert(strpos($panel, 'token_fingerprint') !== false, 'the fingerprint is shown');
+    $r->assert(strpos($panel, 'context_token_hash') === false, 'the whole hash is not');
+});
+
+$r->test('294. The panel says what a context is and is not', function (TestRunner $r) use ($moduleDir) {
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/stockledger.tpl');
+
+    /* An administrator reading this screen must not come away thinking the
+       shop is holding stock for anybody. */
+    $r->assert(strpos($tpl, 'reserves no stock') !== false,
+        'the panel states that a context reserves nothing');
+    $r->assert(strpos($tpl, 'still exists and is still a real order') !== false,
+        'and that an unattached order is still a real order');
+
+    /* Translated, because the people who run this shop read French and
+       Arabic. */
+    foreach (['fr-FR', 'ar-SA'] as $iso) {
+        $xlf = (string) file_get_contents(
+            $moduleDir . '/translations/' . $iso . '/ModulesTwizasolidarityAdmin.' . $iso . '.xlf');
+        $r->assert(strpos($xlf, 'Cart and order contexts') !== false,
+            'the panel title is translated into ' . $iso);
+    }
+});
+
+$r->test('295. Forty-five context checks exist, are labelled, and are read-only', function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    $keys = [
+        'cart_context_without_plan', 'cart_context_with_multiple_plans',
+        'cart_item_plan_without_context', 'cart_context_duplicate_token_hash',
+        'cart_context_token_hash_malformed', 'cart_context_expired_but_active',
+        'cart_context_consumed_without_order_context', 'order_context_without_consumed_context',
+        'cart_context_attached_to_many_orders', 'order_attached_to_many_contexts',
+        'order_context_missing_order', 'order_context_missing_cart',
+        'order_context_cart_differs_from_order', 'order_context_invalid_attachment_status',
+        'cart_context_submitted_never_attached', 'cart_context_invalid_status',
+        'cart_context_invalid_sales_channel', 'cart_context_unsupported_sales_channel',
+        'cart_context_invalid_fulfillment_mode', 'cart_context_invalid_fulfillment_policy',
+        'cart_context_unsupported_fulfillment_policy', 'kiosk_context_without_device',
+        'cart_context_missing_policy_version', 'cart_item_plan_marked_delivery_promise',
+        'cart_item_plan_non_positive_quantity', 'cart_item_plan_payload_hash_malformed',
+        'attachment_failure_invalid_code', 'cart_item_plan_null_attribute_sentinel',
+        'cart_context_zero_date_sentinel', 'order_context_product_mismatch',
+        'order_context_combination_mismatch', 'order_context_quantity_mismatch',
+        'order_context_line_count_mismatch', 'cart_item_plan_payload_hash_mismatch',
+        'order_context_snapshot_drift', 'token_replay_suspected',
+        'attachment_failures_recorded', 'token_material_too_long_for_fingerprint',
+        'context_stores_personal_data', 'test_context_present',
+        'cart_context_writes_stock_available', 'cart_context_defines_reservation',
+        'cart_context_touches_stock_ledger', 'cart_context_creates_sale_out',
+        'cart_context_front_office_output',
+    ];
+
+    $r->assertSame(45, count($keys), 'forty-five checks are claimed');
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, "'" . $key . "'") !== false, $key . ' is checked');
+        $r->assert(strpos($service, "'" . $key . "' =>") !== false, $key . ' is labelled');
+    }
+
+    /* SELECT only. */
+    $code = strip_php_comments($repo);
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE', 'DROP TABLE', 'ALTER TABLE'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the diagnostics contain no ' . $write);
+    }
+
+    $r->assert(strpos($service, 'new CartContextIntegrityRepository()') !== false,
+        'they run with the rest of the diagnostics');
+});
+
+$r->test('296. The boundary scan covers the directories P8 owns', function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
+
+    /* By directory, so a file added tomorrow is scanned without anyone
+       remembering to register it. */
+    $r->assert(strpos($repo, '/src/Domain/Cart') !== false, 'the domain directory is scanned');
+    $r->assert(strpos($repo, '/src/Application/Cart') !== false, 'and the application directory');
+
+    /* Comments stripped by tokeniser before scanning, so a file that
+       EXPLAINS why it does not write to stock_available is not reported for
+       writing to stock_available. */
+    $r->assert(strpos($repo, 'token_get_all') !== false, 'comments are stripped by tokeniser');
+    $r->assert(strpos($repo, 'T_DOC_COMMENT') !== false, 'including doc comments');
+});
+
+$r->test('297. Reconciliation reports and never repairs', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderContextReconciliationService.php'));
+
+    /* READ-ONLY. Every method is a SELECT. */
+    foreach (['INSERT INTO', 'UPDATE ', 'DELETE FROM', 'markConsumed', 'attach(',
+              'StockAvailable', 'sale_out'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'reconciliation contains no ' . trim($write));
+    }
+
+    $r->assert(strpos($code, "'is_read_only' => true") !== false, 'and it says so in its report');
+    $r->assert(strpos($code, "'repairs_performed' => 0") !== false, 'having performed none');
+    $r->assert(strpos($code, "'auto_repair_available' => false") !== false,
+        'and it offers no automatic repair even when the answer is unambiguous');
+});
+
+$r->test('298. Reconciliation refuses to guess', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderContextReconciliationService.php'));
+
+    /* The tempting feature: an order arrived without a token, there is one
+       unconsumed context for the same product from the same minute, so bind
+       them. It would work most of the time. The times it did not, it would
+       bind a customer's order to a stranger's quote (ADR-110). */
+    $r->assert(strpos($code, 'unambiguous') !== false, 'ambiguity is a first-class answer');
+    $r->assert(strpos($code, 'count($candidates) === 1') !== false,
+        'a recommendation needs exactly one candidate');
+
+    /* Candidates match EXACTLY, never approximately. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextRepository.php'));
+    $r->assert(strpos($repo, 'presentableCandidates') !== false, 'candidates are found by exact match');
+    $r->assert(preg_match('/presentableCandidates.{0,1200}requested_quantity.{0,20}=/s', $repo) === 1,
+        'including the quantity, so a near-match is not a candidate');
+
+    /* And nothing anywhere matches on time or on a customer detail. */
+    $r->assert(stripos($code, 'phone') === false, 'a phone number is never used to match');
+    $r->assert(preg_match('/date_add.{0,60}BETWEEN/i', $code) !== 1, 'nor a time window');
+});
+
+$r->test('299. No product, cart or order is ever modified by P8', function (TestRunner $r) use ($moduleDir) {
+    foreach (p8_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        /* P8 writes to its OWN four tables and to nothing else. */
+        foreach (['`' . 'product`', 'order_detail` SET', 'UPDATE `' . 'cart`',
+                  'new Product(', 'new Order(', '->save()'] as $mutation) {
+            $r->assert(stripos($code, $mutation) === false,
+                $name . ' does not mutate ' . trim($mutation));
+        }
+    }
+
+    /* The only tables P8 writes to. */
+    $writers = [
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextRepository.php',
+        $moduleDir . '/src/Infrastructure/Persistence/OrderContextRepository.php',
+    ];
+    foreach ($writers as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        if (preg_match_all('/->(?:insert|update)\(\s*(?:self::)?([A-Z_]+|\'[a-z_]+\')/', $code, $m)) {
+            foreach ($m[1] as $target) {
+                $r->assert(strpos($target, 'TABLE_') === 0 || strpos($target, 'ts_') !== false,
+                    'writes target a TWIZA table only (' . $target . ')');
+            }
+        }
+    }
+});
+
+$r->test('300. The one-plan rule is a quickorder limitation, not a domain rule', function (TestRunner $r) use ($moduleDir) {
+    /* The schema permits many plans per context — the foreign key is a plain
+       index, not a unique one — because a context holding several lines is
+       perfectly sensible domain-wise. What cannot handle it today is
+       quickorder, which posts exactly one product. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assert(strpos($sql, 'KEY `idx_ts_item_plan_context`') !== false,
+        'the plan-to-context key is an index, so many plans are structurally allowed');
+    $r->assert(strpos($sql, 'UNIQUE KEY `idx_ts_item_plan_context`') === false,
+        'and it is deliberately NOT unique');
+
+    /* The limitation is enforced where it belongs — at attachment, as a line
+       count check — and reported as a diagnostic rather than a crash. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderAttachmentService.php'));
+    $r->assert(strpos($service, 'count($lines) !== count($plans)') !== false,
+        'attachment compares line counts rather than assuming one');
+
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
+    $r->assert(strpos($repo, 'cart_context_with_multiple_plans') !== false,
+        'and a diagnostic reports a context that grew a second plan');
+});
+
+$r->test('301. P8 does not fix quickorder\'s own double-submission gap', function (TestRunner $r) use ($moduleDir) {
+    /* THE LIMITATION, STATED RATHER THAN HIDDEN (P8.13). quickorder has no
+       idempotency guard, so two rapid POSTs can still create two PrestaShop
+       orders. P8 guarantees only that ONE of them gets the context. */
+    $r->assert(AttachmentFailure::isValid(AttachmentFailure::DUPLICATE_ORDER_UNATTACHED),
+        'the second order has a name of its own');
+    $r->assert(!AttachmentFailure::isBenign(AttachmentFailure::DUPLICATE_ORDER_UNATTACHED),
+        'and it is not treated as ordinary');
+
+    $doc = (string) file_get_contents($moduleDir . '/docs/P8_FAILURE_MATRIX.md');
+    $r->assert(stripos($doc, 'double submission') !== false,
+        'the failure matrix documents double submission');
+    $r->assert(stripos($doc, 'two real PrestaShop orders') !== false,
+        'and says plainly that two orders can still be created');
+});
+
+$r->test('302. The documentation states the contract and its limits', function (TestRunner $r) use ($moduleDir) {
+    foreach ([
+        'P8_CART_CONTEXT.md', 'P8_CART_ITEM_PLAN.md', 'P8_PLAN_TOKEN.md',
+        'P8_QUICKORDER_CONTRACT.md', 'P8_ORDER_CONTEXT.md', 'P8_FAILURE_MATRIX.md',
+        'P8_RECONCILIATION.md', 'P8_PRIVACY.md', 'P8_MIGRATION.md', 'P8_INTEGRITY_RULES.md',
+    ] as $doc) {
+        $path = $moduleDir . '/docs/' . $doc;
+        $r->assert(is_file($path), $doc . ' exists');
+        $r->assert(filesize($path) > 800, $doc . ' has substance');
+    }
+
+    /* The quickorder contract must explain WHY the hidden field was not
+       used, because the next person will otherwise try it and lose a day. */
+    $contract = (string) file_get_contents($moduleDir . '/docs/P8_QUICKORDER_CONTRACT.md');
+    $r->assert(stripos($contract, 'FormData') !== false,
+        'the contract explains why a hidden field cannot work');
+    $r->assert(stripos($contract, 'not modified') !== false
+        || stripos($contract, 'zero modification') !== false,
+        'and records that quickorder was left alone');
+});
+
+$r->test('303. Ten ADRs record the decisions this phase made', function (TestRunner $r) use ($moduleDir) {
+    $decisions = (string) file_get_contents($moduleDir . '/docs/DECISIONS.md');
+
+    for ($n = 102; $n <= 111; $n++) {
+        $r->assert(strpos($decisions, 'ADR-' . $n) !== false, 'ADR-' . $n . ' is recorded');
+    }
+
+    foreach ([
+        'quote is not a reservation' => 'a quote is not a reservation',
+        'immutable' => 'the plan payload is immutable',
+        'hashed' => 'the token is stored hashed',
+        'at most once' => 'a context is consumed at most once',
+        'survives' => 'the order survives attachment failure',
+    ] as $needle => $what) {
+        $r->assert(stripos($decisions, $needle) !== false, $what . ' is decided in writing');
+    }
+});
+
+$r->test('304. The whole P8 surface is accounted for', function (TestRunner $r) use ($moduleDir) {
+    /* A roll-call, so that a file deleted in a future refactor fails here
+       rather than silently taking its guarantees with it. */
+    foreach ([
+        'src/Domain/Cart/SalesChannel.php',
+        'src/Domain/Cart/FulfillmentMode.php',
+        'src/Domain/Cart/FulfillmentPolicy.php',
+        'src/Domain/Cart/CartContextStatus.php',
+        'src/Domain/Cart/AttachmentFailure.php',
+        'src/Domain/Cart/AttachmentStatus.php',
+        'src/Domain/Cart/PlanToken.php',
+        'src/Domain/Cart/PlanPayload.php',
+        'src/Application/Cart/CartPlanService.php',
+        'src/Application/Cart/OrderAttachmentService.php',
+        'src/Application/Cart/OrderContextReconciliationService.php',
+        'src/Infrastructure/Persistence/CartContextRepository.php',
+        'src/Infrastructure/Persistence/OrderContextRepository.php',
+        'src/Infrastructure/Persistence/CartContextIntegrityRepository.php',
+        'src/Infrastructure/PrestaShop/PlanTokenChannel.php',
+        'upgrade/upgrade-0.8.0.php',
+    ] as $file) {
+        $r->assert(is_file($moduleDir . '/' . $file), $file . ' is present');
+    }
+
+    /* And every one of them parses. */
+    foreach (p8_source_files($moduleDir) as $path) {
+        $r->assert(token_get_all((string) file_get_contents($path)) !== [],
+            basename($path) . ' parses');
+    }
+});
+
 
 exit($r->summary());

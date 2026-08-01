@@ -2803,3 +2803,213 @@ CLI only, and its own approval.
   and guaranteed. The marker is a fact about the *match*, not about the offer:
   the same offer is exact for a product-level question and a fallback for a
   combination one.
+
+---
+
+### ADR-102 — A quote is not a reservation, and P8 mutates no stock
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Decision.** `ts_cart_context` and `ts_cart_item_plan` record what a customer
+  was **told** and what they **asked for**. They hold nothing, promise nothing,
+  and prevent nobody else from buying the same units.
+- **The defining absence.** There is no `quantity_reserved` column, no batch id,
+  no cooperative allocation and no location allocation — and diagnostics 41–45
+  scan the source so none appears later. Adding one would make this a
+  reservation table with a misleading name.
+- **Two customers may quote the last jar.** Both quotes are honest: each is a
+  faithful record of what availability said at one instant. P8 deliberately does
+  **not** prevent two identical quotes, because preventing them *would be* a
+  reservation, and reservation needs locking, expiry sweeps and a release path
+  that this phase does not have.
+- **Consequences.** `sellable_now` at quote time means "there was stock a moment
+  ago", never "this stock is yours". Every response the quote service returns —
+  including every refusal — carries `reservation_state: not_reserved`, so no
+  caller anywhere can read a quote as a holding. Reservation is P9.
+
+---
+
+### ADR-103 — The plan payload is immutable, and the server never trusts a client hash
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Decision.** Twenty-two canonical fields, a fixed order, and one SHA-256
+  digest. At attachment the server **rebuilds** the payload from its own stored
+  rows, by the same function that built it at quote time, and compares.
+- **A hash from a browser proves nothing.** Anyone can hash anything. The only
+  thing a client supplies is the token, which says *which* plan to rebuild.
+- **The serialisation is deliberately boring.** Fixed key order rather than a
+  locale-aware sort; explicit string casts so `1`, `"1"` and `true` are not three
+  payloads; an ASCII Unit Separator no field value can forge; NULL and the empty
+  string kept distinct, because "no pickup point" and "a pickup point whose code
+  is blank" are different plans.
+- **No floats, ever.** `PlanPayload` throws on one. `0.1 + 0.2` is not `0.3`, and
+  a value that round-trips differently on two builds is a hash that fails for no
+  reason a human could debug. A float here is a defect, not a value to format
+  around.
+- **`quoted_is_delivery_promise` is hard-coded `false` in the payload** rather
+  than read from the row. If a future edit sets that column to 1, the hash stops
+  matching and attachment refuses — the loudest available way to discover that
+  something started making delivery promises (ADR-092b).
+
+---
+
+### ADR-104 — The token is stored hashed, exactly as a password would be
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Decision.** 32 random bytes. Only `sha256(token)` is persisted. The
+  plaintext is returned once and stored nowhere.
+- **The token carries no business data.** Not an encoded product id, not a signed
+  JSON blob, not a timestamp. A token that encodes something can be decoded, and
+  one that can be decoded invites being edited and re-presented. Here there is
+  nothing to edit: the plan lives on the server and the token only names it.
+- **Consequences.** A database dump, a slow-query log or a support screenshot
+  reveals nothing replayable. `CartContextRepository` takes a hash in every
+  lookup method, which keeps the plaintext out of that layer entirely.
+  `random_bytes()` is allowed to throw — a weak token is worse than no token,
+  because it would look like it worked.
+- **Rejected.** Encrypted JSON as the only verification. It moves the plan to the
+  client, and then the client's copy has to be trusted or re-verified anyway.
+
+---
+
+### ADR-105 — A context is consumed at most once, and the database enforces it
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Decision.** `UNIQUE(id_order)` and `UNIQUE(id_ts_cart_context)` on
+  `ts_order_context`; `UNIQUE(context_token_hash)` and `UNIQUE(id_cart)` on
+  `ts_cart_context`. The context is read `FOR UPDATE` inside one transaction.
+- **Why not a PHP check.** It is a race: two concurrent requests both find
+  nothing and both insert. Only a unique key makes "once" true under
+  concurrency; the lock and the status machine are defence in depth on top.
+- **Terminal means terminal.** All four terminal statuses have deliberately
+  empty successor lists in `CartContextStatus::allowedFrom()`, so "consumed"
+  cannot be walked back to anything.
+- **Idempotency is decided by comparison, not by exception.** Re-attaching the
+  same order with the same token compares the already-bound context id and
+  reports success. It does not catch a duplicate-key error and hope it meant the
+  right thing.
+
+---
+
+### ADR-106 — The customer's order survives every TWIZA failure
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Context.** `actionValidateOrder` fires from **inside**
+  `PaymentModule::validateOrder()`, after the order row exists and while
+  PrestaShop is still finishing it.
+- **Decision.** Nothing in the attachment path may abort, roll back, or throw its
+  way out. The hook body is wrapped whole; the service's public entry point is
+  wrapped again; even the error logging is allowed to fail silently.
+- **The reasoning.** An exception there does not "fail the attachment" — it tears
+  through the middle of order creation for an order the customer has already
+  placed. An unattached order is a nuisance. An order destroyed by our
+  bookkeeping would be a disaster.
+- **Consequences.** Every failure path ends the same way: the order stands, a row
+  goes into `ts_order_context_failure`, and a diagnostic reports it. Twenty named
+  failure codes, closed list — a free-text failure reason is a failure nobody can
+  count. `token_missing` is classified **benign**, because almost every order on
+  this shop is placed by someone who never saw a quote, and counting those
+  alongside real refusals would bury every genuine signal.
+
+---
+
+### ADR-107 — Attachment requires an exact OrderDetail match
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Decision.** Product, combination and quantity must match **exactly**. No
+  tolerance on quantity, no "close enough" on the combination. Cart, channel and
+  line count are checked too.
+- **The lines come from `order_detail`, not the cart.** The cart is what was
+  *asked for*; `order_detail` is what was *sold*. A pack expansion, or a
+  landing-page module rewriting the contents between the two, shows up here as a
+  mismatch — which is exactly what this check exists to catch.
+- **Consequences.** A plan that does not describe the order is not this order's
+  plan, whatever the token said. The refusal is recorded with a specific code so
+  the difference between "wrong product" and "wrong quantity" survives into the
+  diagnostics.
+- **Integration point.** `actionValidateOrder` is a **core** PrestaShop hook.
+  Registering it changes nothing about how orders are created; it only asks to be
+  told when one is.
+
+---
+
+### ADR-108 — Fulfilment vocabulary is declared in full and supported in part
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Decision.** Name every sales channel, fulfilment mode and fulfilment policy
+  this business will need, so the vocabulary does not churn — but mark only the
+  ones that actually work as **supported**, and refuse a quote for any other.
+- **Supported in P8.** Channels `online_web`, `kiosk`, `assisted_kiosk`. Policy
+  `immediate_only` alone.
+- **Why refuse rather than store.** A context on a channel with no submission
+  path could never be consumed — an orphan by construction. And a policy nothing
+  implements would have the customer waiting on machinery that does not exist:
+  backorders need reservation, waiting needs a promise date, splitting needs
+  allocation.
+- **Consequences.** `pos_counter`, `phone_order`, `immediate_and_backorder`,
+  `wait_for_complete` and `split_delivery` are declared, labelled *(not
+  implemented)*, and rejected at the door. Diagnostics 18 and 21 fail if one ever
+  reaches the database.
+
+---
+
+### ADR-109 — No customer personal data in a TWIZA context
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Decision.** No name, phone, email, postal address, IP, request payload or
+  payment detail in any of the four context tables. Only `id_cart` and
+  `id_order` as references.
+- **The reason is operational, not merely legal.** PrestaShop already holds all
+  of it and is where an erasure request is honoured. A second copy in TWIZA
+  would be a second place to forget — and the forgotten one is always the copy
+  nobody remembers exists.
+- **Enforced by column NAME, not by content.** Diagnostic 39 walks the columns
+  looking for `phone`, `email`, `firstname` and the rest. The realistic failure
+  is somebody adding such a column in good faith, not somebody smuggling a
+  phone number into a free-text field.
+- **Tokens.** Never logged. Never in a URL. Where a human must see one, a
+  twelve-character fingerprint **of the hash** — enough to match a row by eye,
+  far too little to reverse. The Back Office page was verified to contain no
+  64-character hex string at all.
+
+---
+
+### ADR-110 — Reconciliation reports; it does not guess
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Context.** The brief permits an idempotent retry under four conditions,
+  the last being *no ambiguity*.
+- **Decision.** Ship the read-only, diagnostic-only implementation. No automatic
+  attachment, no repair button, and `auto_repair_available: false` even when the
+  answer is unambiguous.
+- **Why.** The tempting feature — an order with no token, one unconsumed context
+  for the same product from the same minute, so bind them — would work most of
+  the time. The times it did not, it would bind a customer's order to a
+  stranger's quote, silently, and the error would surface weeks later if ever.
+  With no token, "this is the right context" is a guess dressed as a lookup, and
+  the evidence for it is exactly the evidence that would also be true for the
+  wrong customer during a busy hour.
+- **Consequences.** `candidatesFor()` returns every exactly-matching context and
+  states whether there is precisely one. Two are reported as two. Nothing matches
+  on a time window, a phone number, or anything but the exact order line. The
+  Back Office panel has no write control of any kind, because a screen that can
+  bind an order by hand can bind it to the wrong quote by hand.
+
+---
+
+### ADR-111 — P8 protects context idempotency, not quickorder's order idempotency
+
+- **Date.** 2026-08-01 (P8). **Status.** **accepted**.
+- **Context.** `quickorder` 1.4.1 has no idempotency key and no in-flight guard.
+  Two rapid POSTs can create two real PrestaShop orders.
+- **Decision.** P8 guarantees that exactly **one** of them gets the context. It
+  does not prevent the second order.
+- **What happens.** The first order consumes the context. The second is refused
+  as `duplicate_order_unattached`, with the first order's id in the detail, and
+  the context is never attached to both.
+- **This is written down rather than hidden.** Somebody will eventually find two
+  orders and need to know whether TWIZA caused them. It did not, and the failure
+  matrix says so in as many words.
+- **The fix is elsewhere.** An idempotency key in `quickorder` itself is a
+  separate, separately-approved change. Under P8.9 a minimal patch is authorised
+  only when no existing hook safely exposes the required point — and for
+  *attachment* one does, so `quickorder` was not modified at all.
