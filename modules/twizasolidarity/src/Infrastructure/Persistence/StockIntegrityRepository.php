@@ -384,6 +384,12 @@ final class StockIntegrityRepository
         $b = $this->batches();
         $opening = '\'' . pSQL(MovementType::OPENING_IN) . '\'';
 
+        /* A batch may legitimately hold stock from either of two origins: an
+           administrative opening (P5.5) or a committed receipt (P6). Before P6
+           this check knew only the first, so every received batch would have
+           been flagged forever (ADR-078). */
+        $origins = '\'' . pSQL(MovementType::OPENING_IN) . '\',\'' . pSQL(MovementType::RECEIPT_IN) . '\'';
+
         /* reference_type → the only actor_type allowed to declare it. */
         $mismatch = [];
         foreach (ReferenceType::openingActorFor() as $reference => $actor) {
@@ -403,7 +409,7 @@ final class StockIntegrityRepository
                  WHERE bt.`status` <> \'' . pSQL(BatchStatus::DRAFT) . '\'
                    AND NOT EXISTS (SELECT 1 FROM `' . $m . '` mv
                                    WHERE mv.`id_ts_stock_batch` = bt.`id_ts_stock_batch`
-                                     AND mv.`movement_type` = ' . $opening . ')
+                                     AND mv.`movement_type` IN (' . $origins . '))
                    AND EXISTS (SELECT 1 FROM `' . $m . '` mv2
                                WHERE mv2.`id_ts_stock_batch` = bt.`id_ts_stock_batch`)'),
 

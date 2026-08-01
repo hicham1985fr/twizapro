@@ -521,6 +521,9 @@ final class OfferRepository
                froze its economics from this offer, so deleting it would strand
                a batch whose provenance can no longer be read. */
             'stock_batches' => ['ts_stock_batch', 'id_ts_cooperative_product_offer'],
+            /* P6 — the offer is what a shipment item promises and what the
+               batch froze its economics from. Both must keep it. */
+            'shipment_items' => ['ts_stock_shipment_item', 'id_ts_cooperative_product_offer'],
             // 'settlements'   => ['ts_settlement_item','id_ts_cooperative_product_offer'],
         ];
 

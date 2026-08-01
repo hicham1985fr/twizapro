@@ -568,6 +568,11 @@ class SalesPointRepository
                EVEN AT A ZERO BALANCE. The movements name it, and deleting it
                would make that history unreadable. */
             'stock_movements' => ['ts_stock_movement', 'id_ts_storage_location'],
+            /* P6 — a receiving line names where goods were put or held. The
+               line is immutable once committed, so the location must stay
+               readable even at a zero balance. */
+            'receiving_accepted' => ['ts_receiving_line', 'id_ts_storage_location_accepted'],
+            'receiving_quarantine' => ['ts_receiving_line', 'id_ts_storage_location_quarantine'],
         ];
 
         foreach ($references as $label => [$table, $column]) {
@@ -600,6 +605,10 @@ class SalesPointRepository
         ];
 
         $references = [
+            /* P6 — a destination with shipments or receiving sessions behind it
+               cannot be removed: both name it, and both are permanent. */
+            'shipments' => ['ts_stock_shipment', 'id_ts_sales_point'],
+            'receiving_sessions' => ['ts_receiving_session', 'id_ts_sales_point'],
             // 'stock_batches' => ['ts_stock_batch',      'id_ts_sales_point'],
             // 'fulfilments'   => ['ts_order_fulfillment','id_ts_sales_point'],
             // 'kiosk_devices' => ['ts_kiosk_device',     'id_ts_sales_point'],

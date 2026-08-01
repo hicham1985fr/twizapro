@@ -131,6 +131,10 @@ final class FixtureCleaner
                than through the offer, so a batch still blocks removal even if
                its offer were somehow gone. */
             'stock_batches' => ['ts_stock_batch', 'id_ts_cooperative_snapshot'],
+            /* P6 — a cooperative that has ever sent a consignment keeps its
+               shipment history; removing it would orphan the record of what
+               arrived and was inspected. */
+            'shipments' => ['ts_stock_shipment', 'id_ts_cooperative'],
             // 'stock_batch' => ['ts_stock_batch',         'id_ts_cooperative'],
             // 'settlements' => ['ts_settlement',          'id_ts_cooperative'],
         ];
