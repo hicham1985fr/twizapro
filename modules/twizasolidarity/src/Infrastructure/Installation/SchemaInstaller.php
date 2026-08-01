@@ -73,6 +73,11 @@ class SchemaInstaller
         'ts_stock_reservation',
         'ts_stock_reservation_item',
         'ts_batch_allocation',
+        /* schema 10 — a fulfillment records how an order was served and which
+           units left for it; an uninstall must not destroy that either. */
+        'ts_order_fulfillment',
+        'ts_fulfillment_item',
+        'ts_fulfillment_allocation',
     ];
 
     /**
@@ -120,6 +125,11 @@ class SchemaInstaller
         'ts_stock_reservation',
         'ts_stock_reservation_item',
         'ts_batch_allocation',
+        /* schema 10 — a fulfillment records how an order was served and which
+           units left for it; an uninstall must not destroy that either. */
+        'ts_order_fulfillment',
+        'ts_fulfillment_item',
+        'ts_fulfillment_allocation',
     ];
 
     /**
@@ -178,6 +188,11 @@ class SchemaInstaller
             'ts_stock_reservation',
             'ts_stock_reservation_item',
             'ts_batch_allocation',
+        ],
+        '10' => [
+            'ts_order_fulfillment',
+            'ts_fulfillment_item',
+            'ts_fulfillment_allocation',
         ],
     ];
 

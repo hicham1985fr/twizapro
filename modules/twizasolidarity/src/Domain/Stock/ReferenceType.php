@@ -35,6 +35,9 @@ final class ReferenceType
     /** A committed receiving session (P6). */
     public const RECEIVING = 'receiving';
 
+    /** A fulfillment consumption operation (P10). */
+    public const FULFILLMENT = 'fulfillment';
+
     /** A verification fixture. */
     public const FIXTURE = 'fixture';
 
@@ -43,7 +46,7 @@ final class ReferenceType
     {
         return [
             self::MANUAL, self::OPENING, self::TRANSFER, self::CORRECTION,
-            self::MIGRATION, self::RECEIVING, self::FIXTURE,
+            self::MIGRATION, self::RECEIVING, self::FULFILLMENT, self::FIXTURE,
         ];
     }
 

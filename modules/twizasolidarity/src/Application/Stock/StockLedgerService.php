@@ -142,6 +142,18 @@ final class StockLedgerService
             ]);
         }
 
+        /* And the same for a sale. A `sale_out` exists because a confirmed
+           reservation was consumed by an operator asserting that goods left
+           custody. Posted here it would take stock out of the ledger with no
+           order behind it, no allocation to consume, and no reservation to
+           close — the exact discrepancy the ledger exists to prevent
+           (ADR-131). */
+        if (MovementType::isSale((string) ($movement['movement_type'] ?? ''))) {
+            return $this->refuse(self::INVALID, [
+                'A sale cannot be posted as a plain movement. Execute a fulfillment instead.',
+            ]);
+        }
+
         $key = trim((string) ($movement['idempotency_key'] ?? ''));
         $fingerprint = IdempotencyKey::fingerprint($movement);
 

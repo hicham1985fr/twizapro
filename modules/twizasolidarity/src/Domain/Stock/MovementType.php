@@ -39,8 +39,23 @@ final class MovementType
      */
     public const RECEIPT_IN = 'receipt_in';
 
-    /* ── reserved for later phases, NOT usable ── */
+    /* ── implemented in P10 ── */
+
+    /**
+     * Stock leaving because a customer took it.
+     *
+     * Posted ONLY by a fulfillment consumption operation (ADR-131). Like an
+     * opening and a receipt, it is the tail of an operation with rules the
+     * generic path knows nothing about — a confirmed reservation, a frozen
+     * allocation, and a person asserting that goods physically left custody.
+     *
+     * A hand-posted `sale_out` would be stock leaving the ledger with no
+     * order behind it and no reservation to consume, which is exactly the
+     * discrepancy the ledger exists to make impossible.
+     */
     public const SALE_OUT = 'sale_out';
+
+    /* ── reserved for later phases, NOT usable ── */
     public const CUSTOMER_RETURN_IN = 'customer_return_in';
     public const SUPPLIER_RETURN_OUT = 'supplier_return_out';
     public const DAMAGE_OUT = 'damage_out';
@@ -63,6 +78,7 @@ final class MovementType
             self::CORRECTION_IN => 1,
             self::CORRECTION_OUT => -1,
             self::RECEIPT_IN => 1,
+            self::SALE_OUT => -1,
         ];
     }
 
@@ -76,7 +92,7 @@ final class MovementType
     public static function reserved(): array
     {
         return [
-            self::SALE_OUT, self::CUSTOMER_RETURN_IN,
+            self::CUSTOMER_RETURN_IN,
             self::SUPPLIER_RETURN_OUT, self::DAMAGE_OUT,
             self::QUARANTINE_TRANSFER, self::FULFILMENT_OUT,
         ];
@@ -135,6 +151,19 @@ final class MovementType
         return $type === self::RECEIPT_IN;
     }
 
+    /**
+     * Is this a movement only a fulfillment consumption may post?
+     *
+     * The third member of the same family as an opening and a receipt. The
+     * generic posting path refuses all three, because each one is the tail of
+     * an operation that owns locks and invariants the generic path cannot
+     * even see (ADR-131).
+     */
+    public static function isSale(?string $type): bool
+    {
+        return $type === self::SALE_OUT;
+    }
+
     /** Types a human posts by hand, and which therefore need a reason. */
     /**
      * Is this movement one side of an internal transfer?
@@ -179,6 +208,7 @@ final class MovementType
             self::CORRECTION_IN => 'Correction in',
             self::CORRECTION_OUT => 'Correction out',
             self::RECEIPT_IN => 'Receipt in',
+            self::SALE_OUT => 'Sale out',
         ];
     }
 }

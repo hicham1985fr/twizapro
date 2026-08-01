@@ -939,3 +939,157 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_batch_allocation` (
   KEY `idx_ts_allocation_batch_location` (`id_ts_stock_batch`, `id_ts_storage_location`),
   KEY `idx_ts_allocation_rank` (`id_ts_stock_reservation`, `allocation_rank`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P10 — ORDER FULFILLMENT AND ALLOCATED STOCK CONSUMPTION (schema 10)
+
+   ┌────────────────────────────────────────────────────────────────────────┐
+   │  A FULFILLMENT EXPLAINS. A `sale_out` MOVEMENT PROVES.                  │
+   │                                                                         │
+   │  These three tables say how an order is to be served, from which batch  │
+   │  and in which location. NONE of them is stock. What is on hand is, as   │
+   │  in every phase since P5, SUM(quantity_delta) in the ledger.            │
+   │                                                                         │
+   │  So `planned_quantity` is a plan and `consumed_quantity` is a MIRROR of │
+   │  the movements that were actually posted — never a number a person may  │
+   │  type. If the two ever disagree, the movements are right and a          │
+   │  diagnostic says so (ADR-128).                                          │
+   └────────────────────────────────────────────────────────────────────────┘
+
+   Planning writes nothing to the ledger. Marking an order ready writes
+   nothing to the ledger. Stock leaves when a person confirms that goods
+   physically left TWIZA custody — handover, pickup, or dispatch — and not a
+   moment earlier (ADR-131).
+
+   No foreign keys and no cascades, as everywhere else: integrity is enforced
+   by the application and audited by the diagnostics.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/*
+ * How one order is to be served.
+ *
+ * It carries no quantity of its own. How much was planned is the SUM of its
+ * items; how much has left is derived from the `sale_out` movements. A total
+ * stored here would be a third source of truth and would drift from both.
+ *
+ * `id_ts_stock_reservation` is NOT NULL and not optional: a fulfillment
+ * exists because a confirmed reservation already decided which units serve
+ * this order. Planning does not choose stock — it copies a decision that was
+ * made, under a lock, when the customer was told they had it (ADR-129).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_fulfillment` (
+  `id_ts_order_fulfillment` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_ts_order_context` INT UNSIGNED NOT NULL,
+  `id_ts_stock_reservation` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+
+  `fulfillment_type` VARCHAR(32) NOT NULL,
+  `fulfillment_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  /* The same vocabulary as the cart and order context `fulfillment_mode`.
+     A fulfillment that promises pickup for an order placed for delivery is
+     not a variation, it is a contradiction, and the planner refuses it. */
+  `delivery_mode` VARCHAR(24) NOT NULL,
+
+  `operation_key` VARCHAR(64) NOT NULL,
+  `payload_hash` CHAR(64) NOT NULL,
+
+  `ready_at` DATETIME NULL DEFAULT NULL,
+  `completed_at` DATETIME NULL DEFAULT NULL,
+  `cancelled_at` DATETIME NULL DEFAULT NULL,
+  `failure_code` VARCHAR(48) NULL DEFAULT NULL,
+  `failure_note` VARCHAR(255) NULL DEFAULT NULL,
+
+  `created_by_actor_type` VARCHAR(24) NOT NULL DEFAULT 'system',
+  `created_by_actor_id` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_order_fulfillment`),
+  UNIQUE KEY `uq_ts_fulfillment_code` (`code`),
+  /* One key, one fulfillment. A replayed hook finds its own earlier plan
+     rather than planning the same order twice. */
+  UNIQUE KEY `uq_ts_fulfillment_operation` (`operation_key`),
+  /* THE RULE THAT MATTERS MOST HERE: one primary fulfillment per order
+     context. Two would each believe they own the same reservation, and the
+     second consumption would find the stock already gone. */
+  UNIQUE KEY `uq_ts_fulfillment_context` (`id_ts_order_context`),
+  UNIQUE KEY `uq_ts_fulfillment_reservation` (`id_ts_stock_reservation`),
+  KEY `idx_ts_fulfillment_order` (`id_order`),
+  KEY `idx_ts_fulfillment_status` (`fulfillment_status`),
+  KEY `idx_ts_fulfillment_point` (`id_ts_sales_point`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * One order line, as it will be served.
+ *
+ * `id_order_detail` and `id_ts_stock_reservation_item` are both required and
+ * both exact. A fulfillment item that matches the order line only by product
+ * would happily serve the wrong line of a two-line order, and the customer
+ * would receive the right jar against the wrong promise.
+ *
+ * The product snapshot is kept because a catalogue can change under a plan.
+ * It is evidence of what was planned, not a second catalogue.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_fulfillment_item` (
+  `id_ts_fulfillment_item` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_order_fulfillment` INT UNSIGNED NOT NULL,
+  `id_order_detail` INT UNSIGNED NOT NULL,
+  `id_ts_stock_reservation_item` INT UNSIGNED NOT NULL,
+
+  `id_product_snapshot` INT UNSIGNED NOT NULL,
+  /* 0 means "the product itself" — the same sentinel P4, P7A, P8 and P9 use. */
+  `id_product_attribute_snapshot` INT UNSIGNED NOT NULL DEFAULT 0,
+  `requested_quantity` INT UNSIGNED NOT NULL,
+  `planned_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  /* DERIVED from the `sale_out` movements, never typed. */
+  `consumed_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  `item_status` VARCHAR(24) NOT NULL DEFAULT 'planned',
+  `ready_at` DATETIME NULL DEFAULT NULL,
+  `completed_at` DATETIME NULL DEFAULT NULL,
+  `failure_code` VARCHAR(48) NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_fulfillment_item`),
+  UNIQUE KEY `uq_ts_fulfillment_item_detail` (`id_ts_order_fulfillment`, `id_order_detail`),
+  KEY `idx_ts_fulfillment_item_fulfillment` (`id_ts_order_fulfillment`),
+  KEY `idx_ts_fulfillment_item_reservation_item` (`id_ts_stock_reservation_item`),
+  KEY `idx_ts_fulfillment_item_product` (`id_product_snapshot`, `id_product_attribute_snapshot`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * WHICH UNITS, FROZEN AT PLANNING TIME.
+ *
+ * The allocations already live in `ts_batch_allocation`, so copying them here
+ * looks like duplication. It is not. That table belongs to the reservation
+ * and its rows answer "what is being held right now"; these rows answer "what
+ * was this order planned against", and the two questions come apart the
+ * moment a reservation changes status. Reading the live table at consumption
+ * time would mean posting `sale_out` against whatever it says THEN — which is
+ * how an order quietly gets served from a batch nobody planned (ADR-130).
+ *
+ * `consumed_quantity` mirrors the movements. It is the join between the plan
+ * and the ledger, and the diagnostics compare the two in both directions.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_fulfillment_allocation` (
+  `id_ts_fulfillment_allocation` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_fulfillment_item` INT UNSIGNED NOT NULL,
+  `id_ts_batch_allocation` INT UNSIGNED NOT NULL,
+
+  `id_ts_stock_batch` INT UNSIGNED NOT NULL,
+  `id_ts_storage_location` INT UNSIGNED NOT NULL,
+  `allocated_quantity` INT UNSIGNED NOT NULL,
+  `consumed_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  `allocation_rank` SMALLINT UNSIGNED NOT NULL,
+  `allocation_reason` VARCHAR(32) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_fulfillment_allocation`),
+  /* One reservation allocation is copied into one fulfillment allocation.
+     A second copy would be consumed twice. */
+  UNIQUE KEY `uq_ts_fulfillment_allocation_source` (`id_ts_batch_allocation`),
+  KEY `idx_ts_fulfillment_allocation_item` (`id_ts_fulfillment_item`),
+  KEY `idx_ts_fulfillment_allocation_batch_location` (`id_ts_stock_batch`, `id_ts_storage_location`),
+  KEY `idx_ts_fulfillment_allocation_rank` (`id_ts_fulfillment_item`, `allocation_rank`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
