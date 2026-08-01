@@ -95,3 +95,30 @@ movement count unmoved.
 - [P7A_FUTURE_SUPPLY.md](P7A_FUTURE_SUPPLY.md) — what happens when none is sellable
 - [P7A_PERFORMANCE.md](P7A_PERFORMANCE.md) — the query budget
 - ADR-086, ADR-092, ADR-093, ADR-096 in [DECISIONS.md](DECISIONS.md)
+
+---
+
+## Amended by P7A.5 — the service no longer decides anything
+
+The shape above is still accurate about what the service *produces*. It is no
+longer accurate about how.
+
+`AvailabilityService` used to contain the eligibility rules twice: an ordered
+`if` chain in `judge()` for the detailed answer, and a shorter boolean in
+`judgeSummaryRow()` for the multi-product summary. Both are gone. The service
+now fetches rows, hands each to `AvailabilityEligibilityPolicy::classify()`,
+and totals what comes back through `AvailabilityBreakdown::absorb()`.
+
+Two further changes:
+
+- **One instant per request.** `answer()` calls `$this->clock->now()` once, at
+  the top, and passes the date down. Nothing else in the read path reads a
+  clock, and no SQL calls one (ADR-100).
+- **`salesPointSummary()` no longer delegates its arithmetic to SQL.** The
+  repository method it calls was renamed `salesPointRows()` and returns facts;
+  the totalling happens in PHP, through the same policy.
+
+An `if` about a batch, a location or an expiry date does not belong in this
+file. A diagnostic checks for it.
+
+See [P7A_5_SUMMARY_CONTRACT.md](P7A_5_SUMMARY_CONTRACT.md), ADR-098, ADR-100.

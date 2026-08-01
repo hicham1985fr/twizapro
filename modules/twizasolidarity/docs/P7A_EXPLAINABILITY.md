@@ -96,3 +96,38 @@ changed rule is a new version, never an edit.
 - [P7A_AVAILABILITY_POLICY.md](P7A_AVAILABILITY_POLICY.md) — the rules being versioned
 - [DIAGNOSTICS.md](DIAGNOSTICS.md) — the checks that watch the arithmetic
 - ADR-089 in [DECISIONS.md](DECISIONS.md)
+
+---
+
+## Extended by P7A.5 — the summary explains itself too
+
+The requirement above was met for the detailed answer only. The multi-product
+summary returned two integers — `physical` and `sellable` — and could not say
+why the second was smaller than the first.
+
+It now carries the same explanation in less detail: the excluded total, the
+reason map, the bucket map, the per-combination split, any warnings, and the
+policy version. The per-sales-point summary carries the excluded total and its
+reasons, and the admin ledger tab displays them.
+
+Two additions to the vocabulary:
+
+- **`AvailabilityClassification`** — the verdict on one row, carrying the
+  quantity, whether it counts physically, whether it counts as sellable, its
+  bucket, its single reason and any warnings. Once the policy has spoken, no
+  caller reinterprets the raw row; doing so is how a second policy starts.
+- **`by_classification_bucket`** — the disposition axis, alongside the existing
+  place axis. Five units of a blocked batch in a sellable location are
+  sellable-location stock on one and `excluded_other` on the other. Both axes
+  total the same physical quantity.
+
+**One quantity, one reason** remains the invariant that makes the totals add
+up: a quarantined, blocked, expired batch in a closed sales point is reported
+once, under the first and most useful reason.
+
+A **parity representation** is also available to administration and diagnostics
+only — `AvailabilityParityProbe` — reporting both paths' totals, their
+differences by axis, the policy version and the instant. It is never exposed to
+the front office.
+
+See [P7A_5_SUMMARY_CONTRACT.md](P7A_5_SUMMARY_CONTRACT.md) and ADR-099.

@@ -739,6 +739,30 @@ receiving, blocked and expired each have their own figure.
 availability is about the storage location. There is no ambiguous `region_id`
 (ADR-093).
 
+**One decider (P7A.5).** `AvailabilityEligibilityPolicy` is the only place any
+of this is decided — batch, location and sales-point eligibility, expiry,
+product and combination matching, quantity classification, exclusion reasons
+and sellable-candidate determination. It performs no query, holds no state,
+mutates nothing and reads no clock; the evaluation date is passed in, so one
+instant covers a whole request (ADR-098, ADR-100).
+
+**`AvailabilityClassification`** is the verdict on one grouped row: the
+quantity, whether it counts physically, whether it counts as sellable, its
+bucket, its single reason and any warnings. Once the policy has spoken no
+caller reinterprets the raw row — doing so is how a second policy starts.
+
+**Two axes, deliberately not collapsed.** The *place* axis records where stock
+physically is; the *disposition* axis records what may be done with it. Five
+units of a blocked batch in a sellable location are sellable-location stock on
+one and `excluded_other` on the other. Both total the same physical quantity.
+
+**One quantity, one reason.** A quarantined, blocked, expired batch in a closed
+sales point is reported once, under the first and most useful reason. Reporting
+all four would make the exclusion totals add to four times the quantity.
+
+**The summary is a compact view, not a second policy.** It may report less. It
+may never report differently (ADR-099).
+
 **Future supply sits beside stock, never inside it.** A made-to-order offer is
 reported as `made_to_order`, never as availability, and a production capacity
 is never read as a quantity (ADR-091).

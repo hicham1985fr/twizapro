@@ -79,3 +79,19 @@ it did not know.
 - [P7A_EXPLAINABILITY.md](P7A_EXPLAINABILITY.md) — how the answer accounts for itself
 - [P7A_STOCKAVAILABLE_BOUNDARY.md](P7A_STOCKAVAILABLE_BOUNDARY.md) — the line, and the tests that hold it
 - ADR-086 … ADR-088 in [DECISIONS.md](DECISIONS.md)
+
+---
+
+## Superseded by P7A.5 — one implementation
+
+This document describes the **rules**. It no longer describes where they live.
+
+P7A shipped three implementations of them, and two were proven to disagree on
+the live ledger. Every rule described above is now applied in exactly one
+place, `AvailabilityEligibilityPolicy::classify()`, over one shared factual row
+shape, at one instant per request.
+
+The rules themselves are unchanged. What changed is that there is now only one
+copy, and a set of diagnostics that fail if a second appears.
+
+See [P7A_5_POLICY_PARITY.md](P7A_5_POLICY_PARITY.md) and ADR-098.

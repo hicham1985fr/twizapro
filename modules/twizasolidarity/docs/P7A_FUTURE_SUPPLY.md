@@ -80,3 +80,30 @@ made-to-order offer, no stock, capacity 200/month
 - [P4_CAPACITY_AND_PREPARATION.md](P4_CAPACITY_AND_PREPARATION.md) — where the numbers come from
 - [P7A_AVAILABILITY_SERVICE.md](P7A_AVAILABILITY_SERVICE.md) — how the status is decided
 - ADR-091, ADR-092b in [DECISIONS.md](DECISIONS.md)
+
+---
+
+## Amended by P7A.5 — a product-level offer is not a guaranteed combination offer
+
+A cooperative may register one offer for "argan oil" and none for the 250ml
+bottle. Asked about the 250ml, that offer is a plausible route and nothing
+more: nobody has promised that size, its lead time or its price.
+
+- **Present stock is never approximated.** Physical units are matched on the
+  exact `id_product_attribute_snapshot`, always. There is no such thing as
+  approximate stock.
+- **Future supply prefers the exact offer.** The repository orders offers with
+  `id_product_attribute DESC`, so a combination-specific offer comes first.
+- **A product-level offer answering a combination question is marked.**
+  `product_level_fallback: true`, `guaranteed_for_combination: false`.
+
+The marker is a fact about the **match**, not about the offer: the same offer
+is exact for a product-level question and a fallback for a combination one.
+
+The admin template shows a warning badge on a fallback, translated into French
+and Arabic. Rendering it beside an exact offer with no distinction is how "we
+can probably get that" becomes "we have that" in the mind of whoever is
+reading. A diagnostic fails if any option is ever both a fallback and
+guaranteed.
+
+See ADR-101.

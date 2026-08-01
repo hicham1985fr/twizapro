@@ -2703,3 +2703,103 @@ CLI only, and its own approval.
 - **Consequences.** The shop's stock figures are untouched by everything TWIZA
   now knows. That is a deliberate, temporary gap, and closing it is a phase of
   its own with its own contract — not a line added to this service.
+
+---
+
+### ADR-098 — One policy implementation serves the detailed answer and the summary
+
+- **Date.** 2026-08-01 (P7A.5). **Status.** **accepted**.
+- **Context.** P7A shipped three implementations of the same rules: an ordered
+  `if` chain in the detailed service, a reduced six-condition boolean in the
+  multi-product summary, and a SQL `CASE WHEN` in the per-sales-point summary.
+  Two of them were proven to disagree on the live ledger before a line was
+  changed. The summary reported **7 units sellable** for a product whose
+  snapshot no longer resolved, where the detailed answer reported **0**.
+- **Why it diverged is the interesting part.** Nobody removed a rule from the
+  summary. The summary's query simply selected fewer columns — no
+  `product_found`, no `combination_found` — and a rule cannot be applied to a
+  column that was never fetched. The rules did not rot; the *data* narrowed,
+  and the rules went quiet.
+- **Decision.** `AvailabilityEligibilityPolicy::classify()` is the only place
+  batch eligibility, location eligibility, sales-point eligibility, expiry,
+  product and combination matching, quantity classification, exclusion reasons
+  and sellable-candidate determination are decided. Every read path calls it,
+  over one shared factual row shape built by one shared SELECT list.
+- **Consequences.** Adding a rule means adding it once. A caller may not look
+  at the raw row after classification — `AvailabilityClassification` carries
+  everything a caller needs, because looking again is how a second policy
+  starts. A diagnostic scans for eligibility vocabulary outside the policy, and
+  another checks that the fetched row still satisfies `requiredFields()`.
+- **Rejected.** Keeping the summary's shortcut and "remembering to update both".
+  It had already not been remembered once, silently, in production.
+
+---
+
+### ADR-099 — A summary is a compact view, never a second policy
+
+- **Date.** 2026-08-01 (P7A.5). **Status.** **accepted**.
+- **Decision.** A summary may report **less** than the detailed answer. It may
+  never decide **differently**. Dropping batch codes, locations and offers is
+  summarising; reaching a different verdict is a second policy.
+- **The contract, stated so it can be checked.** For any product, at one
+  instant: same physical total, same sellable total, same excluded total, and
+  the same quantity under each exclusion reason. `AvailabilityParityProbe`
+  computes both and reports the differences by axis; four diagnostics fail if
+  any survive.
+- **A summary must also explain itself.** The old one returned two integers.
+  A total nobody can account for is worse than no total, so the summary now
+  carries the excluded quantity, the reason map, the bucket map, the
+  per-combination split and the policy version — the same explanation the
+  detailed answer gives, in less detail.
+- **Where no claim is made.** The summary is product-wide and the detailed
+  answer honours combination specificity (ADR-096). Asked about one
+  combination, the probe reports `comparable: false` rather than manufacturing
+  a difference, because a check that fails when the code is right teaches
+  people to ignore it.
+
+---
+
+### ADR-100 — One evaluation instant per request, chosen by the application
+
+- **Date.** 2026-08-01 (P7A.5). **Status.** **accepted**.
+- **Context.** `salesPointSummary()` computed sellability in SQL, ending
+  `bt.expiry_date >= CURDATE()`. That reads the **database server's** calendar,
+  not the instant the request chose. With the clock frozen at 2026-07-01 —
+  before a 2026-07-15 expiry — the detailed answer counted **13 sellable** and
+  the summary counted **0**, from the same ledger.
+- **Decision.** The application service asks its clock **once**, at the top of
+  the request, and passes the resulting date down to every classification.
+  Repository methods never instantiate a clock, and SQL never calls one.
+  `Clock::now()` returns the full instant; a frozen clock freezes it too.
+- **Two problems, one fix.** A frozen clock could not move the SQL, so tests
+  could not reach it. And a long report reading the calendar per row can
+  straddle midnight, judging its first batch against one day and its last
+  against the next — producing a total that reconciles against no instant at
+  all.
+- **Consequences.** SQL returns facts; PHP decides. A diagnostic scans the
+  **string literals** of every availability file for `CURDATE`, `NOW`,
+  `CURRENT_DATE`, `CURRENT_TIMESTAMP` and `UNIX_TIMESTAMP` — literals only, so
+  a comment explaining why one was removed does not trip the alarm it exists
+  to describe. `AvailabilityIntegrityRepository` was found by this check and
+  now takes the same clock the service answers with.
+
+---
+
+### ADR-101 — A product-level offer is not a guaranteed offer for a combination
+
+- **Date.** 2026-08-01 (P7A.5). **Status.** **accepted**.
+- **Context.** A cooperative may register one offer for "argan oil" and none
+  for the 250ml bottle. Asked about the 250ml, that offer is a plausible route
+  and nothing more: nobody has promised that size, its lead time or its price.
+- **Decision.** Physical stock is **always** matched on the exact snapshot —
+  there is no such thing as approximate stock. Future supply prefers an exact
+  combination offer; a product-level offer is offered as a possibility, marked
+  `product_level_fallback`, and reports `guaranteed_for_combination: false`.
+- **It must look different on the screen too.** Rendering a fallback beside an
+  exact offer with no distinction is how "we can probably get that" becomes
+  "we have that" in the mind of whoever is reading. The admin template shows a
+  warning badge, translated into French and Arabic.
+- **Consequences.** A diagnostic fails if any option is ever both a fallback
+  and guaranteed. The marker is a fact about the *match*, not about the offer:
+  the same offer is exact for a product-level question and a fallback for a
+  combination one.

@@ -518,6 +518,50 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
 
 ---
 
+## P7A.5 — Canonical availability policy and summary parity ✅ *done — 2026-08-01*
+
+- **Goal.** Exactly one implementation of the availability rules, and a parity
+  contract between the detailed answer and the summary that can be checked
+  rather than asserted.
+- **Why it was needed.** P7A shipped three implementations, and two were proven
+  to disagree on the live ledger before a line was changed. The summary counted
+  **7 sellable** for a product whose snapshot no longer resolved where the
+  detail counted **0**; with the clock frozen at 2026-07-01 the detail counted
+  **13** and the SQL summary counted **0**; and the summary returned two bare
+  integers with no reasons at all.
+- **The interesting cause.** Nobody deleted a rule. The summary's query simply
+  selected fewer columns, and a rule cannot be applied to a column that was
+  never fetched. The rules did not rot — the data narrowed and the rules went
+  quiet. Hence the fix is a shared **row shape**, not merely a shared function.
+- **Delivered at module 0.7.1, schema unchanged at 6.** No table, no column, no
+  migration. Nothing about the module needs deploying differently, so no
+  version was manufactured.
+- **One decider.** `AvailabilityEligibilityPolicy::classify()` — no query, no
+  state, no mutation, no clock. `judge()` and `judgeSummaryRow()` are gone, and
+  the SQL `CASE WHEN` with them (ADR-098).
+- **One instant per request**, read once at the top of `answer()` and passed
+  down. SQL returns facts; PHP decides (ADR-100).
+- **A summary is a compact view, never a second policy.** It may report less; it
+  never reports differently. It now carries the excluded total, the reason map,
+  the bucket map, the per-combination split and the policy version (ADR-099).
+- **A product-level offer is not a guaranteed combination offer.** Present stock
+  is always matched on the exact snapshot; a product-level offer answering a
+  combination question is marked `product_level_fallback` and reported as not
+  guaranteed, with a warning badge in the admin (ADR-101).
+- **Evidence.** 17 new read-only checks (**224** total, all zero); **254 tests /
+  4374 assertions**, up 520, including the three original defects as regression
+  tests 237–239; two mutation tests confirming the coverage bites; a 16-step
+  controlled verification with all three paths agreeing at two frozen clocks;
+  measured cost still 3 queries against a budget of 6; `stock_available`
+  (77 rows / 19 581 units, md5 `628dec40…`), orders 596, customers 1071 and
+  products 69 identical before and after.
+- **ADRs.** 098 … 101.
+- **Explicitly not built.** Reservation, allocation, `sale_out`, cart or order
+  interception, stock hooks, a synchronisation cron, `StockAvailable`
+  synchronisation, quick-order changes, and any front-office output. P8 not
+  started.
+
+---
 ## P7B — StockAvailable derived synchronisation *(not started)*
 
 - **Goal.** Publish what P7A computes, once there is something that makes it a

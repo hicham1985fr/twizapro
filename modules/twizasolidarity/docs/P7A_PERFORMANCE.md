@@ -64,3 +64,24 @@ what the cached numbers meant.
 - [P7A_AVAILABILITY_SERVICE.md](P7A_AVAILABILITY_SERVICE.md) — the two queries
 - [DIAGNOSTICS.md](DIAGNOSTICS.md) — the budget check
 - ADR-095 in [DECISIONS.md](DECISIONS.md)
+
+---
+
+## Confirmed by P7A.5 — unchanged, and now measured on three paths
+
+Centralising the policy did not cost a query. Moving the per-sales-point
+arithmetic out of SQL and into PHP did not add one either: the same grouped
+row set is fetched, and the totalling happens over rows already in memory.
+
+Measured live, one detailed answer costs **3 queries** against a budget of 6.
+
+Two notes on the shared row shape:
+
+- All three read paths now select the **same columns**, so the summary query is
+  slightly wider than it was. It is still one query for any number of products,
+  and the extra columns are two `LEFT JOIN`s to `product` and
+  `product_attribute` on their primary keys.
+- Those joins must stay **LEFT**. An `INNER` join would be marginally cheaper
+  and would make a batch whose product was deleted **vanish** — the physical
+  total would silently shrink, and the defect would be invisible exactly when
+  it mattered. Correctness first; the cost is a primary-key lookup.

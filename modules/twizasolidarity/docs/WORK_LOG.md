@@ -1698,3 +1698,106 @@ transfer. The refusal was the product working, not a defect.
   consults these numbers.
 - **No availability table, projection or cache.**
 - **No P7B and no P8.**
+
+---
+
+## P7A.5 — Canonical availability policy and summary parity (2026-08-01)
+
+Module `0.7.1` · schema `6` · no schema change · commits `95261c7a`, `98ed4239`,
+`3a438ddc`, `a8d10450`, and this one.
+
+### 1. What was wrong
+
+P7A produced a correct availability service and **three copies of its rules**:
+an ordered `if` chain in the detailed service, a reduced six-condition boolean
+in the multi-product summary, and a SQL `CASE WHEN` in the per-sales-point
+summary. Nobody set out to write three; each was reasonable on the day it was
+written.
+
+Before changing a line, the disagreement was reproduced on the live ledger with
+`TEST-` fixtures:
+
+| probe | detailed | summary | verdict |
+|---|---|---|---|
+| product snapshot no longer resolves | 0 sellable | **7 sellable** | defect |
+| clock frozen at 2026-07-01, expiry 2026-07-15 | 13 sellable | **0 sellable** | defect |
+| explainability | reasons, buckets, version | `physical`, `sellable` only | defect |
+| totals today | 45 / 7 | 45 / 7 | **agree — and that is not parity** |
+
+The fourth row is the one worth keeping. On the day of the audit the two paths
+agreed on the headline numbers, and any reasonable spot-check would have
+passed. Parity is a claim about every input; three implementations cannot make
+it.
+
+The cause of the first defect is the instructive one. Nobody removed a rule
+from the summary — its query selected fewer columns (`product_found`,
+`combination_found`, `point_active` were absent), and **a rule cannot be
+applied to a column that was never fetched**. The rules did not rot; the data
+narrowed and the rules went quiet. That is why the fix is a shared row shape
+and not merely a shared function.
+
+### 2. What was built
+
+- `AvailabilityEligibilityPolicy` — the only decider. No query, no state, no
+  mutation, no clock; the evaluation date is passed in.
+- `AvailabilityClassification` — the verdict on one row, so no caller
+  reinterprets the raw row afterwards.
+- `AvailabilityBreakdown::absorb()` — one aggregation step, shared by all paths.
+- `AvailabilityRepository::factualColumns()` / `factualJoins()` — one row shape,
+  three callers. `salesPointSummary()` became `salesPointRows()` and returns
+  facts.
+- `AvailabilityParityProbe` — admin-only self-check reporting both paths'
+  totals and their differences by axis.
+- `AvailabilityParityRepository` — 17 read-only checks.
+- `Clock::now()` — the one instant a request is evaluated at.
+- `SupplyOption::isProductLevelFallback()` / `isGuaranteedForCombination()`.
+
+`judge()`, `judgeSummaryRow()` and the SQL `CASE WHEN` are gone.
+
+### 3. What the checks found on their first run
+
+Three of the seventeen fired.
+
+Two were the checks being too blunt. A repository that *selects*
+`can_store_stock` is doing its job, so the vocabulary list was narrowed to
+verbs and constants; and `AvailabilityIntegrityRepository` names the same
+vocabulary to hunt anomalies without ever computing a total, so it is exempt
+from check 1 and says why in the code.
+
+**The third was real.** That same file was still calling `CURDATE()` — one
+function call away from the bug this phase exists to close. It now takes the
+same clock the service answers with, and is not exempt from check 3.
+
+### 4. Verification
+
+Sixteen controlled steps against the live store, `TEST-` fixtures only:
+
+- detailed 45 physical / 7 sellable, breakdown reconciles;
+- product summary and per-point summary agree on physical, sellable, excluded
+  and every reason;
+- broken snapshot: both paths sell none, and the summary says why;
+- clock at 2026-07-01: detail 13, points 13, summary 13; at 2026-08-01: 0, 0, 0
+  — the clock moves all three together;
+- 3 queries per answer against a budget of 6;
+- 17 parity checks zero; 224 diagnostics zero; every stocked product in parity;
+- fixtures removed, and orders 596 / customers 1071 / products 69 /
+  `stock_available` 77 rows / 19 581 units (md5 `628dec40e47a9d0e4229cf3fa32ee90c`)
+  identical before and after.
+
+254 tests / 4374 assertions, all passing. Two mutation tests confirmed the new
+coverage bites rather than merely running: deleting the product-snapshot rule
+failed topics 228 and 237; replacing the passed-in date with `date('Y-m-d')`
+failed 226 and 238. Both mutations were restored.
+
+### 5. Explicitly NOT done in P7A.5
+
+- **No `stock_available` write**, no `StockAvailable::setQuantity`, no product
+  or combination quantity change. A test fails if any write path appears.
+- **No stock hook, no synchronisation cron.**
+- **No reservation, no allocation, no `sale_out`**, no cart or order
+  interception.
+- **No front-office output**, no `quickorder` change, and nothing in PrestaShop
+  consults these numbers.
+- **No schema change** — no table, no column, no migration, and no manufactured
+  version bump.
+- **No P7B and no P8.**

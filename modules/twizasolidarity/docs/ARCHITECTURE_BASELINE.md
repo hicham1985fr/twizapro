@@ -400,3 +400,28 @@ repeat the scan at runtime.
 The service takes its `Clock` and its repository by constructor injection,
 which is what lets a test assert about the rules rather than about today's date
 (ADR-092).
+
+### Availability, amended by P7A.5
+
+| what | where |
+|---|---|
+| the one decider | `Domain/Availability/AvailabilityEligibilityPolicy.php` |
+| the verdict on one row | `Domain/Availability/AvailabilityClassification.php` |
+| the one aggregation step | `AvailabilityBreakdown::absorb()` |
+| the self-check | `Application/Availability/AvailabilityParityProbe.php` |
+| 17 read-only parity checks | `Infrastructure/Persistence/AvailabilityParityRepository.php` |
+
+Three read paths — the detailed answer, the multi-product summary and the
+per-sales-point summary — fetch **one shared factual row shape**, classify it
+with **one policy**, at **one instant**, and aggregate it through one
+`absorb()`. P7A had three implementations of the rules and two were proven to
+disagree on the live ledger. The shared row shape matters as much as the shared
+function: the summary's shorter `SELECT` list is what silently disabled its
+snapshot rules, because a rule cannot be applied to a column nobody fetched
+(ADR-098).
+
+SQL returns facts. PHP decides. No availability query calls `CURDATE()`,
+`NOW()` or their relatives, and a diagnostic scans the string literals of every
+file in the namespace to keep it that way (ADR-100).
+
+Still nothing in this namespace writes.

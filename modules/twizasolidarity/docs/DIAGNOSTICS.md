@@ -326,3 +326,51 @@ print_r($diagnostics->installationState());
 
 `TwizaSolidarity::t()` exists because `ModuleCore::trans()` is protected and cannot be called from
 outside the module class.
+
+## P7A.5 — parity checks (17)
+
+`AvailabilityParityRepository`. Read-only: `SELECT` and `file_get_contents()`,
+nothing else. Zero is the healthy answer for every one, and each names what it
+found.
+
+Nine read the **source**, because the risk is not today's code but the
+reasonable-looking edit that adds "just one condition" to a summary:
+
+| key | fails when |
+|---|---|
+| `parity_eligibility_decided_outside_policy` | eligibility vocabulary appears outside the two deciders |
+| `parity_sellability_computed_in_sql` | a SQL `CASE WHEN` decides eligibility |
+| `parity_sql_reads_its_own_clock` | built SQL calls `CURDATE`/`NOW`/`CURRENT_DATE`/… |
+| `parity_policy_queries_database` | the policy can be told a different answer by the database |
+| `parity_policy_reads_clock_itself` | the policy cannot be moved by a test |
+| `parity_factual_row_missing_columns` | a fetched row lacks a column the policy declares it needs |
+| `parity_bucket_not_declared` | a bucket outside the closed list |
+| `parity_location_type_without_bucket` | stock that would land in no bucket |
+| `parity_policy_version_declared_twice` | more than one declared policy version |
+
+Eight run **both paths over the real ledger** and compare:
+
+| key | fails when |
+|---|---|
+| `parity_physical_total_differs` | the two paths disagree on physical |
+| `parity_sellable_total_differs` | …on sellable |
+| `parity_excluded_total_differs` | …on excluded |
+| `parity_exclusion_reason_differs` | …on any single reason, or the summary lacks a contract key |
+| `parity_sales_point_total_differs` | the per-point totals drift from the summary |
+| `parity_buckets_do_not_partition_physical` | quantity counted twice or not at all |
+| `parity_fallback_marked_guaranteed` | a product-level fallback reported as guaranteed |
+| `parity_probe_unavailable` | the self-check could not run at all |
+
+Comments are stripped before every scan, and the clock scan reads **string
+literals only** — a file explaining why it no longer calls `CURDATE()` must not
+be reported for calling `CURDATE()`, or the honest comment becomes the thing
+that trips the alarm. "Reads the clock" is defined precisely: `date($fmt,
+$timestamp)` is deterministic arithmetic on a value the caller supplied;
+`date($fmt)` alone asks the machine what day it is.
+
+Three fired on their first run. Two were the checks being too blunt and were
+narrowed. The third was real: `AvailabilityIntegrityRepository` was still
+asking the database server what day it is, and now takes the same clock the
+service answers with.
+
+Total: **224** read-only checks.
