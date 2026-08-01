@@ -11896,20 +11896,20 @@ $r->test('341. Usage guards count allocations, live and historical', function (T
        HISTORICAL counts too: a released reservation's allocations are kept
        deliberately, and deleting the batch underneath them would turn that
        record into a dangling id nobody can resolve (ADR-125). */
-    $r->assert(preg_match('/function batchUsage.{0,900}batch_allocations/s', $stock) === 1,
+    $r->assert(preg_match('/function batchUsage\\b.{0,900}\\bbatch_allocations\\b/s', $stock) === 1,
         'batchUsage counts allocations');
-    $r->assert(preg_match('/function locationUsage.{0,1400}batch_allocations/s', $points) === 1,
+    $r->assert(preg_match('/function locationUsage\\b.{0,1400}\\bbatch_allocations\\b/s', $points) === 1,
         'locationUsage counts allocations');
 
     /* Neither filters on reservation status: history is the point. */
-    $r->assert(preg_match('/batch_allocations.{0,300}reservation_status/s', $stock) !== 1,
+    $r->assert(preg_match('/\\bbatch_allocations\\b.{0,300}\\breservation_status\\b/s', $stock) !== 1,
         'and does not exclude released history');
 
     /* A context cannot be removed while a reservation points at it. */
-    $r->assert(strpos($contexts, 'function cartContextUsage') !== false, 'cartContextUsage exists');
-    $r->assert(preg_match('/function cartContextUsage.{0,1600}ts_stock_reservation/s', $contexts) === 1,
+    $r->assert(strpos($contexts, 'function cartContextUsage(') !== false, 'cartContextUsage exists');
+    $r->assert(preg_match('/function cartContextUsage\\(.{0,1600}\\bts_stock_reservation\\b/s', $contexts) === 1,
         'and counts reservations');
-    $r->assert(preg_match('/function cartContextUsage.{0,1600}item_plans/s', $contexts) === 1,
+    $r->assert(preg_match('/function cartContextUsage\\(.{0,1600}\\bitem_plans\\b/s', $contexts) === 1,
         'along with item plans');
 
     /* Schema 9 arrives after some installs, so each asks before counting. */
@@ -11933,7 +11933,7 @@ $r->test('342. The reservations panel can only ever look', function (TestRunner 
     foreach (['allocation_rank', 'batch_code', 'location_code', 'allocated_quantity',
               'allocation_reason', 'allocation_policy_version', 'release_reason',
               'is_past_due', 'reserved_quantity', 'unreserved_quantity'] as $field) {
-        $r->assert(strpos($panel, $field) !== false, 'the panel shows ' . $field);
+        $r->assert(preg_match('/\\b' . preg_quote($field, '/') . '\\b/', $panel) === 1, 'the panel shows ' . $field);
     }
 
     /* And it says plainly what a reservation is not. */
@@ -11942,10 +11942,10 @@ $r->test('342. The reservations panel can only ever look', function (TestRunner 
 
     $controller = strip_php_comments((string) file_get_contents(
         $moduleDir . '/controllers/admin/AdminTsStockLedgerController.php'));
-    $r->assert(strpos($controller, 'function reservationPanel') !== false, 'the controller builds it');
+    $r->assert(strpos($controller, 'function reservationPanel(') !== false, 'the controller builds it');
     /* One clock for the whole screen, so a row cannot say `active` in one
        column and "past due" in another for want of a second reading. */
-    $r->assert(preg_match('/function reservationPanel.{0,400}\(new Clock\(\)\)->now\(\)/s', $controller) === 1,
+    $r->assert(preg_match('/function reservationPanel\(.{0,400}\(new Clock\(\)\)->now\(\)/s', $controller) === 1,
         'against one instant');
 });
 exit($r->summary());
