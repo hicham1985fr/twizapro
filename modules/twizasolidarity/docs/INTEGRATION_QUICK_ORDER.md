@@ -509,3 +509,30 @@ does.
   so the hook records and never throws (ADR-106).
 
 Full detail: [P8_QUICKORDER_CONTRACT.md](P8_QUICKORDER_CONTRACT.md).
+
+---
+
+## P8.5 — the contract, per submission (2026-08-01)
+
+The P8 section above records why a hidden field could not work. That was
+correct, and the cookie it chose instead had its own defect: **one token per
+browser**. Two tabs, and the second quote silently destroyed the first tab's
+binding — reproduced, not theorised.
+
+`quickorder` 1.4.1 → **1.4.2**, in two separately reviewable commits, both
+generic:
+
+| Extension | Kind | What it enables |
+|---|---|---|
+| `quickorder:beforeSubmit` | DOM CustomEvent | any module can add scalar POST fields |
+| `actionQuickOrderBeforeValidateOrder` | PHP hook | any module can veto before the order exists |
+
+Neither names TWIZA. Neither creates a table or a dependency. With nothing
+listening, both are inert and the request body and flow are unchanged.
+
+**The idempotency limitation recorded above is now partly closed.** A submission
+carrying an already-consumed token is refused *before* `validateOrder()` — on a
+contract-required entry point. Legacy pages are unchanged, and two deliberate
+submissions with two valid plans are still two legitimate orders.
+
+Full detail: [P8_5_QUICKORDER_EXTENSION.md](P8_5_QUICKORDER_EXTENSION.md).

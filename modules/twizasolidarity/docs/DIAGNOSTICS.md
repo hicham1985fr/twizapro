@@ -403,3 +403,25 @@ is placed by someone who never saw a quote, and counting those alongside real
 refusals would bury every genuine signal under ordinary business.
 
 Total across the module: **269** read-only checks.
+
+## P8.5 — submission binding and transport (18)
+
+Added to `CartContextIntegrityRepository`; same contract, `SELECT` and
+`file_get_contents()` only. The full table is in
+[P8_INTEGRITY_RULES.md](P8_INTEGRITY_RULES.md).
+
+Grouped by what they watch:
+
+| Group | Checks | Question answered |
+|---|---|---|
+| Transport retirement | 46–49, 61 | is anything still using the cookie? |
+| The contract entry point | 50, 53, 56, 57 | is it on, consistent, and honoured? |
+| The quickorder contract | 51, 52, 62 | are the extension points still there? |
+| The verification harness | 54, 55, 59 | did a run leave anything behind? |
+| Privacy and boundary | 58, 63 | is a token or a storefront figure leaking? |
+| Informational | 60 | several live contexts is normal multi-tab |
+
+Checks 46–49 are warnings by design: the cookie still working is the *intended*
+state during migration. What would be an error is it working unnoticed.
+
+Total across the module: **287** read-only checks.

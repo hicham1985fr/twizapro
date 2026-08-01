@@ -131,3 +131,28 @@ as it did before this phase — because nothing in its path was changed.
 
 A request that carries no token behaves identically too: the hook returns
 immediately.
+
+---
+
+## Superseded by P8.5 — the cookie was not good enough
+
+Everything above about *why the hidden field cannot work* remains true and is
+the reason this design existed. What changed is the conclusion.
+
+**The cookie holds one token per browser**, and P8.5 reproduced what that costs:
+tab A quotes 2, tab B quotes 5, the cookie keeps only B, and tab A's honest
+submission is refused as `quantity_mismatch`. §6 above called that "a real
+limitation"; it is now fixed rather than documented.
+
+`quickorder` 1.4.2 dispatches a generic `quickorder:beforeSubmit` event, so the
+token travels in the POST body of the exact request that creates the order. The
+POST is authoritative; the cookie survives only as a counted, deprecated
+fallback (ADR-112, ADR-113).
+
+quickorder gained a second generic extension too — `actionQuickOrderBeforeValidateOrder` —
+which lets TWIZA refuse a spent or expired token **before** an order exists.
+That closes §7's third bullet: the double-submission gap is no longer merely
+documented.
+
+Full detail: [P8_5_SUBMISSION_BINDING.md](P8_5_SUBMISSION_BINDING.md) and
+[P8_5_QUICKORDER_EXTENSION.md](P8_5_QUICKORDER_EXTENSION.md).

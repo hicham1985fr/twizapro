@@ -99,3 +99,32 @@ so.
 - The diagnostics screen — 45 context checks, zero is healthy for all of them.
 - `OrderContextReconciliationService::report()` for the torn-attachment states
   (17 and 18) in one pass.
+
+---
+
+## Amended by P8.5 — two new codes, and one state removed
+
+### Two new codes
+
+| Code | Meaning | Benign? |
+|---|---|---|
+| `cookie_post_mismatch` | POST and cookie named different contexts; the POST was used and the order attached | **yes** — evidence about a stale cookie, not a refusal |
+| `contract_token_required` | A page that declared `ts_contract_required` submitted without a token | no — TWIZA rendered that page and issued a token |
+
+An ordinary tokenless order stays `token_missing` and stays benign. The
+distinction is the whole point: legacy traffic is not a fault, and a contract
+page failing its own contract is.
+
+### State 15 is no longer only detectable
+
+§5 said P8 could not prevent a double submission's second order — only diagnose
+it. With `actionQuickOrderBeforeValidateOrder`, a submission carrying an
+already-consumed token is refused **before** `validateOrder()`, on a
+contract-required entry point.
+
+Two caveats, stated plainly:
+
+- **Legacy entry points are unchanged.** Without the marker TWIZA refuses
+  nothing, so two orders are still possible there.
+- **It is not general idempotency.** Two *deliberate* submissions with two
+  different valid plans are two legitimate orders, and always were.

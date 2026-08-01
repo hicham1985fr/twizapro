@@ -100,3 +100,23 @@ query had to remember to filter, and one that forgot would report refused orders
 as attached. `id_order` is deliberately **not** unique in the failure table: a
 double submission produces two orders and two rows, which is precisely the
 evidence worth keeping.
+
+---
+
+## Amended by P8.5 — transport evidence, and an earlier refusal
+
+`ts_order_context` gained `token_transport` (schema 8): `post` or
+`legacy_cookie`, typed and indexed, so retiring the deprecated transport is a
+query rather than a guess (ADR-113). The migration back-fills existing rows to
+`legacy_cookie` rather than letting the default misreport history.
+
+The verification order in §5 is unchanged, but it is no longer the *first*
+check. On a contract-required entry point, `CartPlanPreValidator` runs before
+`validateOrder()` and refuses a token that is missing, malformed, unknown,
+expired, in an unusable state, or **already consumed** — so a double
+submission's second request never becomes an order at all (ADR-115).
+
+The pre-validator consumes nothing and takes no lock. Consumption still belongs
+here, under `FOR UPDATE`, once the order is real: marking a context spent before
+the order exists would leave a customer holding a used token and nothing to show
+for it.

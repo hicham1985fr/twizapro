@@ -1894,3 +1894,101 @@ Store identical before and after: orders 596, customers 1071, products 69, carts
   customer or address redesign, no order-status workflow change, no kiosk UI.
 - **No customer personal data** in any TWIZA table.
 - **No P9.**
+
+---
+
+## P8.5 — Explicit quick-order submission contract (2026-08-01)
+
+Module `0.8.0 → 0.8.1` · schema `7 → 8` · `quickorder` `1.4.1 → 1.4.2` ·
+commits `cad3ccc4`, `40ec2462`, `e3529e61`, `4cf06707`, `22b7667e`, `4239c546`,
+`918b4672`, and this one.
+
+### 1. The defect, reproduced first
+
+```
+tab A quotes qty 2   → cookie holds A
+tab B quotes qty 5   → cookie holds B; A's token is GONE
+tab A submits qty 2  → the cookie hands over B's token → REFUSED
+```
+
+An honest order rejected because a second tab spoke over the first. Measured
+against the live database before a line was changed.
+
+The first claim — that a hidden input is never transmitted — needed a second
+pass. My initial detector reported a "generic DOM serialisation" that turned
+out to be `new FormData()` with **no argument** and a `querySelectorAll` used
+for variant syncing. Both were false positives, and a finding that cries wolf
+is worth nothing. The detector was narrowed to ask the precise question: does
+anything construct a `FormData` *from a DOM node*? Nothing does.
+
+### 2. quickorder, twice, generically
+
+`quickorder:beforeSubmit` for extra POST fields; `actionQuickOrderBeforeValidateOrder`
+for a veto before the order exists. Neither names TWIZA. Four rules on the
+field extension — reserved names refused, scalars only, first writer wins, a
+throwing listener caught — each closing a way for one module to hijack an order
+belonging to another.
+
+Verified by **executing** the shipped block in Node against a `FormData`
+stand-in, not by reading it. With no listener the field list is byte-identical.
+
+### 3. What P8.5 buys
+
+- Each tab submits its own token; the cookie's contents are irrelevant.
+- Every attachment records `post` or `legacy_cookie`, so the fallback's
+  retirement is a number that can be watched to zero.
+- A spent token is refused **before** `validateOrder()` on a contract entry
+  point — the double-submission gap P8 could only document.
+- Both contract switches default off: the live storefront is unchanged.
+
+### 4. Two gaps found on the way
+
+- **The installer had no hook step at all.** P8 registered `actionValidateOrder`
+  only in its migration, so a fresh install registered nothing while an upgraded
+  shop worked. Both environments now get all three hooks, registered in the same
+  change that implements their handlers.
+- **`EXPECTED_SCHEMA_VERSIONS` needed 8**, as it needed 7 last phase. It is what
+  makes a missing migration detectable, so leaving it stale disables that check
+  for every future phase.
+
+### 5. Mistakes worth recording
+
+**My own comment broke the file it was in.** The Smarty/JS comment stripper's
+docblock contained a literal comment terminator, which closed the block early.
+A fitting way to learn the lesson the function exists for.
+
+**Six of my new tests were wrong first time** and were fixed rather than
+weakened. The instructive one: `contract.tpl` documents in a comment that it
+never touches `localStorage` and publishes no stock figure — so a scan of the
+raw file found exactly the words it promises not to emit.
+
+**The test bootstrap had no `Tools` class.** `class_exists('\Tools')` was false,
+`readPosted()` always returned null, and the entire POST transport was silently
+untestable — passing for the wrong reason, which is worse than failing.
+
+### 6. Verification
+
+Twenty-three cases against the run-scoped harness. Legacy traffic unaffected;
+POST attaches; cookie attaches only when nothing is posted; POST wins a
+disagreement and records it; two tabs attach independently in either order;
+replay, expiry, tampering and mismatch all refused; a contract page with no
+token refused before any order; notifications untouched; no reservation,
+allocation or movement.
+
+320 tests / 5481 assertions, all passing. Two mutations confirmed the coverage
+bites: making the cookie win failed five assertions including "TAB A GETS TAB
+A'S TOKEN"; letting the pre-validator consume a context failed the read-only
+check written for it.
+
+Store identical before and after: orders 596, carts 667, order_detail 595,
+customers 1071, products 69, `qo_notifications` 541, `stock_available` md5
+`628dec40e47a9d0e4229cf3fa32ee90c`.
+
+### 7. Explicitly NOT done in P8.5
+
+- **No reservation, no allocation, no batch selection, no stock movement**, no
+  `stock_available` write, no `sale_out`.
+- **No general order idempotency in quickorder.** Two deliberate submissions
+  with two valid plans are still two legitimate orders.
+- **No customer personal data**, no override, no core or theme change.
+- **No P9.**

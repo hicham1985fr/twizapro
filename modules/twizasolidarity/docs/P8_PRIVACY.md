@@ -80,3 +80,25 @@ a customer was quoted, which is what a dispute needs.
 They contain no personal data, so retention raises no erasure obligation of its
 own — but if a context ever needed removing alongside a customer, `id_cart` and
 `id_order` are the keys that find it.
+
+---
+
+## Amended by P8.5 — the token now travels in a request body
+
+§5 described the cookie as the transport. The POST field is now authoritative,
+and the privacy position is if anything stronger:
+
+- the token is in the request body, not in a persistent client-side store;
+- each tab's copy lives in that tab's hidden input and closure, and the DOM copy
+  is **blanked as soon as it is read**;
+- never `localStorage`, never `sessionStorage`, never a URL, never a log.
+
+The cookie remains as a deprecated fallback, encrypted as before, cleared after
+a successful attachment and after a detected mismatch.
+
+`token_transport` records `post` or `legacy_cookie` — a category, not a
+credential. Diagnostic 58 fails if anything token-shaped (64 hex characters)
+ever appears in a failure detail.
+
+The contract block itself publishes **no availability figure** — not a number,
+not a badge — and a test scans it for the words it promises not to emit.

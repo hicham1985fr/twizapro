@@ -109,3 +109,42 @@ Scanned **by directory**, so a file added tomorrow is covered without anyone
 registering it. Comments are stripped by tokeniser first, so a file that
 *explains* why it does not write to `stock_available` is not reported for
 writing to it.
+
+---
+
+## P8.5 — transport and submission checks (46–63)
+
+Eighteen more, most of them pointed at one question: **is anything still using
+the cookie?** A deprecated transport nobody counts is one nobody ever removes.
+
+| # | Key | Fails when |
+|---|---|---|
+| 46 | `token_transport_legacy_cookie_used` | an order attached through the deprecated transport |
+| 47 | `token_transport_invalid` | a transport outside the closed list |
+| 48 | `token_transport_missing_evidence` | a binding with no transport recorded |
+| 49 | `token_cookie_post_mismatch` | the POST and cookie disagreed (the POST won) |
+| 50 | `contract_required_without_token` | a contract page submitted with no plan |
+| 51 | `quickorder_extension_point_unavailable` | quickorder no longer dispatches the event |
+| 52 | `quickorder_version_unexpected` | quickorder is not 1.4.2 |
+| 53 | `contract_listener_unavailable` | the contract block is missing |
+| 54 | `verification_run_left_open` | an interrupted harness run |
+| 55 | `verification_orders_present` | `TS-VERIFY-%` orders exist in the shop |
+| 56 | `contract_entry_point_enabled` | the entry point is switched on (informational) |
+| 57 | `contract_required_without_entry_point` | enforcement on while nothing issues tokens |
+| 58 | `token_plaintext_in_failure_log` | 64 hex characters in a failure detail |
+| 59 | `harness_uses_generic_purge` | the harness reaches for a generic purge helper |
+| 60 | `multiple_contexts_per_session_informational` | never — it exists to say multi-tab is normal |
+| 61 | `order_context_transport_not_post` | a binding not made through the POST field |
+| 62 | `prevalidation_hook_unavailable` | quickorder exposes no pre-validation hook |
+| 63 | `front_office_beyond_contract_block` | a storefront template other than the contract block |
+
+Check 55 asks the **data**, not the ledger, so a deleted ledger file cannot hide
+leftover rows. Check 60 is deliberately always zero: several live contexts at
+once is exactly what multi-tab looks like, and somebody reading a context list
+needs to know that before they go looking for a bug.
+
+Checks 46–49 are **warnings**, not errors. The cookie still working is the
+intended state during the migration; what would be an error is it working
+*unnoticed*.
+
+Total across the module: **287** read-only checks.

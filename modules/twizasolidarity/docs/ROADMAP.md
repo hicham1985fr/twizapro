@@ -607,6 +607,42 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
   badge, payment or carrier changes. P9 not started.
 
 ---
+## P8.5 — Explicit quick-order submission contract ✅ *done — 2026-08-01*
+
+- **Governance.** `P8 PARTIALLY ACCEPTED — PER-SUBMISSION PLAN BINDING REQUIRED.`
+- **The defect, reproduced before anything was changed.** Tab A quotes 2, tab B
+  quotes 5; the cookie holds one token per browser, so tab A's honest
+  submission was handed tab B's token and refused as `quantity_mismatch`.
+- **Delivered at module 0.8.1, schema 8**, and `quickorder` 1.4.1 → 1.4.2.
+- **Two generic extension points in quickorder**, neither naming TWIZA: a
+  `quickorder:beforeSubmit` DOM event for extra POST fields, and
+  `actionQuickOrderBeforeValidateOrder` for a veto before the order exists
+  (ADR-115). Verified by *executing* the shipped JavaScript in Node.
+- **POST is authoritative** (ADR-112). The cookie survives as a counted,
+  deprecated fallback (ADR-113), with a typed `token_transport` column so the
+  retirement is a query rather than a hope — back-filled to `legacy_cookie`
+  rather than letting the default misreport history.
+- **Opt-in, in two stages** (ADR-114). One switch renders the contract block,
+  a second enforces it; both default off, so the live storefront is unchanged
+  until somebody deliberately turns them on. The block publishes no
+  availability figure at all.
+- **The double-submission gap is partly closed.** A spent token is refused
+  before `validateOrder()` on a contract entry point — what P8 could only
+  document (ADR-111 → ADR-115).
+- **A harness that cannot orphan what it makes** (ADR-116), after P8's
+  `head`-pipe SIGPIPE left nine orders behind. Identity written before
+  creation, `try/finally`, and a standalone `--cleanup-run` that needs nothing
+  from the original process. Proven by interrupting a run on purpose.
+- **Evidence.** 18 new checks (**287** total); **320 tests / 5481 assertions**,
+  up 244; two mutation tests; a 23-case controlled verification. Orders 596,
+  carts 667, order_detail 595, customers 1071, products 69 and the
+  `stock_available` fingerprint identical before and after.
+- **ADRs.** 112 … 117.
+- **Explicitly not built.** Reservation, allocation, stock movement,
+  `StockAvailable` synchronisation, `sale_out`, and any general order
+  idempotency in quickorder. P9 not started.
+
+---
 ## P7B — StockAvailable derived synchronisation *(not started)*
 
 - **Goal.** Publish what P7A computes, once there is something that makes it a

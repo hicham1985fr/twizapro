@@ -3013,3 +3013,129 @@ CLI only, and its own approval.
   separate, separately-approved change. Under P8.9 a minimal patch is authorised
   only when no existing hook safely exposes the required point — and for
   *attachment* one does, so `quickorder` was not modified at all.
+
+---
+
+### ADR-112 — The POST submission token is authoritative
+
+- **Date.** 2026-08-01 (P8.5). **Status.** **accepted**.
+- **Context.** P8 bound the plan to the browser through a cookie, because
+  quickorder 1.4.1 built its `FormData` field by field and a hidden input was
+  never sent. Reproduced before changing anything: tab A quotes 2, tab B quotes
+  5, the cookie keeps only B, and tab A's honest submission is refused as
+  `quantity_mismatch`.
+- **Decision.** The token travels in the POST body of the **exact request that
+  creates the order**. `PlanTokenChannel::resolve()` reads the POST field first
+  and it always wins.
+- **On disagreement.** POST and cookie naming different contexts: the POST is
+  used, `cookie_post_mismatch` is recorded, and the cookie is cleared. The code
+  is **benign** — the submission carried the right token and the order
+  attached, so it is evidence about a stale cookie, not a refusal.
+- **Consequences.** One submission, one token, one context. A tab cannot be
+  spoken over by another tab, because nothing is shared. Two request fields are
+  read anywhere in P8 — `ts_plan_token` and `ts_contract_required` — and both
+  are named constants.
+
+---
+
+### ADR-113 — Cookie transport is a deprecated fallback, and it is counted
+
+- **Date.** 2026-08-01 (P8.5). **Status.** **accepted**.
+- **Decision.** Keep the cookie working, never prefer it, and record every use.
+  `token_transport` is a typed, indexed column on `ts_order_context` and
+  `ts_order_context_failure` (schema 8).
+- **Why a column and not a note.** Retiring a fallback means answering "is
+  anything still using it?", and that is a query. A note would make it a grep,
+  and a grep is not a diagnostic.
+- **The migration back-fills.** Existing bindings become `legacy_cookie` rather
+  than taking the `post` default — a retirement metric that is wrong in the
+  *reassuring* direction is worse than no metric.
+- **Why keep it at all.** A page cached before this deploy still holds a token
+  in a cookie and no field in its form. Removing the fallback would break those
+  submissions for no gain; deprecating and counting it retires the transport
+  when the number reaches zero, on evidence.
+
+---
+
+### ADR-114 — The TWIZA contract is opt-in, and enforcement is a second switch
+
+- **Date.** 2026-08-01 (P8.5). **Status.** **accepted**.
+- **Decision.** Two configuration switches, both default `0`:
+  `TS_CONTRACT_ENTRY_POINT` decides whether TWIZA renders anything on a product
+  page at all; `TS_CONTRACT_REQUIRED` decides whether a submission from such a
+  page must carry a plan.
+- **Why two and not one.** The contract can then be rolled out and *observed*
+  before it is *enforced*, which is the only safe order on a shop taking real
+  orders. Diagnostic 57 fails if enforcement is switched on while nothing is
+  issuing tokens.
+- **Legacy traffic is never blocked.** A submission without the marker is
+  ordinary business — almost all of this shop's traffic — and TWIZA refuses it
+  nothing, whatever it does or does not carry. Only a page that TWIZA itself
+  rendered under the contract can produce `contract_token_required`.
+- **The block publishes no availability.** One hidden input and one listener.
+  Not a number, not a badge: a figure on a product page reads as a promise, and
+  a quote is not one (ADR-102).
+
+---
+
+### ADR-115 — Quick Order exposes generic extension points, not TWIZA ones
+
+- **Date.** 2026-08-01 (P8.5). **Status.** **accepted**.
+- **Decision.** Two additions to `quickorder`, both generic: a
+  `quickorder:beforeSubmit` DOM event carrying a `fields` container, and an
+  `actionQuickOrderBeforeValidateOrder` PHP hook whose non-empty return vetoes
+  the order.
+- **No TWIZA anywhere in quickorder.** No name, no field, no class, no
+  dependency — asserted by test. With nothing listening, the request body and
+  the flow are byte-for-byte what they were.
+- **Four rules on the field extension**, each closing a way for a listener to
+  hijack an order it does not own: reserved names refused, scalars only, first
+  writer wins, and a throwing listener caught.
+- **The pre-validation hook is the only cheap refusal.** After
+  `validateOrder()` the order exists and can only be recorded (ADR-106). Before
+  it, a spent or expired token costs the customer a message and nothing else —
+  which finally closes the double-submission gap P8 could only document
+  (ADR-111).
+- **Verified by execution**, not by reading: the shipped JavaScript block was
+  run in Node against a `FormData` stand-in for every case.
+
+---
+
+### ADR-116 — Verification cleanup must survive process interruption
+
+- **Date.** 2026-08-01 (P8.5). **Status.** **accepted**.
+- **Context.** P8's verification was piped through `head`. `head` closed the
+  pipe, PHP took SIGPIPE and died after creating nine orders and before its
+  cleanup ran. The shop sat at 605 orders instead of 596.
+- **Decision.** A run writes its identity to disk **before** creating anything,
+  records each row the moment it exists, wraps its work in `try/finally`, and
+  can be cleaned up by a standalone command that needs nothing from the original
+  process.
+- **Ownership, never heuristics.** Cleanup matches the exact run marker.
+  Never a prefix, never a date range, never "recent test-looking orders" — every
+  one of those eventually deletes something real. It refuses again if an
+  invoice, slip or return points at the order.
+- **Contexts must be claimed explicitly.** The harness does not create them, so
+  ownership is declared through `trackContext()` rather than inferred.
+  "Contexts newer than X" would, on a live shop, eventually mean a real quote.
+- **`--list` exits non-zero while a run is open**, so an interrupted run is
+  something CI fails on rather than something a person must remember. And no
+  example anywhere pipes a side-effecting script through `head`.
+
+---
+
+### ADR-117 — Reservation cannot rely on browser-session token state
+
+- **Date.** 2026-08-01 (P8.5). **Status.** **accepted**.
+- **Decision.** P9 must treat the plan token as an identifier of a
+  **submission**, never as a handle the browser holds on a resource.
+- **The reasoning, learned the expensive way.** A cookie is one slot per
+  browser. Anything built on "the browser is holding this" acquires the
+  multi-tab defect for free: a second quote silently invalidates the first, and
+  the customer finds out at checkout. A reservation built the same way would not
+  merely misattribute an order — it would release stock somebody was still
+  buying.
+- **Consequences for P9.** A reservation must be keyed on the context, taken
+  under a lock, released on an expiry the *server* owns, and never on a signal
+  from the client. The token proves *which* plan a request belongs to; it must
+  never be the thing that keeps stock alive.

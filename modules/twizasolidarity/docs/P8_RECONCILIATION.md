@@ -90,3 +90,22 @@ Do it by hand, with the report open, having read the order. Any future
 automated repair must be explicit, permissioned, POSTed and logged — and must
 still refuse the ambiguous case, because ambiguity does not become safer by
 being handled automatically.
+
+---
+
+## Amended by P8.5 — fewer things left to reconcile
+
+Reconciliation is unchanged: still read-only, still refusing to guess (ADR-110).
+
+What changed is how much there is to reconcile. Two of its findings become
+rarer by construction:
+
+- **Ambiguous candidates.** Under the cookie, a second tab's quote could leave
+  an order attachable only by inference. With the token in the submission,
+  an order that carries one is bound to *its own* plan.
+- **Unattached orders on a contract page.** A spent or expired token is now
+  refused before `validateOrder()`, so it never becomes an order for anybody to
+  reconcile (ADR-115).
+
+The torn-attachment findings are untouched, and so is the refusal to act on an
+ambiguous match. Being rarer is not the same as being impossible.

@@ -458,3 +458,29 @@ references (ADR-109).
 The layering is unchanged. Domain classes decide and hold no state; the
 application services orchestrate and own the clock; infrastructure talks to
 PrestaShop and to the database, and nothing else does.
+
+### Submission binding, added by P8.5
+
+| what | where |
+|---|---|
+| the transport vocabulary | `Domain/Cart/TokenTransport.php` |
+| resolution and precedence | `Infrastructure/PrestaShop/PlanTokenChannel::resolve()` |
+| refusing before an order exists | `Application/Cart/CartPlanPreValidator.php` |
+| the storefront contract block | `views/templates/hook/contract.tpl` |
+| the safe harness | `cli/verification-harness.php` |
+
+**Three hooks, all core PrestaShop ones**, none of which changes how an order is
+created: `actionValidateOrder` (records the binding),
+`displayProductAdditionalInfo` (renders the contract block, off by default), and
+`actionQuickOrderBeforeValidateOrder` (refuses before an order exists, on
+contract entry points only).
+
+**One storefront template**, and it publishes no availability figure — a test
+asserts both the count and the absence.
+
+`quickorder` 1.4.2 provides two **generic** extension points and contains no
+reference to TWIZA. The dependency runs one way only: TWIZA listens, quickorder
+does not know it exists.
+
+Still no reservation, no allocation, no stock movement, no `stock_available`
+write, and no customer personal data.

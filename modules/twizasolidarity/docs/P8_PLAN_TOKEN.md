@@ -95,3 +95,22 @@ being stored where a fingerprint belongs.
 See [P8_QUICKORDER_CONTRACT.md](P8_QUICKORDER_CONTRACT.md). Briefly: the POST
 field `ts_plan_token` is read first and takes precedence; failing that, the
 PrestaShop cookie. Never a URL.
+
+---
+
+## Amended by P8.5 — where it travels
+
+§9 said the POST field was read first and that nothing posted it. Something does
+now.
+
+`quickorder` 1.4.2 provides a generic extension point; TWIZA's contract block
+listens and appends `ts_plan_token` to the request that creates the order. The
+cookie remains only as a deprecated fallback, and every attachment records which
+transport it used (ADR-112, ADR-113).
+
+**Each tab holds its own token**, in that tab's own hidden input and closure. The
+DOM copy is blanked as soon as it is read: it has served its purpose by then,
+and a token sitting in the page is one more place for an extension or a
+screenshot to find it.
+
+Never `localStorage`, never `sessionStorage`, never a URL, never a log.
