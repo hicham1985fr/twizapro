@@ -24,6 +24,7 @@ use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityParityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\ReservationIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
@@ -577,6 +578,57 @@ class DiagnosticsService
             'order_context_transport_not_post' => 'Order contexts not bound through the POST transport',
             'prevalidation_hook_unavailable' => 'Quick Order exposes no pre-validation hook',
             'front_office_beyond_contract_block' => 'Front-office output beyond the contract block',
+            /* P9 — reservations and batch allocation. */
+            'reservation_without_cart_context' => 'Reservations whose cart context is missing',
+            'reservation_without_item' => 'Reservations with no item line',
+            'reservation_with_multiple_items' => 'Reservations with more than one item line',
+            'reservation_item_without_reservation' => 'Item lines whose reservation is missing',
+            'allocation_without_item' => 'Allocations with no item line',
+            'allocation_without_batch' => 'Allocations pointing at a missing batch',
+            'allocation_without_location' => 'Allocations pointing at a missing location',
+            'reservation_item_product_mismatch' => 'Reservation lines whose product differs from the plan',
+            'reservation_item_combination_mismatch' => 'Reservation lines whose combination differs from the plan',
+            'reservation_item_quantity_mismatch' => 'Reservation lines whose quantity differs from the plan',
+            'reservation_item_quantities_do_not_add_up' => 'Reservation lines where reserved plus unreserved is not requested',
+            'allocation_sum_differs_from_reserved' => 'Allocations that do not add up to the reserved quantity',
+            'allocation_non_positive_quantity' => 'Allocations of zero or fewer units',
+            'reservation_duplicate_idempotency_key' => 'Reservations sharing an idempotency key',
+            'duplicate_holding_reservation_per_context' => 'Cart contexts holding more than one reservation',
+            'orphan_allocation' => 'Allocations whose reservation is gone',
+            'batch_location_over_reserved' => 'Batches reserved beyond their ledger balance',
+            'stale_quote_difference' => 'Ordered contexts with no reservation recorded',
+            'active_reservation_past_expiry' => 'Active reservations already past their expiry',
+            'terminal_reservation_still_counted' => 'Released or expired reservations still counted as holding',
+            'confirmed_reservation_without_order_context' => 'Confirmed reservations with no order context',
+            'reservation_order_context_missing' => 'Reservations pointing at a missing order context',
+            'holding_reservation_under_consumed_context' => 'Live reservations under an already-consumed context',
+            'order_context_without_confirmed_reservation' => 'Orders with no confirmed reservation',
+            'active_reservation_older_than_threshold' => 'Active reservations older than the threshold',
+            'confirmed_reservation_released' => 'Confirmed reservations that were released',
+            'invalid_release_reason' => 'Reservations released for an unknown reason',
+            'released_on_known_order_failure' => 'Reservations released after a known order failure',
+            'reservation_invalid_status' => 'Reservations with an unknown status',
+            'reservation_consumed_before_p10' => 'Reservations marked consumed before P10 exists',
+            'reservation_invalid_actor' => 'Reservations created by an unknown actor type',
+            'reservation_missing_policy_version' => 'Reservations with a wrong or missing policy version',
+            'allocation_duplicate_rank' => 'Allocations sharing a rank within one reservation',
+            'allocation_invalid_reason' => 'Allocations with an unknown allocation reason',
+            'reservation_item_invalid_result' => 'Reservation lines with an unknown result',
+            'allocation_batch_ineligible' => 'Live allocations against a batch that is no longer eligible',
+            'allocation_location_inactive' => 'Live allocations in a location that is no longer sellable',
+            'allocation_sales_point_inactive' => 'Live allocations at a sales point that is no longer active',
+            'allocation_outside_requested_sales_point' => 'Allocations outside the sales point the customer asked for',
+            'test_reservation_present' => 'TEST reservations still present',
+            'reservation_stores_personal_data' => 'Reservation tables carrying a personal-data column',
+            'reservation_plaintext_token' => 'Token-shaped material in a reservation row',
+            'reservation_creates_stock_movement' => 'A reservation file writes a stock movement',
+            'reservation_creates_sale_out' => 'A reservation file creates a sale_out',
+            'reservation_writes_stock_available' => 'A reservation file writes to stock_available',
+            'reservation_registers_hook' => 'A reservation file registers a hook',
+            'reservation_front_office_output' => 'A reservation file produces front-office output',
+            'reservation_defines_fulfilment_entity' => 'A reservation file defines a fulfilment or shipment entity',
+            'quickorder_baseline_changed' => 'Quick Order is not the accepted baseline version',
+            'reservation_service_unavailable' => 'The reservation service could not be loaded',
             /* P7A.5 — one policy, still one policy. */
             'parity_eligibility_decided_outside_policy' => 'Availability eligibility decided outside the policy',
             'parity_sellability_computed_in_sql' => 'Sellability computed in SQL instead of the policy',
@@ -698,6 +750,12 @@ class DiagnosticsService
            phase must not cross (ADR-102). Empty before schema 7. */
         $contextChecks = new CartContextIntegrityRepository();
         $checks = array_merge($checks, $contextChecks->runAll());
+
+        /* P9 checks. Structure, the arithmetic that stops two customers
+           being sold the same jar, lifecycle, and a source scan for the
+           movement a reservation must never grow (ADR-118). */
+        $reservationChecks = new ReservationIntegrityRepository();
+        $checks = array_merge($checks, $reservationChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat
