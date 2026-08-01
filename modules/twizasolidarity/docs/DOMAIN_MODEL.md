@@ -859,3 +859,28 @@ OrderContext ──1:1── OrderFulfillment ──1:n── FulfillmentItem �
 - `consumed_quantity` on both is **derived** from the movements (ADR-128).
 - One fulfillment per order context, one per reservation, one snapshot per
   source allocation, one item per order line — all enforced by unique indexes.
+
+## P11 — Replenishment
+
+```
+ReplenishmentPolicy ──1:n── ReplenishmentNeed
+   (product+combination+point)          │
+                                        │ optional
+ReplenishmentRequest ──1:n── ReplenishmentRequestItem ──0:1── CooperativeProductOffer
+   (sales point)                        │                          (frozen terms)
+                                        │
+                              ReplenishmentShipmentLink ──── StockShipmentItem (P6)
+
+StockShipmentItem ──0:1── ShipmentRemainderClosure   (append-only)
+```
+
+- A **policy** is a threshold. It names no cooperative and no price (ADR-141).
+- A **need** is an immutable calculation with every input stored beside the
+  answer (ADR-142).
+- A **request** is a conversation, not a purchase (ADR-144).
+- A **request item** freezes commercial terms at approval — evidence of what
+  was agreed, not an amount owed (ADR-147).
+- A **link** is what makes conversion idempotent at the database level.
+- A **closure** is a person saying the rest is not coming (ADR-146).
+
+Nothing here is stock.

@@ -3512,3 +3512,149 @@ CLI only, and its own approval.
 - **Enforced** by four source scans in the diagnostics, matching scans in the
   test suite, and a before/after `stock_available` md5 in every verification
   run.
+
+### ADR-141 — A need belongs to a product, a combination and a point
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Decision.** `ts_replenishment_policy` is keyed on product + combination +
+  sales point. The cooperative is deliberately **absent**.
+- **Why the combination.** A shop that is out of the 500g jars is out of them
+  whatever the 1kg shelf looks like. A policy keyed on product alone could not
+  tell them apart and would order the wrong thing.
+- **Why not the cooperative.** A need says "this point needs this many of that
+  product". Who supplies it is a separate decision, made later, by a person.
+  Building the supplier into the need would decide it in advance and call it
+  arithmetic.
+- **And the migration infers nothing.** Generating a reorder point for each of
+  69 products would invent 69 numbers. A threshold is somebody's judgement
+  about how much of a thing a shop should keep, and nobody has made those
+  judgements yet.
+
+### ADR-142 — The need service asks; it does not compute stock
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Decision.** Sellable comes from P7A, free-to-reserve from P9, outstanding
+  inbound from P6. `ReplenishmentNeedService` references neither
+  `AvailabilityPolicy` nor `AllocationPolicy` and never sums `quantity_delta`.
+- **Why.** Re-implementing any of them would create a second opinion about
+  what is on the shelf, and the two would disagree on the day it mattered.
+- **One clock instant**, read once. Three readings could snapshot free stock at
+  one moment and inbound at another, and the stored arithmetic would not add up
+  when somebody checked it.
+- **Every input is stored beside the answer.** A stored suggestion with no
+  stored inputs is a number nobody can argue with, which is worse than no
+  number at all.
+
+### ADR-143 — Stale inbound is excluded, and reported
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Context.** P6 has no way to close the remainder of a partially received
+  shipment, so an outstanding quantity counts as expected supply forever.
+- **Decision.** `EXPECTED_INBOUND_STALE_DAYS_V1 = 30`. A shipment untouched for
+  longer stops counting as supply, and is reported **separately** rather than
+  dropped.
+- **Why.** A shipment promised two months ago that never arrived is not supply.
+  Counting it forever is how a shop convinces itself goods are coming that
+  nobody is sending — so it does not order, and then it has nothing, and the
+  cooperative that could have supplied it was never asked.
+- **A named constant**, not a number buried in a query, so changing it is a
+  decision somebody makes rather than an edit somebody makes.
+- **Consequence.** Three of the fifty diagnostics exist to catch the ways this
+  could silently fail, and they are the three that matter most.
+
+### ADR-144 — Replenishment approval is human
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Decision.** `approve()` requires an employee id and refuses without one. No
+  policy calculation, schedule or reconciliation calls it. A draft cannot be
+  converted.
+- **Why.** A policy can say "you are low". Only a person can commit TWIZA to
+  asking a cooperative to make something.
+- **The need is recomputed, not trusted.** The shelf may have been restocked
+  since the draft was raised. If every line is covered, approval is refused;
+  an override needs a written reason.
+- **Enforced** by a diagnostic on any approved request with no approving
+  employee, and by the Back Office taking the employee from the session rather
+  than the form.
+
+### ADR-145 — Offer selection recommends; it does not commit
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Decision.** The service returns a ranked list with an explanation per rank
+  and attaches nothing. The result carries `is_decision => false`.
+- **Ordering.** Exact combination, then shortest maximum preparation, then
+  minimum, then price, then oldest offer, then id.
+- **Why price is fourth.** A replenishment exists because a shelf is empty, and
+  the cheapest jar that arrives in three weeks does not fill it. Ranking by
+  price first would also quietly become the cheapest-cooperative-always rule.
+- **No fairness scoring.** Nothing balances work between cooperatives. A
+  scoring function invented in a supply phase would become the policy. That is
+  P17's to decide.
+- **Total comparator**, like P9's: `usort` is not stable, and an unstable
+  explanation would differ on every page load.
+
+### ADR-146 — The remainder closure is an append-only side table
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Context.** P11 needs a way to say "the rest of this shipment is not
+  coming". P6's shipment lifecycle is accepted and in use.
+- **Decision.** A separate append-only table,
+  `ts_shipment_remainder_closure`, rather than columns on the shipment.
+- **Why.** Adding mutable state to P6 would mean changing a reviewed phase. A
+  side table changes nothing that exists.
+- **It creates no stock**, alters no committed receiving line, and deletes no
+  shipment item. It is refused while a receiving session is open — closing the
+  remainder underneath somebody counting would change the arithmetic they are
+  working from.
+- **One closure per line**, by unique index: closing twice would subtract the
+  remainder twice and could drive the outstanding quantity negative.
+
+### ADR-147 — Approved commercial terms are snapshots
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Decision.** Approval freezes the offer, price, currency, supply mode and
+  preparation range onto the request line.
+- **Why.** When the cooperative later raises its price, the approved request
+  keeps saying what was agreed. "What did we agree" and "what does the offer
+  say today" are different questions, and only the first one settles a dispute.
+- **A frozen price is NOT an amount owed.** Nothing in P11 is a settlement, an
+  invoice, a commission or a payment; there are no bank details anywhere. That
+  is P12's.
+- **Eligibility is revalidated at approval**, not trusted from the draft: it
+  can lapse in between.
+
+### ADR-148 — Capacity is informational, and absent means unknown
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Decision.** A request exceeding a stated production capacity produces a
+  **warning**. Nothing splits the order, reserves capacity, or decrements it.
+- **Absent capacity means UNKNOWN, not zero.** Treating an unstated capacity as
+  zero would exclude every cooperative that has not filled the field in.
+- **Why.** Capacity is what a cooperative said it can usually make. It is not a
+  balance, and P11 has no workflow that could honour a reservation against it.
+
+### ADR-149 — An expected shipment is not stock
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Decision.** Conversion creates a shipment in `expected` with lot reference
+  and dates NULL. No batch, no movement, no `stock_available`, no availability
+  change.
+- **Why NULL.** A lot reference and an expiry are facts about goods that exist.
+  These goods do not exist yet, and inventing them would put a fact in the
+  record that nobody has observed.
+- **Atomic across cooperatives.** Two cooperatives become two shipments in one
+  transaction, or none. Half a conversion would leave one cooperative expecting
+  an order and the other not, under a request claiming to be converted.
+
+### ADR-150 — Receiving remains the only route to `receipt_in`
+
+- **Date.** 2026-08-01 (P11). **Status.** **accepted**.
+- **Decision.** Nothing in P11 posts a movement of any kind. Goods become
+  stock where they always have: a committed receiving session.
+- **Why.** A supply plan is a statement of intent. If asking for something
+  could create it, a shop's ledger would fill with goods nobody had counted.
+- **Enforced** by four source scans in the diagnostics, matching scans in the
+  test suite, and a `stock_available` md5 compared before and after every
+  verification run.
+- **And `stock_available` synchronisation stays deferred**, for the third phase
+  running (ADR-126, ADR-140). P11 changes nothing about that boundary.

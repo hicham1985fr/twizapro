@@ -49,3 +49,20 @@ Fingerprint, unchanged across every P10 run:
 The TWIZA ledger balance falls when goods leave, and P7A's physical and
 sellable figures fall with it. That is internal to TWIZA. Nothing
 customer-facing outside the accepted P8.5 contract publishes it.
+
+## P11 — deferred a third time
+
+P9 deferred it, P10 deferred it again when the ledger began to fall for real,
+and P11 changes nothing about it (ADR-150).
+
+Replenishment gives the strongest reason yet to *want* synchronisation — a
+planner that knew PrestaShop's number could reconcile the two. It is also the
+strongest reason not to: three systems would then have an opinion about one
+column.
+
+Enforced in P11 by four source scans in the diagnostics, matching scans in the
+test suite, and a `stock_available` md5 compared before and after every
+verification run.
+
+Fingerprint unchanged across every P11 run:
+`77 rows · 19 581 units · 628dec40e47a9d0e4229cf3fa32ee90c`.

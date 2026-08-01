@@ -2141,3 +2141,55 @@ fulfillments. Diagnostics 387 / 0. FO and BO both 200.
 **Not built.** `stock_available` synchronisation (deferred again, ADR-140),
 carrier shipment, returns, refunds, settlements, replenishment, reallocation,
 fairness scoring, kiosk UI, cross-point shipment, order-status mapping.
+
+## P11 — Replenishment requests and stock supply planning (2026-08-01)
+
+Module `1.0.0 → 1.1.0`, schema `10 → 11`, through `cli/upgrade.php` only.
+
+**Built.** Six tables; four domain vocabularies; five application services
+(need, offer selection, request/approval, conversion/closure, reconciliation);
+`ReplenishmentRepository`; the `AdminTsReplenishment` screen; 50 diagnostics;
+four usage guards (two of them new); 18 test topics.
+
+**The rules that shaped it.** A need names no cooperative. The need service
+asks the phases that own the numbers and re-implements none of them. Stale
+inbound is reported and not counted. Approval is human and recomputes rather
+than trusting. Terms are frozen at approval and are not an amount owed.
+Capacity warns and never reserves. Conversion creates a shipment, never stock.
+Receiving stays the only route to `receipt_in`.
+
+**Found while building.**
+
+- **The P10 translations never landed.** The i18n script used a six-space
+  `</body>` anchor against a four-space file: `str_replace` matched nothing,
+  `file_put_contents` rewrote the file unchanged, and the script printed
+  "+30 units" anyway. The P10 report's "30 FR and 30 AR strings" was wrong.
+  Both phases' strings are now in — 894 → 954 → 1004 — and the script fails
+  loudly if the anchor stops matching.
+- **`salesPointUsage` had `fulfillments` commented out.** A gap P10 left: its
+  guards covered batches, locations, contexts, reservations and order lines,
+  but not the point a fulfillment is served from.
+- **Two "later phases remain unbuilt" guards were passing vacuously.** They
+  listed `ts_reservation` and `ts_fulfillment`, which never matched anything —
+  the real tables are `ts_stock_reservation` and `ts_order_fulfillment`.
+- **The boundary scan fired on its own docblock**, because every P11 file
+  explains in prose that it never posts a receipt. It now strips comments with
+  the tokeniser — and the docblock explaining *that* contained a literal
+  close-comment marker and terminated itself early.
+- **A mutation survived.** Removing the maximum-preparation criterion from the
+  offer ranking changed no test result, because the test case differed in both
+  minimum and maximum. Added a case where only the maximum differs.
+- **The `getValue` + explicit `LIMIT 1` trap**, again, in a verification
+  fixture.
+
+**Verified live.** Two verification runs pass. The brief's worked example holds
+exactly: free 4 → suggest 11; expected inbound 3 → projected 7 → need 0; stale
+→ need returns at 11. A frozen price survives the offer price changing. Two
+cooperatives become two shipments atomically. A conversion that cannot complete
+leaves no orphan shipment. Store restored exactly.
+
+**Not built.** Supplier payment, settlement, commission, invoice, bank details,
+automatic ordering, capacity reservation, manufacturing, carrier integration,
+labels, `stock_available` synchronisation, customer backorders or notification,
+fairness scoring, demand or seasonal forecasting, cross-point transfer,
+returns, order cancellation, kiosk UI. No hook, no front-office output.

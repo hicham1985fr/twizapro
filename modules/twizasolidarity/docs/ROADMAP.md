@@ -699,6 +699,22 @@ product change, no new hook, legacy orders untouched.
 
 See `P10_FULFILLMENT_MODEL.md` and the nine other P10 documents.
 
+## P11 — Replenishment requests and stock supply planning ✅ *done — 2026-08-01*
+
+Schema 11, module 1.1.0. Six tables: policy, need, request, request item,
+shipment link, and an append-only shipment remainder closure.
+
+A policy is a threshold keyed on product + combination + sales point, naming
+no cooperative — who supplies it is decided later, by a person. A need asks
+P7A, P9 and P6 for their numbers and does arithmetic on them, storing every
+input beside the answer. Stale inbound is reported separately and excluded
+from supply. Approval is human, recomputes the need, and freezes the
+commercial terms. Conversion creates an expected shipment and never stock.
+
+380 topics / 6800 assertions. Diagnostics 437 / 0.
+
+See `P11_REPLENISHMENT_POLICY.md` and the nine other P11 documents.
+
 ## P7B — StockAvailable derived synchronisation *(not started)*
 
 - **Goal.** Publish what P7A computes, once there is something that makes it a
@@ -764,7 +780,7 @@ any kind is written.
 
 ---
 
-## P11 — Replenishment
+## P11 — Replenishment *(superseded — see the delivered entry above)*
 
 - **Goal.** Turn deferred demand into a supply request.
 - **Scope.** `TsReplenishmentRequest`; auto-creation from deferred fulfilment items; manual

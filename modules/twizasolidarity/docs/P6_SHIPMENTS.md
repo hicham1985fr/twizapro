@@ -89,3 +89,21 @@ different and the batch must carry the second.
 - [P6_RECEIPT_COMMIT.md](P6_RECEIPT_COMMIT.md) — where stock is created
 - [P6_PARTIAL_RECEIPTS.md](P6_PARTIAL_RECEIPTS.md) — several deliveries, one shipment
 - ADR-073 in [DECISIONS.md](DECISIONS.md)
+
+## P11 — shipments created by replenishment
+
+An approved replenishment request converts into one shipment per cooperative,
+in status `expected`, typed `cooperative_delivery`, destined for the request's
+sales point. Its `external_reference` carries the request code.
+
+Lot reference, production date and expiry stay **NULL**: they are facts about
+goods that exist, and these do not yet (ADR-149).
+
+From that point P6 owns it entirely. P11 never changes a shipment status, never
+opens a receiving session, and never posts a movement.
+
+`shipmentUsage()` is new in P11 and counts items, receiving sessions,
+replenishment links and remainder closures.
+
+Statuses P11 counts as expected supply: `expected`, `in_transit`, `arrived`,
+`receiving`, `partially_received`. A `draft` is somebody still typing.

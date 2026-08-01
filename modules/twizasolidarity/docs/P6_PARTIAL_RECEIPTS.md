@@ -78,3 +78,28 @@ excess, expected 4
 - [P6_SHIPMENTS.md](P6_SHIPMENTS.md) — where the totals come from
 - [P6_RECEIPT_COMMIT.md](P6_RECEIPT_COMMIT.md) — the commit that moves the status
 - ADR-083 in [DECISIONS.md](DECISIONS.md)
+
+## P11 — closing the remainder
+
+P6 had no way to say *"the rest is not coming"*, so an outstanding quantity
+counted as expected supply forever.
+
+`ReplenishmentConversionService::closeRemainder()` is the smallest thing that
+fixes it: an **append-only** row in `ts_shipment_remainder_closure` recording
+the quantity, the reason, the employee and the time.
+
+| It does | It does not |
+|---|---|
+| record a decision | create stock |
+| stop the remainder counting as supply | alter a committed receiving line |
+| — | delete a shipment item |
+| — | change P6's shipment lifecycle |
+
+Allowed only for `arrived`, `receiving` and `partially_received`, and refused
+while any receiving session is open — closing underneath somebody counting
+would change the arithmetic they are working from.
+
+One closure per line, by unique index. Closing twice is reported as a replay.
+
+A separate table rather than columns on the shipment, deliberately: P6 is
+accepted and in use, and a side table changes nothing that exists (ADR-146).

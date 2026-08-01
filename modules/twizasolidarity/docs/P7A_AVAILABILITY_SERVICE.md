@@ -188,3 +188,18 @@ Subtracting both would report free stock as `balance − 2 × sold`.
 
 Verified live: batch of 10, order of 6 → ledger 4, actively reserved 0,
 free-to-reserve **4** — not 10, and not −2.
+
+## P11 — replenishment reads it, and re-implements nothing
+
+`ReplenishmentNeedService` asks P7A for the sellable candidate and P9 for
+free-to-reserve. It contains no availability arithmetic of its own: no
+`AvailabilityPolicy` reference, no `quantity_delta` sum, no second opinion.
+
+Re-implementing any of it would create two answers to "what is on the shelf",
+and they would disagree on the day it mattered (ADR-142).
+
+The need uses **free-to-reserve**, not sellable: stock somebody has already
+claimed will not fill this shelf.
+
+P11 does not publish anything to the front office and does not change what P7A
+reports.

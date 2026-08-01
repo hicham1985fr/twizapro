@@ -153,3 +153,18 @@ because the ledger balance has already fallen by the same units.
 reservation is the provenance of every unit that left for its order, and
 removing it would leave the fulfillment unable to say where its plan came
 from.
+
+---
+
+## 12. P11 — reservations are supply, not demand, to a planner
+
+Replenishment reads `free_to_reserve` — the figure P9 already computes as
+`ledger balance − allocations of holding reservations`.
+
+A reservation therefore **raises** a need rather than lowering one: stock held
+for a customer is stock that will not fill the shelf, so the planner sees less
+free supply and asks for more.
+
+P11 never creates, releases, confirms or consumes a reservation, and never
+reserves anything for a replenishment request. `reservationUsage()` is
+unchanged by P11.

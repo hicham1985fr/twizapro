@@ -98,3 +98,17 @@ allocations.
 A counter maintained alongside the ledger drifts from it the first time an
 operation is retried, and then the plan and the movements each insist they are
 right (ADR-128).
+
+## P11 — what a fulfillment means to a planner
+
+A `sale_out` lowers the ledger, which lowers free-to-reserve, which raises the
+next replenishment need. That is the whole connection: P11 reads the
+consequence and never touches the mechanism.
+
+P11 creates no fulfillment, changes no fulfillment status and posts no
+`sale_out`.
+
+`salesPointUsage()` gained its `fulfillments` entry in P11 — it had been left
+commented out through P10 itself, whose guards covered batches, locations,
+contexts, reservations and order lines but not the point a fulfillment is
+served from.

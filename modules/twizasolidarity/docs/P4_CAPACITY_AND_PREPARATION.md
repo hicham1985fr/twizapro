@@ -121,3 +121,18 @@ A cooperative that can make 200 units a month has **no units today**. Totalling
 capacity into an availability figure would be the single most misleading thing
 that service could do — so capacity informs a human decision about supply, and
 never a number about stock (ADR-091).
+
+## P11 — how capacity and preparation are actually used
+
+**Preparation** became a ranking criterion, and the most important one after
+combination match. Shortest **maximum** first, then minimum: the worst case is
+what a shelf actually waits for; the best case is a hope (ADR-145).
+
+**Capacity** is informational only. A request exceeding a stated capacity
+produces a warning, and that is all. Nothing splits the order, reserves
+capacity, or decrements it.
+
+**Absent capacity means UNKNOWN, not zero.** Treating an unstated capacity as
+zero would exclude every cooperative that has not filled the field in
+(ADR-148). `capacityWarning()` returns `known => false` and `exceeds => false`
+in that case, and a test asserts both.

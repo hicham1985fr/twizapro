@@ -530,3 +530,21 @@ receiving commit does for `receipt_in`.
 
 `sale_out` is the first OUTBOUND movement type with an operation behind it,
 and the only one a customer causes.
+
+## P11 — Replenishment and supply planning (schema 11, module 1.1.0)
+
+```
+Domain/Replenishment/      ReplenishmentPolicy, RequestStatus, RequestSource,
+                           OfferSelectionPolicy
+Application/Replenishment/ Need, OfferSelection, Request, Conversion, Reconciliation
+Infrastructure/            ReplenishmentRepository, ReplenishmentIntegrityRepository
+controllers/admin/         AdminTsReplenishmentController
+```
+
+The layering rule is unchanged and now carries a ninth admin tab.
+
+P11 is the first phase that **writes to another phase's table**:
+`ReplenishmentConversionService` creates a `ts_stock_shipment` through P6's own
+`ShipmentRepository`. That is deliberate and bounded — an expected shipment is
+P6's entity, created in P6's status, and P6 owns everything that happens to it
+afterwards. P11 never touches a receiving session, a batch or a movement.

@@ -258,3 +258,19 @@ php modules/twizasolidarity/cli/upgrade.php
 Owned tables: **34** (1 technical + 33 business). All three new tables are
 business data — an uninstall must never drop them, because a fulfillment is
 the record of which units served a real customer.
+
+## Schema 11 (module 1.1.0)
+
+Adds the six replenishment tables and the `AdminTsReplenishment` tab. Additive
+and idempotent; run through `cli/upgrade.php` only.
+
+```bash
+php modules/twizasolidarity/cli/upgrade.php --dry-run
+php modules/twizasolidarity/cli/upgrade.php
+```
+
+Owned tables: **40** (1 technical + 39 business). All six new tables are
+business data — a supply conversation is a record of what a cooperative was
+asked for, and an uninstall must not destroy it.
+
+The migration creates no policy and infers no threshold (ADR-141).

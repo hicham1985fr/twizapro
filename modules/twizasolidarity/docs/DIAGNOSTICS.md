@@ -471,3 +471,29 @@ left the ledger twice for one order.
 everything left, and the reservation is still holding it back.
 
 Running total: **387 checks / 0 problems**.
+
+## P11 — Replenishment checks (50)
+
+Read-only. Empty before schema 11. See `P11_INTEGRITY_RULES.md`.
+
+| Group | Count |
+|---|---|
+| Policies | 8 |
+| Needs and inbound | 9 |
+| Requests | 13 |
+| Offers and frozen terms | 9 |
+| Conversion links | 7 |
+| Boundaries (source scans) | 4 |
+
+The three that matter most are the ones that would **hide** a need:
+`replenishment_need_arithmetic_mismatch`, `replenishment_stale_inbound_counted`
+and `replenishment_closed_remainder_mismatch`.
+
+`replenishment_approved_without_employee` is the one that proves approval is
+human.
+
+The boundary scans strip comments with the tokeniser before reading source —
+every P11 file explains in prose that it never posts a receipt, and a scan that
+read the prose reported the explanation as the violation.
+
+Running total: **437 checks / 0 problems**.
