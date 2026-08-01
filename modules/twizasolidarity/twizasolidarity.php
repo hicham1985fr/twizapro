@@ -34,10 +34,12 @@ if (!defined('_PS_VERSION_')) {
 
 require_once __DIR__ . '/config/autoload.php';
 
+use Twiza\Solidarity\Application\Cart\OrderAttachmentService;
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
+use Twiza\Solidarity\Infrastructure\PrestaShop\PlanTokenChannel;
 
 class TwizaSolidarity extends Module
 {
@@ -46,7 +48,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '0.7.1';
+    public const MODULE_VERSION = '0.8.0';
 
     /**
      * Schema version — the database structure revision.
@@ -54,7 +56,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '6';
+    public const SCHEMA_VERSION = '7';
 
     /** @var Installer|null */
     private $installer;
@@ -295,6 +297,74 @@ class TwizaSolidarity extends Module
         Tools::redirectAdmin($link);
 
         return '';
+    }
+
+    /**
+     * A PrestaShop order has just been created. Bind it to its quote, if it has one.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  NOTHING MAY ESCAPE THIS METHOD.                                    │
+     * │                                                                     │
+     * │  `actionValidateOrder` fires from INSIDE                            │
+     * │  `PaymentModule::validateOrder()`, after the order row exists and   │
+     * │  while PrestaShop is still finishing it. An exception thrown here   │
+     * │  does not "fail the attachment" — it tears through the middle of    │
+     * │  order creation for an order the customer has already placed.       │
+     * │                                                                     │
+     * │  So the whole body is wrapped, and the catch does nothing but note  │
+     * │  the problem. There is no failure of ours worth breaking a          │
+     * │  customer's order over (ADR-106).                                   │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * It moves no stock. It writes no movement, no batch and no
+     * `stock_available` row, and it does not reserve anything — it records
+     * WHICH QUOTE this order came from, and stops (ADR-102).
+     *
+     * @param array<string, mixed> $params
+     */
+    public function hookActionValidateOrder($params)
+    {
+        try {
+            $order = $params['order'] ?? null;
+            $cart = $params['cart'] ?? null;
+
+            $idOrder = is_object($order) ? (int) $order->id : 0;
+            $idCart = is_object($cart) ? (int) $cart->id : 0;
+
+            if ($idOrder <= 0) {
+                return;
+            }
+
+            $token = PlanTokenChannel::read();
+
+            /* The overwhelmingly common case on this shop today: an ordinary
+               order from someone who never saw a TWIZA quote. Returning here
+               keeps the failure log about real problems rather than about
+               normal business (ADR-106). */
+            if ($token === null) {
+                return;
+            }
+
+            $channel = PlanTokenChannel::readChannel();
+
+            $service = new OrderAttachmentService();
+            $service->attach($token, $idOrder, $idCart, $channel);
+
+            /* Spent either way. A token left behind would be presented again
+               by this customer's next order and refused as already-consumed,
+               filling the log with our own housekeeping. */
+            PlanTokenChannel::forget();
+        } catch (\Throwable $e) {
+            /* Swallowed ON PURPOSE. See the box above. */
+            try {
+                (new Logger())->error('Attachment hook failed; the order is unaffected', [
+                    'exception' => get_class($e),
+                    'message' => substr($e->getMessage(), 0, 200),
+                ]);
+            } catch (\Throwable $ignored) {
+                /* Even the logging is allowed to fail. */
+            }
+        }
     }
 
     /**
