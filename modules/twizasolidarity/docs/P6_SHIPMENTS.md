@@ -107,3 +107,17 @@ replenishment links and remainder closures.
 
 Statuses P11 counts as expected supply: `expected`, `in_transit`, `arrived`,
 `receiving`, `partially_received`. A `draft` is somebody still typing.
+
+## P11.5 — which shipment date means what
+
+| Status | Age measured from |
+|---|---|
+| `expected`, `in_transit` | `expected_at` → `shipped_at` → `created_at` |
+| `arrived`, `receiving`, `partially_received` | `arrived_at` → `expected_at` → `shipped_at` → `created_at` |
+
+`updated_at` is **never** an age reference. It records that a row changed, not
+that a promise changed (ADR-151).
+
+P11.5 adds five read-only checks on shipment date quality: missing operational
+dates, arrived without an arrival date, zero-date sentinels, expected before
+created, and arrived before shipped. None of them changes a shipment.

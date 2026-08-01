@@ -56,3 +56,10 @@ Nothing extrapolates a trend, models a season, or predicts demand. V1 compares
 what is there against a threshold a person set. A forecast invented in a
 planning phase would quietly become the buying policy for a marketplace of
 cooperatives.
+
+## P11.5 — one threshold, not two
+
+`STALE_INBOUND_DAYS` and `STALE_INBOUND_VERSION` now **delegate** to
+`ExpectedInboundAgePolicy`. P11 held its own copy of 30 while the repository
+compared separately — two constants and two comparisons for one threshold
+(ADR-153).

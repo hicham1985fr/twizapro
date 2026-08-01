@@ -72,3 +72,17 @@ Replenishment is an internal operation and has no reason to inherit that limit.
 
 Keeps history; deletes nothing. A converted request cannot be cancelled here —
 it has shipments behind it, and P6 owns a shipment once it exists.
+
+## P11.5 — acknowledgement is operator-recorded, and says so
+
+`sent_to_cooperative`, `partially_acknowledged` and `acknowledged` are
+**entered by a person**. TWIZA sends nothing to cooperatives and receives
+nothing back.
+
+The Back Office states it. A diagnostic requires an employee behind any of
+them. And an acknowledgement **cannot refresh an expected-inbound age** — the
+age policy reads shipment dates only and knows nothing about request status
+(ADR-154).
+
+A promised date moves through `expected_at`, an explicit operator-maintained
+field, and through nothing else.

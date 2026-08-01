@@ -3658,3 +3658,67 @@ CLI only, and its own approval.
   verification run.
 - **And `stock_available` synchronisation stays deferred**, for the third phase
   running (ADR-126, ADR-140). P11 changes nothing about that boundary.
+
+### ADR-151 — `updated_at` is not a supply promise
+
+- **Date.** 2026-08-01 (P11.5). **Status.** **accepted**. Supersedes the
+  staleness mechanism of ADR-143, whose *intent* stands unchanged.
+- **Context.** P11 measured expected-inbound staleness by
+  `ts_stock_shipment.updated_at`. I named the risk in the P11 report and
+  shipped it anyway; governance sent it back.
+- **The defect, reproduced on the live store.** A shipment expected 40 days
+  ago with 7 units outstanding was correctly stale. Changing **only**
+  `notes_internal` turned those 7 units back into supply, while `expected_at`
+  never moved. A shop would stop ordering because somebody annotated a
+  shipment.
+- **Decision.** Age is measured from an OPERATIONAL date — expected, shipped
+  or arrived. `updated_at` is displayed for audit and used for nothing.
+- **Why.** `updated_at` records that a ROW changed. A promise changes when
+  something physical changes, and those are different events.
+- **Enforced** by six source-scanning diagnostics, because the defect was a
+  line of code and no data check could have found it.
+
+### ADR-152 — Expected inbound age uses operational dates, and a future date is not zero
+
+- **Date.** 2026-08-01 (P11.5). **Status.** **accepted**.
+- **Precedence.** In transit: `expected_at`, `shipped_at`, `created_at`.
+  Arrived, receiving or partially received: `arrived_at` first — an expected
+  date from six weeks ago says nothing about a shipment that turned up on
+  Tuesday.
+- **A future date is `future`, not `fresh` and not clamped.** `age_days` goes
+  negative and `days_until_expected` is reported, because clamping to zero
+  loses the one number an operator wants.
+- **The `created_at` fallback is labelled**, and is not an exemption: a
+  shipment created long ago still goes stale. Treating a dateless shipment as
+  fresh indefinitely would hide it forever.
+- **The threshold is INCLUSIVE**, and says so: exactly thirty days is fresh.
+  Ages compare at day granularity, so the time of day never changes an answer.
+
+### ADR-153 — One age policy, pure, and read by everything
+
+- **Date.** 2026-08-01 (P11.5). **Status.** **accepted**.
+- **Decision.** `ExpectedInboundAgePolicy` is the only place freshness is
+  decided. No database, no clock of its own, no mutation; the evaluation date
+  is injected. The repository returns facts, the policy classifies, the
+  service aggregates, the Back Office displays, the diagnostics check.
+- **Why.** P11 had two constants for one threshold and a comparison in the
+  repository. Three places computing staleness three ways is how a screen and
+  a calculation come to disagree about one shelf.
+- **Consequence.** `ReplenishmentPolicy::STALE_INBOUND_DAYS` delegates rather
+  than holding a second copy, and `countsAsSupply()` is read rather than
+  recomputed so no caller can reach a different conclusion.
+
+### ADR-154 — Acknowledgement remains operator-recorded
+
+- **Date.** 2026-08-01 (P11.5). **Status.** **accepted**.
+- **Context.** `sent_to_cooperative`, `partially_acknowledged` and
+  `acknowledged` look like a cooperative confirming something. There is no
+  integration behind them.
+- **Decision.** They are labelled **operator-recorded** on the screen, require
+  an employee, and are never described as a cooperative's confirmation.
+- **An acknowledgement cannot refresh an age.** The age policy reads shipment
+  dates only and knows nothing about request status. A promised date changes
+  through `expected_at` — an explicit, operator-maintained field — and through
+  nothing else.
+- **Enforced** by a diagnostic requiring an employee behind any acknowledgement
+  status, and by tests asserting the policy never mentions acknowledgement.

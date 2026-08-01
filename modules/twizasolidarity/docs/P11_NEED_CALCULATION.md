@@ -62,3 +62,17 @@ a screen can show the figures; only the row is skipped.
 
 No request, no shipment, no batch, no movement. A need is a sentence about the
 world, and turning it into an order is a person's job (ADR-144).
+
+## P11.5 — the service aggregates; it does not classify
+
+`outstandingInbound()` now returns lines already classified by
+`ExpectedInboundAgePolicy`. The need service sums what the policy called
+supply and never decides freshness itself (ADR-153).
+
+The result gained three fields: `future_inbound`, `fallback_dated_inbound` and
+`inbound_policy_version` — so a reader can see *why* the figures are what they
+are, and which policy produced them.
+
+Editing a shipment's notes or external reference now provably changes no need.
+A live verification asserts the whole snapshot is byte-identical across such an
+edit.

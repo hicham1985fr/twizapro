@@ -103,3 +103,15 @@ One closure per line, by unique index. Closing twice is reported as a replay.
 
 A separate table rather than columns on the shipment, deliberately: P6 is
 accepted and in use, and a side table changes nothing that exists (ADR-146).
+
+## P11.5 — an aged remainder
+
+A partially received shipment ages from its **arrival**, and its unresolved
+remainder goes stale like any other promise. Stale means excluded from
+projected supply — the shop stops assuming the rest is coming.
+
+A closure still wins over every date: once a person says the rest is not
+coming, no arithmetic overrides them.
+
+Two new checks: a closure larger than the shipment ever expected, and a line
+received beyond its expected quantity.

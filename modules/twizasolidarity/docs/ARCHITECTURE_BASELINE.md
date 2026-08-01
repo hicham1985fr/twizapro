@@ -548,3 +548,17 @@ P11 is the first phase that **writes to another phase's table**:
 `ShipmentRepository`. That is deliberate and bounded — an expected shipment is
 P6's entity, created in P6's status, and P6 owns everything that happens to it
 afterwards. P11 never touches a receiving session, a batch or a movement.
+
+## P11.5 — the canonical age policy
+
+```
+Domain/Replenishment/ExpectedInboundAgePolicy   pure; no DB, no clock, no mutation
+```
+
+The layering rule gains a shape worth naming: a **pure classifier** between
+the repository and the service. The repository returns facts, the policy
+decides what they mean, and everything downstream — service, screen,
+diagnostics — reads the same decision rather than recomputing it (ADR-153).
+
+No schema change, no version bump: the four operational dates already existed
+on `ts_stock_shipment`.

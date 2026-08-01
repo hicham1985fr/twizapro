@@ -497,3 +497,23 @@ every P11 file explains in prose that it never posts a receipt, and a scan that
 read the prose reported the explanation as the violation.
 
 Running total: **437 checks / 0 problems**.
+
+## P11.5 — Inbound age checks (20)
+
+Six read **source code**, because the defect they close was a line of code:
+`updated_at` used as an age reference. No data check could have found it
+(ADR-151).
+
+`inbound_age_uses_updated_at` · `inbound_age_duplicated_calculation` ·
+`inbound_age_sql_date_arithmetic` · `inbound_age_policy_impure` ·
+`inbound_age_policy_unavailable` · `inbound_age_policy_not_applied`
+
+The remaining fourteen check shipment date quality, quantities, closure,
+acknowledgement, versioning, the P11.5 boundaries, and leftover fixtures.
+
+**A scan corrected at the same time.** `stock_available_written_by_twiza` had
+matched `UPDATE` inside the word `updated_at` since P5 — no word boundary, no
+comment stripping. It fired on this phase's own detector. The same gap was in
+the P2 legacy-cooperative scan and in fifteen scans across the test suite.
+
+Running total: **457 checks / 0 problems**.

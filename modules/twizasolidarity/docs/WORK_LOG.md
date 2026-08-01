@@ -2193,3 +2193,43 @@ automatic ordering, capacity reservation, manufacturing, carrier integration,
 labels, `stock_available` synchronisation, customer backorders or notification,
 fairness scoring, demand or seasonal forecasting, cross-point transfer,
 returns, order cancellation, kiosk UI. No hook, no front-office output.
+
+## P11.5 — Expected inbound age and replenishment-state closure (2026-08-01)
+
+No schema change, no version bump. The four operational dates already existed
+on `ts_stock_shipment`, so an empty migration would have been noise.
+
+**The defect.** P11 measured staleness by `updated_at`. I named the risk in the
+P11 report and shipped it anyway; governance sent it back, correctly.
+
+Reproduced before writing any code: a shipment expected 40 days ago, 7 units
+outstanding, correctly stale. Change **only** `notes_internal` — 7 stale units
+became supply again, while `expected_at` never moved.
+
+**Built.** `ExpectedInboundAgePolicy` (pure: no database, no clock of its own,
+injected evaluation date); the repository refactored to return facts and
+delegate classification; the need service to aggregate rather than decide; an
+expected-inbound Back Office panel showing the reasoning; 20 diagnostics; 12
+test topics.
+
+**Found while fixing.**
+
+- **`stock_available_written_by_twiza` had read wrong since P5.** It matched
+  `UPDATE` inside the word `updated_at` — no word boundary, no comment
+  stripping — and fired on this phase's own detector. The same gap was in the
+  P2 legacy-cooperative scan and in fifteen scans across the test suite. All
+  anchored; both production scans now strip comments first.
+- **Two constants held one threshold.** `ReplenishmentPolicy` now delegates.
+- **One of my own new tests had the same `UPDATE`-inside-`updated_at` bug** in
+  its "no SQL at all" assertion.
+- **A blanket replacement hit the wrong test.** Updating the diagnostics count
+  from 50 to 70 also changed the *fulfillment* count, which correctly stays at
+  50. Caught by the suite and reverted.
+
+**Verified live.** Fourteen sections pass, covering every scenario the brief
+lists including the exact 30-day boundary on both sides and P6/P11 outstanding
+parity. The need snapshot is byte-identical across a notes edit and changes
+correctly when `expected_at` moves. Store restored exactly.
+
+**Seven mutations, all caught**, including the threshold turning exclusive and
+the policy reading its own clock.

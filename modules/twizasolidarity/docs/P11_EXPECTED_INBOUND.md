@@ -45,3 +45,20 @@ it is a decision somebody makes rather than an edit somebody makes.
 An expected shipment is **not stock**. It does not raise availability, it does
 not appear in the ledger, and it cannot be sold. It is a row that says goods
 are promised (ADR-149).
+
+---
+
+## P11.5 — corrected: age comes from operational dates
+
+The staleness rule above stands. **How age is measured has changed.**
+
+P11 measured it by `updated_at`, so editing a note refreshed a stale promise.
+Reproduced live, fixed, and closed — see `P11_5_EXPECTED_INBOUND_AGE.md`
+(ADR-151).
+
+Age now comes from `expected_at`, `shipped_at` or `arrived_at`, by a precedence
+that depends on the shipment's status. `updated_at` is displayed for audit and
+used for nothing.
+
+The threshold is unchanged at 30 days and is **inclusive**. A future date is
+`future` rather than stale, and reports `days_until_expected`.

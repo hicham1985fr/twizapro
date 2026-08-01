@@ -53,3 +53,23 @@ run.
 | P1–P10 checks | 387 |
 | P11 checks | 50 |
 | **Total** | **437 / 0 problems** |
+
+## P11.5 — twenty more, and half of them read code
+
+| Group | Count |
+|---|---|
+| Source scans on the age policy | 6 |
+| Shipment date quality | 5 |
+| Quantities and closure | 3 |
+| Acknowledgement and versioning | 2 |
+| P11.5 boundaries | 3 |
+| Test fixtures | 1 |
+
+Half read **source**, because the defect was a line of code: no data check
+could have found `updated_at` being used as an age reference (ADR-151).
+
+`inbound_age_uses_updated_at` is the one that would catch a regression of the
+original defect. `inbound_age_policy_not_applied` catches the repository
+drifting back to deciding for itself.
+
+Running total: **457 checks / 0 problems**.

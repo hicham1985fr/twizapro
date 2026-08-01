@@ -715,6 +715,23 @@ commercial terms. Conversion creates an expected shipment and never stock.
 
 See `P11_REPLENISHMENT_POLICY.md` and the nine other P11 documents.
 
+## P11.5 — Expected inbound age and replenishment-state closure ✅ *done — 2026-08-01*
+
+No schema change; module stays 1.1.0.
+
+P11 measured expected-inbound staleness by `updated_at`, so editing a note
+refreshed a stale promise. Reproduced on the live store, then closed with a
+canonical `ExpectedInboundAgePolicy` — pure, injected date, one deterministic
+result — read by the service, the Back Office and the diagnostics alike.
+
+Age comes from operational dates by a status-dependent precedence. A future
+date is fresh and reports days-until-due. The threshold is inclusive. A
+closure wins over every date. The `created_at` fallback is labelled.
+
+392 topics / 7051 assertions. Diagnostics 457 / 0.
+
+See `P11_5_EXPECTED_INBOUND_AGE.md` and `P11_5_STALENESS_POLICY.md`.
+
 ## P7B — StockAvailable derived synchronisation *(not started)*
 
 - **Goal.** Publish what P7A computes, once there is something that makes it a

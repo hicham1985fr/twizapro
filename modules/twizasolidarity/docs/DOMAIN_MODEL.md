@@ -884,3 +884,16 @@ StockShipmentItem ──0:1── ShipmentRemainderClosure   (append-only)
 - A **closure** is a person saying the rest is not coming (ADR-146).
 
 Nothing here is stock.
+
+## P11.5 — expected inbound, classified
+
+```
+StockShipment (P6) ──┬── expected_at ─┐
+                     ├── shipped_at ──┼── ExpectedInboundAgePolicy ──► freshness
+                     ├── arrived_at ──┤        (pure, injected date)      counts_as_supply
+                     └── created_at ──┘                                  reason
+                     ╌╌ updated_at ╌╌ audit display only, never an input
+```
+
+Freshness is a **derived classification**, not stored state. Nothing writes
+it, so nothing can be edited into disagreeing with the dates it came from.
