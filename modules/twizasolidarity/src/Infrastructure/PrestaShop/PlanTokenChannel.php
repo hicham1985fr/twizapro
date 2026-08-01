@@ -3,37 +3,26 @@
  * TWIZA Solidarity — how a plan token travels from the quote to the order.
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
- * │  WHY NOT A HIDDEN FORM FIELD                                            │
+ * │  THE POST FIELD IS THE CONTRACT. THE COOKIE IS A DEPRECATED FALLBACK.  │
  * │                                                                         │
- * │  The obvious design — TWIZA renders `<input type="hidden"               │
- * │  name="ts_plan_token">` into the quick-order form through the product   │
- * │  page hook — DOES NOT WORK against quickorder 1.4.1, and it fails       │
- * │  silently, which is worse.                                              │
+ * │  P8 shipped the cookie as the transport, because quickorder 1.4.1 built │
+ * │  its FormData field by field and a hidden input was never sent.         │
  * │                                                                         │
- * │  Its form has no `<form>` element at all. The submit button's handler   │
- * │  builds a `FormData` field by field with explicit `append()` calls and  │
- * │  posts that. It never serialises the surrounding DOM. A hidden input    │
- * │  we injected would render perfectly, sit there looking correct, and     │
- * │  never be transmitted — and every order would arrive with no token      │
- * │  while the page looked right.                                           │
+ * │  That worked, and it had a defect P8.5 reproduced rather than argued    │
+ * │  about: the cookie holds ONE token. Open two product pages and the      │
+ * │  second quote overwrites the first tab's token. Submit the first tab    │
+ * │  and its perfectly honest order is refused as `quantity_mismatch` —     │
+ * │  measured, not theorised (ADR-112).                                     │
  * │                                                                         │
- * │  So the token travels in the PrestaShop cookie instead, written by      │
- * │  TWIZA at quote time and read back inside `actionValidateOrder` in the  │
- * │  submission request. `quickorder` is not modified, not monkey-patched,  │
- * │  and does not know this exists (ADR-107).                               │
+ * │  quickorder 1.4.2 now dispatches `quickorder:beforeSubmit`, so TWIZA    │
+ * │  puts the token in the POST body of the exact request that creates the  │
+ * │  order. One submission, one token, one context — and a tab cannot be    │
+ * │  spoken over by another tab.                                            │
  * └────────────────────────────────────────────────────────────────────────┘
  *
- * The POST field is still checked FIRST, and takes precedence. Nothing posts
- * it today, but a kiosk client, a future quickorder, or any other caller can
- * — and when one does, it binds the token to that exact submission rather
- * than to the browser session, which is strictly better. The code is ready
- * for the day that happens and costs nothing until then.
- *
- * WHAT IS STORED IN THE COOKIE. The plaintext token, and nothing else — no
- * product, no quantity, no price, no personal data. PrestaShop's cookie is
- * encrypted and integrity-checked, so this is no more exposed than a hidden
- * field would have been, and it never appears in the DOM or in a URL
- * (ADR-109).
+ * The cookie is kept ONLY so that a page rendered before this deploy, or a
+ * caller that has not migrated, keeps working. It is never preferred, it is
+ * counted, and a diagnostic reports every use.
  *
  * @license Proprietary
  */
@@ -43,34 +32,78 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Infrastructure\PrestaShop;
 
 use Twiza\Solidarity\Domain\Cart\PlanToken;
+use Twiza\Solidarity\Domain\Cart\TokenTransport;
 
 final class PlanTokenChannel
 {
-    /** The field a client may post. Checked first, always. */
+    /** The POST field. The contract (ADR-112). */
     public const REQUEST_FIELD = 'ts_plan_token';
 
-    /** Where the token waits between the quote and the submission. */
+    /** Set by a TWIZA contract entry point to say a plan is required. */
+    public const CONTRACT_FIELD = 'ts_contract_required';
+
+    /** The deprecated fallback (ADR-113). */
     public const COOKIE_KEY = 'ts_plan_token';
 
-    /** The channel the quote was made for, so a mismatch can be detected. */
+    /** The channel the remembered quote was made for. */
     public const COOKIE_CHANNEL_KEY = 'ts_plan_channel';
+
+    /**
+     * Resolve the token for this request, and say where it came from.
+     *
+     * @return array{token:?string, transport:string, mismatch:bool, cookie_present:bool}
+     */
+    public static function resolve(?\Cookie $cookie = null): array
+    {
+        $posted = self::readPosted();
+        $stored = self::readCookie($cookie);
+
+        if ($posted !== null) {
+            /* Both present and different is worth knowing about: it means a
+               page issued a token, then another page issued another, and the
+               submission carried the right one. The POST wins — always —
+               but the disagreement is evidence that a stale cookie is
+               lingering, so it is reported (ADR-112). */
+            $mismatch = $stored !== null && !hash_equals(
+                PlanToken::hash($stored),
+                PlanToken::hash($posted)
+            );
+
+            return [
+                'token' => $posted,
+                'transport' => TokenTransport::POST,
+                'mismatch' => $mismatch,
+                'cookie_present' => $stored !== null,
+            ];
+        }
+
+        if ($stored !== null) {
+            return [
+                'token' => $stored,
+                'transport' => TokenTransport::LEGACY_COOKIE,
+                'mismatch' => false,
+                'cookie_present' => true,
+            ];
+        }
+
+        return [
+            'token' => null,
+            'transport' => TokenTransport::NONE,
+            'mismatch' => false,
+            'cookie_present' => false,
+        ];
+    }
 
     /**
      * The token for this request, or null.
      *
-     * Order matters: an explicitly posted token beats a remembered one,
-     * because it was chosen for THIS submission while the cookie merely
-     * describes the most recent quote in this browser.
+     * Kept as a convenience over `resolve()`. Callers that record evidence
+     * should use `resolve()` instead — a transport nobody recorded is a
+     * migration nobody can measure.
      */
     public static function read(?\Cookie $cookie = null): ?string
     {
-        $posted = self::readPosted();
-
-        if ($posted !== null) {
-            return $posted;
-        }
-
-        return self::readCookie($cookie);
+        return self::resolve($cookie)['token'];
     }
 
     /** The token a client posted, if it posted one. */
@@ -89,6 +122,22 @@ final class PlanTokenChannel
         $value = trim($value);
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * Did this submission come from an entry point that REQUIRES a plan?
+     *
+     * Opt-in, and deliberately so. Legacy product pages carry no such marker
+     * and keep working exactly as before; only a page that TWIZA itself
+     * rendered under the contract sets it (ADR-114).
+     */
+    public static function contractRequired(): bool
+    {
+        if (!class_exists('\Tools')) {
+            return false;
+        }
+
+        return (string) \Tools::getValue(self::CONTRACT_FIELD) === '1';
     }
 
     /** The token remembered from the quote, if there is one. */
@@ -126,10 +175,12 @@ final class PlanTokenChannel
     }
 
     /**
-     * Remember a freshly issued token.
+     * Remember a freshly issued token, for the deprecated fallback only.
      *
-     * Refuses anything that is not shaped like a token, so a bug elsewhere
-     * cannot put arbitrary content into a customer's cookie.
+     * Still written, so a page rendered by an old cache — or a caller that
+     * has not migrated — keeps working. It is never the preferred source,
+     * and it is never the only one: the same token goes into the page for
+     * the POST field, which is what actually binds the submission.
      */
     public static function remember(string $token, string $salesChannel, ?\Cookie $cookie = null): bool
     {
@@ -153,11 +204,10 @@ final class PlanTokenChannel
     /**
      * Forget it.
      *
-     * Called as soon as an attachment is decided — successfully or not. A
-     * token that stays in the cookie after its context is consumed would be
-     * presented again by the customer's next order and refused as
-     * `token_already_consumed`, filling the failure log with noise that
-     * describes our own housekeeping rather than a real problem.
+     * Called after a successful attachment, after a detected mismatch, and
+     * whenever the cookie's token turns out to be spent. A token left behind
+     * would be presented again by the customer's next order and refused as
+     * already-consumed, filling the failure log with our own housekeeping.
      */
     public static function forget(?\Cookie $cookie = null): void
     {

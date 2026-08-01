@@ -159,6 +159,11 @@ class SchemaInstaller
             'ts_order_context',
             'ts_order_context_failure',
         ],
+        /* Schema 8 adds COLUMNS to schema-7 tables rather than new tables.
+           An empty list is the honest entry: there is nothing new to create,
+           and inventing a table to keep the shape tidy would be a lie the
+           installer would then act on. */
+        '8' => [],
     ];
 
     /** @var \Db */

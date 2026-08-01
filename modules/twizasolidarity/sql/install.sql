@@ -754,6 +754,10 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_context` (
   `availability_policy_version` VARCHAR(32) NOT NULL,
   `availability_calculated_at` DATETIME NOT NULL,
 
+  /* HOW the token reached us: 'post' (authoritative) or 'legacy_cookie'
+     (deprecated). Typed rather than noted, because a migration off the cookie
+     that nobody can count is a migration nobody can finish (ADR-113). */
+  `token_transport` VARCHAR(16) NOT NULL DEFAULT 'post',
   `attachment_status` VARCHAR(16) NOT NULL DEFAULT 'attached',
   `attached_at` DATETIME NOT NULL,
   `created_at` DATETIME NOT NULL,
@@ -761,7 +765,8 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_context` (
   UNIQUE KEY `uq_ts_order_context_order` (`id_order`),
   UNIQUE KEY `uq_ts_order_context_context` (`id_ts_cart_context`),
   KEY `idx_ts_order_context_cart` (`id_cart`),
-  KEY `idx_ts_order_context_channel` (`sales_channel`)
+  KEY `idx_ts_order_context_channel` (`sales_channel`),
+  KEY `idx_ts_order_context_transport` (`token_transport`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
 /*
@@ -784,6 +789,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_context_failure` (
      and never the whole hash (ADR-109). Enough to match a row by eye. */
   `token_fingerprint` VARCHAR(16) NULL DEFAULT NULL,
   `failure_code` VARCHAR(48) NOT NULL,
+  `token_transport` VARCHAR(16) NOT NULL DEFAULT 'none',
   `sales_channel` VARCHAR(24) NULL DEFAULT NULL,
   `detail` VARCHAR(255) NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL,
@@ -791,5 +797,6 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_context_failure` (
   KEY `idx_ts_ocf_order` (`id_order`),
   KEY `idx_ts_ocf_context` (`id_ts_cart_context`),
   KEY `idx_ts_ocf_code` (`failure_code`),
-  KEY `idx_ts_ocf_created` (`created_at`)
+  KEY `idx_ts_ocf_created` (`created_at`),
+  KEY `idx_ts_ocf_transport` (`token_transport`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

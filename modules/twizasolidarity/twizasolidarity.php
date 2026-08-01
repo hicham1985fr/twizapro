@@ -34,7 +34,11 @@ if (!defined('_PS_VERSION_')) {
 
 require_once __DIR__ . '/config/autoload.php';
 
+use Twiza\Solidarity\Application\Cart\CartPlanService;
 use Twiza\Solidarity\Application\Cart\OrderAttachmentService;
+use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
+use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
+use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
@@ -48,7 +52,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '0.8.0';
+    public const MODULE_VERSION = '0.8.1';
 
     /**
      * Schema version — the database structure revision.
@@ -56,7 +60,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '7';
+    public const SCHEMA_VERSION = '8';
 
     /** @var Installer|null */
     private $installer;
@@ -300,6 +304,93 @@ class TwizaSolidarity extends Module
     }
 
     /**
+     * Render the quick-order contract block on a product page.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  OFF BY DEFAULT, AND IT PUBLISHES NO AVAILABILITY.                  │
+     * │                                                                     │
+     * │  Nothing renders unless `TS_CONTRACT_ENTRY_POINT` is switched on,   │
+     * │  so every product page on this live shop behaves exactly as it did  │
+     * │  before P8.5 until somebody deliberately turns it on (ADR-114).     │
+     * │                                                                     │
+     * │  When it IS on, it emits one hidden input and one listener. No      │
+     * │  stock figure, no badge, no "only 3 left" — a quote is not a        │
+     * │  promise, and that is what a number on a product page would read    │
+     * │  as (ADR-102).                                                      │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * A quote per product view is real work, so the switch matters for more
+     * than caution: it is also the throttle.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return string
+     */
+    public function hookDisplayProductAdditionalInfo($params)
+    {
+        try {
+            if (!Configuration::get('TS_CONTRACT_ENTRY_POINT')) {
+                return '';
+            }
+
+            $product = $params['product'] ?? null;
+            $idProduct = 0;
+
+            if (is_array($product)) {
+                $idProduct = (int) ($product['id_product'] ?? 0);
+            } elseif (is_object($product)) {
+                $idProduct = (int) ($product->id ?? 0);
+            }
+
+            if ($idProduct < 1) {
+                return '';
+            }
+
+            $service = new CartPlanService();
+            $quote = $service->quote([
+                'id_product' => $idProduct,
+                'id_product_attribute' => (int) Tools::getValue('id_product_attribute', 0),
+                'quantity' => 1,
+                'sales_channel' => SalesChannel::ONLINE_WEB,
+                'fulfillment_mode' => FulfillmentMode::HOME_DELIVERY,
+                'fulfillment_policy' => FulfillmentPolicy::IMMEDIATE_ONLY,
+            ]);
+
+            if (empty($quote['accepted']) || empty($quote['token'])) {
+                /* A refused quote renders nothing at all. Rendering an empty
+                   contract block would declare the contract required and then
+                   fail to honour it. */
+                return '';
+            }
+
+            /* Still written, so a page cached before this deploy — or any
+               caller that has not migrated — keeps working. It is never the
+               preferred source; the POST field below is (ADR-113). */
+            PlanTokenChannel::remember($quote['token'], SalesChannel::ONLINE_WEB);
+
+            $this->context->smarty->assign([
+                'ts_plan_token' => $quote['token'],
+                'ts_contract_required' => (bool) Configuration::get('TS_CONTRACT_REQUIRED'),
+            ]);
+
+            return $this->fetch('module:twizasolidarity/views/templates/hook/contract.tpl');
+        } catch (\Throwable $e) {
+            /* A product page must render even when we cannot quote. A
+               storefront that 500s because our bookkeeping failed would be a
+               far worse outcome than a missing contract block. */
+            try {
+                (new Logger())->error('Contract block failed to render', [
+                    'exception' => get_class($e),
+                    'message' => substr($e->getMessage(), 0, 200),
+                ]);
+            } catch (\Throwable $ignored) {
+            }
+
+            return '';
+        }
+    }
+
+    /**
      * A PrestaShop order has just been created. Bind it to its quote, if it has one.
      *
      * ┌────────────────────────────────────────────────────────────────────┐
@@ -335,25 +426,45 @@ class TwizaSolidarity extends Module
                 return;
             }
 
-            $token = PlanTokenChannel::read();
+            /* POST first, cookie only as a deprecated fallback, and the
+               resolution says WHICH — because a migration off the cookie
+               that nobody can count is one nobody can finish (ADR-112). */
+            $resolved = PlanTokenChannel::resolve();
+            $token = $resolved['token'];
+            $contractRequired = PlanTokenChannel::contractRequired();
 
             /* The overwhelmingly common case on this shop today: an ordinary
                order from someone who never saw a TWIZA quote. Returning here
                keeps the failure log about real problems rather than about
-               normal business (ADR-106). */
-            if ($token === null) {
+               normal business (ADR-106).
+
+               A contract-required submission is the exception: TWIZA rendered
+               that page and issued a token, so its absence is a fault worth
+               recording rather than ordinary traffic (ADR-114). */
+            if ($token === null && !$contractRequired) {
                 return;
             }
 
             $channel = PlanTokenChannel::readChannel();
 
             $service = new OrderAttachmentService();
-            $service->attach($token, $idOrder, $idCart, $channel);
+            $service->attach(
+                $token,
+                $idOrder,
+                $idCart,
+                $channel,
+                $resolved['transport'],
+                $contractRequired,
+                $resolved['mismatch']
+            );
 
-            /* Spent either way. A token left behind would be presented again
-               by this customer's next order and refused as already-consumed,
-               filling the log with our own housekeeping. */
-            PlanTokenChannel::forget();
+            /* Spent either way, and cleared whenever it disagreed with the
+               POST. A token left behind would be presented again by this
+               customer's next order and refused as already-consumed, filling
+               the log with our own housekeeping. */
+            if ($resolved['cookie_present']) {
+                PlanTokenChannel::forget();
+            }
         } catch (\Throwable $e) {
             /* Swallowed ON PURPOSE. See the box above. */
             try {

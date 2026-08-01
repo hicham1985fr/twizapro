@@ -29,6 +29,7 @@ use Twiza\Solidarity\Domain\Cart\AttachmentStatus;
 use Twiza\Solidarity\Domain\Cart\CartContextStatus;
 use Twiza\Solidarity\Domain\Cart\PlanPayload;
 use Twiza\Solidarity\Domain\Cart\PlanToken;
+use Twiza\Solidarity\Domain\Cart\TokenTransport;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OrderContextRepository;
 
@@ -45,6 +46,12 @@ final class OrderAttachmentService
 
     /** @var \Db */
     private $db;
+
+    /** @var string how the token reached us, for this attempt */
+    private $transport = TokenTransport::POST;
+
+    /** @var bool did the submission come from a contract-required entry point */
+    private $contractRequired = false;
 
     public function __construct(
         ?CartContextRepository $contexts = null,
@@ -68,9 +75,29 @@ final class OrderAttachmentService
      *
      * @return array<string, mixed> always an outcome, never an exception
      */
-    public function attach(?string $token, int $idOrder, int $idCart, ?string $channel = null): array
-    {
+    public function attach(
+        ?string $token,
+        int $idOrder,
+        int $idCart,
+        ?string $channel = null,
+        string $transport = TokenTransport::POST,
+        bool $contractRequired = false,
+        bool $cookiePostMismatch = false
+    ): array {
+        $this->transport = TokenTransport::isValid($transport) ? $transport : TokenTransport::POST;
+        $this->contractRequired = $contractRequired;
+
         try {
+            /* Recorded BEFORE anything can refuse, and separately from the
+               attachment outcome: a lingering cookie is evidence about the
+               retirement of the deprecated transport, not a reason to reject
+               a submission that carried the right token (ADR-113). */
+            if ($cookiePostMismatch) {
+                $this->record($idOrder, $idCart, null, null,
+                    AttachmentFailure::COOKIE_POST_MISMATCH, $channel,
+                    'A cookie token was present and named a different context; the POST token was used.');
+            }
+
             return $this->attemptAttachment($token, $idOrder, $idCart, $channel);
         } catch (\Throwable $e) {
             /* The last line of defence. Whatever went wrong — a dropped
@@ -111,14 +138,27 @@ final class OrderAttachmentService
                     (int) $existing['id_ts_order_context'], (int) $existing['id_ts_cart_context']);
             }
 
-            /* THE ORDINARY CASE, today. Almost every order on this shop is
-               placed by someone who never saw a TWIZA quote. It is recorded
-               so the count is visible, and classified as benign so it does
-               not bury the real signals (ADR-106). */
-            $this->record($idOrder, $idCart, null, null, AttachmentFailure::TOKEN_MISSING, $channel,
-                'No plan token was presented with this order.');
+            /* A missing token means two very different things depending on
+               where the submission came from, and collapsing them would
+               destroy the only signal that matters here.
 
-            return self::outcome(false, AttachmentFailure::TOKEN_MISSING, 'No plan token was presented.');
+               On a LEGACY product page it is the ordinary case — almost
+               every order on this shop is placed by someone who never saw a
+               TWIZA quote — so it stays benign (ADR-106).
+
+               On a page that declared `ts_contract_required` it is a real
+               fault: TWIZA rendered that page, issued a token, and the token
+               did not arrive (ADR-114). */
+            $code = $this->contractRequired
+                ? AttachmentFailure::CONTRACT_TOKEN_REQUIRED
+                : AttachmentFailure::TOKEN_MISSING;
+
+            $this->record($idOrder, $idCart, null, null, $code, $channel,
+                $this->contractRequired
+                    ? 'The entry point required a plan and none was presented.'
+                    : 'No plan token was presented with this order.');
+
+            return self::outcome(false, $code, 'No plan token was presented.');
         }
 
         $token = trim($token);
@@ -246,6 +286,9 @@ final class OrderAttachmentService
                 'fulfillment_policy' => (string) $context['fulfillment_policy'],
                 'availability_policy_version' => (string) $context['availability_policy_version'],
                 'availability_calculated_at' => (string) $context['availability_calculated_at'],
+                /* Typed, indexed evidence — so "is anything still using the
+                   cookie?" is a query rather than a guess (ADR-113). */
+                'token_transport' => $this->transport,
                 'attachment_status' => AttachmentStatus::ATTACHED,
                 'attached_at' => $now,
                 'created_at' => $now,
@@ -272,7 +315,8 @@ final class OrderAttachmentService
 
             $this->db->execute('COMMIT');
 
-            return self::outcome(true, AttachmentFailure::NONE, 'Attached.', $idOrderContext, $idContext);
+            return self::outcome(true, AttachmentFailure::NONE, 'Attached.',
+                $idOrderContext, $idContext, $this->transport);
         } catch (\Throwable $e) {
             $this->db->execute('ROLLBACK');
 
@@ -376,6 +420,7 @@ final class OrderAttachmentService
                token, never the whole hash (ADR-109). */
             'token_fingerprint' => $fingerprint,
             'failure_code' => $code,
+            'token_transport' => $this->transport,
             'sales_channel' => $channel,
             'detail' => substr($detail, 0, 255),
             'created_at' => $this->clock->now(),
@@ -388,7 +433,8 @@ final class OrderAttachmentService
         string $code,
         string $message,
         int $idOrderContext = 0,
-        int $idContext = 0
+        int $idContext = 0,
+        string $transport = TokenTransport::NONE
     ): array {
         return [
             'attached' => $attached,
@@ -396,6 +442,7 @@ final class OrderAttachmentService
             'message' => $message,
             'id_ts_order_context' => $idOrderContext,
             'id_ts_cart_context' => $idContext,
+            'token_transport' => $transport,
             /* Said explicitly, on every single outcome, so that no caller can
                ever read a successful attachment as a stock operation. */
             'stock_moved' => false,

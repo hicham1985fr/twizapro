@@ -92,6 +92,24 @@ final class AttachmentFailure
     /** Something threw. The order still stands. */
     public const UNEXPECTED_ERROR = 'unexpected_error';
 
+    /**
+     * A plan was required and none arrived.
+     *
+     * Only ever raised for a submission that carried `ts_contract_required`.
+     * Legacy traffic without the marker is `token_missing` and benign
+     * (ADR-114).
+     */
+    public const CONTRACT_TOKEN_REQUIRED = 'contract_token_required';
+
+    /**
+     * The POST and the cookie named different contexts.
+     *
+     * NOT a refusal — the POST wins and the attachment proceeds. It is
+     * recorded because a lingering cookie is evidence worth having while the
+     * deprecated transport is retired (ADR-113).
+     */
+    public const COOKIE_POST_MISMATCH = 'cookie_post_mismatch';
+
     /** @return string[] */
     public static function all(): array
     {
@@ -104,6 +122,7 @@ final class AttachmentFailure
             self::ORDER_LINE_COUNT_MISMATCH, self::ORDER_ALREADY_ATTACHED,
             self::AMBIGUOUS_CANDIDATE, self::PLAN_MISSING, self::DUPLICATE_ORDER_UNATTACHED,
             self::PERSISTENCE_FAILED, self::UNEXPECTED_ERROR,
+            self::CONTRACT_TOKEN_REQUIRED, self::COOKIE_POST_MISMATCH,
         ];
     }
 
@@ -130,7 +149,7 @@ final class AttachmentFailure
      */
     public static function benign(): array
     {
-        return [self::NONE, self::TOKEN_MISSING];
+        return [self::NONE, self::TOKEN_MISSING, self::COOKIE_POST_MISMATCH];
     }
 
     public static function isBenign(?string $value): bool
@@ -162,6 +181,8 @@ final class AttachmentFailure
             self::DUPLICATE_ORDER_UNATTACHED => 'A duplicate order left without a context',
             self::PERSISTENCE_FAILED => 'The attachment could not be saved',
             self::UNEXPECTED_ERROR => 'An unexpected error occurred during attachment',
+            self::CONTRACT_TOKEN_REQUIRED => 'A plan was required for this entry point and none was presented',
+            self::COOKIE_POST_MISMATCH => 'The POST token and the cookie token named different contexts',
         ];
     }
 }
