@@ -53,7 +53,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '0.8.1';
+    public const MODULE_VERSION = '0.9.0';
 
     /**
      * Schema version — the database structure revision.
@@ -61,7 +61,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '8';
+    public const SCHEMA_VERSION = '9';
 
     /** @var Installer|null */
     private $installer;

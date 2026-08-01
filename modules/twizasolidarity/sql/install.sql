@@ -800,3 +800,142 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_context_failure` (
   KEY `idx_ts_ocf_created` (`created_at`),
   KEY `idx_ts_ocf_transport` (`token_transport`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * ─────────────────────────────────────────────────────────────────────────
+ *  P9 — RESERVATIONS AND BATCH ALLOCATION (schema 9)
+ * ─────────────────────────────────────────────────────────────────────────
+ *
+ * A RESERVATION IS NOT A MOVEMENT (ADR-118).
+ *
+ * Nothing below writes to the ledger, and nothing below changes what is
+ * physically on a shelf. A reservation is a temporary CLAIM on quantity the
+ * ledger already holds: it reduces what anybody else may reserve, and it
+ * reduces nothing else.
+ *
+ *     ledger_balance      unchanged by a reservation
+ *     physical_on_hand    unchanged by a reservation
+ *     stock_available     never written, at all (ADR-097, ADR-126)
+ *     free_to_reserve     ledger_balance − active allocations
+ *
+ * There is deliberately no `quantity_delta` column anywhere here. That column
+ * belongs to the ledger, and putting one in a reservation table would make
+ * this a second, quieter ledger that nobody reconciles.
+ *
+ * NO CUSTOMER PERSONAL DATA (ADR-109), exactly as in P8.
+ */
+
+/*
+ * One customer's temporary claim, for one cart context.
+ *
+ * `confirmed` means an order exists and owns this reservation. It does NOT
+ * mean stock has left: that is `consumed`, and only P10 writes it, when a
+ * `sale_out` movement is actually posted.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_reservation` (
+  `id_ts_stock_reservation` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cart_context` INT UNSIGNED NOT NULL,
+  `id_cart` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_order_context` INT UNSIGNED NULL DEFAULT NULL,
+  `reservation_status` VARCHAR(16) NOT NULL DEFAULT 'pending',
+
+  `sales_channel` VARCHAR(24) NOT NULL,
+  `availability_policy_version` VARCHAR(32) NOT NULL,
+  `allocation_policy_version` VARCHAR(32) NOT NULL,
+
+  /* The same key with the same payload returns the same reservation; the
+     same key with a DIFFERENT payload is a conflict, not a second attempt
+     (the P5 idempotency discipline). */
+  `idempotency_key` VARCHAR(64) NOT NULL,
+  `payload_hash` CHAR(64) NOT NULL,
+
+  `expires_at` DATETIME NOT NULL,
+  `confirmed_at` DATETIME NULL DEFAULT NULL,
+  `released_at` DATETIME NULL DEFAULT NULL,
+  `release_reason` VARCHAR(48) NULL DEFAULT NULL,
+
+  `created_by_actor_type` VARCHAR(24) NOT NULL DEFAULT 'system',
+  `created_by_actor_id` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_reservation`),
+  UNIQUE KEY `uq_ts_reservation_code` (`code`),
+  /* One key, one reservation. The database refuses a replay rather than
+     leaving two rows holding the same stock twice. */
+  UNIQUE KEY `uq_ts_reservation_idempotency` (`idempotency_key`),
+  KEY `idx_ts_reservation_context` (`id_ts_cart_context`),
+  KEY `idx_ts_reservation_order_context` (`id_ts_order_context`),
+  /* The index the free-to-reserve query lives on: status plus expiry is
+     exactly how a holding reservation is recognised. */
+  KEY `idx_ts_reservation_status_expiry` (`reservation_status`, `expires_at`),
+  KEY `idx_ts_reservation_cart` (`id_cart`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * What was asked for, and what was actually held, per product line.
+ *
+ * `reserved + unreserved = requested`, always. Two columns rather than one
+ * signed number, because "we held four of your six" and "we held six and owe
+ * you minus two" are different sentences and only one of them is meaningful.
+ *
+ * NO BATCH IDs HERE. Which batches serve the line is an allocation, and lives
+ * in its own table — a line can be served by several batches, and squeezing
+ * that into this row would mean either a nullable batch column that is
+ * usually wrong or a comma-separated list nobody can join on.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_reservation_item` (
+  `id_ts_stock_reservation_item` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_stock_reservation` INT UNSIGNED NOT NULL,
+  `id_ts_cart_item_plan` INT UNSIGNED NOT NULL,
+
+  `id_product` INT UNSIGNED NOT NULL,
+  /* 0 means "the product itself" — the same sentinel P4, P7A and P8 use. */
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+  `requested_quantity` INT UNSIGNED NOT NULL,
+  `reserved_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `unreserved_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  `reservation_result` VARCHAR(32) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_reservation_item`),
+  KEY `idx_ts_reservation_item_reservation` (`id_ts_stock_reservation`),
+  KEY `idx_ts_reservation_item_plan` (`id_ts_cart_item_plan`),
+  KEY `idx_ts_reservation_item_product` (`id_product`, `id_product_attribute`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * Which units, from which batch, in which location.
+ *
+ * This is the table `free_to_reserve` subtracts from, so its accuracy is
+ * what stops two customers being sold the same jar.
+ *
+ * IMMUTABLE while the reservation holds (ADR-125). Releasing does not delete
+ * these rows: the reservation's status stops them counting, and the history
+ * of what was allocated to whom survives. A deleted allocation is a question
+ * nobody can answer afterwards.
+ *
+ * `allocation_rank` and `allocation_reason` exist so a person can see WHY
+ * these units and not others, without re-deriving the whole ranking
+ * (ADR-122).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_batch_allocation` (
+  `id_ts_batch_allocation` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_stock_reservation` INT UNSIGNED NOT NULL,
+  `id_ts_stock_reservation_item` INT UNSIGNED NOT NULL,
+
+  `id_ts_stock_batch` INT UNSIGNED NOT NULL,
+  `id_ts_storage_location` INT UNSIGNED NOT NULL,
+  `allocated_quantity` INT UNSIGNED NOT NULL,
+
+  `allocation_rank` SMALLINT UNSIGNED NOT NULL,
+  `allocation_reason` VARCHAR(32) NOT NULL,
+  `allocation_policy_version` VARCHAR(32) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_batch_allocation`),
+  KEY `idx_ts_allocation_reservation` (`id_ts_stock_reservation`),
+  KEY `idx_ts_allocation_item` (`id_ts_stock_reservation_item`),
+  /* The join the free-to-reserve query makes, batch and location together. */
+  KEY `idx_ts_allocation_batch_location` (`id_ts_stock_batch`, `id_ts_storage_location`),
+  KEY `idx_ts_allocation_rank` (`id_ts_stock_reservation`, `allocation_rank`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

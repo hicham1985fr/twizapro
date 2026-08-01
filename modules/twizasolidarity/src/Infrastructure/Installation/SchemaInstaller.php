@@ -68,6 +68,11 @@ class SchemaInstaller
         'ts_cart_item_plan',
         'ts_order_context',
         'ts_order_context_failure',
+        /* schema 9 — reservations record a claim a customer was given and
+           the units it was met from; an uninstall must not destroy that. */
+        'ts_stock_reservation',
+        'ts_stock_reservation_item',
+        'ts_batch_allocation',
     ];
 
     /**
@@ -110,6 +115,11 @@ class SchemaInstaller
         'ts_cart_item_plan',
         'ts_order_context',
         'ts_order_context_failure',
+        /* schema 9 — reservations record a claim a customer was given and
+           the units it was met from; an uninstall must not destroy that. */
+        'ts_stock_reservation',
+        'ts_stock_reservation_item',
+        'ts_batch_allocation',
     ];
 
     /**
@@ -164,6 +174,11 @@ class SchemaInstaller
            and inventing a table to keep the shape tidy would be a lie the
            installer would then act on. */
         '8' => [],
+        '9' => [
+            'ts_stock_reservation',
+            'ts_stock_reservation_item',
+            'ts_batch_allocation',
+        ],
     ];
 
     /** @var \Db */
