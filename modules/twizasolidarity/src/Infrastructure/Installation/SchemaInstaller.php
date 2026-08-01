@@ -86,6 +86,13 @@ class SchemaInstaller
         'ts_replenishment_request_item',
         'ts_replenishment_shipment_link',
         'ts_shipment_remainder_closure',
+        /* schema 12 — what a cooperative is owed, and what was paid. An
+           uninstall must never destroy a financial record. */
+        'ts_settlement_period',
+        'ts_settlement_statement',
+        'ts_settlement_line',
+        'ts_settlement_adjustment',
+        'ts_settlement_payment',
     ];
 
     /**
@@ -146,6 +153,13 @@ class SchemaInstaller
         'ts_replenishment_request_item',
         'ts_replenishment_shipment_link',
         'ts_shipment_remainder_closure',
+        /* schema 12 — what a cooperative is owed, and what was paid. An
+           uninstall must never destroy a financial record. */
+        'ts_settlement_period',
+        'ts_settlement_statement',
+        'ts_settlement_line',
+        'ts_settlement_adjustment',
+        'ts_settlement_payment',
     ];
 
     /**
@@ -217,6 +231,13 @@ class SchemaInstaller
             'ts_replenishment_request_item',
             'ts_replenishment_shipment_link',
             'ts_shipment_remainder_closure',
+        ],
+        '12' => [
+            'ts_settlement_period',
+            'ts_settlement_statement',
+            'ts_settlement_line',
+            'ts_settlement_adjustment',
+            'ts_settlement_payment',
         ],
     ];
 

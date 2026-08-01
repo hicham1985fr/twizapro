@@ -225,8 +225,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('1.1.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 1.1.0');
-    $r->assertSame('11', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 11');
+    $r->assertSame('1.2.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 1.2.0');
+    $r->assertSame('12', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 12');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -490,8 +490,8 @@ $r->test('10. Uninstall policy retains business data by design', function (TestR
     $removesText = strtolower(implode(' ', $scope['removes']));
     $r->assert(strpos($removesText, 'drop') === false, 'nothing in the remove list drops a table');
 
-    $r->assertSame(39, count(SchemaInstaller::BUSINESS_TABLES), 'P11 declares 39 business tables: 23 through P6, 4 from P8, 3 from P9, 3 from P10, 6 from P11');
-    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), 'the module owns 40 tables: 1 technical + 39 business');
+    $r->assertSame(44, count(SchemaInstaller::BUSINESS_TABLES), 'P12 declares 44 business tables: 23 through P6, 4 P8, 3 P9, 3 P10, 6 P11, 5 P12');
+    $r->assertSame(45, count(SchemaInstaller::OWNED_TABLES), 'the module owns 45 tables: 1 technical + 44 business');
     $r->assertSame('ts_schema_version', SchemaInstaller::OWNED_TABLES[0], 'the technical table is the schema registry');
     $r->assert(!in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true), 'the registry is NOT classified as business data');
     $r->assert(UninstallPolicy::futureBusinessDataRule() !== [], 'the future business-data rule is documented');
@@ -953,9 +953,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1 through 11'
+        'tables are mapped to schema versions 1 through 12'
     );
     $r->assertSame(
         8,
@@ -1471,12 +1471,12 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             'no "' . $table . '" table is owned'
         );
     }
-    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), 'exactly 40 owned tables after P11');
-    $r->assertSame(39, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 39 business tables after P11');
+    $r->assertSame(45, count(SchemaInstaller::OWNED_TABLES), 'exactly 45 owned tables after P12');
+    $r->assertSame(44, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 44 business tables after P12');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 11 was introduced'
+        'no schema version beyond 12 was introduced'
     );
 
     /* No hook. */
@@ -2802,8 +2802,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('1.1.0', $version[1], 'the module version is 1.1.0');
-    $r->assertSame('11', $schema[1], 'the schema version is 11');
+    $r->assertSame('1.2.0', $version[1], 'the module version is 1.2.0');
+    $r->assertSame('12', $schema[1], 'the schema version is 12');
 
     /* A migration filename must match the version it upgrades TO, or
        PrestaShop never runs it. But a version does not imply a migration:
@@ -3537,11 +3537,11 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
         $r->assert(!in_array($p6, SchemaInstaller::OWNED_TABLES, true), $p6 . ' is not owned');
     }
 
-    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), 'still exactly 40 owned tables');
+    $r->assertSame(45, count(SchemaInstaller::OWNED_TABLES), 'still exactly 45 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 11'
+        'still no schema version beyond 12'
     );
 
     /* No hook, still. */
@@ -3882,8 +3882,8 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('1.1.0', $version[1], 'the module version is 1.1.0');
-    $r->assertSame('11', $schema[1], 'the schema version is 11');
+    $r->assertSame('1.2.0', $version[1], 'the module version is 1.2.0');
+    $r->assertSame('12', $schema[1], 'the schema version is 12');
 
     $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
     $r->assert(
@@ -3920,7 +3920,7 @@ $r->test('99. A fresh install produces exactly the schema the registry maps', fu
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(40, count($created), 'forty tables after P11');
+    $r->assertSame(45, count($created), 'forty-five tables after P12');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -4608,12 +4608,12 @@ $r->test('121. No P6 entity, hook or front-office output exists', function (Test
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), 'exactly 40 owned tables after P11');
-    $r->assertSame(39, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 39 business tables');
+    $r->assertSame(45, count(SchemaInstaller::OWNED_TABLES), 'exactly 45 owned tables after P12');
+    $r->assertSame(44, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 44 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 11'
+        'no schema version beyond 12'
     );
 
     $offenders = [];
@@ -5289,12 +5289,12 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
 $r->test('138. No P6 receiving entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     /* No schema change: P4.5 is a behaviour closure. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'11'/", $main) === 1, 'the schema version is 11');
-    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), '40 owned tables after P11');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'12'/", $main) === 1, 'the schema version is 12');
+    $r->assertSame(45, count(SchemaInstaller::OWNED_TABLES), '45 owned tables after P12');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 11'
+        'and no schema version beyond 12'
     );
 
     /* The P5 tables are asserted in tests 140 and 157. Everything below
@@ -5366,8 +5366,8 @@ $r->test('139. Schema 5 arrives through an additive, self-contained migration', 
 /* ── 140. version, schema and fresh-install parity ────────────────────── */
 $r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.1\.0'/", $main) === 1, 'the module version is 1.1.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'11'/", $main) === 1, 'the schema version is 11');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.2\.0'/", $main) === 1, 'the module version is 1.2.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'12'/", $main) === 1, 'the schema version is 12');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
@@ -5383,7 +5383,7 @@ $r->test('140. Version, schema and a fresh install agree', function (TestRunner 
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(40, count($created), 'forty tables after P11');
+    $r->assertSame(45, count($created), 'forty-five tables after P12');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -6047,12 +6047,12 @@ $r->test('157. P5 introduces no receiving, quality, reservation or fulfilment en
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), 'exactly 40 owned tables after P11');
-    $r->assertSame(39, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 39 business tables');
+    $r->assertSame(45, count(SchemaInstaller::OWNED_TABLES), 'exactly 45 owned tables after P12');
+    $r->assertSame(44, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 44 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 11'
+        'no schema version beyond 12'
     );
 
     /* The reserved movement types name the future without enabling it. */
@@ -7418,8 +7418,8 @@ $r->test('192. The 0.7.0 migration is additive, idempotent and records the versi
 
 $r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.1\.0'/", $main) === 1, 'the code declares 1.1.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'11'/", $main) === 1, 'and schema 11');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.2\.0'/", $main) === 1, 'the code declares 1.2.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'12'/", $main) === 1, 'and schema 12');
 
     /* The reconciler must know schema 6 exists, or it would refuse to
        reconcile the very version this phase ships. */
@@ -8279,16 +8279,16 @@ $r->test('209. Availability is a read model over the ledger, with no stored trut
         $r->assert(strpos($sql, '`PREFIX_' . $absent . '`') === false, 'no ' . $absent . ' table exists');
         $r->assert(!in_array($absent, SchemaInstaller::OWNED_TABLES, true), $absent . ' is not owned');
     }
-    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), 'P7A added no table; P8 four; P9 and P10 three each; P11 six');
+    $r->assertSame(45, count(SchemaInstaller::OWNED_TABLES), 'P7A none; P8 four; P9 and P10 three each; P11 six; P12 five');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 11'
+        'and no schema version beyond 12'
     );
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.1\.0'/", $main) === 1, 'the module version is 1.1.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'11'/", $main) === 1, 'and the schema version is now 11');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.2\.0'/", $main) === 1, 'the module version is 1.2.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'12'/", $main) === 1, 'and the schema version is now 12');
     $r->assert(
         !is_file($moduleDir . '/upgrade/upgrade-0.7.1.php'),
         'no empty upgrade script was created just to move the version'
@@ -9949,14 +9949,14 @@ $r->test('256. Schema 7 declares the four context tables', function (TestRunner 
 $r->test('257. The declared module and schema versions agree with each other', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
 
-    $r->assert(strpos($main, "MODULE_VERSION = '1.1.0'") !== false, 'the module declares 1.1.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '11'") !== false, 'and schema 11');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.2.0'") !== false, 'the module declares 1.2.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '12'") !== false, 'and schema 12');
 
     /* An upgrade script above the declared version means someone bumped a
        migration and forgot the constant — the state P5.75 was called for. */
     foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $path) {
         if (preg_match('/upgrade-([0-9.]+)\.php$/', (string) $path, $m)) {
-            $r->assert(version_compare($m[1], '1.1.0', '<='),
+            $r->assert(version_compare($m[1], '1.2.0', '<='),
                 'no upgrade file is above the declared version (' . $m[1] . ')');
         }
     }
@@ -11274,8 +11274,8 @@ $r->test('315. The 0.8.1 migration is additive and back-fills honestly', functio
     $r->assert($alterPos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.1.0'") !== false, 'the module declares 1.1.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '11'") !== false, 'and schema 11');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.2.0'") !== false, 'the module declares 1.2.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '12'") !== false, 'and schema 12');
 });
 
 $r->test('316. Pre-validation refuses before an order exists, and consumes nothing', function (TestRunner $r) use ($moduleDir) {
@@ -11900,8 +11900,8 @@ $r->test('338. The 0.9.0 migration is additive and records its version last', fu
     $r->assert($tablePos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.1.0'") !== false, 'the module declares 1.1.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '11'") !== false, 'and schema 11');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.2.0'") !== false, 'the module declares 1.2.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '12'") !== false, 'and schema 12');
 
     /* Fresh install and upgrade must produce the same tables. */
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
@@ -13861,10 +13861,10 @@ $r->test('392. P11.5 changed no schema and no boundary', function (TestRunner $r
     /* No new table, and the module version is unchanged: the four operational
        dates already existed on `ts_stock_shipment`, so there was nothing to
        migrate and an empty migration would have been noise. */
-    $r->assertSame('1.1.0', TwizaSolidarity::MODULE_VERSION, 'the module version is unchanged');
-    $r->assertSame('11', TwizaSolidarity::SCHEMA_VERSION, 'and so is the schema');
+    $r->assertSame('1.2.0', TwizaSolidarity::MODULE_VERSION, 'the module version moved for P12');
+    $r->assertSame('12', TwizaSolidarity::SCHEMA_VERSION, 'and so did the schema');
     $r->assert(!is_file($moduleDir . '/upgrade/upgrade-1.1.1.php'), 'no empty migration was created');
-    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), 'still forty owned tables');
+    $r->assertSame(45, count(SchemaInstaller::OWNED_TABLES), 'still forty-five owned tables');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     $shipment = substr($sql, (int) strpos($sql, 'PREFIX_ts_stock_shipment`'), 1200);

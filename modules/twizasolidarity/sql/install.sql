@@ -1355,3 +1355,243 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_shipment_remainder_closure` (
   UNIQUE KEY `uq_ts_shipment_closure_item` (`id_ts_stock_shipment_item`),
   KEY `idx_ts_shipment_closure_shipment` (`id_ts_stock_shipment`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P12 — COOPERATIVE SETTLEMENTS AND FINANCIAL RECONCILIATION (schema 12)
+
+   ┌────────────────────────────────────────────────────────────────────────┐
+   │  MONEY IS OWED BECAUSE GOODS LEFT, AND FOR NO OTHER REASON.             │
+   │                                                                         │
+   │  Not because an order was placed, not because stock was reserved, not   │
+   │  because a shipment was expected, and not because a cooperative was     │
+   │  asked for something. A settlement line exists because a `sale_out`     │
+   │  movement exists — a person confirmed that goods physically left        │
+   │  TWIZA custody — and each such movement is settled EXACTLY ONCE         │
+   │  (ADR-155).                                                             │
+   └────────────────────────────────────────────────────────────────────────┘
+
+   THE PRICE COMES FROM THE BATCH, FROZEN. Not from the offer as it stands
+   today, not from the retail price, not from a replenishment quote. The batch
+   recorded what those particular units cost when they entered the ledger, and
+   that is the only figure that describes the units that actually left
+   (ADR-156).
+
+   NO MONEY MOVES. Nothing here talks to a bank, stores an account number, or
+   executes a transfer. Recording a payment records that somebody paid; it does
+   not pay (ADR-161).
+
+   DECIMAL(20,6) EVERYWHERE, and every sum is computed in SQL or with bcmath.
+   A float would make two identical statements disagree by a centime, and a
+   cooperative would be right to ask which one was true (ADR-159).
+
+   No foreign keys and no cascades, as everywhere else.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/*
+ * A window of time somebody decided to settle.
+ *
+ * A period names no cooperative. It says "everything that left between these
+ * dates"; who is owed for it falls out of the batches those movements came
+ * from. Building the cooperative into the period would decide the grouping
+ * before the arithmetic ran.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_period` (
+  `id_ts_settlement_period` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `period_start` DATETIME NOT NULL,
+  /* EXCLUSIVE. `period_start <= occurred_at < period_end` — one documented
+     rule, so a movement at midnight belongs to exactly one period and never
+     to both or neither (ADR-158). */
+  `period_end` DATETIME NOT NULL,
+
+  `period_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  `policy_version` VARCHAR(32) NOT NULL,
+
+  `opened_by_employee` INT UNSIGNED NOT NULL,
+  `opened_at` DATETIME NOT NULL,
+  `closed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `closed_at` DATETIME NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_settlement_period`),
+  UNIQUE KEY `uq_ts_settlement_period_code` (`code`),
+  KEY `idx_ts_settlement_period_status` (`period_status`),
+  KEY `idx_ts_settlement_period_window` (`period_start`, `period_end`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * What one cooperative is owed for one period.
+ *
+ * `gross_amount`, `adjustment_amount` and `net_amount` are DERIVED — recomputed
+ * from the lines and the adjustments, never typed. A total somebody can edit
+ * is a total that will eventually disagree with the lines beneath it, and the
+ * cooperative reading it has no way to tell which is right (ADR-159).
+ *
+ * The cooperative is a SNAPSHOT id taken from the batch. A cooperative that
+ * has since been suspended or archived is still owed for goods that left
+ * while it was trading — changing a status today cannot erase a debt from
+ * last month (ADR-163).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_statement` (
+  `id_ts_settlement_statement` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_settlement_period` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative_snapshot` INT UNSIGNED NOT NULL,
+
+  `statement_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  /* MAD only in V1. A second currency is a conversion policy nobody has
+     decided, and a settlement is the worst place to guess one. */
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `policy_version` VARCHAR(32) NOT NULL,
+
+  `gross_amount` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+  `adjustment_amount` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+  `net_amount` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+
+  `eligible_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `line_count` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  `calculated_at` DATETIME NOT NULL,
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `approved_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `approved_at` DATETIME NULL DEFAULT NULL,
+
+  `payment_status` VARCHAR(32) NOT NULL DEFAULT 'unpaid',
+  `paid_at` DATETIME NULL DEFAULT NULL,
+  `payment_reference` VARCHAR(128) NULL DEFAULT NULL,
+
+  /* Frozen at approval. If the content changes afterwards the hash stops
+     matching, and a diagnostic says so rather than the change passing
+     silently (ADR-160). */
+  `payload_hash` CHAR(64) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_settlement_statement`),
+  UNIQUE KEY `uq_ts_settlement_statement_code` (`code`),
+  /* ONE STATEMENT PER COOPERATIVE, PERIOD AND CURRENCY. Two would each hold
+     part of what is owed, and whichever was paid first would look complete. */
+  UNIQUE KEY `uq_ts_settlement_statement_scope`
+      (`id_ts_settlement_period`, `id_ts_cooperative_snapshot`, `currency_iso`),
+  KEY `idx_ts_settlement_statement_cooperative` (`id_ts_cooperative_snapshot`),
+  KEY `idx_ts_settlement_statement_status` (`statement_status`),
+  KEY `idx_ts_settlement_statement_payment` (`payment_status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * One `sale_out` movement, priced.
+ *
+ * The movement is the evidence; everything else on the row is a snapshot
+ * copied beside it so the line can be read years later without joining to
+ * anything that may have changed.
+ *
+ * `quantity` is POSITIVE here while the movement stays negative in the ledger.
+ * They describe the same event from two directions: the ledger lost three
+ * jars, the cooperative is owed for three jars. Storing a negative quantity on
+ * an invoice line would be arithmetic nobody could read aloud.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_line` (
+  `id_ts_settlement_line` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_settlement_statement` INT UNSIGNED NOT NULL,
+
+  `id_ts_stock_movement` INT UNSIGNED NOT NULL,
+  `id_ts_stock_batch` INT UNSIGNED NOT NULL,
+  `id_ts_fulfillment_allocation` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_order_fulfillment` INT UNSIGNED NULL DEFAULT NULL,
+  /* Informational. A settlement is owed for goods that left, and it stays
+     owed whatever later happens to the order they left for. */
+  `id_order` INT UNSIGNED NULL DEFAULT NULL,
+  `id_order_detail` INT UNSIGNED NULL DEFAULT NULL,
+
+  `id_ts_cooperative_snapshot` INT UNSIGNED NOT NULL,
+  `id_product_snapshot` INT UNSIGNED NOT NULL,
+  `id_product_attribute_snapshot` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  `quantity` INT UNSIGNED NOT NULL,
+  `unit_purchase_price` DECIMAL(20,6) NOT NULL,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `line_amount` DECIMAL(20,6) NOT NULL,
+
+  `supply_mode_snapshot` VARCHAR(16) NOT NULL,
+  `eligibility_reason` VARCHAR(48) NOT NULL,
+  `policy_version` VARCHAR(32) NOT NULL,
+
+  `occurred_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_settlement_line`),
+  /* THE MOST IMPORTANT INDEX IN THIS PHASE. One `sale_out` movement is
+     settled exactly once, enforced by the database and not only by the
+     service. Settling one twice pays a cooperative twice for one jar, and
+     nothing downstream would ever notice (ADR-157). */
+  UNIQUE KEY `uq_ts_settlement_line_movement` (`id_ts_stock_movement`),
+  KEY `idx_ts_settlement_line_statement` (`id_ts_settlement_statement`),
+  KEY `idx_ts_settlement_line_batch` (`id_ts_stock_batch`),
+  KEY `idx_ts_settlement_line_cooperative` (`id_ts_cooperative_snapshot`),
+  KEY `idx_ts_settlement_line_occurred` (`occurred_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * A deliberate correction, with a name on it.
+ *
+ * The ONLY way a statement total departs from the sum of its lines. A line is
+ * never edited: a line says what a movement was worth, and that does not
+ * change because somebody disagreed about it. A disagreement is a separate
+ * fact, recorded separately, with a reason and an employee (ADR-159).
+ *
+ * Append-only. `amount` is always POSITIVE and the type carries the sign, so
+ * a negative credit cannot quietly become a debit.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_adjustment` (
+  `id_ts_settlement_adjustment` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_settlement_statement` INT UNSIGNED NOT NULL,
+
+  `adjustment_type` VARCHAR(32) NOT NULL,
+  `amount` DECIMAL(20,6) NOT NULL,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `reason_code` VARCHAR(48) NOT NULL,
+  `reason_note` VARCHAR(255) NULL DEFAULT NULL,
+
+  `reference_type` VARCHAR(24) NULL DEFAULT NULL,
+  `reference_id` INT UNSIGNED NULL DEFAULT NULL,
+
+  `created_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_settlement_adjustment`),
+  KEY `idx_ts_settlement_adjustment_statement` (`id_ts_settlement_statement`),
+  KEY `idx_ts_settlement_adjustment_type` (`adjustment_type`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * A record that somebody paid. NOT a payment.
+ *
+ * Nothing in TWIZA moves money. This table says an employee observed a
+ * transfer happening elsewhere and wrote down its reference. There is no
+ * account number here, no IBAN, no credential — storing those would make this
+ * module a payment system, and it is not one (ADR-161).
+ *
+ * Append-only, and the payment STATUS is derived from the sum of these rows
+ * against the net amount. A status somebody could set directly would let a
+ * statement be marked paid with nothing recorded against it.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_payment` (
+  `id_ts_settlement_payment` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_settlement_statement` INT UNSIGNED NOT NULL,
+
+  `amount` DECIMAL(20,6) NOT NULL,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `payment_method` VARCHAR(32) NOT NULL,
+  `payment_reference` VARCHAR(128) NULL DEFAULT NULL,
+  `paid_at` DATETIME NOT NULL,
+
+  `recorded_by_employee` INT UNSIGNED NOT NULL,
+  `notes_internal` TEXT NULL DEFAULT NULL,
+
+  /* Derived from the statement, the amount and the reference, so a
+     double-clicked button records one payment. */
+  `operation_key` VARCHAR(64) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_settlement_payment`),
+  UNIQUE KEY `uq_ts_settlement_payment_operation` (`operation_key`),
+  KEY `idx_ts_settlement_payment_statement` (`id_ts_settlement_statement`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
