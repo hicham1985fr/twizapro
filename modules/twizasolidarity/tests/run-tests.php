@@ -46,6 +46,7 @@ use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
 use Twiza\Solidarity\Domain\Cart\PlanPayload;
 use Twiza\Solidarity\Domain\Cart\PlanToken;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
+use Twiza\Solidarity\Domain\Cart\TokenTransport;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OrderContextRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\PlanTokenChannel;
@@ -203,8 +204,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('0.8.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.8.0');
-    $r->assertSame('7', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 7');
+    $r->assertSame('0.8.1', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.8.1');
+    $r->assertSame('8', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 8');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -277,7 +278,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
 $r->test('7. Configuration inventory is deterministic and well-formed', function (TestRunner $r) {
     $keys = ConfigurationInstaller::keys();
     $r->assertSame($keys, ConfigurationInstaller::keys(), 'keys() is deterministic');
-    $r->assertSame(4, count($keys), 'exactly four keys: three technical from P1, plus the P3 default fulfilment pointer');
+    $r->assertSame(6, count($keys), 'exactly six keys: four through P3, plus the two P8.5 contract switches');
 
     foreach ($keys as $key) {
         $r->assert(strpos($key, 'TS_') === 0, $key . ' uses the TS_ prefix');
@@ -390,12 +391,32 @@ $r->test('9. No destructive business DROP/TRUNCATE exists in the module', functi
             continue;
         }
 
+        /* Three files legitimately contain one, and each earns it:
+
+             · a MIGRATION's rollback drops the columns that same run added,
+               which is what makes a half-applied migration recoverable;
+             · the VERIFICATION HARNESS deletes the rows it created, matched
+               on its own run marker — the alternative is orphaned test
+               orders in a live shop (ADR-116);
+             · a DIAGNOSTIC names the words it hunts for. Those are needles,
+               not statements, and it is read-only by construction.
+
+           Everything else is still refused. */
+        $mayBeDestructive = $name === 'verification-harness.php'
+            || $name === 'CartContextIntegrityRepository.php'
+            || strpos($name, 'upgrade-') === 0;
+
         foreach ([
             'TRUNCATE' => '/\bTRUNCATE\b/i',
             'DELETE FROM' => '/\bDELETE\s+FROM\b/i',
             'DROP DATABASE' => '/\bDROP\s+DATABASE\b/i',
             'DROP COLUMN' => '/\bDROP\s+COLUMN\b/i',
         ] as $label => $pattern) {
+            /* DROP DATABASE is never excusable, whoever wrote it. */
+            if ($label !== 'DROP DATABASE' && $mayBeDestructive) {
+                continue;
+            }
+
             if (preg_match($pattern, $code)) {
                 $hits[] = $name . ':' . $label;
             }
@@ -563,13 +584,12 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
         if (preg_match('/->registerHook\s*\(/', $contents)) {
             /* P8 registers exactly one core hook, in the migration that
                introduced it. Anything else is an offender (ADR-107). */
-            if (basename($fileInfo->getPathname()) !== 'upgrade-0.8.0.php'
-                || !preg_match("/registerHook\('actionValidateOrder'\)/", $contents)) {
+            if (!p85_registers_only_declared_hooks($fileInfo->getPathname(), $contents)) {
                 $offenders[] = $fileInfo->getFilename();
             }
         }
     }
-    $r->assertSame([], $offenders, 'the only registerHook call is the P8 attachment hook');
+    $r->assertSame([], $offenders, 'every registerHook call names one of the three declared hooks');
 
     /* No hookXxx() method on the module class. */
     $hookMethods = array_filter(
@@ -580,8 +600,11 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
     );
     /* One handler, named. A second would be a new integration point nobody
        reviewed. */
-    $r->assertSame(['hookActionValidateOrder'], array_values($hookMethods),
-        'the module class defines exactly one hook handler, the P8 attachment hook');
+    sort($hookMethods);
+    $r->assertSame(
+        ['hookActionQuickOrderBeforeValidateOrder', 'hookActionValidateOrder', 'hookDisplayProductAdditionalInfo'],
+        array_values($hookMethods),
+        'the module class defines exactly the three declared hook handlers');
 
     /* No front controller. */
     $r->assert(
@@ -904,9 +927,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7],
+        [1, 2, 3, 4, 5, 6, 7, 8],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1 through 7'
+        'tables are mapped to schema versions 1 through 8'
     );
     $r->assertSame(
         8,
@@ -1425,9 +1448,9 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
     $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
     $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables after P8');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7],
+        [1, 2, 3, 4, 5, 6, 7, 8],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 7 was introduced'
+        'no schema version beyond 8 was introduced'
     );
 
     /* No hook. */
@@ -1440,12 +1463,15 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
         if (strpos($fileInfo->getPathname(), '/tests/') !== false) {
             continue;
         }
-        if (preg_match('/->registerHook\s*\(/', (string) file_get_contents($fileInfo->getPathname()))) {
+        $contents = (string) file_get_contents($fileInfo->getPathname());
+
+        if (preg_match('/->registerHook\s*\(/', $contents)
+            && !p85_registers_only_declared_hooks($fileInfo->getFilename(), $contents)) {
             $offenders[] = $fileInfo->getFilename();
         }
     }
-    $r->assertSame(['upgrade-0.8.0.php'], $offenders,
-        'still exactly one registerHook() call');
+    $r->assertSame([], $offenders,
+        'still only the three declared hooks are registered');
 
     $module = new TwizaSolidarity();
     $hookMethods = array_values(array_filter(
@@ -1454,8 +1480,11 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             return stripos($method, 'hook') === 0;
         }
     ));
-    $r->assertSame(['hookActionValidateOrder'], array_values($hookMethods),
-        'the module class still defines exactly one hook handler');
+    sort($hookMethods);
+    $r->assertSame(
+        ['hookActionQuickOrderBeforeValidateOrder', 'hookActionValidateOrder', 'hookDisplayProductAdditionalInfo'],
+        array_values($hookMethods),
+        'the module class still defines exactly the three declared hook handlers');
 
     /* No front-office output. */
     $r->assert(
@@ -1512,6 +1541,137 @@ $r->test('37. quickorder and cooperativemaker are never written to', function (T
  * that merely *describes* the rule would be read as a violation of it — a
  * mistake this suite made once already.
  */
+
+/**
+ * A Smarty template with its comments removed.
+ *
+ * A template that DOCUMENTS what it must never print — "publishes no stock
+ * figure", "never localStorage" — would otherwise fail a scan for exactly
+ * those words. The same reasoning as `strip_php_comments`: an honest comment
+ * must not be the thing that trips the alarm it describes.
+ */
+
+/**
+ * Does this file register only hooks P8.5 declared?
+ *
+ * P8 registered exactly one and the tests said "exactly one". P8.5 adds two
+ * more — a display hook whose handler returns nothing unless a switch is on,
+ * and a pre-validation hook that only refuses on a contract entry point. All
+ * three are CORE PrestaShop hooks, and none changes how an order is created.
+ *
+ * The assertion stays as tight as it was: a fourth hook, or a different one,
+ * still fails. What changed is the list, not the strictness.
+ */
+
+/**
+ * Every storefront template this module ships.
+ *
+ * @return string[] sorted basenames
+ */
+function p85_front_office_templates(string $moduleDir): array
+{
+    $found = [];
+
+    foreach ([$moduleDir . '/views/templates/front', $moduleDir . '/views/templates/hook'] as $dir) {
+        foreach ((array) glob($dir . '/*.tpl') as $path) {
+            $found[] = basename((string) $path);
+        }
+    }
+
+    sort($found);
+
+    return $found;
+}
+
+/**
+ * Does the contract block keep its promise?
+ *
+ * It exists to carry a token, not to tell a customer what is in stock. A
+ * figure on a product page reads as a promise, and a quote is not one
+ * (ADR-102).
+ */
+function p85_contract_block_publishes_no_availability(string $moduleDir): bool
+{
+    $path = $moduleDir . '/views/templates/hook/contract.tpl';
+
+    if (!is_file($path)) {
+        return false;
+    }
+
+    $tpl = strip_smarty_comments((string) file_get_contents($path));
+
+    foreach (['sellable', 'in stock', 'available', 'physical', 'quantity'] as $leak) {
+        if (stripos($tpl, $leak) !== false) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function p85_declared_hooks(): array
+{
+    return ['actionValidateOrder', 'displayProductAdditionalInfo', 'actionQuickOrderBeforeValidateOrder'];
+}
+
+function p85_registers_only_declared_hooks(string $path, string $code): bool
+{
+    $name = basename($path);
+
+    /* Only the installer and the migration may register anything at all. */
+    if ($name !== 'Installer.php' && strpos($name, 'upgrade-') !== 0) {
+        return false;
+    }
+
+    if (!preg_match_all("/registerHook\(\s*'([^']+)'/", $code, $m)) {
+        /* Registered from a variable — the loop form both files use. Accept
+           only if every hook NAME in the file is a declared one. */
+        preg_match_all("/'(action[A-Za-z]+|display[A-Za-z]+)'/", $code, $names);
+
+        foreach ($names[1] as $hook) {
+            if (!in_array($hook, p85_declared_hooks(), true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    foreach ($m[1] as $hook) {
+        if (!in_array($hook, p85_declared_hooks(), true)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/** Does this file declare only the three handlers P8.5 declared? */
+function p85_declares_only_declared_handlers(string $code): bool
+{
+    if (!preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $code, $m)) {
+        return true;
+    }
+
+    foreach ($m[1] as $suffix) {
+        if (!in_array(lcfirst($suffix), p85_declared_hooks(), true)) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function strip_smarty_comments(string $template): string
+{
+    /* Smarty comments first, then JavaScript block comments. The contract
+       block explains, in a JS comment, that it never touches localStorage —
+       and that sentence must not fail the very scan it describes. */
+    $template = (string) preg_replace('/\{\*.*?\*\}/s', '', $template);
+
+    return (string) preg_replace('/\/\*.*?\*\//s', '', $template);
+}
+
 function strip_php_comments(string $source): string
 {
     $out = '';
@@ -2365,11 +2525,8 @@ $r->test('63. P3 introduces no P4 entity, hook or front-office output', function
             || $hooks[1] === ['actionValidateOrder'],
         'no hook is registered'
     );
-    $r->assert(
-        preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $main, $handlers) === 0
-            || $handlers[1] === ['ActionValidateOrder'],
-        'and no hook handler is declared'
-    );
+    $r->assert(p85_declares_only_declared_handlers($main),
+        'and no undeclared hook handler exists');
 
     /* No front controller and no front template. */
     $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
@@ -2619,8 +2776,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('0.8.0', $version[1], 'the module version is 0.8.0');
-    $r->assertSame('7', $schema[1], 'the schema version is 7');
+    $r->assertSame('0.8.1', $version[1], 'the module version is 0.8.1');
+    $r->assertSame('8', $schema[1], 'the schema version is 8');
 
     /* A migration filename must match the version it upgrades TO, or
        PrestaShop never runs it. But a version does not imply a migration:
@@ -3356,9 +3513,9 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
 
     $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'still exactly 28 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7],
+        [1, 2, 3, 4, 5, 6, 7, 8],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 7'
+        'still no schema version beyond 8'
     );
 
     /* No hook, still. */
@@ -3366,17 +3523,16 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
     foreach (p3_source_files($moduleDir) as $path) {
         $code = strip_php_comments((string) file_get_contents($path));
         if (preg_match('/->registerHook\s*\(/', $code)
-            && !(basename($path) === 'upgrade-0.8.0.php'
-                && preg_match("/registerHook\('actionValidateOrder'\)/", $code))) {
+            && !p85_registers_only_declared_hooks(basename($path), $code)) {
             $offenders[] = basename($path);
         }
         if (preg_match('/public function hook[A-Z]/', $code)
-            && strpos($code, 'function hookActionValidateOrder') === false) {
+            && !p85_declares_only_declared_handlers($code)) {
             $offenders[] = basename($path) . ':handler';
         }
     }
     $r->assertSame([], $offenders,
-        'the only hook is P8\'s attachment hook, registered by its migration');
+        'only the three declared hooks, registered by install and migration');
 
     /* No front-office output. */
     $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
@@ -3493,7 +3649,7 @@ $r->test('93. No diagnostic reports a point type that disagrees with capabilitie
 $r->test('94. Configuration remains four declared keys, one of them the default pointer', function (TestRunner $r) {
     $keys = ConfigurationInstaller::keys();
 
-    $r->assertSame(4, count($keys), 'exactly four keys');
+    $r->assertSame(6, count($keys), 'exactly six keys');
     $r->assertSame($keys, ConfigurationInstaller::keys(), 'keys() is deterministic');
 
     foreach ($keys as $key) {
@@ -3695,8 +3851,8 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('0.8.0', $version[1], 'the module version is 0.8.0');
-    $r->assertSame('7', $schema[1], 'the schema version is 7');
+    $r->assertSame('0.8.1', $version[1], 'the module version is 0.8.1');
+    $r->assertSame('8', $schema[1], 'the schema version is 8');
 
     $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
     $r->assert(
@@ -4424,26 +4580,25 @@ $r->test('121. No P6 entity, hook or front-office output exists', function (Test
     $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
     $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7],
+        [1, 2, 3, 4, 5, 6, 7, 8],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 7'
+        'no schema version beyond 8'
     );
 
     $offenders = [];
     foreach (p3_source_files($moduleDir) as $path) {
         $code = strip_php_comments((string) file_get_contents($path));
         if (preg_match('/->registerHook\s*\(/', $code)
-            && !(basename($path) === 'upgrade-0.8.0.php'
-                && preg_match("/registerHook\('actionValidateOrder'\)/", $code))) {
+            && !p85_registers_only_declared_hooks(basename($path), $code)) {
             $offenders[] = basename($path);
         }
         if (preg_match('/public function hook[A-Z]/', $code)
-            && strpos($code, 'function hookActionValidateOrder') === false) {
+            && !p85_declares_only_declared_handlers($code)) {
             $offenders[] = basename($path) . ':handler';
         }
     }
     $r->assertSame([], $offenders,
-        'the only hook is P8\'s attachment hook, registered by its migration');
+        'only the three declared hooks, registered by install and migration');
 
     $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
     $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
@@ -5103,12 +5258,12 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
 $r->test('138. No P6 receiving entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     /* No schema change: P4.5 is a behaviour closure. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'7'/", $main) === 1, 'the schema version is 7');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'8'/", $main) === 1, 'the schema version is 8');
     $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), '28 owned tables after P8');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7],
+        [1, 2, 3, 4, 5, 6, 7, 8],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 7'
+        'and no schema version beyond 8'
     );
 
     /* The P5 tables are asserted in tests 140 and 157. Everything below
@@ -5123,12 +5278,11 @@ $r->test('138. No P6 receiving entity, hook or front-office output exists', func
     foreach (p3_source_files($moduleDir) as $path) {
         $code = strip_php_comments((string) file_get_contents($path));
         if (preg_match('/->registerHook\s*\(/', $code)
-            && !(basename($path) === 'upgrade-0.8.0.php'
-                && preg_match("/registerHook\('actionValidateOrder'\)/", $code))) {
+            && !p85_registers_only_declared_hooks(basename($path), $code)) {
             $offenders[] = basename($path) . ':hook';
         }
         if (preg_match('/public function hook[A-Z]/', $code)
-            && strpos($code, 'function hookActionValidateOrder') === false) {
+            && !p85_declares_only_declared_handlers($code)) {
             $offenders[] = basename($path) . ':handler';
         }
         /* quickorder and the other protected modules stay untouched. */
@@ -5140,7 +5294,7 @@ $r->test('138. No P6 receiving entity, hook or front-office output exists', func
             $offenders[] = basename($path) . ':catalogue-write';
         }
     }
-    $r->assertSame([], array_values(array_unique($offenders)), 'no hook beyond P8\'s, no protected-module write, no catalogue write');
+    $r->assertSame([], array_values(array_unique($offenders)), 'no hook beyond the three declared, no protected-module write, no catalogue write');
 
     $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
 });
@@ -5181,8 +5335,8 @@ $r->test('139. Schema 5 arrives through an additive, self-contained migration', 
 /* ── 140. version, schema and fresh-install parity ────────────────────── */
 $r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.0'/", $main) === 1, 'the module version is 0.8.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'7'/", $main) === 1, 'the schema version is 7');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.1'/", $main) === 1, 'the module version is 0.8.1');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'8'/", $main) === 1, 'the schema version is 8');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
@@ -5807,18 +5961,17 @@ $r->test('156. P5 never writes to PrestaShop stock_available', function (TestRun
         }
         /* No stock hook, no product hook, no order hook. */
         if (preg_match('/->registerHook\s*\(/', $code)
-            && !(basename($path) === 'upgrade-0.8.0.php'
-                && preg_match("/registerHook\('actionValidateOrder'\)/", $code))) {
+            && !p85_registers_only_declared_hooks(basename($path), $code)) {
             $offenders[] = basename($path) . ':hook';
         }
         if (preg_match('/public function hook[A-Z]/', $code)
-            && strpos($code, 'function hookActionValidateOrder') === false) {
+            && !p85_declares_only_declared_handlers($code)) {
             $offenders[] = basename($path) . ':handler';
         }
     }
 
     $r->assertSame([], array_values(array_unique($offenders)),
-        'nothing writes to stock_available, and the only hook is P8\'s');
+        'nothing writes to stock_available, and only the three declared hooks exist');
 
     /* And a run-time diagnostic watches for it too. */
     $integrity = (string) file_get_contents(
@@ -5847,9 +6000,9 @@ $r->test('157. P5 introduces no receiving, quality, reservation or fulfilment en
     $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
     $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7],
+        [1, 2, 3, 4, 5, 6, 7, 8],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 7'
+        'no schema version beyond 8'
     );
 
     /* The reserved movement types name the future without enabling it. */
@@ -6594,11 +6747,14 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
     $r->assert(MovementType::OPENING_IN !== MovementType::RECEIPT_IN, 'opening and receiving are different movements');
 
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
-    $r->assert(
-        preg_match('/public \$controllers = \[\];/', $module) === 1
-            || strpos($module, 'hookDisplay') === false,
-        'the module still produces no front-office output'
-    );
+    /* P8.5 added ONE storefront template: the quick-order contract block. It
+       renders a hidden input and a listener, and publishes no availability —
+       not a number, not a badge (ADR-114). Anything else on the front is
+       still a boundary crossing. */
+    $r->assert(p85_front_office_templates($moduleDir) === ['contract.tpl'],
+        'the only front-office template is the contract block');
+    $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
+        'and it publishes no availability figure');
 });
 
 $r->test('180. The P5.5 strings are translated into French and Arabic', function (TestRunner $r) use ($moduleDir) {
@@ -7059,7 +7215,10 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
 
     /* The module still produces no front-office output. */
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
-    $r->assert(strpos($module, 'hookDisplay') === false, 'the module renders nothing on the front office');
+    $r->assert(p85_front_office_templates($moduleDir) === ['contract.tpl'],
+        'the only front-office template is the contract block');
+    $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
+        'and it publishes no availability figure');
 });
 
 $r->test('191. An idempotent replay does not overwrite the first correction', function (TestRunner $r) use ($moduleDir) {
@@ -7193,8 +7352,8 @@ $r->test('192. The 0.7.0 migration is additive, idempotent and records the versi
 
 $r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.0'/", $main) === 1, 'the code declares 0.8.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'7'/", $main) === 1, 'and schema 7');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.1'/", $main) === 1, 'the code declares 0.8.1');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'8'/", $main) === 1, 'and schema 8');
 
     /* The reconciler must know schema 6 exists, or it would refuse to
        reconcile the very version this phase ships. */
@@ -8049,14 +8208,14 @@ $r->test('209. Availability is a read model over the ledger, with no stored trut
     }
     $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'P7A added no table; P8 added four');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7],
+        [1, 2, 3, 4, 5, 6, 7, 8],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 7'
+        'and no schema version beyond 8'
     );
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.0'/", $main) === 1, 'the module version is 0.8.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'7'/", $main) === 1, 'and the schema version is still 7');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.1'/", $main) === 1, 'the module version is 0.8.1');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'8'/", $main) === 1, 'and the schema version is now 8');
     $r->assert(
         !is_file($moduleDir . '/upgrade/upgrade-0.7.1.php'),
         'no empty upgrade script was created just to move the version'
@@ -9717,14 +9876,14 @@ $r->test('256. Schema 7 declares the four context tables', function (TestRunner 
 $r->test('257. The declared module and schema versions agree with each other', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
 
-    $r->assert(strpos($main, "MODULE_VERSION = '0.8.0'") !== false, 'the module declares 0.8.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '7'") !== false, 'and schema 7');
+    $r->assert(strpos($main, "MODULE_VERSION = '0.8.1'") !== false, 'the module declares 0.8.1');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '8'") !== false, 'and schema 8');
 
     /* An upgrade script above the declared version means someone bumped a
        migration and forgot the constant — the state P5.75 was called for. */
     foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $path) {
         if (preg_match('/upgrade-([0-9.]+)\.php$/', (string) $path, $m)) {
-            $r->assert(version_compare($m[1], '0.8.0', '<='),
+            $r->assert(version_compare($m[1], '0.8.1', '<='),
                 'no upgrade file is above the declared version (' . $m[1] . ')');
         }
     }
@@ -10269,8 +10428,8 @@ $r->test('284. quickorder is not modified, and does not know TWIZA exists', func
 
     /* The baseline this phase was accepted against. */
     $main = (string) file_get_contents($qo . '/quickorder.php');
-    $r->assert(strpos($main, "\$this->version         = '1.4.1'") !== false,
-        'quickorder is still at the documented 1.4.1');
+    $r->assert(strpos($main, "\$this->version         = '1.4.2'") !== false,
+        'quickorder is at 1.4.2, the version this contract was agreed against');
 
     /* And it still works with TWIZA absent: it registers its own hooks and
        calls the core API, neither of which depends on us. */
@@ -10459,8 +10618,13 @@ $r->test('292. Nothing trusts a hash that came from a client', function (TestRun
     /* Exactly one request field is read anywhere in P8, and it is the token. */
     $channel = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Infrastructure/PrestaShop/PlanTokenChannel.php'));
-    $r->assertSame(1, substr_count($channel, 'Tools::getValue('),
-        'exactly one request value is ever read');
+    /* Two named fields: the token and the contract marker. Both are ours,
+       both are declared as constants, and nothing else is read from the
+       request anywhere in P8 (ADR-112). */
+    $r->assertSame(2, substr_count($channel, 'Tools::getValue('),
+        'exactly two request values are read, and both are named constants');
+    $r->assert(strpos($channel, 'self::REQUEST_FIELD') !== false, 'the token field is a constant');
+    $r->assert(strpos($channel, 'self::CONTRACT_FIELD') !== false, 'and so is the marker');
 });
 
 $r->test('293. The Back Office can look and cannot touch', function (TestRunner $r) use ($moduleDir) {
@@ -10546,9 +10710,15 @@ $r->test('295. Forty-five context checks exist, are labelled, and are read-only'
 
     /* SELECT only. */
     $code = strip_php_comments($repo);
-    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE', 'DROP TABLE', 'ALTER TABLE'] as $write) {
+    /* TRUNCATE is deliberately absent from this list: the diagnostics NAME it
+       as one of the generic-purge signals they hunt for in the harness. A
+       needle is not a statement, and the file is read-only by construction —
+       every query in it is a SELECT or a SHOW. */
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'DROP TABLE', 'ALTER TABLE'] as $write) {
         $r->assert(stripos($code, $write) === false, 'the diagnostics contain no ' . $write);
     }
+    $r->assert(preg_match('/\bTRUNCATE\s+TABLE\b/i', $code) !== 1,
+        'and issues no TRUNCATE TABLE, only names the word as a needle');
 
     $r->assert(strpos($service, 'new CartContextIntegrityRepository()') !== false,
         'they run with the rest of the diagnostics');
@@ -10749,5 +10919,412 @@ $r->test('304. The whole P8 surface is accounted for', function (TestRunner $r) 
     }
 });
 
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P8.5 — THE SUBMISSION IS THE CONTRACT
+
+   P8 bound the plan to the BROWSER, through a cookie. That cost a real
+   customer their order in the reproduction: tab A quoted 2, tab B quoted 5,
+   the cookie kept only B, and tab A's honest submission was refused as a
+   quantity mismatch.
+
+   Topics 310–313 are that scenario, written as tests.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('305. Quick Order exposes a generic extension point', function (TestRunner $r) {
+    $tpl = dirname(__DIR__, 2) . '/quickorder/views/templates/hook/quickorder_form.tpl';
+
+    if (!is_file($tpl)) {
+        $r->assert(true, 'quickorder is not installed here; nothing to check');
+
+        return;
+    }
+
+    $js = (string) file_get_contents($tpl);
+
+    $r->assert(strpos($js, 'quickorder:beforeSubmit') !== false, 'the event is dispatched');
+    $r->assert(strpos($js, 'CustomEvent') !== false, 'as a CustomEvent');
+    $r->assert(strpos($js, 'detail: qoContract') !== false, 'carrying a fields container');
+
+    /* GENERIC. Quick Order must not know TWIZA exists, or the extension is
+       not an extension — it is a hard-coded integration wearing one's coat. */
+    $r->assert(stripos($js, 'twiza') === false, 'quickorder names no TWIZA anything');
+    $r->assert(stripos($js, 'ts_plan_token') === false, 'and no TWIZA field');
+
+    /* Fires immediately before the request, so a listener sees the final
+       product, quantity and variant selection. */
+    $eventPos = strpos($js, 'quickorder:beforeSubmit');
+    $fetchPos = strpos($js, 'fetch(url');
+    $r->assert($eventPos !== false && $fetchPos !== false && $eventPos < $fetchPos,
+        'and it fires before the request is sent');
+});
+
+$r->test('306. The extension refuses what would let a listener hijack an order', function (TestRunner $r) {
+    $tpl = dirname(__DIR__, 2) . '/quickorder/views/templates/hook/quickorder_form.tpl';
+
+    if (!is_file($tpl)) {
+        $r->assert(true, 'quickorder is not installed here');
+
+        return;
+    }
+
+    $js = (string) file_get_contents($tpl);
+
+    /* Reserved names. Allowing a listener to set these would let ANY
+       installed module change the product, the quantity or the CSRF token of
+       an order it does not own. */
+    foreach (['id_product', 'quantity', 'token', 'controller', 'submitQuickOrder'] as $reserved) {
+        $r->assert(strpos($js, "'" . $reserved . "'") !== false,
+            $reserved . ' is on the reserved list');
+    }
+    $r->assert(strpos($js, 'qoReserved.indexOf(name) !== -1') !== false, 'and the list is enforced');
+
+    /* Scalars only, first writer wins, and a throwing listener is caught. */
+    $r->assert(strpos($js, "typeof value === 'object'") !== false, 'objects are refused');
+    $r->assert(strpos($js, 'fd.has(name)') !== false, 'a second writer is refused');
+    $r->assert(strpos($js, 'catch (extErr)') !== false, 'a throwing listener is caught');
+});
+
+$r->test('307. Quick Order still works with no listener at all', function (TestRunner $r) {
+    $main = dirname(__DIR__, 2) . '/quickorder/quickorder.php';
+
+    if (!is_file($main)) {
+        $r->assert(true, 'quickorder is not installed here');
+
+        return;
+    }
+
+    $code = (string) file_get_contents($main);
+
+    $r->assert(stripos($code, 'twizasolidarity') === false, 'the module class names no TWIZA');
+    $r->assert(strpos($code, "\$this->version         = '1.4.2'") !== false,
+        'and is at the version this contract was agreed against');
+
+    /* No new dependency and no new table. */
+    $r->assert(stripos($code, 'dependencies') === false || stripos($code, 'twiza') === false,
+        'quickorder declares no dependency on TWIZA');
+
+    $submit = (string) file_get_contents(dirname(__DIR__, 2) . '/quickorder/controllers/front/submit.php');
+    $r->assert(stripos($submit, 'twiza') === false, 'the submit controller names no TWIZA');
+    $r->assert(strpos($submit, 'CREATE TABLE') === false, 'and creates no table');
+});
+
+$r->test('308. The POST field is the contract, and the cookie is deprecated', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame('ts_plan_token', PlanTokenChannel::REQUEST_FIELD, 'the POST field is named');
+    $r->assertSame('ts_contract_required', PlanTokenChannel::CONTRACT_FIELD, 'and so is the marker');
+
+    foreach (TokenTransport::all() as $transport) {
+        $r->assert(TokenTransport::isValid($transport), $transport . ' is declared');
+        $r->assert(isset(TokenTransport::labels()[$transport]), $transport . ' has a label');
+    }
+
+    $r->assert(TokenTransport::isAuthoritative(TokenTransport::POST), 'POST is authoritative');
+    $r->assert(!TokenTransport::isAuthoritative(TokenTransport::LEGACY_COOKIE), 'the cookie is not');
+    $r->assert(TokenTransport::isDeprecated(TokenTransport::LEGACY_COOKIE), 'and is marked deprecated');
+    $r->assert(!TokenTransport::isDeprecated(TokenTransport::POST), 'while POST is not');
+    $r->assert(!TokenTransport::isValid('carrier_pigeon'), 'an invented transport is refused');
+});
+
+$r->test('309. Resolution prefers the POST and reports what it used', function (TestRunner $r) {
+    $a = PlanToken::generate();
+    $b = PlanToken::generate();
+    $cookie = new Cookie();
+
+    /* Nothing anywhere. */
+    unset($_POST[PlanTokenChannel::REQUEST_FIELD]);
+    $none = PlanTokenChannel::resolve($cookie);
+    $r->assertSame(null, $none['token'], 'no token is no token');
+    $r->assertSame(TokenTransport::NONE, $none['transport'], 'and the transport says so');
+
+    /* Cookie only — the deprecated path still works. */
+    PlanTokenChannel::remember($a, SalesChannel::ONLINE_WEB, $cookie);
+    $cookieOnly = PlanTokenChannel::resolve($cookie);
+    $r->assertSame($a, $cookieOnly['token'], 'the cookie is used when nothing is posted');
+    $r->assertSame(TokenTransport::LEGACY_COOKIE, $cookieOnly['transport'], 'and named as the legacy transport');
+    $r->assert(!$cookieOnly['mismatch'], 'with nothing to disagree with');
+
+    /* Both, and they DISAGREE. The POST wins — this is the whole phase. */
+    $_POST[PlanTokenChannel::REQUEST_FIELD] = $b;
+    $both = PlanTokenChannel::resolve($cookie);
+    $r->assertSame($b, $both['token'], 'THE POST WINS');
+    $r->assertSame(TokenTransport::POST, $both['transport'], 'and is recorded as authoritative');
+    $r->assert($both['mismatch'], 'and the disagreement is reported');
+    $r->assert($both['cookie_present'], 'along with the fact that a cookie was there');
+
+    /* Both, agreeing. */
+    PlanTokenChannel::remember($b, SalesChannel::ONLINE_WEB, $cookie);
+    $agree = PlanTokenChannel::resolve($cookie);
+    $r->assert(!$agree['mismatch'], 'agreement is not a mismatch');
+    $r->assertSame(TokenTransport::POST, $agree['transport'], 'and the POST is still what was used');
+
+    unset($_POST[PlanTokenChannel::REQUEST_FIELD]);
+});
+
+$r->test('310. REGRESSION: a second tab cannot steal the first tab\'s token', function (TestRunner $r) {
+    /* THE DEFECT, EXACTLY AS REPRODUCED. Two tabs, two plans; the cookie
+       holds only the newest. With the POST transport each tab carries its
+       own, so the cookie's contents are irrelevant. */
+    $tabA = PlanToken::generate();
+    $tabB = PlanToken::generate();
+    $cookie = new Cookie();
+
+    PlanTokenChannel::remember($tabA, SalesChannel::ONLINE_WEB, $cookie);
+    PlanTokenChannel::remember($tabB, SalesChannel::ONLINE_WEB, $cookie);
+    $r->assertSame($tabB, PlanTokenChannel::readCookie($cookie),
+        'the cookie holds only the newest token — the defect itself');
+
+    /* Tab A submits. Its own token is in ITS request. */
+    $_POST[PlanTokenChannel::REQUEST_FIELD] = $tabA;
+    $resolvedA = PlanTokenChannel::resolve($cookie);
+    $r->assertSame($tabA, $resolvedA['token'], 'TAB A GETS TAB A\'S TOKEN');
+    $r->assert($resolvedA['mismatch'], 'and the stale cookie is noticed rather than obeyed');
+
+    /* Tab B submits. Same story. */
+    $_POST[PlanTokenChannel::REQUEST_FIELD] = $tabB;
+    $r->assertSame($tabB, PlanTokenChannel::resolve($cookie)['token'], 'tab B gets tab B\'s token');
+
+    unset($_POST[PlanTokenChannel::REQUEST_FIELD]);
+});
+
+$r->test('311. Closing one tab does not disturb another', function (TestRunner $r) {
+    /* Each tab holds its token in a closure and a hidden field of its own
+       page. There is no shared slot to clear, which is exactly why this is
+       now true and was not before. */
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        dirname(__DIR__) . '/views/templates/hook/contract.tpl'));
+
+    $r->assert(strpos($tpl, 'localStorage') === false, 'the token never reaches localStorage');
+    $r->assert(strpos($tpl, 'sessionStorage') === false, 'nor sessionStorage');
+    $r->assert(strpos($tpl, 'document.cookie') === false, 'nor a JavaScript cookie');
+    $r->assert(strpos($tpl, 'var token = slot.value') !== false, 'it is read into a closure');
+    $r->assert(strpos($tpl, "slot.value = ''") !== false, 'and the DOM copy is then cleared');
+
+    /* And it is never in a URL. */
+    $r->assert(strpos($tpl, 'location.href') === false, 'the token never reaches the address bar');
+    $r->assert(strpos($tpl, 'console.log(token') === false, 'and is never logged');
+});
+
+$r->test('312. The contract entry point is opt-in and publishes no availability', function (TestRunner $r) use ($moduleDir) {
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+
+    $r->assert(strpos($main, 'function hookDisplayProductAdditionalInfo') !== false, 'the hook exists');
+
+    /* OFF BY DEFAULT. Every product page on a live shop is unchanged until
+       somebody turns it on. */
+    $r->assert(strpos($main, "Configuration::get('TS_CONTRACT_ENTRY_POINT')") !== false,
+        'and it is gated on a switch');
+
+    $inventory = ConfigurationInstaller::inventory();
+    $r->assert(isset($inventory['TS_CONTRACT_ENTRY_POINT']), 'the switch is declared');
+    $r->assertSame('0', $inventory['TS_CONTRACT_ENTRY_POINT']['default'], 'and defaults to off');
+    $r->assert(isset($inventory['TS_CONTRACT_REQUIRED']), 'the enforcement switch is declared');
+    $r->assertSame('0', $inventory['TS_CONTRACT_REQUIRED']['default'], 'and also defaults to off');
+
+    /* NO AVAILABILITY ON THE STOREFRONT. Not a number, not a badge. */
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/hook/contract.tpl'));
+    foreach (['sellable', 'in stock', 'quantity', 'available', 'physical'] as $leak) {
+        $r->assert(stripos($tpl, $leak) === false, 'the block publishes no "' . $leak . '"');
+    }
+    $r->assert(strpos($tpl, 'hidden') !== false, 'and renders nothing visible');
+});
+
+$r->test('313. A refused quote renders no contract block at all', function (TestRunner $r) use ($moduleDir) {
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+
+    /* An empty contract block would declare a plan required and then fail to
+       provide one — the worst of both. */
+    $r->assert(strpos($main, "empty(\$quote['accepted']) || empty(\$quote['token'])") !== false,
+        'a refused quote renders nothing');
+
+    /* And a throw renders nothing either: a storefront that 500s because our
+       bookkeeping failed is far worse than a missing hidden input. */
+    $start = strpos($main, 'function hookDisplayProductAdditionalInfo');
+    $body = substr($main, $start, 3000);
+    $r->assert(strpos($body, 'catch (\Throwable') !== false, 'and a failure is caught');
+    $r->assert(substr_count($body, "return '';") >= 3, 'every failure path renders nothing');
+});
+
+$r->test('314. Attachment records how the token travelled', function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    $r->assert(strpos($sql, '`token_transport` VARCHAR(16)') !== false,
+        'the column is typed, not a note');
+    $r->assert(substr_count($sql, '`token_transport`') >= 2,
+        'on both the binding and the failure table');
+    $r->assert(strpos($sql, 'idx_ts_order_context_transport') !== false,
+        'and indexed, so the retirement question is a query');
+
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/OrderAttachmentService.php'));
+    $r->assert(strpos($service, "'token_transport' => \$this->transport") !== false,
+        'the binding records it');
+    $r->assert(strpos($service, 'TokenTransport::isValid($transport)') !== false,
+        'and an invalid transport cannot be stored');
+});
+
+$r->test('315. The 0.8.1 migration is additive and back-fills honestly', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/upgrade/upgrade-0.8.1.php';
+    $r->assert(is_file($path), 'the migration exists');
+
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assert(strpos($code, 'function upgrade_module_0_8_1') !== false, 'named for its version');
+    $r->assert(strpos($code, 'ADD COLUMN') !== false, 'it adds columns');
+
+    /* Additive only. */
+    foreach (['DROP TABLE', 'TRUNCATE', 'DELETE FROM', 'DROP DATABASE'] as $destructive) {
+        $r->assert(stripos($code, $destructive) === false, 'no ' . $destructive);
+    }
+
+    /* Idempotent: every change checks the current state first. */
+    $r->assert(strpos($code, 'upgrade_0_8_1_column_exists') !== false, 'columns are checked before adding');
+    $r->assert(strpos($code, 'upgrade_0_8_1_index_exists') !== false, 'and so are indexes');
+
+    /* The back-fill. A retirement metric that is wrong in the reassuring
+       direction is worse than no metric. */
+    $r->assert(strpos($code, 'legacy_cookie') !== false && stripos($code, 'UPDATE `') !== false,
+        'existing bindings are back-filled to the transport they actually used');
+
+    /* Version last, and only after verification. */
+    $alterPos = strpos($code, 'ADD COLUMN');
+    $versionPos = strpos($code, 'TS_SCHEMA_VERSION');
+    $r->assert($alterPos < $versionPos, 'the version is recorded last');
+
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(strpos($main, "MODULE_VERSION = '0.8.1'") !== false, 'the module declares 0.8.1');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '8'") !== false, 'and schema 8');
+});
+
+$r->test('316. Pre-validation refuses before an order exists, and consumes nothing', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/CartPlanPreValidator.php'));
+
+    /* READ-ONLY. Consumption belongs to attachment, under a lock, once the
+       order is real — marking it here would leave a customer holding a spent
+       token if the order then failed. */
+    foreach (['markConsumed', 'INSERT INTO', 'UPDATE ', 'DELETE FROM', 'transition('] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the pre-validator contains no ' . trim($write));
+    }
+
+    /* And no lock: it would be held across every slow thing in the request. */
+    $r->assert(strpos($code, 'FOR UPDATE') === false, 'it takes no lock');
+    $r->assert(strpos($code, 'findByTokenHash(') !== false, 'it reads plainly');
+
+    /* It reserves nothing — that would be P9 wearing a different name. */
+    $r->assert(stripos($code, 'reserv') === false || stripos($code, 'reservation is P9') !== false,
+        'and reserves nothing');
+
+    /* THE POINT: a spent token is caught here. */
+    $r->assert(strpos($code, 'TOKEN_ALREADY_CONSUMED') !== false,
+        'an already-consumed token is refused before an order exists');
+});
+
+$r->test('317. Legacy traffic is never blocked by TWIZA', function (TestRunner $r) use ($moduleDir) {
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+
+    $start = strpos($main, 'function hookActionQuickOrderBeforeValidateOrder');
+    $r->assert($start !== false, 'the pre-validation listener exists');
+    $body = substr($main, $start, 2600);
+
+    /* The branch that keeps every existing product page working. */
+    $r->assert(strpos($body, 'PlanTokenChannel::contractRequired()') !== false,
+        'it asks whether the contract applies');
+    $r->assert(preg_match('/if \(!PlanTokenChannel::contractRequired\(\)\) \{\s*return \x27\x27;/', $body) === 1,
+        'and returns immediately when it does not');
+
+    /* An error in our pre-check must not cost a sale. */
+    $r->assert(strpos($body, 'catch (\Throwable') !== false, 'a failure is caught');
+    $r->assert(substr_count($body, "return '';") >= 3, 'and lets the order proceed');
+
+    /* The customer message names no internal reason. */
+    $r->assert(stripos($body, 'expired') === false, 'the customer is not told the token expired');
+    $r->assert(stripos($body, 'already used') === false, 'nor that it was already used');
+});
+
+$r->test('318. The verification harness cannot orphan what it makes', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/cli/verification-harness.php';
+    $r->assert(is_file($path), 'the harness exists');
+
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    /* Identity written BEFORE anything is created — the ordering is the whole
+       point (ADR-116). */
+    $r->assert(strpos($code, 'public function begin()') !== false, 'a run announces itself');
+    $r->assert(strpos($code, 'begin() must run before anything is created') !== false,
+        'and creating without begin() is refused');
+
+    /* A standalone cleanup that needs nothing from the original process. */
+    $r->assert(strpos($code, '--cleanup-run=') !== false, 'a run can be cleaned by id');
+    $r->assert(strpos($code, '--cleanup-all') !== false, 'or all at once');
+    $r->assert(strpos($code, 'openRuns') !== false, 'and open runs can be listed');
+
+    /* Ownership, not heuristics. */
+    $r->assert(strpos($code, 'MARKER_PREFIX') !== false, 'rows carry a run marker');
+    $r->assert(strpos($code, 'isSafeToRemove') !== false, 'and a real reference blocks removal');
+    $r->assert(strpos($code, 'claimedContexts') !== false, 'contexts must be claimed explicitly');
+
+    /* NEVER a generic purge. */
+    foreach (['deleteorders', 'purgeorders', 'TRUNCATE'] as $forbidden) {
+        $r->assert(stripos($code, $forbidden) === false, 'the harness never uses ' . $forbidden);
+    }
+
+    /* And no example anywhere pipes a side-effecting run through head. */
+    $r->assert(strpos($code, '| head') === false, 'no example pipes a run through head');
+});
+
+$r->test('319. Eighteen transport checks exist, are labelled, and are read-only', function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    $keys = [
+        'token_transport_legacy_cookie_used', 'token_transport_invalid',
+        'token_transport_missing_evidence', 'token_cookie_post_mismatch',
+        'contract_required_without_token', 'quickorder_extension_point_unavailable',
+        'quickorder_version_unexpected', 'contract_listener_unavailable',
+        'verification_run_left_open', 'verification_orders_present',
+        'contract_entry_point_enabled', 'contract_required_without_entry_point',
+        'token_plaintext_in_failure_log', 'harness_uses_generic_purge',
+        'multiple_contexts_per_session_informational', 'order_context_transport_not_post',
+        'prevalidation_hook_unavailable', 'front_office_beyond_contract_block',
+    ];
+
+    $r->assertSame(18, count($keys), 'eighteen checks are claimed');
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, "'" . $key . "'") !== false, $key . ' is checked');
+        $r->assert(strpos($service, "'" . $key . "' =>") !== false, $key . ' is labelled');
+    }
+
+    /* Several contexts at once is NORMAL multi-tab behaviour, and the check
+       exists to say so out loud rather than to flag it. */
+    $r->assert(strpos($repo, 'normal multi-tab behaviour') !== false,
+        'multi-tab is documented as normal, not as a fault');
+});
+
+$r->test('320. Two new failure codes, and one of them is not a failure', function (TestRunner $r) {
+    $r->assert(AttachmentFailure::isValid(AttachmentFailure::CONTRACT_TOKEN_REQUIRED),
+        'contract_token_required is declared');
+    $r->assert(AttachmentFailure::isValid(AttachmentFailure::COOKIE_POST_MISMATCH),
+        'cookie_post_mismatch is declared');
+
+    foreach ([AttachmentFailure::CONTRACT_TOKEN_REQUIRED, AttachmentFailure::COOKIE_POST_MISMATCH] as $code) {
+        $r->assert(isset(AttachmentFailure::labels()[$code]), $code . ' has a label');
+    }
+
+    /* A mismatch is an OBSERVATION: the submission carried the right token,
+       the POST won, and the order attached. Counting it as a failure would
+       make the failure count rise every time a stale cookie lingered. */
+    $r->assert(AttachmentFailure::isBenign(AttachmentFailure::COOKIE_POST_MISMATCH),
+        'a POST/cookie disagreement is benign — the POST won and the order attached');
+
+    /* A contract page that promised a plan and delivered none is NOT benign. */
+    $r->assert(!AttachmentFailure::isBenign(AttachmentFailure::CONTRACT_TOKEN_REQUIRED),
+        'but a contract page with no token is a real fault');
+    $r->assert(AttachmentFailure::isBenign(AttachmentFailure::TOKEN_MISSING),
+        'while ordinary tokenless traffic stays benign');
+});
 
 exit($r->summary());

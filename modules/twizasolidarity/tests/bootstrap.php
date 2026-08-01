@@ -255,3 +255,39 @@ if (!function_exists('bqSQL')) {
         return str_replace('`', '\\`', (string) $string);
     }
 }
+
+/**
+ * PrestaShop's `Tools`, reduced to the one thing this module asks of it.
+ *
+ * `PlanTokenChannel` guards every call with `class_exists('\Tools')` so it
+ * degrades safely outside PrestaShop — which meant that without this double
+ * the POST transport was untestable and silently resolved to "no token"
+ * (P8.5). A stand-in that reads the superglobals is enough, and matches what
+ * the real one does for a plain scalar.
+ */
+if (!class_exists('Tools')) {
+    class Tools
+    {
+        public static function getValue($key, $defaultValue = false)
+        {
+            if (!is_string($key) || $key === '') {
+                return false;
+            }
+
+            if (isset($_POST[$key])) {
+                return $_POST[$key];
+            }
+
+            if (isset($_GET[$key])) {
+                return $_GET[$key];
+            }
+
+            return $defaultValue;
+        }
+
+        public static function isSubmit($key)
+        {
+            return isset($_POST[$key]) || isset($_GET[$key]);
+        }
+    }
+}
