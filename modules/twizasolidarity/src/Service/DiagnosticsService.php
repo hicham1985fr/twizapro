@@ -24,6 +24,7 @@ use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\StockIntegrityRepository;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -425,6 +426,44 @@ class DiagnosticsService
             'offer_product_selector_unavailable' => 'The product selector service is unavailable',
             'offer_migration_error_collector_missing' => 'The migration error collector is unavailable',
             'offer_intended_null_stored_as_zero' => 'Optional values stored as a misleading zero instead of NULL',
+            /* P5 — stock batches and the ledger. */
+            'stock_batch_without_offer' => 'Stock batches whose offer no longer exists',
+            'stock_batch_cooperative_mismatch' => 'Stock batches whose cooperative snapshot no longer resolves',
+            'stock_batch_product_missing' => 'Stock batches whose product no longer exists',
+            'stock_batch_attribute_invalid' => 'Stock batches with an invalid combination snapshot',
+            'stock_batch_invalid_economics' => 'Stock batches with an invalid price or currency snapshot',
+            'stock_batch_invalid_vocabulary' => 'Stock batches with an unknown supply mode or status',
+            'stock_batch_invalid_dates' => 'Stock batches whose expiry date precedes production',
+            'stock_batch_expired_with_balance' => 'Expired stock batches that still hold stock',
+            'stock_batch_archived_with_balance' => 'Archived stock batches with a non-zero balance',
+            'stock_batch_duplicate_code' => 'Duplicate stock batch codes',
+            'stock_batch_duplicate_supplier_lot' => 'Duplicate supplier lot references within one offer',
+            'stock_batch_test_fixture' => 'Stock batch test fixtures still present',
+            'stock_movement_without_batch' => 'Ledger movements whose batch is missing',
+            'stock_movement_without_location' => 'Ledger movements whose storage location is missing',
+            'stock_movement_zero_delta' => 'Ledger movements that change nothing',
+            'stock_movement_sign_mismatch' => 'Ledger movements whose sign contradicts their type',
+            'stock_movement_duplicate_idempotency' => 'Duplicate idempotency keys in the ledger',
+            'stock_transfer_incomplete_pair' => 'Transfers missing one of their two sides',
+            'stock_transfer_pair_not_balanced' => 'Transfer pairs that do not sum to zero',
+            'stock_transfer_same_location' => 'Transfers whose source and destination are the same',
+            'stock_movement_reversed_twice' => 'Ledger movements reversed more than once',
+            'stock_reversal_sign_invalid' => 'Corrections that do not exactly reverse their original',
+            'stock_movement_missing_reason' => 'Manual adjustments or corrections with no reason',
+            'stock_movement_invalid_actor' => 'Ledger movements with an invalid actor',
+            'stock_movement_invalid_reference' => 'Ledger movements with an unknown reference type',
+            'stock_movement_predates_batch' => 'Ledger movements created before their batch',
+            'stock_movement_inactive_location' => 'Ledger movements in an inactive storage location',
+            'stock_movement_non_storage_point' => 'Ledger movements in a sales point that cannot store stock',
+            'stock_opening_invalid_location_type' => 'Opening balances in an invalid location type',
+            'stock_movement_into_closed_batch' => 'Ledger movements posted to a closed or archived batch',
+            'stock_intended_null_as_zero' => 'Ledger references stored as a misleading zero instead of NULL',
+            'stock_movement_test_fixture' => 'Ledger test fixtures still present',
+            'stock_negative_balance_by_location' => 'Negative stock balance in a storage location',
+            'stock_negative_balance_by_batch' => 'Negative stock balance on a batch',
+            'stock_usage_guard_not_registered' => 'A usage guard has stopped counting stock dependencies',
+            'stock_append_only_surface_violated' => 'The ledger repository exposes a mutation method',
+            'stock_available_written_by_twiza' => 'TWIZA writes to the PrestaShop stock_available table',
         ];
 
         $out = [];
@@ -444,6 +483,10 @@ class DiagnosticsService
            the page keeps working mid-upgrade. */
         $offerChecks = new OfferIntegrityRepository();
         $checks = array_merge($checks, $offerChecks->runAll());
+
+        /* P5 checks. Same contract: an empty set before schema 5 exists. */
+        $stockChecks = new StockIntegrityRepository();
+        $checks = array_merge($checks, $stockChecks->runAll());
 
         foreach ($checks as $check) {
             $out[] = [
