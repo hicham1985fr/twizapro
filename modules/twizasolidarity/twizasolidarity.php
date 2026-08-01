@@ -40,6 +40,7 @@ use Twiza\Solidarity\Application\Reservation\ReservationService;
 use Twiza\Solidarity\Domain\Reservation\ReleaseReason;
 use Twiza\Solidarity\Application\Cart\CartPlanService;
 use Twiza\Solidarity\Application\Cart\OrderAttachmentService;
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentPlanningService;
 use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
 use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
@@ -559,10 +560,38 @@ class TwizaSolidarity extends Module
                still held back from everybody else; it leaves when a sale_out
                movement is posted, which is P10 (ADR-118). */
             if (!empty($attachment['attached']) && (int) $attachment['id_ts_cart_context'] > 0) {
-                (new ReservationLifecycleService())->confirm(
+                $confirmation = (new ReservationLifecycleService())->confirm(
                     (int) $attachment['id_ts_cart_context'],
                     (int) $attachment['id_ts_order_context']
                 );
+
+                /* ── P10: write down HOW the order will be served ─────────
+
+                   Only after the reservation is confirmed, because planning
+                   copies allocations a confirmed reservation owns.
+
+                   NO MOVEMENT HAPPENS HERE. Planning is bookkeeping: it
+                   records which batch serves which line and stops. Stock
+                   leaves when a person confirms it physically left, and this
+                   hook is not a person (ADR-131).
+
+                   A planning failure MUST NOT break the order. The order
+                   exists, the customer has committed, and an unplanned
+                   fulfillment is a reconciliation task — the reservation is
+                   still confirmed and still holding the stock, so nothing has
+                   been given away (ADR-136). */
+                if (!empty($confirmation['ok']) && (int) $attachment['id_ts_order_context'] > 0) {
+                    $planning = (new FulfillmentPlanningService())->plan(
+                        (int) $attachment['id_ts_order_context']
+                    );
+
+                    if (empty($planning['ok'])) {
+                        (new Logger())->error('fulfillment_planning_failed', [
+                            'id_ts_order_context' => (int) $attachment['id_ts_order_context'],
+                            'code' => (string) ($planning['code'] ?? 'unknown'),
+                        ]);
+                    }
+                }
             } elseif ((int) $attachment['id_ts_cart_context'] > 0) {
                 /* The order exists but TWIZA could not attach it. Releasing
                    the reservation NOW rather than waiting for its TTL: the
