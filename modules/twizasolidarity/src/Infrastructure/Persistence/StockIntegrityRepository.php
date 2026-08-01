@@ -557,9 +557,14 @@ final class StockIntegrityRepository
                 continue;
             }
 
-            $code = (string) file_get_contents($file->getPathname());
+            /* Comments stripped, and the verbs anchored. Without a word
+               boundary `UPDATE` matches inside `updated_at`, so a file that
+               merely mentions both `updated_at` and `stock_available` was
+               reported as writing to it — which P11.5 triggered by adding a
+               scan whose own pattern names both. */
+            $code = self::stripComments((string) file_get_contents($file->getPathname()));
 
-            if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,120}stock_available/i', $code)
+            if (preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,120}stock_available/i', $code)
                 || preg_match('/StockAvailable::(update|set)/i', $code)) {
                 return $file->getFilename();
             }
@@ -569,6 +574,24 @@ final class StockIntegrityRepository
     }
 
     /* ═══════════════════════════ Internals ═══════════════════════════ */
+
+    /** Source with comments removed, so a scan reads code and not prose. */
+    private static function stripComments(string $source): string
+    {
+        $out = '';
+
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+
+            $out .= is_array($token) ? $token[1] : $token;
+        }
+
+        return $out;
+    }
+
+
 
     private function batches(): string
     {

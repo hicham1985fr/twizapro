@@ -4021,6 +4021,58 @@
           <source>You do not have permission to change replenishment planning.</source>
           <target>ليست لديك صلاحية تعديل تخطيط إعادة التموين.</target>
         </trans-unit>
+        <trans-unit id="07000c32420abcaa3aad42a6aba03c55e2cc0ef5" resname="Age is measured from when the goods were expected, shipped or arrived — never from when the record was last edited. Adding a note to a shipment does not make it fresh again.">
+          <source>Age is measured from when the goods were expected, shipped or arrived — never from when the record was last edited. Adding a note to a shipment does not make it fresh again.</source>
+          <target>يُحسب العمر انطلاقاً من تاريخ توقُّع البضاعة أو شحنها أو وصولها — لا من تاريخ آخر تعديل للسجل. إضافة ملاحظة إلى شحنة لا تجعلها حديثة من جديد.</target>
+        </trans-unit>
+        <trans-unit id="9acd50304106024df5218913156ae88f6e11b65c" resname="No outstanding expected inbound.">
+          <source>No outstanding expected inbound.</source>
+          <target>لا يوجد وارد متوقَّع قائم.</target>
+        </trans-unit>
+        <trans-unit id="2657cbed608d7e191f6071d09e18412db6d1970f" resname="Reference date">
+          <source>Reference date</source>
+          <target>التاريخ المرجعي</target>
+        </trans-unit>
+        <trans-unit id="edc6e095c82175072b012f0ac71699f99c045c8b" resname="Reference source">
+          <source>Reference source</source>
+          <target>مصدر التاريخ</target>
+        </trans-unit>
+        <trans-unit id="ff9f1ff32120d8b893c1ded522d49590353b29a6" resname="Age">
+          <source>Age</source>
+          <target>العمر</target>
+        </trans-unit>
+        <trans-unit id="5b968bd2c47b3621328bcde661b5d00bbb234e51" resname="Freshness">
+          <source>Freshness</source>
+          <target>الحداثة</target>
+        </trans-unit>
+        <trans-unit id="c4b6fc667622163b0d485f54999fbaa5e19b5b3b" resname="Counts as supply">
+          <source>Counts as supply</source>
+          <target>يُحسب كتوريد</target>
+        </trans-unit>
+        <trans-unit id="c578ebd5bf60b09b0ef2749e49a03dfbf6f9fba4" resname="Last edited (audit only)">
+          <source>Last edited (audit only)</source>
+          <target>آخر تعديل (للتدقيق فقط)</target>
+        </trans-unit>
+        <trans-unit id="ee7355cad3c01238a59f8038e5dc7c1905ef49c0" resname="no operational date">
+          <source>no operational date</source>
+          <target>لا يوجد تاريخ عملياتي</target>
+        </trans-unit>
+        <trans-unit id="2ca8b4b391c20c0b6918979ecd1fe960b42f6fdb" resname="due in">
+          <source>due in</source>
+          <target>مستحق خلال</target>
+        </trans-unit>
+        <trans-unit id="00f554d678f26112aad9d51d7a8d2d590eb74801" resname="included">
+          <source>included</source>
+          <target>مشمول</target>
+        </trans-unit>
+        <trans-unit id="7471fce8530d7bd0b0f7ad1269e277308456da4b" resname="excluded">
+          <source>excluded</source>
+          <target>مستبعَد</target>
+        </trans-unit>
+        <trans-unit id="c6516ff03a6087b8d9f726fe4d555a7ed1ed1736" resname="Acknowledgement statuses are operator-recorded. TWIZA sends nothing to cooperatives and receives nothing back; a status says what somebody entered, not what a cooperative confirmed.">
+          <source>Acknowledgement statuses are operator-recorded. TWIZA sends nothing to cooperatives and receives nothing back; a status says what somebody entered, not what a cooperative confirmed.</source>
+          <target>حالات الإقرار يسجّلها المشغِّل. تويزة لا ترسل شيئاً إلى التعاونيات ولا تستقبل منها شيئاً؛ الحالة تقول ما أدخله شخص، لا ما أكّدته تعاونية.</target>
+        </trans-unit>
     </body>
   </file>
 </xliff>

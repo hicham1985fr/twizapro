@@ -67,7 +67,8 @@ final class ReplenishmentIntegrityRepository
             $this->requestChecks(),
             $this->offerChecks(),
             $this->conversionChecks(),
-            $this->boundaryChecks()
+            $this->boundaryChecks(),
+            $this->inboundAgeChecks()
         );
     }
 
@@ -414,6 +415,234 @@ final class ReplenishmentIntegrityRepository
                  WHERE s.`id_ts_cooperative` <> o.`id_ts_cooperative`',
                 'l.`id_ts_replenishment_shipment_link`'),
         ];
+    }
+
+    /* ═══════════════════════ Inbound age (51–70) ═══════════════════════ */
+
+    /**
+     * The P11.5 closure checks.
+     *
+     * Half of them are SOURCE scans, because the defect P11.5 fixes was not a
+     * bad row — it was a bad line of code. A data check could never have found
+     * `updated_at` being used as an age reference; only reading the source
+     * could (ADR-151).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function inboundAgeChecks(): array
+    {
+        $p = _DB_PREFIX_;
+        $NE = $p . ReplenishmentRepository::TABLE_NEED;
+        $CL = $p . ReplenishmentRepository::TABLE_CLOSURE;
+        $SH = $p . 'ts_stock_shipment';
+        $SI = $p . 'ts_stock_shipment_item';
+        $inbound = self::quoteList(ReplenishmentRepository::inboundStatuses());
+        $sources = $this->ageSources();
+        $offenders = $this->ageSourceOffenders($sources);
+
+        return [
+            /* 51 — THE DEFECT ITSELF. Any age arithmetic on `updated_at`. */
+            $this->staticResult('inbound_age_uses_updated_at', self::SEVERITY_ERROR,
+                count($offenders['updated_at']), implode(', ', $offenders['updated_at'])),
+
+            /* 52 — a second staleness calculation anywhere but the policy. */
+            $this->staticResult('inbound_age_duplicated_calculation', self::SEVERITY_ERROR,
+                count($offenders['duplicate']), implode(', ', $offenders['duplicate'])),
+
+            /* 53 — SQL date arithmetic, which cannot be unit-tested and would
+                    drift from the policy the moment either changed. */
+            $this->staticResult('inbound_age_sql_date_arithmetic', self::SEVERITY_ERROR,
+                count($offenders['sql_date']), implode(', ', $offenders['sql_date'])),
+
+            /* 54 — the policy must stay pure, or it cannot be trusted to give
+                    the same answer twice. */
+            $this->staticResult('inbound_age_policy_impure', self::SEVERITY_ERROR,
+                count($offenders['impure']), implode(', ', $offenders['impure'])),
+
+            /* 55 — the canonical policy must exist and be reachable. */
+            $this->staticResult('inbound_age_policy_unavailable', self::SEVERITY_ERROR,
+                class_exists('\\Twiza\\Solidarity\\Domain\\Replenishment\\ExpectedInboundAgePolicy') ? 0 : 1,
+                'ExpectedInboundAgePolicy'),
+
+            /* 56 — and the repository must actually call it. */
+            $this->staticResult('inbound_age_policy_not_applied', self::SEVERITY_ERROR,
+                count($offenders['not_applied']), implode(', ', $offenders['not_applied'])),
+
+            /* 57 — an inbound shipment with no operational date at all is a
+                    record nobody finished. Warning, not error: it is still
+                    classified, from `created_at`. */
+            $this->result('inbound_missing_operational_dates', self::SEVERITY_WARNING,
+                'FROM `' . $SH . '` s
+                 WHERE s.`status` IN (' . $inbound . ')
+                   AND s.`expected_at` IS NULL AND s.`shipped_at` IS NULL AND s.`arrived_at` IS NULL',
+                's.`code`'),
+
+            /* 58 — arrived, but nobody recorded when. The status says the
+                    goods are here and the dates cannot say since when. */
+            $this->result('inbound_arrived_without_arrival_date', self::SEVERITY_WARNING,
+                'FROM `' . $SH . '` s
+                 WHERE s.`status` IN ("arrived", "receiving", "partially_received")
+                   AND s.`arrived_at` IS NULL', 's.`code`'),
+
+            /* 59 — the `0000-00-00` sentinel, which reads as 1970 to every
+                    date function (the P4.5 audit). */
+            $this->result('inbound_zero_date_sentinel', self::SEVERITY_ERROR,
+                'FROM `' . $SH . '` s
+                 WHERE s.`expected_at` = "0000-00-00" OR s.`shipped_at` = "0000-00-00"
+                    OR s.`arrived_at` = "0000-00-00 00:00:00"', 's.`code`'),
+
+            /* 60 — a promised date before the shipment existed. */
+            $this->result('inbound_expected_before_created', self::SEVERITY_WARNING,
+                'FROM `' . $SH . '` s
+                 WHERE s.`expected_at` IS NOT NULL AND s.`expected_at` <> "0000-00-00"
+                   AND s.`expected_at` < DATE(s.`created_at`)', 's.`code`'),
+
+            /* 61 — arrived before it was shipped. */
+            $this->result('inbound_arrived_before_shipped', self::SEVERITY_ERROR,
+                'FROM `' . $SH . '` s
+                 WHERE s.`arrived_at` IS NOT NULL AND s.`shipped_at` IS NOT NULL
+                   AND s.`shipped_at` <> "0000-00-00" AND DATE(s.`arrived_at`) < s.`shipped_at`',
+                's.`code`'),
+
+            /* 62 — a closure recorded against a line with nothing outstanding
+                    at the time, which would make the arithmetic go negative. */
+            $this->result('inbound_closure_exceeds_expected', self::SEVERITY_ERROR,
+                'FROM `' . $CL . '` c
+                 JOIN `' . $SI . '` si ON si.`id_ts_stock_shipment_item` = c.`id_ts_stock_shipment_item`
+                 WHERE c.`closed_quantity` > si.`expected_quantity`',
+                'c.`id_ts_shipment_remainder_closure`'),
+
+            /* 63 — a stored need whose stale figure and expected figure are
+                    both positive is a snapshot taken before P11.5, or one
+                    where a stale line leaked into supply. */
+            $this->result('inbound_stale_and_expected_together', self::SEVERITY_WARNING,
+                'FROM `' . $NE . '` n
+                 WHERE n.`stale_inbound_snapshot` > 0 AND n.`expected_inbound_snapshot` > 0
+                   AND n.`resolved_at` IS NULL', 'n.`code`'),
+
+            /* 64 — negative remaining, which the repository clamps but which
+                    would mean receiving recorded more than was expected. */
+            $this->result('inbound_negative_remaining', self::SEVERITY_ERROR,
+                'FROM `' . $SI . '` si
+                 JOIN `' . $SH . '` s ON s.`id_ts_stock_shipment` = si.`id_ts_stock_shipment`
+                 WHERE s.`status` IN (' . $inbound . ')
+                   AND si.`expected_quantity` < COALESCE((
+                       SELECT SUM(rl.`received_quantity`) FROM `' . $p . 'ts_receiving_line` rl
+                       JOIN `' . $p . 'ts_receiving_session` rs
+                           ON rs.`id_ts_receiving_session` = rl.`id_ts_receiving_session`
+                       WHERE rl.`id_ts_stock_shipment_item` = si.`id_ts_stock_shipment_item`
+                         AND rs.`status` = "committed"), 0)',
+                'si.`id_ts_stock_shipment_item`'),
+
+            /* 65 — acknowledgement statuses without an employee. They are
+                    OPERATOR-RECORDED, and an operator record with nobody's
+                    name on it is a claim about a cooperative that nobody
+                    made (ADR-154). */
+            $this->result('acknowledgement_without_employee', self::SEVERITY_ERROR,
+                'FROM `' . $p . ReplenishmentRepository::TABLE_REQUEST . '` r
+                 WHERE r.`request_status` IN ("sent_to_cooperative", "partially_acknowledged", "acknowledged")
+                   AND (r.`approved_by_employee` IS NULL OR r.`approved_by_employee` = 0)', 'r.`code`'),
+
+            /* 66 — a need snapshot with no inbound policy recorded anywhere is
+                    from before the policy existed. */
+            $this->result('inbound_policy_version_missing', self::SEVERITY_WARNING,
+                'FROM `' . $NE . '` n WHERE n.`policy_version` IS NULL OR n.`policy_version` = ""',
+                'n.`code`'),
+
+            /* 67 — P11.5 must not have grown a stock write. */
+            $this->staticResult('p11_5_stock_mutation', self::SEVERITY_ERROR,
+                count($offenders['stock']), implode(', ', $offenders['stock'])),
+
+            /* 68 */
+            $this->staticResult('p11_5_stock_available_write', self::SEVERITY_ERROR,
+                count($offenders['stock_available']), implode(', ', $offenders['stock_available'])),
+
+            /* 69 */
+            $this->staticResult('p11_5_product_modification', self::SEVERITY_ERROR,
+                count($offenders['product']), implode(', ', $offenders['product'])),
+
+            /* 70 — test fixtures left behind. */
+            $this->result('inbound_test_fixture_present', self::SEVERITY_WARNING,
+                'FROM `' . $SH . '` s WHERE s.`code` LIKE "TEST-%"', 's.`code`'),
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function ageSources(): array
+    {
+        $paths = [
+            'ExpectedInboundAgePolicy' => '/src/Domain/Replenishment/ExpectedInboundAgePolicy.php',
+            'ReplenishmentRepository' => '/src/Infrastructure/Persistence/ReplenishmentRepository.php',
+            'ReplenishmentNeedService' => '/src/Application/Replenishment/ReplenishmentNeedService.php',
+            'ReplenishmentReconciliationService' => '/src/Application/Replenishment/ReplenishmentReconciliationService.php',
+            'AdminTsReplenishmentController' => '/controllers/admin/AdminTsReplenishmentController.php',
+        ];
+
+        $out = [];
+
+        foreach ($paths as $name => $path) {
+            $full = $this->moduleDir . $path;
+
+            if (is_file($full)) {
+                $out[$name] = self::stripComments((string) file_get_contents($full));
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<string, string> $sources
+     *
+     * @return array<string, string[]>
+     */
+    private function ageSourceOffenders(array $sources): array
+    {
+        $o = ['updated_at' => [], 'duplicate' => [], 'sql_date' => [], 'impure' => [],
+              'not_applied' => [], 'stock' => [], 'stock_available' => [], 'product' => []];
+
+        foreach ($sources as $name => $code) {
+            /* Age arithmetic on `updated_at` in any form. */
+            if (preg_match('/updated_at[^;\n]{0,60}(strtotime|DATEDIFF|TIMESTAMPDIFF|<\s*\$stale|>\s*\$stale)/i', $code)
+                || preg_match('/\$stale[A-Za-z]*\s*[=<>].{0,80}updated_at/i', $code)) {
+                $o['updated_at'][] = $name;
+            }
+
+            /* A second staleness comparison outside the policy. */
+            if ($name !== 'ExpectedInboundAgePolicy'
+                && preg_match('/STALE_(INBOUND_)?DAYS[^;\n]{0,80}\*\s*86400/', $code)) {
+                $o['duplicate'][] = $name;
+            }
+
+            if (preg_match('/\b(DATEDIFF|TIMESTAMPDIFF|DATE_SUB|DATE_ADD)\s*\(/i', $code)) {
+                $o['sql_date'][] = $name;
+            }
+
+            if ($name === 'ExpectedInboundAgePolicy'
+                && (preg_match('/\bDb::|_DB_PREFIX_|executeS|getValue/', $code)
+                    || preg_match('/\bdate\s*\(|time\s*\(\)|new Clock|new DateTime/', $code))) {
+                $o['impure'][] = $name;
+            }
+
+            if ($name === 'ReplenishmentRepository'
+                && strpos($code, 'ExpectedInboundAgePolicy::classify(') === false) {
+                $o['not_applied'][] = $name;
+            }
+
+            if (preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,160}(ts_stock_batch|ts_stock_movement)/i', $code)) {
+                $o['stock'][] = $name;
+            }
+
+            if (preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code)) {
+                $o['stock_available'][] = $name;
+            }
+
+            if (preg_match('/UPDATE[^;]{0,80}`?' . preg_quote(_DB_PREFIX_, '/') . 'product`?\s+SET/i', $code)) {
+                $o['product'][] = $name;
+            }
+        }
+
+        return $o;
     }
 
     /* ═══════════════════════ Boundaries (47–50) ═══════════════════════ */

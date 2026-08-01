@@ -5993,7 +5993,10 @@ $r->test('156. P5 never writes to PrestaShop stock_available', function (TestRun
     foreach (p3_source_files($moduleDir) as $path) {
         $code = strip_php_comments((string) file_get_contents($path));
 
-        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,120}stock_available/i', $code)) {
+        /* Verbs anchored: `UPDATE` matches inside the word `updated_at`,
+           and P11.5 added a diagnostics file whose own detector pattern names
+           both. This scan reported that detector as a write. */
+        if (preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,120}stock_available/i', $code)) {
             $offenders[] = basename($path) . ':stock-available-write';
         }
         if (preg_match('/StockAvailable::(update|set|synchronize)/i', $code)) {
@@ -6143,8 +6146,14 @@ $r->test('159. The ledger diagnostics are read-only and cover the invariants', f
         !preg_match('/executeS\(\s*[\'"](INSERT|UPDATE|DELETE|ALTER|DROP|TRUNCATE|REPLACE)/i', $code),
         'and runs no write statement'
     );
+    /* The detector's own pattern is the only INSERT in the file. P11.5
+       anchored the verbs on word boundaries — `UPDATE` was matching inside
+       the word `updated_at` — so the literal is now `INSERT\\s+INTO`. */
+    /* One INSERT in the whole file, and it is the detector's own pattern.
+       Counted as the bare verb rather than the full literal, because P11.5
+       anchored the pattern and the literal spelling changed with it. */
     $r->assert(
-        substr_count($code, 'INSERT INTO') === 1,
+        substr_count($code, 'INSERT') === 1,
         'the only occurrence of INSERT is inside the stock_available detector'
     );
     $r->assert(!preg_match('/function (repair|fix|autoFix|heal)/i', $code), 'nothing repairs anything');
@@ -8643,7 +8652,7 @@ $r->test('217. P7A crosses none of the lines the phase drew', function (TestRunn
 
         /* The one the brief asks for a failing test on. */
         $r->assert(
-            !preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $source),
+            !preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,160}stock_available/i', $source),
             $name . ' writes no SQL against stock_available'
         );
         $r->assert(
@@ -9693,7 +9702,7 @@ $r->test('254. P7A.5 writes nothing, and its diagnostics are complete', function
         $name = basename($path);
 
         $r->assert(
-            preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+            preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,160}stock_available/i', $code) !== 1,
             $name . ' contains no write to stock_available'
         );
         $r->assert(
@@ -10370,7 +10379,7 @@ $r->test('279. A quote reserves nothing, and the code cannot quietly start', fun
         $name = basename($path);
 
         /* THE STANDING PROHIBITION for this phase. */
-        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+        $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,160}stock_available/i', $code) !== 1,
             $name . ' contains no write to stock_available');
         $r->assert(preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize)/i', $code) !== 1,
             $name . ' calls no StockAvailable writer');
@@ -11438,12 +11447,12 @@ $r->test('321. A reservation is not a ledger movement', function (TestRunner $r)
 
         /* Reading the movement table to compute a balance is the job.
            WRITING one is the thing that must never happen (ADR-118). */
-        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,120}ts_stock_movement/i', $code) !== 1,
+        $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE)\\b[^;]{0,120}ts_stock_movement/i', $code) !== 1,
             $name . ' writes no stock movement');
         $r->assert(strpos($code, 'StockLedgerService') === false,
             $name . ' does not reach for the ledger service');
         $r->assert(stripos($code, 'sale_out') === false, $name . ' creates no sale_out');
-        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+        $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,160}stock_available/i', $code) !== 1,
             $name . ' never writes stock_available');
         $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1, $name . ' registers no hook');
         $r->assert(preg_match('/\b(class|function)\s+\w*(Fulfilment|Fulfillment|Shipment)\w*/i', $code) !== 1,
@@ -11798,7 +11807,7 @@ $r->test('335. Confirmed holds stock and is not consumed', function (TestRunner 
 
     /* Nothing in the lifecycle writes a movement. */
     $r->assert(strpos($service, 'movement_created') !== false, 'every outcome says so explicitly');
-    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,120}ts_stock_movement/i', $service) !== 1,
+    $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE)\\b[^;]{0,120}ts_stock_movement/i', $service) !== 1,
         'and none of it writes one');
 });
 
@@ -12238,9 +12247,9 @@ $r->test('350. Planning copies the allocations and moves nothing', function (Tes
     /* NO MOVEMENT, in any branch. */
     $r->assert(stripos($code, 'sale_out') === false, 'planning never names sale_out');
     $r->assert(strpos($code, 'StockLedgerService') === false, 'and never reaches for the ledger');
-    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,120}ts_stock_movement/i', $code) !== 1,
+    $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE)\\b[^;]{0,120}ts_stock_movement/i', $code) !== 1,
         'and writes no movement row');
-    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+    $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,160}stock_available/i', $code) !== 1,
         'and never writes stock_available');
     $r->assert(preg_match('/UPDATE[^;]{0,80}`?\w*product`?\s+SET/i', $code) !== 1,
         'and never updates a product');
@@ -12687,7 +12696,7 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
         $code = strip_php_comments((string) file_get_contents($moduleDir . $path));
 
         /* StockAvailable synchronisation remains deferred (ADR-140). */
-        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+        $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,160}stock_available/i', $code) !== 1,
             $name . ' never writes stock_available');
         $r->assert(preg_match('/StockAvailable::(update|set|synchronize)/i', $code) !== 1,
             $name . ' never calls a StockAvailable writer');
@@ -13191,7 +13200,7 @@ $r->test('374. Conversion creates a shipment, and never stock', function (TestRu
     $r->assert(stripos($code, 'receipt_in') === false, 'it posts no receipt');
     $r->assert(stripos($code, 'sale_out') === false, 'and no sale');
     $r->assert(strpos($code, 'StockLedgerService') === false, 'and never reaches for the ledger');
-    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,140}(ts_stock_batch|ts_stock_movement)/i', $code) !== 1,
+    $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE)\\b[^;]{0,140}(ts_stock_batch|ts_stock_movement)/i', $code) !== 1,
         'and writes no batch or movement');
     $r->assert(strpos($code, "'batch_created' => false") !== false, 'and says so in its result');
 
@@ -13294,8 +13303,9 @@ $r->test('377. Fifty replenishment diagnostics, all SELECT, all labelled', funct
     if (preg_match_all("/\\\$this->(?:static)?[Rr]esult\('([a-z0-9_]+)'/", $stripped, $m)) {
         $keys = $m[1];
     }
-    $r->assertSame(50, count($keys), 'fifty checks');
-    $r->assertSame(50, count(array_unique($keys)), 'and fifty distinct keys');
+    /* Fifty in P11; P11.5 added twenty more. */
+    $r->assertSame(70, count($keys), 'seventy checks');
+    $r->assertSame(70, count(array_unique($keys)), 'and seventy distinct keys');
 
     $labels = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
     foreach ($keys as $key) {
@@ -13433,9 +13443,9 @@ $r->test('380. P11 stays inside its boundaries', function (TestRunner $r) use ($
         $code = strip_php_comments((string) file_get_contents($moduleDir . $path));
 
         /* NO STOCK. Goods become stock in receiving, and nowhere else. */
-        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,160}(ts_stock_batch|ts_stock_movement)/i', $code) !== 1,
+        $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE)\\b[^;]{0,160}(ts_stock_batch|ts_stock_movement)/i', $code) !== 1,
             $name . ' creates no batch or movement');
-        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+        $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,160}stock_available/i', $code) !== 1,
             $name . ' never writes stock_available');
         $r->assert(preg_match('/UPDATE[^;]{0,80}`?\w*product`?\s+SET/i', $code) !== 1,
             $name . ' never rewrites a product');
@@ -13478,6 +13488,422 @@ $r->test('380. P11 stays inside its boundaries', function (TestRunner $r) use ($
     $r->assert(!RequestSource::isWritable('availability_alert'), 'and is NOT writable in P11');
     $r->assertSame(count(RequestSource::all()) - 1, count(RequestSource::writableInP11()),
         'exactly one source is held back');
+});
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P11.5 — EXPECTED INBOUND AGE AND REPLENISHMENT-STATE CLOSURE
+   ═══════════════════════════════════════════════════════════════════════ */
+
+$r->test('381. There is ONE age policy, and it is pure', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Domain/Replenishment/ExpectedInboundAgePolicy.php';
+    $r->assert(is_file($path), 'the canonical policy exists');
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assertSame('EXPECTED_INBOUND_POLICY_V1', ExpectedInboundAgePolicy::VERSION, 'it is versioned');
+    $r->assertSame(30, ExpectedInboundAgePolicy::STALE_DAYS, 'thirty days');
+
+    /* PURE. No database, no clock of its own. The same shipment on the same
+       date must classify identically wherever it is asked (ADR-153). */
+    $r->assert(preg_match('/\bDb::|_DB_PREFIX_|executeS|getValue/', $code) !== 1, 'no database access');
+    $r->assert(preg_match('/\bdate\s*\(|\btime\s*\(\)|new Clock|new DateTime/', $code) !== 1,
+        'and no clock of its own');
+    $r->assert(preg_match('/function classify\(array \$row, string \$evaluatedAt\)/', $code) === 1,
+        'the evaluation date is injected');
+
+    /* No mutation of any kind. */
+    $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b/i', $code) !== 1, 'no SQL at all');
+
+    /* Deterministic: the same inputs give the same answer. */
+    $row = ['status' => 'expected', 'expected_at' => '2026-06-22',
+            'created_at' => '2026-06-01 00:00:00', 'remaining' => 7];
+    $a = ExpectedInboundAgePolicy::classify($row, '2026-08-01 09:00:00');
+    $b = ExpectedInboundAgePolicy::classify($row, '2026-08-01 23:00:00');
+    $r->assertSame($a, $b, 'and two calls on the same DAY agree exactly');
+});
+
+$r->test('382. updated_at is never an age reference', function (TestRunner $r) use ($moduleDir) {
+    $policy = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Replenishment/ExpectedInboundAgePolicy.php'));
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReplenishmentRepository.php'));
+    $need = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentNeedService.php'));
+
+    /* THE DEFECT P11.5 FIXES. `updated_at` says when somebody last touched the
+       ROW. Adding an internal note touches the row. P11 measured staleness by
+       exactly that, so a note edit turned stale units back into supply
+       (ADR-151). */
+    $r->assert(preg_match("/\\\$row\[[^\]]*updated_at/", $policy) !== 1,
+        'the policy never reads updated_at from its input');
+    $r->assert(preg_match('/updated_at[^;\n]{0,60}(strtotime|DATEDIFF|TIMESTAMPDIFF)/i', $policy) !== 1,
+        'and never does date arithmetic on it');
+
+    /* The repository may SELECT and RETURN it — for display, in an audit
+       column — but must not compute from it. */
+    $r->assert(preg_match('/\$stale[A-Za-z]*\s*=.{0,120}updated_at/s', $repo) !== 1,
+        'the repository computes no staleness from updated_at');
+    $r->assert(preg_match("/\\\$row\['updated_at'\]\s*<|>\s*\\\$staleBefore/", $repo) !== 1,
+        'and makes no comparison against it');
+    $r->assert(strpos($repo, '$staleBefore') === false,
+        'the old staleBefore cutoff is gone entirely');
+    $r->assert(strpos($repo, "'updated_at' => (string) \$row['updated_at']") !== false,
+        'it is still returned, for audit');
+
+    $r->assert(stripos($need, 'updated_at') === false, 'the need service never mentions it');
+
+    /* No SQL date arithmetic anywhere in the replenishment layer: it cannot be
+       unit-tested and would drift from the policy the moment either changed. */
+    foreach (['ReplenishmentRepository.php', 'ReplenishmentIntegrityRepository.php'] as $name) {
+        $code = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Infrastructure/Persistence/' . $name));
+        $r->assert(preg_match('/\b(DATEDIFF|TIMESTAMPDIFF|DATE_SUB|DATE_ADD)\s*\(/i', $code) !== 1,
+            $name . ' does no SQL date arithmetic');
+    }
+
+    /* And there is exactly ONE threshold constant, not two. */
+    $r->assertSame(ExpectedInboundAgePolicy::STALE_DAYS, ReplenishmentPolicy::STALE_INBOUND_DAYS,
+        'the replenishment policy delegates rather than holding a second copy');
+});
+
+$r->test('383. Reference-date precedence depends on status', function (TestRunner $r) {
+    /* Still on its way: the promised date is the promise. */
+    foreach (['expected', 'in_transit'] as $status) {
+        $r->assertSame(['expected_at', 'shipped_at', 'fallback_created_at'],
+            ExpectedInboundAgePolicy::precedenceFor($status), $status . ' prefers the expected date');
+    }
+
+    /* Arrived: an expected date from six weeks ago says nothing about a
+       shipment that turned up on Tuesday. */
+    foreach (['arrived', 'receiving', 'partially_received'] as $status) {
+        $r->assertSame(['arrived_at', 'expected_at', 'shipped_at', 'fallback_created_at'],
+            ExpectedInboundAgePolicy::precedenceFor($status), $status . ' prefers the arrival date');
+    }
+
+    /* `updated_at` is in NEITHER list, and there is no branch that reaches it. */
+    foreach (ExpectedInboundAgePolicy::sources() as $source) {
+        $r->assert($source !== 'updated_at', $source . ' is not updated_at');
+    }
+
+    $base = ['created_at' => '2026-05-01 00:00:00', 'remaining' => 5];
+
+    $c = ExpectedInboundAgePolicy::classify(array_merge($base,
+        ['status' => 'expected', 'expected_at' => '2026-07-25', 'shipped_at' => '2026-07-20']),
+        '2026-08-01 12:00:00');
+    $r->assertSame('expected_at', $c['reference_source'], 'expected_at wins when present');
+
+    $c = ExpectedInboundAgePolicy::classify(array_merge($base,
+        ['status' => 'in_transit', 'shipped_at' => '2026-07-28']), '2026-08-01 12:00:00');
+    $r->assertSame('shipped_at', $c['reference_source'], 'shipped_at is the fallback in transit');
+
+    $c = ExpectedInboundAgePolicy::classify(array_merge($base,
+        ['status' => 'arrived', 'expected_at' => '2026-06-22', 'arrived_at' => '2026-07-30 09:00:00']),
+        '2026-08-01 12:00:00');
+    $r->assertSame('arrived_at', $c['reference_source'], 'arrived_at wins once goods are here');
+    $r->assertSame(2, $c['age_days'], 'and the age is measured from it');
+    $r->assertSame('fresh', $c['freshness_status'], 'so a long-overdue shipment that ARRIVED is fresh');
+
+    /* A zero-date sentinel is not a date. */
+    $c = ExpectedInboundAgePolicy::classify(array_merge($base,
+        ['status' => 'expected', 'expected_at' => '0000-00-00']), '2026-08-01 12:00:00');
+    $r->assertSame('fallback_created_at', $c['reference_source'],
+        'the 0000-00-00 sentinel is treated as absent, not as 1970');
+});
+
+$r->test('384. The created_at fallback is labelled, never silent', function (TestRunner $r) {
+    $c = ExpectedInboundAgePolicy::classify(
+        ['status' => 'expected', 'created_at' => '2026-07-25 00:00:00', 'remaining' => 5],
+        '2026-08-01 12:00:00');
+
+    $r->assertSame('fallback_created_at', $c['reference_source'], 'it falls back to created_at');
+    $r->assert($c['uses_created_at_fallback'], 'AND SAYS SO');
+    $r->assertSame(7, $c['age_days'], 'and still ages it');
+    $r->assertSame('fresh', $c['freshness_status'], 'rather than assuming it fresh indefinitely');
+
+    /* An old creation date still goes stale — the fallback is not an exemption. */
+    $old = ExpectedInboundAgePolicy::classify(
+        ['status' => 'expected', 'created_at' => '2026-05-01 00:00:00', 'remaining' => 5],
+        '2026-08-01 12:00:00');
+    $r->assertSame('stale', $old['freshness_status'], 'a shipment created long ago is stale');
+    $r->assert(!$old['counts_as_projected_supply'], 'and excluded');
+
+    /* Nothing else sets the flag. */
+    $normal = ExpectedInboundAgePolicy::classify(
+        ['status' => 'expected', 'expected_at' => '2026-07-25', 'created_at' => '2026-05-01 00:00:00',
+         'remaining' => 5], '2026-08-01 12:00:00');
+    $r->assert(!$normal['uses_created_at_fallback'], 'a dated shipment does not raise the warning');
+});
+
+$r->test('385. A future date is fresh, and says how long until it is due', function (TestRunner $r) {
+    $c = ExpectedInboundAgePolicy::classify(
+        ['status' => 'in_transit', 'expected_at' => '2026-08-11',
+         'created_at' => '2026-06-01 00:00:00', 'remaining' => 7], '2026-08-01 12:00:00');
+
+    $r->assertSame('future', $c['freshness_status'], 'it is future, not stale and not merely fresh');
+    $r->assert($c['counts_as_projected_supply'], 'and it counts as supply');
+    $r->assertSame(-10, $c['age_days'], 'the age is NEGATIVE, not clamped to zero');
+    $r->assertSame(10, $c['days_until_expected'], 'and the days until due are reported');
+    $r->assertSame('expected_at', $c['reference_source'], 'from the expected date');
+
+    /* Clamping would lose the one number an operator wants (ADR-152). */
+    $r->assert($c['age_days'] < 0, 'a future promise is never reported as zero days old');
+});
+
+$r->test('386. The threshold is inclusive, and stated', function (TestRunner $r) {
+    $at = function (string $expected) {
+        return ExpectedInboundAgePolicy::classify(
+            ['status' => 'expected', 'expected_at' => $expected,
+             'created_at' => '2026-05-01 00:00:00', 'remaining' => 7], '2026-08-01 12:00:00');
+    };
+
+    $r->assertSame(29, $at('2026-07-03')['age_days'], 'twenty-nine days');
+    $r->assertSame('fresh', $at('2026-07-03')['freshness_status'], 'is fresh');
+
+    /* EXACTLY thirty. One documented rule, and it is inclusive. */
+    $r->assertSame(30, $at('2026-07-02')['age_days'], 'exactly thirty days');
+    $r->assertSame('fresh', $at('2026-07-02')['freshness_status'], 'IS STILL FRESH');
+    $r->assert($at('2026-07-02')['counts_as_projected_supply'], 'and counts as supply');
+
+    $r->assertSame(31, $at('2026-07-01')['age_days'], 'thirty-one days');
+    $r->assertSame('stale', $at('2026-07-01')['freshness_status'], 'is stale');
+    $r->assert(!$at('2026-07-01')['counts_as_projected_supply'], 'and does NOT count');
+
+    $r->assert(strpos(ExpectedInboundAgePolicy::describe()['threshold'], 'INCLUSIVE') !== false,
+        'and the policy states the rule rather than leaving it to an operator');
+
+    /* Day granularity: the time of day must not change the answer. */
+    $morning = ExpectedInboundAgePolicy::classify(
+        ['status' => 'expected', 'expected_at' => '2026-07-02',
+         'created_at' => '2026-05-01 00:00:00', 'remaining' => 7], '2026-08-01 00:01:00');
+    $night = ExpectedInboundAgePolicy::classify(
+        ['status' => 'expected', 'expected_at' => '2026-07-02',
+         'created_at' => '2026-05-01 00:00:00', 'remaining' => 7], '2026-08-01 23:59:00');
+    $r->assertSame($morning['freshness_status'], $night['freshness_status'],
+        'the same shipment classifies the same whatever time the screen is opened');
+});
+
+$r->test('387. Closure wins over every date', function (TestRunner $r) {
+    /* A person said the rest is not coming, and no arithmetic overrides a
+       person saying that (ADR-146). */
+    $c = ExpectedInboundAgePolicy::classify(
+        ['status' => 'partially_received', 'arrived_at' => '2026-07-31 09:00:00',
+         'created_at' => '2026-07-01 00:00:00', 'remaining' => 0, 'closed_quantity' => 3],
+        '2026-08-01 12:00:00');
+
+    $r->assertSame('closed', $c['freshness_status'], 'a closed remainder is closed');
+    $r->assert(!$c['counts_as_projected_supply'], 'and never counts as supply');
+    $r->assert($c['is_closed'], 'and says so');
+    $r->assert(!$c['uses_created_at_fallback'], 'without raising a date warning');
+
+    /* Nothing outstanding and nothing closed is simply resolved. */
+    $resolved = ExpectedInboundAgePolicy::classify(
+        ['status' => 'partially_received', 'arrived_at' => '2026-07-31 09:00:00',
+         'created_at' => '2026-07-01 00:00:00', 'remaining' => 0], '2026-08-01 12:00:00');
+    $r->assertSame('resolved', $resolved['freshness_status'], 'a fully received line is resolved');
+    $r->assert(!$resolved['counts_as_projected_supply'], 'and counts for nothing');
+
+    /* An aged unresolved remainder is stale and excluded. */
+    $aged = ExpectedInboundAgePolicy::classify(
+        ['status' => 'partially_received', 'arrived_at' => '2026-06-22 09:00:00',
+         'created_at' => '2026-06-01 00:00:00', 'remaining' => 3], '2026-08-01 12:00:00');
+    $r->assertSame('stale', $aged['freshness_status'], 'an aged remainder is stale');
+    $r->assertSame('arrived_at', $aged['reference_source'], 'aged from its arrival');
+    $r->assert(!$aged['counts_as_projected_supply'], 'and excluded from supply');
+
+    $r->assert(ExpectedInboundAgePolicy::countsAsSupply($aged) === false,
+        'and callers read the decision rather than recomputing it');
+});
+
+$r->test('388. The repository classifies through the policy and nowhere else', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReplenishmentRepository.php'));
+
+    $r->assert(strpos($repo, 'ExpectedInboundAgePolicy::classify(') !== false,
+        'the repository classifies through the policy');
+    $r->assert(strpos($repo, 'ExpectedInboundAgePolicy::countsAsSupply(') !== false,
+        'and reads the supply decision from it');
+
+    /* Remaining is unchanged, and still matches P6 exactly. */
+    $r->assert(strpos($repo, 'rl.`received_quantity`') !== false,
+        'remaining still uses received_quantity, as P6 does');
+    $r->assert(strpos($repo, 'accepted_quantity') === false, 'and not accepted-only');
+    $r->assert(strpos($repo, 'rs.`status` = "committed"') !== false, 'from committed sessions only');
+    $r->assert(strpos($repo, "max(0, (int) \$row['expected_quantity']") !== false,
+        'and can never go negative');
+
+    /* The four operational dates are all selected; the policy chooses. */
+    foreach (['expected_at', 'shipped_at', 'arrived_at', 'created_at'] as $column) {
+        $r->assert(strpos($repo, 's.`' . $column . '`') !== false, $column . ' is selected');
+    }
+
+    /* The service aggregates; it does not decide. */
+    $need = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Replenishment/ReplenishmentNeedService.php'));
+    $r->assert(preg_match("/\\\$projected = \\\$free \\+ \\(int\\) \\\$inbound\['expected'\]/", $need) === 1,
+        'projected supply adds only what the policy called supply');
+    $r->assert(strpos($need, 'ExpectedInboundAgePolicy::VERSION') !== false,
+        'and the result records which policy classified it');
+
+    /* The screen uses the same classifications rather than recomputing. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsReplenishmentController.php'));
+    $r->assert(strpos($controller, 'outstandingInbound(') !== false,
+        'the screen reads the classified lines');
+    $r->assert(preg_match('/\bSTALE_DAYS\b|\bstrtotime\(/', $controller) !== 1,
+        'and computes no freshness of its own');
+});
+
+$r->test('389. The inbound-age diagnostics guard the policy itself', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReplenishmentIntegrityRepository.php'));
+
+    $keys = [];
+    if (preg_match_all("/\\\$this->(?:static)?[Rr]esult\('([a-z0-9_]+)'/", $code, $m)) {
+        $keys = $m[1];
+    }
+    $r->assertSame(70, count($keys), 'seventy replenishment checks now');
+    $r->assertSame(70, count(array_unique($keys)), 'all distinct');
+
+    /* Half of them are SOURCE scans, because the defect was a line of code and
+       not a bad row. No data check could have found `updated_at` being used as
+       an age reference (ADR-151). */
+    foreach (['inbound_age_uses_updated_at', 'inbound_age_duplicated_calculation',
+              'inbound_age_sql_date_arithmetic', 'inbound_age_policy_impure',
+              'inbound_age_policy_unavailable', 'inbound_age_policy_not_applied'] as $key) {
+        $r->assert(in_array($key, $keys, true), $key . ' is checked');
+    }
+
+    foreach (['inbound_missing_operational_dates', 'inbound_arrived_without_arrival_date',
+              'inbound_zero_date_sentinel', 'inbound_expected_before_created',
+              'inbound_arrived_before_shipped', 'inbound_closure_exceeds_expected',
+              'inbound_stale_and_expected_together', 'inbound_negative_remaining',
+              'acknowledgement_without_employee', 'inbound_policy_version_missing',
+              'p11_5_stock_mutation', 'p11_5_stock_available_write',
+              'p11_5_product_modification', 'inbound_test_fixture_present'] as $key) {
+        $r->assert(in_array($key, $keys, true), $key . ' is checked');
+    }
+
+    $labels = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    foreach ($keys as $key) {
+        $r->assert(strpos($labels, "'" . $key . "' =>") !== false, $key . ' is labelled');
+    }
+
+    /* Read-only, like every other diagnostic. */
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'no ' . $write . ' in the diagnostics');
+    }
+});
+
+$r->test('390. Acknowledgement is operator-recorded, and says so', function (TestRunner $r) use ($moduleDir) {
+    /* There is no integration behind these statuses. Describing them as a
+       cooperative's confirmation would be a claim nobody made (ADR-154). */
+    $status = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Replenishment/RequestStatus.php'));
+    $r->assert(strpos($status, 'sent_to_cooperative') !== false, 'the statuses exist');
+
+    /* Nothing sends or receives. */
+    foreach (['ReplenishmentRequestService', 'ReplenishmentConversionService',
+              'ReplenishmentReconciliationService'] as $name) {
+        $code = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Application/Replenishment/' . $name . '.php'));
+        $r->assert(preg_match('/\b(curl_|file_get_contents\s*\(\s*[\'"]http|fsockopen|Mail::)/i', $code) !== 1,
+            $name . ' sends nothing to anybody');
+    }
+
+    /* An acknowledgement cannot refresh inbound age: the age policy reads only
+       shipment dates, and a request status is not one of them. */
+    $policy = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Replenishment/ExpectedInboundAgePolicy.php'));
+    $r->assert(stripos($policy, 'acknowledg') === false,
+        'the age policy knows nothing about acknowledgement');
+    $r->assert(stripos($policy, 'request_status') === false, 'or about request status at all');
+
+    /* The screen says it plainly. */
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/replenishment.tpl'));
+    $r->assert(stripos($tpl, 'operator-recorded') !== false,
+        'the screen says acknowledgements are operator-recorded');
+
+    /* And a diagnostic requires an employee behind one. */
+    $checks = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReplenishmentIntegrityRepository.php'));
+    $r->assert(strpos($checks, 'acknowledgement_without_employee') !== false,
+        'and an acknowledgement with nobody behind it is a finding');
+});
+
+$r->test('391. The inbound panel shows the reasoning, and changes nothing', function (TestRunner $r) use ($moduleDir) {
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/replenishment.tpl'));
+
+    foreach (['remaining', 'reference_date', 'reference_source', 'age_days',
+              'days_until_expected', 'freshness_status', 'counts_as_projected_supply',
+              'closed_quantity', 'reason', 'uses_created_at_fallback'] as $field) {
+        $r->assert(preg_match('/\b' . preg_quote($field, '/') . '\b/', $tpl) === 1,
+            'the panel shows ' . $field);
+    }
+
+    /* `updated_at` appears, labelled as audit only. */
+    $r->assert(strpos($tpl, 'Last edited (audit only)') !== false,
+        'updated_at is shown and labelled as audit only');
+
+    /* NO REFRESH OR REPAIR BUTTON. There is nothing to press that would make
+       an old promise look new. */
+    foreach (['ts_action" value="refresh', 'ts_action" value="repair',
+              'ts_action" value="mark_fresh', 'submitTsRefresh'] as $forbidden) {
+        $r->assert(stripos($tpl, $forbidden) === false, 'the panel has no ' . $forbidden);
+    }
+
+    /* No front-office output, still. */
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+});
+
+$r->test('392. P11.5 changed no schema and no boundary', function (TestRunner $r) use ($moduleDir) {
+    /* No new table, and the module version is unchanged: the four operational
+       dates already existed on `ts_stock_shipment`, so there was nothing to
+       migrate and an empty migration would have been noise. */
+    $r->assertSame('1.1.0', TwizaSolidarity::MODULE_VERSION, 'the module version is unchanged');
+    $r->assertSame('11', TwizaSolidarity::SCHEMA_VERSION, 'and so is the schema');
+    $r->assert(!is_file($moduleDir . '/upgrade/upgrade-1.1.1.php'), 'no empty migration was created');
+    $r->assertSame(40, count(SchemaInstaller::OWNED_TABLES), 'still forty owned tables');
+
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $shipment = substr($sql, (int) strpos($sql, 'PREFIX_ts_stock_shipment`'), 1200);
+    foreach (['expected_at', 'shipped_at', 'arrived_at', 'created_at'] as $column) {
+        $r->assert(strpos($shipment, '`' . $column . '`') !== false,
+            $column . ' already existed on the shipment');
+    }
+
+    /* Every boundary P11 held, P11.5 still holds. */
+    $files = [
+        '/src/Domain/Replenishment/ExpectedInboundAgePolicy.php',
+        '/src/Infrastructure/Persistence/ReplenishmentRepository.php',
+        '/src/Application/Replenishment/ReplenishmentNeedService.php',
+        '/controllers/admin/AdminTsReplenishmentController.php',
+    ];
+
+    foreach ($files as $path) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $path));
+        $name = basename($path);
+
+        $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE)\\b[^;]{0,160}(ts_stock_batch|ts_stock_movement)/i', $code) !== 1,
+            $name . ' creates no batch or movement');
+        $r->assert(preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,160}stock_available/i', $code) !== 1,
+            $name . ' never writes stock_available');
+        $r->assert(preg_match('/UPDATE[^;]{0,80}`?\w*product`?\s+SET/i', $code) !== 1,
+            $name . ' never rewrites a product');
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1, $name . ' registers no hook');
+        $r->assert(stripos($code, 'receipt_in') === false, $name . ' posts no receipt');
+    }
+
+    /* Still exactly the three accepted hooks. */
+    $installer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/Installer.php'));
+    preg_match('/\$wanted = \[(.*?)\];/s', $installer, $w);
+    preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
+    $hooks = array_values(array_unique($m[1]));
+    sort($hooks);
+    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder', 'displayProductAdditionalInfo'],
+        $hooks, 'the three accepted P8.5 hooks, and no fourth');
 });
 
 exit($r->summary());

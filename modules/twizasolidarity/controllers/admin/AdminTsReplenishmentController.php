@@ -28,6 +28,8 @@ use Twiza\Solidarity\Application\Replenishment\ReplenishmentNeedService;
 use Twiza\Solidarity\Application\Replenishment\ReplenishmentOfferSelectionService;
 use Twiza\Solidarity\Application\Replenishment\ReplenishmentReconciliationService;
 use Twiza\Solidarity\Application\Replenishment\ReplenishmentRequestService;
+use Twiza\Solidarity\Domain\Availability\Clock;
+use Twiza\Solidarity\Domain\Replenishment\ExpectedInboundAgePolicy;
 use Twiza\Solidarity\Domain\Replenishment\OfferSelectionPolicy;
 use Twiza\Solidarity\Domain\Replenishment\ReplenishmentPolicy;
 use Twiza\Solidarity\Domain\Replenishment\RequestSource;
@@ -91,7 +93,27 @@ class AdminTsReplenishmentController extends ModuleAdminController
             $requests[] = $row;
         }
 
+        /* The SAME classifications the need calculation used. The screen does
+           not recompute freshness — that was the P11 defect, three places
+           computing staleness three ways (ADR-153). */
+        $inbound = [];
+
+        foreach ($this->repository->searchPolicies([], 50) as $policy) {
+            $lines = $this->repository->outstandingInbound(
+                (int) $policy['id_product'], (int) $policy['id_product_attribute'],
+                (int) $policy['id_ts_sales_point'], (new Clock())->now());
+
+            foreach ($lines['lines'] as $line) {
+                $inbound[] = array_merge($line, [
+                    'policy_code' => (string) $policy['code'],
+                    'sales_point_code' => (string) $policy['sales_point_code'],
+                ]);
+            }
+        }
+
         $this->context->smarty->assign([
+            'ts_inbound' => $inbound,
+            'ts_inbound_describe' => ExpectedInboundAgePolicy::describe(),
             'ts_policies' => $this->repository->searchPolicies([], 50),
             'ts_needs' => $this->repository->searchNeeds(['unresolved' => true], 50),
             'ts_requests' => $requests,

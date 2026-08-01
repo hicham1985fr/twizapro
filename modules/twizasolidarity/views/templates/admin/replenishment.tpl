@@ -164,6 +164,81 @@
 
 <div class="panel">
 	<div class="panel-heading">
+		<i class="icon-truck"></i> {l s='Expected inbound' d='Modules.Twizasolidarity.Admin'}
+		<span class="badge">{$ts_inbound|@count}</span>
+	</div>
+	<div class="alert alert-info">
+		{l s='Age is measured from when the goods were expected, shipped or arrived — never from when the record was last edited. Adding a note to a shipment does not make it fresh again.' d='Modules.Twizasolidarity.Admin'}
+	</div>
+
+	{if $ts_inbound|@count == 0}
+		<p class="alert alert-info">{l s='No outstanding expected inbound.' d='Modules.Twizasolidarity.Admin'}</p>
+	{else}
+		<table class="table">
+			<thead><tr>
+				<th>{l s='Shipment' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Sales point' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Remaining' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Reference date' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Reference source' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Age' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Freshness' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Counts as supply' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Closed' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Reason' d='Modules.Twizasolidarity.Admin'}</th>
+				<th>{l s='Last edited (audit only)' d='Modules.Twizasolidarity.Admin'}</th>
+			</tr></thead>
+			<tbody>
+				{foreach from=$ts_inbound item=i}
+					<tr>
+						<td><code>{$i.shipment_code|escape:'html':'UTF-8'}</code></td>
+						<td>{$i.sales_point_code|escape:'html':'UTF-8'}</td>
+						<td>{$i.status|escape:'html':'UTF-8'}</td>
+						<td>{$i.remaining|intval}</td>
+						<td>{if $i.reference_date}{$i.reference_date|escape:'html':'UTF-8'}{else}&mdash;{/if}</td>
+						<td>
+							<small>{$i.reference_source|escape:'html':'UTF-8'}</small>
+							{if $i.uses_created_at_fallback}
+								<br /><span class="label label-warning">{l s='no operational date' d='Modules.Twizasolidarity.Admin'}</span>
+							{/if}
+						</td>
+						<td>
+							{if $i.days_until_expected !== null}
+								{l s='due in' d='Modules.Twizasolidarity.Admin'} {$i.days_until_expected|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}
+							{elseif $i.age_days !== null}
+								{$i.age_days|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}
+							{else}&mdash;{/if}
+						</td>
+						<td>
+							{if $i.freshness_status == 'stale'}
+								<span class="label label-warning">{$i.freshness_status|escape:'html':'UTF-8'}</span>
+							{else}
+								{$i.freshness_status|escape:'html':'UTF-8'}
+							{/if}
+						</td>
+						<td>
+							{if $i.counts_as_projected_supply}
+								{l s='included' d='Modules.Twizasolidarity.Admin'}
+							{else}
+								<strong>{l s='excluded' d='Modules.Twizasolidarity.Admin'}</strong>
+							{/if}
+						</td>
+						<td>{if $i.closed_quantity}{$i.closed_quantity|intval}{else}&mdash;{/if}</td>
+						<td><small>{$i.reason|escape:'html':'UTF-8'}</small></td>
+						<td><small>{$i.updated_at|escape:'html':'UTF-8'}</small></td>
+					</tr>
+				{/foreach}
+			</tbody>
+		</table>
+		<p class="alert alert-warning">
+			{l s='Acknowledgement statuses are operator-recorded. TWIZA sends nothing to cooperatives and receives nothing back; a status says what somebody entered, not what a cooperative confirmed.' d='Modules.Twizasolidarity.Admin'}
+		</p>
+	{/if}
+</div>
+
+<div class="panel">
+	<div class="panel-heading">
 		<i class="icon-shopping-cart"></i> {l s='Requests' d='Modules.Twizasolidarity.Admin'}
 	</div>
 	{if $ts_requests|@count == 0}
