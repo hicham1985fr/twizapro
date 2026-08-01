@@ -322,6 +322,52 @@ final class CartContextRepository
         return is_array($rows) ? $rows : [];
     }
 
+    /**
+     * What still points at this cart context.
+     *
+     * Fixture cleanup must follow the dependency order — allocations, items,
+     * reservations, then the context — and a context with a reservation
+     * against it cannot be removed at all: the reservation records a claim a
+     * customer was given, and orphaning it would leave that claim pointing at
+     * nothing (P9.20, ADR-125).
+     *
+     * Released and expired history counts. It is history precisely because it
+     * is worth keeping.
+     *
+     * @return array<string, int>
+     */
+    public function cartContextUsage(int $id): array
+    {
+        $usage = [];
+
+        if ($id <= 0) {
+            return $usage;
+        }
+
+        $usage['item_plans'] = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_PLAN . '`
+             WHERE `id_ts_cart_context` = ' . (int) $id
+        );
+
+        $usage['order_contexts'] = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . OrderContextRepository::TABLE_ORDER_CONTEXT . '`
+             WHERE `id_ts_cart_context` = ' . (int) $id
+        );
+
+        /* Schema 9 arrives after some installs, so ask before counting. */
+        $reservations = _DB_PREFIX_ . 'ts_stock_reservation';
+        $exists = $this->db->executeS('SHOW TABLES LIKE \'' . pSQL($reservations) . '\'');
+
+        if (is_array($exists) && $exists !== []) {
+            $usage['reservations'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $reservations . '`
+                 WHERE `id_ts_cart_context` = ' . (int) $id
+            );
+        }
+
+        return array_filter($usage);
+    }
+
     public function countAll(): int
     {
         return (int) $this->db->getValue(

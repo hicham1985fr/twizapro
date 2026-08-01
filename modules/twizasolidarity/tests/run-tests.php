@@ -11883,4 +11883,69 @@ $r->test('340. quickorder is untouched by P9', function (TestRunner $r) {
         'the P8.5 pre-validation hook is still there');
 });
 
+
+$r->test('341. Usage guards count allocations, live and historical', function (TestRunner $r) use ($moduleDir) {
+    $stock = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockRepository.php'));
+    $points = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'));
+    $contexts = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextRepository.php'));
+
+    /* A batch or location with allocation history cannot be hard-deleted.
+       HISTORICAL counts too: a released reservation's allocations are kept
+       deliberately, and deleting the batch underneath them would turn that
+       record into a dangling id nobody can resolve (ADR-125). */
+    $r->assert(preg_match('/function batchUsage.{0,900}batch_allocations/s', $stock) === 1,
+        'batchUsage counts allocations');
+    $r->assert(preg_match('/function locationUsage.{0,1400}batch_allocations/s', $points) === 1,
+        'locationUsage counts allocations');
+
+    /* Neither filters on reservation status: history is the point. */
+    $r->assert(preg_match('/batch_allocations.{0,300}reservation_status/s', $stock) !== 1,
+        'and does not exclude released history');
+
+    /* A context cannot be removed while a reservation points at it. */
+    $r->assert(strpos($contexts, 'function cartContextUsage') !== false, 'cartContextUsage exists');
+    $r->assert(preg_match('/function cartContextUsage.{0,1600}ts_stock_reservation/s', $contexts) === 1,
+        'and counts reservations');
+    $r->assert(preg_match('/function cartContextUsage.{0,1600}item_plans/s', $contexts) === 1,
+        'along with item plans');
+
+    /* Schema 9 arrives after some installs, so each asks before counting. */
+    $r->assert(substr_count($contexts, 'SHOW TABLES LIKE') >= 1, 'and it checks the table exists first');
+});
+
+$r->test('342. The reservations panel can only ever look', function (TestRunner $r) use ($moduleDir) {
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/stockledger.tpl');
+    $start = strpos($tpl, 'Reservations and allocations');
+    $r->assert($start !== false, 'the panel exists');
+    $panel = substr($tpl, (int) $start);
+
+    /* No write control of any kind. A screen that can move a customer's claim
+       to another batch by hand can move it to the WRONG batch by hand. */
+    foreach (['submitTsRelease', 'submitTsExpire', 'submitTsReallocate',
+              'submitTsConfirm', 'submitTsDelete', 'method="post"'] as $forbidden) {
+        $r->assert(stripos($panel, $forbidden) === false, 'the panel has no ' . $forbidden);
+    }
+
+    /* It shows what the brief asks for, including the allocations. */
+    foreach (['allocation_rank', 'batch_code', 'location_code', 'allocated_quantity',
+              'allocation_reason', 'allocation_policy_version', 'release_reason',
+              'is_past_due', 'reserved_quantity', 'unreserved_quantity'] as $field) {
+        $r->assert(strpos($panel, $field) !== false, 'the panel shows ' . $field);
+    }
+
+    /* And it says plainly what a reservation is not. */
+    $r->assert(strpos($panel, 'moves no stock') !== false,
+        'the panel states that a reservation moves no stock');
+
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsStockLedgerController.php'));
+    $r->assert(strpos($controller, 'function reservationPanel') !== false, 'the controller builds it');
+    /* One clock for the whole screen, so a row cannot say `active` in one
+       column and "past due" in another for want of a second reading. */
+    $r->assert(preg_match('/function reservationPanel.{0,400}\(new Clock\(\)\)->now\(\)/s', $controller) === 1,
+        'against one instant');
+});
 exit($r->summary());

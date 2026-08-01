@@ -586,3 +586,102 @@
     </tbody>
   </table>
 </div>
+
+{* ═══════════════════════════════════════════════════════════════════════════
+   P9 — Reservations and allocations.
+
+   READ-ONLY in this phase. There is no attach button, no batch change, no
+   quantity edit, no release control and no delete — every one of those would
+   be a write, and a screen that can move a customer's claim to another batch
+   by hand can move it to the WRONG batch by hand (ADR-125).
+
+   Expiry and release DO exist, but as a CLI command and a typed service call,
+   where an operator has to say which reservation and why. Putting them behind
+   a button here would make the most consequential action in the phase the
+   easiest one to click by accident.
+   ═══════════════════════════════════════════════════════════════════════════ *}
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-lock"></i>
+    {l s='Reservations and allocations' d='Modules.Twizasolidarity.Admin'}
+    <span class="badge">{$ts_reservations.total|intval}</span>
+  </div>
+
+  <p class="alert alert-info">
+    {l s='A reservation holds stock back from other customers. It moves no stock, changes no ledger balance, and never writes to the shop stock figure.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <table class="table">
+    <thead><tr>
+      <th>{l s='Reservation' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Context' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Cart' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Order' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Product' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Requested' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Reserved' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Unreserved' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Expires' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Channel' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Release reason' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Policy' d='Modules.Twizasolidarity.Admin'}</th>
+    </tr></thead>
+    <tbody>
+      {if $ts_reservations.rows|@count == 0}
+        <tr><td colspan="13">{l s='No reservation has been created yet.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+      {/if}
+      {foreach from=$ts_reservations.rows item=rv}
+        <tr>
+          <td><code>{$rv.code|escape:'html':'UTF-8'}</code></td>
+          <td>{$rv.id_ts_cart_context|intval}</td>
+          <td>{if $rv.id_cart > 0}{$rv.id_cart|intval}{else}—{/if}</td>
+          <td>{if $rv.id_order > 0}{$rv.id_order|intval}{else}—{/if}</td>
+          <td>{$rv.id_product|intval}{if $rv.id_product_attribute > 0} / {$rv.id_product_attribute|intval}{/if}</td>
+          <td>{$rv.requested_quantity|intval}</td>
+          <td><strong>{$rv.reserved_quantity|intval}</strong></td>
+          <td>{$rv.unreserved_quantity|intval}</td>
+          <td>
+            {if isset($ts_reservation_statuses[$rv.reservation_status])}
+              {$ts_reservation_statuses[$rv.reservation_status]|escape:'html':'UTF-8'}
+            {else}{$rv.reservation_status|escape:'html':'UTF-8'}{/if}
+            {if $rv.is_past_due}
+              <span class="badge badge-warning">{l s='past due' d='Modules.Twizasolidarity.Admin'}</span>
+            {/if}
+          </td>
+          <td>{$rv.expires_at|escape:'html':'UTF-8'}</td>
+          <td>{$rv.sales_channel|escape:'html':'UTF-8'}</td>
+          <td>
+            {if $rv.release_reason}
+              {if isset($ts_release_reasons[$rv.release_reason])}
+                {$ts_release_reasons[$rv.release_reason]|escape:'html':'UTF-8'}
+              {else}{$rv.release_reason|escape:'html':'UTF-8'}{/if}
+            {else}—{/if}
+          </td>
+          <td><small>{$rv.allocation_policy_version|escape:'html':'UTF-8'}</small></td>
+        </tr>
+        {if $rv.allocations|@count > 0}
+          <tr>
+            <td colspan="13">
+              <small>
+                {l s='Allocated from:' d='Modules.Twizasolidarity.Admin'}
+                {foreach from=$rv.allocations item=al name=alloc}
+                  {if !$smarty.foreach.alloc.first} · {/if}
+                  #{$al.allocation_rank|intval}
+                  {$al.batch_code|escape:'html':'UTF-8'} /
+                  {$al.location_code|escape:'html':'UTF-8'}
+                  &times;{$al.allocated_quantity|intval}
+                  ({$al.allocation_reason|escape:'html':'UTF-8'})
+                {/foreach}
+              </small>
+            </td>
+          </tr>
+        {/if}
+      {/foreach}
+    </tbody>
+  </table>
+
+  <p class="help-block">
+    {l s='Read-only. Expiry runs from the command line and release requires an explicit reason, because a reservation moved by accident is stock promised to the wrong customer.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+</div>

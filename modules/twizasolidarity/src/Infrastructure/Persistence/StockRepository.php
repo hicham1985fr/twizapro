@@ -499,6 +499,14 @@ final class StockRepository
      *
      * @return array<string, int>
      */
+    /** Does a table exist yet? Schema 9 arrives after some installs. */
+    private function tableExists(string $table): bool
+    {
+        $rows = $this->db->executeS('SHOW TABLES LIKE \'' . pSQL($this->t($table)) . '\'');
+
+        return is_array($rows) && $rows !== [];
+    }
+
     public function batchUsage(int $id): array
     {
         $usage = [];
@@ -511,6 +519,19 @@ final class StockRepository
             'SELECT COUNT(*) FROM `' . $this->t(self::TABLE_MOVEMENT) . '`
              WHERE `id_ts_stock_batch` = ' . (int) $id
         );
+
+        /* P9: allocations, LIVE and HISTORICAL.
+
+           Historical ones count too. A released reservation's allocations are
+           kept deliberately — they are the record of what was held for whom
+           (ADR-125) — and hard-deleting the batch underneath them would turn
+           that record into a dangling id nobody can resolve. */
+        if ($this->tableExists('ts_batch_allocation')) {
+            $usage['batch_allocations'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t('ts_batch_allocation') . '`
+                 WHERE `id_ts_stock_batch` = ' . (int) $id
+            );
+        }
 
         return $usage;
     }

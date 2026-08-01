@@ -3653,6 +3653,54 @@
         <source>No attachment failure has been recorded.</source>
         <target>لم يُسجَّل أي إخفاق ارتباط.</target>
       </trans-unit>
+      <trans-unit id="201051d56859339ae883a5866d3e208f7a667dab" resname="Reservations and allocations">
+        <source>Reservations and allocations</source>
+        <target>الحجوزات والتخصيصات</target>
+      </trans-unit>
+      <trans-unit id="e37ec68ee94a51bb218d6e9394b052605f291f49" resname="A reservation holds stock back from other customers. It moves no stock, changes no ledger balance, and never writes to the shop stock figure.">
+        <source>A reservation holds stock back from other customers. It moves no stock, changes no ledger balance, and never writes to the shop stock figure.</source>
+        <target>يحتجز الحجز مخزوناً بعيداً عن زبائن آخرين. لا يحرّك أي مخزون، ولا يغيّر رصيد السجل، ولا يكتب أبداً في كمية المتجر.</target>
+      </trans-unit>
+      <trans-unit id="18d5c8fe5b4b201008b78c20cab30e09864fac38" resname="Reservation">
+        <source>Reservation</source>
+        <target>حجز</target>
+      </trans-unit>
+      <trans-unit id="c26bf60fed3744bb0049608ff95380b842c473a6" resname="Requested">
+        <source>Requested</source>
+        <target>المطلوب</target>
+      </trans-unit>
+      <trans-unit id="67a6ff10f1b93d118b60063992189eb08923db8b" resname="Reserved">
+        <source>Reserved</source>
+        <target>المحجوز</target>
+      </trans-unit>
+      <trans-unit id="ac07b19983695d497fe5251973d374504c18ada3" resname="Unreserved">
+        <source>Unreserved</source>
+        <target>غير محجوز</target>
+      </trans-unit>
+      <trans-unit id="caf60747b22b68688a7c79f0c3225cc29955d1f2" resname="Release reason">
+        <source>Release reason</source>
+        <target>سبب التحرير</target>
+      </trans-unit>
+      <trans-unit id="bb9cf1418089b3356038fdd24fcbdc9d1a7c42a5" resname="Policy">
+        <source>Policy</source>
+        <target>السياسة</target>
+      </trans-unit>
+      <trans-unit id="67caaf5b7bef20ecaeb441a638cb443a9c39796b" resname="past due">
+        <source>past due</source>
+        <target>منتهٍ</target>
+      </trans-unit>
+      <trans-unit id="953f0df0ccd1ca44ce4bef4b055197b023f0851b" resname="No reservation has been created yet.">
+        <source>No reservation has been created yet.</source>
+        <target>لم يُنشأ أي حجز بعد.</target>
+      </trans-unit>
+      <trans-unit id="c8d783b973e81c992b7da1f61c7e09357ee9ba43" resname="Allocated from:">
+        <source>Allocated from:</source>
+        <target>مخصّص من:</target>
+      </trans-unit>
+      <trans-unit id="a758c3305dab8c18397ef0c25be30cff210e2ef4" resname="Read-only. Expiry runs from the command line and release requires an explicit reason, because a reservation moved by accident is stock promised to the wrong customer.">
+        <source>Read-only. Expiry runs from the command line and release requires an explicit reason, because a reservation moved by accident is stock promised to the wrong customer.</source>
+        <target>للقراءة فقط. تُنفَّذ الإنهاءات من سطر الأوامر ويتطلب التحرير سبباً صريحاً، لأن حجزاً يُنقل بالخطأ هو مخزون وُعد به الزبون الخطأ.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -95,3 +95,38 @@ personal data. Six source-scanning diagnostics keep it that way.
 [P9_LOCKING_AND_CONCURRENCY.md](P9_LOCKING_AND_CONCURRENCY.md) ·
 [P9_EXPIRY_AND_RELEASE.md](P9_EXPIRY_AND_RELEASE.md) ·
 [P9_QUICKORDER_LIFECYCLE.md](P9_QUICKORDER_LIFECYCLE.md)
+
+---
+
+## 9. Usage guards
+
+A batch or storage location with allocation history **cannot be hard-deleted**,
+and a cart context with a reservation against it cannot be cleaned up.
+
+| Guard | Counts |
+|---|---|
+| `StockRepository::batchUsage()` | movements **and** allocations |
+| `SalesPointRepository::locationUsage()` | movements, receiving, **and** allocations |
+| `CartContextRepository::cartContextUsage()` | item plans, order contexts, **and** reservations |
+
+**Historical allocations count too.** A released reservation's allocations are
+kept deliberately — they are the record of what was held for whom (ADR-125) —
+and deleting the batch underneath them would turn that record into a dangling
+id nobody can resolve.
+
+Cleanup order: allocations → items → reservations → context.
+
+## 10. Back Office
+
+Stock ledger → **Reservations and allocations**. Read-only.
+
+Shows the code, context, cart, order, product, requested/reserved/unreserved,
+status (with a `past due` badge computed against the same instant as the rest
+of the screen), expiry, channel, release reason, policy version, and every
+allocation with its rank, batch, location, quantity and reason.
+
+**No write control of any kind** — no release button, no expire button, no
+batch change, no quantity edit, no delete. Expiry runs from the command line
+and release requires an explicit typed reason through the service, because a
+reservation moved by accident is stock promised to the wrong customer
+(ADR-125).

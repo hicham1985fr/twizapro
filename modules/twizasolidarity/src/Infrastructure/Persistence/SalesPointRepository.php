@@ -587,6 +587,20 @@ class SalesPointRepository
             );
         }
 
+        /* P9: allocations against this location, live and historical.
+           A location with allocation history cannot be hard-deleted; the
+           allocations record where goods were held, and a dangling location
+           id answers no future question (ADR-125). */
+        $allocationTable = _DB_PREFIX_ . 'ts_batch_allocation';
+        $exists = $this->db->executeS('SHOW TABLES LIKE \'' . pSQL($allocationTable) . '\'');
+
+        if (is_array($exists) && $exists !== []) {
+            $usage['batch_allocations'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $allocationTable . '`
+                 WHERE `id_ts_storage_location` = ' . (int) $id
+            );
+        }
+
         return $usage;
     }
 

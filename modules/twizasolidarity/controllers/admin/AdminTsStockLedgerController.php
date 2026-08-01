@@ -19,7 +19,12 @@ use Twiza\Solidarity\Domain\Cart\AttachmentFailure;
 use Twiza\Solidarity\Domain\Cart\CartContextStatus;
 use Twiza\Solidarity\Domain\Cart\PlanToken;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
+use Twiza\Solidarity\Domain\Availability\Clock;
+use Twiza\Solidarity\Domain\Reservation\ReleaseReason;
+use Twiza\Solidarity\Domain\Reservation\ReservationStatus;
+use Twiza\Solidarity\Domain\Reservation\ReservationTtlPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\ReservationRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OrderContextRepository;
 use Twiza\Solidarity\Domain\Availability\AvailabilityPolicy;
 use Twiza\Solidarity\Domain\Availability\AvailabilityQuery;
@@ -55,6 +60,9 @@ class AdminTsStockLedgerController extends ModuleAdminController
     /** @var AvailabilityService read-only; it writes nothing, anywhere */
     private $availability;
 
+    /** @var ReservationRepository */
+    private $reservations;
+
     /** @var CartContextRepository */
     private $contexts;
 
@@ -76,6 +84,7 @@ class AdminTsStockLedgerController extends ModuleAdminController
         $this->availability = new AvailabilityService();
         $this->contexts = new CartContextRepository();
         $this->orderContexts = new OrderContextRepository();
+        $this->reservations = new ReservationRepository();
     }
 
     public function initContent()
@@ -540,6 +549,11 @@ class AdminTsStockLedgerController extends ModuleAdminController
                 'consumed' => (int) Tools::getValue('ts_ctx_consumed', 0),
                 'unattached' => (int) Tools::getValue('ts_ctx_unattached', 0),
             ],
+            /* P9 — reservations and allocations. Read-only: no attach, no
+               batch change, no quantity edit, no release button (ADR-125). */
+            'ts_reservations' => $this->reservationPanel(),
+            'ts_reservation_statuses' => ReservationStatus::labels(),
+            'ts_release_reasons' => ReleaseReason::labels(),
             'ts_link' => self::$currentIndex . '&token=' . $this->token,
         ]);
 
@@ -648,6 +662,48 @@ class AdminTsStockLedgerController extends ModuleAdminController
             'other_points' => $this->availability->salesPointSummary($idProduct),
         ];
     }
+    /**
+     * Reservations and their allocations, for the read-only panel.
+     *
+     * `is_past_due` is computed against the SAME instant the rest of the
+     * screen uses, so a row cannot say `active` in one column and "past due"
+     * in another for want of a second clock reading (ADR-100, ADR-123).
+     *
+     * @return array<string, mixed>
+     */
+    private function reservationPanel(): array
+    {
+        $now = (new Clock())->now();
+        $rows = [];
+
+        foreach ($this->reservations->search(['now' => $now], 50) as $row) {
+            $id = (int) $row['id_ts_stock_reservation'];
+
+            $rows[] = [
+                'code' => (string) $row['code'],
+                'id_ts_cart_context' => (int) $row['id_ts_cart_context'],
+                'id_cart' => (int) ($row['id_cart'] ?? 0),
+                'id_order' => (int) ($row['id_order'] ?? 0),
+                'id_product' => (int) ($row['id_product'] ?? 0),
+                'id_product_attribute' => (int) ($row['id_product_attribute'] ?? 0),
+                'requested_quantity' => (int) ($row['requested_quantity'] ?? 0),
+                'reserved_quantity' => (int) ($row['reserved_quantity'] ?? 0),
+                'unreserved_quantity' => (int) ($row['unreserved_quantity'] ?? 0),
+                'reservation_status' => (string) $row['reservation_status'],
+                'expires_at' => (string) $row['expires_at'],
+                'sales_channel' => (string) $row['sales_channel'],
+                'release_reason' => (string) ($row['release_reason'] ?? ''),
+                'allocation_policy_version' => (string) $row['allocation_policy_version'],
+                /* A row can be `active` and lapsed. The screen says so rather
+                   than quietly reporting a claim that holds nothing. */
+                'is_past_due' => ReservationTtlPolicy::hasExpired((string) $row['expires_at'], $now),
+                'allocations' => $this->reservations->allocationsFor($id),
+            ];
+        }
+
+        return ['rows' => $rows, 'total' => $this->reservations->countAll()];
+    }
+
     /**
      * Cart and order contexts, for the read-only panel.
      *
