@@ -63,6 +63,11 @@ class SchemaInstaller
         'ts_receiving_line',
         'ts_quality_inspection',
         'ts_quality_inspection_finding',
+        /* schema 7 — cart and order context */
+        'ts_cart_context',
+        'ts_cart_item_plan',
+        'ts_order_context',
+        'ts_order_context_failure',
     ];
 
     /**
@@ -98,6 +103,13 @@ class SchemaInstaller
         'ts_receiving_line',
         'ts_quality_inspection',
         'ts_quality_inspection_finding',
+        /* schema 7 — a context records what a customer was told and
+           which order it became; an uninstall must not silently
+           destroy it (ADR-021). */
+        'ts_cart_context',
+        'ts_cart_item_plan',
+        'ts_order_context',
+        'ts_order_context_failure',
     ];
 
     /**
