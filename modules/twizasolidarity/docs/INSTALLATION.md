@@ -211,3 +211,35 @@ silently destroy it (ADR-021).
 
 After the upgrade, every metadata field reads `0.8.0` and the schema registry
 reads `7`. See [P8_MIGRATION.md](P8_MIGRATION.md).
+
+---
+
+## Schema 9 (P9)
+
+Three additional tables:
+
+```
+ts_stock_reservation         one temporary claim, for one cart context
+ts_stock_reservation_item    what was asked for and what was held
+ts_batch_allocation          which units, from which batch and location
+```
+
+```bash
+php modules/twizasolidarity/cli/upgrade.php
+```
+
+P9 adds **no hook** — the three accepted in P8.5 are all it needs — and
+`quickorder` stays at 1.4.2.
+
+Optional housekeeping, for reporting only:
+
+```bash
+php modules/twizasolidarity/cli/reservations-expire.php
+```
+
+Correctness does not depend on it: every query already treats a past-due
+reservation as holding nothing (ADR-123).
+
+**Uninstall.** All three are in `BUSINESS_TABLES`. A reservation records a
+claim a customer was given and the units it was met from, and an uninstall must
+not silently destroy that (ADR-021).

@@ -3139,3 +3139,189 @@ CLI only, and its own approval.
   under a lock, released on an expiry the *server* owns, and never on a signal
   from the client. The token proves *which* plan a request belongs to; it must
   never be the thing that keeps stock alive.
+
+---
+
+### ADR-118 — A reservation is not a ledger movement
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Decision.** A reservation is a temporary **claim** on quantity the ledger
+  already holds. It reduces what anybody else may reserve, and reduces nothing
+  else: the ledger balance, the physical count and `stock_available` are all
+  untouched.
+- **No `quantity_delta` column** in any of the three tables. That column
+  belongs to the ledger, and one here would make this a second, quieter ledger
+  nobody reconciles.
+- **`consumed` is P10's word.** It is declared so the vocabulary is stable and
+  never written by P9. Stock becomes consumed when it LEAVES the ledger — a
+  `sale_out` movement — and saying so earlier would report goods gone while
+  they are still on the shelf. A diagnostic fails if anything sets it.
+- **Consequences.** Six source-scanning diagnostics and a test suite scan the
+  reservation namespace for a movement write, a `sale_out`, a
+  `stock_available` write, a hook, front-office output and a fulfilment
+  entity. Reading `ts_stock_movement` is allowed — a balance requires it.
+
+---
+
+### ADR-119 — Free-to-reserve subtracts live allocations, evaluated by the clock
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Decision.** `free_to_reserve = ledger_balance − allocations of HOLDING
+  reservations`, where holding means `active` or `confirmed` **and** not past
+  its expiry.
+- **The status column alone is not trusted.** A row that says `active` and
+  lapsed an hour ago holds nothing. Expiry is evaluated in the QUERY, against
+  the instant of the request — otherwise an abandoned basket would sterilise
+  the last jar until a cron happened to run.
+- **`pending` is deliberately not holding.** A reservation with no allocations
+  holds nothing, and counting it would sterilise stock on the strength of an
+  unfinished write.
+- **One definition.** `holdingCondition()` is written once and used by every
+  subtracting query. Two spellings of "still holding" would eventually
+  disagree, which is exactly the failure P7A.5 existed to fix.
+
+---
+
+### ADR-120 — Deterministic lock ordering, and the read that decides is the read that locks
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Decision.** Batches then locations, both ascending by id, then every
+  reservation already holding those batches. Candidates are read once
+  **unlocked** purely to learn what to lock, and re-read after the locks; only
+  the second read decides.
+- **Why the order is the whole protection.** Two requests taking the same rows
+  in the same order queue behind each other. Two taking them in opposite orders
+  deadlock. There is no third option, so the order is asserted by a test rather
+  than left to convention.
+- **Why the second read.** Computing a free quantity and then inserting against
+  it is a race: two requests for the last unit both see one free and both take
+  it.
+- **`executeS`, never `getRow`.** PrestaShop appends `LIMIT 1` to `getRow()`,
+  which lands after `FOR UPDATE` and is a syntax error.
+- **Under `immediate_only`, a shortfall refuses the whole reservation.** Quietly
+  reserving four of six would leave the customer expecting six.
+
+---
+
+### ADR-121 — The reservation precedes the order, and a known failure releases it
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Context.** Reservation and `validateOrder()` cannot be assumed to share one
+  safe transaction. One of them must go first.
+- **Decision.** The reservation goes first, because it is the one that can
+  safely be **undone**. It is created in
+  `actionQuickOrderBeforeValidateOrder` — the last moment a refusal is cheap.
+- **Confirmation follows attachment**, never precedes it: confirming against an
+  order context that does not exist would leave a confirmed claim pointing at
+  nothing.
+- **A known failure releases immediately**, with one of seven typed reasons,
+  rather than waiting for the TTL. Ten minutes of sterilised stock for a
+  failure we already knew about helps nobody.
+- **Consequences.** A customer whose stock has gone is told before an order is
+  created, not by a support ticket a week later. Legacy traffic reserves
+  nothing at all.
+
+---
+
+### ADR-122 — Allocation policy V1 is deterministic and explainable
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Decision.** Expiry ascending with **no expiry last**, then batch creation
+  date, then batch id, then location id. Stamped `ALLOCATION_POLICY_V1` on
+  every allocation.
+- **The comparator is TOTAL.** Every tie is broken and the last tie-break is a
+  primary key. `usort` is not stable, so a comparator returning 0 for distinct
+  rows reorders them unpredictably — the ordering would be *usually* the same,
+  which is the worst kind of the same.
+- **It is NOT called FEFO.** Expiry is often NULL, production dates are
+  optional and quality state has its own vocabulary; the name would promise a
+  discipline the data cannot support.
+- **No fairness scoring.** That is P17, and a scoring function invented here
+  would quietly become the policy.
+- **Each allocation reports its rank and reason**, so one row explains itself
+  without re-deriving the whole ranking. A cooperative asking why an order came
+  from its batch deserves better than "the query sorted that way".
+
+---
+
+### ADR-123 — Expired reservations do not block stock, with or without a cron
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Decision.** TTL by channel under `RESERVATION_TTL_POLICY_V1`: 10 minutes
+  web, 15 kiosk, 20 assisted. An **unknown** channel gets the shortest, not the
+  longest — a mistake should hold stock for less time, not more.
+- **A missing expiry counts as expired**, never as eternal. A reservation with
+  no lifetime is a defect, and the safe reading of a defect is "this holds
+  nothing".
+- **Correctness does not depend on the command running.** Expiry is evaluated
+  in the query. `reservations:expire` exists so the status column AGREES with
+  the arithmetic, so the Back Office and the diagnostics do not tell two
+  stories. It is idempotent and writes no movement.
+- **A TTL is a promise to everybody else.** Too short loses a slow checkout its
+  goods; too long lets one abandoned basket sterilise the last jar.
+
+---
+
+### ADR-124 — A confirmed reservation cannot be casually released
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Decision.** `confirmed` has no transition to `released`. The attempt is
+  refused as `confirmed_release_blocked` and the limitation is reported.
+- **Why.** A confirmed reservation belongs to a real order. Releasing it would
+  take back stock the customer has been told is theirs — that is an
+  order-cancellation workflow, which P9 does not have and must not improvise.
+- **Release is otherwise idempotent, and the FIRST reason wins.** A second call
+  reports `already_released` and does not rewrite the original: the first
+  reason is what actually happened, and overwriting it would lose the only
+  record of why.
+- **Fourteen typed reasons.** A free-text reason is one nobody can count.
+
+---
+
+### ADR-125 — Confirmed allocations are immutable in P9
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Decision.** Allocations are never rewritten while a reservation holds, and
+  releasing does not delete them. The status is what stops them counting.
+- **Why keep them.** They are the record of what was held for whom. A deleted
+  allocation is a question nobody can answer afterwards.
+- **No reallocation after confirmation.** If a batch is blocked after an order
+  was placed against it, P9 does **not** silently move the order to another
+  batch. Diagnostics report it as a warning — `allocation_batch_ineligible`,
+  `allocation_location_inactive`, `allocation_sales_point_inactive` — so a
+  person decides. Automatic reallocation is a fulfilment exception workflow.
+- **Warnings, not errors**, on purpose: a batch blocked after confirmation is a
+  real operational event, not a data defect.
+
+---
+
+### ADR-126 — No `stock_available` synchronisation before sale-out
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Context.** ADR-097 deferred synchronisation until reservation existed.
+  Reservation now exists.
+- **Decision.** Still no write, for a different reason. `stock_available` is
+  read as *what a shop has*; a reservation changes what the *next customer* may
+  take. Publishing `free_to_reserve` would make the storefront figure fall when
+  somebody starts a checkout and rise again when their reservation expires — a
+  number that moves for reasons nobody can see.
+- **What would make it right.** Stock actually leaving the ledger: a `sale_out`
+  movement. That is P10.
+
+---
+
+### ADR-127 — The quote is revalidated, never trusted
+
+- **Date.** 2026-08-01 (P9). **Status.** **accepted**.
+- **Context.** A P8 quote said five were sellable at some instant. By
+  submission, three may be free — somebody else reserved two, or a batch was
+  blocked.
+- **Decision.** Everything is recomputed inside the transaction under the
+  locks. The quote is kept only to be **reported** alongside the current
+  figures, so a refusal says what changed rather than merely "no".
+- **Two refusals, deliberately different.** `insufficient_free_stock` means
+  other reservations hold it — a queue. `availability_changed` means the goods
+  stopped being sellable — a stock problem. Collapsing them would lose the only
+  distinction that tells somebody what to do next.
+- **Never silently reduced.** Under `immediate_only` a shortfall refuses the
+  whole reservation.

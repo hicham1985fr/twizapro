@@ -144,3 +144,20 @@ Three properties of this service turned out to matter more than expected:
 
 The service itself is unchanged. It remains read-only, and nothing P8 added
 gives it a write path.
+
+---
+
+## Wrapped, not changed, by P9
+
+`ReservationAwareAvailabilityService` subtracts live reservations and adds two
+figures — `actively_reserved` and `free_to_reserve`.
+
+It adds **arithmetic, not policy**. Eligibility remains
+`AVAILABILITY_POLICY_V1`, decided by the one canonical implementation
+(ADR-098), and this service is still able to answer the pure physical and
+sellable question on its own — "how much is there" and "how much can I still
+have" are different questions, and a screen that conflates them can explain
+neither (ADR-119).
+
+The wrapper hands its own clock to this service, so sellable and reserved are
+computed for one instant rather than two (ADR-100).

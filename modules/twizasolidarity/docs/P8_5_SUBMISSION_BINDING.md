@@ -95,3 +95,16 @@ reassuring direction is worse than no metric at all.
 [P8_5_QUICKORDER_EXTENSION.md](P8_5_QUICKORDER_EXTENSION.md) ·
 [P8_5_MULTI_TAB_CONTRACT.md](P8_5_MULTI_TAB_CONTRACT.md) ·
 [P8_5_VERIFICATION_HARNESS.md](P8_5_VERIFICATION_HARNESS.md)
+
+---
+
+## What P9 does with the binding
+
+The pre-validation hook that P8.5 added now also **reserves**. The token proves
+which plan the submission belongs to; the reservation holds the stock that plan
+described.
+
+ADR-117 warned that reservation must never rely on browser-session token state.
+It does not: the reservation is keyed on the **context**, taken under a lock,
+and released on an expiry the server owns. The token identifies a submission; it
+never keeps stock alive.

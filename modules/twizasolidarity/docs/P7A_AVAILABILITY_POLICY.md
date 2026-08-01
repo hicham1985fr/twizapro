@@ -95,3 +95,16 @@ The rules themselves are unchanged. What changed is that there is now only one
 copy, and a set of diagnostics that fail if a second appears.
 
 See [P7A_5_POLICY_PARITY.md](P7A_5_POLICY_PARITY.md) and ADR-098.
+
+---
+
+## Unchanged by P9
+
+P9 subtracts live reservations to report `free_to_reserve`. It adds **no rule**
+about what may be sold: eligibility is still this policy, decided by the one
+canonical implementation (ADR-098, ADR-119).
+
+The reservation candidate query applies the same eligibility for its join, and
+a diagnostic re-checks every live allocation against it — an allocation against
+a batch this policy would now exclude is reported, never silently corrected
+(ADR-125).

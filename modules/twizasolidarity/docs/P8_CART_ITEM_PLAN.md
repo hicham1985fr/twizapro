@@ -64,3 +64,14 @@ not mean the stock is still there, and it never meant it was yours.
 The figure comes from the canonical availability policy (ADR-098), and the
 policy version travels with it so that a figure produced under V1 can never be
 compared with one produced under V2 by accident.
+
+---
+
+## What P9 reserves against
+
+The reservation item copies the plan's product, combination and quantity, and
+a diagnostic fails on any divergence.
+
+**The quoted figures are never used to decide.** `quoted_sellable_candidate`
+said what was sellable at one instant; the reservation recomputes under lock
+and keeps the quote only to report what changed (ADR-127).

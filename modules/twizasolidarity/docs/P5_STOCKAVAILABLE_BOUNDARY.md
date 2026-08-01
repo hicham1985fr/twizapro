@@ -142,3 +142,25 @@ the stock ledger, and any `sale_out`.
 
 The store's fingerprint was identical before and after the full P8 verification:
 77 rows, 19 581 units, md5 `628dec40e47a9d0e4229cf3fa32ee90c`.
+
+---
+
+## Still true after P9
+
+P9 introduced reservations and batch allocation, and none of it writes to
+`stock_available`.
+
+ADR-097 deferred synchronisation *until reservation existed*. Reservation now
+exists, and the answer is still no — for a different reason. `stock_available`
+is read as what a shop **has**; a reservation changes what the **next customer**
+may take. Publishing `free_to_reserve` there would make the storefront figure
+fall when somebody starts a checkout and rise again when their reservation
+expires (ADR-126).
+
+What would make it right is stock actually leaving the ledger: a `sale_out`
+movement, which is P10.
+
+Fingerprint identical before and after the full P9 verification: 77 rows,
+19 581 units, md5 `628dec40e47a9d0e4229cf3fa32ee90c`.
+
+See [P9_STOCKAVAILABLE_BOUNDARY.md](P9_STOCKAVAILABLE_BOUNDARY.md).

@@ -120,3 +120,17 @@ The pre-validator consumes nothing and takes no lock. Consumption still belongs
 here, under `FOR UPDATE`, once the order is real: marking a context spent before
 the order exists would leave a customer holding a used token and nothing to show
 for it.
+
+---
+
+## Extended by P9
+
+After attachment succeeds, the reservation for the same cart context is
+**confirmed** and records the order context id.
+
+Confirmed is not consumed: the stock is still held, still on the shelf, still
+in the ledger (ADR-118). A different order context is refused as
+`order_context_conflict`; a replay is idempotent.
+
+If attachment fails, the reservation is released immediately with a typed
+reason rather than left to its TTL (ADR-121). The order is untouched.

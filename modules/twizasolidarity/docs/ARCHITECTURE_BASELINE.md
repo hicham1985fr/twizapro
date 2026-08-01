@@ -484,3 +484,30 @@ does not know it exists.
 
 Still no reservation, no allocation, no stock movement, no `stock_available`
 write, and no customer personal data.
+
+### Reservations and allocation, added by P9
+
+| what | where |
+|---|---|
+| the lifecycle | `Domain/Reservation/ReservationStatus.php` |
+| why stock came back | `Domain/Reservation/ReleaseReason.php` |
+| why a request was refused | `Domain/Reservation/ReservationOutcome.php` |
+| which units, and why those | `Domain/Reservation/AllocationPolicy.php` |
+| how long a claim lives | `Domain/Reservation/ReservationTtlPolicy.php` |
+| holding stock under lock | `Application/Reservation/ReservationService.php` |
+| confirm, release, expire | `Application/Reservation/ReservationLifecycleService.php` |
+| availability minus reservations | `Application/Reservation/ReservationAwareAvailabilityService.php` |
+| free-to-reserve and the locks | `Infrastructure/Persistence/ReservationRepository.php` |
+| 50 read-only checks | `Infrastructure/Persistence/ReservationIntegrityRepository.php` |
+| expiry housekeeping | `cli/reservations-expire.php` |
+
+**Still three hooks.** P9 adds none: the two extension points accepted in P8.5
+are all it needs, and `quickorder` is unchanged at 1.4.2.
+
+**Still nothing writes a movement.** A reservation reduces what anybody else
+may reserve and reduces nothing else — the ledger, the physical count and
+`stock_available` are untouched (ADR-118).
+
+The availability wrapper adds arithmetic, not policy: eligibility remains the
+one canonical `AVAILABILITY_POLICY_V1`, and P7A's service still answers the
+pure physical and sellable question on its own.

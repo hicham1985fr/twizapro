@@ -149,3 +149,18 @@ exactly that.
 `quoted_is_delivery_promise` is always 0, and the canonical payload hard-codes
 it to `false` rather than reading the column — so if a future edit ever sets it
 to 1, the hash stops matching and attachment refuses (ADR-092b, ADR-103).
+
+---
+
+## Two more numbers, added by P9
+
+`actively_reserved` and `free_to_reserve`, from
+`ReservationAwareAvailabilityService`.
+
+The discipline is the same one this document set out: **never one number called
+"available"**. Physical, sellable, reserved and free answer four different
+questions, and a screen that collapses them can explain none of them
+(ADR-119).
+
+Each allocation also explains itself — rank and reason — so "why that batch"
+has an answer without re-deriving the ranking (ADR-122).

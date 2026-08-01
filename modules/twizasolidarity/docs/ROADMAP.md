@@ -643,6 +643,43 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
   idempotency in quickorder. P9 not started.
 
 ---
+## P9 — Stock reservations and deterministic batch allocation ✅ *done — 2026-08-01*
+
+- **Goal.** Hold stock temporarily and explainably between quote and order,
+  without moving any.
+- **Delivered at module 0.9.0, schema 9.** Three tables, additive and
+  idempotent, through `cli/upgrade.php`. `quickorder` unchanged at 1.4.2, and
+  **no new hook** — the two P8.5 extension points were sufficient.
+- **A reservation is not a movement** (ADR-118). The ledger balance, the
+  physical count and `stock_available` are all untouched, and there is no
+  `quantity_delta` column anywhere. `consumed` is declared and never written:
+  it means stock has LEFT the ledger, which is P10.
+- **free_to_reserve = ledger − live allocations**, with expiry evaluated in the
+  QUERY (ADR-119). A past-due reservation holds nothing whatever its status
+  column says, so an abandoned basket cannot sterilise stock until a cron runs.
+- **Deterministic allocation** (ADR-122): expiry ascending with no expiry last,
+  then batch age, then batch id, then location id — a TOTAL comparator, because
+  `usort` is not stable. Expiry-first, deliberately **not** called FEFO, and no
+  fairness scoring (that is P17).
+- **Over-reservation prevented under lock** (ADR-120): batches then locations
+  ascending, plus every reservation already holding them; the read that decides
+  happens after the locks.
+- **Reservation precedes the order; confirmation follows it** (ADR-121). A
+  known failure releases immediately rather than waiting for the TTL. A
+  confirmed reservation cannot be casually released (ADR-124).
+- **The quote is revalidated, never trusted** (ADR-127), and a shortfall under
+  `immediate_only` refuses the whole reservation.
+- **Evidence.** 50 new read-only checks (**337** total, zero problems);
+  **340 tests / 5877 assertions**, up 396; two mutation tests; core and
+  lifecycle verification against the live ledger with **zero movements** and the
+  `stock_available` fingerprint unchanged.
+- **ADRs.** 118 … 127.
+- **Explicitly not built.** `sale_out`, fulfilment, shipment, StockAvailable
+  synchronisation, returns, replenishment, settlement, commission, kiosk UI,
+  transfers, fairness scoring, and any redesign of quickorder order
+  idempotency. P10 not started.
+
+---
 ## P7B — StockAvailable derived synchronisation *(not started)*
 
 - **Goal.** Publish what P7A computes, once there is something that makes it a

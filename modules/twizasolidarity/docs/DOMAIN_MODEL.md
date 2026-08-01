@@ -807,3 +807,34 @@ order is the business (ADR-106).
 
 **Snapshots, not truth.** `quoted_sellable_candidate` means "there was this
 much a moment ago". Fulfilment decisions must use the ledger, never a quote.
+
+## Reservations and allocation (P9)
+
+```
+  CartContext + CartItemPlan
+        │
+        ▼
+  ReservationService  ── under lock ──►  free_to_reserve = ledger − live allocations
+        │                                        │
+        ▼                                        ▼
+  StockReservation ──► ReservationItem ──► BatchAllocation (batch, location, rank, reason)
+        │
+        ├─ active     holding, no order yet
+        ├─ confirmed  an order owns it — STILL HOLDING
+        └─ released / expired / cancelled / failed — holding nothing
+```
+
+**A reservation is not a movement.** It reduces what anybody else may reserve
+and reduces nothing else: the ledger balance, the physical count and
+`stock_available` are untouched (ADR-118).
+
+**`consumed` is P10's word.** Declared so the vocabulary is stable, never
+written by P9 — stock becomes consumed when it leaves the ledger.
+
+**Four numbers, four meanings.** `physical_on_hand` (what the ledger holds),
+`sellable_candidate` (what policy V1 permits), `actively_reserved` (what live
+claims hold), `free_to_reserve` (what the next customer may take).
+
+**Allocation is deterministic**: expiry ascending with no expiry last, then
+batch age, then batch id, then location id — a total comparator, because
+`usort` is not stable (ADR-122).

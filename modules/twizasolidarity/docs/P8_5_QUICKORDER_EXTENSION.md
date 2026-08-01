@@ -90,3 +90,14 @@ Diagnostics 51 and 52 watch for it: one fails if the extension point disappears,
 the other warns if the version is no longer the one this contract was agreed
 against. Neither is automatically an error — but both are automatically worth
 knowing.
+
+---
+
+## Still sufficient in P9
+
+P9 adds **no** quickorder change and no new hook. The pre-validation hook
+carries the reservation, and `actionValidateOrder` carries the confirmation —
+both accepted in P8.5.
+
+`quickorder` remains 1.4.2 and still contains no reference to TWIZA. A
+diagnostic (`quickorder_baseline_changed`) warns if the version ever moves.

@@ -95,3 +95,18 @@ believe they performed the same transition.
 [P8_PLAN_TOKEN.md](P8_PLAN_TOKEN.md) ·
 [P8_ORDER_CONTEXT.md](P8_ORDER_CONTEXT.md) ·
 [P8_PRIVACY.md](P8_PRIVACY.md)
+
+---
+
+## Extended by P9
+
+A context may now hold **one** reservation. Two would double-count stock, and
+a diagnostic (`duplicate_holding_reservation_per_context`) fails if it ever
+happens.
+
+The context is locked before a reservation is taken, so it cannot be consumed
+underneath one. A live reservation under an already-consumed context is
+reported as an error.
+
+Cleanup order matters: allocations, then items, then reservations, then the
+context. A context cannot be removed while a reservation points at it.

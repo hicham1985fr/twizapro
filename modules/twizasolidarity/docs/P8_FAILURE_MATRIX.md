@@ -128,3 +128,19 @@ Two caveats, stated plainly:
   nothing, so two orders are still possible there.
 - **It is not general idempotency.** Two *deliberate* submissions with two
   different valid plans are two legitimate orders, and always were.
+
+---
+
+## P9 additions
+
+| State | Outcome |
+|---|---|
+| Not enough free stock at submission | refused **before** the order — `insufficient_free_stock` |
+| Availability changed since the quote | refused before the order — `availability_changed` |
+| Order created, attachment failed | reservation released at once, order untouched |
+| Order created, attachment succeeded | reservation confirmed, still holding |
+| Reservation expired before confirmation | confirmation refused; nothing was held |
+| A different order tries to confirm | `order_context_conflict` |
+
+The first two are new **preventions**, not new failures: the customer is told
+before an order exists (ADR-121).

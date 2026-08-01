@@ -425,3 +425,27 @@ Checks 46–49 are warnings by design: the cookie still working is the *intended
 state during migration. What would be an error is it working unnoticed.
 
 Total across the module: **287** read-only checks.
+
+## P9 — reservations and allocation (50)
+
+`ReservationIntegrityRepository`. `SELECT` and `file_get_contents()` only.
+Empty before schema 9. Full table in
+[P9_INTEGRITY_RULES.md](P9_INTEGRITY_RULES.md).
+
+**`batch_location_over_reserved` matters more than the rest.** It compares live
+allocations against the ledger balance per batch and location; if it fires, two
+customers have been promised the same jar. It deliberately answers three of the
+brief's checks at once — over-reserved, negative free-to-reserve, and two
+reservations exceeding the balance are the same condition from three angles,
+and reporting it once beats three checks that always fire together.
+
+`reservation_consumed_before_p10` fails if anything ever writes `consumed`.
+That word means stock has left the ledger, and nothing in P9 may say so.
+
+The eligibility checks (`allocation_batch_ineligible`,
+`allocation_location_inactive`, `allocation_sales_point_inactive`) are
+**warnings**. A batch blocked after confirmation is a real operational event,
+and P9 deliberately does not reallocate — it must be visible, not silently
+corrected (ADR-125).
+
+Total across the module: **337** read-only checks.

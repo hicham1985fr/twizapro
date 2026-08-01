@@ -1992,3 +1992,92 @@ customers 1071, products 69, `qo_notifications` 541, `stock_available` md5
   with two valid plans are still two legitimate orders.
 - **No customer personal data**, no override, no core or theme change.
 - **No P9.**
+
+---
+
+## P9 — Stock reservations and deterministic batch allocation (2026-08-01)
+
+Module `0.8.1 → 0.9.0` · schema `8 → 9` · `quickorder` unchanged at `1.4.2` ·
+commits `a67c5337`, `5eb77097`, `a5ae9ac3`, `acb1bd17`, `83014e21`, and this one.
+
+### 1. A defect found in preflight
+
+The brief's baseline said quickorder 1.4.2. The **code** said 1.4.2; the
+`ps_module.version` row said **1.4.1**.
+
+That was a gap in my own P8.5 delivery, not environment drift: bumping
+`$this->version` does not write that row — only `Module::upgradeModuleVersion()`
+does, and quickorder has no upgrade script. Module Manager would have offered a
+phantom upgrade.
+
+Worse, my P8.5 diagnostic read the FILE, so it never caught it. Reconciled
+through the supported API with no code change.
+
+### 2. The principle
+
+A reservation reduces what anybody ELSE may reserve, and reduces nothing else.
+No movement, no ledger change, no `stock_available` write, and no
+`quantity_delta` column that could quietly become a second ledger.
+
+`ReservationStatus::holding()` — `['active', 'confirmed']` — is the most
+consequential list in the phase. Anything on it stops another customer buying
+those units; anything missing frees stock somebody is counting on. `pending` is
+deliberately absent.
+
+### 3. Two things that took care to get right
+
+**Expiry in the query, not in a cron.** A row saying `active` that lapsed an
+hour ago holds nothing. Evaluating that only in a scheduled job would let an
+abandoned basket sterilise the last jar until the job happened to run.
+
+**The read that decides is the read that locks.** Candidates are read once
+unlocked — purely to learn what to lock — then batches and locations are locked
+ascending, then every reservation already holding them, and only then is the
+decision made. Computing a free quantity and inserting against it is a race.
+
+### 4. Mistakes worth recording
+
+**Three fixture errors, each a guard working correctly.** An opening posted as
+`system` was refused because P5.5 requires an employee. A sales point built with
+invented capability names could not store stock, because `can_sell` is not
+`can_sell_in_store`. And my cleanup deleted storage locations without their
+translations, leaving nine orphan rows that `sales_point_orphan_translations`
+correctly reported — a bug in my harness, found by a diagnostic written three
+phases ago.
+
+**Two historical tests were scoped wrongly and P9 exposed it.** P8's
+context-schema scan read to end-of-file, so it saw P9's tables and complained
+that "the context schema" had a batch id. And a P5 fixture pinned a module row
+to `0.9.0` to represent a version *ahead* of the code — which this phase quietly
+caught up with. Both were fixed at the root rather than papered over.
+
+### 5. Verification
+
+Core: 10 units, reserve 6 → 4 free; replay returns the same reservation; a
+second context asking 5 refused, asking 4 granted, a further 1 refused; release
+returns free to 4 and KEEPS the allocations; releasing again reports
+`already_released` without rewriting the first reason; a frozen 2027 clock makes
+it hold nothing; multi-batch takes the earlier-expiring batch first.
+
+Lifecycle: legacy traffic reserves nothing; a contract submission reserves
+before any order exists; the order attaches and confirms while still holding;
+replay is idempotent; a different order context is a conflict; releasing a
+confirmed reservation is blocked; a known failure releases at once; a
+submission for 9 when 4 are free is refused **before** the order.
+
+**Zero stock movements throughout.** Orders 596, carts 667, order_detail 595,
+`stock_available` md5 `628dec40e47a9d0e4229cf3fa32ee90c` — unchanged.
+
+340 tests / 5877 assertions. Two mutations confirmed the coverage bites: adding
+`released` to the holding list failed topic 322; making the allocation
+comparator non-total failed 325.
+
+### 6. Explicitly NOT done in P9
+
+- **No `sale_out`, no fulfilment, no shipment, no returns.**
+- **No `stock_available` synchronisation** — reservation was the condition
+  ADR-097 named, and the answer is still no, for a different reason (ADR-126).
+- **No reallocation after confirmation.** A blocked batch is reported as a
+  warning and a person decides (ADR-125).
+- **No fairness scoring**, no transfers, no kiosk UI, no quickorder change.
+- **No P10.**
