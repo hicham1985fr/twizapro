@@ -420,16 +420,18 @@
         <th>{l s='Sales point' d='Modules.Twizasolidarity.Admin'}</th>
         <th>{l s='Physical' d='Modules.Twizasolidarity.Admin'}</th>
         <th>{l s='Sellable' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Excluded' d='Modules.Twizasolidarity.Admin'}</th>
       </tr></thead>
       <tbody>
         {if $ts_availability.other_points|@count == 0}
-          <tr><td colspan="3">{l s='No stock at any sales point.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+          <tr><td colspan="4">{l s='No stock at any sales point.' d='Modules.Twizasolidarity.Admin'}</td></tr>
         {/if}
         {foreach from=$ts_availability.other_points item=sp}
           <tr>
             <td>{$sp.point_code|escape:'html':'UTF-8'}</td>
             <td>{$sp.physical|intval}</td>
             <td>{$sp.sellable|intval}</td>
+            <td>{$sp.excluded|intval}</td>
           </tr>
         {/foreach}
       </tbody>
@@ -451,7 +453,12 @@
             <tr>
               <td>{$o.offer_code|escape:'html':'UTF-8'}</td>
               <td>{$o.cooperative_name|escape:'html':'UTF-8'}</td>
-              <td>{$o.type|escape:'html':'UTF-8'}</td>
+              <td>
+                {$o.type|escape:'html':'UTF-8'}
+                {if $o.product_level_fallback}
+                  <span class="badge badge-warning">{l s='Product-level offer — not guaranteed for this combination' d='Modules.Twizasolidarity.Admin'}</span>
+                {/if}
+              </td>
               <td>{$o.preparation.description|escape:'html':'UTF-8'}</td>
             </tr>
           {/foreach}

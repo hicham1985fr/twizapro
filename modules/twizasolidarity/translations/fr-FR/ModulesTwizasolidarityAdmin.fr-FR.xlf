@@ -3565,6 +3565,14 @@
         <source>The availability parity probe could not run</source>
         <target>La sonde de parité de disponibilité n’a pas pu s’exécuter</target>
       </trans-unit>
+      <trans-unit id="9804952bb3ab25ee4f15bf2c5cadffd23517b792" resname="Excluded">
+        <source>Excluded</source>
+        <target>Exclu</target>
+      </trans-unit>
+      <trans-unit id="940c3217d695426761149f8be5874b38a78d8f25" resname="Product-level offer — not guaranteed for this combination">
+        <source>Product-level offer — not guaranteed for this combination</source>
+        <target>Offre au niveau produit — non garantie pour cette déclinaison</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
