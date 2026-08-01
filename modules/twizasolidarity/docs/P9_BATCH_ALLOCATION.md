@@ -53,3 +53,22 @@ inventing one here would move a customer's goods without anybody knowing.
   location.
 
 Each is a diagnostic; the last is the one that matters.
+
+---
+
+## P10 — allocations are copied, never re-run
+
+At planning time every allocation is copied into
+`ts_fulfillment_allocation` with its batch, location, quantity, rank and
+reason intact, plus the `id_ts_batch_allocation` it came from.
+
+`ALLOCATION_POLICY_V1` is **not** re-run at planning or at consumption. Neither
+service references `AllocationPolicy` at all, and tests assert it.
+
+If an allocated batch becomes blocked, expired or short, the operation is
+refused and **the allocation still points at the same batch**. No automatic
+reallocation, ever, in P10 (ADR-137).
+
+A diagnostic compares the snapshot against its source in both directions; it
+is expected empty forever, and the day it is not is the day somebody edited an
+allocation by hand.

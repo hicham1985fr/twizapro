@@ -2095,3 +2095,49 @@ are now built:
   allocations*, read-only, no write control of any kind. See P9_RESERVATIONS §10.
 
 342 topics / 5904 assertions. Diagnostics 337/0. Store identical.
+
+## P10 — Order fulfillment and allocated stock consumption (2026-08-01)
+
+Module `0.9.0 → 1.0.0`, schema `9 → 10`, through `cli/upgrade.php` only.
+1.0.0 is a technical version marking one complete order-to-ledger cycle; it is
+not a platform release.
+
+**Built.** Three tables; six domain vocabularies; four application services
+(planning, consumption, lifecycle, reconciliation); `FulfillmentRepository`;
+`postSaleWithinTransaction()` on the ledger; the `AdminTsFulfillments` screen;
+50 diagnostics; five usage guards; 20 test topics.
+
+**The rules that shaped it.** Planning moves nothing and chooses nothing.
+Ready is not consumed. Consumption is all-or-nothing. The reservation
+transitions in the same transaction as the last movement. No reallocation. No
+silent partial. `completed` is terminal. Cancelling does not release the
+reservation, and the screen says so.
+
+**Found while building.**
+
+- The P9 fixture cleanup was silently incomplete once P10 landed: a confirmed
+  reservation now causes the hook to plan a fulfillment, and `p9_clean()`
+  deleted the reservation underneath it. Caught by the final state check —
+  1 orphan fulfillment and 6 diagnostic problems — and fixed by cleaning the
+  P10 tables first.
+- The `hookActionValidateOrder` test scanned a fixed 2600-character window,
+  which stopped covering the end of the hook the moment P10 added planning to
+  it. Bounded by the next method instead.
+- The hook-count assertion was scanning `twizasolidarity.php`, where no hook
+  has been registered since P8.5 moved the list into the Installer — so it was
+  passing against an empty match.
+- The P3.5 point-type guard used an unscoped `*type*mismatch` pattern and
+  caught `fulfillment_mode_type_mismatch`, which is a different claim about
+  different columns.
+- A literal `DELETE FROM` in the fulfillment repository was caught by the
+  destructive-statement scan, exactly as intended.
+
+**Verified live.** Four verification runs pass (P10 core, P10 modes, P9 core,
+P9 lifecycle). Store restored exactly: orders 596, carts 667, order_detail 595,
+customers 1071, products 69, `qo_notifications` 541, `stock_available` 77 rows /
+19 581 units md5 `628dec40e47a9d0e4229cf3fa32ee90c`, 0 movements, 0
+fulfillments. Diagnostics 387 / 0. FO and BO both 200.
+
+**Not built.** `stock_available` synchronisation (deferred again, ADR-140),
+carrier shipment, returns, refunds, settlements, replenishment, reallocation,
+fairness scoring, kiosk UI, cross-point shipment, order-status mapping.

@@ -680,6 +680,25 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
   idempotency. P10 not started.
 
 ---
+## P10 — Order fulfillment and allocated stock consumption ✅ *done — 2026-08-01*
+
+Schema 10, module 1.0.0. Three tables: `ts_order_fulfillment`,
+`ts_fulfillment_item`, `ts_fulfillment_allocation`.
+
+A fulfillment explains how an order is served; a `sale_out` movement proves
+stock physically left. Planning copies the confirmed reservation's frozen
+allocations and moves nothing. Marking an order ready moves nothing. Stock
+leaves on handover, pickup or dispatch — a person asserting a physical fact.
+
+Consumption is all-or-nothing across every allocation, in one transaction,
+with the reservation transitioning `confirmed → consumed` alongside the last
+movement. No reallocation, no silent partial, no `stock_available` write, no
+product change, no new hook, legacy orders untouched.
+
+362 topics / 6393 assertions. Diagnostics 387 / 0.
+
+See `P10_FULFILLMENT_MODEL.md` and the nine other P10 documents.
+
 ## P7B — StockAvailable derived synchronisation *(not started)*
 
 - **Goal.** Publish what P7A computes, once there is something that makes it a
@@ -706,7 +725,7 @@ The record-only gate was met: the binding is recorded, and no stock effect of
 any kind is written.
 
 ---
-## P9 — Reservations and order allocation
+## P9 — Reservations and order allocation *(superseded — see the delivered entry above)*
 
 - **Goal.** Reserve stock before the order and convert it to an allocation at order time.
 - **Scope.** `TsStockReservation`; `ReservationService` (transactional, `FOR UPDATE`, deterministic
@@ -726,7 +745,7 @@ any kind is written.
 
 ---
 
-## P10 — Fulfillment
+## P10 — Fulfillment *(superseded — see the delivered entry above)*
 
 - **Goal.** Record and operate what actually gets handed over or shipped.
 - **Scope.** `TsOrderFulfillment`, `TsFulfillmentItem`; creation from the allocation at commit; a

@@ -1,0 +1,51 @@
+# P10 — The `stock_available` boundary
+
+## 1. Still deferred
+
+P9 deferred `stock_available` synchronisation and said the condition ADR-097
+named — reservations existing — was met but the answer was still no (ADR-126).
+
+**P10 does not change that answer**, even though the ledger now decreases for
+real. It is deferred again, for a reason that is now stronger rather than
+weaker (ADR-140).
+
+## 2. Why
+
+TWIZA's ledger and PrestaShop's `stock_available` count different things.
+
+The ledger counts units in a batch at a location, with an expiry, belonging to
+a cooperative. `stock_available` counts a number per product per shop, which
+the merchant edits by hand, which quickorder reads, and which 596 existing
+orders were placed against.
+
+Writing to it would mean:
+
+- TWIZA overwriting a number the merchant maintains;
+- two systems both believing they own one column;
+- a customer-visible quantity that jumps whenever a TWIZA batch changes;
+- and no way to tell, afterwards, which system wrote what.
+
+The right time to synchronise is when TWIZA is the **sole** authority for a
+product — which is a migration decision, not a side effect of a fulfillment
+phase.
+
+## 3. What is enforced
+
+- No P10 file contains a write to `stock_available`. Four source scans check
+  it, in the diagnostics and in the test suite.
+- No P10 file calls a `StockAvailable` writer.
+- No P10 file rewrites a product quantity.
+- The verification runs compare the `stock_available` md5 before and after and
+  assert it byte-identical.
+
+Fingerprint, unchanged across every P10 run:
+
+```
+77 rows · 19 581 units · 628dec40e47a9d0e4229cf3fa32ee90c
+```
+
+## 4. What P10 *does* change
+
+The TWIZA ledger balance falls when goods leave, and P7A's physical and
+sellable figures fall with it. That is internal to TWIZA. Nothing
+customer-facing outside the accepted P8.5 contract publishes it.

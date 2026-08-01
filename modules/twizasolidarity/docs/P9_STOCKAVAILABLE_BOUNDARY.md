@@ -55,3 +55,14 @@ Six source-scanning diagnostics cover the reservation namespace:
 
 The movement scan deliberately allows **reading** `ts_stock_movement` —
 computing a balance requires it — and refuses **writing** one.
+
+## P10 — deferred again
+
+P9 said the condition ADR-097 named was met and the answer was still no.
+P10 makes the ledger fall for real, which is the strongest argument yet both
+for synchronising and against it.
+
+The answer is still no (ADR-140). See `P10_STOCKAVAILABLE_BOUNDARY.md`.
+
+Fingerprint unchanged across every P10 run:
+`77 rows · 19 581 units · 628dec40e47a9d0e4229cf3fa32ee90c`.

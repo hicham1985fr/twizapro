@@ -144,3 +144,21 @@ Two caveats, stated plainly:
 
 The first two are new **preventions**, not new failures: the customer is told
 before an order exists (ADR-121).
+
+## P10 — planning failures after the order exists
+
+`actionValidateOrder` fires after the order row exists, so nothing here may
+throw. A planning failure is logged as `fulfillment_planning_failed` and the
+order continues.
+
+| Failure | The order | The reservation | The stock |
+|---|---|---|---|
+| `reservation_missing` | untouched | — | untouched |
+| `reservation_not_confirmed` | untouched | unchanged | untouched |
+| `order_line_mismatch` | untouched | still confirmed | still held |
+| `allocation_sum_mismatch` | untouched | still confirmed | still held |
+| `planning_conflict` | untouched | still confirmed | still held |
+| any exception | untouched | still confirmed | still held |
+
+In every row the stock is still held by the confirmed reservation, so nothing
+has been given away and reconciliation can retry safely (ADR-136).

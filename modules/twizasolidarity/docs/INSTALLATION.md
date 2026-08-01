@@ -243,3 +243,18 @@ reservation as holding nothing (ADR-123).
 **Uninstall.** All three are in `BUSINESS_TABLES`. A reservation records a
 claim a customer was given and the units it was met from, and an uninstall must
 not silently destroy that (ADR-021).
+
+## Schema 10 (module 1.0.0)
+
+Adds `ts_order_fulfillment`, `ts_fulfillment_item`, `ts_fulfillment_allocation`
+and the `AdminTsFulfillments` tab. Additive and idempotent; run through
+`cli/upgrade.php` only.
+
+```bash
+php modules/twizasolidarity/cli/upgrade.php --dry-run
+php modules/twizasolidarity/cli/upgrade.php
+```
+
+Owned tables: **34** (1 technical + 33 business). All three new tables are
+business data — an uninstall must never drop them, because a fulfillment is
+the record of which units served a real customer.

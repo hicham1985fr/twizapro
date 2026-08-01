@@ -149,3 +149,18 @@ Nothing in P7A writes to the ledger. It only ever asks.
 - [P5_LOCKING_AND_CONCURRENCY.md](P5_LOCKING_AND_CONCURRENCY.md)
 - [P5_IDEMPOTENCY.md](P5_IDEMPOTENCY.md)
 - [P5_STOCKAVAILABLE_BOUNDARY.md](P5_STOCKAVAILABLE_BOUNDARY.md)
+
+## P10 — the ledger falls for the first time
+
+Until P10 the ledger only ever grew: openings, receipts, adjustments,
+transfers. `sale_out` is the first outbound movement with a customer behind it.
+
+It is posted **only** by `FulfillmentConsumptionService`, through
+`postSaleWithinTransaction()`, which opens no transaction and takes no lock —
+the caller owns both, exactly as the receiving commit does for `receipt_in`.
+
+`StockLedgerService::post()` refuses `sale_out` outright, joining `opening_in`
+and `receipt_in` in the family of movements that are the tail of an operation
+the generic path knows nothing about (ADR-131).
+
+The balance is still, and only, `SUM(quantity_delta)`.

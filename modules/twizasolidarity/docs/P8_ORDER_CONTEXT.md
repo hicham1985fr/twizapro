@@ -134,3 +134,20 @@ in the ledger (ADR-118). A different order context is refused as
 
 If attachment fails, the reservation is released immediately with a typed
 reason rather than left to its TTL (ADR-121). The order is untouched.
+
+## P10 — the order context gains a fulfillment
+
+`ts_order_fulfillment.id_ts_order_context` is UNIQUE. One order context, one
+primary fulfillment. Two would each believe they own the reservation, and the
+second consumption would find the stock already gone.
+
+The context's `plan_payload_hash` is copied onto the fulfillment at planning
+time and compared on every replay. A changed payload is a
+`planning_conflict`, not a retry.
+
+The context's `fulfillment_mode` must equal the fulfillment's `delivery_mode`,
+and the fulfillment's `fulfillment_type` is derived from it. Two diagnostics
+watch both directions.
+
+`orderContextUsage()` now counts reservations and fulfillments: a context
+cannot be cleaned up while either points at it.

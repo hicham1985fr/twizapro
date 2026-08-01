@@ -161,3 +161,30 @@ neither (ADR-119).
 
 The wrapper hands its own clock to this service, so sellable and reserved are
 computed for one instant rather than two (ADR-100).
+
+## P10 — what changes after a sale
+
+P7A remains the canonical physical/sellable service. Nothing in P10 computes
+availability itself.
+
+After a `sale_out`:
+
+- the **ledger balance** falls;
+- P7A's **physical** and **sellable** figures fall with it, because they are
+  derived from the ledger;
+- P9's **actively reserved** falls only when the reservation becomes
+  `consumed`.
+
+Both happen inside the same transaction, so there is no instant in which one
+has moved and the other has not.
+
+### No double subtraction
+
+`free_to_reserve = ledger_balance − allocations of HOLDING reservations`
+
+A `consumed` reservation is not holding, so its allocations stop being
+subtracted at exactly the moment the ledger stops containing those units.
+Subtracting both would report free stock as `balance − 2 × sold`.
+
+Verified live: batch of 10, order of 6 → ledger 4, actively reserved 0,
+free-to-reserve **4** — not 10, and not −2.

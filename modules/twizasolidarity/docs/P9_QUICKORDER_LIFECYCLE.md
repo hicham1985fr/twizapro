@@ -83,3 +83,21 @@ Zero movements throughout. Orders returned to 596; `stock_available` unchanged.
 
 Two **deliberate** submissions with two valid plans are two legitimate orders,
 and always were. P9 does not redesign quickorder's order idempotency (ADR-111).
+
+## P10 — the hook now plans
+
+```
+quote → reserve (pre-validation hook)
+      → order created
+      → attach + confirm (actionValidateOrder)
+      → PLAN                              ← P10, no movement
+      … later, by a person …
+      → preparing → ready                 ← still no movement
+      → handover / pickup / dispatch      ← the sale
+```
+
+Planning happens in the same hook, after the confirmation, and posts nothing.
+Stock leaves when a person confirms it physically left — and a hook is not a
+person (ADR-131).
+
+quickorder itself is unchanged at 1.4.2.

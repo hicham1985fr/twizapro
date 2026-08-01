@@ -55,3 +55,16 @@ order · merge duplicates · guess which order a reservation belongs to.
 
 Back Office → Stock ledger → diagnostics, and
 `cli/reservations-expire.php --dry-run` for the expiry picture without writing.
+
+## P10 — a second reconciliation service
+
+`FulfillmentReconciliationService` covers the fulfillment layer with sixteen
+detections and two safe repairs. It follows the same discipline as this one:
+`detect()` is SELECT only, and `repair()` never guesses.
+
+The two services overlap deliberately at one point:
+`confirmed_reservation_without_fulfillment` is reported by both, from the two
+sides. A reservation with no plan is a P9 dangling claim and a P10 missing
+plan, and an operator should find it whichever screen they opened.
+
+See `P10_RECONCILIATION.md`.

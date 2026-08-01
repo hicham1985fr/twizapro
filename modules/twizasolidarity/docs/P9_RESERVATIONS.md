@@ -130,3 +130,26 @@ batch change, no quantity edit, no delete. Expiry runs from the command line
 and release requires an explicit typed reason through the service, because a
 reservation moved by accident is stock promised to the wrong customer
 (ADR-125).
+
+---
+
+## 11. P10 — `confirmed → consumed`
+
+A reservation becomes `consumed` only when **every** planned unit has a
+`sale_out` behind it, and only inside the same transaction as the last
+movement.
+
+| | |
+|---|---|
+| Partial consumption | impossible — the operation is all-or-nothing |
+| A failed attempt | reservation stays `confirmed` |
+| A cancelled fulfillment | reservation stays `confirmed` (ADR-138) |
+| Replay | no duplicate movement, no duplicate transition |
+
+A `consumed` reservation no longer holds stock — and it does not need to,
+because the ledger balance has already fallen by the same units.
+
+`reservationUsage()` now counts fulfillments and fulfillment items: a
+reservation is the provenance of every unit that left for its order, and
+removing it would leave the fulfillment unable to say where its plan came
+from.

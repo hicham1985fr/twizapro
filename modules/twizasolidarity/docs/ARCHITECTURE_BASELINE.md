@@ -511,3 +511,22 @@ may reserve and reduces nothing else — the ledger, the physical count and
 The availability wrapper adds arithmetic, not policy: eligibility remains the
 one canonical `AVAILABILITY_POLICY_V1`, and P7A's service still answers the
 pure physical and sellable question on its own.
+
+## P10 — Fulfillment and stock consumption (schema 10, module 1.0.0)
+
+```
+Domain/Fulfillment/     FulfillmentType, FulfillmentStatus, FulfillmentItemStatus,
+                        ConsumptionTransition, FulfillmentFailure, SaleOutPolicy
+Application/Fulfillment/ Planning, Consumption, Lifecycle, Reconciliation
+Infrastructure/         FulfillmentRepository, FulfillmentIntegrityRepository
+controllers/admin/      AdminTsFulfillmentsController
+```
+
+The layering rule is unchanged and now carries an eighth admin tab. The only
+new write path into the ledger is
+`StockLedgerService::postSaleWithinTransaction()`, which opens no transaction
+and takes no lock — the consumption service owns both, exactly as the
+receiving commit does for `receipt_in`.
+
+`sale_out` is the first OUTBOUND movement type with an operation behind it,
+and the only one a customer causes.

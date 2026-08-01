@@ -137,3 +137,19 @@ and `receiving_opening_with_receiving_reference` audit both directions.
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)
 - [P5_TRANSFERS_AND_CORRECTIONS.md](P5_TRANSFERS_AND_CORRECTIONS.md)
+
+## P10 — `sale_out` promoted
+
+| | |
+|---|---|
+| Sign | −1, always |
+| Posted by | `FulfillmentConsumptionService` only |
+| Generic `post()` | refuses it |
+| Reference | `fulfillment` / fulfillment id / **allocation** id |
+| Reason | `fulfillment_handover` · `_pickup` · `_dispatch` |
+| Actor | `employee`, required |
+
+Nine usable types now: the seven from P5, the P6 receipt, and this.
+
+Still reserved and still refused: `customer_return_in`, `supplier_return_out`,
+`damage_out`, `quarantine_transfer`, `fulfilment_out`.

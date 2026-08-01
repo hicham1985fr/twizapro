@@ -3325,3 +3325,190 @@ CLI only, and its own approval.
   distinction that tells somebody what to do next.
 - **Never silently reduced.** Under `immediate_only` a shortfall refuses the
   whole reservation.
+
+### ADR-128 — A consumed quantity is derived, never stored
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Context.** A fulfillment item and a fulfillment allocation both carry a
+  `consumed_quantity`. The obvious implementation increments it as movements
+  are posted.
+- **Decision.** There is no setter, no increment and no `+= $take`. Every write
+  goes through `recomputeConsumed()`, which SUMs the `sale_out` movements that
+  actually exist — allocations first, then items from their allocations.
+- **Why.** A counter maintained alongside the ledger drifts from it the first
+  time an operation is retried, and then the plan and the movements each insist
+  they are right. The ledger is the fact; everything else mirrors it.
+- **Consequence.** `duplicate_sale_for_allocation` is the single most important
+  diagnostic in P10. Every other check describes bookkeeping that is wrong;
+  that one describes stock that is gone twice.
+
+### ADR-129 — Planning creates no movement, and chooses nothing
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Decision.** `FulfillmentPlanningService` writes no `sale_out`, no
+  `stock_available` row, no product quantity and no reservation status. It does
+  not reference `AllocationPolicy` at all.
+- **Why no movement.** If planning also consumed, an order that failed to be
+  prepared would have taken stock off the shelf that nobody ever handed to
+  anyone.
+- **Why no choosing.** A planner entitled to re-run the allocation is entitled
+  to a *different* answer than the one the customer was given when they were
+  told they had the goods — and the customer would never know their jar had
+  been swapped.
+- **Consequence.** Every planning outcome carries `'ledger_changed' => false`
+  so a caller can assert it rather than trust it.
+
+### ADR-130 — The allocation snapshot is not a duplicate
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Context.** `ts_fulfillment_allocation` copies rows that already exist in
+  `ts_batch_allocation`. That looks like denormalisation for its own sake.
+- **Decision.** Keep the copy. The reservation's table answers *"what is held
+  right now"*; the fulfillment's answers *"what was this order planned
+  against"*. The two come apart the moment a reservation changes status.
+- **Why.** Reading the live table at consumption time would mean posting
+  `sale_out` against whatever it says **then** — which is how an order quietly
+  gets served from a batch nobody planned.
+- **Reference convention, chosen once.** `reference_type=fulfillment`,
+  `reference_id`=the fulfillment, `reference_line_id`=**the allocation**. The
+  allocation is what a movement is one-to-one with; an item served from two
+  batches produces two movements, and pointing both at the item would make them
+  indistinguishable.
+
+### ADR-131 — Ready is not consumed; a person says stock left
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Decision.** Exactly three transitions may create a movement: `handover`,
+  `pickup`, `dispatch`. Marking an order preparing or ready creates none.
+- **Why.** A prepared order is still TWIZA's stock — on a shelf, countable, and
+  still there if the customer never comes. A ledger that says otherwise
+  contradicts the back room.
+- **An employee, never `system`.** Each transition is a person asserting a
+  physical fact, and no unattended process is in a position to assert it.
+- **The generic ledger form refuses `sale_out`**, exactly as it refuses an
+  opening and a receipt. Being a usable movement type and being postable by
+  hand are different permissions.
+
+### ADR-132 — `completed` is terminal
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Decision.** No transition leaves `completed`. Not to `preparing`, not to
+  `ready`, not to `cancelled`.
+- **Why.** A completed fulfillment has `sale_out` movements behind it. A status
+  that could walk backwards would let a screen say "still preparing" about
+  goods already in a customer's bag.
+- **`ready → cancelled` is also absent.** Goods assembled for a customer are
+  cancelled through the order, not off the shelf.
+- **`failed → completed` is present.** A failed attempt consumed nothing, so
+  retrying is safe — that is the whole point of typing the failure rather than
+  throwing the plan away.
+
+### ADR-133 — Consumption is all of it, or none of it
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Decision.** One transaction for the whole operation. An order allocated
+  across three batches posts three movements or zero.
+- **Why.** Half-consumed is a state nobody can act on: the customer has
+  nothing, the shelf is short, and no record says which.
+- **Everything is checked before anything is written.** Checking as we go would
+  post two movements and then discover the third batch is blocked.
+- **The plan and the ledger are compared**, computed from different places. If
+  they disagree the operation is abandoned rather than reported as a success.
+
+### ADR-134 — The partial statuses are declared and never written
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Decision.** `partially_completed` and `partially_consumed` exist in the
+  vocabulary and are never produced by P10 code.
+- **Why declare them.** So a later approved multi-part workflow inherits the
+  vocabulary instead of inventing a colliding string.
+- **Why never write them.** The one-line quickorder contract is all-or-nothing.
+  A status the code cannot reach is safer than one it reaches by accident.
+- **Enforced.** `writableInP10()` is `all()` minus one; two diagnostics fire if
+  either string ever appears in a row.
+- **The reservation transitions inside the same transaction as the last
+  movement**, because splitting them leaves a window where the stock has gone
+  from the ledger and the reservation still holds it back — the double
+  subtraction.
+
+### ADR-135 — Completed does not mean delivered
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Decision.** For home delivery, `completed` means **dispatched from TWIZA
+  custody**. The type is named `home_delivery_preparation` for the same reason.
+- **Why.** P10 has no carrier integration and no delivery confirmation.
+  Recording "delivered" would put a claim in the ledger that nobody in TWIZA is
+  in a position to make.
+- **Consequence.** Delivery confirmation, carrier APIs, labels and routing stay
+  out of scope until a phase owns them.
+
+### ADR-136 — Legacy orders stay outside TWIZA, permanently
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Context.** 596 orders exist. None was placed against a reservation.
+- **Decision.** The migration back-fills nothing, and the hook plans only when
+  an order context and a confirmed reservation exist.
+- **Why.** Building a plan for an old order would mean guessing which batch
+  served it — and then posting `sale_out` against the guess.
+- **A planning failure must not break the order.** It is logged as
+  `fulfillment_planning_failed` and the order continues. The reservation is
+  still confirmed and still holding the stock, so nothing has been given away.
+
+### ADR-137 — No automatic reallocation
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Decision.** If an allocated batch is blocked, expired, or short at
+  execution time, the operation is **refused** with a typed failure. The
+  allocation is preserved, pointing at the same batch.
+- **Why.** The obvious move is to find another batch, and the obvious move is
+  wrong: the customer was told they had *these* units, and moving the promise
+  silently is how a cooperative loses a sale it was told it had made.
+- **Consequence.** The Back Office has no batch picker and no quantity field. A
+  screen that can serve an order from another batch by hand can serve it from
+  the wrong batch by hand.
+
+### ADR-138 — Cancelling a fulfillment does not release the reservation
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**, and a stated limitation.
+- **Decision.** A cancelled fulfillment leaves its confirmed reservation
+  confirmed and still holding the stock.
+- **Why.** Releasing it takes back stock the customer has been told is theirs,
+  and that belongs to an order-cancellation workflow P10 does not have.
+- **It is said out loud.** The service returns
+  `reservation_still_confirmed => true` and the Back Office prints it as a
+  warning. An operator who cancels reasonably assumes the stock came back; it
+  did not, and the screen says so rather than leaving them to find out.
+- **Cancellation after a movement is refused outright** — that is a return or a
+  compensation, and reversing automatically would put stock back on a shelf
+  nobody has physically restocked.
+
+### ADR-139 — Reconciliation reports; it does not guess
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Decision.** `detect()` is SELECT only. `repair()` does exactly two things:
+  plan a missing fulfillment when an exact confirmed reservation exists, and
+  complete a status the movements have already unambiguously earned.
+- **It never** chooses an allocation, posts a `sale_out`, reallocates, edits an
+  order line, or touches a product quantity.
+- **Why.** Everything it declines to do is something a person has to decide,
+  and a repair that decides for them is how a shop ends up with stock movements
+  nobody can account for.
+- **Only when unambiguous.** If consumed does not equal planned, the repair is
+  skipped — a partial consumption is exactly where a person must look.
+
+### ADR-140 — `stock_available` synchronisation is deferred again
+
+- **Date.** 2026-08-01 (P10). **Status.** **accepted**.
+- **Context.** P9 deferred it (ADR-126). P10 makes the ledger fall for real,
+  which is the strongest argument yet for synchronising — and the strongest
+  argument against.
+- **Decision.** Still no. TWIZA's ledger and `stock_available` count different
+  things; the merchant edits `stock_available` by hand, quickorder reads it,
+  and 596 orders were placed against it.
+- **Why.** Writing to it would put two systems in charge of one column with no
+  way to tell afterwards which wrote what. The right moment is when TWIZA is
+  the sole authority for a product — a migration decision, not a side effect of
+  a fulfillment phase.
+- **Enforced** by four source scans in the diagnostics, matching scans in the
+  test suite, and a before/after `stock_available` md5 in every verification
+  run.

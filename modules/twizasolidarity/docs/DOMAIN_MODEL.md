@@ -838,3 +838,24 @@ claims hold), `free_to_reserve` (what the next customer may take).
 **Allocation is deterministic**: expiry ascending with no expiry last, then
 batch age, then batch id, then location id — a total comparator, because
 `usort` is not stable (ADR-122).
+
+## P10 — Fulfillment
+
+```
+OrderContext ──1:1── OrderFulfillment ──1:n── FulfillmentItem ──1:n── FulfillmentAllocation
+                            │                        │                        │
+                    StockReservation          OrderDetail            BatchAllocation (source)
+                     (confirmed)                                      Batch + StorageLocation
+                                                                             │
+                                                                        sale_out movement
+```
+
+- A **fulfillment** explains how an order is served. It holds no quantity.
+- A **fulfillment item** is one order line, matched exactly on product,
+  combination and quantity.
+- A **fulfillment allocation** is which units, frozen at planning time. It is
+  not a duplicate of `BatchAllocation`: that answers *what is held now*, this
+  answers *what this order was planned against* (ADR-130).
+- `consumed_quantity` on both is **derived** from the movements (ADR-128).
+- One fulfillment per order context, one per reservation, one snapshot per
+  source allocation, one item per order line — all enforced by unique indexes.

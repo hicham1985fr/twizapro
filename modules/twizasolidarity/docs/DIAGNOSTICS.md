@@ -449,3 +449,25 @@ and P9 deliberately does not reallocate — it must be visible, not silently
 corrected (ADR-125).
 
 Total across the module: **337** read-only checks.
+
+## P10 — Fulfillment checks (50)
+
+Read-only. Empty before schema 10. See `P10_INTEGRITY_RULES.md` for the full
+list.
+
+| Group | Count |
+|---|---|
+| Structure | 12 |
+| Vocabulary | 10 |
+| Quantities | 10 |
+| Movements | 9 |
+| Reservations | 5 |
+| Boundaries (source scans) | 4 |
+
+**`duplicate_sale_for_allocation`** is the one that matters most: stock that
+left the ledger twice for one order.
+
+**`reservation_confirmed_despite_consumption`** is the double subtraction —
+everything left, and the reservation is still holding it back.
+
+Running total: **387 checks / 0 problems**.
