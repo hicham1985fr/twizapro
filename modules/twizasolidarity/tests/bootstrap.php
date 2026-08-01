@@ -21,6 +21,12 @@ declare(strict_types=1);
 if (!defined('_PS_VERSION_')) {
     define('_PS_VERSION_', '8.2.0');
 }
+if (!defined('_PS_USE_SQL_SLAVE_')) {
+    /* PrestaShop passes this to Db::getInstance() to pick a read replica.
+       There is no replica here; the constant only has to exist. */
+    define('_PS_USE_SQL_SLAVE_', false);
+}
+
 if (!defined('_DB_PREFIX_')) {
     define('_DB_PREFIX_', 'test_');
 }

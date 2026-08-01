@@ -35,6 +35,17 @@ use Twiza\Solidarity\Domain\Receiving\ShipmentType;
 use Twiza\Solidarity\Domain\Geography\AreaType;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
+use Twiza\Solidarity\Application\Availability\AvailabilityService;
+use Twiza\Solidarity\Domain\Availability\AvailabilityBreakdown;
+use Twiza\Solidarity\Domain\Availability\AvailabilityPolicy;
+use Twiza\Solidarity\Domain\Availability\AvailabilityQuery;
+use Twiza\Solidarity\Domain\Availability\AvailabilityReason;
+use Twiza\Solidarity\Domain\Availability\AvailabilityResult;
+use Twiza\Solidarity\Domain\Availability\AvailabilityStatus;
+use Twiza\Solidarity\Domain\Availability\Clock;
+use Twiza\Solidarity\Domain\Availability\PreparationEstimate;
+use Twiza\Solidarity\Domain\Availability\SupplyOption;
+use Twiza\Solidarity\Domain\Availability\SupplyOptionType;
 use Twiza\Solidarity\Application\Offer\CooperativeStateCascade;
 use Twiza\Solidarity\Application\Stock\StockLedgerService;
 use Twiza\Solidarity\Domain\Geography\GeographyValidator;
@@ -176,7 +187,7 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('0.7.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.7.0');
+    $r->assertSame('0.7.1', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.7.1');
     $r->assertSame('6', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 6');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
@@ -2580,14 +2591,19 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('0.7.0', $version[1], 'the module version is 0.7.0');
+    $r->assertSame('0.7.1', $version[1], 'the module version is 0.7.1');
     $r->assertSame('6', $schema[1], 'the schema version is 6');
 
-    /* The migration filename must match the declared module version, or
-       PrestaShop will never run it. */
+    /* A migration filename must match the version it upgrades TO, or
+       PrestaShop never runs it. But a version does not imply a migration:
+       0.7.1 changed no schema, and an empty upgrade script would have been
+       worse than none. So: every upgrade file names a real version, and the
+       highest one is not above the declared version. */
+    $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
+    $r->assert($upgradeVersions !== [], 'upgrade files exist');
     $r->assert(
-        file_exists($moduleDir . '/upgrade/upgrade-' . $version[1] . '.php'),
-        'a migration file matching the module version exists'
+        version_compare(end($upgradeVersions), $version[1], '<='),
+        'no upgrade file is above the declared module version'
     );
 
     /* The registry must know the version the module claims. */
@@ -3647,12 +3663,13 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('0.7.0', $version[1], 'the module version is 0.7.0');
+    $r->assertSame('0.7.1', $version[1], 'the module version is 0.7.1');
     $r->assertSame('6', $schema[1], 'the schema version is 6');
 
+    $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
     $r->assert(
-        file_exists($moduleDir . '/upgrade/upgrade-' . $version[1] . '.php'),
-        'a migration matching the module version exists'
+        $upgradeVersions !== [] && version_compare(end($upgradeVersions), $version[1], '<='),
+        'no upgrade file is above the declared module version'
     );
     $r->assert(
         array_key_exists($schema[1], SchemaInstaller::TABLES_BY_SCHEMA_VERSION)
@@ -5125,7 +5142,7 @@ $r->test('139. Schema 5 arrives through an additive, self-contained migration', 
 /* ── 140. version, schema and fresh-install parity ────────────────────── */
 $r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.0'/", $main) === 1, 'the module version is 0.7.0');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.1'/", $main) === 1, 'the module version is 0.7.1');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'6'/", $main) === 1, 'the schema version is 6');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
@@ -7133,7 +7150,7 @@ $r->test('192. The 0.7.0 migration is additive, idempotent and records the versi
 
 $r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.0'/", $main) === 1, 'the code declares 0.7.0');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.1'/", $main) === 1, 'the code declares 0.7.1');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'6'/", $main) === 1, 'and schema 6');
 
     /* The reconciler must know schema 6 exists, or it would refuse to
@@ -7949,6 +7966,525 @@ $r->test('208. Fixture cleanup stays restricted, and P6 adds no configuration ke
             $table . ' is retained on uninstall, like every other business table'
         );
     }
+});
+/* ══════════════════════════════════════════════════════════════════════════
+   P7A — the explainable availability service.
+
+   The policy, the status decision, the reconciliation and the clock are pure
+   functions, so they are exercised directly. The boundary — no stock_available
+   write, no hook, no front office, no reservation — is asserted against the
+   source of every file the phase owns, because that is where a future edit
+   would appear.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** Every file P7A owns, so a scan cannot miss one added later. */
+$availabilityFiles = static function (string $moduleDir): array {
+    $files = [];
+
+    foreach ([
+        '/src/Domain/Availability',
+        '/src/Application/Availability',
+    ] as $dir) {
+        foreach ((array) glob($moduleDir . $dir . '/*.php') as $path) {
+            $files[] = (string) $path;
+        }
+    }
+
+    $files[] = $moduleDir . '/src/Infrastructure/Persistence/AvailabilityRepository.php';
+    $files[] = $moduleDir . '/src/Infrastructure/Persistence/AvailabilityIntegrityRepository.php';
+
+    return array_values(array_filter($files, 'is_file'));
+};
+
+$r->test('209. Availability is a read model over the ledger, with no stored truth', function (TestRunner $r) use ($moduleDir, $availabilityFiles) {
+    /* No table, no migration, no schema change. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    foreach (['ts_availability', 'ts_availability_cache', 'ts_stock_projection', 'ts_sellable'] as $absent) {
+        $r->assert(strpos($sql, '`PREFIX_' . $absent . '`') === false, 'no ' . $absent . ' table exists');
+        $r->assert(!in_array($absent, SchemaInstaller::OWNED_TABLES, true), $absent . ' is not owned');
+    }
+    $r->assertSame(24, count(SchemaInstaller::OWNED_TABLES), 'P7A added no table');
+    $r->assertSame(
+        [1, 2, 3, 4, 5, 6],
+        array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
+        'and no schema version beyond 6'
+    );
+
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.7\.1'/", $main) === 1, 'the module version is 0.7.1');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'6'/", $main) === 1, 'and the schema version is still 6');
+    $r->assert(
+        !is_file($moduleDir . '/upgrade/upgrade-0.7.1.php'),
+        'no empty upgrade script was created just to move the version'
+    );
+
+    /* The quantity still comes from the ledger, summed on demand. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AvailabilityRepository.php'
+    ));
+    $r->assert(
+        strpos($repository, 'SUM(mv.`quantity_delta`)') !== false,
+        'the balance is SUM(quantity_delta) over the ledger'
+    );
+    $r->assert(
+        strpos($repository, 'ts_stock_movement') === false || strpos($repository, 'TABLE_MOVEMENT') !== false,
+        'and the movement table is named through the repository constant'
+    );
+
+    /* Nothing P7A owns writes anything at all. */
+    foreach ($availabilityFiles($moduleDir) as $file) {
+        $source = strip_php_comments((string) file_get_contents($file));
+        $name = basename($file);
+
+        foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE', 'ALTER TABLE', 'DROP TABLE'] as $write) {
+            $r->assert(stripos($source, $write) === false, $name . ' contains no ' . $write);
+        }
+        $r->assert(strpos($source, '->insert(') === false, $name . ' calls no insert()');
+        $r->assert(strpos($source, '->update(') === false, $name . ' calls no update()');
+        $r->assert(strpos($source, '->delete(') === false, $name . ' calls no delete()');
+    }
+});
+
+$r->test('210. Policy V1 admits only sellable locations and open batches', function (TestRunner $r) {
+    $r->assertSame('AVAILABILITY_POLICY_V1', AvailabilityPolicy::VERSION, 'the policy has a version');
+    $r->assertSame([LocationType::SELLABLE], AvailabilityPolicy::sellableLocationTypes(),
+        'exactly one location type is sellable in V1');
+    $r->assertSame([BatchStatus::OPEN], AvailabilityPolicy::sellableBatchStatuses(),
+        'and exactly one batch status');
+
+    /* Every other location type is excluded, each under its own reason. */
+    foreach ([
+        LocationType::QUARANTINE => AvailabilityReason::LOCATION_QUARANTINE,
+        LocationType::RECEIVING => AvailabilityReason::LOCATION_RECEIVING,
+        LocationType::DAMAGED => AvailabilityReason::LOCATION_DAMAGED,
+        LocationType::RETURNS => AvailabilityReason::LOCATION_RETURNS,
+        LocationType::DISPLAY => AvailabilityReason::LOCATION_DISPLAY,
+        LocationType::GENERAL => AvailabilityReason::LOCATION_GENERAL_NON_SELLABLE,
+    ] as $type => $reason) {
+        $r->assert(!AvailabilityPolicy::isSellableLocationType($type), $type . ' is not sellable');
+        $r->assertSame($reason, AvailabilityPolicy::reasonForLocationType($type),
+            $type . ' is excluded under its own reason');
+    }
+
+    /* General is excluded on purpose, and stays excluded until a policy says
+       otherwise — the whole reason the version exists. */
+    $r->assert(!AvailabilityPolicy::isSellableLocationType(LocationType::GENERAL),
+        'general storage is excluded by V1');
+    $r->assert(AvailabilityPolicy::isSellableLocationType(LocationType::SELLABLE),
+        'and a sellable location is included');
+
+    /* Batch statuses. */
+    foreach ([
+        BatchStatus::BLOCKED => AvailabilityReason::BATCH_BLOCKED,
+        BatchStatus::CLOSED => AvailabilityReason::BATCH_CLOSED,
+        BatchStatus::ARCHIVED => AvailabilityReason::BATCH_ARCHIVED,
+        BatchStatus::DRAFT => AvailabilityReason::BATCH_DRAFT,
+    ] as $status => $reason) {
+        $r->assert(!AvailabilityPolicy::isSellableBatchStatus($status), $status . ' is not sellable');
+        $r->assertSame($reason, AvailabilityPolicy::reasonForBatchStatus($status), $status . ' has its own reason');
+    }
+    $r->assertSame(null, AvailabilityPolicy::reasonForBatchStatus(BatchStatus::OPEN), 'an open batch has no reason to exclude it');
+
+    $r->assert(count(AvailabilityPolicy::describe()) >= 3, 'the policy states its own rules for the interface');
+});
+
+$r->test('211. The status decision is deterministic and total', function (TestRunner $r) {
+    /* The examples from the brief, each way. */
+    $r->assertSame(
+        AvailabilityStatus::SELLABLE_NOW,
+        AvailabilityStatus::decide(7, 17, 5, false, false),
+        'requested 5 against 7 sellable is sellable_now'
+    );
+    $r->assertSame(
+        AvailabilityStatus::PARTIALLY_SELLABLE,
+        AvailabilityStatus::decide(3, 17, 5, false, false),
+        'requested 5 against 3 sellable is partially_sellable'
+    );
+    $r->assertSame(
+        AvailabilityStatus::FUTURE_SUPPLY,
+        AvailabilityStatus::decide(0, 0, 5, true, false),
+        'no stock plus an ordinary offer is future_supply'
+    );
+    $r->assertSame(
+        AvailabilityStatus::MADE_TO_ORDER,
+        AvailabilityStatus::decide(0, 0, 5, false, true),
+        'no stock plus a made-to-order offer is made_to_order'
+    );
+    $r->assertSame(
+        AvailabilityStatus::PHYSICALLY_PRESENT_NOT_SELLABLE,
+        AvailabilityStatus::decide(0, 12, 5, true, true),
+        'stock present but none sellable outranks any supply option'
+    );
+    $r->assertSame(
+        AvailabilityStatus::UNAVAILABLE,
+        AvailabilityStatus::decide(0, 0, 5, false, false),
+        'nothing at all is unavailable'
+    );
+    $r->assertSame(
+        AvailabilityStatus::INVALID_CATALOGUE_REFERENCE,
+        AvailabilityStatus::decide(9, 9, 1, true, true, false),
+        'a broken catalogue reference is not an availability answer'
+    );
+
+    /* Asking with no quantity means "what is there". */
+    $r->assertSame(
+        AvailabilityStatus::SELLABLE_NOW,
+        AvailabilityStatus::decide(2, 2, 0, false, false),
+        'requesting nothing reads any sellable stock as sellable_now'
+    );
+
+    /* Ordinary supply outranks made-to-order: the stronger claim wins only
+       when it is true. */
+    $r->assertSame(
+        AvailabilityStatus::FUTURE_SUPPLY,
+        AvailabilityStatus::decide(0, 0, 1, true, true),
+        'an ordinary offer is reported ahead of a made-to-order one'
+    );
+
+    $r->assertSame(7, count(AvailabilityStatus::all()), 'seven statuses');
+    $r->assert(!in_array('available', AvailabilityStatus::all(), true),
+        'and none of them is the word "available"');
+});
+
+$r->test('212. Every excluded unit carries a known reason, and the totals reconcile', function (TestRunner $r) {
+    $breakdown = new AvailabilityBreakdown();
+
+    $breakdown->addLocationType(LocationType::SELLABLE, 7);
+    $breakdown->addLocationType(LocationType::QUARANTINE, 2);
+    $breakdown->addLocationType(LocationType::DISPLAY, 3);
+    $breakdown->addLocationType(LocationType::DAMAGED, 1);
+    $breakdown->addLocationType(LocationType::GENERAL, 4);
+
+    $breakdown->addExclusion(AvailabilityReason::LOCATION_QUARANTINE, 2);
+    $breakdown->addExclusion(AvailabilityReason::LOCATION_DISPLAY, 3);
+    $breakdown->addExclusion(AvailabilityReason::LOCATION_DAMAGED, 1);
+    $breakdown->addExclusion(AvailabilityReason::LOCATION_GENERAL_NON_SELLABLE, 4);
+
+    $breakdown->addSalesPoint(1, 'SP1', 17, 7);
+
+    $r->assertSame(17, $breakdown->totalByLocationType(), 'the buckets sum to the physical total');
+    $r->assertSame(10, $breakdown->totalExcluded(), 'ten units are excluded');
+    $r->assert($breakdown->reconciles(17, 7), 'seven sellable plus ten excluded is seventeen');
+
+    /* The failure modes. */
+    $r->assert(!$breakdown->reconciles(20, 7), 'a wrong physical total does not reconcile');
+    $r->assert(!$breakdown->reconciles(17, 8), 'nor a sellable figure that does not fit');
+
+    /* `included_sellable` is not an exclusion and must never be recorded as one. */
+    $breakdown->addExclusion(AvailabilityReason::INCLUDED_SELLABLE, 7);
+    $r->assertSame(10, $breakdown->totalExcluded(), 'the included reason is not counted as an exclusion');
+
+    /* Every reason is in the closed list and has a human label. */
+    foreach (AvailabilityReason::all() as $reason) {
+        $r->assert(AvailabilityReason::isValid($reason), $reason . ' is a known reason');
+        $r->assert(
+            isset(AvailabilityReason::labels()[$reason]) && AvailabilityReason::labels()[$reason] !== '',
+            $reason . ' has a label a person can read'
+        );
+    }
+    $r->assert(!AvailabilityReason::isValid('made_up_reason'), 'an invented reason is refused');
+    $r->assert(AvailabilityReason::isIncluded(AvailabilityReason::INCLUDED_SELLABLE), 'the included reason is recognised');
+});
+
+$r->test('213. Expiry is decided by an injected clock, never by today', function (TestRunner $r) {
+    $clock = Clock::fixedAt('2026-08-01');
+
+    $r->assertSame('2026-08-01', $clock->today(), 'the clock reports the date it was fixed at');
+    $r->assert($clock->isFixed(), 'and knows it is fixed');
+
+    $r->assert($clock->hasPassed('2026-07-31'), 'yesterday has passed');
+    $r->assert(!$clock->hasPassed('2026-08-01'), 'today has not');
+    $r->assert(!$clock->hasPassed('2026-08-02'), 'nor has tomorrow');
+
+    /* No expiry is not an expired expiry. */
+    $r->assert(!$clock->hasPassed(null), 'a batch with no expiry never expires');
+    $r->assert(!$clock->hasPassed(''), 'nor one with an empty date');
+    $r->assert(!$clock->hasPassed('0000-00-00'), 'nor one carrying the zero-date sentinel');
+
+    /* Near expiry is metadata, not a refusal — it never makes hasPassed true. */
+    $r->assert($clock->isNearExpiry('2026-08-10'), 'a date ten days out is near expiry');
+    $r->assert(!$clock->isNearExpiry('2027-01-01'), 'a date months out is not');
+    $r->assert(!$clock->isNearExpiry('2026-07-01'), 'an already-expired date is not "near"');
+    $r->assert(!$clock->hasPassed('2026-08-10'), 'and near expiry does not exclude anything');
+
+    /* Two fixed clocks disagree about the same batch, which is the point. */
+    $before = Clock::fixedAt('2026-07-01');
+    $after = Clock::fixedAt('2026-08-01');
+    $r->assert(!$before->hasPassed('2026-07-15'), 'on 1 July a 15 July expiry has not passed');
+    $r->assert($after->hasPassed('2026-07-15'), 'on 1 August it has');
+
+    /* The service takes one, so a test asserts about rules not about the calendar. */
+    $service = new AvailabilityService(null, $clock);
+    $r->assertSame('2026-08-01', $service->clock()->today(), 'the service uses the clock it was given');
+});
+
+$r->test('214. A preparation estimate is not a delivery promise', function (TestRunner $r) {
+    $estimate = new PreparationEstimate(5, 8);
+
+    $r->assertSame(5, $estimate->minDays(), 'the minimum is kept');
+    $r->assertSame(8, $estimate->maxDays(), 'and the maximum');
+    $r->assert(strpos($estimate->describe(), '5–8 calendar days') !== false, 'the range is stated in calendar days');
+    $r->assert(
+        strpos($estimate->describe(), 'Delivery time not included') !== false,
+        'and every rendering says delivery is not included'
+    );
+    $r->assertSame(false, $estimate->toArray()['is_delivery_promise'], 'the payload says so too');
+
+    /* A max below the min is a data error, not a negative duration. */
+    $backwards = new PreparationEstimate(9, 2);
+    $r->assert($backwards->maxDays() >= $backwards->minDays(), 'an inverted range is repaired, not propagated');
+
+    /* Merging widens: the honest answer to "how long" is the widest. */
+    $merged = (new PreparationEstimate(2, 5))->merge(new PreparationEstimate(7, 9));
+    $r->assertSame(2, $merged->minDays(), 'the union takes the smallest minimum');
+    $r->assertSame(9, $merged->maxDays(), 'and the largest maximum');
+
+    /* Supply options, and what they mean. */
+    $r->assertSame(
+        SupplyOptionType::MADE_TO_ORDER,
+        SupplyOptionType::forOffer(SupplyMode::MADE_TO_ORDER, false),
+        'a made-to-order offer with no stock is made_to_order'
+    );
+    $r->assertSame(
+        SupplyOptionType::COOPERATIVE_SUPPLY,
+        SupplyOptionType::forOffer(SupplyMode::CONSIGNMENT, false),
+        'an ordinary offer with no stock is cooperative_supply'
+    );
+    $r->assertSame(
+        SupplyOptionType::IN_STOCK_CANDIDATE,
+        SupplyOptionType::forOffer(SupplyMode::MADE_TO_ORDER, true),
+        'and any offer with sellable stock is in_stock_candidate'
+    );
+    $r->assert(SupplyOptionType::isPresentStock(SupplyOptionType::IN_STOCK_CANDIDATE), 'only that one is present stock');
+    $r->assert(!SupplyOptionType::isPresentStock(SupplyOptionType::MADE_TO_ORDER), 'made to order is not stock');
+    $r->assert(!SupplyOptionType::isPresentStock(SupplyOptionType::COOPERATIVE_SUPPLY), 'nor is cooperative supply');
+});
+
+$r->test('215. Capacity is not stock, and geography has two independent dimensions', function (TestRunner $r) use ($moduleDir) {
+    /* A supply option carries a quantity only when it is present stock. */
+    $option = new SupplyOption(
+        1, 'OF1', 2, 'Coop', SupplyOptionType::MADE_TO_ORDER,
+        SupplyMode::MADE_TO_ORDER, 0, new PreparationEstimate(5, 8)
+    );
+    $r->assertSame(0, $option->sellableQuantity(), 'a made-to-order option carries no quantity');
+    $r->assert($option->isMadeToOrder(), 'and knows what it is');
+
+    /* Production capacity is read from the offer but never summed as stock. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Availability/AvailabilityService.php'
+    ));
+    $r->assert(
+        strpos($service, 'production_capacity_quantity') === false,
+        'the service never reads a production capacity as a quantity'
+    );
+
+    /* Two geographies, two fields, and neither is called region_id. */
+    $query = new AvailabilityQuery(5, 0, 11, 3, 7, 9, 4);
+    $array = $query->toArray();
+    $r->assert(array_key_exists('origin_region_id', $array), 'the query carries an origin region');
+    $r->assert(array_key_exists('availability_sales_point_id', $array), 'and an availability sales point');
+    $r->assert(!array_key_exists('region_id', $array), 'and no ambiguous region_id');
+    $r->assertSame(7, $query->originRegionId(), 'the origin region is what was asked for');
+    $r->assertSame(11, $query->availabilitySalesPointId(), 'and so is the sales point');
+    $r->assert($query->hasOriginFilter(), 'an origin filter is recognised');
+    $r->assert($query->hasAvailabilityFilter(), 'and a location filter separately');
+
+    /* The repository applies them to different tables — the whole point. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AvailabilityRepository.php'
+    ));
+    $r->assert(
+        strpos($repository, 'sl.`id_ts_sales_point` = \' . $query->availabilitySalesPointId()') !== false,
+        'the sales point filter applies to the storage location'
+    );
+    $r->assert(
+        strpos($repository, 'c.`id_ts_geo_region` = \' . $query->originRegionId()') !== false,
+        'and the origin region to the cooperative'
+    );
+
+    /* Combination specificity (P4 rules 4 and 5). */
+    $whole = new AvailabilityQuery(5, 0);
+    $specific = new AvailabilityQuery(5, 42);
+    $r->assert(!$whole->isCombinationSpecific(), 'attribute 0 means the whole product');
+    $r->assert($specific->isCombinationSpecific(), 'and a positive one means that combination');
+    $r->assert(
+        strpos($repository, 'bt.`id_product_attribute_snapshot` = \' . $query->idProductAttribute()') !== false,
+        'stock is matched on the exact combination snapshot, so neither sweeps up the other'
+    );
+});
+
+$r->test('216. A result explains itself and states what it is not', function (TestRunner $r) {
+    $query = new AvailabilityQuery(5, 0, 0, 0, 0, 0, 10);
+    $breakdown = new AvailabilityBreakdown();
+    $breakdown->addLocationType(LocationType::SELLABLE, 7);
+    $breakdown->addLocationType(LocationType::QUARANTINE, 2);
+    $breakdown->addExclusion(AvailabilityReason::LOCATION_QUARANTINE, 2);
+    $breakdown->addSalesPoint(1, 'SP1', 9, 7);
+
+    $result = new AvailabilityResult(
+        $query,
+        AvailabilityStatus::PARTIALLY_SELLABLE,
+        9,
+        7,
+        $breakdown,
+        [],
+        new PreparationEstimate(2, 5),
+        '2026-08-01 12:00:00',
+        '2026-08-01'
+    );
+
+    $array = $result->toArray();
+
+    /* Everything the brief requires a result to carry. */
+    foreach ([
+        'requested_quantity', 'physical_on_hand', 'sellable_candidate',
+        'quarantined_on_hand', 'display_on_hand', 'damaged_on_hand', 'returns_on_hand',
+        'general_on_hand', 'blocked_quantity', 'expired_quantity',
+        'future_supply_possible', 'made_to_order_possible',
+        'breakdown', 'supply_options', 'preparation',
+        'computed_at', 'policy_version', 'evaluated_for_date',
+    ] as $field) {
+        $r->assert(array_key_exists($field, $array), 'the result carries ' . $field);
+    }
+
+    $r->assertSame(AvailabilityPolicy::VERSION, $array['policy_version'], 'stamped with the policy version');
+    $r->assertSame(2, $array['quarantined_on_hand'], 'and the named quantities are readable');
+    $r->assert($result->reconciles(), 'it reconciles');
+    $r->assertSame(true, $array['reconciles'], 'and says so in the payload');
+
+    /* It says out loud what it is not, so nothing downstream can claim
+       it did not know. */
+    $r->assertSame(false, $array['is_reservation'], 'it is not a reservation');
+    $r->assertSame(false, $array['is_synchronised_with_prestashop'], 'not synchronised with PrestaShop');
+    $r->assertSame(false, $array['usable_by_checkout'], 'and not usable by checkout');
+
+    /* Serialisable for the interface and the tests — not for storage. */
+    $r->assert(json_encode($array) !== false, 'the result serialises');
+
+    /* A sellable figure above the physical one can never reconcile. */
+    $broken = new AvailabilityResult(
+        $query, AvailabilityStatus::SELLABLE_NOW, 5, 9, $breakdown, [], null,
+        '2026-08-01 12:00:00', '2026-08-01'
+    );
+    $r->assert(!$broken->reconciles(), 'sellable above physical does not reconcile');
+});
+
+$r->test('217. P7A crosses none of the lines the phase drew', function (TestRunner $r) use ($moduleDir, $availabilityFiles) {
+    foreach ($availabilityFiles($moduleDir) as $file) {
+        $source = (string) file_get_contents($file);
+        $name = basename($file);
+
+        /* The one the brief asks for a failing test on. */
+        $r->assert(
+            !preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $source),
+            $name . ' writes no SQL against stock_available'
+        );
+        $r->assert(
+            !preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize)/i', $source),
+            $name . ' calls no StockAvailable mutator'
+        );
+
+        $r->assert(!preg_match('/->registerHook\s*\(/', $source), $name . ' registers no hook');
+        $r->assert(!preg_match('/public function hook[A-Z]/', $source), $name . ' defines no hook handler');
+        $r->assert(!preg_match('/\bFrontController\b/', $source), $name . ' is not a front controller');
+        $r->assert(strpos($source, 'views/templates/front') === false, $name . ' renders no front template');
+
+        /* No reservation or allocation entity, however named. */
+        $r->assert(
+            !preg_match('/\b(class|function)\s+\w*(Reservation|Allocation)\w*/i', $source),
+            $name . ' defines no reservation or allocation'
+        );
+
+        /* No sale movement, no cart or order interception, no cron. */
+        foreach (['sale_out', 'Cart::', 'Order::', 'actionCart', 'actionValidateOrder', 'cron'] as $forbidden) {
+            $r->assert(stripos($source, $forbidden) === false, $name . ' does not touch ' . $forbidden);
+        }
+
+        foreach (['quickorder', 'qo_notifications', 'cooperativemaker', 'orderdeliverydocs'] as $offLimits) {
+            $r->assert(strpos($source, $offLimits) === false, $name . ' never touches ' . $offLimits);
+        }
+    }
+
+    /* And the module as a whole still has no front office and no hook. */
+    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+
+    $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos($module, 'registerHook') === false, 'the module registers no hook');
+
+    /* The Back Office preview offers nothing that writes. */
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/stockledger.tpl');
+    $r->assert(strpos($template, 'Preview only.') !== false, 'the preview is labelled preview only');
+    $r->assert(
+        strpos($template, 'not used by checkout') !== false,
+        'and says it is not used by checkout'
+    );
+    foreach (['submitTsSync', 'submitTsRepair', 'submitTsAvailability'] as $absent) {
+        $r->assert(strpos($template, $absent) === false, 'the preview offers no ' . $absent . ' action');
+    }
+    $r->assert(
+        strpos($template, 'name="ts_av_product"') !== false,
+        'the preview form exists and is a GET filter, not a write'
+    );
+});
+
+$r->test('218. The availability diagnostics are complete and read-only', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AvailabilityIntegrityRepository.php'
+    ));
+    $service = strip_php_comments((string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php'));
+
+    $keys = [
+        'availability_sellable_location_blocked_batch',
+        'availability_sellable_location_expired_batch',
+        'availability_sellable_location_archived_batch',
+        'availability_balance_in_inactive_location',
+        'availability_balance_under_inactive_point',
+        'availability_balance_without_storage_capability',
+        'availability_product_snapshot_missing',
+        'availability_combination_snapshot_invalid',
+        'availability_negative_derived_balance',
+        'availability_quarantine_batch_in_sellable_location',
+        'availability_open_batch_in_quarantine_location',
+        'availability_general_location_excluded_quantity',
+        'availability_display_location_excluded_quantity',
+        'availability_offer_invalid_preparation_range',
+        'availability_made_to_order_zero_preparation',
+        'availability_active_offer_ineligible_cooperative',
+        'availability_negative_amount',
+        'availability_breakdown_not_reconciled',
+        'availability_sellable_exceeds_physical',
+        'availability_unknown_exclusion_reason',
+        'availability_policy_version_missing',
+        'availability_query_budget_exceeded',
+        'availability_writes_stock_available',
+        'availability_registers_hook',
+        'availability_front_office_output',
+        'availability_reservation_entity',
+        'availability_test_fixture',
+        'availability_service_unavailable',
+    ];
+
+    $r->assertSame(28, count($keys), 'the brief asks for twenty-eight checks');
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, '\'' . $key . '\'') !== false, $key . ' is checked');
+        $r->assert(strpos($service, '\'' . $key . '\' =>') !== false, $key . ' is labelled');
+    }
+
+    /* Read-only, asserted structurally rather than by counting a word. */
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE TABLE', 'DROP TABLE', 'ALTER TABLE'] as $write) {
+        $r->assert(stripos($repo, $write) === false, 'the availability diagnostics contain no ' . $write);
+    }
+    $r->assert(substr_count($repo, '$this->db->getValue(') === 1, 'exactly one place runs a counting query');
+    $r->assert(strpos($repo, 'QUERY_BUDGET') !== false, 'the N+1 budget is a named constant');
+
+    /* The boundary checks scan the files the phase owns, by directory, so a
+       file added tomorrow is covered without anyone registering it. */
+    $r->assert(
+        strpos($repo, '/src/Domain/Availability') !== false
+            && strpos($repo, '/src/Application/Availability') !== false,
+        'the boundary scan covers both availability directories'
+    );
 });
 
 exit($r->summary());
