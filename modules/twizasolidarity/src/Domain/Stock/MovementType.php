@@ -101,7 +101,29 @@ final class MovementType
         return ($delta > 0 ? 1 : -1) === self::signOf($type);
     }
 
+    /**
+     * Is this the opening movement?
+     *
+     * Named rather than compared inline, because the opening is the one type
+     * that may only be posted through the opening operation (ADR-066).
+     */
+    public static function isOpening(?string $type): bool
+    {
+        return $type === self::OPENING_IN;
+    }
+
     /** Types a human posts by hand, and which therefore need a reason. */
+    /**
+     * Is this movement one side of an internal transfer?
+     *
+     * A transfer side is never corrected on its own: the two sides are one
+     * logical operation and must be reversed together (ADR-064).
+     */
+    public static function isTransferSide(?string $type): bool
+    {
+        return $type === self::INTERNAL_TRANSFER_OUT || $type === self::INTERNAL_TRANSFER_IN;
+    }
+
     public static function requiresReason(?string $type): bool
     {
         return in_array($type, [

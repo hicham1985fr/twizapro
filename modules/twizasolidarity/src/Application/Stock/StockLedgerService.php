@@ -57,6 +57,12 @@ final class StockLedgerService
     public const BATCH_REFUSED = 'batch_refused';
     public const ALREADY_REVERSED = 'already_reversed';
     public const FAILED = 'failed';
+    /* A transfer side was handed to the single-movement correction path. */
+    public const TRANSFER_PAIR_REQUIRED = 'transfer_pair_required';
+    /* The stored transfer is not a sound pair, so it is not correctable. */
+    public const MALFORMED_TRANSFER = 'malformed_transfer';
+    /* The batch already carries a different opening operation. */
+    public const OPENING_CONFLICT = 'opening_conflict';
 
     /** @var \Db */
     private $db;
@@ -116,6 +122,15 @@ final class StockLedgerService
         $forbidden = StockValidator::detectForbiddenFields($movement);
         if ($forbidden !== []) {
             return $this->refuse(self::INVALID, ['Unsupported fields were submitted: ' . implode(', ', $forbidden)]);
+        }
+
+        /* An opening is a lifecycle operation, not a movement anyone may post.
+           Letting it through here is how a batch ends up with two openings
+           (ADR-066): the generic path has no idea one already exists. */
+        if (MovementType::isOpening((string) ($movement['movement_type'] ?? ''))) {
+            return $this->refuse(self::INVALID, [
+                'An opening balance cannot be posted as a plain movement. Use the opening operation.',
+            ]);
         }
 
         $key = trim((string) ($movement['idempotency_key'] ?? ''));
@@ -223,12 +238,25 @@ final class StockLedgerService
         string $idempotencyKey,
         string $actorType,
         ?int $actorId,
-        string $reason
+        string $reason,
+        string $referenceType = ReferenceType::OPENING
     ): array {
         $this->errors = [];
 
         if ($quantity <= 0) {
             return $this->refuse(self::INVALID, ['An opening balance must be greater than zero.']);
+        }
+
+        /* An opening asserts that goods exist which no receipt accounts for.
+           It must always say why, and by whose authority. */
+        if (trim($reason) === '') {
+            return $this->refuse(self::INVALID, ['An opening balance must record a reason.']);
+        }
+
+        $pairingErrors = self::validateOpeningProvenance($referenceType, $actorType, $actorId);
+
+        if ($pairingErrors !== []) {
+            return $this->refuse(self::INVALID, $pairingErrors);
         }
 
         $existing = $this->repository->findMovementByIdempotencyKey(trim($idempotencyKey));
@@ -238,7 +266,7 @@ final class StockLedgerService
             'movement_type' => MovementType::OPENING_IN,
             'quantity_delta' => $quantity,
             'idempotency_key' => $idempotencyKey,
-            'reference_type' => ReferenceType::OPENING,
+            'reference_type' => $referenceType,
             'reason_note' => $reason,
             'actor_type' => $actorType,
             'actor_id' => $actorId,
@@ -257,6 +285,38 @@ final class StockLedgerService
                 $this->db->execute('ROLLBACK');
 
                 return $this->refuse(self::INVALID, ['The batch does not exist.']);
+            }
+
+            /* Re-check the retry under the lock, then the one-opening rule.
+               Two operators clicking at once must not produce two openings. */
+            $existing = $this->repository->findMovementByIdempotencyKey(trim($idempotencyKey));
+
+            if ($existing !== null) {
+                $this->db->execute('ROLLBACK');
+
+                return $this->resolveExisting($existing, IdempotencyKey::fingerprint($movement));
+            }
+
+            if ($this->repository->openingCount($idBatch) > 0) {
+                $this->db->execute('ROLLBACK');
+
+                return $this->refuse(self::OPENING_CONFLICT, [
+                    'This batch already has an opening balance. Post an adjustment instead of a second opening.',
+                ]);
+            }
+
+            /* Only a draft or an open-but-unopened batch may receive one.
+               A blocked batch still accepts inflow generally — but not this:
+               an opening now would be a claim about the past, and blocking
+               exists precisely because that past is in doubt (P5.5.4 rule 11).
+               Closed and archived are refused for the same reason. */
+            if (!in_array((string) $batch['status'], [BatchStatus::DRAFT, BatchStatus::OPEN], true)) {
+                $this->db->execute('ROLLBACK');
+
+                return $this->refuse(self::BATCH_REFUSED, [sprintf(
+                    'A batch with status "%s" cannot receive an opening balance.',
+                    (string) $batch['status']
+                )]);
             }
 
             $context = $this->buildContext($batch, $idLocation);
@@ -293,6 +353,48 @@ final class StockLedgerService
 
             return $this->refuse(self::FAILED, ['The opening movement could not be written.']);
         }
+    }
+
+    /**
+     * Who is allowed to declare an opening balance, and under which reference.
+     *
+     * The three legitimate provenances each pin their own actor: an
+     * administrative opening is an employee decision, a migration opening
+     * belongs to the migration that produced it, a fixture opening belongs to
+     * the fixture harness. `system` appears nowhere, because no unattended
+     * process may bring physical stock into existence (ADR-067).
+     *
+     * @return string[] empty when the pairing is legitimate
+     */
+    public static function validateOpeningProvenance(
+        string $referenceType,
+        string $actorType,
+        ?int $actorId
+    ): array {
+        $allowed = ReferenceType::openingActorFor();
+
+        if (!isset($allowed[$referenceType])) {
+            return [sprintf(
+                'An opening balance cannot be recorded under reference "%s".',
+                $referenceType
+            )];
+        }
+
+        if ($actorType !== $allowed[$referenceType]) {
+            return [sprintf(
+                'An opening balance referenced as "%s" must be recorded by a "%s" actor, not "%s".',
+                $referenceType,
+                $allowed[$referenceType],
+                $actorType
+            )];
+        }
+
+        /* An employee opening without an employee is nobody's decision. */
+        if ($actorType === ActorType::EMPLOYEE && (int) $actorId <= 0) {
+            return ['An administrative opening balance must name the employee who authorised it.'];
+        }
+
+        return [];
     }
 
     /* ═══════════════════════ Internal transfer ═══════════════════════ */
@@ -455,7 +557,7 @@ final class StockLedgerService
     /* ═══════════════════════ Correction ═══════════════════════ */
 
     /**
-     * Reverse a movement with a compensating one.
+     * Reverse a single, non-transfer movement with a compensating one.
      *
      * The original is never touched. The compensating movement carries the
      * opposite sign, references the original through `reverses_movement_id`,
@@ -463,9 +565,10 @@ final class StockLedgerService
      * prevention, so reversing an inflow that has since been consumed is
      * refused rather than silently creating a negative balance (ADR-062).
      *
-     * A movement may be reversed once. Reversing a transfer side corrects the
-     * whole pair, because half a transfer is not a state the ledger should be
-     * able to reach.
+     * A transfer side is REFUSED here. A transfer is one logical operation of
+     * two movements, and reversing half of it would leave the ledger claiming
+     * goods vanished from one location without arriving anywhere (ADR-064).
+     * Use `correctTransfer()`.
      *
      * @return array{status: string, id: int, errors: string[]}
      */
@@ -488,16 +591,13 @@ final class StockLedgerService
             return $this->refuse(self::INVALID, ['The movement to correct does not exist.']);
         }
 
-        /* A transfer is corrected as a pair. */
-        $isTransfer = in_array((string) $original['movement_type'], [
-            MovementType::INTERNAL_TRANSFER_OUT,
-            MovementType::INTERNAL_TRANSFER_IN,
-        ], true);
-
-        $targets = [$original];
-
-        if ($isTransfer && $original['correlation_key'] !== null) {
-            $targets = $this->siblingsOfCorrelation((string) $original['correlation_key']);
+        /* A transfer must be corrected as a pair, through the operation that
+           understands pairs. Silently redirecting here would hide which
+           operation the caller actually invoked. */
+        if (MovementType::isTransferSide((string) $original['movement_type'])) {
+            return $this->refuse(self::TRANSFER_PAIR_REQUIRED, [
+                'This movement is one side of a transfer. Correct the transfer as a whole instead.',
+            ]);
         }
 
         $this->db->execute('START TRANSACTION');
@@ -511,75 +611,57 @@ final class StockLedgerService
                 return $this->refuse(self::INVALID, ['The batch does not exist.']);
             }
 
-            $firstId = 0;
+            if ($this->repository->reversalCount($idMovement) > 0) {
+                $this->db->execute('ROLLBACK');
 
-            foreach ($targets as $index => $target) {
-                $targetId = (int) $target['id_ts_stock_movement'];
+                return $this->refuse(self::ALREADY_REVERSED, [
+                    'This movement has already been reversed. Post a new adjustment instead.',
+                ]);
+            }
 
-                if ($this->repository->reversalCount($targetId) > 0) {
-                    $this->db->execute('ROLLBACK');
+            $compensating = [
+                'id_ts_stock_batch' => (int) $original['id_ts_stock_batch'],
+                'id_ts_storage_location' => (int) $original['id_ts_storage_location'],
+                'movement_type' => MovementType::compensatingFor((string) $original['movement_type']),
+                'quantity_delta' => -((int) $original['quantity_delta']),
+                'idempotency_key' => IdempotencyKey::derive($operationKey, 'rev'),
+                'correlation_key' => trim($operationKey),
+                'reference_type' => ReferenceType::CORRECTION,
+                'reverses_movement_id' => $idMovement,
+                'reason_note' => $reason,
+                'actor_type' => $actorType,
+                'actor_id' => $actorId,
+            ];
 
-                    return $this->refuse(self::ALREADY_REVERSED, [
-                        'This movement has already been reversed. Post a new adjustment instead.',
-                    ]);
-                }
+            $context = $this->buildContext($batch, (int) $compensating['id_ts_storage_location']);
+            $errors = StockValidator::validateMovement($compensating, $context);
 
-                $compensating = [
-                    'id_ts_stock_batch' => (int) $target['id_ts_stock_batch'],
-                    'id_ts_storage_location' => (int) $target['id_ts_storage_location'],
-                    'movement_type' => MovementType::compensatingFor((string) $target['movement_type']),
-                    'quantity_delta' => -((int) $target['quantity_delta']),
-                    'idempotency_key' => IdempotencyKey::derive($operationKey, 'rev' . $index),
-                    'correlation_key' => trim($operationKey),
-                    'reference_type' => ReferenceType::CORRECTION,
-                    'reverses_movement_id' => $targetId,
-                    'reason_note' => $reason,
-                    'actor_type' => $actorType,
-                    'actor_id' => $actorId,
-                ];
+            if ($errors !== []) {
+                $this->db->execute('ROLLBACK');
 
-                $context = $this->buildContext($batch, (int) $compensating['id_ts_storage_location']);
-                $errors = StockValidator::validateMovement($compensating, $context);
+                return $this->refuse(self::INVALID, $errors);
+            }
 
-                if ($errors !== []) {
-                    $this->db->execute('ROLLBACK');
+            if ((int) $compensating['quantity_delta'] < 0
+                && !$this->hasSufficientBalance($compensating)) {
+                $this->db->execute('ROLLBACK');
 
-                    return $this->refuse(self::INVALID, $errors);
-                }
+                return $this->refuse(self::INSUFFICIENT_STOCK, [
+                    'This correction would drive the balance negative: the stock it added has already moved.',
+                ]);
+            }
 
-                /* A correction obeys the negative-stock rule like anything
-                   else: reversing goods that have since left is refused. */
-                if ((int) $compensating['quantity_delta'] < 0) {
-                    $current = $this->repository->batchLocationBalance(
-                        (int) $compensating['id_ts_stock_batch'],
-                        (int) $compensating['id_ts_storage_location']
-                    );
+            $id = $this->insertMovement($compensating, IdempotencyKey::fingerprint($compensating));
 
-                    if ($current + (int) $compensating['quantity_delta'] < 0) {
-                        $this->db->execute('ROLLBACK');
+            if ($id <= 0) {
+                $this->db->execute('ROLLBACK');
 
-                        return $this->refuse(self::INSUFFICIENT_STOCK, [
-                            'This correction would drive the balance negative: the stock it added has already moved.',
-                        ]);
-                    }
-                }
-
-                $id = $this->insertMovement($compensating, IdempotencyKey::fingerprint($compensating));
-
-                if ($id <= 0) {
-                    $this->db->execute('ROLLBACK');
-
-                    return $this->refuse(self::FAILED, ['The correction could not be written.']);
-                }
-
-                if ($firstId === 0) {
-                    $firstId = $id;
-                }
+                return $this->refuse(self::FAILED, ['The correction could not be written.']);
             }
 
             $this->db->execute('COMMIT');
 
-            return ['status' => self::OK, 'id' => $firstId, 'errors' => []];
+            return ['status' => self::OK, 'id' => $id, 'errors' => []];
         } catch (\Throwable $e) {
             $this->db->execute('ROLLBACK');
             $this->logger->error('Correction failed', ['message' => $e->getMessage()]);
@@ -587,6 +669,408 @@ final class StockLedgerService
             return $this->refuse(self::FAILED, ['The correction could not be written.']);
         }
     }
+
+    /* ═══════════════════════ Transfer correction ═══════════════════════ */
+
+    /**
+     * The stable identity of the correction of one transfer.
+     *
+     * Derived from the ORIGINAL correlation key, never from the clock and
+     * never from which side the operator happened to click. That is what makes
+     * the operation idempotent from either side: both requests compute the same
+     * key, so the second finds the first's work instead of duplicating it
+     * (ADR-065).
+     */
+    public static function transferCorrectionKey(string $originalCorrelation): string
+    {
+        return IdempotencyKey::transferCorrection($originalCorrelation);
+    }
+
+    /**
+     * Correct a transfer as one logical operation.
+     *
+     * Accepts EITHER original movement id. It resolves the pair, validates
+     * that the pair is well formed, and writes a compensating pair — a
+     * `correction_in` at the original source and a `correction_out` at the
+     * original destination — in a single transaction.
+     *
+     * A malformed transfer is refused, never half-corrected: a partial
+     * compensation would turn one broken record into two (ADR-064).
+     *
+     * @return array{status: string, id: int, errors: string[], in_id?: int, out_id?: int}
+     */
+    public function correctTransfer(
+        int $idMovement,
+        string $actorType,
+        ?int $actorId,
+        string $reason
+    ): array {
+        $this->errors = [];
+
+        if (trim($reason) === '') {
+            return $this->refuse(self::INVALID, ['A correction must record a reason.']);
+        }
+
+        $anySide = $this->repository->findMovement($idMovement);
+
+        if ($anySide === null) {
+            return $this->refuse(self::INVALID, ['The movement to correct does not exist.']);
+        }
+
+        if (!MovementType::isTransferSide((string) $anySide['movement_type'])) {
+            return $this->refuse(self::INVALID, [
+                'This movement is not part of a transfer.',
+            ]);
+        }
+
+        $correlation = (string) ($anySide['correlation_key'] ?? '');
+
+        if (trim($correlation) === '') {
+            return $this->refuse(self::MALFORMED_TRANSFER, [
+                'This transfer side carries no correlation key, so its pair cannot be resolved. Investigate manually.',
+            ]);
+        }
+
+        $operationKey = self::transferCorrectionKey($correlation);
+
+        /* The pair is resolved and checked BEFORE anything else, because the
+           compensation is derived entirely from it. */
+        $sides = $this->repository->movementsByCorrelation($correlation);
+        $problems = self::validateTransferPair($sides);
+
+        if ($problems !== []) {
+            return $this->refuse(self::MALFORMED_TRANSFER, $problems);
+        }
+
+        [$out, $in] = self::orderTransferSides($sides);
+        [$compensationIn, $compensationOut] = $this->compensationPair(
+            $out,
+            $in,
+            $operationKey,
+            $reason,
+            $actorType,
+            $actorId
+        );
+
+        /* A repeat request — possibly arriving through the other side — before
+           any lock is taken. The same check runs again inside the
+           transaction. */
+        $repeat = $this->existingCompensation($compensationIn, $compensationOut);
+
+        if ($repeat !== null) {
+            return $repeat;
+        }
+
+        $this->db->execute('START TRANSACTION');
+
+        try {
+            $batch = $this->lockBatch((int) $out['id_ts_stock_batch']);
+
+            if ($batch === null) {
+                $this->db->execute('ROLLBACK');
+
+                return $this->refuse(self::INVALID, ['The batch does not exist.']);
+            }
+
+            /* Both locations, ascending id (ADR-059). */
+            $this->lockLocations([
+                (int) $out['id_ts_storage_location'],
+                (int) $in['id_ts_storage_location'],
+            ]);
+
+            /* Re-check under the lock: another request may have corrected this
+               transfer between our first look and here. */
+            $repeat = $this->existingCompensation($compensationIn, $compensationOut);
+
+            if ($repeat !== null) {
+                $this->db->execute('ROLLBACK');
+
+                return $repeat;
+            }
+
+            /* Either side already reversed by some other route means the pair
+               is no longer whole. Correcting it again would compound the
+               error, so a human is asked to look (P5.5.3). */
+            foreach ([$out, $in] as $side) {
+                if ($this->repository->reversalCount((int) $side['id_ts_stock_movement']) > 0) {
+                    $this->db->execute('ROLLBACK');
+
+                    return $this->refuse(self::ALREADY_REVERSED, [
+                        'One side of this transfer has already been reversed. Investigate manually.',
+                    ]);
+                }
+            }
+
+            foreach ([$compensationIn, $compensationOut] as $candidate) {
+                $context = $this->buildContext($batch, (int) $candidate['id_ts_storage_location']);
+                $errors = StockValidator::validateMovement($candidate, $context);
+
+                if ($errors !== []) {
+                    $this->db->execute('ROLLBACK');
+
+                    return $this->refuse(self::INVALID, $errors);
+                }
+            }
+
+            /* Taking the goods back out of the destination must not go
+               negative: they may already have moved on. */
+            if (!$this->hasSufficientBalance($compensationOut)) {
+                $this->db->execute('ROLLBACK');
+
+                return $this->refuse(self::INSUFFICIENT_STOCK, [
+                    'The destination no longer holds the transferred quantity, so this transfer cannot be reversed.',
+                ]);
+            }
+
+            $inId = $this->insertMovement($compensationIn, IdempotencyKey::fingerprint($compensationIn));
+            $outId = $inId > 0
+                ? $this->insertMovement($compensationOut, IdempotencyKey::fingerprint($compensationOut))
+                : 0;
+
+            if ($inId <= 0 || $outId <= 0) {
+                /* Either both compensations exist or neither does. */
+                $this->db->execute('ROLLBACK');
+
+                return $this->refuse(self::FAILED, ['The transfer correction could not be written.']);
+            }
+
+            $this->db->execute('COMMIT');
+
+            $this->logger->info('Transfer corrected', [
+                'original_correlation' => $correlation,
+                'correction_correlation' => $operationKey,
+                'original_out' => (int) $out['id_ts_stock_movement'],
+                'original_in' => (int) $in['id_ts_stock_movement'],
+            ]);
+
+            return [
+                'status' => self::OK,
+                'id' => $inId,
+                'in_id' => $inId,
+                'out_id' => $outId,
+                'errors' => [],
+            ];
+        } catch (\Throwable $e) {
+            $this->db->execute('ROLLBACK');
+            $this->logger->error('Transfer correction failed', ['message' => $e->getMessage()]);
+
+            return $this->refuse(self::FAILED, ['The transfer correction could not be written.']);
+        }
+    }
+
+    /**
+     * Is this set of movements a well-formed transfer pair?
+     *
+     * Every condition is checked and reported, rather than stopping at the
+     * first: someone investigating a broken transfer needs the whole picture,
+     * not the first thing that happened to fail.
+     *
+     * @param array<int, array<string, mixed>> $sides
+     *
+     * @return string[] empty when the pair is sound
+     */
+    public static function validateTransferPair(array $sides): array
+    {
+        $problems = [];
+
+        if (count($sides) < 2) {
+            return ['This transfer has only one side recorded. Investigate manually before correcting.'];
+        }
+
+        if (count($sides) > 2) {
+            return ['This correlation key covers more than two movements, so it is not a simple transfer. Investigate manually.'];
+        }
+
+        $outs = [];
+        $ins = [];
+
+        foreach ($sides as $side) {
+            $type = (string) $side['movement_type'];
+
+            if ($type === MovementType::INTERNAL_TRANSFER_OUT) {
+                $outs[] = $side;
+            } elseif ($type === MovementType::INTERNAL_TRANSFER_IN) {
+                $ins[] = $side;
+            }
+        }
+
+        if (count($outs) !== 1 || count($ins) !== 1) {
+            $problems[] = 'A transfer must have exactly one outbound and one inbound movement.';
+
+            return $problems;
+        }
+
+        $out = $outs[0];
+        $in = $ins[0];
+
+        if ((int) $out['id_ts_stock_batch'] !== (int) $in['id_ts_stock_batch']) {
+            $problems[] = 'The two sides of this transfer belong to different batches.';
+        }
+
+        if ((int) $out['id_ts_storage_location'] === (int) $in['id_ts_storage_location']) {
+            $problems[] = 'The source and destination of this transfer are the same location.';
+        }
+
+        if ((int) $out['quantity_delta'] !== -((int) $in['quantity_delta'])) {
+            $problems[] = 'The two sides of this transfer do not carry opposite quantities.';
+        }
+
+        if ((int) $out['quantity_delta'] + (int) $in['quantity_delta'] !== 0) {
+            $problems[] = 'The two sides of this transfer do not sum to zero.';
+        }
+
+        if ((string) $out['correlation_key'] !== (string) $in['correlation_key']) {
+            $problems[] = 'The two sides of this transfer carry different correlation keys.';
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $sides
+     *
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>} out, in
+     */
+    private static function orderTransferSides(array $sides): array
+    {
+        $out = null;
+        $in = null;
+
+        foreach ($sides as $side) {
+            if ((string) $side['movement_type'] === MovementType::INTERNAL_TRANSFER_OUT) {
+                $out = $side;
+            } else {
+                $in = $side;
+            }
+        }
+
+        return [$out, $in];
+    }
+
+    /**
+     * The compensating pair for one transfer, derived entirely from it.
+     *
+     * Nothing here comes from the caller except the reason and the actor,
+     * neither of which is part of the fingerprint. Two operators correcting
+     * the same transfer therefore compute byte-identical work (ADR-065).
+     *
+     * @param array<string, mixed> $out original outbound side
+     * @param array<string, mixed> $in  original inbound side
+     *
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>}
+     */
+    private function compensationPair(
+        array $out,
+        array $in,
+        string $operationKey,
+        string $reason,
+        string $actorType,
+        ?int $actorId
+    ): array {
+        $quantity = abs((int) $out['quantity_delta']);
+
+        /* The compensation puts the goods back: IN at the original source,
+           OUT at the original destination. */
+        $compensationIn = [
+            'id_ts_stock_batch' => (int) $out['id_ts_stock_batch'],
+            'id_ts_storage_location' => (int) $out['id_ts_storage_location'],
+            'movement_type' => MovementType::CORRECTION_IN,
+            'quantity_delta' => $quantity,
+            'idempotency_key' => IdempotencyKey::derive($operationKey, 'source'),
+            'correlation_key' => $operationKey,
+            'reference_type' => ReferenceType::CORRECTION,
+            'reverses_movement_id' => (int) $out['id_ts_stock_movement'],
+            'reason_note' => $reason,
+            'actor_type' => $actorType,
+            'actor_id' => $actorId,
+        ];
+
+        $compensationOut = [
+            'id_ts_stock_batch' => (int) $in['id_ts_stock_batch'],
+            'id_ts_storage_location' => (int) $in['id_ts_storage_location'],
+            'movement_type' => MovementType::CORRECTION_OUT,
+            'quantity_delta' => -$quantity,
+            'idempotency_key' => IdempotencyKey::derive($operationKey, 'destination'),
+            'correlation_key' => $operationKey,
+            'reference_type' => ReferenceType::CORRECTION,
+            'reverses_movement_id' => (int) $in['id_ts_stock_movement'],
+            'reason_note' => $reason,
+            'actor_type' => $actorType,
+            'actor_id' => $actorId,
+        ];
+
+        return [$compensationIn, $compensationOut];
+    }
+
+    /**
+     * Has this correction already been written?
+     *
+     * Returns null when there is nothing recorded and the caller should
+     * proceed. Otherwise it reports the outcome the caller must return: the
+     * same pair for a genuine repeat, a conflict if the stored movements do
+     * not match what this request would write, and a refusal if only one half
+     * is present — which should be impossible and is therefore worth saying
+     * out loud rather than quietly completing.
+     *
+     * @param array<string, mixed> $compensationIn
+     * @param array<string, mixed> $compensationOut
+     *
+     * @return array{status: string, id: int, errors: string[], in_id?: int, out_id?: int}|null
+     */
+    private function existingCompensation(array $compensationIn, array $compensationOut): ?array
+    {
+        $storedIn = $this->repository->findMovementByIdempotencyKey(
+            (string) $compensationIn['idempotency_key']
+        );
+        $storedOut = $this->repository->findMovementByIdempotencyKey(
+            (string) $compensationOut['idempotency_key']
+        );
+
+        if ($storedIn === null && $storedOut === null) {
+            return null;
+        }
+
+        if ($storedIn === null || $storedOut === null) {
+            return $this->refuse(self::MALFORMED_TRANSFER, [
+                'Only one side of a previous correction of this transfer is recorded. Investigate manually.',
+            ]);
+        }
+
+        $matches = (string) $storedIn['payload_fingerprint'] === IdempotencyKey::fingerprint($compensationIn)
+            && (string) $storedOut['payload_fingerprint'] === IdempotencyKey::fingerprint($compensationOut);
+
+        if (!$matches) {
+            return $this->refuse(self::IDEMPOTENCY_CONFLICT, [
+                'A different correction is already recorded for this transfer.',
+            ]);
+        }
+
+        return [
+            'status' => self::ALREADY_APPLIED,
+            'id' => (int) $storedIn['id_ts_stock_movement'],
+            'in_id' => (int) $storedIn['id_ts_stock_movement'],
+            'out_id' => (int) $storedOut['id_ts_stock_movement'],
+            'errors' => [],
+        ];
+    }
+
+    /**
+     * Would this outflow leave the location with a non-negative balance?
+     *
+     * Must be called INSIDE the transaction, after the locks (ADR-058).
+     *
+     * @param array<string, mixed> $movement
+     */
+    private function hasSufficientBalance(array $movement): bool
+    {
+        $current = $this->repository->batchLocationBalance(
+            (int) $movement['id_ts_stock_batch'],
+            (int) $movement['id_ts_storage_location']
+        );
+
+        return $current + (int) $movement['quantity_delta'] >= 0;
+    }
+
 
     /* ═══════════════════════════ Internals ═══════════════════════════ */
 
@@ -751,23 +1235,6 @@ final class StockLedgerService
         return $this->refuse(self::IDEMPOTENCY_CONFLICT, [
             'This idempotency key has already been used for a different movement.',
         ]);
-    }
-
-    /**
-     * Both sides of a transfer, in a deterministic order.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function siblingsOfCorrelation(string $correlation): array
-    {
-        $rows = $this->db->executeS(
-            'SELECT * FROM `' . _DB_PREFIX_ . StockRepository::TABLE_MOVEMENT . '`
-             WHERE `correlation_key` = \'' . pSQL($correlation) . '\'
-               AND `reverses_movement_id` IS NULL
-             ORDER BY `id_ts_stock_movement` ASC'
-        );
-
-        return is_array($rows) ? $rows : [];
     }
 
     /**

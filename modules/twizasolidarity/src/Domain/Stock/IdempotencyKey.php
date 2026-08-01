@@ -36,6 +36,25 @@ final class IdempotencyKey
     /** Printable, unambiguous, safe to put in a URL or a log line. */
     public const PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/';
 
+    /**
+     * The correlation key of a transfer correction starts with this.
+     *
+     * Both the service that writes corrections and the SQL that audits them
+     * read it from here, so they cannot drift apart (ADR-065).
+     */
+    public const TRANSFER_CORRECTION_PREFIX = 'transfer-correction:';
+
+    /**
+     * The stable identity of the correction of one transfer.
+     *
+     * Derived from the ORIGINAL correlation key, never from the clock and
+     * never from which side the operator happened to click.
+     */
+    public static function transferCorrection(string $originalCorrelation): string
+    {
+        return self::TRANSFER_CORRECTION_PREFIX . trim($originalCorrelation);
+    }
+
     public static function isValid(?string $key): bool
     {
         if ($key === null) {
