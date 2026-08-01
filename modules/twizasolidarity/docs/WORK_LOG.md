@@ -2081,3 +2081,17 @@ comparator non-total failed 325.
   warning and a person decides (ADR-125).
 - **No fairness scoring**, no transfers, no kiosk UI, no quickorder change.
 - **No P10.**
+
+### Closed after the first P9 submission
+
+Two items were reported as **not delivered** when P9 was first submitted, and
+are now built:
+
+- **Usage guards (P9.20)** — `batchUsage()`, `locationUsage()` and the new
+  `cartContextUsage()` count allocations and reservations, including
+  historical ones, so nothing a reservation ever pointed at can be hard-deleted
+  out from under it. See P9_RESERVATIONS §9.
+- **Back Office panel (P9.18)** — Stock ledger → *Reservations and
+  allocations*, read-only, no write control of any kind. See P9_RESERVATIONS §10.
+
+342 topics / 5904 assertions. Diagnostics 337/0. Store identical.
