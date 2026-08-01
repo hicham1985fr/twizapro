@@ -57,7 +57,9 @@ use Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler;
 use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\VersionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 use Twiza\Solidarity\Service\DiagnosticsService;
 
@@ -6549,6 +6551,459 @@ $r->test('180. The P5.5 strings are translated into French and Arabic', function
             $r->assert(isset($units[$source]) && $units[$source] !== '', '"' . $source . '" is translated into ' . $locale);
         }
     }
+});
+/* ══════════════════════════════════════════════════════════════════════════
+   P5.75 — module version and upgrade-state reconciliation.
+
+   Every interesting case here is a state the live database must never be put
+   into, so the state is described by a scriptable Db double instead. The one
+   thing that cannot be doubled — what PrestaShop itself would decide — is
+   asserted against the same version-comparison rule the core uses.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+require_once __DIR__ . '/VersionStateDb.php';
+
+$declared = '0.6.0';
+$declaredSchema = '5';
+$upgradeDir = $moduleDir . '/upgrade';
+
+/** Run the version checks over a doubled database and return them by key. */
+$versionChecks = static function (VersionStateDb $db, string $version, string $schema, string $dir): array {
+    $repository = new VersionIntegrityRepository(
+        $db,
+        new ModuleVersionReconciler($db),
+        new SchemaVersionRepository($db)
+    );
+
+    $out = [];
+    foreach ($repository->runAll($version, $schema, $dir) as $check) {
+        $out[$check['key']] = $check;
+    }
+
+    return $out;
+};
+
+$r->test('181. A stale module row is detected, and a healthy one is not', function (TestRunner $r) use ($versionChecks, $declared, $declaredSchema, $upgradeDir) {
+    Configuration::$store['TS_MODULE_VERSION'] = '0.6.0';
+    Configuration::$store['TS_SCHEMA_VERSION'] = '5';
+
+    /* The state P5.75 actually found. */
+    $stale = $versionChecks(VersionStateDb::staleModuleRow(), $declared, $declaredSchema, $upgradeDir);
+    $r->assert($stale['module_version_row_mismatch']['count'] === 1, 'a module row behind the code is flagged');
+    $r->assert(
+        strpos($stale['module_version_row_mismatch']['sample'], '0.4.0') !== false
+            && strpos($stale['module_version_row_mismatch']['sample'], '0.6.0') !== false,
+        'and the check reports both values, not just that they differ'
+    );
+    $r->assert(
+        $stale['module_version_stale_schema_current']['count'] === 1,
+        'the phantom-upgrade shape — code ahead, schema already current — is flagged separately'
+    );
+
+    /* And a healthy installation is quiet. */
+    $healthy = $versionChecks(VersionStateDb::healthy(), $declared, $declaredSchema, $upgradeDir);
+    $r->assert($healthy['module_version_row_mismatch']['count'] === 0, 'a coherent module row is not flagged');
+    $r->assert($healthy['module_version_stale_schema_current']['count'] === 0, 'nor is a current schema');
+    $r->assert($healthy['module_version_row_mismatch']['sample'] === '', 'and a passing check reports no sample');
+});
+
+$r->test('182. A stale TS_MODULE_VERSION is detected separately from the row', function (TestRunner $r) use ($versionChecks, $declared, $declaredSchema, $upgradeDir) {
+    Configuration::$store['TS_SCHEMA_VERSION'] = '5';
+
+    Configuration::$store['TS_MODULE_VERSION'] = '0.4.0';
+    $checks = $versionChecks(VersionStateDb::healthy(), $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['module_version_config_mismatch']['count'] === 1, 'a stale TS_MODULE_VERSION is flagged');
+    $r->assert(
+        $checks['module_version_row_mismatch']['count'] === 0,
+        'and the module-row check stays quiet: the two are different failures'
+    );
+
+    Configuration::$store['TS_MODULE_VERSION'] = '0.6.0';
+    $checks = $versionChecks(VersionStateDb::healthy(), $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['module_version_config_mismatch']['count'] === 0, 'a matching TS_MODULE_VERSION is not flagged');
+});
+
+$r->test('183. A schema mismatch is detected separately from a version mismatch', function (TestRunner $r) use ($versionChecks, $declared, $declaredSchema, $upgradeDir) {
+    Configuration::$store['TS_MODULE_VERSION'] = '0.6.0';
+
+    Configuration::$store['TS_SCHEMA_VERSION'] = '4';
+    $checks = $versionChecks(VersionStateDb::healthy(), $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['schema_version_config_mismatch']['count'] === 1, 'TS_SCHEMA_VERSION out of step with the registry is flagged');
+    $r->assert(
+        strpos($checks['schema_version_config_mismatch']['sample'], 'registry reads 5') !== false,
+        'and the registry is named as the truth'
+    );
+    $r->assert($checks['module_version_row_mismatch']['count'] === 0, 'the module version is a separate concern');
+
+    Configuration::$store['TS_SCHEMA_VERSION'] = '5';
+    $checks = $versionChecks(VersionStateDb::healthy(), $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['schema_version_config_mismatch']['count'] === 0, 'agreement is not flagged');
+});
+
+$r->test('184. The remaining version checks each fire on their own defect', function (TestRunner $r) use ($versionChecks, $declared, $declaredSchema, $upgradeDir, $moduleDir) {
+    Configuration::$store['TS_MODULE_VERSION'] = '0.6.0';
+    Configuration::$store['TS_SCHEMA_VERSION'] = '5';
+
+    /* 8 — installed but no module row. */
+    $db = VersionStateDb::healthy();
+    $db->moduleRow = null;
+    $checks = $versionChecks($db, $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['module_row_missing']['count'] === 1, 'a missing module row is flagged');
+
+    /* 9 — a version string that is not one. */
+    $db = VersionStateDb::healthy();
+    $db->moduleRow['version'] = 'v0.6';
+    $checks = $versionChecks($db, $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['module_row_version_invalid']['count'] === 1, 'an invalid version string is flagged');
+
+    /* 4 — history claiming a module version the code has never been. */
+    $db = VersionStateDb::healthy();
+    $db->history[] = ['schema_version' => '6', 'module_version' => '0.7.0', 'applied_at' => '2026-08-02 00:00:00', 'note' => 'from the future'];
+    $checks = $versionChecks($db, $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['schema_history_ahead_of_code']['count'] === 1, 'a history ahead of the code is flagged');
+
+    /* 10 — the same schema version recorded twice. */
+    $db = VersionStateDb::healthy();
+    $db->history[] = ['schema_version' => '5', 'module_version' => '0.6.0', 'applied_at' => '2026-08-01 02:00:00', 'note' => 'again'];
+    $checks = $versionChecks($db, $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['schema_history_duplicate_version']['count'] === 1, 'a duplicate history row is flagged');
+    $r->assert(strpos($checks['schema_history_duplicate_version']['sample'], '5 x2') !== false, 'and says which version, twice');
+
+    /* 7 — an upgrade file above the declared version. */
+    $checks = $versionChecks(VersionStateDb::healthy(), '0.4.0', '3', $upgradeDir);
+    $r->assert($checks['upgrade_file_above_declared']['count'] === 2, 'files above the declared version are flagged');
+    $r->assert(
+        strpos($checks['upgrade_file_above_declared']['sample'], 'upgrade-0.5.0.php') !== false,
+        'and named'
+    );
+
+    /* 6 — a transition with no file. The history records 0.5.0 and 0.6.0
+           above a row at 0.4.0; point the scan at a directory with no files. */
+    $empty = sys_get_temp_dir() . '/twiza-p575-no-upgrades';
+    if (!is_dir($empty)) { mkdir($empty, 0700, true); }
+    $checks = $versionChecks(VersionStateDb::staleModuleRow(), $declared, $declaredSchema, $empty);
+    $r->assert($checks['upgrade_file_missing']['count'] === 2, 'transitions with no upgrade file are flagged');
+    $r->assert(strpos($checks['upgrade_file_missing']['sample'], '0.5.0') !== false, 'and named');
+
+    /* And with the real directory, nothing is missing. */
+    $checks = $versionChecks(VersionStateDb::staleModuleRow(), $declared, $declaredSchema, $upgradeDir);
+    $r->assert($checks['upgrade_file_missing']['count'] === 0, 'the real upgrade directory has every file it needs');
+});
+
+$r->test('185. Reconciliation refuses anything it cannot prove', function (TestRunner $r) use ($declared, $declaredSchema) {
+    /* Incomplete schema 5. */
+    $db = VersionStateDb::staleModuleRow()->withoutTable('ts_stock_movement');
+    $problems = (new ModuleVersionReconciler($db))->verify($declared, $declaredSchema);
+    $r->assert($problems !== [], 'a missing owned table refuses reconciliation');
+    $r->assert(
+        strpos(implode(' ', $problems), 'ts_stock_movement') !== false,
+        'and names the table'
+    );
+
+    /* A migration recorded but half applied — the table its version created
+       is gone, which is the dangerous case. */
+    $joined = implode(' ', $problems);
+    $r->assert(strpos($joined, 'partial') !== false, 'a recorded-but-incomplete migration is called what it is');
+
+    /* An installation ahead of the code. */
+    $db = VersionStateDb::staleModuleRow();
+    $db->history[] = ['schema_version' => '6', 'module_version' => '0.7.0', 'applied_at' => '2026-08-02 00:00:00', 'note' => 'unknown'];
+    $problems = (new ModuleVersionReconciler($db))->verify($declared, $declaredSchema);
+    $r->assert($problems !== [], 'an unknown higher schema refuses reconciliation');
+    $r->assert(
+        strpos(implode(' ', $problems), 'ahead of the code') !== false,
+        'and says the installation is ahead of the code'
+    );
+
+    /* No module row. */
+    $db = VersionStateDb::staleModuleRow();
+    $db->moduleRow = null;
+    $problems = (new ModuleVersionReconciler($db))->verify($declared, $declaredSchema);
+    $r->assert($problems !== [], 'a missing module row refuses reconciliation');
+
+    /* A row belonging to something else. */
+    $db = VersionStateDb::staleModuleRow();
+    $db->moduleRow['name'] = 'someothermodule';
+    $problems = (new ModuleVersionReconciler($db))->verify($declared, $declaredSchema);
+    $r->assert($problems !== [], 'a module row for a different module refuses reconciliation');
+
+    /* A row AHEAD of the code — the code is older than the installation. */
+    $db = VersionStateDb::staleModuleRow();
+    $db->moduleRow['version'] = '0.9.0';
+    $problems = (new ModuleVersionReconciler($db))->verify($declared, $declaredSchema);
+    $r->assert($problems !== [], 'a module row ahead of the declared version refuses reconciliation');
+
+    /* A missing index is a missing guarantee, not a cosmetic difference. */
+    $db = VersionStateDb::staleModuleRow();
+    $db->uniqueIndexes['ts_stock_movement'] = [];
+    $problems = (new ModuleVersionReconciler($db))->verify($declared, $declaredSchema);
+    $r->assert($problems !== [], 'a missing UNIQUE index on idempotency_key refuses reconciliation');
+    $r->assert(
+        strpos(implode(' ', $problems), 'is not enforced') !== false,
+        'and says the guarantee is not enforced'
+    );
+
+    /* A gap in the history. */
+    $db = VersionStateDb::staleModuleRow();
+    array_splice($db->history, 2, 1);
+    $problems = (new ModuleVersionReconciler($db))->verify($declared, $declaredSchema);
+    $r->assert($problems !== [], 'a missing intermediate migration refuses reconciliation');
+
+    /* The healthy case passes, so the refusals above are not vacuous. */
+    $r->assertSame(
+        [],
+        (new ModuleVersionReconciler(VersionStateDb::staleModuleRow()))->verify($declared, $declaredSchema),
+        'a complete schema 5 with a stale row is exactly what may be reconciled'
+    );
+});
+
+$r->test('186. Reconciliation writes only metadata, and only once', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/ModuleVersionReconciler.php'
+    ));
+
+    /* Exactly two things may be written, and both are metadata. */
+    $r->assert(
+        preg_match('/\$this->db->update\(\s*\'module\'/', $service) === 1,
+        'the module row version is the only table write'
+    );
+    $r->assert(substr_count($service, '$this->db->update(') === 1, 'and there is exactly one of them');
+    $r->assert(
+        substr_count($service, '\\Configuration::updateValue(') === 2,
+        'two configuration keys are written: the module version and the schema mirror'
+    );
+
+    /* Nothing that would make it an upgrade path. */
+    foreach (['INSERT INTO', 'DELETE FROM', 'CREATE TABLE', 'DROP TABLE', 'ALTER TABLE', 'TRUNCATE'] as $forbidden) {
+        $r->assert(stripos($service, $forbidden) === false, 'it contains no ' . $forbidden);
+    }
+    $r->assert(
+        strpos($service, 'ts_schema_version') === false && strpos($service, '->record(') === false,
+        'it never writes a schema-history row: history records what happened, not what would look tidy'
+    );
+
+    /* The write is gated on the proof. */
+    $reconcile = '';
+    if (preg_match('/function reconcile\(.*?\n    \}/s', $service, $m) === 1) {
+        $reconcile = $m[0];
+    }
+    $r->assert($reconcile !== '', 'reconcile() exists');
+    $r->assert(strpos($reconcile, '$this->verify(') !== false, 'it verifies first');
+    $r->assert(
+        strpos($reconcile, 'verify') < strpos($reconcile, 'update('),
+        'and refuses before writing anything'
+    );
+    $r->assert(strpos($reconcile, 'refused') !== false, 'a failed precondition is a refusal, not a warning');
+
+    /* Idempotent. */
+    $r->assert(strpos($reconcile, 'already_coherent') !== false, 'a coherent state is reported, not rewritten');
+    $r->assert(strpos($reconcile, 'isCoherent(') !== false, 'and coherence is what decides that');
+
+    /* TS_SCHEMA_VERSION is refreshed from the registry, never from the caller. */
+    $r->assert(
+        strpos($reconcile, '$registry = $this->versions->currentVersion();') !== false,
+        'the schema mirror is taken from the registry'
+    );
+});
+
+$r->test('187. The CLI upgrade path completes the PrestaShop lifecycle', function (TestRunner $r) use ($moduleDir) {
+    $r->assert(is_file($moduleDir . '/cli/upgrade.php'), 'the module ships a CLI upgrade entry point');
+    $r->assert(is_file($moduleDir . '/cli/index.php'), 'and the directory carries the same index guard as every other');
+
+    $cli = strip_php_comments((string) file_get_contents($moduleDir . '/cli/upgrade.php'));
+
+    /* The three calls ModuleManager::upgradeMigration() makes, in that order. */
+    $initAt = strpos($cli, 'Module::initUpgradeModule(');
+    $runAt = strpos($cli, '->runUpgradeModule()');
+    $versionAt = strpos($cli, 'Module::upgradeModuleVersion(');
+
+    $r->assert($initAt !== false, 'it calls Module::initUpgradeModule()');
+    $r->assert($runAt !== false && $runAt > $initAt, 'then runUpgradeModule()');
+    $r->assert($versionAt !== false && $versionAt > $runAt, 'then upgradeModuleVersion() — the call the old harness never made');
+
+    /* The CLI-only gap the Back Office fills in for itself. */
+    $r->assert(
+        strpos($cli, '$module->installed') !== false && strpos($cli, '$module->database_version') !== false,
+        'it populates installed and database_version, which a bare CLI bootstrap leaves null'
+    );
+
+    /* A failed upgrade disables the module; on a live store that must not be
+       the silent outcome. */
+    $r->assert(strpos($cli, '->enable()') !== false, 'it re-enables a module the upgrade disabled');
+
+    /* It refuses to guess. */
+    $r->assert(strpos($cli, 'ModuleVersionReconciler') !== false, 'the reconciler gates the metadata write');
+    $r->assert(strpos($cli, '--dry-run') !== false, 'and there is a read-only mode');
+
+    $r->assert(strpos($cli, 'PHP_SAPI') !== false, 'it refuses to run over HTTP');
+});
+
+$r->test('188. The Module Manager decision is computed the way PrestaShop computes it', function (TestRunner $r) use ($upgradeDir) {
+    /* Mirrors Module::loadUpgradeVersionList(): file <= declared AND > registered. */
+    $r->assertSame(
+        ['0.5.0', '0.6.0'],
+        ModuleVersionReconciler::pendingUpgrades($upgradeDir, '0.6.0', '0.4.0'),
+        'a row at 0.4.0 with code at 0.6.0 selects exactly the two intermediate files'
+    );
+    $r->assertSame(
+        [],
+        ModuleVersionReconciler::pendingUpgrades($upgradeDir, '0.6.0', '0.6.0'),
+        'once the row reads 0.6.0 nothing is selected — no upgrade is offered'
+    );
+    $r->assertSame(
+        ['0.4.0', '0.5.0', '0.6.0'],
+        ModuleVersionReconciler::pendingUpgrades($upgradeDir, '0.6.0', '0.3.0'),
+        'and a row further behind selects more, in ascending order'
+    );
+    $r->assertSame(
+        [],
+        ModuleVersionReconciler::pendingUpgrades($upgradeDir, '0.3.0', '0.6.0'),
+        'a row ahead of the code selects nothing'
+    );
+
+    /* Every declared transition has a file. */
+    $files = ModuleVersionReconciler::upgradeFiles($upgradeDir);
+    foreach (['0.3.0', '0.4.0', '0.5.0', '0.6.0'] as $version) {
+        $r->assert(isset($files[$version]), 'upgrade-' . $version . '.php exists');
+    }
+    $r->assert(!isset($files['0.7.0']), 'and nothing exists above the declared version');
+});
+
+$r->test('189. Re-running an applied upgrade duplicates nothing', function (TestRunner $r) use ($moduleDir) {
+    foreach (['0.3.0', '0.4.0', '0.5.0', '0.6.0'] as $version) {
+        $file = $moduleDir . '/upgrade/upgrade-' . $version . '.php';
+        $r->assert(is_file($file), 'upgrade-' . $version . '.php is present');
+
+        $source = strip_php_comments((string) file_get_contents($file));
+
+        /* Tables: adopted when present, never recreated blindly. */
+        $r->assert(strpos($source, 'tableExists(') !== false, $version . ': it checks whether each table already exists');
+        $r->assert(strpos($source, 'recordAdopted(') !== false, $version . ': and adopts the ones that do');
+
+        /* Nothing destructive. */
+        foreach (['DROP TABLE', 'TRUNCATE', 'DELETE FROM'] as $forbidden) {
+            $r->assert(stripos($source, $forbidden) === false, $version . ': contains no ' . $forbidden);
+        }
+
+        /* Errors are collected, never fatal. */
+        $r->assert(
+            strpos($source, 'addUpgradeError(') !== false,
+            $version . ': errors go to the public collector, not to a protected property'
+        );
+        $r->assert(strpos($source, '$module->_errors') === false, $version . ': and never to $module->_errors, which is protected');
+    }
+
+    /* The schema history cannot gain a duplicate: the repository refuses one
+       regardless of what an upgrade file asks for. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SchemaVersionRepository.php'
+    ));
+    $record = '';
+    if (preg_match('/function record\(.*?\n    \}/s', $repository, $m) === 1) {
+        $record = $m[0];
+    }
+    $r->assert($record !== '', 'record() exists');
+    $r->assert(strpos($record, 'hasVersion(') !== false, 'it refuses a version it already holds');
+    $r->assert(strpos($record, 'INSERT_IGNORE') !== false, 'and the insert itself ignores a duplicate');
+
+    /* Tabs are adopted, not recreated. */
+    $tabs = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/TabInstaller.php'
+    ));
+    $r->assert(strpos($tabs, 'getIdFromClassName(') !== false, 'a tab that exists is found');
+    $r->assert(strpos($tabs, 'KIND_TAB') !== false, 'and adopted rather than duplicated');
+
+    /* Regions are seeded by code, so a re-seed skips what is there. */
+    $seeder = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/RegionSeeder.php'
+    ));
+    $r->assert(strpos($seeder, 'skipped') !== false, 'the region seeder counts what it skipped');
+
+    /* Every CREATE in the schema file tolerates an existing table. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $creates = preg_match_all('/CREATE TABLE/i', $sql);
+    $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
+    $r->assert($creates > 0 && $creates === $guarded, 'every CREATE TABLE is IF NOT EXISTS (' . $guarded . '/' . $creates . ')');
+    $r->assert(preg_match('/^\s*(ALTER|DROP|TRUNCATE|DELETE)\b/mi', $sql) !== 1, 'and the schema file alters and drops nothing');
+});
+
+$r->test('190. P5.75 touches no business data, no hook and no front office', function (TestRunner $r) use ($moduleDir) {
+    $touched = [
+        '/src/Infrastructure/Installation/ModuleVersionReconciler.php',
+        '/src/Infrastructure/Persistence/VersionIntegrityRepository.php',
+        '/cli/upgrade.php',
+    ];
+
+    foreach ($touched as $file) {
+        $source = strip_php_comments((string) file_get_contents($moduleDir . $file));
+
+        $r->assert(strpos($source, 'stock_available') === false, $file . ' never names stock_available');
+        $r->assert(strpos($source, 'StockAvailable') === false, $file . ' never uses StockAvailable');
+        $r->assert(strpos($source, 'registerHook') === false, $file . ' registers no hook');
+        $r->assert(strpos($source, 'Product(') === false, $file . ' constructs no Product');
+
+        foreach (['`product`', '`orders`', '`customer`', 'quickorder', 'qo_notifications'] as $offLimits) {
+            $r->assert(strpos($source, $offLimits) === false, $file . ' never touches ' . $offLimits);
+        }
+    }
+
+    /* No new business configuration key: the two written are the existing
+       version mirrors. */
+    $reconciler = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/ModuleVersionReconciler.php'
+    ));
+    $r->assert(
+        substr_count($reconciler, 'ConfigurationInstaller::CFG_MODULE_VERSION') >= 1
+            && substr_count($reconciler, 'ConfigurationInstaller::CFG_SCHEMA_VERSION') >= 1,
+        'the keys come from the existing configuration inventory'
+    );
+    $r->assert(
+        preg_match('/\'TS_[A-Z_]+\'/', $reconciler) !== 1,
+        'and no key name is typed as a new literal'
+    );
+
+    /* The module still produces no front-office output. */
+    $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(strpos($module, 'hookDisplay') === false, 'the module renders nothing on the front office');
+});
+
+$r->test('191. An idempotent replay does not overwrite the first correction', function (TestRunner $r) use ($moduleDir) {
+    /* P5.5 carry-over: correcting a transfer twice must return the FIRST
+       compensation, reason and actor included. A replay that rewrote them
+       would quietly rewrite history. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+
+    $existing = '';
+    if (preg_match('/function existingCompensation\(.*?\n    \}/s', $service, $m) === 1) {
+        $existing = $m[0];
+    }
+    $r->assert($existing !== '', 'the repeat-request path exists');
+
+    /* It reads and reports. It must not write. */
+    foreach (['insertMovement', 'db->update', 'db->insert', 'UPDATE ', 'INSERT '] as $write) {
+        $r->assert(strpos($existing, $write) === false, 'a replay performs no ' . trim($write));
+    }
+    $r->assert(strpos($existing, 'ALREADY_APPLIED') !== false, 'it returns the movements already written');
+    $r->assert(
+        strpos($existing, 'reason_note') === false && strpos($existing, 'actor_id') === false,
+        'and never touches the reason or the actor recorded by the first execution'
+    );
+
+    /* The fingerprint that decides "same operation" deliberately excludes the
+       reason and the actor, so a differently-worded replay is still a replay
+       rather than a conflict — and still does not overwrite anything. */
+    $fingerprint = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Stock/IdempotencyKey.php'
+    ));
+    $material = '';
+    if (preg_match('/function fingerprint\(.*?\n    \}/s', $fingerprint, $m) === 1) {
+        $material = $m[0];
+    }
+    $r->assert($material !== '', 'fingerprint() exists');
+    $r->assert(strpos($material, 'reason') === false, 'the fingerprint ignores the reason');
+    $r->assert(strpos($material, 'actor') === false, 'and the actor');
 });
 
 exit($r->summary());
