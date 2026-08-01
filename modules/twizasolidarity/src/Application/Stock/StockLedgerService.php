@@ -321,6 +321,109 @@ final class StockLedgerService
         return ['status' => self::OK, 'id' => $id, 'errors' => []];
     }
 
+    /* ═══════════════════════ Consuming a sale ═══════════════════════ */
+
+    /**
+     * Post one `sale_out`, INSIDE a transaction the caller already holds.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THIS METHOD OPENS NO TRANSACTION AND TAKES NO LOCK.              │
+     * │                                                                   │
+     * │  Same reason as the receipt: MySQL has no nested transactions, and │
+     * │  a consumption posts every movement of one order atomically or     │
+     * │  none of them. The caller owns the transaction and the locks       │
+     * │  (ADR-133).                                                        │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * The caller is `FulfillmentConsumptionService`, which has already locked
+     * the fulfillment, the reservation, the items, the allocations, the
+     * batches and the locations, and has checked that every allocated unit is
+     * still physically there. Calling this from anywhere else would post a
+     * sale without any of that — which is why `post()` refuses `sale_out`.
+     *
+     * @param array<string, mixed> $movement
+     * @param array<string, mixed> $batch    the locked batch row
+     *
+     * @return array{status: string, id: int, errors: string[]}
+     */
+    public function postSaleWithinTransaction(array $movement, array $batch): array
+    {
+        $this->errors = [];
+
+        if (!MovementType::isSale((string) ($movement['movement_type'] ?? ''))) {
+            return $this->refuse(self::INVALID, ['This path posts sales only.']);
+        }
+
+        /* A sale takes stock OUT. A positive delta typed as a sale would grow
+           the ledger every time somebody bought something. */
+        if ((int) ($movement['quantity_delta'] ?? 0) >= 0) {
+            return $this->refuse(self::INVALID, ['A sale must take a negative quantity.']);
+        }
+
+        if ((string) ($movement['reference_type'] ?? '') !== ReferenceType::FULFILLMENT) {
+            return $this->refuse(self::INVALID, ['A sale must be referenced as a fulfillment.']);
+        }
+
+        if ((int) ($movement['reference_id'] ?? 0) <= 0 || (int) ($movement['reference_line_id'] ?? 0) <= 0) {
+            return $this->refuse(self::INVALID, [
+                'A sale must name the fulfillment and the allocation it came from.',
+            ]);
+        }
+
+        /* An employee, never `system`. A sale is a person saying goods left. */
+        if ((string) ($movement['actor_type'] ?? '') !== ActorType::EMPLOYEE
+            || (int) ($movement['actor_id'] ?? 0) <= 0) {
+            return $this->refuse(self::INVALID, ['A sale must be recorded by an employee actor.']);
+        }
+
+        $fingerprint = IdempotencyKey::fingerprint($movement);
+
+        /* A replayed operation finds its own earlier work here. */
+        $existing = $this->repository->findMovementByIdempotencyKey(
+            trim((string) ($movement['idempotency_key'] ?? ''))
+        );
+
+        if ($existing !== null) {
+            return $this->resolveExisting($existing, $fingerprint);
+        }
+
+        $context = $this->buildContext($batch, (int) ($movement['id_ts_storage_location'] ?? 0));
+        $errors = StockValidator::validateMovement($movement, $context);
+
+        if ($errors !== []) {
+            $status = BatchStatus::isValid((string) ($context['batch_status'] ?? ''))
+                && !BatchStatus::accepts((string) $context['batch_status'], MovementType::SALE_OUT)
+                    ? self::BATCH_REFUSED
+                    : self::INVALID;
+
+            return $this->refuse($status, $errors);
+        }
+
+        /* The balance check, under the caller's lock. The consumption service
+           checked this too; both checks stay, because this is the last line
+           before the write and the one the ledger's own invariant rests on. */
+        $idBatch = (int) $movement['id_ts_stock_batch'];
+        $idLocation = (int) $movement['id_ts_storage_location'];
+        $current = $this->repository->batchLocationBalance($idBatch, $idLocation);
+
+        if ($current + (int) $movement['quantity_delta'] < 0) {
+            return $this->refuse(self::INSUFFICIENT_STOCK, [sprintf(
+                'Not enough stock: the location holds %d and the sale would take %d.',
+                $current,
+                abs((int) $movement['quantity_delta'])
+            )]);
+        }
+
+        $id = $this->insertMovement($movement, $fingerprint);
+
+        if ($id <= 0) {
+            /* No rollback here — the caller owns the transaction. */
+            return $this->refuse(self::FAILED, ['The sale movement could not be written.']);
+        }
+
+        return ['status' => self::OK, 'id' => $id, 'errors' => []];
+    }
+
     /* ═══════════════════════ Opening a batch ═══════════════════════ */
 
     /**
