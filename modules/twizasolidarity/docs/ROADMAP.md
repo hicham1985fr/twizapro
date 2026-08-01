@@ -433,24 +433,48 @@ so a mid-file failure would have left them stranded. Fixed and re-proven.
 
 ---
 
-## P6 — Receiving and quality inspection
+## P6 — Receiving, quality inspection and receipt posting ✅ *done — 2026-08-01*
 
-- **Goal.** Turn a physical arrival into sellable batches.
-- **Scope.** `TsStockShipment` (inbound only) + `TsQualityInspection`; a receiving screen: declare
-  lines → inspect → accept/reject quantities → batches created in `available` or `rejected`;
-  a fixed 4-item checklist.
-- **Not in scope.** Transfers between sales points (P11), configurable criteria, photos-at-scale.
-- **Files.** `src/Entity/TsStockShipment.php`, `src/Entity/TsQualityInspection.php`,
-  `src/Service/ReceivingService.php`, `controllers/admin/AdminTsReceivingController.php`.
-- **Acceptance.** No batch reaches `available` without an inspection; `qty_accepted + qty_rejected
-  = qty_received`; a partially-accepted shipment produces the right batch and the right movements.
-- **Risks.** Operator error at receiving corrupts the acquisition price for the batch's whole life.
-  Mitigation: a confirmation step showing price × quantity before commit; corrections only via a
-  logged adjustment.
-- **Gate.** One real shipment received end-to-end by an operator, not a developer.
-
----
-
+- **Goal.** Turn a physical arrival into inspected, dispositioned stock.
+- **Delivered.** Six tables at schema 6 (module 0.7.0), applied through
+  `cli/upgrade.php`. A shipment and its expected items; a receiving session with
+  one active per shipment and a derived, unique idempotency key; receiving lines
+  holding `accepted + quarantined + rejected = received` with shortage and
+  excess **derived, never submitted**; one quality inspection per line whose
+  decision must describe its quantities; ten closed finding codes and four
+  severities; and `ReceivingCommitService`, the only place receiving creates
+  stock.
+- **The three rules the phase turns on.** A shipment is not stock. A count is
+  not stock. Only a committed session posts `receipt_in`, and only for accepted
+  and quarantined quantities — a rejected unit creates nothing. Verified live:
+  receiving 10 as 7 / 2 / 1 raised the ledger by **9**.
+- **Atomicity.** One transaction; session, shipment, items ascending, lines
+  ascending; the whole plan validated before the first write. Proven with a `Db`
+  that fails the second movement insert: zero movements, zero batches, session
+  still `ready_to_commit`, and the retry then succeeded.
+- **Batches.** Accepted → `open`; quarantined → `blocked`; never merged, never
+  shared. Codes derived from shipment, session, item and disposition, so a
+  replayed commit finds its own earlier work.
+- **Partial receipts.** 5 then 7 against an expected 12 gave
+  `partially_received` then `completed`, separate batches, and a third session
+  refused.
+- **Evidence.** 49 read-only checks (**179** total), 16 proven to fire on
+  injected defects; **208 tests / 3195 assertions**; +162 FR/AR units per locale
+  (873 each); an isolated created/adopted rollback proof (44/44); live
+  verification 60/60 and 40/40 across two runs; `stock_available`, products,
+  orders, customers and `qo_notifications` fingerprint-identical throughout.
+- **ADRs.** 073 (a shipment is not stock), 074 (a count is not the ledger),
+  075 (separate batches per disposition), 076 (rejected creates no stock),
+  077 (the commit is atomic and owns its transaction), 078 (`receipt_in`, never
+  `opening_in`), 079 (accepted locations), 080 (decisions must match
+  quantities), 081 (critical findings), 082 (derived receipt identity),
+  083 (one active session, several committed), 084 (committed records are
+  immutable), 085 (no automatic batch merge).
+- **Explicitly not built.** Replenishment, availability, `StockAvailable`
+  synchronisation, reservations, allocation, fulfilment, kiosk, settlements,
+  returns, transfers in transit, carriers, supplier portal, mobile scanning,
+  image recognition, certification validation, file uploads, front-office
+  output, hooks, quick-order integration.
 ## P7 — Availability service
 
 - **Goal.** Answer "how many of product P can I have *now* at sales point S, and how many later?"

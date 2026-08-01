@@ -68,3 +68,32 @@ None of those has an obvious default, which is exactly why P5 does not guess.
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)
 - [ARCHITECTURE_BASELINE.md](ARCHITECTURE_BASELINE.md) — native inventory state
 - [DECISIONS.md](DECISIONS.md) — ADR-005, ADR-018, ADR-061
+
+---
+
+## The boundary after P6
+
+Unchanged, and now under more pressure — which is the point of writing it down
+again.
+
+P6 creates real physical stock from real deliveries. It would be tempting to
+push an accepted quantity into `stock_available` so the shop reflects it. P6
+does **not**, and no P6 file names `stock_available` or `StockAvailable` at all;
+a test asserts this across eleven of them.
+
+Why not, still:
+
+- **quarantined stock is real and must not be sellable.** A synchronisation that
+  did not understand dispositions would publish it;
+- **what may be sold** needs a sellability decision — which sales points, which
+  locations, what is reserved — and none of that exists yet;
+- `stock_available` is PrestaShop's table, and writing to it from here would
+  make TWIZA a second author of a number the store already owns.
+
+P7 is where that question is answered, as a **derived** synchronisation from
+the ledger — a projection with an explicit direction of flow, not a second
+source of truth.
+
+Verified after P6: `stock_available` 77 rows / 19 581 units, md5
+`628dec40e47a9d0e4229cf3fa32ee90c` — identical before and after the whole
+controlled verification, including two committed receipts.

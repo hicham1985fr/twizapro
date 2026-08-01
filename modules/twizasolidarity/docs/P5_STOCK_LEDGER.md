@@ -106,6 +106,24 @@ transfer side — still goes through `post()` and `correct()` unchanged.
 See [P5_5_OPENING_BALANCE.md](P5_5_OPENING_BALANCE.md) and
 [P5_5_TRANSFER_CORRECTION.md](P5_5_TRANSFER_CORRECTION.md).
 
+## 6c. Receipts (P6)
+
+A third operation is now not reachable through `post()`. It refuses
+`receipt_in` for the same reason it refuses `opening_in`: a receipt is the tail
+of an operation — inspection, dispositions, locations, several movements at once
+— that the generic path knows nothing about (ADR-078).
+
+Receipts are posted by `ReceivingCommitService` through
+`StockLedgerService::postReceiptWithinTransaction()`, which is unusual enough to
+state plainly: it opens **no transaction**, takes **no lock**, and never rolls
+back. MySQL has no nested transactions, so a `START TRANSACTION` inside the
+commit's own would silently commit it. The caller owns the transaction and the
+locks; this only validates and writes.
+
+Everything else is unchanged. A receipt is an ordinary ledger movement once
+written: positive, immutable, correlated with its siblings, and counted by
+`SUM(quantity_delta)` like every other.
+
 ## 7. Related
 
 - [P5_STOCK_BATCHES.md](P5_STOCK_BATCHES.md)

@@ -162,6 +162,19 @@ schema registry         = TS_SCHEMA_VERSION
 The health page checks exactly that, ten ways. Do not call
 `upgrade_module_*()` directly — see ADR-070 for what that costs.
 
+### Upgrading to 0.7.0 (schema 6)
+
+```bash
+bash /home/u811419378/twiza-backups/backup-db.sh
+php modules/twizasolidarity/cli/upgrade.php --dry-run
+php modules/twizasolidarity/cli/upgrade.php
+```
+
+Adds six receiving tables and the `AdminTsReceiving` tab. Additive only: no
+`ALTER`, no `DROP`, no `TRUNCATE`, no `DELETE`. Afterwards the declared version,
+`PREFIX_module.version` and `TS_MODULE_VERSION` all read `0.7.0`, and the schema
+registry reads `6`.
+
 ## 9. Uninstalling
 
 See `UNINSTALL_POLICY.md`. In short: a standard uninstall removes technical registrations only and

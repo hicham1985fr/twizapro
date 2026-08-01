@@ -145,6 +145,26 @@ The SQL reads the correction prefix from
 `IdempotencyKey::TRANSFER_CORRECTION_PREFIX`, the same constant the service
 writes, so the checks cannot drift away from what they audit.
 
+## 4c. What P6 changed here
+
+One check needed teaching. `stock_batch_open_without_opening` was written when
+an administrative opening was the **only** way a batch could hold stock. P6
+gives it a second legitimate origin, so left alone it would have flagged every
+received batch forever.
+
+It now accepts either origin:
+
+```sql
+AND NOT EXISTS (… mv.`movement_type` IN ('opening_in', 'receipt_in'))
+```
+
+Found by running the diagnostics with P6 fixtures in place, not by reading the
+code — which is the argument for running them with fixtures present rather than
+only on a clean database.
+
+The receiving checks themselves live in
+[P6_INTEGRITY_RULES.md](P6_INTEGRITY_RULES.md).
+
 ## 5. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)

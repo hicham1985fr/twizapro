@@ -105,6 +105,34 @@ rather than by comparing strings at each call site.
 P6's receiving will use `receipt_in`, which stays reserved and refused by
 `isValid()`. It will not reuse `opening_in` (ADR-067).
 
+## 5c. `receipt_in` (P6)
+
+Promoted from reserved to usable. Eight types are now valid; six remain
+reserved.
+
+```
+receipt_in   +1   posted only by a committed receiving session
+```
+
+| Field | Value |
+| --- | --- |
+| sign | always positive |
+| `reference_type` | `receiving` |
+| `reference_id` | the receiving session |
+| `reference_line_id` | the receiving line |
+| `correlation_key` | `receipt:<session-key>` — one per commit |
+| `idempotency_key` | `receipt:<session-key>:l<line>.<disposition>` |
+| actor | employee, or a controlled migration/fixture actor |
+
+`MovementType::isReceipt()` exists so the one place that must refuse it —
+`post()` — can recognise it without comparing strings, exactly as
+`isOpening()` does.
+
+**An opening is never used for receiving, and a receipt is never used for an
+opening.** An opening *declares* stock that already exists; a receipt *records*
+goods that arrived and were inspected. `stock_opening_reference_actor_mismatch`
+and `receiving_opening_with_receiving_reference` audit both directions.
+
 ## 6. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)

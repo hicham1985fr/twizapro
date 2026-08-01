@@ -192,6 +192,34 @@ incomplete.
 
 The health page now runs **130** checks.
 
+### Receiving and quality inspection (P6)
+
+Forty-nine checks in five groups: the shape of the shipment, the shape of the
+session, the arithmetic of the lines, the agreement between an inspection and
+its quantities, and the correspondence between what a committed session decided
+and what the ledger actually holds.
+
+That last group is the one that matters most — it is the only thing that can
+catch a commit which half-happened, or data changed underneath the application.
+It checks that every receipt movement is positive, references its session and
+its line, landed where the line said, has a batch whose snapshots match the
+offer, and that accepted and quarantined quantities never share one.
+
+Three shapes are worth calling out because they encode decisions rather than
+mere consistency:
+
+- `receiving_committed_without_inspection` — the rule the whole phase turns on;
+- `receiving_critical_finding_fully_accepted` — a critical finding cannot sit
+  alongside full acceptance (ADR-081);
+- `receiving_rejected_created_stock` — rejected goods never enter the ledger
+  (ADR-076).
+
+Sixteen were driven against injected defects on live fixtures: quiet, firing,
+quiet again once the injection was undone.
+
+The full list is in [P6_INTEGRITY_RULES.md](P6_INTEGRITY_RULES.md). The health
+page now runs **179** checks.
+
 ## 3. Status vocabulary
 
 | Status | Meaning |

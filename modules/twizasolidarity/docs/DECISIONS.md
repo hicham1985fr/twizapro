@@ -2242,3 +2242,242 @@ CLI only, and its own approval.
   what P5.75 found, `module_version_row_mismatch` and
   `module_version_stale_schema_current` both fire; against the real reconciled
   installation, all ten read clean.
+
+---
+
+### ADR-073 — A shipment is not stock
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** `ts_stock_shipment` and `ts_stock_shipment_item` record what a
+  cooperative is sending and what arrived at the door. Neither holds a quantity
+  any report should sum as stock. What is on hand remains, as ever,
+  `SUM(quantity_delta)` over the ledger.
+- **No stored totals.** Expected quantity is the SUM of the items; received
+  quantity is derived from the receiving lines of **committed** sessions only;
+  remaining is the difference. A stored total would be a second source of
+  truth, and the two would drift the first time a session failed halfway.
+- **Consequences.** A shipment can be created, announced, marked arrived and
+  cancelled without a single ledger movement. Verified live: a shipment with an
+  item expecting 10 left the movement count at 0.
+
+---
+
+### ADR-074 — A receiving count is not the ledger until commit
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** Everything a receiving session records — counts, dispositions,
+  inspections, findings — is a statement about what someone saw on the dock.
+  The ledger learns nothing until the session is committed, and then it learns
+  it all at once.
+- **Enforced by separation, not by intention.** `ReceivingSessionService` owns
+  counting and inspection and contains no call that writes a movement or a
+  batch. `ReceivingCommitService` is the only writer. A test asserts the first
+  never reaches the ledger.
+- **Consequences.** A half-finished count is not stock, an abandoned session
+  leaves nothing behind, and an inspection decision changes no balance.
+  Verified live: after counting 10 with a full set of dispositions, the ledger
+  still held 0 movements.
+
+---
+
+### ADR-075 — Accepted and quarantined quantities create separate batches
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** A commit creates one batch per stocked disposition. An accepted
+  quantity becomes an `open` batch in a sellable or general location; a
+  quarantined quantity becomes a `blocked` batch in a quarantine location. They
+  never share a batch.
+- **Why.** One may be sold and the other may not, and a single batch cannot be
+  both `open` and `blocked`. Merging them would make the quarantine decision
+  unenforceable at exactly the moment it matters.
+- **Consequences.** Both freeze the same commercial snapshots, so the split
+  costs nothing in traceability and gains an enforceable status. Verified live:
+  7 accepted and 2 quarantined produced two batches, `open` and `blocked`, both
+  frozen at `7.500000` / consignment.
+
+---
+
+### ADR-076 — A rejected quantity creates no stock
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** A rejected quantity produces no batch, no movement and needs no
+  location. It is recorded on the receiving line because the count must add up
+  and the cooperative must be told, and that is all it does.
+- **A line that names a location for wholly rejected goods is refused** — a
+  destination for goods that never enter the ledger is a contradiction, not a
+  harmless extra field.
+- **Returns are a later phase.** If a returns workflow ever needs to move
+  rejected goods physically, it will post its own movement type; it will not
+  retrofit meaning onto this one.
+- **Consequences.** Verified live: receiving 10 with 7 accepted, 2 quarantined
+  and 1 rejected increased the ledger by **9**, not 10.
+
+---
+
+### ADR-077 — A receipt commit is atomic, and owns its transaction
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** One transaction covers the whole commit: session lock, shipment
+  lock, items ascending, lines ascending, revalidation, every batch, every
+  movement, the session status and the shipment status. Any failure rolls back
+  all of it.
+- **The plan is built before anything is written.** Every disposition of every
+  line is resolved and validated first, so a quantity error on the last line
+  stops the first line being *written* rather than merely undone.
+- **Posting inside an open transaction.** MySQL has no nested transactions: a
+  `START TRANSACTION` inside an open one implicitly COMMITS it. So the ledger
+  offers `postReceiptWithinTransaction()`, which opens no transaction, takes no
+  lock and never rolls back — the caller owns all three. That is also why
+  `post()` refuses `receipt_in` outright.
+- **Consequences.** Verified live with a `Db` that fails the second movement
+  insert: status `failed`, zero movements, zero batches, session still
+  `ready_to_commit`, shipment not completed — and the retry afterwards
+  succeeded.
+
+---
+
+### ADR-078 — A receipt is `receipt_in`, never `opening_in`
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** `receipt_in` is promoted from reserved to usable and is the only
+  movement type receiving posts. It carries `reference_type = receiving`, the
+  session id and the receiving line id, and is always positive.
+- **An opening is not a receipt.** An opening *declares* stock that already
+  exists, administratively (ADR-067); a receipt *records* goods that arrived and
+  were inspected. Reusing `opening_in` would erase the distinction the previous
+  phase was spent establishing.
+- **Neither may be posted through the generic path.** `post()` refuses both:
+  each is the tail of an operation with rules the generic path knows nothing
+  about.
+- **A consequence worth recording.** P5.5's `stock_batch_open_without_opening`
+  check assumed an opening was the only way a batch could hold stock, and would
+  have flagged every received batch forever. It now accepts either origin. Found
+  by running the diagnostics with P6 fixtures in place, not by reading the code.
+
+---
+
+### ADR-079 — Accepted goods go to a sellable or general location only
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** `sellable` and `general` are the only location types an accepted
+  quantity may enter. `display` is deliberately excluded, taking the strict
+  position the brief offered.
+- **Why.** A display shelf is a shop window, not a receiving destination.
+  Allowing it would put unsold goods on show before anyone decided they should
+  be, and P6 has no policy that says when that is right.
+- **Quarantine is exactly `quarantine`,** and every location must be active and
+  belong to the shipment's own sales point — goods put away at a different point
+  than they arrived at are lost, whatever the ledger says.
+- **Expired goods cannot be accepted** into either type. They may be
+  quarantined or refused. Near-expiry is a finding, not a refusal.
+
+---
+
+### ADR-080 — An inspection decision must describe the recorded quantities
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** `accept` means accepted = received; `quarantine` means
+  quarantined = received; `reject` means rejected = received;
+  `partial_accept` means more than one disposition, or accepted < received. A
+  decision that contradicts the line is refused, not stored and flagged later.
+- **One implementation.** `InspectionDecision::matchesQuantities()` is the only
+  place the rule lives, so the service, the validator and the diagnostics all
+  reach the same verdict from the same code.
+- **Suggesting is not deciding.** The Back Office offers the decision the
+  quantities imply, and the service still refuses one that disagrees. An
+  interface that silently corrected the inspector would be recording a judgement
+  nobody made.
+- **Consequences.** Verified live: `accept` against 7 accepted / 2 quarantined /
+  1 rejected was refused, naming all four numbers.
+
+---
+
+### ADR-081 — A critical finding cannot coexist with full acceptance
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** If any finding on a line is `critical`, the line may not accept
+  everything it received. P6 refuses the combination outright rather than
+  implementing the override policy the brief left optional.
+- **Why refuse rather than warn.** An override policy needs someone with the
+  authority to grant it and a record of who did; neither exists yet, and a
+  warning nobody must act on is how a critical finding becomes routine.
+- **The finding is not the problem.** The same critical finding is perfectly
+  sound when the affected quantity was quarantined or refused — which is the
+  point.
+- **Consequences.** If an override is ever wanted, it arrives as an explicit,
+  recorded decision with an actor, not as a relaxation of this rule.
+
+---
+
+### ADR-082 — Receipt identity is derived, so a replay is safe
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** Every batch code and every movement key a commit creates is
+  derived from the session's own idempotency key, the line and the disposition:
+  `receipt:<session-key>:l<line>.<disposition>`, and
+  `RCV-<shipment>-<A|Q>-<hash>`. Nothing reads the clock or a random source.
+- **Why it matters here.** A receiving screen is used on a phone in a warehouse
+  doorway. The response gets lost, the operator presses the button again, and a
+  replayed commit must find its own earlier work rather than posting a second
+  receipt.
+- **The hash is never truncated.** The readable prefix is what gets shortened to
+  fit the code length; a truncated hash is a collision waiting to happen.
+- **Consequences.** Verified live: a replayed commit returned
+  `already_committed` with the same two movement ids, no new batch, and the
+  original actor and timestamp untouched.
+
+---
+
+### ADR-083 — One active receiving session, several committed ones
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** A shipment may be received across several **committed**
+  sessions, but only one may be **active** at a time. The brief offered a
+  simpler single-session fallback; it was not needed.
+- **Why one active.** Two people counting the same lorry at once would each see
+  half the goods and both be sure they were right. The check runs under the
+  shipment lock, so two requests cannot both pass it.
+- **Cumulative guards.** What has been received is derived from the lines of
+  committed sessions only — an open session's counts are somebody's work in
+  progress, not a fact. A new session is refused when nothing is outstanding,
+  and a cumulative total beyond what was expected needs a recorded reason.
+- **Consequences.** Verified live: 5 then 7 against an expected 12 produced
+  `partially_received` then `completed`, separate batches per session, and a
+  third session was refused.
+
+---
+
+### ADR-084 — Committed receiving records are immutable
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** After a commit, the receiving line quantities, the inspection,
+  the findings and the batch snapshots are permanent. Every write path checks
+  `SessionStatus::isEditable()` first, the repository has no `updateFinding()`,
+  `deleteLine()`, `deleteSession()` or `deleteInspection()`, and the Back Office
+  renders a committed session with nothing to click.
+- **A replay rewrites nothing.** `describeCommitted()` reads and reports; it
+  performs no insert, update, status change or batch resolution, so the actor,
+  the timestamps and the inspection recorded by the execution that actually did
+  the work are left alone.
+- **Correction is a new record.** An incorrect committed receipt is corrected by
+  a compensating ledger movement referencing the receiving session — the same
+  discipline the ledger has followed since P5 (ADR-062) — or by a receiving
+  correction workflow, which P6 does not build.
+- **Consequences.** There is no edit form to mis-click, which is the only kind
+  of immutability an operator can see.
+
+---
+
+### ADR-085 — A receipt never merges into an existing batch
+
+- **Date.** 2026-08-01 (P6). **Status.** **accepted**.
+- **Decision.** Every committed disposition creates its own batch. P6 does not
+  look for an existing batch with matching economics, lot and dates to add to.
+- **Why.** A recall asks "which goods, from which delivery, on which day". A
+  batch that accumulated three deliveries can only answer "some of these". The
+  brief lists seven attributes that must force a new batch; never merging
+  satisfies all seven and needs no rule about the eighth.
+- **The cost, stated.** More batches. That is a reporting inconvenience;
+  mixing lots is a traceability failure, and the two are not comparable.
+- **Consequences.** Verified live: two sessions against the same shipment item,
+  same offer and same lot produced separate batches (#22 and #23), as intended.

@@ -111,6 +111,26 @@ refused, `blocked` explicitly rather than through `BatchStatus::accepts()`.
 Full rules: [P5_5_OPENING_BALANCE.md](P5_5_OPENING_BALANCE.md), ADR-066,
 ADR-067.
 
+## 6c. Batches created by receiving (P6)
+
+P6 adds a second way a batch comes into existence, alongside the administrative
+opening: a committed receiving session.
+
+| | Opening (P5.5) | Receipt (P6) |
+| --- | --- | --- |
+| Created by | an employee declaring existing stock | a committed receiving session |
+| Movement | `opening_in` | `receipt_in` |
+| Batch status | `open` | `open` (accepted) or `blocked` (quarantined) |
+| Code | chosen by the operator | derived: `RCV-<shipment>-<A\|Q>-<hash>` |
+| How many per batch | exactly one opening | one receipt per line and disposition |
+
+A receipt batch is never merged into an existing one (ADR-085), and accepted
+and quarantined quantities never share a batch (ADR-075) — one may be sold and
+the other may not, and a batch cannot be both `open` and `blocked`.
+
+Both freeze the same commercial snapshots from the offer, and neither re-reads
+it afterwards.
+
 ## 7. Related
 
 - [P5_STOCK_LEDGER.md](P5_STOCK_LEDGER.md)

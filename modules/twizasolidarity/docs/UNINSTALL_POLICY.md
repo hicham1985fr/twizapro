@@ -141,3 +141,27 @@ supposed to. Orphan technical tables are recoverable; deleted settlements are no
 
 This supersedes the original P0 acceptance criterion *"install → uninstall → reinstall leaves the
 database identical"*, which was withdrawn in P0.5 for contradicting principle 19.
+
+---
+
+## Receiving data (P6)
+
+The six schema-6 tables are **business data** and are retained on uninstall,
+like every other business table:
+
+```
+ts_stock_shipment          ts_stock_shipment_item
+ts_receiving_session       ts_receiving_line
+ts_quality_inspection      ts_quality_inspection_finding
+```
+
+Retaining them is not a convenience. A committed receiving session is the record
+of what a cooperative delivered, what was found wrong with it, who decided, and
+which batch resulted. Dropping that on uninstall would destroy the provenance of
+stock that still exists in `ts_stock_batch` — which is also retained.
+
+Only the schema registry is technical; everything else the module owns is
+someone's business record.
+
+There is still no destructive purge, and `UninstallPolicy::PURGE_IMPLEMENTED`
+remains false.

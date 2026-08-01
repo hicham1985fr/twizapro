@@ -335,3 +335,36 @@ logic of its own, delegating entirely to PrestaShop's machinery.
 It is the first CLI entry point the module ships; the fixture cleaner and the
 migration harnesses before it lived outside the module, which is part of how
 the upgrade lifecycle came to be performed incompletely (ADR-070).
+
+---
+
+## P6 — receiving, quality inspection and receipt posting
+
+Six tables, one namespace pair, one controller, one new movement type.
+
+| Concern | Lives in |
+| --- | --- |
+| the vocabulary of a shipment, session, disposition, decision, finding | `src/Domain/Receiving/` — nine value classes |
+| the quantity equations, location rules and inspection agreement | `Domain/Receiving/ReceivingValidator.php`, `InspectionDecision.php` |
+| derived batch codes and movement keys | `Domain/Receiving/ReceiptIdentity.php` |
+| counting and inspecting — never the ledger | `Application/Receiving/ReceivingSessionService.php` |
+| the one place receiving creates stock | `Application/Receiving/ReceivingCommitService.php` |
+| shipments and their items | `Infrastructure/Persistence/ShipmentRepository.php` |
+| sessions, lines, inspections, findings | `Infrastructure/Persistence/ReceivingRepository.php` |
+| 49 read-only checks | `Infrastructure/Persistence/ReceivingIntegrityRepository.php` |
+| the Back Office | `controllers/admin/AdminTsReceivingController.php` + `views/templates/admin/receiving.tpl` |
+
+The layering rules hold unchanged: the controller holds no SQL, the domain
+holds no database, the integrity repository is SELECT-only, and nothing outside
+a repository writes to a module table.
+
+One new seam, and it is deliberate. `StockLedgerService::postReceiptWithinTransaction()`
+writes a movement **inside a transaction the caller already holds**, because
+MySQL has no nested transactions and a receipt commit must be atomic across
+several movements. It takes no lock and never rolls back; the commit service
+owns both. `post()` refuses `receipt_in` so nothing else can reach that path
+(ADR-077).
+
+`ts_receiving_line` is the only P6 table with derived stored columns —
+`shortage_quantity` and `excess_quantity` — and they are recomputed on every
+write from the expected and received quantities, never accepted from a caller.

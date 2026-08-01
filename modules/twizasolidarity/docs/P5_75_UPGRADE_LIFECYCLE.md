@@ -110,6 +110,24 @@ next one should:
 
 Then run `cli/upgrade.php --dry-run`, read it, and run it for real.
 
+## 4b. First use: P6
+
+P6 is the first migration to run through this path, and it worked as designed:
+
+```
+declared version   : 0.7.0   (schema 6)
+registered version : 0.6.0
+pending upgrades   : 0.7.0
+lifecycle          : ran 0.7.0, success=true
+reconciliation     : already_coherent
+→ module.version=0.7.0  TS_MODULE_VERSION=0.7.0  TS_SCHEMA_VERSION=6  registry=6
+```
+
+`already_coherent` on the first run is the evidence that the fix holds:
+PrestaShop's own lifecycle updated the module row, and the explicit reconciler
+found nothing left to do. The mismatch P5.75 spent a phase closing did not
+recur.
+
 ## 5. What must stay true afterwards
 
 ```

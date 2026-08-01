@@ -151,3 +151,24 @@ suspend a cooperative *immediately*, not after clearing forty offers.
 - [P4_INTEGRITY_RULES.md](P4_INTEGRITY_RULES.md)
 - [P4_CATALOGUE_DATA_QUALITY.md](P4_CATALOGUE_DATA_QUALITY.md)
 - [DECISIONS.md](DECISIONS.md) — ADR-041 to ADR-051
+
+---
+
+## Offers and receiving (P6)
+
+An offer is now what a **shipment item** names, and what a received batch
+freezes its economics from. Two consequences:
+
+- **A shipment item's offer must belong to the shipment's cooperative.** An
+  offer from another one would freeze the wrong price, currency and supply mode
+  onto goods this cooperative delivered. Refused by
+  `ReceivingValidator::validateShipmentItem()` and audited by
+  `receiving_item_offer_cooperative_mismatch`.
+
+- **`offerUsage()` now counts shipment items.** An offer that has ever been
+  expected on a shipment cannot be removed, for the same reason it cannot be
+  removed once a batch froze its economics: the record would become unreadable.
+
+Editing an offer after a receipt changes nothing about the batch. Verified live:
+the offer was moved to `99.990000` / purchased and the batch stayed at
+`7.500000` / consignment (ADR-054).

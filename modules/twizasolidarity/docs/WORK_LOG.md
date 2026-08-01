@@ -1484,3 +1484,117 @@ enabled; the check was corrected to read the truth rather than the cache.
 - **No modification of** core, the theme, `quickorder`, `cooperativemaker`,
   `orderdeliverydocs`, products or `stock_available`.
 - **Nothing pushed to any remote.**
+
+---
+
+## Session — 2026-08-01 — P6 Receiving, Quality Inspection and Receipt Posting
+
+Operator: Claude (Claude Code) · Mode: implementation on a live production store
+
+---
+
+### 1. Preflight
+
+HEAD `104f0aa4` on `master`, only the known `M modules/orderdeliverydocs`.
+PrestaShop 8.2.0 · PHP 8.1.34 · MariaDB 11.8.8. Code 0.6.0, `ps_module.version`
+0.6.0, `TS_MODULE_VERSION` 0.6.0, schema 5; `cli/upgrade.php --dry-run` reported
+no pending upgrade and all preconditions passing. 191 tests / 2686 assertions.
+0 cooperatives, sales points, locations, offers, batches, movements, fixtures,
+hooks. FO and BO HTTP 200. orders 596, customers 1071, products 69,
+`stock_available` 77 / 19 581 (`628dec40…`), products `8dfea863…`,
+`qo_notifications` 541. All 69 products discoverable by id through
+`ProductCatalogue`. Core, theme, `quickorder` and `cooperativemaker` unchanged.
+
+Backup: `twiza-db-20260801-110237.sql.gz` — `0600`, outside `public_html`,
+`gzip -t` OK, `-- Dump completed on 2026-08-01 11:02:38`, 390 tables, untracked.
+
+### 2. Migration
+
+Schema 5 → 6, module 0.6.0 → 0.7.0, through `cli/upgrade.php`. The upgrade
+function was never invoked directly — P6 is the first phase to use the tool
+P5.75 built, and it reported `lifecycle: ran 0.7.0, success=true` followed by
+`reconciliation: already_coherent`.
+
+The created/adopted rollback contract was proven first, in isolation, against
+the in-memory `Db`: a failure on the fourth of the six tables dropped exactly
+the three it had created and left all eighteen pre-existing ones alone. 44/44.
+
+### 3. What was built
+
+Nine domain value classes and a validator (`src/Domain/Receiving/`), two
+repositories, two application services, one controller and template, and 49
+read-only checks. `receipt_in` promoted from reserved to usable;
+`ReferenceType::RECEIVING` added.
+
+The one unusual seam: `StockLedgerService::postReceiptWithinTransaction()`
+writes inside a transaction the caller already holds, because MySQL has no
+nested transactions and a commit spans several movements. It opens nothing,
+locks nothing and never rolls back; `post()` refuses `receipt_in` so nothing
+else can reach it.
+
+### 4. Live verification
+
+Two runs on TEST- fixtures, **60/60** and **40/40**:
+
+```
+shipment + item, expected 10        0 movements — a shipment is not stock
+session started                     re-send idempotent · second session refused
+counted 10 as 7 / 2 / 1             0 movements — a count is not stock
+  accepted into quarantine          refused
+  quarantined into sellable         refused
+  8 + 2 + 1 for a received 10       refused
+findings + partial_accept           accept against 7/2/1 refused, naming all four
+commit                              2 batches, 2 receipt_in
+  accepted  open     balance 7      quarantine  blocked  balance 2
+  rejected  no batch, no movement   ledger +9, not +10
+replay                              already_committed, same ids, actor untouched
+receipt through post()              refused
+offer → 99.990000 / purchased       batch still 7.500000 / consignment
+second insert forced to fail        0 movements, 0 batches, session uncommitted
+                                    retry then succeeded
+partial: 5 then 7 of 12             partially_received → completed, third refused
+excess without a reason             refused; with a reason, excess derived 2
+usage guards                        4/4 count their P6 dependencies
+diagnostics with fixtures present   no integrity error
+```
+
+Sixteen receiving checks were driven against injected defects: quiet, firing,
+quiet again once undone.
+
+### 5. One cross-phase defect found
+
+`stock_batch_open_without_opening`, added in P5.5, assumed an administrative
+opening was the only way a batch could hold stock. Every received batch tripped
+it. Found by running the diagnostics **with fixtures present**, not by reading
+the code. The check now accepts either origin.
+
+Two harness mistakes of my own, both fixed and neither a product defect: the
+fixture cleanup did not remove a sales point's `MAIN` location (not `TEST-`
+prefixed) so the guard correctly refused to delete the point; and a cooperative
+must be archived before the cleaner will remove it.
+
+### 6. Evidence
+
+- **Tests:** 208 tests / 3195 assertions / 0 failures (was 191 / 2686).
+- **Diagnostics:** 179 checks, 0 flagged.
+- **Translations:** +162 units per locale (873 each), both catalogues valid XML.
+- Fixtures removed in dependency order; 0 shipments, sessions, lines,
+  inspections, findings, batches, movements, cooperatives, points, offers.
+- Business counters and `stock_available` / product fingerprints identical
+  before and after.
+
+### 7. Explicitly NOT done in P6
+
+- **No P7.** No availability service, no `StockAvailable` synchronisation, no
+  reservations, allocation or fulfilment.
+- **No replenishment**, automatic reorder or customer-backed replenishment.
+- **No returns, transfers in transit, carriers, shipping labels, supplier
+  portal, kiosk, settlements or supplier payments.**
+- **No file uploads, photos, OCR, image recognition or certification
+  validation.** Evidence lives in `notes_internal`; attachments need a safe
+  upload subsystem, and reusing an insecure path from another module would be
+  worse than having none.
+- **No hook, no cron, no front-office output, no quick-order integration.**
+- **No modification of** core, the theme, `quickorder`, `cooperativemaker`,
+  `orderdeliverydocs`, products or `stock_available`.
+- **Nothing pushed to any remote.**

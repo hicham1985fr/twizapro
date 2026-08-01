@@ -661,3 +661,51 @@ at 5.
 
 See [P5_5_TRANSFER_CORRECTION.md](P5_5_TRANSFER_CORRECTION.md) and
 [P5_5_OPENING_BALANCE.md](P5_5_OPENING_BALANCE.md).
+
+---
+
+## Receiving (P6)
+
+```
+Cooperative ──< Shipment >── SalesPoint
+                   │
+                   ├──< ShipmentItem >── Offer          (what is expected)
+                   │
+                   └──< ReceivingSession                (one active at a time)
+                            │
+                            └──< ReceivingLine ── ShipmentItem
+                                     │                  (what arrived)
+                                     ├── QualityInspection
+                                     │        └──< Finding
+                                     │
+                                     └── on commit ──> StockBatch ──> receipt_in
+```
+
+**Shipment.** An expectation and an arrival, never stock. Carries no
+authoritative total: expected is the sum of its items, received is derived from
+the lines of committed sessions.
+
+**ShipmentItem.** Names an **offer**, not a product — the offer fixes the
+economics the batch will freeze. Its lot and dates are what the cooperative
+said it was sending.
+
+**ReceivingSession.** One attempt to receive. Its `idempotency_key` is the
+identity of the whole commit: every batch code and movement key is derived from
+it. One active per shipment; several may be committed.
+
+**ReceivingLine.** What was counted for one item in one session, and what was
+decided about it. Holds the invariant
+`accepted + quarantined + rejected = received`, with shortage and excess
+derived. Its `*_snapshot` columns freeze what was on the goods that actually
+arrived.
+
+**QualityInspection.** One per line, with a decision that must describe the
+line's quantities. **Finding** is a closed vocabulary of ten codes and four
+severities; a critical one cannot sit alongside full acceptance.
+
+**Dispositions.** `accepted` → an `open` batch in a sellable or general
+location. `quarantined` → a `blocked` batch in a quarantine location.
+`rejected` → nothing at all.
+
+Neither the shipment, the session, the line nor the inspection is stock. Only a
+committed session is, and then only its accepted and quarantined quantities.
