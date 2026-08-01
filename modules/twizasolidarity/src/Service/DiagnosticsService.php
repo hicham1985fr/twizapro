@@ -23,6 +23,7 @@ use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityParityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
@@ -511,6 +512,52 @@ class DiagnosticsService
             'availability_reservation_entity' => 'An availability file defines a reservation or allocation entity',
             'availability_test_fixture' => 'Availability test fixtures still present',
             'availability_service_unavailable' => 'The availability service could not answer',
+            /* P8 — cart and order contexts. */
+            'cart_context_without_plan' => 'Cart contexts with no item plan',
+            'cart_context_with_multiple_plans' => 'Cart contexts with more than one plan',
+            'cart_item_plan_without_context' => 'Item plans whose context is missing',
+            'cart_context_duplicate_token_hash' => 'Cart contexts sharing a token hash',
+            'cart_context_token_hash_malformed' => 'Cart contexts with a malformed token hash',
+            'cart_context_expired_but_active' => 'Cart contexts past their expiry but still active',
+            'cart_context_consumed_without_order_context' => 'Consumed contexts with no order attached',
+            'order_context_without_consumed_context' => 'Attached orders whose context was never consumed',
+            'cart_context_attached_to_many_orders' => 'Cart contexts attached to more than one order',
+            'order_attached_to_many_contexts' => 'Orders attached to more than one context',
+            'order_context_missing_order' => 'Order contexts referencing a missing order',
+            'order_context_missing_cart' => 'Order contexts referencing a missing cart',
+            'order_context_cart_differs_from_order' => 'Order contexts whose cart differs from the order cart',
+            'order_context_invalid_attachment_status' => 'Order contexts with an unknown attachment status',
+            'cart_context_submitted_never_attached' => 'Contexts submitted long ago and never attached',
+            'cart_context_invalid_status' => 'Cart contexts with an unknown status',
+            'cart_context_invalid_sales_channel' => 'Cart contexts with an unknown sales channel',
+            'cart_context_unsupported_sales_channel' => 'Cart contexts on a channel that is not operational',
+            'cart_context_invalid_fulfillment_mode' => 'Cart contexts with an unknown fulfilment mode',
+            'cart_context_invalid_fulfillment_policy' => 'Cart contexts with an unknown fulfilment policy',
+            'cart_context_unsupported_fulfillment_policy' => 'Cart contexts on a fulfilment policy that is not implemented',
+            'kiosk_context_without_device' => 'Kiosk contexts that name no device',
+            'cart_context_missing_policy_version' => 'Cart contexts with no availability policy version',
+            'cart_item_plan_marked_delivery_promise' => 'Quotes marked as a delivery promise',
+            'cart_item_plan_non_positive_quantity' => 'Item plans with a non-positive quantity',
+            'cart_item_plan_payload_hash_malformed' => 'Item plans with a malformed payload hash',
+            'attachment_failure_invalid_code' => 'Attachment failures with an unknown code',
+            'cart_item_plan_null_attribute_sentinel' => 'Item plans with a NULL combination instead of the zero sentinel',
+            'cart_context_zero_date_sentinel' => 'Cart contexts storing a zero-date sentinel',
+            'order_context_product_mismatch' => 'Attached orders whose product differs from the plan',
+            'order_context_combination_mismatch' => 'Attached orders whose combination differs from the plan',
+            'order_context_quantity_mismatch' => 'Attached orders whose quantity differs from the plan',
+            'order_context_line_count_mismatch' => 'Attached orders with more than one product line',
+            'cart_item_plan_payload_hash_mismatch' => 'Item plans whose payload no longer matches its hash',
+            'order_context_snapshot_drift' => 'Order contexts whose snapshot drifted from the context',
+            'token_replay_suspected' => 'Contexts whose token was presented repeatedly',
+            'attachment_failures_recorded' => 'Attachment failures recorded',
+            'token_material_too_long_for_fingerprint' => 'Token material longer than a fingerprint should be',
+            'context_stores_personal_data' => 'Context tables carrying a personal-data column',
+            'test_context_present' => 'TEST cart contexts still present',
+            'cart_context_writes_stock_available' => 'A cart-context file writes to stock_available',
+            'cart_context_defines_reservation' => 'A cart-context file defines a reservation or allocation',
+            'cart_context_touches_stock_ledger' => 'A cart-context file touches the stock ledger',
+            'cart_context_creates_sale_out' => 'A cart-context file creates a sale_out',
+            'cart_context_front_office_output' => 'A cart-context file produces front-office output',
             /* P7A.5 — one policy, still one policy. */
             'parity_eligibility_decided_outside_policy' => 'Availability eligibility decided outside the policy',
             'parity_sellability_computed_in_sql' => 'Sellability computed in SQL instead of the policy',
@@ -626,6 +673,12 @@ class DiagnosticsService
            because the risk is the future edit rather than today's code. */
         $parityChecks = new AvailabilityParityRepository();
         $checks = array_merge($checks, $parityChecks->runAll());
+
+        /* P8 checks. Structure, closed vocabularies, plan-versus-order
+           matching, privacy, and a source scan for the boundary this
+           phase must not cross (ADR-102). Empty before schema 7. */
+        $contextChecks = new CartContextIntegrityRepository();
+        $checks = array_merge($checks, $contextChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat
