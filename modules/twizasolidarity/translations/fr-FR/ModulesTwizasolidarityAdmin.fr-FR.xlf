@@ -3573,6 +3573,86 @@
         <source>Product-level offer — not guaranteed for this combination</source>
         <target>Offre au niveau produit — non garantie pour cette déclinaison</target>
       </trans-unit>
+      <trans-unit id="f4ef1aaf42300f5f4e66586e355862a551ae48a6" resname="Cart and order contexts">
+        <source>Cart and order contexts</source>
+        <target>Contextes de panier et de commande</target>
+      </trans-unit>
+      <trans-unit id="e13852ea477681975167beda75b7e9fdd1955815" resname="Read-only. A context records what a customer was quoted and which order it became. It reserves no stock and moves none.">
+        <source>Read-only. A context records what a customer was quoted and which order it became. It reserves no stock and moves none.</source>
+        <target>Lecture seule. Un contexte enregistre ce qui a été proposé au client et la commande qui en a découlé. Il ne réserve aucun stock et n’en déplace aucun.</target>
+      </trans-unit>
+      <trans-unit id="a40939d877d99c35aad1977abee040f6010e3c8c" resname="Any channel">
+        <source>Any channel</source>
+        <target>Tout canal</target>
+      </trans-unit>
+      <trans-unit id="cf12704be37bd6ccd3de06eea21b725a20d88ab4" resname="Consumed">
+        <source>Consumed</source>
+        <target>Consommé</target>
+      </trans-unit>
+      <trans-unit id="bd2dd8c020f81914daacd80d80a84cf8479ddae8" resname="Unattached">
+        <source>Unattached</source>
+        <target>Non rattaché</target>
+      </trans-unit>
+      <trans-unit id="cc11b3a28fa30ae6d3d3ad1438824cbd5224ba5c" resname="Context">
+        <source>Context</source>
+        <target>Contexte</target>
+      </trans-unit>
+      <trans-unit id="a1141eb96836ed960ae0be11b9889597388b5df0" resname="Token">
+        <source>Token</source>
+        <target>Jeton</target>
+      </trans-unit>
+      <trans-unit id="8e06ee91ee276aa5597f240bfdf862c7bbaaf1af" resname="Quoted">
+        <source>Quoted</source>
+        <target>Proposé</target>
+      </trans-unit>
+      <trans-unit id="879f0b1bef59eeebf78cfd3a22f6f8077810cecf" resname="Channel">
+        <source>Channel</source>
+        <target>Canal</target>
+      </trans-unit>
+      <trans-unit id="64feecd068844e923d5b426aa55b61a58f4b8a7f" resname="Fulfilment">
+        <source>Fulfilment</source>
+        <target>Exécution</target>
+      </trans-unit>
+      <trans-unit id="44656820495b5ac552859db3b86659bc4a07f5ea" resname="Cart">
+        <source>Cart</source>
+        <target>Panier</target>
+      </trans-unit>
+      <trans-unit id="1d75774c0f96b6ee44eb6643c9fea71b50b90ea8" resname="Order">
+        <source>Order</source>
+        <target>Commande</target>
+      </trans-unit>
+      <trans-unit id="a99be3da0c9da2f3c64500b5ef8a8e48f503d127" resname="Expires">
+        <source>Expires</source>
+        <target>Expire</target>
+      </trans-unit>
+      <trans-unit id="83a56249e5cff48f561d2d725143f1fc2eb3228c" resname="Attachment">
+        <source>Attachment</source>
+        <target>Rattachement</target>
+      </trans-unit>
+      <trans-unit id="afdd43411fda88a6e7b6e06e5e8d507ec23e00ab" resname="No cart context has been created yet.">
+        <source>No cart context has been created yet.</source>
+        <target>Aucun contexte de panier n’a encore été créé.</target>
+      </trans-unit>
+      <trans-unit id="94d3898eb4b9b60218214b81fd76e2207fcc3b1c" resname="Attachment failures">
+        <source>Attachment failures</source>
+        <target>Échecs de rattachement</target>
+      </trans-unit>
+      <trans-unit id="7dd330fd858832c2aff98eed65dc9a65ade070bd" resname="An order that could not be bound to a quote still exists and is still a real order. These rows explain why the binding did not happen.">
+        <source>An order that could not be bound to a quote still exists and is still a real order. These rows explain why the binding did not happen.</source>
+        <target>Une commande qui n’a pas pu être liée à une proposition existe toujours et reste une vraie commande. Ces lignes expliquent pourquoi la liaison n’a pas eu lieu.</target>
+      </trans-unit>
+      <trans-unit id="7c9a7c0610c1bc20abb9c9d07094daa33576a8f8" resname="Detail">
+        <source>Detail</source>
+        <target>Détail</target>
+      </trans-unit>
+      <trans-unit id="769bb19e615b7f8e2809e5882e2d05a18f57a531" resname="When">
+        <source>When</source>
+        <target>Quand</target>
+      </trans-unit>
+      <trans-unit id="ebf3c0ec72846aac7d17909d86209df98eb03e01" resname="No attachment failure has been recorded.">
+        <source>No attachment failure has been recorded.</source>
+        <target>Aucun échec de rattachement n’a été enregistré.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

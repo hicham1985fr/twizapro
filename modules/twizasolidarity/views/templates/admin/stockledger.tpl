@@ -473,3 +473,116 @@
     {/if}
   {/if}
 </div>
+
+{* ═══════════════════════════════════════════════════════════════════════════
+   P8 — Cart and order contexts.
+
+   READ-ONLY, like the availability panel above it. There is no attach button,
+   no repair button and no retry button, because every one of those would be a
+   write, and a screen that can bind an order to a quote by hand can bind it to
+   the WRONG quote by hand (ADR-110).
+
+   The token appears only as a twelve-character fingerprint of its hash. That
+   is enough to match a row against a log line by eye and far too little to
+   reverse or replay (ADR-109).
+   ═══════════════════════════════════════════════════════════════════════════ *}
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-link"></i>
+    {l s='Cart and order contexts' d='Modules.Twizasolidarity.Admin'}
+    <span class="badge">{$ts_contexts.total|intval}</span>
+  </div>
+
+  <p class="alert alert-info">
+    {l s='Read-only. A context records what a customer was quoted and which order it became. It reserves no stock and moves none.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <form method="get" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline">
+    <input type="hidden" name="controller" value="AdminTsStockLedger">
+    <select name="ts_ctx_status" class="fixed-width-lg">
+      <option value="">{l s='Any status' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_context_statuses item=opt}
+        <option value="{$opt.id|escape:'html':'UTF-8'}"{if $ts_context_filters.status == $opt.id} selected{/if}>{$opt.name|escape:'html':'UTF-8'}</option>
+      {/foreach}
+    </select>
+    <select name="ts_ctx_channel" class="fixed-width-lg">
+      <option value="">{l s='Any channel' d='Modules.Twizasolidarity.Admin'}</option>
+      {foreach from=$ts_context_channels item=opt}
+        <option value="{$opt.id|escape:'html':'UTF-8'}"{if $ts_context_filters.sales_channel == $opt.id} selected{/if}>{$opt.name|escape:'html':'UTF-8'}</option>
+      {/foreach}
+    </select>
+    <label class="checkbox-inline"><input type="checkbox" name="ts_ctx_expired" value="1"{if $ts_context_filters.expired} checked{/if}> {l s='Expired' d='Modules.Twizasolidarity.Admin'}</label>
+    <label class="checkbox-inline"><input type="checkbox" name="ts_ctx_consumed" value="1"{if $ts_context_filters.consumed} checked{/if}> {l s='Consumed' d='Modules.Twizasolidarity.Admin'}</label>
+    <label class="checkbox-inline"><input type="checkbox" name="ts_ctx_unattached" value="1"{if $ts_context_filters.unattached} checked{/if}> {l s='Unattached' d='Modules.Twizasolidarity.Admin'}</label>
+    <button type="submit" class="btn btn-default">{l s='Filter' d='Modules.Twizasolidarity.Admin'}</button>
+  </form>
+
+  <table class="table">
+    <thead><tr>
+      <th>{l s='Context' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Token' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Product' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Quantity' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Quoted' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Channel' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Fulfilment' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Cart' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Order' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Expires' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Consumed' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Attachment' d='Modules.Twizasolidarity.Admin'}</th>
+    </tr></thead>
+    <tbody>
+      {if $ts_contexts.rows|@count == 0}
+        <tr><td colspan="13">{l s='No cart context has been created yet.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+      {/if}
+      {foreach from=$ts_contexts.rows item=c}
+        <tr>
+          <td>{$c.id_ts_cart_context|intval}</td>
+          {* The FINGERPRINT. Never the token, never the whole hash. *}
+          <td><code>{$c.token_fingerprint|escape:'html':'UTF-8'}</code></td>
+          <td>{$c.id_product|intval}{if $c.id_product_attribute > 0} / {$c.id_product_attribute|intval}{/if}</td>
+          <td>{$c.requested_quantity|intval}</td>
+          <td>{$c.quoted_status|escape:'html':'UTF-8'} ({$c.quoted_sellable_candidate|intval})</td>
+          <td>{$c.sales_channel|escape:'html':'UTF-8'}</td>
+          <td>{$c.fulfillment_mode|escape:'html':'UTF-8'} / {$c.fulfillment_policy|escape:'html':'UTF-8'}</td>
+          <td>{if $c.id_cart > 0}{$c.id_cart|intval}{else}—{/if}</td>
+          <td>{if $c.id_order > 0}{$c.id_order|intval}{else}—{/if}</td>
+          <td>{$c.context_status|escape:'html':'UTF-8'}</td>
+          <td>{$c.expires_at|escape:'html':'UTF-8'}</td>
+          <td>{if $c.consumed_at}{$c.consumed_at|escape:'html':'UTF-8'}{else}—{/if}</td>
+          <td>{if $c.attachment_status}{$c.attachment_status|escape:'html':'UTF-8'}{else}—{/if}</td>
+        </tr>
+      {/foreach}
+    </tbody>
+  </table>
+
+  <h4>{l s='Attachment failures' d='Modules.Twizasolidarity.Admin'}</h4>
+  <p class="help-block">
+    {l s='An order that could not be bound to a quote still exists and is still a real order. These rows explain why the binding did not happen.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+  <table class="table">
+    <thead><tr>
+      <th>{l s='Order' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Token' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Reason' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Detail' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='When' d='Modules.Twizasolidarity.Admin'}</th>
+    </tr></thead>
+    <tbody>
+      {if $ts_contexts.failures|@count == 0}
+        <tr><td colspan="5">{l s='No attachment failure has been recorded.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+      {/if}
+      {foreach from=$ts_contexts.failures item=f}
+        <tr>
+          <td>{if $f.id_order}{$f.id_order|intval}{else}—{/if}</td>
+          <td><code>{if $f.token_fingerprint}{$f.token_fingerprint|escape:'html':'UTF-8'}{else}—{/if}</code></td>
+          <td>{if isset($ts_context_failures[$f.failure_code])}{$ts_context_failures[$f.failure_code]|escape:'html':'UTF-8'}{else}{$f.failure_code|escape:'html':'UTF-8'}{/if}</td>
+          <td>{$f.detail|escape:'html':'UTF-8'}</td>
+          <td>{$f.created_at|escape:'html':'UTF-8'}</td>
+        </tr>
+      {/foreach}
+    </tbody>
+  </table>
+</div>

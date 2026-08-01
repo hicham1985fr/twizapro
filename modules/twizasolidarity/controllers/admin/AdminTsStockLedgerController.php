@@ -15,6 +15,12 @@ declare(strict_types=1);
 
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Stock\StockLedgerService;
+use Twiza\Solidarity\Domain\Cart\AttachmentFailure;
+use Twiza\Solidarity\Domain\Cart\CartContextStatus;
+use Twiza\Solidarity\Domain\Cart\PlanToken;
+use Twiza\Solidarity\Domain\Cart\SalesChannel;
+use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\OrderContextRepository;
 use Twiza\Solidarity\Domain\Availability\AvailabilityPolicy;
 use Twiza\Solidarity\Domain\Availability\AvailabilityQuery;
 use Twiza\Solidarity\Domain\Availability\AvailabilityReason;
@@ -49,6 +55,12 @@ class AdminTsStockLedgerController extends ModuleAdminController
     /** @var AvailabilityService read-only; it writes nothing, anywhere */
     private $availability;
 
+    /** @var CartContextRepository */
+    private $contexts;
+
+    /** @var OrderContextRepository */
+    private $orderContexts;
+
     public function __construct()
     {
         $this->bootstrap = true;
@@ -62,6 +74,8 @@ class AdminTsStockLedgerController extends ModuleAdminController
         $this->offers = new OfferRepository();
         $this->points = new SalesPointRepository();
         $this->availability = new AvailabilityService();
+        $this->contexts = new CartContextRepository();
+        $this->orderContexts = new OrderContextRepository();
     }
 
     public function initContent()
@@ -512,6 +526,20 @@ class AdminTsStockLedgerController extends ModuleAdminController
             'ts_availability_policy' => AvailabilityPolicy::VERSION,
             'ts_availability_policy_notes' => AvailabilityPolicy::describe(),
             'ts_availability_reasons' => AvailabilityReason::labels(),
+            /* P8 — cart and order contexts. Read-only, like everything else
+               on this screen: no attach button, no repair button, and no
+               token plaintext anywhere in the payload (ADR-109). */
+            'ts_contexts' => $this->contextPanel(),
+            'ts_context_statuses' => $this->options(CartContextStatus::labels()),
+            'ts_context_channels' => $this->options(SalesChannel::labels()),
+            'ts_context_failures' => AttachmentFailure::labels(),
+            'ts_context_filters' => [
+                'status' => Tools::getValue('ts_ctx_status', ''),
+                'sales_channel' => Tools::getValue('ts_ctx_channel', ''),
+                'expired' => (int) Tools::getValue('ts_ctx_expired', 0),
+                'consumed' => (int) Tools::getValue('ts_ctx_consumed', 0),
+                'unattached' => (int) Tools::getValue('ts_ctx_unattached', 0),
+            ],
             'ts_link' => self::$currentIndex . '&token=' . $this->token,
         ]);
 
@@ -620,6 +648,59 @@ class AdminTsStockLedgerController extends ModuleAdminController
             'other_points' => $this->availability->salesPointSummary($idProduct),
         ];
     }
+    /**
+     * Cart and order contexts, for the read-only panel.
+     *
+     * Everything a person needs to understand one row and NOTHING that could
+     * be replayed: the token appears only as a twelve-character fingerprint
+     * derived from its hash, which is enough to match a row against a log
+     * line by eye and far too little to reverse (ADR-109).
+     *
+     * @return array<string, mixed>
+     */
+    private function contextPanel(): array
+    {
+        $filters = [
+            'status' => (string) Tools::getValue('ts_ctx_status', ''),
+            'sales_channel' => (string) Tools::getValue('ts_ctx_channel', ''),
+            'expired' => (int) Tools::getValue('ts_ctx_expired', 0),
+            'consumed' => (int) Tools::getValue('ts_ctx_consumed', 0),
+            'unattached' => (int) Tools::getValue('ts_ctx_unattached', 0),
+            'now' => date('Y-m-d H:i:s'),
+        ];
+
+        $rows = [];
+
+        foreach ($this->contexts->search($filters, 50) as $row) {
+            $rows[] = [
+                'id_ts_cart_context' => (int) $row['id_ts_cart_context'],
+                'token_fingerprint' => PlanToken::fingerprint((string) $row['context_token_hash']),
+                'id_product' => (int) ($row['id_product'] ?? 0),
+                'id_product_attribute' => (int) ($row['id_product_attribute'] ?? 0),
+                'requested_quantity' => (int) ($row['requested_quantity'] ?? 0),
+                'quoted_status' => (string) ($row['quoted_status'] ?? ''),
+                'quoted_sellable_candidate' => (int) ($row['quoted_sellable_candidate'] ?? 0),
+                'sales_channel' => (string) $row['sales_channel'],
+                'fulfillment_mode' => (string) $row['fulfillment_mode'],
+                'fulfillment_policy' => (string) $row['fulfillment_policy'],
+                'id_cart' => (int) ($row['id_cart'] ?? 0),
+                'id_order' => (int) ($row['id_order'] ?? 0),
+                'context_status' => (string) $row['context_status'],
+                'expires_at' => (string) $row['expires_at'],
+                'consumed_at' => (string) ($row['consumed_at'] ?? ''),
+                'attachment_status' => (string) ($row['attachment_status'] ?? ''),
+            ];
+        }
+
+        return [
+            'rows' => $rows,
+            'total' => $this->contexts->countAll(),
+            'attached' => $this->orderContexts->countAll(),
+            'failures' => $this->orderContexts->failures([], 25),
+            'failure_counts' => $this->orderContexts->failureCounts(),
+        ];
+    }
+
     /**
      * Storage locations that can legally receive stock.
      *
