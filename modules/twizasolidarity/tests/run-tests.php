@@ -26,6 +26,7 @@ use Twiza\Solidarity\Domain\Geography\AreaType;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Application\Offer\CooperativeStateCascade;
+use Twiza\Solidarity\Application\Stock\StockLedgerService;
 use Twiza\Solidarity\Domain\Geography\GeographyValidator;
 use Twiza\Solidarity\Domain\Offer\CapacityPeriod;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
@@ -5658,7 +5659,7 @@ $r->test('154. A correction compensates and never edits the original', function 
 
     $r->assert(strpos($correct, 'MovementType::compensatingFor') !== false, 'the compensating type opposes the original');
     $r->assert(
-        preg_match('/-\(\(int\) \$target\[\x27quantity_delta\x27\]\)/', $correct) === 1,
+        preg_match('/-\(\(int\) \$original\[\x27quantity_delta\x27\]\)/', $correct) === 1,
         'and the delta is exactly negated'
     );
     $r->assert(strpos($correct, 'reverses_movement_id') !== false, 'the compensating movement references the original');
@@ -5672,7 +5673,7 @@ $r->test('154. A correction compensates and never edits the original', function 
 
     /* Reason required, and a transfer is corrected as a pair. */
     $r->assert(strpos($correct, 'A correction must record a reason.') !== false, 'a reason is required');
-    $r->assert(strpos($correct, 'siblingsOfCorrelation') !== false, 'correcting a transfer corrects both sides');
+    $r->assert(strpos($correct, 'TRANSFER_PAIR_REQUIRED') !== false, 'a transfer side is refused by the single-movement path');
 
     /* Nothing in the method updates the original row. */
     $r->assert(!preg_match('/->update\(/', $correct), 'the original movement is never updated');
@@ -5952,5 +5953,602 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
     }
 });
 
+/* ══════════════════════════════════════════════════════════════════════════
+   P5.5 — Ledger correction and opening-balance closure.
+
+   The pair and provenance rules are pure static functions, so they are
+   exercised directly rather than scanned. Everything that needs a database —
+   transactions, locking, atomicity — is asserted against the source, which is
+   the only honest thing a dependency-free harness can do about it.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** One side of a transfer, as the ledger stores it. */
+$transferSide = function (array $overrides = []): array {
+    return array_merge([
+        'id_ts_stock_movement' => 1,
+        'id_ts_stock_batch' => 7,
+        'id_ts_storage_location' => 11,
+        'movement_type' => MovementType::INTERNAL_TRANSFER_OUT,
+        'quantity_delta' => -3,
+        'correlation_key' => 'TRF-P55',
+        'reverses_movement_id' => null,
+    ], $overrides);
+};
+
+/** A well-formed pair: out at 11, in at 12, three units. */
+$soundPair = function () use ($transferSide): array {
+    return [
+        $transferSide(),
+        $transferSide([
+            'id_ts_stock_movement' => 2,
+            'id_ts_storage_location' => 12,
+            'movement_type' => MovementType::INTERNAL_TRANSFER_IN,
+            'quantity_delta' => 3,
+        ]),
+    ];
+};
+
+$ledgerSource = static function (string $moduleDir): string {
+    return strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'
+    ));
+};
+
+/** The body of one method, comments already stripped. */
+$methodBody = static function (string $source, string $name): string {
+    if (preg_match('/function ' . preg_quote($name, '/') . '\(.*?\n    \}/s', $source, $m) !== 1) {
+        return '';
+    }
+
+    return $m[0];
+};
+
+$r->test('162. A transfer side cannot be corrected on its own', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $correct = $methodBody($source, 'correct');
+
+    $r->assert($correct !== '', 'the single-movement correction path exists');
+    $r->assert(
+        strpos($correct, 'MovementType::isTransferSide') !== false,
+        'it recognises a transfer side'
+    );
+    $r->assert(
+        strpos($correct, 'TRANSFER_PAIR_REQUIRED') !== false,
+        'and refuses it instead of reversing half a transfer'
+    );
+
+    /* The refusal must come before anything is written. */
+    $refusalAt = strpos($correct, 'TRANSFER_PAIR_REQUIRED');
+    $writeAt = strpos($correct, 'insertMovement');
+    $r->assert($writeAt === false || $refusalAt < $writeAt, 'and refuses before writing anything');
+
+    $r->assert(MovementType::isTransferSide(MovementType::INTERNAL_TRANSFER_OUT), 'the outbound side is a transfer side');
+    $r->assert(MovementType::isTransferSide(MovementType::INTERNAL_TRANSFER_IN), 'the inbound side is a transfer side');
+    $r->assert(!MovementType::isTransferSide(MovementType::MANUAL_ADJUSTMENT_OUT), 'an adjustment is not');
+    $r->assert(!MovementType::isTransferSide(MovementType::CORRECTION_IN), 'and neither is a correction');
+});
+
+$r->test('163. Correction resolves the pair from either original movement', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $method = $methodBody($source, 'correctTransfer');
+
+    $r->assert($method !== '', 'correctTransfer() exists');
+    $r->assert(
+        strpos($method, 'movementsByCorrelation') !== false,
+        'it resolves the whole pair from the correlation key'
+    );
+    $r->assert(
+        strpos($method, 'transferCorrectionKey') !== false,
+        'and derives its identity from that key, not from the caller'
+    );
+
+    /* The identity is the same whichever side was clicked, because it is
+       computed from the shared correlation key alone. */
+    $fromOut = StockLedgerService::transferCorrectionKey('TRF-P55');
+    $fromIn = StockLedgerService::transferCorrectionKey('TRF-P55');
+    $r->assertSame($fromOut, $fromIn, 'both sides compute the same operation key');
+    $r->assertSame('transfer-correction:TRF-P55', $fromOut, 'and it names the original transfer');
+
+    $r->assert(
+        strpos($method, 'time()') === false && strpos($method, 'date(') === false
+            && strpos($method, 'uniqid') === false && strpos($method, 'rand(') === false,
+        'nothing in the identity comes from the clock or from chance'
+    );
+});
+
+$r->test('164. A transfer pair is validated completely before it is corrected', function (TestRunner $r) use ($soundPair, $transferSide) {
+    $r->assertSame([], StockLedgerService::validateTransferPair($soundPair()), 'a sound pair raises nothing');
+
+    /* One side only. */
+    $single = [$transferSide()];
+    $r->assert(StockLedgerService::validateTransferPair($single) !== [], 'a single side is refused');
+
+    /* Three sides. */
+    $three = $soundPair();
+    $three[] = $transferSide(['id_ts_stock_movement' => 3, 'id_ts_storage_location' => 13, 'quantity_delta' => -1]);
+    $r->assert(StockLedgerService::validateTransferPair($three) !== [], 'more than two sides is refused');
+
+    /* Two outs, no in. */
+    $twoOuts = [$transferSide(), $transferSide(['id_ts_stock_movement' => 2, 'id_ts_storage_location' => 12])];
+    $r->assert(StockLedgerService::validateTransferPair($twoOuts) !== [], 'two outbound sides is refused');
+});
+
+$r->test('165. A transfer pair belongs to one batch and two locations', function (TestRunner $r) use ($soundPair) {
+    $crossBatch = $soundPair();
+    $crossBatch[1]['id_ts_stock_batch'] = 8;
+    $problems = StockLedgerService::validateTransferPair($crossBatch);
+    $r->assert($problems !== [], 'a pair spanning two batches is refused');
+    $r->assert(
+        strpos(implode(' ', $problems), 'different batches') !== false,
+        'and says so'
+    );
+
+    $sameLocation = $soundPair();
+    $sameLocation[1]['id_ts_storage_location'] = 11;
+    $problems = StockLedgerService::validateTransferPair($sameLocation);
+    $r->assert($problems !== [], 'a pair whose source is its destination is refused');
+    $r->assert(
+        strpos(implode(' ', $problems), 'same location') !== false,
+        'and says so'
+    );
+});
+
+$r->test('166. A transfer pair carries opposite quantities that sum to zero', function (TestRunner $r) use ($soundPair) {
+    $unbalanced = $soundPair();
+    $unbalanced[1]['quantity_delta'] = 4;
+    $problems = StockLedgerService::validateTransferPair($unbalanced);
+    $r->assert($problems !== [], 'a pair that does not cancel is refused');
+
+    $joined = implode(' ', $problems);
+    $r->assert(strpos($joined, 'opposite quantities') !== false, 'the opposite-quantity rule is named');
+    $r->assert(strpos($joined, 'sum to zero') !== false, 'and so is the zero-sum rule');
+
+    $mismatchedCorrelation = $soundPair();
+    $mismatchedCorrelation[1]['correlation_key'] = 'TRF-OTHER';
+    $r->assert(
+        StockLedgerService::validateTransferPair($mismatchedCorrelation) !== [],
+        'and two sides with different correlation keys are refused'
+    );
+});
+
+$r->test('167. A malformed transfer is refused whole, never half-corrected', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $method = $methodBody($source, 'correctTransfer');
+
+    $r->assert(strpos($method, 'MALFORMED_TRANSFER') !== false, 'a malformed transfer is refused explicitly');
+
+    /* The validation, and its refusal, must precede the transaction. */
+    $validateAt = strpos($method, 'validateTransferPair');
+    $beginAt = strpos($method, 'START TRANSACTION');
+    $r->assert($validateAt !== false && $beginAt !== false, 'both the check and the transaction exist');
+    $r->assert($validateAt < $beginAt, 'the pair is validated before any transaction opens');
+
+    /* No repair. The service writes compensations; it never edits an original. */
+    $r->assert(
+        strpos($method, 'UPDATE ') === false && strpos($method, 'DELETE ') === false,
+        'correcting a transfer updates and deletes nothing'
+    );
+});
+
+$r->test('168. The compensating pair is atomic, balanced and correctly signed', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $method = $methodBody($source, 'correctTransfer');
+    $builder = $methodBody($source, 'compensationPair');
+
+    $r->assert($builder !== '', 'the compensating pair is built in one place');
+
+    /* Sign and placement: IN at the original source, OUT at the destination. */
+    $r->assert(
+        strpos($builder, 'MovementType::CORRECTION_IN') !== false
+            && strpos($builder, 'MovementType::CORRECTION_OUT') !== false,
+        'it writes one correction in and one correction out'
+    );
+    $r->assert(
+        preg_match('/\'quantity_delta\' => \$quantity,/', $builder) === 1
+            && preg_match('/\'quantity_delta\' => -\$quantity,/', $builder) === 1,
+        'with exactly opposite quantities, so the pair sums to zero'
+    );
+    $r->assert(
+        strpos($builder, '$out[\'id_ts_storage_location\']') !== false
+            && strpos($builder, '$in[\'id_ts_storage_location\']') !== false,
+        'the inflow lands at the original source and the outflow at the original destination'
+    );
+    $r->assert(
+        substr_count($builder, 'reverses_movement_id') === 2,
+        'and each compensation names the original movement it reverses'
+    );
+
+    /* Atomicity: one transaction, and a rollback if either insert fails. */
+    $r->assert(substr_count($method, 'START TRANSACTION') === 1, 'both sides are written in one transaction');
+    $r->assert(
+        preg_match('/if \(\$inId <= 0 \|\| \$outId <= 0\) \{\s*\n\s*[^\n]*\n\s*\$this->db->execute\(\'ROLLBACK\'\)/', $method) === 1,
+        'and a half-written pair is rolled back'
+    );
+    $r->assert(substr_count($method, 'COMMIT') === 1, 'there is exactly one commit');
+});
+
+$r->test('169. Correcting a transfer locks the batch and both locations', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $method = $methodBody($source, 'correctTransfer');
+
+    $lockBatchAt = strpos($method, 'lockBatch');
+    $lockLocationsAt = strpos($method, 'lockLocations');
+    $beginAt = strpos($method, 'START TRANSACTION');
+
+    $r->assert($lockBatchAt !== false && $lockLocationsAt !== false, 'both locks are taken');
+    $r->assert($beginAt < $lockBatchAt, 'inside the transaction');
+    $r->assert($lockBatchAt < $lockLocationsAt, 'batch first, then locations (ADR-059)');
+
+    $locks = $methodBody($source, 'lockLocations');
+    $r->assert(strpos($locks, 'sort(') !== false, 'and locations are locked in a deterministic order');
+
+    /* The balance check happens after the locks, or it proves nothing. */
+    $balanceAt = strpos($method, 'hasSufficientBalance');
+    $r->assert($balanceAt !== false && $balanceAt > $lockLocationsAt, 'the balance is checked after the locks');
+    $r->assert(strpos($method, 'INSUFFICIENT_STOCK') !== false, 'and a correction that would go negative is refused');
+});
+
+$r->test('170. A transfer is corrected once, and repeating the request is idempotent', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $method = $methodBody($source, 'correctTransfer');
+    $existing = $methodBody($source, 'existingCompensation');
+
+    $r->assert($existing !== '', 'a repeat request is recognised');
+    $r->assert(
+        substr_count($method, 'existingCompensation') === 2,
+        'and checked both before and under the lock'
+    );
+    $r->assert(strpos($existing, 'ALREADY_APPLIED') !== false, 'a genuine repeat returns the existing pair');
+    $r->assert(
+        strpos($existing, 'payload_fingerprint') !== false && strpos($existing, 'IDEMPOTENCY_CONFLICT') !== false,
+        'a request that would write something different is refused'
+    );
+    $r->assert(
+        strpos($existing, 'MALFORMED_TRANSFER') !== false,
+        'and a half-recorded previous correction is reported rather than completed'
+    );
+    $r->assert(strpos($method, 'ALREADY_REVERSED') !== false, 'an already-reversed side stops the operation');
+
+    /* The two per-side keys are derived from the one operation key. */
+    $operation = StockLedgerService::transferCorrectionKey('TRF-P55');
+    $r->assertSame($operation . ':source', IdempotencyKey::derive($operation, 'source'), 'the source key is derived');
+    $r->assertSame($operation . ':destination', IdempotencyKey::derive($operation, 'destination'), 'and so is the destination key');
+    $r->assert(
+        IdempotencyKey::derive($operation, 'source') !== IdempotencyKey::derive($operation, 'destination'),
+        'and the two differ, so one insert cannot stand for both'
+    );
+});
+
+$r->test('171. A correction pair is distinguishable from the transfer it reverses', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $builder = $methodBody($source, 'compensationPair');
+
+    $r->assert(
+        strpos($builder, 'ReferenceType::CORRECTION') !== false,
+        'a compensation is referenced as a correction, not as a transfer'
+    );
+    $r->assert(
+        strpos($builder, '\'correlation_key\' => $operationKey') !== false,
+        'and carries the correction correlation key'
+    );
+
+    /* The correction key contains the original, so the two are linked and
+       still tell apart. */
+    $original = 'TRF-P55';
+    $correction = StockLedgerService::transferCorrectionKey($original);
+    $r->assert($correction !== $original, 'the correction key is not the original key');
+    $r->assert(strpos($correction, $original) !== false, 'but it records which transfer it belongs to');
+    $r->assertSame(
+        IdempotencyKey::TRANSFER_CORRECTION_PREFIX . $original,
+        $correction,
+        'through one shared prefix that the diagnostics read too'
+    );
+});
+
+$r->test('172. An opening balance cannot be posted as an ordinary movement', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $post = $methodBody($source, 'post');
+
+    $r->assert(strpos($post, 'MovementType::isOpening') !== false, 'post() recognises an opening');
+    $refusalAt = strpos($post, 'An opening balance cannot be posted as a plain movement');
+    $r->assert($refusalAt !== false, 'and refuses it');
+    $r->assert($refusalAt < strpos($post, 'START TRANSACTION'), 'before opening a transaction');
+
+    $r->assert(MovementType::isOpening(MovementType::OPENING_IN), 'opening_in is the opening type');
+    $r->assert(!MovementType::isOpening(MovementType::MANUAL_ADJUSTMENT_IN), 'a manual adjustment is not');
+    $r->assert(!MovementType::isOpening(MovementType::CORRECTION_IN), 'and neither is a correction');
+
+    /* A later increase has somewhere else to go. */
+    $r->assert(
+        MovementType::isValid(MovementType::MANUAL_ADJUSTMENT_IN)
+            && MovementType::signOf(MovementType::MANUAL_ADJUSTMENT_IN) > 0,
+        'a later increase uses a manual adjustment instead'
+    );
+});
+
+$r->test('173. A batch has exactly one opening, and the second is rejected', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $method = $methodBody($source, 'openBatchWithOpeningBalance');
+
+    $r->assert($method !== '', 'the opening operation exists');
+    $r->assert(strpos($method, 'openingCount') !== false, 'it counts the openings a batch already has');
+    $r->assert(strpos($method, 'OPENING_CONFLICT') !== false, 'and refuses a second, different one');
+
+    /* Idempotency of the same operation, checked twice: once cheaply, once
+       under the lock. */
+    $r->assert(
+        substr_count($method, 'findMovementByIdempotencyKey') === 2,
+        'the same opening re-sent is recognised before and under the lock'
+    );
+    $r->assert(strpos($method, 'resolveExisting') !== false, 'and returns the movement already written');
+
+    /* The count check must be inside the transaction, after the lock. */
+    $lockAt = strpos($method, 'lockBatch');
+    $countAt = strpos($method, 'openingCount');
+    $r->assert($lockAt !== false && $countAt > $lockAt, 'the one-opening rule is enforced under the batch lock');
+});
+
+$r->test('174. An opening is positive, reasoned, attributed and transactional', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $method = $methodBody($source, 'openBatchWithOpeningBalance');
+
+    $r->assert(strpos($method, 'An opening balance must be greater than zero.') !== false, 'a non-positive opening is refused');
+    $r->assert(strpos($method, 'An opening balance must record a reason.') !== false, 'an opening without a reason is refused');
+    $r->assert(strpos($method, 'validateOpeningProvenance') !== false, 'the actor and reference are validated');
+
+    /* Batch transition and movement in one transaction, movement first. */
+    $r->assert(substr_count($method, 'START TRANSACTION') === 1, 'the movement and the transition share one transaction');
+    $insertAt = strpos($method, 'insertMovement');
+    $statusAt = strpos($method, 'changeBatchStatus');
+    $commitAt = strpos($method, 'COMMIT');
+    $r->assert($insertAt !== false && $statusAt !== false, 'both happen');
+    $r->assert($insertAt < $statusAt, 'the movement is written before the batch is opened');
+    $r->assert($statusAt < $commitAt, 'and both land before the commit, so neither can survive alone');
+    $r->assert(
+        substr_count($method, 'ROLLBACK') >= 4,
+        'every refusal and every failure rolls back'
+    );
+
+    /* An employee opening must name the employee. */
+    $r->assert(
+        StockLedgerService::validateOpeningProvenance(ReferenceType::OPENING, ActorType::EMPLOYEE, 0) !== [],
+        'an employee opening with no employee id is refused'
+    );
+    $r->assertSame(
+        [],
+        StockLedgerService::validateOpeningProvenance(ReferenceType::OPENING, ActorType::EMPLOYEE, 3),
+        'and is accepted when the employee is named'
+    );
+});
+
+$r->test('175. Only an employee, a migration or a fixture may declare an opening', function (TestRunner $r) {
+    $allowed = ReferenceType::openingActorFor();
+
+    $r->assertSame(
+        [ReferenceType::OPENING, ReferenceType::MIGRATION, ReferenceType::FIXTURE],
+        ReferenceType::openingReferences(),
+        'three references may open a batch'
+    );
+    $r->assertSame(ActorType::EMPLOYEE, $allowed[ReferenceType::OPENING], 'an administrative opening is an employee decision');
+    $r->assertSame(ActorType::MIGRATION, $allowed[ReferenceType::MIGRATION], 'a migration opening belongs to the migration');
+    $r->assertSame(ActorType::FIXTURE, $allowed[ReferenceType::FIXTURE], 'a fixture opening belongs to the fixture harness');
+
+    /* No unattended process may create physical stock. */
+    $r->assert(!in_array(ActorType::SYSTEM, $allowed, true), 'no reference admits the generic system actor');
+    $r->assert(
+        StockLedgerService::validateOpeningProvenance(ReferenceType::OPENING, ActorType::SYSTEM, 0) !== [],
+        'and a system opening is refused'
+    );
+
+    /* Reference and actor must agree. */
+    $r->assert(
+        StockLedgerService::validateOpeningProvenance(ReferenceType::MIGRATION, ActorType::EMPLOYEE, 1) !== [],
+        'a migration reference with an employee actor is refused'
+    );
+    $r->assert(
+        StockLedgerService::validateOpeningProvenance(ReferenceType::TRANSFER, ActorType::EMPLOYEE, 1) !== [],
+        'and a reference that is not an opening reference is refused'
+    );
+    $r->assertSame(
+        [],
+        StockLedgerService::validateOpeningProvenance(ReferenceType::MIGRATION, ActorType::MIGRATION, null),
+        'a migration opening needs no employee id'
+    );
+});
+
+$r->test('176. A blocked, closed or archived batch refuses an opening', function (TestRunner $r) use ($moduleDir, $ledgerSource, $methodBody) {
+    $source = $ledgerSource($moduleDir);
+    $method = $methodBody($source, 'openBatchWithOpeningBalance');
+
+    $r->assert(
+        preg_match('/in_array\(\(string\) \$batch\[\'status\'\], \[BatchStatus::DRAFT, BatchStatus::OPEN\], true\)/', $method) === 1,
+        'only a draft or an open batch may receive an opening'
+    );
+    $r->assert(strpos($method, 'BATCH_REFUSED') !== false, 'anything else is refused as a batch refusal');
+
+    /* Blocked deliberately does NOT rely on BatchStatus::accepts(), which
+       allows inflow into a blocked batch. */
+    $r->assert(
+        BatchStatus::accepts(BatchStatus::BLOCKED, MovementType::OPENING_IN),
+        'the general rule would have let an opening into a blocked batch'
+    );
+    $r->assert(
+        !BatchStatus::accepts(BatchStatus::CLOSED, MovementType::OPENING_IN)
+            && !BatchStatus::accepts(BatchStatus::ARCHIVED, MovementType::OPENING_IN),
+        'closed and archived refuse it anyway'
+    );
+
+    /* A draft never holds stock, so it accepts nothing but the opening. */
+    $r->assert(BatchStatus::accepts(BatchStatus::DRAFT, MovementType::OPENING_IN), 'a draft accepts its opening');
+    $r->assert(
+        !BatchStatus::accepts(BatchStatus::DRAFT, MovementType::MANUAL_ADJUSTMENT_IN),
+        'and nothing else'
+    );
+});
+
+$r->test('177. The Back Office declares one opening and corrects one transfer', function (TestRunner $r) use ($moduleDir) {
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsStockLedgerController.php'
+    ));
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/stockledger.tpl');
+
+    /* Opening: labelled administratively, confirmed explicitly, offered once. */
+    $r->assert(strpos($template, 'Administrative opening balance') !== false, 'the opening is labelled administrative');
+    $r->assert(strpos($template, 'not a receipt of goods') !== false, 'and says it is not receiving');
+    $r->assert(strpos($template, 'name="opening_confirm"') !== false, 'it requires an explicit confirmation');
+    $r->assert(strpos($controller, 'opening_confirm') !== false, 'which the controller enforces server-side');
+    $r->assert(strpos($template, '{if $ts_has_opening}') !== false, 'a batch that already has one is not offered another');
+    $r->assert(strpos($controller, 'ts_has_opening') !== false, 'and the controller decides that from the ledger');
+
+    /* Transfer correction: one operation, both sides, named in the warning. */
+    $r->assert(strpos($controller, 'submitTsTransferCorrection') !== false, 'a distinct transfer-correction action exists');
+    $r->assert(strpos($controller, 'correctTransfer(') !== false, 'and it calls the pair-aware service method');
+    $r->assert(strpos($template, 'Correct transfer') !== false, 'the button says what it corrects');
+    $r->assert(strpos($template, 'Both sides are reversed together') !== false, 'the confirmation says both sides are reversed');
+    $r->assert(
+        strpos($template, '$m.pair_source') !== false && strpos($template, '$m.pair_destination') !== false
+            && strpos($template, '$m.pair_quantity') !== false && strpos($template, '$m.correlation_key') !== false,
+        'and shows source, destination, quantity and the original correlation'
+    );
+    $r->assert(strpos($template, '$m.already_corrected') !== false, 'an already-corrected movement is not offered again');
+
+    /* Every write still POST + token + permission. */
+    $r->assert(
+        strpos($controller, '\'submitTsTransferCorrection\',') !== false,
+        'the new action is registered as a write action'
+    );
+    $r->assert(strpos($controller, 'REQUEST_METHOD') !== false, 'writes require POST');
+    $r->assert(strpos($controller, 'tabAccess[\'edit\']') !== false, 'and edit permission');
+});
+
+$r->test('178. The P5.5 invariants are all diagnosed, and only read', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockIntegrityRepository.php'
+    ));
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Service/DiagnosticsService.php'
+    ));
+
+    $keys = [
+        'stock_transfer_incomplete_pair',        /* 1 */
+        'stock_transfer_too_many_sides',         /* 2 */
+        'stock_transfer_pair_not_balanced',      /* 3 */
+        'stock_transfer_pair_cross_batch',       /* 4 */
+        'stock_transfer_same_location',          /* 5 */
+        'stock_transfer_side_corrected_alone',   /* 6 */
+        'stock_transfer_partial_reversal',       /* 7 */
+        'stock_transfer_corrected_twice',        /* 8 */
+        'stock_correction_pair_incomplete',      /* 9 */
+        'stock_correction_pair_not_balanced',    /* 10 */
+        'stock_batch_multiple_openings',         /* 11 */
+        'stock_batch_open_without_opening',      /* 12 */
+        'stock_batch_draft_with_balance',        /* 13 */
+        'stock_opening_on_ineligible_batch',     /* 14 */
+        'stock_opening_missing_reason',          /* 15 */
+        'stock_opening_employee_without_actor',  /* 16 */
+        'stock_opening_reference_actor_mismatch',/* 17 */
+        'stock_opening_conflicting_payload',     /* 18 */
+    ];
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, '\'' . $key . '\'') !== false, $key . ' is checked');
+        $r->assert(strpos($service, '\'' . $key . '\' =>') !== false, $key . ' is labelled');
+    }
+
+    /* Read-only. One method — moduleWritesStockAvailable() — searches the
+       module for writes to stock_available, so it necessarily contains the
+       very patterns this scan looks for. It is excluded by name, and asserted
+       to still be there, so the exclusion cannot quietly hide a real write. */
+    $r->assert(strpos($repo, 'function moduleWritesStockAvailable') !== false, 'the stock_available guard still exists');
+    $scanned = preg_replace('/private function moduleWritesStockAvailable\(\).*?\n    \}/s', '', $repo);
+    $r->assert($scanned !== $repo, 'and is excluded from this scan');
+
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'TRUNCATE TABLE', 'DROP TABLE', 'ALTER TABLE'] as $write) {
+        $r->assert(stripos($scanned, $write) === false, 'the integrity repository contains no ' . $write);
+    }
+    $r->assert(substr_count($scanned, 'SELECT') > 20, 'and it is made of SELECTs');
+
+    /* The correction prefix is shared with the service, not retyped. */
+    $r->assert(
+        strpos($repo, 'IdempotencyKey::TRANSFER_CORRECTION_PREFIX') !== false,
+        'the SQL reads the correction prefix from the domain'
+    );
+});
+
+$r->test('179. P5.5 adds no receiving, no availability and no stock_available write', function (TestRunner $r) use ($moduleDir) {
+    $touched = [
+        '/src/Application/Stock/StockLedgerService.php',
+        '/src/Infrastructure/Persistence/StockRepository.php',
+        '/src/Domain/Stock/MovementType.php',
+        '/src/Domain/Stock/ReferenceType.php',
+        '/src/Domain/Stock/IdempotencyKey.php',
+        '/controllers/admin/AdminTsStockLedgerController.php',
+    ];
+
+    foreach ($touched as $file) {
+        $source = strip_php_comments((string) file_get_contents($moduleDir . $file));
+
+        $r->assert(strpos($source, 'stock_available') === false, $file . ' never names stock_available');
+        $r->assert(strpos($source, 'StockAvailable') === false, $file . ' never uses StockAvailable');
+        $r->assert(strpos($source, 'registerHook') === false, $file . ' registers no hook');
+    }
+
+    /* The integrity repository is the one place stock_available may be named,
+       because its job is to prove nothing writes there. */
+    $integrity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockIntegrityRepository.php'
+    ));
+    $r->assert(
+        strpos($integrity, 'stock_available_written_by_twiza') !== false,
+        'the ledger diagnostics still assert that TWIZA never writes to stock_available'
+    );
+
+    /* Receiving and quality remain unbuilt, and their movement types remain
+       reserved rather than usable. */
+    foreach ([MovementType::RECEIPT_IN, MovementType::SALE_OUT, MovementType::FULFILMENT_OUT] as $reserved) {
+        $r->assert(MovementType::isReserved($reserved), $reserved . ' is still reserved');
+        $r->assert(!MovementType::isValid($reserved), 'and still refused');
+    }
+    $r->assert(!in_array(MovementType::RECEIPT_IN, MovementType::all(), true), 'receipt_in is not a usable type');
+
+    /* An opening is not a receipt, and P6 will not reuse it. */
+    $r->assert(MovementType::OPENING_IN !== MovementType::RECEIPT_IN, 'opening and receiving are different movements');
+
+    $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $r->assert(
+        preg_match('/public \$controllers = \[\];/', $module) === 1
+            || strpos($module, 'hookDisplay') === false,
+        'the module still produces no front-office output'
+    );
+});
+
+$r->test('180. The P5.5 strings are translated into French and Arabic', function (TestRunner $r) use ($moduleDir) {
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $path = $moduleDir . '/translations/' . $locale . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf';
+        $doc = new DOMDocument();
+        $r->assert($doc->load($path), $locale . ' catalogue is still valid XML');
+
+        $units = [];
+        foreach ($doc->getElementsByTagName('trans-unit') as $unit) {
+            $target = $unit->getElementsByTagName('target')->item(0);
+            $units[$unit->getAttribute('resname')] = $target ? trim($target->nodeValue) : '';
+        }
+
+        $required = [
+            'Administrative opening balance',
+            'Declare opening balance',
+            'Correct transfer',
+            'Confirm that both sides of this transfer are to be reversed.',
+            'This batch already has an opening balance. Post an adjustment instead of a second opening.',
+            'Stock batches with more than one opening balance',
+            'One side of a transfer reversed on its own',
+            'Opening balances whose reference and actor disagree',
+        ];
+
+        foreach ($required as $source) {
+            $r->assert(isset($units[$source]) && $units[$source] !== '', '"' . $source . '" is translated into ' . $locale);
+        }
+    }
+});
 
 exit($r->summary());

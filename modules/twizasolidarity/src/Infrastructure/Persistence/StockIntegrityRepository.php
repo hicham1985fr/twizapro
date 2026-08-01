@@ -19,6 +19,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Stock\ActorType;
 use Twiza\Solidarity\Domain\Stock\BatchStatus;
+use Twiza\Solidarity\Domain\Stock\IdempotencyKey;
 use Twiza\Solidarity\Domain\Stock\MovementType;
 use Twiza\Solidarity\Domain\Stock\ReferenceType;
 
@@ -54,6 +55,8 @@ final class StockIntegrityRepository
         return array_merge(
             $this->batchChecks(),
             $this->movementChecks(),
+            $this->transferChecks(),
+            $this->openingChecks(),
             $this->balanceChecks(),
             $this->guardChecks()
         );
@@ -179,7 +182,7 @@ final class StockIntegrityRepository
                 'FROM (SELECT `correlation_key` AS `code` FROM `' . $m . '`
                        WHERE `movement_type` IN (\'' . pSQL(MovementType::INTERNAL_TRANSFER_OUT) . '\',\''
                        . pSQL(MovementType::INTERNAL_TRANSFER_IN) . '\') AND `correlation_key` IS NOT NULL
-                       GROUP BY `correlation_key` HAVING COUNT(*) <> 2) d', 'd.`code`'),
+                       GROUP BY `correlation_key` HAVING COUNT(*) = 1) d', 'd.`code`'),
 
             /* 17 */ $this->result('stock_transfer_pair_not_balanced', self::SEVERITY_ERROR,
                 'FROM (SELECT `correlation_key` AS `code` FROM `' . $m . '`
@@ -269,6 +272,189 @@ final class StockIntegrityRepository
                  WHERE bt.`code` LIKE \'' . pSQL(self::FIXTURE_PREFIX) . '%\'
                     OR mv.`actor_type` = \'' . pSQL(ActorType::FIXTURE) . '\'',
                 'mv.`id_ts_stock_movement`'),
+        ];
+    }
+
+    /* ═══════════════════════ Transfers and corrections ═══════════════════════ */
+
+    /**
+     * The transfer-pair and compensation-pair invariants (P5.5.7 1–10).
+     *
+     * Every one of these describes a shape the service refuses to create. They
+     * exist because data can arrive from a migration, from an older version,
+     * or from someone with a MySQL client, and none of those go through the
+     * service.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function transferChecks(): array
+    {
+        $m = $this->movements();
+        $sides = '\'' . pSQL(MovementType::INTERNAL_TRANSFER_OUT) . '\',\''
+            . pSQL(MovementType::INTERNAL_TRANSFER_IN) . '\'';
+        $corrections = '\'' . pSQL(MovementType::CORRECTION_IN) . '\',\''
+            . pSQL(MovementType::CORRECTION_OUT) . '\'';
+        $correctionPrefix = pSQL(IdempotencyKey::TRANSFER_CORRECTION_PREFIX);
+
+        /* Original transfer sides, grouped by their correlation key. */
+        $transferSides = 'SELECT `correlation_key`, COUNT(*) AS `n`,
+                                 SUM(`quantity_delta`) AS `net`,
+                                 COUNT(DISTINCT `id_ts_stock_batch`) AS `batches`,
+                                 COUNT(DISTINCT `id_ts_storage_location`) AS `locations`
+                          FROM `' . $m . '`
+                          WHERE `movement_type` IN (' . $sides . ')
+                            AND `correlation_key` IS NOT NULL
+                            AND `reverses_movement_id` IS NULL
+                          GROUP BY `correlation_key`';
+
+        return [
+            /* 2 — more than two sides is not a transfer at all. */
+            $this->result('stock_transfer_too_many_sides', self::SEVERITY_ERROR,
+                'FROM (SELECT `correlation_key` AS `code` FROM (' . $transferSides . ') g
+                       WHERE g.`n` > 2) d', 'd.`code`'),
+
+            /* 4 — one transfer, two batches: stock cannot move between them. */
+            $this->result('stock_transfer_pair_cross_batch', self::SEVERITY_ERROR,
+                'FROM (SELECT `correlation_key` AS `code` FROM (' . $transferSides . ') g
+                       WHERE g.`batches` > 1) d', 'd.`code`'),
+
+            /* 6 — a compensation against a transfer side that does not belong
+                   to a proper transfer correction. Half a transfer was
+                   reversed, which is the defect P5.5 exists to close. */
+            $this->result('stock_transfer_side_corrected_alone', self::SEVERITY_ERROR,
+                'FROM `' . $m . '` mv
+                 INNER JOIN `' . $m . '` orig
+                     ON orig.`id_ts_stock_movement` = mv.`reverses_movement_id`
+                 WHERE orig.`movement_type` IN (' . $sides . ')
+                   AND (mv.`correlation_key` IS NULL
+                        OR orig.`correlation_key` IS NULL
+                        OR mv.`correlation_key` <> CONCAT(\'' . $correctionPrefix . '\', orig.`correlation_key`))',
+                'mv.`id_ts_stock_movement`'),
+
+            /* 7 — exactly one of the two sides carries a reversal. */
+            $this->result('stock_transfer_partial_reversal', self::SEVERITY_ERROR,
+                'FROM (SELECT g.`correlation_key` AS `code` FROM (
+                          SELECT o.`correlation_key`,
+                                 COUNT(*) AS `n`,
+                                 SUM(CASE WHEN (SELECT COUNT(*) FROM `' . $m . '` r
+                                                WHERE r.`reverses_movement_id` = o.`id_ts_stock_movement`) > 0
+                                          THEN 1 ELSE 0 END) AS `reversed`
+                          FROM `' . $m . '` o
+                          WHERE o.`movement_type` IN (' . $sides . ')
+                            AND o.`correlation_key` IS NOT NULL
+                            AND o.`reverses_movement_id` IS NULL
+                          GROUP BY o.`correlation_key`
+                       ) g
+                       WHERE g.`n` = 2 AND g.`reversed` = 1) d', 'd.`code`'),
+
+            /* 8 — the same transfer corrected more than once. */
+            $this->result('stock_transfer_corrected_twice', self::SEVERITY_ERROR,
+                'FROM (SELECT `correlation_key` AS `code` FROM `' . $m . '`
+                       WHERE `correlation_key` LIKE \'' . $correctionPrefix . '%\'
+                         AND `movement_type` IN (' . $corrections . ')
+                       GROUP BY `correlation_key` HAVING COUNT(*) > 2) d', 'd.`code`'),
+
+            /* 9 — a compensation pair with only one half written. */
+            $this->result('stock_correction_pair_incomplete', self::SEVERITY_ERROR,
+                'FROM (SELECT `correlation_key` AS `code` FROM `' . $m . '`
+                       WHERE `correlation_key` LIKE \'' . $correctionPrefix . '%\'
+                         AND `movement_type` IN (' . $corrections . ')
+                       GROUP BY `correlation_key` HAVING COUNT(*) = 1) d', 'd.`code`'),
+
+            /* 10 — a compensation pair that does not cancel its transfer. */
+            $this->result('stock_correction_pair_not_balanced', self::SEVERITY_ERROR,
+                'FROM (SELECT `correlation_key` AS `code` FROM `' . $m . '`
+                       WHERE `correlation_key` LIKE \'' . $correctionPrefix . '%\'
+                         AND `movement_type` IN (' . $corrections . ')
+                       GROUP BY `correlation_key`
+                       HAVING COUNT(*) = 2 AND SUM(`quantity_delta`) <> 0) d', 'd.`code`'),
+        ];
+    }
+
+    /* ═══════════════════════════ Opening ═══════════════════════════ */
+
+    /**
+     * The opening-balance invariants (P5.5.7 11–18).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function openingChecks(): array
+    {
+        $m = $this->movements();
+        $b = $this->batches();
+        $opening = '\'' . pSQL(MovementType::OPENING_IN) . '\'';
+
+        /* reference_type → the only actor_type allowed to declare it. */
+        $mismatch = [];
+        foreach (ReferenceType::openingActorFor() as $reference => $actor) {
+            $mismatch[] = '(mv.`reference_type` = \'' . pSQL($reference) . '\''
+                . ' AND mv.`actor_type` <> \'' . pSQL($actor) . '\')';
+        }
+
+        return [
+            /* 11 */ $this->result('stock_batch_multiple_openings', self::SEVERITY_ERROR,
+                'FROM (SELECT `id_ts_stock_batch` AS `code` FROM `' . $m . '`
+                       WHERE `movement_type` = ' . $opening . '
+                       GROUP BY `id_ts_stock_batch` HAVING COUNT(*) > 1) d', 'd.`code`'),
+
+            /* 12 — open, but the ledger never says how it started. */
+            $this->result('stock_batch_open_without_opening', self::SEVERITY_ERROR,
+                'FROM `' . $b . '` bt
+                 WHERE bt.`status` <> \'' . pSQL(BatchStatus::DRAFT) . '\'
+                   AND NOT EXISTS (SELECT 1 FROM `' . $m . '` mv
+                                   WHERE mv.`id_ts_stock_batch` = bt.`id_ts_stock_batch`
+                                     AND mv.`movement_type` = ' . $opening . ')
+                   AND EXISTS (SELECT 1 FROM `' . $m . '` mv2
+                               WHERE mv2.`id_ts_stock_batch` = bt.`id_ts_stock_batch`)'),
+
+            /* 13 — a draft holds nothing by definition. */
+            $this->result('stock_batch_draft_with_balance', self::SEVERITY_ERROR,
+                'FROM `' . $b . '` bt
+                 WHERE bt.`status` = \'' . pSQL(BatchStatus::DRAFT) . '\'
+                   AND (SELECT COALESCE(SUM(mv.`quantity_delta`),0) FROM `' . $m . '` mv
+                        WHERE mv.`id_ts_stock_batch` = bt.`id_ts_stock_batch`) <> 0'),
+
+            /* 14 — an opening declared onto a batch that may not receive one. */
+            $this->result('stock_opening_on_ineligible_batch', self::SEVERITY_ERROR,
+                'FROM `' . $m . '` mv INNER JOIN `' . $b . '` bt
+                     ON bt.`id_ts_stock_batch` = mv.`id_ts_stock_batch`
+                 WHERE mv.`movement_type` = ' . $opening . '
+                   AND bt.`status` IN (\'' . pSQL(BatchStatus::BLOCKED) . '\',\''
+                   . pSQL(BatchStatus::CLOSED) . '\',\'' . pSQL(BatchStatus::ARCHIVED) . '\')
+                   AND mv.`created_at` > bt.`updated_at`', 'mv.`id_ts_stock_movement`'),
+
+            /* 15 — an opening that does not say why. */
+            $this->result('stock_opening_missing_reason', self::SEVERITY_ERROR,
+                'FROM `' . $m . '` mv
+                 WHERE mv.`movement_type` = ' . $opening . '
+                   AND TRIM(COALESCE(mv.`reason_note`, \'\')) = \'\'
+                   AND TRIM(COALESCE(mv.`reason_code`, \'\')) = \'\'', 'mv.`id_ts_stock_movement`'),
+
+            /* 16 — an employee opening that names no employee. */
+            $this->result('stock_opening_employee_without_actor', self::SEVERITY_ERROR,
+                'FROM `' . $m . '` mv
+                 WHERE mv.`movement_type` = ' . $opening . '
+                   AND mv.`actor_type` = \'' . pSQL(ActorType::EMPLOYEE) . '\'
+                   AND (mv.`actor_id` IS NULL OR mv.`actor_id` = 0)', 'mv.`id_ts_stock_movement`'),
+
+            /* 17 — the reference and the actor disagree about who declared it,
+                    or the reference is not one an opening may carry. A
+                    `system` opening lands here, which is the point. */
+            $this->result('stock_opening_reference_actor_mismatch', self::SEVERITY_ERROR,
+                'FROM `' . $m . '` mv
+                 WHERE mv.`movement_type` = ' . $opening . '
+                   AND (mv.`reference_type` IS NULL
+                        OR mv.`reference_type` NOT IN (' . $this->quoteList(ReferenceType::openingReferences()) . ')
+                        OR ' . implode(' OR ', $mismatch) . ')', 'mv.`id_ts_stock_movement`'),
+
+            /* 18 — two openings on one batch that disagree about what they
+                    declare. Distinct from 11: this one proves a conflicting
+                    re-send got through rather than being refused. */
+            $this->result('stock_opening_conflicting_payload', self::SEVERITY_ERROR,
+                'FROM (SELECT `id_ts_stock_batch` AS `code` FROM `' . $m . '`
+                       WHERE `movement_type` = ' . $opening . '
+                       GROUP BY `id_ts_stock_batch`
+                       HAVING COUNT(DISTINCT `payload_fingerprint`) > 1) d', 'd.`code`'),
         ];
     }
 
