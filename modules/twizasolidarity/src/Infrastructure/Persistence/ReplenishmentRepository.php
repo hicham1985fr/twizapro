@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Receiving\ShipmentStatus;
+use Twiza\Solidarity\Domain\Replenishment\ExpectedInboundAgePolicy;
 use Twiza\Solidarity\Domain\Replenishment\ReplenishmentPolicy;
 use Twiza\Solidarity\Domain\Replenishment\RequestStatus;
 
@@ -156,18 +157,23 @@ final class ReplenishmentRepository
     /* ═══════════════════════════ Expected inbound ═══════════════════════════ */
 
     /**
-     * Outstanding quantity still genuinely expected, split from what has gone stale.
+     * Outstanding quantity, classified by the canonical age policy.
+     *
+     * The repository returns FACTS — status, the four operational dates, what
+     * was received, what was closed. `ExpectedInboundAgePolicy` decides what
+     * they mean. This split is the whole point of P11.5: staleness used to be
+     * a `updated_at` comparison in this method, so adding an internal note to
+     * a shipment turned stale units back into supply (ADR-151, ADR-153).
+     *
+     * `updated_at` is still SELECTed and still returned — for display, in an
+     * audit column. It takes no part in any arithmetic.
      *
      * Remaining per item is:
      *
      *     expected_quantity − committed received − explicitly closed remainder
      *
-     * A row is STALE when the shipment has not been updated for longer than
-     * the policy's threshold. Stale quantities are reported separately and are
-     * NOT supply: a shipment nobody has touched in two months is a promise
-     * that has stopped being evidence (ADR-143).
-     *
-     * @return array{expected:int, stale:int, lines:array<int, array<string, mixed>>}
+     * @return array{expected:int, stale:int, future:int, fallback:int,
+     *               lines:array<int, array<string, mixed>>}
      */
     public function outstandingInbound(int $idProduct, int $idProductAttribute, int $idSalesPoint, string $now): array
     {
@@ -175,18 +181,11 @@ final class ReplenishmentRepository
             return '"' . pSQL($s) . '"';
         }, self::inboundStatuses()));
 
-        $staleBefore = date('Y-m-d H:i:s', strtotime($now) - ReplenishmentPolicy::STALE_INBOUND_DAYS * 86400);
-
         $rows = $this->db->executeS(
             'SELECT si.`id_ts_stock_shipment_item`, si.`expected_quantity`, s.`id_ts_stock_shipment`,
-                    s.`code` AS `shipment_code`, s.`status`, s.`updated_at`, s.`expected_at`,
-                    /* `received_quantity`, EXACTLY as P6 computes it in
-                       `ShipmentRepository::outstandingQuantity()`. Not accepted +
-                       quarantined: goods that arrived and were rejected did
-                       arrive, and whether the cooperative re-sends them is a new
-                       conversation. Using a different measure here would make
-                       P6 and P11 report different outstanding figures for one
-                       shipment — two opinions about the same fact. */
+                    s.`code` AS `shipment_code`, s.`status`,
+                    s.`expected_at`, s.`shipped_at`, s.`arrived_at`, s.`created_at`,
+                    s.`updated_at`,
                     COALESCE((
                         SELECT SUM(rl.`received_quantity`)
                         FROM `' . _DB_PREFIX_ . 'ts_receiving_line` rl
@@ -213,6 +212,8 @@ final class ReplenishmentRepository
 
         $expected = 0;
         $stale = 0;
+        $future = 0;
+        $fallback = 0;
         $lines = [];
 
         foreach ((array) $rows as $row) {
@@ -225,26 +226,47 @@ final class ReplenishmentRepository
                 continue;
             }
 
-            $isStale = (string) $row['updated_at'] < $staleBefore;
+            /* The ONE place staleness is decided, for the service, the screen
+               and the diagnostics alike. */
+            $classification = ExpectedInboundAgePolicy::classify([
+                'status' => (string) $row['status'],
+                'expected_at' => $row['expected_at'],
+                'shipped_at' => $row['shipped_at'],
+                'arrived_at' => $row['arrived_at'],
+                'created_at' => $row['created_at'],
+                'remaining' => $remaining,
+                'closed_quantity' => (int) $row['closed'],
+            ], $now);
 
-            if ($isStale) {
-                $stale += $remaining;
-            } else {
+            if (ExpectedInboundAgePolicy::countsAsSupply($classification)) {
                 $expected += $remaining;
+
+                if ($classification['freshness_status'] === ExpectedInboundAgePolicy::FUTURE) {
+                    $future += $remaining;
+                }
+            } else {
+                $stale += $remaining;
             }
 
-            $lines[] = [
+            if (!empty($classification['uses_created_at_fallback'])) {
+                $fallback += $remaining;
+            }
+
+            $lines[] = array_merge($classification, [
                 'id_ts_stock_shipment' => (int) $row['id_ts_stock_shipment'],
                 'id_ts_stock_shipment_item' => (int) $row['id_ts_stock_shipment_item'],
                 'shipment_code' => (string) $row['shipment_code'],
                 'status' => (string) $row['status'],
-                'remaining' => $remaining,
-                'is_stale' => $isStale,
+                'closed_quantity' => (int) $row['closed'],
+                /* Audit only. Nothing computes from it. */
                 'updated_at' => (string) $row['updated_at'],
-            ];
+                /* Kept for the screens that read the old key. */
+                'is_stale' => $classification['freshness_status'] === ExpectedInboundAgePolicy::STALE,
+            ]);
         }
 
-        return ['expected' => $expected, 'stale' => $stale, 'lines' => $lines];
+        return ['expected' => $expected, 'stale' => $stale,
+                'future' => $future, 'fallback' => $fallback, 'lines' => $lines];
     }
 
     /* ═══════════════════════════ Needs ═══════════════════════════ */

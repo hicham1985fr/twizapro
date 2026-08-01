@@ -109,6 +109,7 @@ use Twiza\Solidarity\Domain\Fulfillment\FulfillmentType;
 use Twiza\Solidarity\Domain\Fulfillment\SaleOutPolicy;
 use Twiza\Solidarity\Application\Replenishment\ReplenishmentNeedService;
 use Twiza\Solidarity\Application\Replenishment\ReplenishmentReconciliationService;
+use Twiza\Solidarity\Domain\Replenishment\ExpectedInboundAgePolicy;
 use Twiza\Solidarity\Domain\Replenishment\OfferSelectionPolicy;
 use Twiza\Solidarity\Domain\Replenishment\ReplenishmentPolicy;
 use Twiza\Solidarity\Domain\Replenishment\RequestSource;
@@ -799,8 +800,13 @@ $r->test('19. The schema declares no foreign key to cooperativemaker', function 
         if (!$fileInfo->isFile() || $fileInfo->getExtension() !== 'php') {
             continue;
         }
-        $code = (string) file_get_contents($fileInfo->getPathname());
-        if (preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]*\bcooperative\b(?!_?maker)(?![a-z_])/i', $code)
+        /* COMMENTS STRIPPED, and the verbs anchored on word boundaries.
+           Without the boundary, `UPDATE` matches inside the word `updated_at`;
+           without the stripping, it matches inside prose. P11.5 added a
+           docblock containing both `updated_at` and `cooperative`, and this
+           scan reported the explanation as a legacy write. */
+        $code = strip_php_comments((string) file_get_contents($fileInfo->getPathname()));
+        if (preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]*\\bcooperative\\b(?!_?maker)(?![a-z_])/i', $code)
             && strpos($code, 'ts_cooperative') === false) {
             $offenders[] = $fileInfo->getFilename();
         }
@@ -12936,8 +12942,12 @@ $r->test('368. The need service asks; it does not compute stock itself', functio
 
 $r->test('369. Stale inbound is separated, reported, and not counted', function (TestRunner $r) use ($moduleDir) {
     $r->assertSame(30, ReplenishmentPolicy::STALE_INBOUND_DAYS, 'thirty days');
-    $r->assertSame('EXPECTED_INBOUND_STALE_DAYS_V1', ReplenishmentPolicy::STALE_INBOUND_VERSION,
-        'and it is a NAMED policy constant, not a number buried in a query');
+    /* DELEGATED to the canonical policy in P11.5. Two constants for one
+       threshold is how the screen and the calculation came to disagree. */
+    $r->assertSame(ExpectedInboundAgePolicy::STALE_DAYS, ReplenishmentPolicy::STALE_INBOUND_DAYS,
+        'and it is the SAME constant the age policy uses, not a second copy');
+    $r->assertSame(ExpectedInboundAgePolicy::VERSION, ReplenishmentPolicy::STALE_INBOUND_VERSION,
+        'and the same version string');
 
     $repo = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Infrastructure/Persistence/ReplenishmentRepository.php'));
@@ -12965,7 +12975,12 @@ $r->test('369. Stale inbound is separated, reported, and not counted', function 
     /* Stale is SEPARATED, not dropped (ADR-143). */
     $r->assert(preg_match('/\$stale \+= \$remaining/', $repo) === 1, 'stale is accumulated separately');
     $r->assert(preg_match('/\$expected \+= \$remaining/', $repo) === 1, 'and never added to expected');
-    $r->assert(strpos($repo, "'is_stale' => \$isStale") !== false, 'and each line says which it is');
+    /* Which it is comes from the CANONICAL POLICY, not from a comparison the
+       repository makes itself (ADR-153). */
+    $r->assert(strpos($repo, 'ExpectedInboundAgePolicy::classify(') !== false,
+        'and the classification comes from the age policy');
+    $r->assert(strpos($repo, 'ExpectedInboundAgePolicy::countsAsSupply(') !== false,
+        'and so does whether it counts as supply');
 
     /* Projected supply uses expected ONLY. */
     $need = strip_php_comments((string) file_get_contents(

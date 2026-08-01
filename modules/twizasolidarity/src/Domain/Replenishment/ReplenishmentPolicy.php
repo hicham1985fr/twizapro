@@ -37,8 +37,12 @@ final class ReplenishmentPolicy
      * supply; counting it forever is how a shop convinces itself goods are
      * coming that nobody is sending (ADR-143).
      */
-    public const STALE_INBOUND_DAYS = 30;
-    public const STALE_INBOUND_VERSION = 'EXPECTED_INBOUND_STALE_DAYS_V1';
+    /* DELEGATED, not duplicated. P11 held its own copy of 30 and the
+       repository compared against `updated_at` separately — two constants and
+       two comparisons for one threshold, which is how the screen and the
+       calculation came to disagree. One source now (ADR-153). */
+    public const STALE_INBOUND_DAYS = ExpectedInboundAgePolicy::STALE_DAYS;
+    public const STALE_INBOUND_VERSION = ExpectedInboundAgePolicy::VERSION;
 
     /* ── policy status ── */
     public const STATUS_DRAFT = 'draft';

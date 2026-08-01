@@ -32,6 +32,7 @@ namespace Twiza\Solidarity\Application\Replenishment;
 
 use Twiza\Solidarity\Application\Reservation\ReservationAwareAvailabilityService;
 use Twiza\Solidarity\Domain\Availability\Clock;
+use Twiza\Solidarity\Domain\Replenishment\ExpectedInboundAgePolicy;
 use Twiza\Solidarity\Domain\Replenishment\ReplenishmentPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\ReplenishmentRepository;
 
@@ -99,8 +100,10 @@ final class ReplenishmentNeedService
            somebody has already claimed will not fill this shelf. */
         $sellable = $free + $reserved;
 
-        /* P6's outstanding, split into what is still credible and what is
-           not. Stale is reported and DELIBERATELY not added (ADR-143). */
+        /* P6's outstanding, already CLASSIFIED by the canonical age policy.
+           The service aggregates; it does not decide what is stale. Deciding
+           here as well would be a second opinion about the same shipment, and
+           the screen and the calculation would eventually disagree (ADR-153). */
         $inbound = $this->repository->outstandingInbound($idProduct, $idAttribute, $idPoint, $now);
 
         $projected = $free + (int) $inbound['expected'];
@@ -129,6 +132,12 @@ final class ReplenishmentNeedService
                 ? null : (int) $policy['maximum_order_quantity'],
             'snapshot' => $snapshot,
             'inbound_lines' => $inbound['lines'],
+            /* Reported so a reader can see WHY the figures are what they are.
+               Neither is added to projected supply: `future` is already inside
+               `expected`, and `fallback` is a warning about record quality. */
+            'future_inbound' => (int) ($inbound['future'] ?? 0),
+            'fallback_dated_inbound' => (int) ($inbound['fallback'] ?? 0),
+            'inbound_policy_version' => ExpectedInboundAgePolicy::VERSION,
             'payload_hash' => self::payloadHash($idPolicy, $snapshot, $now),
             /* Said out loud, because it is what the whole phase turns on. */
             'stock_changed' => false,
