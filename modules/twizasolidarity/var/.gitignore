@@ -1,0 +1,5 @@
+# Verification-run ledger entries: runtime artefacts of a harness run, not
+# source. They record which rows a run created so an INTERRUPTED run can still
+# be cleaned up (ADR-116) — useful on the machine that ran it, meaningless in
+# anybody else's checkout.
+verification-runs/
