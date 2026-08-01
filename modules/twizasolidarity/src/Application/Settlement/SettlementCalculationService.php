@@ -359,7 +359,12 @@ final class SettlementCalculationService
             'period_status' => PeriodStatus::DRAFT,
             'policy_version' => SettlementPolicy::VERSION,
             'opened_by_employee' => $idEmployee,
-            'opened_at' => null,
+            /* NOT NULL, and no schema change is being manufactured for a
+               draft. It records when the window was PROPOSED, and `openDraft`
+               overwrites it with when it was actually opened; until then the
+               screen shows nothing in the opened column, because a draft has
+               not been opened (ADR-169). */
+            'opened_at' => $now,
             'created_at' => $now,
             'updated_at' => $now,
         ]);

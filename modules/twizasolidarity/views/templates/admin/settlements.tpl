@@ -163,7 +163,13 @@
 						<td>{$period.statement_count|intval}</td>
 						<td>{$period.gross_display|escape:'html':'UTF-8'} {$ts_currency|escape:'html':'UTF-8'}</td>
 						<td>{$period.net_display|escape:'html':'UTF-8'} {$ts_currency|escape:'html':'UTF-8'}</td>
-						<td>{$period.opened_at|escape:'html':'UTF-8'}</td>
+						<td>
+							{if $period.period_status == 'draft'}
+								&mdash;
+							{else}
+								{$period.opened_at|escape:'html':'UTF-8'}
+							{/if}
+						</td>
 						<td>{$period.closed_at|escape:'html':'UTF-8'}</td>
 						<td>
 							<a class="btn btn-default btn-sm"

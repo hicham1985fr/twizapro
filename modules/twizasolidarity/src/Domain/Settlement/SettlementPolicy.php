@@ -236,7 +236,21 @@ final class SettlementPolicy
         return ($negative && bccomp($rounded, '0', $decimals) !== 0 ? '-' : '') . $rounded;
     }
 
-    /** A decimal string, never a float, never an empty string. */
+    /**
+     * ONE canonical spelling of an amount: a decimal string at full scale.
+     *
+     * "20", "20.0" and "20.000000" are the same money, and until this padded
+     * them they were three different strings — which meant three different
+     * payment idempotency keys for one payment, and three different payload
+     * hashes for one statement. An amount that can be spelled three ways
+     * cannot be compared by identity, and this whole phase compares amounts
+     * by identity in exactly two places that matter: the payment key and the
+     * approved payload (ADR-172).
+     *
+     * Anything not numeric is returned trimmed rather than forced through
+     * bcmath, because turning unreadable input into a confident 0.000000
+     * would hide it.
+     */
     public static function normalise($value): string
     {
         if ($value === null || $value === '') {
@@ -251,7 +265,11 @@ final class SettlementPolicy
 
         $string = trim((string) $value);
 
-        return $string === '' ? '0.000000' : $string;
+        if ($string === '') {
+            return '0.000000';
+        }
+
+        return is_numeric($string) ? bcadd($string, '0', self::SCALE) : $string;
     }
 
     /** @return array<string, string> */

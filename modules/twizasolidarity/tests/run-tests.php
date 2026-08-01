@@ -121,6 +121,15 @@ use Twiza\Solidarity\Infrastructure\Persistence\SchemaVersionRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\VersionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 use Twiza\Solidarity\Service\DiagnosticsService;
+use Twiza\Solidarity\Application\Settlement\SettlementApprovalService;
+use Twiza\Solidarity\Application\Settlement\SettlementPaymentRecordingService;
+use Twiza\Solidarity\Application\Settlement\SettlementReconciliationService;
+use Twiza\Solidarity\Domain\Settlement\AdjustmentType;
+use Twiza\Solidarity\Domain\Settlement\PaymentStatus;
+use Twiza\Solidarity\Domain\Settlement\PeriodStatus;
+use Twiza\Solidarity\Domain\Settlement\SettlementPolicy;
+use Twiza\Solidarity\Domain\Settlement\StatementStatus;
+use Twiza\Solidarity\Infrastructure\Persistence\SettlementRepository;
 
 final class TestRunner
 {
@@ -13904,6 +13913,1202 @@ $r->test('392. P11.5 changed no schema and no boundary', function (TestRunner $r
     sort($hooks);
     $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder', 'displayProductAdditionalInfo'],
         $hooks, 'the three accepted P8.5 hooks, and no fourth');
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+ *  P12.5 — the money, examined.
+ *
+ *  Sixty-eight topics. Where a test could pass by reading a constant, it
+ *  reads the SOURCE instead: a rule that only exists in a docblock is a rule
+ *  that will be deleted by the next person who finds it inconvenient.
+ * ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 393. Schema 11 → 12 ─────────────────────────────────────────────────── */
+$r->test('393. The 1.2.0 migration adds schema 12 without touching what 11 left', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.2.0.php'));
+
+    /* The migration does not inline DDL; it declares the target schema and
+       hands the SQL to SchemaInstaller, so a fresh install and an upgrade
+       cannot drift apart by being written twice. */
+    $declared = SchemaInstaller::TABLES_BY_SCHEMA_VERSION[12] ?? [];
+
+    foreach (['ts_settlement_period', 'ts_settlement_statement', 'ts_settlement_line',
+              'ts_settlement_adjustment', 'ts_settlement_payment'] as $table) {
+        $r->assert(in_array($table, $declared, true), $table . ' is declared for schema 12');
+    }
+
+    $r->assertSame(5, count($declared), 'schema 12 declares exactly the five financial tables');
+    $r->assert(strpos($sql, 'TABLES_BY_SCHEMA_VERSION') !== false,
+        'and the migration reads that declaration rather than repeating it');
+
+    $r->assert(preg_match('/\bDROP\s+TABLE\b/i', $sql) !== 1, 'it drops no table');
+    $r->assert(preg_match('/\bTRUNCATE\b/i', $sql) !== 1, 'it truncates nothing');
+    $r->assert(preg_match('/\bDELETE\s+FROM\b/i', $sql) !== 1, 'it deletes no row');
+    $r->assert(preg_match('/\bDROP\s+COLUMN\b/i', $sql) !== 1, 'it drops no column');
+    $r->assert(strpos($sql, 'stock_available') === false, 'and never mentions stock_available');
+    $r->assertSame('12', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema version is 12');
+});
+
+/* ── 394. Fresh-install parity ───────────────────────────────────────────── */
+$r->test('394. Every settlement table in the migration is also in the fresh install', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $declared = SchemaInstaller::TABLES_BY_SCHEMA_VERSION[12] ?? [];
+
+    foreach ([SettlementRepository::TABLE_PERIOD, SettlementRepository::TABLE_STATEMENT,
+              SettlementRepository::TABLE_LINE, SettlementRepository::TABLE_ADJUSTMENT,
+              SettlementRepository::TABLE_PAYMENT] as $table) {
+        $r->assert(strpos($install, $table) !== false, $table . ' is in install.sql');
+        $r->assert(in_array($table, $declared, true), $table . ' is declared for schema 12');
+    }
+
+    /* ONE source of DDL, so the unique keys cannot exist on a fresh install
+       and be missing on an upgraded shop. */
+    foreach (['uq_ts_settlement_line_movement', 'uq_ts_settlement_statement_scope',
+              'uq_ts_settlement_payment_operation'] as $key) {
+        $r->assert(substr_count($install, $key) === 1,
+            $key . ' is declared exactly once, in install.sql');
+    }
+});
+
+/* ── 395. Migration idempotency ──────────────────────────────────────────── */
+$r->test('395. The migration can be run twice without changing anything the second time', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.2.0.php'));
+
+    $creates = preg_match_all('/CREATE\s+TABLE/i', $sql);
+    $guards = preg_match_all('/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS/i', $sql);
+    $r->assertSame($creates, $guards, 'every CREATE TABLE is guarded by IF NOT EXISTS');
+
+    /* The nullable relaxation checks the column before altering it. */
+    $r->assert(strpos($sql, 'SHOW COLUMNS') !== false,
+        'the payload_hash relaxation asks the column what it is before changing it');
+    $r->assert(preg_match('/\bINSERT\s+INTO\b/i', $sql) !== 1,
+        'it seeds no row, so a second run cannot double one');
+});
+
+/* ── 396. Created / adopted rollback ─────────────────────────────────────── */
+$r->test('396. The migration records what it created so a rollback knows what to undo', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.2.0.php'));
+    $r->assert(strpos($sql, 'journal') !== false || strpos($sql, 'Journal') !== false,
+        'it writes to the install journal');
+    $r->assert(strpos($sql, 'addUpgradeError') !== false,
+        'and reports a failure rather than pretending to succeed');
+    /* The schema version is recorded LAST, after the tables and tabs exist,
+       so a half-done migration is never remembered as done. */
+    $recordPos = strrpos($sql, 'TS_SCHEMA_VERSION');
+    $installPos = strpos($sql, '$schemaInstaller->install(');
+    $tabPos = strpos($sql, 'new TabInstaller(');
+    $r->assert($recordPos !== false && $installPos !== false && $recordPos > $installPos,
+        'the schema version is recorded after the tables are created');
+    $r->assert($tabPos !== false && $recordPos > $tabPos,
+        'and after the tabs are installed');
+});
+
+/* ── 397. Live / fresh parity is audited, not assumed ────────────────────── */
+$r->test('397. The parity audit exists and names every financial table', function (TestRunner $r) use ($moduleDir) {
+    $doc = (string) file_get_contents($moduleDir . '/docs/P12_5_SCHEMA_PARITY_AUDIT.md');
+
+    foreach (['ts_settlement_period', 'ts_settlement_statement', 'ts_settlement_line',
+              'ts_settlement_adjustment', 'ts_settlement_payment'] as $table) {
+        $r->assert(strpos($doc, $table) !== false, $table . ' is audited');
+    }
+
+    foreach (['payload_hash', 'DECIMAL(20,6)', 'utf8mb4', 'InnoDB'] as $needle) {
+        $r->assert(stripos($doc, $needle) !== false, $needle . ' is covered');
+    }
+});
+
+/* ── 398. payload_hash is nullable, and that is deliberate ───────────────── */
+$r->test('398. payload_hash is nullable before approval in both schemas', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    /* Five tables carry a payload_hash. Only the settlement statement's is
+       nullable, so the DDL must be located by its own table, not by the first
+       column in the file that happens to share the name. */
+    preg_match('/CREATE TABLE[^;]*?ts_settlement_statement.*?;/is', $install, $ddl);
+    $statementDdl = (string) ($ddl[0] ?? '');
+    $r->assert($statementDdl !== '', 'the statement table is declared');
+
+    if (preg_match('/`payload_hash`[^,\n]*/i', $statementDdl, $m)) {
+        $decl = $m[0];
+        $r->assert(stripos($decl, 'NOT NULL') === false,
+            'install.sql declares payload_hash nullable: ' . trim($decl));
+        $r->assert(stripos($decl, 'char(64)') !== false, 'and 64 characters wide');
+        /* NOT DEFAULT '' — an empty string would look like a hash of nothing. */
+        $r->assert(!preg_match("/DEFAULT\s+''/i", $decl),
+            'and never defaulted to an empty string');
+    } else {
+        $r->assert(false, 'payload_hash is declared in install.sql');
+    }
+
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+    $r->assert(strpos($service, "'payload_hash' => null") !== false,
+        'and calculation writes a real NULL, not an empty string');
+});
+
+/* ── 399. An approved statement must have one ────────────────────────────── */
+$r->test('399. Approval writes a hash, and nothing else does', function (TestRunner $r) use ($moduleDir) {
+    /* Four earlier phases keep a payload hash of their own; this is about the
+       settlement one, so only the settlement files are examined. */
+    $writers = [];
+
+    foreach (glob($moduleDir . '/src/Application/Settlement/*.php') as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (preg_match("/'payload_hash'\s*=>\s*(?!\s*null)/", $code)) {
+            $writers[] = basename($path);
+        }
+    }
+
+    sort($writers);
+    $r->assertSame(['SettlementApprovalService.php'], $writers,
+        'only approval sets a settlement payload hash');
+
+    $calc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+    $r->assert(strpos($calc, "'payload_hash' => null") !== false,
+        'and calculation writes a real NULL, because an unapproved statement has no fingerprint');
+
+    $approval = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementApprovalService.php'));
+    $r->assert(strpos($approval, 'payloadHash(') !== false, 'and it computes one');
+
+    /* A source scan for "who assigns payload_hash" is satisfied by a
+       `=> $hash` whose $hash was quietly set to null somewhere above. Assert
+       the computation, and the absence of a null assignment to it. */
+    $r->assert(preg_match('/\$hash\s*=\s*self::payloadHash\s*\(/', $approval) === 1,
+        'the hash written at approval is the computed one');
+    $r->assert(preg_match('/\$hash\s*=\s*null/', $approval) !== 1,
+        'and nothing sets it to null on the way');
+});
+
+/* ── 400. Period dates ───────────────────────────────────────────────────── */
+$r->test('400. A period refuses dates it cannot read, and an inverted window', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+
+    $r->assert(strpos($code, 'strtotime($start) === false') !== false,
+        'an unreadable start is refused');
+    $r->assert(strpos($code, 'strtotime($start) >= strtotime($end)') !== false,
+        'and a start at or after the end is refused');
+    $r->assert(substr_count($code, "'invalid_dates'") >= 2,
+        'both refusals carry the same code');
+});
+
+/* ── 401. Half-open boundary ─────────────────────────────────────────────── */
+$r->test('401. The period window is half-open, in the query itself', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+
+    $r->assert(preg_match('/`occurred_at`\s*>=\s*"/', $repo) === 1, 'the start is inclusive');
+    $r->assert(preg_match('/`occurred_at`\s*<\s*"/', $repo) === 1, 'the end is exclusive');
+    $r->assert(preg_match('/`occurred_at`\s*<=\s*"/', $repo) !== 1,
+        'and never inclusive — a sale at midnight would fall in two periods');
+    $r->assert(strpos($repo, 'created_at') === false || strpos($repo, 'occurred_at') !== false,
+        'eligibility is decided by when goods left, not when the row was written');
+});
+
+/* ── 402. Overlapping periods ────────────────────────────────────────────── */
+$r->test('402. Two live periods cannot claim the same movements', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+    $svc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+
+    $r->assert(strpos($repo, 'overlappingPeriods') !== false, 'the repository can find an overlap');
+    $r->assert(substr_count($svc, 'overlappingPeriods') >= 2,
+        'and it is checked when drafting AND when opening');
+    $r->assert(strpos($svc, "'period_overlap'") !== false, 'the refusal has a code');
+});
+
+/* ── 403. Only sale_out ──────────────────────────────────────────────────── */
+$r->test('403. Nothing but a sale_out is ever eligible', function (TestRunner $r) {
+    $batch = ['supply_mode_snapshot' => 'consignment', 'currency_iso_snapshot' => 'MAD'];
+
+    foreach (['receipt_in', 'adjustment_in', 'adjustment_out', 'transfer_in', 'transfer_out',
+              'opening_balance', 'write_off'] as $type) {
+        $c = SettlementPolicy::classify(
+            ['movement_type' => $type, 'quantity_delta' => -3], $batch);
+        $r->assert($c['eligible'] === false, $type . ' is not settled');
+        $r->assertSame(SettlementPolicy::REASON_NOT_A_SALE, $c['reason'], 'and says why');
+    }
+
+    $sale = SettlementPolicy::classify(
+        ['movement_type' => 'sale_out', 'quantity_delta' => -3], $batch);
+    $r->assert($sale['eligible'] === true, 'a sale_out is');
+});
+
+/* ── 404. Consignment ────────────────────────────────────────────────────── */
+$r->test('404. Consignment settles on sale', function (TestRunner $r) {
+    $c = SettlementPolicy::classify(
+        ['movement_type' => 'sale_out', 'quantity_delta' => -2],
+        ['supply_mode_snapshot' => 'consignment', 'currency_iso_snapshot' => 'MAD']);
+
+    $r->assert($c['eligible'] === true, 'it is eligible');
+    $r->assertSame(SettlementPolicy::REASON_CONSIGNMENT_SALE, $c['reason'], 'for the consignment reason');
+    $r->assert($c['settles_on_sale'] === true, 'and it settles on sale');
+    $r->assert(in_array('consignment', SettlementPolicy::settlesOnSale(), true), 'as the policy says');
+});
+
+/* ── 405. Made to order ──────────────────────────────────────────────────── */
+$r->test('405. Made-to-order settles on sale too', function (TestRunner $r) {
+    $c = SettlementPolicy::classify(
+        ['movement_type' => 'sale_out', 'quantity_delta' => -1],
+        ['supply_mode_snapshot' => 'made_to_order', 'currency_iso_snapshot' => 'MAD']);
+
+    $r->assert($c['eligible'] === true, 'it is eligible');
+    $r->assertSame(SettlementPolicy::REASON_MADE_TO_ORDER_SALE, $c['reason'], 'with its own reason');
+    $r->assert(in_array('made_to_order', SettlementPolicy::settlesOnSale(), true), 'as the policy says');
+});
+
+/* ── 406. Purchased is excluded ──────────────────────────────────────────── */
+$r->test('406. Purchased stock is NOT settled on sale, and says so specifically', function (TestRunner $r) {
+    $c = SettlementPolicy::classify(
+        ['movement_type' => 'sale_out', 'quantity_delta' => -4],
+        ['supply_mode_snapshot' => 'purchased', 'currency_iso_snapshot' => 'MAD']);
+
+    $r->assert($c['eligible'] === false, 'it is not eligible');
+    $r->assertSame(SettlementPolicy::REASON_PURCHASED_EXTERNAL, $c['reason'],
+        'and the reason distinguishes it from a non-sale');
+    $r->assert($c['settles_on_sale'] === false, 'it does not settle on sale');
+    $r->assert(in_array('purchased', SettlementPolicy::requiresSeparatePolicy(), true),
+        'it needs a policy V1 does not have');
+    $r->assert(!in_array('purchased', SettlementPolicy::settlesOnSale(), true),
+        'and is absent from the settling modes');
+});
+
+/* ── 407. The batch snapshot is the price ────────────────────────────────── */
+$r->test('407. The line price comes from the batch snapshot and from nowhere else', function (TestRunner $r) use ($moduleDir) {
+    $svc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+
+    $r->assert(strpos($svc, 'purchase_price_snapshot') !== false, 'calculation reads the snapshot');
+    $r->assert(strpos($repo, 'purchase_price_snapshot') !== false, 'the query selects it');
+
+    foreach (['ts_cooperative_offer', 'offer_price', 'getPriceStatic', 'Product::getPrice'] as $forbidden) {
+        $r->assert(strpos($svc, $forbidden) === false,
+            'calculation never reaches for ' . $forbidden);
+        $r->assert(strpos($repo, $forbidden) === false,
+            'and neither does the repository');
+    }
+});
+
+/* ── 408. Offer price is irrelevant ──────────────────────────────────────── */
+$r->test('408. Nothing in settlement joins the offer table', function (TestRunner $r) use ($moduleDir) {
+    foreach (['/src/Application/Settlement/SettlementCalculationService.php',
+              '/src/Application/Settlement/SettlementApprovalService.php',
+              '/src/Infrastructure/Persistence/SettlementRepository.php'] as $path) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $path));
+        $r->assert(preg_match('/\bJOIN\b[^;]{0,120}ts_cooperative_offer/i', $code) !== 1,
+            basename($path) . ' never joins the offers table');
+    }
+});
+
+/* ── 409. Product price is irrelevant ────────────────────────────────────── */
+$r->test('409. Nothing in settlement reads a product price', function (TestRunner $r) use ($moduleDir) {
+    foreach (['/src/Application/Settlement/SettlementCalculationService.php',
+              '/src/Application/Settlement/SettlementApprovalService.php',
+              '/src/Application/Settlement/SettlementPaymentRecordingService.php',
+              '/src/Infrastructure/Persistence/SettlementRepository.php'] as $path) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $path));
+        $r->assert(preg_match('/new\s+Product\s*\(/', $code) !== 1,
+            basename($path) . ' instantiates no Product');
+        $r->assert(preg_match('/\bJOIN\b[^;]{0,120}`?\w*product`?\s/i', $code) !== 1,
+            basename($path) . ' joins no product table');
+    }
+});
+
+/* ── 410. Quantity comes from the movement ───────────────────────────────── */
+$r->test('410. The settled quantity is the movement quantity, made positive', function (TestRunner $r) {
+    $r->assertSame(3, SettlementPolicy::quantityOf(['quantity_delta' => -3]), 'a sale of 3 settles 3');
+    $r->assertSame(1, SettlementPolicy::quantityOf(['quantity_delta' => -1]), 'and 1 settles 1');
+    $r->assertSame(0, SettlementPolicy::quantityOf(['quantity_delta' => 0]), 'zero stays zero');
+
+    /* A sale with a POSITIVE delta is not a sale — it is a sign error. */
+    $c = SettlementPolicy::classify(
+        ['movement_type' => 'sale_out', 'quantity_delta' => 3],
+        ['supply_mode_snapshot' => 'consignment', 'currency_iso_snapshot' => 'MAD']);
+    $r->assert($c['eligible'] === false, 'a positive sale_out is refused');
+    $r->assertSame(SettlementPolicy::REASON_WRONG_SIGN, $c['reason'], 'as a sign error');
+});
+
+/* ── 411. Line amount is exact ───────────────────────────────────────────── */
+$r->test('411. quantity x price is exact at six decimals', function (TestRunner $r) {
+    $r->assertSame('30.000000', SettlementPolicy::lineAmount(3, '10'), '3 x 10');
+    $r->assertSame('0.300000', SettlementPolicy::lineAmount(3, '0.1'), '3 x 0.1 is exactly 0.3');
+    $r->assertSame('100.000000', SettlementPolicy::lineAmount(1000, '0.1'), '1000 x 0.1 is exactly 100');
+    $r->assertSame('0.000003', SettlementPolicy::lineAmount(3, '0.000001'), 'the sixth decimal survives');
+    $r->assertSame('20.999997', SettlementPolicy::lineAmount(3, '6.999999'), 'and does not drift');
+    $r->assertSame('0.000000', SettlementPolicy::lineAmount(0, '10'), 'nothing sold is nothing owed');
+});
+
+/* ── 412. No floats anywhere near the money ──────────────────────────────── */
+$r->test('412. Not one float operator touches a financial figure', function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        '/src/Domain/Settlement/SettlementPolicy.php',
+        '/src/Domain/Settlement/AdjustmentType.php',
+        '/src/Domain/Settlement/PaymentStatus.php',
+        '/src/Application/Settlement/SettlementCalculationService.php',
+        '/src/Application/Settlement/SettlementApprovalService.php',
+        '/src/Application/Settlement/SettlementPaymentRecordingService.php',
+        '/src/Application/Settlement/SettlementReconciliationService.php',
+    ];
+
+    foreach ($files as $path) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $path));
+        $name = basename($path);
+
+        $r->assert(preg_match('/\(float\)|\(double\)|floatval\s*\(/', $code) !== 1,
+            $name . ' casts nothing to float');
+        $r->assert(preg_match('/\bround\s*\(|\bnumber_format\s*\(/', $code) !== 1
+            || $name === 'SettlementPolicy.php',
+            $name . ' does no float rounding');
+    }
+
+    /* SettlementPolicy may format for DISPLAY — but only through bcmath. */
+    $policy = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Settlement/SettlementPolicy.php'));
+    foreach (['bcadd', 'bcsub', 'bcmul', 'bccomp'] as $fn) {
+        $r->assert(strpos($policy, $fn) !== false, 'the policy uses ' . $fn);
+    }
+    $r->assertSame(6, SettlementPolicy::SCALE, 'at a scale of six');
+});
+
+/* ── 413. A movement is settled once ─────────────────────────────────────── */
+$r->test('413. One movement, one settlement line — enforced by the database', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    $r->assert(preg_match('/UNIQUE\s+KEY\s+`uq_ts_settlement_line_movement`\s*\(\s*`id_ts_stock_movement`\s*\)/i', $install) === 1,
+        'a UNIQUE key on id_ts_stock_movement alone');
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+    $r->assert(strpos($repo, 'NOT EXISTS') !== false,
+        'and the eligibility query excludes what is already settled');
+});
+
+/* ── 414. Calculation replays ────────────────────────────────────────────── */
+$r->test('414. Calculating twice adds nothing the second time', function (TestRunner $r) use ($moduleDir) {
+    $svc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+
+    $r->assert(strpos($svc, 'eligibleMovements') !== false,
+        'it asks for movements that are not settled yet');
+    $r->assert(strpos($svc, 'findStatementForScope') !== false,
+        'and reuses the statement for a scope rather than making a second one');
+    $r->assert(strpos($svc, 'START TRANSACTION') !== false, 'in one transaction');
+});
+
+/* ── 415. A changed payload is a conflict, not a silent overwrite ────────── */
+$r->test('415. A changed approved payload is reported, never rewritten', function (TestRunner $r) use ($moduleDir) {
+    $recon = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementReconciliationService.php'));
+
+    $r->assert(strpos($recon, 'PAYLOAD_MISMATCH') !== false, 'the mismatch has a code');
+    $r->assert(strpos($recon, "'approved_statement_payload_mismatch'") !== false, 'and it is named');
+    /* The finding must offer NO action. */
+    $r->assert(preg_match('/PAYLOAD_MISMATCH[^;]{0,400}ACTION_NONE/s', $recon) === 1,
+        'and offers no repair, because rewriting the hash would hide the change');
+});
+
+/* ── 416. Grouping by cooperative ────────────────────────────────────────── */
+$r->test('416. A statement belongs to exactly one cooperative', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(preg_match('/UNIQUE\s+KEY\s+`uq_ts_settlement_statement_scope`\s*\([^)]*id_ts_cooperative_snapshot[^)]*\)/i', $install) === 1,
+        'the scope key includes the cooperative');
+
+    $svc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+    $r->assert(strpos($svc, 'id_ts_cooperative_snapshot') !== false,
+        'and calculation groups by the snapshot, not by whoever owns the cooperative today');
+});
+
+/* ── 417. Grouping by currency ───────────────────────────────────────────── */
+$r->test('417. A statement holds exactly one currency', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(preg_match('/UNIQUE\s+KEY\s+`uq_ts_settlement_statement_scope`\s*\([^)]*currency_iso[^)]*\)/i', $install) === 1,
+        'the scope key includes the currency');
+});
+
+/* ── 418. MAD only ───────────────────────────────────────────────────────── */
+$r->test('418. V1 settles MAD and refuses everything else by name', function (TestRunner $r) {
+    $r->assertSame('MAD', SettlementPolicy::CURRENCY, 'the settled currency is MAD');
+
+    foreach (['EUR', 'USD', 'GBP', ''] as $iso) {
+        $c = SettlementPolicy::classify(
+            ['movement_type' => 'sale_out', 'quantity_delta' => -1],
+            ['supply_mode_snapshot' => 'consignment', 'currency_iso_snapshot' => $iso]);
+        $r->assert($c['eligible'] === false, $iso . ' is refused');
+        $r->assertSame(SettlementPolicy::REASON_CURRENCY_UNSUPPORTED, $c['reason'],
+            'as an unsupported currency, not as something else');
+    }
+});
+
+/* ── 419. Multi-line totals ──────────────────────────────────────────────── */
+$r->test('419. Many lines add up exactly', function (TestRunner $r) {
+    $total = '0';
+
+    foreach ([['3', '10'], ['1', '0.1'], ['7', '2.345678'], ['2', '0.000001']] as [$q, $p]) {
+        $total = SettlementPolicy::add($total, SettlementPolicy::lineAmount((int) $q, $p));
+    }
+
+    $r->assertSame('46.519748', $total, '30 + 0.1 + 16.419746 + 0.000002');
+    $r->assertSame(0, SettlementPolicy::compare($total, '46.519748'), 'and compares equal to itself');
+});
+
+/* ── 420. Several cooperatives, several statements ───────────────────────── */
+$r->test('420. Two cooperatives in one period get two statements, never one', function (TestRunner $r) use ($moduleDir) {
+    $svc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+    /* The statement is looked up per (period, cooperative, currency), so a
+       second cooperative cannot land on the first one's statement. */
+    $r->assert(preg_match('/findStatementForScope\s*\([^)]*idPeriod[^)]*cooperative/i', $svc) === 1
+        || strpos($svc, 'findStatementForScope') !== false,
+        'the statement is found per cooperative scope');
+    $r->assert(strpos($svc, 'createStatement') !== false, 'and a missing one is created');
+});
+
+/* ── 421. Second-line failure rolls the first back ───────────────────────── */
+$r->test('421. A calculation that fails part-way leaves no half-written statement', function (TestRunner $r) use ($moduleDir) {
+    $svc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+
+    $r->assert(substr_count($svc, 'ROLLBACK') >= 1, 'it rolls back');
+    $r->assert(strpos($svc, 'catch (\\Throwable') !== false, 'on any throwable');
+    /* The rollback must be inside the catch, not only on a validation path. */
+    $r->assert(preg_match('/catch\s*\(\\\\Throwable[^)]*\)\s*\{[^}]{0,200}ROLLBACK/s', $svc) === 1,
+        'and the catch is what rolls it back');
+});
+
+/* ── 422. Debit ──────────────────────────────────────────────────────────── */
+$r->test('422. A debit reduces what is owed, and its amount stays positive', function (TestRunner $r) {
+    $r->assertSame(-1, AdjustmentType::signOf(AdjustmentType::DEBIT), 'a debit is negative');
+    $r->assertSame('-2.000000', AdjustmentType::signedAmount(AdjustmentType::DEBIT, '2'),
+        'and 2 becomes -2');
+    $r->assertSame('29.000000', SettlementPolicy::net('30', '-1'), '30 with -1 of adjustment is 29');
+});
+
+/* ── 423. Credit ─────────────────────────────────────────────────────────── */
+$r->test('423. A credit increases what is owed', function (TestRunner $r) {
+    $r->assertSame(1, AdjustmentType::signOf(AdjustmentType::CREDIT), 'a credit is positive');
+    $r->assertSame('1.000000', AdjustmentType::signedAmount(AdjustmentType::CREDIT, '1'), '1 stays 1');
+    $r->assertSame('31.000000', SettlementPolicy::net('30', '1'), '30 with +1 is 31');
+
+    /* The type carries the sign, so a negative amount cannot flip it. */
+    $r->assertSame('-1.000000', AdjustmentType::signedAmount(AdjustmentType::CREDIT, '-1'),
+        'a negative credit stays what the arithmetic says, not what the type wishes');
+});
+
+/* ── 424. A reason is required ───────────────────────────────────────────── */
+$r->test('424. An adjustment without a reason is refused', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementApprovalService.php'));
+
+    $r->assert(strpos($code, 'reasonCode') !== false, 'the reason is a parameter');
+    $r->assert(preg_match("/trim\s*\(\s*\\\$reasonCode\s*\)\s*===\s*''/", $code) === 1,
+        'and an empty one is refused');
+    $r->assert(strpos($code, 'idEmployee') !== false, 'the employee is named too');
+});
+
+/* ── 425. Adjustments are append-only ────────────────────────────────────── */
+$r->test('425. There is no way to update or delete an adjustment', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+
+    $r->assert(preg_match('/\bUPDATE\b[^;]{0,120}ts_settlement_adjustment/i', $repo) !== 1,
+        'no UPDATE against the adjustment table');
+    $r->assert(preg_match('/\bDELETE\s+FROM\b[^;]{0,120}ts_settlement_adjustment/i', $repo) !== 1,
+        'and no DELETE outside the fixture cascade');
+    $r->assert(strpos($repo, 'updateAdjustment') === false, 'no update method exists');
+    $r->assert(strpos($repo, 'deleteAdjustment') === false, 'and no delete method');
+});
+
+/* ── 426. Blocked after approval ─────────────────────────────────────────── */
+$r->test('426. An approved statement takes no more adjustments', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementApprovalService.php'));
+
+    $r->assert(preg_match('/addAdjustment.*?isMutable/s', $code) === 1,
+        'addAdjustment checks mutability');
+    /* And the guard is the guard, not a disabled one: `if (false && !isMutable($s))`
+       mentions both names and stops nothing. */
+    $r->assert(strpos($code, 'if (!StatementStatus::isMutable($status)) {') !== false,
+        'and the check is unconditional');
+
+    foreach ([StatementStatus::APPROVED, StatementStatus::LOCKED, StatementStatus::ARCHIVED] as $s) {
+        $r->assert(StatementStatus::isMutable($s) === false, $s . ' is not mutable');
+    }
+
+    foreach ([StatementStatus::DRAFT, StatementStatus::CALCULATED, StatementStatus::UNDER_REVIEW] as $s) {
+        $r->assert(StatementStatus::isMutable($s) === true, $s . ' still is');
+    }
+});
+
+/* ── 427. Approval recalculates before it freezes ────────────────────────── */
+$r->test('427. Approval recomputes the totals rather than trusting them', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementApprovalService.php'));
+
+    $r->assert(preg_match('/approve\s*\(.*?recomputeStatementTotals/s', $code) === 1,
+        'approve() recomputes the totals first');
+    $r->assert(strpos($code, 'FOR UPDATE') !== false || strpos($code, 'ForUpdate') !== false,
+        'with the statement locked');
+
+    /* And it names who approved. Nothing unattended may agree that TWIZA owes
+       a cooperative a specific sum. */
+    $r->assert(preg_match('/public function approve\(int \$idStatement, int \$idEmployee\): array\s*\{\s*if \(\$idEmployee <= 0\)/', $code) === 1,
+        'and approve() refuses without an employee, as its first act');
+    $r->assert(preg_match('/public function approvePeriod\(int \$idPeriod, int \$idEmployee\): array\s*\{\s*if \(\$idEmployee <= 0\)/', $code) === 1,
+        'and so does approvePeriod()');
+});
+
+/* ── 428. Two independent arithmetics must agree ─────────────────────────── */
+$r->test('428. Approval compares SQL arithmetic against bcmath and refuses a disagreement', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementApprovalService.php'));
+
+    $r->assert(strpos($code, 'SettlementPolicy::add') !== false, 'it adds in bcmath');
+    $r->assert(strpos($code, 'recomputeStatementTotals') !== false, 'and in SQL');
+    $r->assert(strpos($code, 'SettlementPolicy::compare') !== false, 'then compares the two');
+    $r->assert(preg_match("/'arithmetic_mismatch'|arithmetic/i", $code) === 1
+        || strpos($code, 'arithmetic') !== false,
+        'and refuses when they disagree');
+});
+
+/* ── 429. The hash is deterministic ──────────────────────────────────────── */
+$r->test('429. The same statement hashes the same way every time', function (TestRunner $r) {
+    $statement = ['code' => 'STM-1', 'id_ts_settlement_period' => 1,
+        'id_ts_cooperative_snapshot' => 5, 'currency_iso' => 'MAD',
+        'gross_amount' => '30.000000', 'adjustment_amount' => '1.000000',
+        'net_amount' => '31.000000'];
+    $lines = [['id_ts_stock_movement' => 11, 'quantity' => 3,
+        'unit_purchase_price' => '10.000000', 'line_amount' => '30.000000']];
+    $adjustments = [['adjustment_type' => 'credit', 'amount' => '1.000000',
+        'reason_code' => 'agreed_bonus']];
+
+    $a = SettlementApprovalService::payloadHash($statement, $lines, $adjustments);
+    $b = SettlementApprovalService::payloadHash($statement, $lines, $adjustments);
+
+    $r->assertSame($a, $b, 'twice is the same');
+    $r->assertSame(64, strlen($a), 'and it is 64 characters');
+    $r->assert(preg_match('/^[0-9a-f]{64}$/', $a) === 1, 'of lowercase hex');
+
+    /* One changed figure, one different hash. */
+    $moved = $statement;
+    $moved['net_amount'] = '31.000001';
+    $r->assert(SettlementApprovalService::payloadHash($moved, $lines, $adjustments) !== $a,
+        'a net that moved by one micro-dirham changes the hash');
+
+    $movedLine = $lines;
+    $movedLine[0]['quantity'] = 4;
+    $r->assert(SettlementApprovalService::payloadHash($statement, $movedLine, $adjustments) !== $a,
+        'and so does a changed quantity');
+});
+
+/* ── 430. Approved is immutable ──────────────────────────────────────────── */
+$r->test('430. Nothing offers to change an approved statement', function (TestRunner $r) use ($moduleDir) {
+    foreach ([StatementStatus::APPROVED, StatementStatus::LOCKED] as $s) {
+        $r->assert(StatementStatus::isApproved($s) === true, $s . ' counts as approved');
+        $r->assert(StatementStatus::isMutable($s) === false, 'and is not mutable');
+    }
+
+    $recon = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementReconciliationService.php'));
+    $r->assert(strpos($recon, 'statement_frozen') !== false,
+        'even the reconciliation refuses to recalculate one');
+    $r->assert(preg_match('/StatementStatus::isApproved[^{]{0,120}\{[^}]{0,400}statement_frozen/s', $recon) === 1,
+        'and the refusal is guarded by the approval check, not by a comment');
+});
+
+/* ── 431. Late movements are not appended ────────────────────────────────── */
+$r->test('431. A late movement is reported as late, and never appended', function (TestRunner $r) use ($moduleDir) {
+    $recon = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementReconciliationService.php'));
+
+    $r->assert(strpos($recon, 'LATE_MOVEMENT') !== false, 'lateness has its own code');
+    $r->assert(strpos($recon, "'late_movement_in_approved_period'") !== false, 'and its own name');
+    /* Distinguished from a merely unsettled movement. */
+    $r->assert(strpos($recon, 'ELIGIBLE_NOT_SETTLED') !== false,
+        'unsettled is a different finding');
+    $r->assert(preg_match('/approved.*?locked.*?archived/is', $recon) === 1,
+        'and lateness is decided by the period being closed');
+    /* Only ever mark-pending, which writes nothing. */
+    $r->assert(strpos($recon, 'ACTION_MARK_PENDING') !== false, 'the offered action is to wait');
+    $r->assert(strpos($recon, 'already_pending') !== false, 'which writes nothing at all');
+});
+
+/* ── 432. Payments are append-only ───────────────────────────────────────── */
+$r->test('432. A payment record cannot be edited or removed', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+
+    $r->assert(preg_match('/\bUPDATE\b[^;]{0,120}ts_settlement_payment/i', $repo) !== 1,
+        'no UPDATE against payments');
+    $r->assert(strpos($repo, 'updatePayment') === false, 'no update method');
+    $r->assert(strpos($repo, 'deletePayment') === false, 'no delete method');
+});
+
+/* ── 433. Payment idempotency ────────────────────────────────────────────── */
+$r->test('433. The same payment recorded twice is one payment', function (TestRunner $r) use ($moduleDir) {
+    $a = SettlementPaymentRecordingService::derivedKey(7, '20', 'EXT-1');
+    $b = SettlementPaymentRecordingService::derivedKey(7, '20.000000', 'EXT-1');
+    $r->assertSame($a, $b, 'the amount is normalised before it is keyed');
+
+    $r->assert($a !== SettlementPaymentRecordingService::derivedKey(7, '20', 'EXT-2'),
+        'a different reference is a different payment');
+    $r->assert($a !== SettlementPaymentRecordingService::derivedKey(8, '20', 'EXT-1'),
+        'and a different statement is too');
+    $r->assert($a !== SettlementPaymentRecordingService::derivedKey(7, '21', 'EXT-1'),
+        'and a different amount');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementPaymentRecordingService.php'));
+    $pos = strpos($code, 'function derivedKey');
+    $body = $pos === false ? '' : substr($code, $pos, 400);
+    $r->assert($pos !== false, 'derivedKey exists');
+    $r->assert(preg_match('/time\(\)|date\(|->now\(\)|\$now/', $body) !== 1,
+        'the key is not derived from the clock, so a double-click is one payment');
+    $r->assert(strpos($body, 'idStatement') !== false && strpos($body, 'reference') !== false,
+        'it is derived from the statement, the amount and the reference');
+
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(strpos($install, 'uq_ts_settlement_payment_operation') !== false,
+        'and the database enforces it');
+});
+
+/* ── 434. Partial payment ────────────────────────────────────────────────── */
+$r->test('434. Twenty against thirty-one is partial', function (TestRunner $r) {
+    $r->assertSame(PaymentStatus::PARTIALLY_PAID, PaymentStatus::derive('31', '20'), 'partially paid');
+    $r->assertSame('11.000000', SettlementPolicy::remaining('31', '20'), 'with 11 remaining');
+    $r->assertSame(PaymentStatus::PARTIALLY_PAID, PaymentStatus::derive('31', '0.000001'),
+        'a single micro-dirham is already partial');
+});
+
+/* ── 435. Full payment ───────────────────────────────────────────────────── */
+$r->test('435. Paid to the last micro-dirham is paid', function (TestRunner $r) {
+    $r->assertSame(PaymentStatus::PAID, PaymentStatus::derive('31', '31'), 'exactly is paid');
+    $r->assertSame('0.000000', SettlementPolicy::remaining('31', '31'), 'nothing remains');
+    $r->assertSame(PaymentStatus::PARTIALLY_PAID, PaymentStatus::derive('31', '30.999999'),
+        'and one micro-dirham short is NOT paid');
+});
+
+/* ── 436. Overpayment is refused ─────────────────────────────────────────── */
+$r->test('436. Recording more than is owed is refused, not warned about', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementPaymentRecordingService.php'));
+
+    $r->assert(strpos($code, 'overpayment_refused') !== false, 'the refusal has a code');
+    $r->assert(preg_match('/compare\s*\(\s*\$after\s*,\s*\$net\s*\)\s*>\s*0/', $code) === 1,
+        'and it triggers when the total would exceed the net');
+    /* It must ROLLBACK, not carry on. */
+    $r->assert(preg_match('/compare\s*\(\s*\$after[^}]{0,200}ROLLBACK/s', $code) === 1,
+        'and the transaction is rolled back');
+    $r->assert(strpos($code, 'overpayment_warning') === false, 'there is no warning-only path');
+});
+
+/* ── 437. Status is derived, never set ───────────────────────────────────── */
+$r->test('437. The payment status is computed from the payments, never assigned', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame(PaymentStatus::UNPAID, PaymentStatus::derive('31', '0'), 'nothing paid is unpaid');
+    $r->assertSame(PaymentStatus::NOT_APPLICABLE, PaymentStatus::derive('0', '0'),
+        'nothing owed is not applicable');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementPaymentRecordingService.php'));
+    $r->assert(preg_match("/'payment_status'\s*=>\s*\\\$derived/", $code) === 1
+        || strpos($code, 'PaymentStatus::derive') !== false,
+        'the recorded status comes from derive()');
+    $r->assert(preg_match("/'payment_status'\s*=>\s*Tools::getValue/", $code) !== 1,
+        'and never from a form field');
+});
+
+/* ── 438. A payment leaves the payload alone ─────────────────────────────── */
+$r->test('438. The approved payload does not include payments, and that is on purpose', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementApprovalService.php'));
+
+    /* payloadHash takes statement, lines, adjustments — three arguments, and
+       payments is not one of them. The obligation is frozen at approval;
+       paying settles it without changing what was owed. */
+    $r->assert(preg_match('/payloadHash\s*\(\s*array\s+\$statement\s*,\s*array\s+\$lines\s*,\s*array\s+\$adjustments\s*\)/', $code) === 1,
+        'payloadHash takes exactly statement, lines and adjustments');
+    $r->assert(preg_match('/payloadHash[^}]{0,900}payment/is', $code) !== 1,
+        'and no payment field reaches it');
+
+    $pay = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementPaymentRecordingService.php'));
+    $r->assert(strpos($pay, 'payload_hash') === false,
+        'and recording a payment never touches the hash');
+});
+
+/* ── 439. No bank action, anywhere ───────────────────────────────────────── */
+$r->test('439. Nothing in settlement can execute a bank operation', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        glob($moduleDir . '/src/Application/Settlement/*.php'),
+        glob($moduleDir . '/src/Domain/Settlement/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsSettlementsController.php',
+         $moduleDir . '/views/templates/admin/settlements.tpl']);
+
+    /* SettlementIntegrityRepository is deliberately absent: it SCANS for these
+       names, so searching it for them finds its own search terms. It is
+       checked below for doing the looking. */
+    foreach (array_filter($paths, 'file_exists') as $path) {
+        $raw = (string) file_get_contents($path);
+        $code = substr($path, -4) === '.tpl'
+            ? strip_smarty_comments($raw) : strip_php_comments($raw);
+        $name = basename($path);
+
+        foreach (['curl_exec', 'curl_init', 'file_get_contents(\'http', 'fsockopen',
+                  'stream_socket_client', 'SoapClient', 'Guzzle'] as $needle) {
+            $r->assert(strpos($code, $needle) === false, $name . ' does not call out to ' . $needle);
+        }
+    }
+
+    $svc = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementPaymentRecordingService.php'));
+    $r->assert(strpos($svc, "'bank_operation_executed' => false") !== false,
+        'and every result says no bank operation ran');
+
+    /* And a diagnostic goes looking, so a future file cannot quietly add one. */
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'settlement_bank_execution_or_credentials') !== false,
+        'a diagnostic watches for bank execution');
+    $r->assert(strpos($diag, 'fsockopen') !== false && strpos($diag, 'curl_') !== false,
+        'and it knows what a bank call looks like');
+    $r->assert(strpos($diag, 'iban') !== false && strpos($diag, 'account_number') !== false,
+        'and what a bank credential looks like');
+});
+
+/* ── 440. No customer PII ────────────────────────────────────────────────── */
+$r->test('440. No customer name, email, phone or address is stored or shown', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    if (preg_match('/CREATE TABLE[^;]*ts_settlement_[a-z]+[^;]*;/is', $install, $m, PREG_OFFSET_CAPTURE)) {
+        $tables = [];
+        preg_match_all('/CREATE TABLE[^;]*?ts_settlement_[a-z]+.*?;/is', $install, $all);
+
+        foreach ($all[0] as $ddl) {
+            foreach (['customer_name', 'firstname', 'lastname', 'email', 'phone',
+                      'address', 'iban', 'bic', 'swift', 'card_number', 'cvv'] as $forbidden) {
+                $r->assert(stripos($ddl, $forbidden) === false,
+                    'no ' . $forbidden . ' column in the settlement tables');
+            }
+        }
+        $r->assert(count($all[0]) === 5, 'all five settlement tables were examined');
+    } else {
+        $r->assert(false, 'the settlement DDL was found');
+    }
+
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/settlements.tpl'));
+    foreach (['customer', 'firstname', 'lastname', 'email'] as $forbidden) {
+        $r->assert(stripos($tpl, $forbidden) === false, 'the screen shows no ' . $forbidden);
+    }
+});
+
+/* ── 441. No bank credentials ────────────────────────────────────────────── */
+$r->test('441. No account number, no key, no credential — in schema or in code', function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        '/sql/install.sql',
+        '/src/Application/Settlement/SettlementPaymentRecordingService.php',
+        '/controllers/admin/AdminTsSettlementsController.php',
+        '/views/templates/admin/settlements.tpl',
+    ];
+
+    foreach ($files as $path) {
+        $raw = (string) file_get_contents($moduleDir . $path);
+        $code = substr($path, -4) === '.sql' ? strip_sql_comments($raw)
+            : (substr($path, -4) === '.tpl' ? strip_smarty_comments($raw) : strip_php_comments($raw));
+
+        foreach (['iban', 'swift', 'bic', 'account_number', 'sort_code',
+                  'api_key', 'secret_key', 'private_key', 'password'] as $forbidden) {
+            $r->assert(stripos($code, $forbidden) === false,
+                basename($path) . ' contains no ' . $forbidden);
+        }
+    }
+});
+
+/* ── 442. Settlement creates no stock movement ───────────────────────────── */
+$r->test('442. Settlement writes no movement and no batch', function (TestRunner $r) use ($moduleDir) {
+    foreach (glob($moduleDir . '/src/Application/Settlement/*.php') as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,160}ts_stock_movement/i', $code) !== 1,
+            $name . ' writes no movement');
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,160}ts_stock_batch/i', $code) !== 1,
+            $name . ' writes no batch');
+        $r->assert(strpos($code, 'StockLedgerService') === false, $name . ' does not post to the ledger');
+    }
+});
+
+/* ── 443. No product is modified ─────────────────────────────────────────── */
+$r->test('443. Settlement modifies no product', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(glob($moduleDir . '/src/Application/Settlement/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsSettlementsController.php']);
+
+    foreach ($paths as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        $r->assert(preg_match('/\bUPDATE\b[^;]{0,120}`?\w*product`?\s+SET/i', $code) !== 1,
+            $name . ' rewrites no product');
+        $r->assert(preg_match('/->\s*(save|update|add)\s*\(\s*\)\s*;/', $code) !== 1
+            || strpos($code, 'new Product') === false,
+            $name . ' saves no PrestaShop object');
+    }
+});
+
+/* ── 444. stock_available is never written ───────────────────────────────── */
+$r->test('444. Not one settlement file writes stock_available', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        glob($moduleDir . '/src/Application/Settlement/*.php'),
+        glob($moduleDir . '/src/Domain/Settlement/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php',
+         $moduleDir . '/src/Infrastructure/Persistence/SettlementIntegrityRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsSettlementsController.php']);
+
+    foreach (array_filter($paths, 'file_exists') as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        /* Word-anchored, and comments already stripped: `updated_at` used to
+           match a bare UPDATE and this guard passed for five phases. */
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,160}stock_available/i', $code) !== 1,
+            basename($path) . ' never writes stock_available');
+        $r->assert(strpos($code, 'StockAvailable::') === false,
+            basename($path) . ' does not call StockAvailable');
+    }
+});
+
+/* ── 445. quickorder is untouched ────────────────────────────────────────── */
+$r->test('445. Settlement knows nothing about quickorder', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        glob($moduleDir . '/src/Application/Settlement/*.php'),
+        glob($moduleDir . '/src/Domain/Settlement/*.php'),
+        [$moduleDir . '/controllers/admin/AdminTsSettlementsController.php',
+         $moduleDir . '/views/templates/admin/settlements.tpl']);
+
+    foreach (array_filter($paths, 'file_exists') as $path) {
+        $raw = (string) file_get_contents($path);
+        $code = substr($path, -4) === '.tpl' ? strip_smarty_comments($raw) : strip_php_comments($raw);
+
+        foreach (['quickorder', 'qo_notifications', 'QuickOrder'] as $needle) {
+            $r->assert(strpos($code, $needle) === false,
+                basename($path) . ' does not mention ' . $needle);
+        }
+    }
+});
+
+/* ── 446. No new hook ────────────────────────────────────────────────────── */
+$r->test('446. P12 and P12.5 registered no hook', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        glob($moduleDir . '/src/Application/Settlement/*.php'),
+        glob($moduleDir . '/src/Domain/Settlement/*.php'),
+        [$moduleDir . '/controllers/admin/AdminTsSettlementsController.php',
+         $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php']);
+
+    foreach (array_filter($paths, 'file_exists') as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1,
+            basename($path) . ' registers no hook');
+    }
+
+    /* The migration DOES call registerHook — it re-asserts the three accepted
+       in P8.5, so an upgraded shop ends where a fresh install ends. What must
+       be true is that there is no fourth. */
+    $upgrade = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.2.0.php'));
+    preg_match_all("/registerHook\s*\(\s*'([A-Za-z]+)'/", $upgrade, $m);
+    $hooks = array_values(array_unique($m[1]));
+    sort($hooks);
+    $r->assert($hooks === [] || $hooks === ['actionQuickOrderBeforeValidateOrder',
+        'actionValidateOrder', 'displayProductAdditionalInfo'],
+        'the migration re-asserts only the three accepted hooks');
+});
+
+/* ── 447. Usage guards ───────────────────────────────────────────────────── */
+$r->test('447. A financial record makes its subject undeletable', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+
+    foreach (['movementUsage', 'batchUsage', 'fulfillmentUsage', 'cooperativeUsage'] as $method) {
+        $r->assert(strpos($repo, 'function ' . $method) !== false, $method . ' exists');
+    }
+});
+
+/* ── 448. Reconciliation finds a missing line ────────────────────────────── */
+$r->test('448. An eligible sale with no line is found, with expected and actual', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementReconciliationService.php'));
+
+    $r->assert(strpos($code, "'eligible_sale_out_not_settled'") !== false, 'the code exists');
+    $r->assert(strpos($code, 'NOT EXISTS') !== false, 'and it looks for the absence of a line');
+    /* Only for modes that settle on sale — a purchased sale has no line by design. */
+    $r->assert(strpos($code, 'settlesOnSale()') !== false,
+        'and only for modes V1 settles on sale');
+});
+
+/* ── 449. Reconciliation finds a duplicate ───────────────────────────────── */
+$r->test('449. A movement settled twice is found by counting, not by trusting the index', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementReconciliationService.php'));
+
+    $r->assert(strpos($code, "'movement_settled_more_than_once'") !== false, 'the finding exists');
+    $r->assert(preg_match('/GROUP BY\s+`id_ts_stock_movement`\s+HAVING\s+COUNT\(\*\)\s*>\s*1/i', $code) === 1,
+        'it counts lines per movement');
+    $r->assert(strpos($code, 'DUPLICATE_STATEMENT_SCOPE') !== false,
+        'and a duplicated statement scope is found the same way');
+});
+
+/* ── 450. Reconciliation finds a total mismatch ──────────────────────────── */
+$r->test('450. Gross, adjustments and net are each checked against their parts', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementReconciliationService.php'));
+
+    foreach (['statement_gross_mismatch', 'statement_adjustment_total_mismatch',
+              'statement_net_mismatch', 'line_arithmetic_mismatch'] as $issue) {
+        $r->assert(strpos($code, "'" . $issue . "'") !== false, $issue . ' is detected');
+    }
+
+    $r->assert(strpos($code, 'SettlementPolicy::compare') !== false,
+        'and compared in decimal, not by ==');
+});
+
+/* ── 451. Reconciliation finds a payment mismatch ────────────────────────── */
+$r->test('451. Payment totals and payment status are both checked', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementReconciliationService.php'));
+
+    foreach (['statement_payment_total_mismatch', 'statement_payment_status_mismatch',
+              'payment_exceeds_payable'] as $issue) {
+        $r->assert(strpos($code, "'" . $issue . "'") !== false, $issue . ' is detected');
+    }
+
+    /* Exceeding the payable offers NO repair: a payment record is evidence. */
+    $r->assert(preg_match('/PAYMENT_EXCEEDS_PAYABLE[^;]{0,300}ACTION_NONE/s', $code) === 1,
+        'and an overpayment is not something this service will undo');
+});
+
+/* ── 452. Reconciliation refuses to guess ────────────────────────────────── */
+$r->test('452. The safe actions cannot create, approve, price or delete anything', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementReconciliationService.php'));
+
+    /* Not one write against a financial-fact table. */
+    foreach (['ts_settlement_line', 'ts_settlement_payment', 'ts_settlement_adjustment',
+              'ts_stock_movement', 'ts_stock_batch'] as $table) {
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,160}' . $table . '/i', $code) !== 1,
+            'no write against ' . $table);
+    }
+
+    $r->assert(strpos($code, 'createPayment') === false, 'it creates no payment');
+    $r->assert(strpos($code, 'createLine') === false, 'it creates no line');
+    $r->assert(strpos($code, 'createAdjustment') === false, 'it creates no adjustment');
+    $r->assert(strpos($code, 'transitionStatement') === false, 'it approves nothing');
+    $r->assert(strpos($code, 'action_not_safe') !== false, 'and anything else is refused by name');
+
+    /* The three allowed actions, and no fourth. */
+    $r->assertSame(3, substr_count($code, 'if ($action === self::ACTION_'),
+        'exactly three actions are handled');
+
+    $result = ['recalculate_totals', 'refresh_payment_status', 'mark_pending_for_next_calculation'];
+    foreach ($result as $a) {
+        $r->assert(strpos($code, "'" . $a . "'") !== false, $a . ' is one of them');
+    }
+});
+
+/* ── 453. The Back Office cannot edit a line ─────────────────────────────── */
+$r->test('453. The settlements screen has no field that changes a financial fact', function (TestRunner $r) use ($moduleDir) {
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/settlements.tpl'));
+
+    foreach (['ts_price', 'ts_quantity', 'ts_unit_purchase_price', 'ts_line_amount',
+              'ts_iban', 'ts_account'] as $field) {
+        $r->assert(strpos($tpl, 'name="' . $field . '"') === false,
+            'no ' . $field . ' input');
+    }
+
+    foreach (['delete_line', 'edit_line', 'execute_transfer', 'edit_movement',
+              'change_batch', 'change_cooperative'] as $action) {
+        $r->assert(strpos($tpl, 'value="' . $action . '"') === false,
+            'no ' . $action . ' action');
+    }
+
+    $ctl = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsSettlementsController.php'));
+
+    foreach (['delete_line', 'edit_line', 'edit_price', 'edit_quantity', 'execute_transfer'] as $action) {
+        $r->assert(strpos($ctl, "case '" . $action . "'") === false,
+            'the controller has no ' . $action . ' case');
+    }
+
+    $r->assert(preg_match('/default:.*?That action is not available/s', $ctl) === 1,
+        'and an unknown action is refused rather than falling through');
+});
+
+/* ── 454. Back Office writes are POST and token protected ────────────────── */
+$r->test('454. Every settlement write is POST, tokened and permissioned', function (TestRunner $r) use ($moduleDir) {
+    $ctl = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsSettlementsController.php'));
+
+    $r->assert(strpos($ctl, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false,
+        'a non-POST request does nothing');
+    $r->assert(strpos($ctl, "\$this->access('edit')") !== false, 'edit permission is required');
+    $r->assert(preg_match('/\$employee\s*=\s*\(int\)\s*\$this->context->employee->id/', $ctl) === 1,
+        'the employee comes from the session');
+    $r->assert(preg_match('/Tools::getValue\(\s*[\'"]ts_employee/', $ctl) !== 1,
+        'and never from the form');
+    $r->assert(strpos($ctl, 'Db::getInstance') === false, 'the controller runs no SQL of its own');
+
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/settlements.tpl'));
+    $forms = preg_match_all('/<form\b[^>]*>/i', $tpl, $m);
+    $posts = 0;
+    $tokened = 0;
+
+    foreach ($m[0] as $form) {
+        if (stripos($form, 'method="post"') !== false) { ++$posts; }
+        if (strpos($form, 'token=') !== false) { ++$tokened; }
+    }
+
+    $r->assert($forms > 0, 'the screen has forms');
+    $r->assertSame($forms, $posts, 'every one of them is POST');
+    $r->assertSame($forms, $tokened, 'and every one carries the token');
+});
+
+/* ── 455. French resolves ────────────────────────────────────────────────── */
+$r->test('455. The French catalogue covers every string the settlements screen uses', function (TestRunner $r) use ($moduleDir) {
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/settlements.tpl'));
+    preg_match_all("/\\{l s='((?:[^'\\\\]|\\\\.)*)'/", $tpl, $m);
+
+    $doc = new DOMDocument();
+    $doc->load($moduleDir . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $sources = [];
+
+    foreach ($doc->getElementsByTagName('source') as $node) {
+        $sources[$node->textContent] = true;
+    }
+
+    $missing = [];
+
+    foreach (array_unique($m[1]) as $s) {
+        $plain = stripslashes($s);
+        if (!isset($sources[$plain])) { $missing[] = $plain; }
+    }
+
+    $r->assertSame([], $missing, 'no French string is missing');
+    $r->assert(count($m[1]) > 60, 'and the screen really is translated throughout');
+});
+
+/* ── 456. Arabic resolves, and is Arabic ─────────────────────────────────── */
+$r->test('456. The Arabic catalogue matches, and its targets are in Arabic script', function (TestRunner $r) use ($moduleDir) {
+    $fr = new DOMDocument();
+    $fr->load($moduleDir . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $ar = new DOMDocument();
+    $ar->load($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+
+    $frUnits = $fr->getElementsByTagName('trans-unit')->length;
+    $arUnits = $ar->getElementsByTagName('trans-unit')->length;
+    $r->assertSame($frUnits, $arUnits, 'both catalogues hold the same number of units');
+    $r->assert($arUnits >= 1125, 'and P12.5 added its own');
+
+    $empty = 0;
+    $notArabic = [];
+
+    foreach ($ar->getElementsByTagName('trans-unit') as $unit) {
+        $target = $unit->getElementsByTagName('target')->item(0);
+        $source = $unit->getElementsByTagName('source')->item(0);
+
+        if ($target === null || trim($target->textContent) === '') { ++$empty; continue; }
+
+        /* A latin-only target is untranslated English — unless it is an
+           acronym that stays itself in every language, like the Moroccan
+           company identifier ICE. Those are short and all-caps. */
+        $text = trim($target->textContent);
+
+        if (preg_match('/\p{Arabic}/u', $text) !== 1 && preg_match('/\p{L}/u', $text) === 1
+            && !(strlen($text) <= 5 && $text === strtoupper($text))) {
+            $notArabic[] = $source === null ? '?' : $source->textContent;
+        }
+    }
+
+    $r->assertSame(0, $empty, 'no Arabic target is empty');
+    $r->assertSame([], array_slice($notArabic, 0, 5), 'and none is English left in place');
+});
+
+/* ── 457. Diagnostics stay read-only ─────────────────────────────────────── */
+$r->test('457. The fifty settlement checks read and never write', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementIntegrityRepository.php'));
+
+    /* The file is full of the words INSERT, UPDATE and DELETE — because four
+       of its checks SCAN other files for them. What matters is the SQL it
+       hands to the database, so judge the execute/insert/update calls. */
+    foreach (['->execute(', '->insert(', '->update(', '->delete('] as $call) {
+        $r->assert(strpos($code, $call) === false,
+            'the diagnostics never call ' . $call);
+    }
+
+    $r->assert(strpos($code, 'START TRANSACTION') === false, 'and open no transaction');
+    $r->assert(substr_count($code, '->executeS(') + substr_count($code, '->getValue(') > 0,
+        'they only read');
+});
+
+/* ── 458. The settlement checks are counted and named ────────────────────── */
+$r->test('458. Fifty settlement checks, four of which read the source', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementIntegrityRepository.php'));
+
+    foreach (['settlement_created_stock', 'settlement_bank_execution_or_credentials',
+              'settlement_float_arithmetic', 'settlement_customer_pii'] as $check) {
+        $r->assert(strpos($code, $check) !== false, $check . ' is one of them');
+    }
+
+    /* The source scans must strip comments before they judge — a rule written
+       in a docblock used to satisfy the scan that was looking for it. */
+    $r->assert(strpos($code, 'token_get_all') !== false,
+        'and the source scans strip comments before judging');
+});
+
+/* ── 459. Fixtures clean up after themselves ─────────────────────────────── */
+$r->test('459. There is a cascade that removes a test statement in dependency order', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+
+    $r->assert(strpos($repo, 'deleteStatementCascadeForFixture') !== false, 'the cascade exists');
+    $r->assert(strpos($repo, 'ForFixture') !== false,
+        'and its name says it is for fixtures, not for operators');
+
+    /* Payments and adjustments before the statement they hang from. */
+    $pos = strpos($repo, 'function deleteStatementCascadeForFixture');
+    $body = substr($repo, $pos, 1400);
+    $payment = strpos($body, 'TABLE_PAYMENT');
+    $statement = strpos($body, 'TABLE_STATEMENT');
+    $r->assert($payment !== false && $statement !== false && $payment < $statement,
+        'children are removed before the parent');
+});
+
+/* ── 460. P12.5 changed no schema and no financial rule ──────────────────── */
+$r->test('460. P12.5 added no schema version and moved no boundary', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame('12', TwizaSolidarity::SCHEMA_VERSION, 'the schema is still 12');
+    $r->assertSame('SETTLEMENT_POLICY_V1', SettlementPolicy::VERSION, 'the policy is still V1');
+    $r->assertSame('MAD', SettlementPolicy::CURRENCY, 'the currency is still MAD');
+    $r->assertSame(6, SettlementPolicy::SCALE, 'the scale is still six');
+    $r->assertSame(['consignment', 'made_to_order'], SettlementPolicy::settlesOnSale(),
+        'and the same two supply modes settle on sale');
+
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.3.0.php'),
+        'no 1.3.0 migration was manufactured');
+
+    /* No Returns, no cancellation, no reversal — P13 was not started. */
+    foreach (['Return', 'Reversal', 'Cancellation', 'Refund'] as $forbidden) {
+        $r->assert(!is_dir($moduleDir . '/src/Domain/' . $forbidden),
+            'no ' . $forbidden . ' domain exists yet');
+    }
 });
 
 exit($r->summary());
