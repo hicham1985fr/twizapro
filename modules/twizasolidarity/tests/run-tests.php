@@ -47,6 +47,11 @@ use Twiza\Solidarity\Domain\Cart\PlanPayload;
 use Twiza\Solidarity\Domain\Cart\PlanToken;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Domain\Cart\TokenTransport;
+use Twiza\Solidarity\Application\Reservation\ReservationService;
+use Twiza\Solidarity\Domain\Reservation\AllocationPolicy;
+use Twiza\Solidarity\Domain\Reservation\ReleaseReason;
+use Twiza\Solidarity\Domain\Reservation\ReservationStatus;
+use Twiza\Solidarity\Domain\Reservation\ReservationTtlPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OrderContextRepository;
 use Twiza\Solidarity\Infrastructure\PrestaShop\PlanTokenChannel;
@@ -204,8 +209,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('0.8.1', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.8.1');
-    $r->assertSame('8', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 8');
+    $r->assertSame('0.9.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 0.9.0');
+    $r->assertSame('9', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 9');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -469,8 +474,8 @@ $r->test('10. Uninstall policy retains business data by design', function (TestR
     $removesText = strtolower(implode(' ', $scope['removes']));
     $r->assert(strpos($removesText, 'drop') === false, 'nothing in the remove list drops a table');
 
-    $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'P8 declares 27 business tables: 23 through P6, plus 4 from P8');
-    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'the module owns 28 tables: 1 technical + 27 business');
+    $r->assertSame(30, count(SchemaInstaller::BUSINESS_TABLES), 'P9 declares 30 business tables: 23 through P6, 4 from P8, 3 from P9');
+    $r->assertSame(31, count(SchemaInstaller::OWNED_TABLES), 'the module owns 28 tables: 1 technical + 27 business');
     $r->assertSame('ts_schema_version', SchemaInstaller::OWNED_TABLES[0], 'the technical table is the schema registry');
     $r->assert(!in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true), 'the registry is NOT classified as business data');
     $r->assert(UninstallPolicy::futureBusinessDataRule() !== [], 'the future business-data rule is documented');
@@ -927,9 +932,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1 through 8'
+        'tables are mapped to schema versions 1 through 9'
     );
     $r->assertSame(
         8,
@@ -1445,12 +1450,12 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             'no "' . $table . '" table is owned'
         );
     }
-    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
-    $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables after P8');
+    $r->assertSame(31, count(SchemaInstaller::OWNED_TABLES), 'exactly 31 owned tables after P9');
+    $r->assertSame(30, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 30 business tables after P9');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 8 was introduced'
+        'no schema version beyond 9 was introduced'
     );
 
     /* No hook. */
@@ -2776,8 +2781,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('0.8.1', $version[1], 'the module version is 0.8.1');
-    $r->assertSame('8', $schema[1], 'the schema version is 8');
+    $r->assertSame('0.9.0', $version[1], 'the module version is 0.9.0');
+    $r->assertSame('9', $schema[1], 'the schema version is 9');
 
     /* A migration filename must match the version it upgrades TO, or
        PrestaShop never runs it. But a version does not imply a migration:
@@ -3511,11 +3516,11 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
         $r->assert(!in_array($p6, SchemaInstaller::OWNED_TABLES, true), $p6 . ' is not owned');
     }
 
-    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'still exactly 28 owned tables');
+    $r->assertSame(31, count(SchemaInstaller::OWNED_TABLES), 'still exactly 31 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 8'
+        'still no schema version beyond 9'
     );
 
     /* No hook, still. */
@@ -3851,8 +3856,8 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('0.8.1', $version[1], 'the module version is 0.8.1');
-    $r->assertSame('8', $schema[1], 'the schema version is 8');
+    $r->assertSame('0.9.0', $version[1], 'the module version is 0.9.0');
+    $r->assertSame('9', $schema[1], 'the schema version is 9');
 
     $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
     $r->assert(
@@ -3889,7 +3894,7 @@ $r->test('99. A fresh install produces exactly the schema the registry maps', fu
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(28, count($created), 'twenty-eight tables after P8');
+    $r->assertSame(31, count($created), 'thirty-one tables after P9');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -4577,12 +4582,12 @@ $r->test('121. No P6 entity, hook or front-office output exists', function (Test
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
-    $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables');
+    $r->assertSame(31, count(SchemaInstaller::OWNED_TABLES), 'exactly 31 owned tables after P9');
+    $r->assertSame(30, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 30 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 8'
+        'no schema version beyond 9'
     );
 
     $offenders = [];
@@ -5258,12 +5263,12 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
 $r->test('138. No P6 receiving entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     /* No schema change: P4.5 is a behaviour closure. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'8'/", $main) === 1, 'the schema version is 8');
-    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), '28 owned tables after P8');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'9'/", $main) === 1, 'the schema version is 9');
+    $r->assertSame(31, count(SchemaInstaller::OWNED_TABLES), '31 owned tables after P9');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 8'
+        'and no schema version beyond 9'
     );
 
     /* The P5 tables are asserted in tests 140 and 157. Everything below
@@ -5335,8 +5340,8 @@ $r->test('139. Schema 5 arrives through an additive, self-contained migration', 
 /* ── 140. version, schema and fresh-install parity ────────────────────── */
 $r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.1'/", $main) === 1, 'the module version is 0.8.1');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'8'/", $main) === 1, 'the schema version is 8');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.9\.0'/", $main) === 1, 'the module version is 0.9.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'9'/", $main) === 1, 'the schema version is 9');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
@@ -5352,7 +5357,7 @@ $r->test('140. Version, schema and a fresh install agree', function (TestRunner 
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(28, count($created), 'twenty-eight tables after P8');
+    $r->assertSame(31, count($created), 'thirty-one tables after P9');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -5997,12 +6002,12 @@ $r->test('157. P5 introduces no receiving, quality, reservation or fulfilment en
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'exactly 28 owned tables after P8');
-    $r->assertSame(27, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 27 business tables');
+    $r->assertSame(31, count(SchemaInstaller::OWNED_TABLES), 'exactly 31 owned tables after P9');
+    $r->assertSame(30, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 30 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 8'
+        'no schema version beyond 9'
     );
 
     /* The reserved movement types name the future without enabling it. */
@@ -6017,11 +6022,18 @@ $r->test('157. P5 introduces no receiving, quality, reservation or fulfilment en
         $code = strip_php_comments((string) file_get_contents($path));
         /* Word-boundary: `reserved()` is the list of movement types held
            back for later phases, not a reservation routine. */
-        if (preg_match('/function\s+(allocate|reserveStock|computeAvailability|fefo|fifo)\s*\(/i', $code)) {
+        /* P9 owns allocation, in its own namespace and nowhere else. The
+           assertion stays as tight as it was: the same routine appearing
+           in a P2–P8 file is still an offender. */
+        $isReservationNamespace = strpos($path, '/Domain/Reservation/') !== false
+            || strpos($path, '/Application/Reservation/') !== false;
+
+        if (!$isReservationNamespace
+            && preg_match('/function\s+(allocate|reserveStock|computeAvailability|fefo|fifo)\s*\(/i', $code)) {
             $offenders[] = basename($path);
         }
     }
-    $r->assertSame([], $offenders, 'no allocation, reservation or availability routine exists');
+    $r->assertSame([], $offenders, 'no allocation routine exists outside the P9 reservation namespace');
 });
 
 /* ── 158. no SQL in the ledger controller, and every write is guarded ─── */
@@ -6974,7 +6986,10 @@ $r->test('185. Reconciliation refuses anything it cannot prove', function (TestR
 
     /* A row AHEAD of the code — the code is older than the installation. */
     $db = VersionStateDb::staleModuleRow();
-    $db->moduleRow['version'] = '0.9.0';
+    /* Must stay AHEAD of whatever the code declares, so this fixture is
+       written relative to it rather than pinned to a literal that a
+       later phase silently catches up with. */
+    $db->moduleRow['version'] = '99.0.0';
     $problems = (new ModuleVersionReconciler($db))->verify($declared, $declaredSchema);
     $r->assert($problems !== [], 'a module row ahead of the declared version refuses reconciliation');
 
@@ -7352,8 +7367,8 @@ $r->test('192. The 0.7.0 migration is additive, idempotent and records the versi
 
 $r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.1'/", $main) === 1, 'the code declares 0.8.1');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'8'/", $main) === 1, 'and schema 8');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.9\.0'/", $main) === 1, 'the code declares 0.9.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'9'/", $main) === 1, 'and schema 9');
 
     /* The reconciler must know schema 6 exists, or it would refuse to
        reconcile the very version this phase ships. */
@@ -8206,16 +8221,16 @@ $r->test('209. Availability is a read model over the ledger, with no stored trut
         $r->assert(strpos($sql, '`PREFIX_' . $absent . '`') === false, 'no ' . $absent . ' table exists');
         $r->assert(!in_array($absent, SchemaInstaller::OWNED_TABLES, true), $absent . ' is not owned');
     }
-    $r->assertSame(28, count(SchemaInstaller::OWNED_TABLES), 'P7A added no table; P8 added four');
+    $r->assertSame(31, count(SchemaInstaller::OWNED_TABLES), 'P7A added no table; P8 added four; P9 added three');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 8'
+        'and no schema version beyond 9'
     );
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.8\.1'/", $main) === 1, 'the module version is 0.8.1');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'8'/", $main) === 1, 'and the schema version is now 8');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'0\.9\.0'/", $main) === 1, 'the module version is 0.9.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'9'/", $main) === 1, 'and the schema version is now 9');
     $r->assert(
         !is_file($moduleDir . '/upgrade/upgrade-0.7.1.php'),
         'no empty upgrade script was created just to move the version'
@@ -9876,14 +9891,14 @@ $r->test('256. Schema 7 declares the four context tables', function (TestRunner 
 $r->test('257. The declared module and schema versions agree with each other', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
 
-    $r->assert(strpos($main, "MODULE_VERSION = '0.8.1'") !== false, 'the module declares 0.8.1');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '8'") !== false, 'and schema 8');
+    $r->assert(strpos($main, "MODULE_VERSION = '0.9.0'") !== false, 'the module declares 0.9.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '9'") !== false, 'and schema 9');
 
     /* An upgrade script above the declared version means someone bumped a
        migration and forgot the constant — the state P5.75 was called for. */
     foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $path) {
         if (preg_match('/upgrade-([0-9.]+)\.php$/', (string) $path, $m)) {
-            $r->assert(version_compare($m[1], '0.8.1', '<='),
+            $r->assert(version_compare($m[1], '0.9.0', '<='),
                 'no upgrade file is above the declared version (' . $m[1] . ')');
         }
     }
@@ -9908,7 +9923,11 @@ $r->test('259. The context schema holds no stock and no personal data', function
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
     $start = strpos($sql, 'PREFIX_ts_cart_context`');
     $r->assert($start !== false, 'the context schema is present');
-    $block = substr($sql, $start);
+    /* BOUNDED to the P8 tables. Reading to end-of-file made this scan pick
+       up every table a later phase appended — and P9's allocations quite
+       correctly carry a batch id and a reserved quantity. */
+    $end = strpos($sql, 'PREFIX_ts_stock_reservation`');
+    $block = $end === false ? substr($sql, $start) : substr($sql, $start, $end - $start);
 
     /* THE DEFINING ABSENCE. A reserved-quantity column would make this a
        reservation table with a misleading name (ADR-102). */
@@ -11193,8 +11212,8 @@ $r->test('315. The 0.8.1 migration is additive and back-fills honestly', functio
     $r->assert($alterPos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '0.8.1'") !== false, 'the module declares 0.8.1');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '8'") !== false, 'and schema 8');
+    $r->assert(strpos($main, "MODULE_VERSION = '0.9.0'") !== false, 'the module declares 0.9.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '9'") !== false, 'and schema 9');
 });
 
 $r->test('316. Pre-validation refuses before an order exists, and consumes nothing', function (TestRunner $r) use ($moduleDir) {
@@ -11325,6 +11344,543 @@ $r->test('320. Two new failure codes, and one of them is not a failure', functio
         'but a contract page with no token is a real fault');
     $r->assert(AttachmentFailure::isBenign(AttachmentFailure::TOKEN_MISSING),
         'while ordinary tokenless traffic stays benign');
+});
+
+
+/**
+ * Every file P9 owns.
+ *
+ * By directory, so a file added tomorrow is covered by the boundary tests
+ * without anyone remembering to register it.
+ *
+ * @return string[]
+ */
+function p9_source_files(string $moduleDir): array
+{
+    $files = [];
+
+    foreach (['/src/Domain/Reservation', '/src/Application/Reservation'] as $dir) {
+        foreach ((array) glob($moduleDir . $dir . '/*.php') as $path) {
+            $files[] = (string) $path;
+        }
+    }
+
+    $files[] = $moduleDir . '/src/Infrastructure/Persistence/ReservationRepository.php';
+
+    return array_values(array_filter($files, 'is_file'));
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P9 — A CLAIM ON STOCK THAT IS NOT A MOVEMENT
+
+   The whole phase rests on one sentence: a reservation reduces what anybody
+   ELSE may reserve, and reduces nothing else. Topics 321, 334 and 335 are
+   that sentence written three ways.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('321. A reservation is not a ledger movement', function (TestRunner $r) use ($moduleDir) {
+    foreach (p9_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        /* Reading the movement table to compute a balance is the job.
+           WRITING one is the thing that must never happen (ADR-118). */
+        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,120}ts_stock_movement/i', $code) !== 1,
+            $name . ' writes no stock movement');
+        $r->assert(strpos($code, 'StockLedgerService') === false,
+            $name . ' does not reach for the ledger service');
+        $r->assert(stripos($code, 'sale_out') === false, $name . ' creates no sale_out');
+        $r->assert(preg_match('/(INSERT\s+INTO|UPDATE|DELETE\s+FROM)[^;]{0,160}stock_available/i', $code) !== 1,
+            $name . ' never writes stock_available');
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1, $name . ' registers no hook');
+        $r->assert(preg_match('/\b(class|function)\s+\w*(Fulfilment|Fulfillment|Shipment)\w*/i', $code) !== 1,
+            $name . ' defines no fulfilment entity');
+    }
+
+    /* And the schema has no column that could become a ledger. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $start = strpos($sql, 'PREFIX_ts_stock_reservation`');
+    $block = substr($sql, (int) $start);
+    $r->assert(stripos($block, 'quantity_delta') === false,
+        'no reservation table carries a quantity_delta column');
+});
+
+$r->test('322. Only active and confirmed reservations hold stock', function (TestRunner $r) {
+    /* THE most consequential list in the phase: anything on it stops another
+       customer buying those units, and anything missing frees stock somebody
+       is counting on (ADR-119). */
+    $r->assertSame(['active', 'confirmed'], ReservationStatus::holding(),
+        'exactly active and confirmed hold stock');
+
+    $r->assert(!ReservationStatus::isHolding(ReservationStatus::PENDING),
+        'pending holds nothing — it has no allocations yet');
+    foreach ([ReservationStatus::EXPIRED, ReservationStatus::RELEASED,
+              ReservationStatus::CANCELLED, ReservationStatus::FAILED,
+              ReservationStatus::CONSUMED] as $free) {
+        $r->assert(!ReservationStatus::isHolding($free), $free . ' holds nothing');
+    }
+
+    foreach (ReservationStatus::all() as $status) {
+        $r->assert(ReservationStatus::isValid($status), $status . ' is declared');
+        $r->assert(isset(ReservationStatus::labels()[$status]), $status . ' has a label');
+    }
+    $r->assert(!ReservationStatus::isValid('invented'), 'an invented status is refused');
+});
+
+$r->test('323. Consumed belongs to P10 and nothing may reach it from P9', function (TestRunner $r) use ($moduleDir) {
+    /* `consumed` means stock has LEFT the ledger. Only a sale_out movement
+       does that, and P9 writes none (ADR-118). */
+    $r->assert(ReservationStatus::isValid(ReservationStatus::CONSUMED), 'the word is declared');
+    $r->assert(ReservationStatus::isTerminal(ReservationStatus::CONSUMED), 'and is terminal');
+
+    /* Reachable ONLY from confirmed, which is how P10 will use it. */
+    $r->assert(in_array(ReservationStatus::CONSUMED,
+        ReservationStatus::allowedFrom(ReservationStatus::CONFIRMED), true),
+        'confirmed may one day become consumed');
+    $r->assert(!in_array(ReservationStatus::CONSUMED,
+        ReservationStatus::allowedFrom(ReservationStatus::ACTIVE), true),
+        'but an active reservation cannot jump straight to consumed');
+
+    /* And no P9 service ever writes it. */
+    foreach (p9_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (basename($path) === 'ReservationStatus.php') {
+            continue;
+        }
+
+        $r->assert(strpos($code, 'ReservationStatus::CONSUMED') === false,
+            basename($path) . ' never writes the consumed status');
+    }
+});
+
+$r->test('324. Every terminal status is terminal', function (TestRunner $r) {
+    foreach (ReservationStatus::terminal() as $terminal) {
+        $r->assertSame([], ReservationStatus::allowedFrom($terminal),
+            $terminal . ' has no successor at all');
+    }
+
+    /* The path that must work. */
+    $r->assert(ReservationStatus::canTransition(ReservationStatus::ACTIVE, ReservationStatus::CONFIRMED),
+        'active may be confirmed');
+    $r->assert(ReservationStatus::canTransition(ReservationStatus::ACTIVE, ReservationStatus::RELEASED),
+        'and may be released');
+
+    /* THE ONE THAT MATTERS: a confirmed reservation belongs to a real order,
+       and releasing it means cancelling that order — a workflow, not a status
+       change (ADR-124). */
+    $r->assert(!ReservationStatus::canTransition(ReservationStatus::CONFIRMED, ReservationStatus::RELEASED),
+        'a confirmed reservation cannot simply be released');
+    $r->assert(!ReservationStatus::canTransition(ReservationStatus::RELEASED, ReservationStatus::ACTIVE),
+        'nothing returns to active');
+    $r->assert(!ReservationStatus::canTransition(ReservationStatus::EXPIRED, ReservationStatus::CONFIRMED),
+        'an expired reservation cannot be confirmed');
+});
+
+$r->test('325. Allocation is deterministic, and the comparator is total', function (TestRunner $r) {
+    $candidates = [
+        ['id_ts_stock_batch' => 9, 'id_ts_storage_location' => 3, 'free' => 5,
+         'expiry_date' => null, 'batch_created_at' => '2026-01-01 00:00:00'],
+        ['id_ts_stock_batch' => 4, 'id_ts_storage_location' => 1, 'free' => 5,
+         'expiry_date' => '2026-12-01', 'batch_created_at' => '2026-01-01 00:00:00'],
+        ['id_ts_stock_batch' => 7, 'id_ts_storage_location' => 2, 'free' => 5,
+         'expiry_date' => '2026-09-01', 'batch_created_at' => '2026-01-01 00:00:00'],
+    ];
+
+    $ranked = AllocationPolicy::rank($candidates);
+    $r->assertSame(7, (int) $ranked[0]['id_ts_stock_batch'], 'the earliest expiry comes first');
+    $r->assertSame(4, (int) $ranked[1]['id_ts_stock_batch'], 'then the later expiry');
+    $r->assertSame(9, (int) $ranked[2]['id_ts_stock_batch'], 'and NO expiry comes LAST');
+
+    /* Shuffled input, same output — that is what deterministic means. */
+    $shuffled = [$candidates[1], $candidates[0], $candidates[2]];
+    $r->assertSame(array_column($ranked, 'id_ts_stock_batch'),
+        array_column(AllocationPolicy::rank($shuffled), 'id_ts_stock_batch'),
+        'a different input order gives the same output order');
+
+    /* Every tie is broken, and the last tie-break is a primary key — usort is
+       not stable, so a comparator returning 0 for distinct rows would reorder
+       them unpredictably. */
+    $sameEverything = [
+        ['id_ts_stock_batch' => 5, 'id_ts_storage_location' => 9, 'free' => 1,
+         'expiry_date' => '2026-06-01', 'batch_created_at' => '2026-01-01 00:00:00'],
+        ['id_ts_stock_batch' => 5, 'id_ts_storage_location' => 2, 'free' => 1,
+         'expiry_date' => '2026-06-01', 'batch_created_at' => '2026-01-01 00:00:00'],
+    ];
+    $r->assertSame(2, (int) AllocationPolicy::rank($sameEverything)[0]['id_ts_storage_location'],
+        'the lower location id breaks a total tie');
+});
+
+$r->test('326. Allocation takes what is needed and reports the shortfall', function (TestRunner $r) {
+    $ranked = AllocationPolicy::rank([
+        ['id_ts_stock_batch' => 1, 'id_ts_storage_location' => 1, 'free' => 5,
+         'expiry_date' => '2026-09-01', 'batch_created_at' => '2026-01-01 00:00:00'],
+        ['id_ts_stock_batch' => 2, 'id_ts_storage_location' => 2, 'free' => 4,
+         'expiry_date' => '2026-12-01', 'batch_created_at' => '2026-01-01 00:00:00'],
+    ]);
+
+    $seven = AllocationPolicy::allocate($ranked, 7);
+    $r->assertSame(2, count($seven['allocations']), 'seven needs two batches');
+    $r->assertSame(5, (int) $seven['allocations'][0]['allocated_quantity'], 'the first gives all five');
+    $r->assertSame(2, (int) $seven['allocations'][1]['allocated_quantity'], 'the second gives two');
+    $r->assertSame(7, $seven['allocated'], 'seven allocated');
+    $r->assertSame(0, $seven['shortfall'], 'nothing short');
+
+    /* Ranks number the allocations MADE, so they run 1..n with no gaps. */
+    $r->assertSame(1, (int) $seven['allocations'][0]['allocation_rank'], 'ranks start at one');
+    $r->assertSame(2, (int) $seven['allocations'][1]['allocation_rank'], 'and are contiguous');
+
+    $twelve = AllocationPolicy::allocate($ranked, 12);
+    $r->assertSame(9, $twelve['allocated'], 'nine is all there was');
+    $r->assertSame(3, $twelve['shortfall'], 'and three are short');
+
+    /* A candidate with nothing free is skipped WITHOUT consuming a rank. */
+    $withEmpty = AllocationPolicy::rank([
+        ['id_ts_stock_batch' => 1, 'id_ts_storage_location' => 1, 'free' => 0,
+         'expiry_date' => '2026-08-01', 'batch_created_at' => '2026-01-01 00:00:00'],
+        ['id_ts_stock_batch' => 2, 'id_ts_storage_location' => 2, 'free' => 3,
+         'expiry_date' => '2026-09-01', 'batch_created_at' => '2026-01-01 00:00:00'],
+    ]);
+    $result = AllocationPolicy::allocate($withEmpty, 3);
+    $r->assertSame(1, count($result['allocations']), 'an empty candidate produces no allocation');
+    $r->assertSame(1, (int) $result['allocations'][0]['allocation_rank'], 'and consumes no rank');
+});
+
+$r->test('327. The policy says what it is, and what it is not', function (TestRunner $r) {
+    $described = AllocationPolicy::describe();
+
+    $r->assertSame('ALLOCATION_POLICY_V1', AllocationPolicy::VERSION, 'the version is named');
+    $r->assert(strpos($described['is_fefo'], 'no') === 0,
+        'it does NOT claim to be FEFO — production dates and quality state are incomplete');
+    $r->assert(stripos($described['fairness'], 'none') === 0,
+        'and it scores no cooperative fairness; that is P17');
+
+    foreach (AllocationPolicy::reasons() as $reason) {
+        $r->assert(AllocationPolicy::isValidReason($reason), $reason . ' is a declared reason');
+    }
+    $r->assert(!AllocationPolicy::isValidReason('because_i_said_so'), 'an invented reason is refused');
+});
+
+$r->test('328. A missing TTL counts as expired, never as eternal', function (TestRunner $r) {
+    $created = '2026-08-01 12:00:00';
+
+    $web = ReservationTtlPolicy::expiryFor($created, SalesChannel::ONLINE_WEB);
+    $kiosk = ReservationTtlPolicy::expiryFor($created, SalesChannel::KIOSK);
+    $assisted = ReservationTtlPolicy::expiryFor($created, SalesChannel::ASSISTED_KIOSK);
+
+    $r->assert($web < $kiosk, 'a kiosk gets longer than the web');
+    $r->assert($kiosk < $assisted, 'and assisted longer still — a person is typing');
+
+    $r->assert(!ReservationTtlPolicy::hasExpired($web, '2026-08-01 12:05:00'), 'five minutes in it holds');
+    $r->assert(ReservationTtlPolicy::hasExpired($web, '2026-08-01 13:00:00'), 'an hour later it does not');
+
+    /* A reservation with no lifetime is a DEFECT, and the safe reading of a
+       defect is "this holds nothing" (ADR-123). */
+    $r->assert(ReservationTtlPolicy::hasExpired(null, $created), 'no expiry counts as expired');
+    $r->assert(ReservationTtlPolicy::hasExpired('', $created), 'nor does an empty one hold');
+    $r->assert(ReservationTtlPolicy::hasExpired('0000-00-00 00:00:00', $created),
+        'and neither does the zero sentinel');
+
+    /* An unknown channel gets the SHORTEST lifetime, not the longest. */
+    $r->assertSame(ReservationTtlPolicy::ONLINE_WEB_SECONDS,
+        ReservationTtlPolicy::secondsFor('invented_channel'),
+        'an unknown channel gets the shortest TTL, so a mistake holds stock for less time');
+});
+
+$r->test('329. A past-due reservation stops holding in the QUERY', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReservationRepository.php'));
+
+    /* Status AND clock, in one condition, defined ONCE — two spellings of
+       "still holding" would eventually disagree, and the phase before this
+       one was entirely about two spellings of one policy disagreeing. */
+    $r->assert(strpos($repo, 'function holdingCondition') !== false, 'the condition is named once');
+    $r->assert(preg_match('/holdingCondition.{0,400}expires_at.{0,40}>=/s', $repo) === 1,
+        'and it compares expires_at against the supplied instant');
+    $r->assert(substr_count($repo, 'self::holdingCondition(') >= 3,
+        'every subtracting query uses it');
+
+    /* Correctness must not depend on the expiry command running. */
+    $cli = (string) file_get_contents($moduleDir . '/cli/reservations-expire.php');
+    $r->assert(stripos($cli, 'CORRECTNESS DOES NOT DEPEND ON THIS RUNNING') !== false,
+        'and the command says so itself');
+});
+
+$r->test('330. The lock order is deterministic and documented', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReservationRepository.php'));
+
+    /* Batches then locations, both ASCENDING. Same order queues; opposite
+       orders deadlock (ADR-120). */
+    $r->assert(preg_match('/function lockRows.{0,900}sort\(\$batchIds\).{0,80}sort\(\$locationIds\)/s', $repo) === 1,
+        'both id lists are sorted before locking');
+    $r->assert(preg_match('/lockRows.{0,1200}id_ts_stock_batch.{0,400}FOR UPDATE.{0,600}id_ts_storage_location.{0,400}FOR UPDATE/s', $repo) === 1,
+        'batches are locked before locations');
+    $r->assert(substr_count($repo, 'ORDER BY `id_ts_stock_batch` ASC') >= 1, 'batches ascending');
+    $r->assert(substr_count($repo, 'ORDER BY `id_ts_storage_location` ASC') >= 1, 'locations ascending');
+
+    /* PrestaShop appends LIMIT 1 to getRow, which lands after FOR UPDATE. */
+    $r->assert(preg_match('/getRow\([^)]{0,200}FOR UPDATE/s', $repo) !== 1,
+        'no locked read uses getRow, which would append LIMIT 1');
+
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reservation/ReservationService.php'));
+
+    /* The read that DECIDES comes after the locks. */
+    $lockPos = strpos($service, 'lockRows(');
+    $decidePos = strpos($service, 'AllocationPolicy::rank(');
+    $r->assert($lockPos !== false && $decidePos !== false && $lockPos < $decidePos,
+        'the deciding read happens after the locks are taken');
+    $r->assert(strpos($service, 'lockAffectedReservations') !== false,
+        'and reservations already holding those batches are locked too');
+});
+
+$r->test('331. The quote is recomputed, never trusted', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reservation/ReservationService.php'));
+
+    /* Five may have been sellable at quote time and three free now (ADR-127). */
+    $r->assert(substr_count($service, 'candidates(') >= 2,
+        'candidates are read again inside the transaction');
+    $r->assert(strpos($service, "'quote_sellable'") !== false, 'the quote is reported');
+    $r->assert(strpos($service, "'current_free'") !== false, 'alongside what is actually free');
+
+    /* Two refusals, and the difference matters: a queue is not the same as
+       stock that stopped being sellable. */
+    $r->assert(strpos($service, 'AVAILABILITY_CHANGED') !== false, 'availability_changed exists');
+    $r->assert(strpos($service, 'INSUFFICIENT_FREE_STOCK') !== false, 'and insufficient_free_stock');
+
+    /* Under immediate_only a shortfall refuses the WHOLE reservation. */
+    $r->assert(preg_match('/shortfall.{0,40}>\s*0.{0,400}ROLLBACK/s', $service) === 1,
+        'any shortfall rolls the whole reservation back');
+});
+
+$r->test('332. The idempotency key is derived, never supplied by a clock', function (TestRunner $r) {
+    $plan = ['id_ts_cart_item_plan' => 11, 'id_product' => 1240,
+             'id_product_attribute' => 0, 'requested_quantity' => 6];
+
+    $a = ReservationService::derivedKey(42, $plan);
+    $b = ReservationService::derivedKey(42, $plan);
+    $r->assertSame($a, $b, 'the same request derives the same key');
+
+    $other = $plan; $other['requested_quantity'] = 7;
+    $r->assert(ReservationService::derivedKey(42, $other) !== $a, 'a different quantity is a different key');
+    $r->assert(ReservationService::derivedKey(43, $plan) !== $a, 'and so is a different context');
+
+    /* A key containing a timestamp would make every retry a new reservation,
+       which is the exact opposite of what a key is for. */
+    $r->assert(preg_match('/\d{4}-\d{2}-\d{2}/', $a) !== 1, 'the key contains no date');
+    $r->assert(strpos($a, 'RSV-42-') === 0, 'and names the context it belongs to');
+});
+
+$r->test('333. Release is idempotent and the first reason stands', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reservation/ReservationLifecycleService.php'));
+
+    $r->assert(strpos($service, 'already_released') !== false, 'a repeat reports already_released');
+    /* The first reason is what actually happened; a second call is a repeat,
+       and letting it overwrite would lose the only record of why (ADR-124). */
+    $r->assert(preg_match('/already_released.{0,200}release_reason/s', $service) === 1,
+        'and reports the original reason rather than the new one');
+
+    $r->assert(strpos($service, 'confirmed_release_blocked') !== false,
+        'a confirmed reservation cannot be casually released');
+
+    foreach (ReleaseReason::all() as $reason) {
+        $r->assert(ReleaseReason::isValid($reason), $reason . ' is declared');
+        $r->assert(isset(ReleaseReason::labels()[$reason]), $reason . ' has a label');
+    }
+    $r->assert(!ReleaseReason::isValid('because'), 'an invented reason is refused');
+
+    /* Known order failures carry an obligation the others do not: release
+       NOW, not at the TTL (ADR-121). */
+    $r->assert(ReleaseReason::isKnownOrderFailure(ReleaseReason::VALIDATE_ORDER_FAILED),
+        'a failed validateOrder is a known failure');
+    $r->assert(!ReleaseReason::isKnownOrderFailure(ReleaseReason::EXPIRED),
+        'while expiry is not a failure at all');
+});
+
+$r->test('334. Reservation precedes the order, confirmation follows it', function (TestRunner $r) use ($moduleDir) {
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+
+    /* Reservation and validateOrder() cannot share a transaction, so one goes
+       first — and the one that can safely be UNDONE goes first (ADR-121). */
+    $prePos = strpos($main, 'function hookActionQuickOrderBeforeValidateOrder');
+    $preBody = substr($main, (int) $prePos, 3000);
+    $r->assert(strpos($preBody, 'ReservationService()') !== false,
+        'the reservation is created before the order');
+
+    $attachPos = strpos($main, 'function hookActionValidateOrder');
+    $attachBody = substr($main, (int) $attachPos, 3500);
+    $r->assert(strpos($attachBody, 'ReservationLifecycleService()') !== false,
+        'and confirmed after the order');
+    $r->assert(preg_match('/attached.{0,200}confirm\(/s', $attachBody) === 1,
+        'only when attachment succeeded');
+
+    /* A known failure releases NOW rather than at the TTL. */
+    $r->assert(strpos($attachBody, 'releaseForContext') !== false,
+        'a failed attachment releases the reservation');
+    $r->assert(strpos($attachBody, 'ORDER_CREATION_FAILED') !== false, 'with a typed reason');
+
+    /* Legacy traffic reserves nothing. */
+    $r->assert(preg_match('/if \(!PlanTokenChannel::contractRequired\(\)\) \{\s*return \x27\x27;/', $preBody) === 1,
+        'legacy traffic never reaches the reservation path');
+});
+
+$r->test('335. Confirmed holds stock and is not consumed', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reservation/ReservationLifecycleService.php'));
+
+    $r->assert(ReservationStatus::isHolding(ReservationStatus::CONFIRMED),
+        'a confirmed reservation still holds the stock');
+    $r->assert(strpos($service, 'order_context_conflict') !== false,
+        'a different order context is refused');
+    $r->assert(strpos($service, 'already_confirmed') !== false, 'and a replay is idempotent');
+
+    /* Nothing in the lifecycle writes a movement. */
+    $r->assert(strpos($service, 'movement_created') !== false, 'every outcome says so explicitly');
+    $r->assert(preg_match('/(INSERT\s+INTO|UPDATE)[^;]{0,120}ts_stock_movement/i', $service) !== 1,
+        'and none of it writes one');
+});
+
+$r->test('336. The availability wrapper adds arithmetic, not policy', function (TestRunner $r) use ($moduleDir) {
+    $wrapper = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reservation/ReservationAwareAvailabilityService.php'));
+
+    /* Eligibility is still the ONE canonical policy (ADR-098). */
+    $r->assert(strpos($wrapper, 'AvailabilityService') !== false, 'it delegates to the canonical service');
+    foreach (['isSellableLocationType', 'isSellableBatchStatus', 'reasonForBatchStatus'] as $decider) {
+        $r->assert(strpos($wrapper, $decider) === false, 'it does not decide with ' . $decider);
+    }
+
+    /* Four numbers, each meaning one thing. */
+    foreach (['physical_on_hand', 'sellable_candidate', 'actively_reserved', 'free_to_reserve'] as $field) {
+        $r->assert(strpos($wrapper, "'" . $field . "'") !== false, $field . ' is reported');
+    }
+
+    /* And it says plainly what it is not. */
+    $r->assert(strpos($wrapper, "'is_promise' => false") !== false, 'free-to-reserve is not a promise');
+    $r->assert(strpos($wrapper, "'stock_available_synchronised' => false") !== false,
+        'and nothing was synchronised');
+});
+
+$r->test('337. Fifty reservation checks exist, are labelled and are read-only', function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReservationIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    $keys = [
+        'reservation_without_cart_context', 'reservation_without_item',
+        'reservation_with_multiple_items', 'reservation_item_without_reservation',
+        'allocation_without_item', 'allocation_without_batch', 'allocation_without_location',
+        'reservation_item_product_mismatch', 'reservation_item_combination_mismatch',
+        'reservation_item_quantity_mismatch', 'reservation_item_quantities_do_not_add_up',
+        'allocation_sum_differs_from_reserved', 'allocation_non_positive_quantity',
+        'reservation_duplicate_idempotency_key', 'duplicate_holding_reservation_per_context',
+        'orphan_allocation', 'batch_location_over_reserved', 'stale_quote_difference',
+        'active_reservation_past_expiry', 'terminal_reservation_still_counted',
+        'confirmed_reservation_without_order_context', 'reservation_order_context_missing',
+        'holding_reservation_under_consumed_context', 'order_context_without_confirmed_reservation',
+        'active_reservation_older_than_threshold', 'confirmed_reservation_released',
+        'invalid_release_reason', 'released_on_known_order_failure', 'reservation_invalid_status',
+        'reservation_consumed_before_p10', 'reservation_invalid_actor',
+        'reservation_missing_policy_version', 'allocation_duplicate_rank',
+        'allocation_invalid_reason', 'reservation_item_invalid_result',
+        'allocation_batch_ineligible', 'allocation_location_inactive',
+        'allocation_sales_point_inactive', 'allocation_outside_requested_sales_point',
+        'test_reservation_present', 'reservation_stores_personal_data',
+        'reservation_plaintext_token', 'reservation_creates_stock_movement',
+        'reservation_creates_sale_out', 'reservation_writes_stock_available',
+        'reservation_registers_hook', 'reservation_front_office_output',
+        'reservation_defines_fulfilment_entity', 'quickorder_baseline_changed',
+        'reservation_service_unavailable',
+    ];
+
+    $r->assertSame(50, count($keys), 'fifty checks are claimed');
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, "'" . $key . "'") !== false, $key . ' is checked');
+        $r->assert(strpos($service, "'" . $key . "' =>") !== false, $key . ' is labelled');
+    }
+
+    /* SELECT only. */
+    $code = strip_php_comments($repo);
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'DROP TABLE', 'ALTER TABLE'] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the diagnostics contain no ' . $write);
+    }
+
+    $r->assert(strpos($service, 'new ReservationIntegrityRepository()') !== false,
+        'they run with the rest of the diagnostics');
+});
+
+$r->test('338. The 0.9.0 migration is additive and records its version last', function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/upgrade/upgrade-0.9.0.php';
+    $r->assert(is_file($path), 'the migration exists');
+
+    $code = strip_php_comments((string) file_get_contents($path));
+    $r->assert(strpos($code, 'function upgrade_module_0_9_0') !== false, 'named for its version');
+
+    foreach (['DROP TABLE', 'TRUNCATE', 'DELETE FROM', 'ALTER TABLE'] as $destructive) {
+        $r->assert(stripos($code, $destructive) === false, 'no ' . $destructive);
+    }
+
+    $r->assert(strpos($code, 'recordAdopted') !== false, 'pre-existing tables are adopted, not dropped');
+    $r->assert(strpos($code, 'dropCreatedTable') !== false, 'and only created ones are rolled back');
+
+    $tablePos = strpos($code, 'install($journal)');
+    $versionPos = strpos($code, 'TS_SCHEMA_VERSION');
+    $r->assert($tablePos < $versionPos, 'the version is recorded last');
+
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(strpos($main, "MODULE_VERSION = '0.9.0'") !== false, 'the module declares 0.9.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '9'") !== false, 'and schema 9');
+
+    /* Fresh install and upgrade must produce the same tables. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    foreach (['ts_stock_reservation', 'ts_stock_reservation_item', 'ts_batch_allocation'] as $table) {
+        $r->assert(strpos($sql, 'PREFIX_' . $table . '`') !== false, $table . ' is in install.sql');
+        $r->assert(in_array($table, SchemaInstaller::OWNED_TABLES, true),
+            $table . ' is protected from uninstall');
+    }
+});
+
+$r->test('339. Reservations carry no customer personal data', function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $start = strpos($sql, 'PREFIX_ts_stock_reservation`');
+    $block = substr($sql, (int) $start);
+
+    foreach (['phone', 'email', 'firstname', 'lastname', 'address', 'postcode', 'ip_address'] as $pii) {
+        $r->assert(stripos($block, '`' . $pii . '`') === false, 'no ' . $pii . ' column');
+    }
+
+    foreach (p9_source_files($moduleDir) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        foreach (['->email', '->phone', '->firstname', '->lastname', 'REMOTE_ADDR'] as $needle) {
+            $r->assert(strpos($code, $needle) === false, basename($path) . ' never reads ' . $needle);
+        }
+    }
+});
+
+$r->test('340. quickorder is untouched by P9', function (TestRunner $r) {
+    $qo = dirname(__DIR__, 2) . '/quickorder';
+
+    if (!is_dir($qo)) {
+        $r->assert(true, 'quickorder is not installed here');
+
+        return;
+    }
+
+    /* P9 adds no hook and changes no quickorder file. The two P8.5 extension
+       points are all it needs. */
+    $main = (string) file_get_contents($qo . '/quickorder.php');
+    $r->assert(strpos($main, "\$this->version         = '1.4.2'") !== false,
+        'quickorder is still at the accepted 1.4.2 baseline');
+    $r->assert(stripos($main, 'reservation') === false, 'and knows nothing of reservations');
+
+    $submit = (string) file_get_contents($qo . '/controllers/front/submit.php');
+    $r->assert(stripos($submit, 'reservation') === false, 'nor does the submit controller');
+    $r->assert(strpos($submit, 'actionQuickOrderBeforeValidateOrder') !== false,
+        'the P8.5 pre-validation hook is still there');
 });
 
 exit($r->summary());
