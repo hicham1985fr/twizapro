@@ -27,6 +27,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfillmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReplenishmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReservationIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\SettlementIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
@@ -581,6 +582,57 @@ class DiagnosticsService
             'prevalidation_hook_unavailable' => 'Quick Order exposes no pre-validation hook',
             'front_office_beyond_contract_block' => 'Front-office output beyond the contract block',
             /* P9 — reservations and batch allocation. */
+            /* P12 — money owed because goods left. */
+            'settlement_period_invalid_dates' => 'Settlement periods whose start is not before their end',
+            'settlement_period_overlap' => 'Overlapping settlement periods that would settle the same movements twice',
+            'settlement_period_invalid_status' => 'Settlement periods with an undeclared status',
+            'settlement_period_without_employee' => 'Settlement periods with no opening employee',
+            'settlement_period_stale_policy' => 'Settlement periods written by an older policy version',
+            'settlement_cancelled_period_with_statements' => 'Cancelled periods that still hold statements',
+            'settlement_statement_without_period' => 'Statements whose period is missing',
+            'settlement_statement_without_cooperative_snapshot' => 'Statements naming no cooperative',
+            'settlement_statement_duplicate_scope' => 'More than one statement for the same cooperative, period and currency',
+            'settlement_statement_without_lines' => 'Statements with no lines',
+            'settlement_statement_invalid_status' => 'Statements with an undeclared status',
+            'settlement_statement_currency_not_mad' => 'Statements in a currency this version does not settle',
+            'settlement_approved_without_employee' => 'Approved statements with no approving employee',
+            'settlement_approved_without_timestamp' => 'Approved statements with no approval time',
+            'settlement_approved_without_hash' => 'Approved statements with no frozen fingerprint',
+            'settlement_unapproved_with_hash' => 'Unapproved statements carrying a fingerprint',
+            'settlement_statement_stale_policy' => 'Statements calculated by an older policy version',
+            'settlement_archived_cooperative_unpaid' => 'Unpaid statements owed to an archived or missing cooperative',
+            'settlement_line_without_statement' => 'Settlement lines whose statement is missing',
+            'settlement_line_without_movement' => 'Settlement lines whose stock movement is missing',
+            'settlement_line_movement_not_sale' => 'Settlement lines priced against something that was not a sale',
+            'settlement_line_movement_wrong_sign' => 'Settlement lines against a movement that added stock',
+            'settlement_movement_settled_twice' => 'Stock movements settled more than once',
+            'settlement_line_quantity_mismatch' => 'Settlement lines whose quantity differs from the movement',
+            'settlement_line_batch_mismatch' => 'Settlement lines naming a different batch than the movement',
+            'settlement_line_price_not_batch_snapshot' => 'Settlement lines priced from something other than the batch snapshot',
+            'settlement_line_cooperative_mismatch' => 'Settlement lines naming a different cooperative than the batch',
+            'settlement_line_currency_not_mad' => 'Settlement lines in a currency this version does not settle',
+            'settlement_line_quantity_not_positive' => 'Settlement lines with a non-positive quantity',
+            'settlement_line_supply_mode_ineligible' => 'Settlement lines for a supply mode that does not settle on sale',
+            'settlement_line_amount_mismatch' => 'Settlement lines whose amount is not quantity times unit price',
+            'settlement_gross_mismatch' => 'Statements whose gross differs from the sum of their lines',
+            'settlement_adjustment_total_mismatch' => 'Statements whose adjustment total differs from their adjustments',
+            'settlement_net_mismatch' => 'Statements whose net is not gross plus adjustments',
+            'settlement_eligible_quantity_mismatch' => 'Statements whose quantity differs from the sum of their lines',
+            'settlement_line_count_mismatch' => 'Statements whose line count is wrong',
+            'settlement_adjustment_invalid_type' => 'Adjustments with an undeclared type',
+            'settlement_adjustment_not_positive' => 'Adjustments with a non-positive amount',
+            'settlement_adjustment_without_reason' => 'Adjustments with no reason or no employee',
+            'settlement_adjustment_after_approval' => 'Adjustments recorded after the statement was approved',
+            'settlement_payment_without_statement' => 'Recorded payments whose statement is missing',
+            'settlement_payment_invalid_amount' => 'Recorded payments with a non-positive amount or no employee',
+            'settlement_payment_currency_not_mad' => 'Recorded payments in a currency this version does not settle',
+            'settlement_payment_exceeds_net' => 'Statements with more recorded than is owed',
+            'settlement_paid_with_balance_outstanding' => 'Statements marked paid with a balance still outstanding',
+            'settlement_unpaid_with_full_payments' => 'Statements marked unpaid with payments recorded against them',
+            'settlement_created_stock' => 'Settlement code creating stock, a movement or a product change',
+            'settlement_bank_execution_or_credentials' => 'Settlement code executing a bank operation or storing credentials',
+            'settlement_float_arithmetic' => 'Settlement code using float arithmetic on money',
+            'settlement_customer_pii' => 'Settlement code storing customer personal data',
             /* P11.5 — a promise is aged by when goods were due. */
             'inbound_age_uses_updated_at' => 'Inbound age calculated from updated_at instead of an operational date',
             'inbound_age_duplicated_calculation' => 'A second staleness calculation outside the canonical policy',
@@ -893,6 +945,12 @@ class DiagnosticsService
            Empty before schema 11. */
         $replenishmentChecks = new ReplenishmentIntegrityRepository();
         $checks = array_merge($checks, $replenishmentChecks->runAll());
+
+        /* P12 checks. Periods, statements, lines, the arithmetic that must add
+           up exactly, payments, and four source scans on the boundaries money
+           must never cross. Empty before schema 12. */
+        $settlementChecks = new SettlementIntegrityRepository();
+        $checks = array_merge($checks, $settlementChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat
