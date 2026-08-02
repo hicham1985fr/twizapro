@@ -243,10 +243,17 @@
     <i class="icon-balance-scale"></i> {l s='Stock coexistence' d='Modules.Twizasolidarity.Admin'}
   </div>
 
-  <div class="alert alert-warning">
-    <strong>{l s='TWIZA does not write PrestaShop stock quantities.' d='Modules.Twizasolidarity.Admin'}</strong>
-    {$ts_coexistence.write_reason|escape:'html':'UTF-8'}
-  </div>
+  {if $ts_coexistence.write_allowed}
+    <div class="alert alert-info">
+      <strong>{l s='TWIZA may publish a correction an operator has approved.' d='Modules.Twizasolidarity.Admin'}</strong>
+      {$ts_coexistence.write_reason|escape:'html':'UTF-8'}
+    </div>
+  {else}
+    <div class="alert alert-warning">
+      <strong>{l s='TWIZA does not write PrestaShop stock quantities.' d='Modules.Twizasolidarity.Admin'}</strong>
+      {$ts_coexistence.write_reason|escape:'html':'UTF-8'}
+    </div>
+  {/if}
 
   <p>
     {l s='Active mode' d='Modules.Twizasolidarity.Admin'}:
@@ -402,8 +409,161 @@
       {l s='Set the mode' d='Modules.Twizasolidarity.Admin'}
     </button>
     <p class="help-block">
-      {l s='Only the observe mode is built. The others are declared so the contract is reviewable, and every one of them is refused.' d='Modules.Twizasolidarity.Admin'}
+      {l s='Observe and advisory are built. Observe changes nothing. Advisory lets you propose a correction and write it once you have approved it. The two authoritative modes would write with nobody deciding, and are refused.' d='Modules.Twizasolidarity.Admin'}
     </p>
   </form>
+</div>
+
+
+{* ─────────────────────────────────────────────────────────────────────────
+   P15 — publication.
+
+   The one panel in this module whose buttons change what a customer is
+   offered. Planning and approving are separate acts, applying asks for a typed
+   confirmation, and every publication can be put back.
+   ───────────────────────────────────────────────────────────────────────── *}
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-upload"></i> {l s='Publish the sellable figure' d='Modules.Twizasolidarity.Admin'}
+  </div>
+
+  {if !$ts_publication.write_allowed}
+    <div class="alert alert-warning">
+      <strong>{l s='Publishing is not available in this mode.' d='Modules.Twizasolidarity.Admin'}</strong>
+      {$ts_publication.write_reason|escape:'html':'UTF-8'}
+    </div>
+  {else}
+    <div class="alert alert-info">
+      {l s='A plan is written down before anything moves, and nothing moves until you approve it. Every line records what was there before, and can be restored.' d='Modules.Twizasolidarity.Admin'}
+    </div>
+  {/if}
+
+  <p>
+    <code>{$ts_publication.policy_version|escape:'html':'UTF-8'}</code>
+    &nbsp;<span class="badge">{$ts_publication.publications|intval}</span>
+    {l s='publications' d='Modules.Twizasolidarity.Admin'}
+    &nbsp;&mdash;&nbsp;
+    {l s='one line may correct at most' d='Modules.Twizasolidarity.Admin'}
+    <strong>{$ts_publication.max_line_delta|intval}</strong>
+    {l s='units' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  {if $ts_publication.open}
+    <div class="panel-heading">
+      {l s='Open plan' d='Modules.Twizasolidarity.Admin'}
+      <code>{$ts_publication.open_code|escape:'html':'UTF-8'}</code>
+      &nbsp;<span class="badge">{$ts_publication.open_status_label|escape:'html':'UTF-8'}</span>
+    </div>
+
+    <table class="table">
+      <thead><tr>
+        <th>{l s='Product' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='TWIZA sellable' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='PrestaShop now' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Would become' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Change' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Decision' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Why' d='Modules.Twizasolidarity.Admin'}</th>
+      </tr></thead>
+      <tbody>
+        {foreach from=$ts_publication.lines item=line}
+          <tr>
+            <td><code>{$line.id_product|intval}{if $line.id_product_attribute}-{$line.id_product_attribute|intval}{/if}</code></td>
+            <td>{$line.twiza_sellable|intval}</td>
+            <td>{$line.previous_quantity|intval}</td>
+            <td>{$line.new_quantity|intval}</td>
+            <td>{if $line.delta > 0}+{/if}{$line.delta|intval}</td>
+            <td>{$line.decision_label|escape:'html':'UTF-8'}</td>
+            <td>{$line.reason_label|escape:'html':'UTF-8'}</td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+
+    {if $ts_publication.can_approve}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+        <input type="hidden" name="ts_publication_code" value="{$ts_publication.open_code|escape:'html':'UTF-8'}" />
+        <button type="submit" name="submitTsApprovePublication" class="btn btn-default">
+          {l s='Approve this plan' d='Modules.Twizasolidarity.Admin'}
+        </button>
+        <button type="submit" name="submitTsCancelPublication" class="btn btn-default">
+          {l s='Cancel it' d='Modules.Twizasolidarity.Admin'}
+        </button>
+        <p class="help-block">
+          {l s='Approving authorises the write and records your name against it. It still does not write.' d='Modules.Twizasolidarity.Admin'}
+        </p>
+      </form>
+    {/if}
+
+    {if $ts_publication.can_apply}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+        <input type="hidden" name="ts_publication_code" value="{$ts_publication.open_code|escape:'html':'UTF-8'}" />
+        <input type="text" name="ts_confirm" class="form-control" placeholder="APPLY" autocomplete="off" />
+        <button type="submit" name="submitTsApplyPublication" class="btn btn-warning">
+          {l s='Publish to PrestaShop' d='Modules.Twizasolidarity.Admin'}
+        </button>
+        <p class="help-block">
+          {l s='This changes what customers are offered. Type APPLY to confirm. Each line is checked again against the shop before it is written, and can be restored afterwards.' d='Modules.Twizasolidarity.Admin'}
+        </p>
+      </form>
+    {/if}
+  {elseif $ts_publication.write_allowed}
+    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+      <input type="text" name="ts_publication_note" class="form-control"
+             placeholder="{l s='Note (optional)' d='Modules.Twizasolidarity.Admin'}" maxlength="255" />
+      <button type="submit" name="submitTsPlanPublication" class="btn btn-default">
+        {l s='Plan a publication' d='Modules.Twizasolidarity.Admin'}
+      </button>
+      <p class="help-block">
+        {l s='Planning writes down what would change, line by line, with a reason on every line. It writes nothing to PrestaShop.' d='Modules.Twizasolidarity.Admin'}
+      </p>
+    </form>
+  {/if}
+
+  {if $ts_publication.history}
+    <table class="table">
+      <thead><tr>
+        <th>{l s='Publication' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Planned' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Written' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Skipped' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Units' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Measured before / after' d='Modules.Twizasolidarity.Admin'}</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        {foreach from=$ts_publication.history item=row}
+          <tr>
+            <td><code>{$row.code|escape:'html':'UTF-8'}</code></td>
+            <td>{$row.status_label|escape:'html':'UTF-8'}</td>
+            <td>{$row.planned_lines|intval}</td>
+            <td>{$row.applied_lines|intval}</td>
+            <td>{$row.skipped_lines|intval}</td>
+            <td>{if $row.units_delta > 0}+{/if}{$row.units_delta|intval}</td>
+            <td>
+              <code>{$row.parity_run_before|escape:'html':'UTF-8'}</code>
+              {if $row.parity_run_after}&rarr; <code>{$row.parity_run_after|escape:'html':'UTF-8'}</code>{/if}
+            </td>
+            <td>
+              {if $row.has_written}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+                  <input type="hidden" name="ts_publication_code" value="{$row.code|escape:'html':'UTF-8'}" />
+                  <button type="submit" name="submitTsVerifyPublication" class="btn btn-default btn-sm">
+                    {l s='Measure again' d='Modules.Twizasolidarity.Admin'}
+                  </button>
+                  {if $row.is_revertible}
+                    <button type="submit" name="submitTsRevertPublication" class="btn btn-default btn-sm">
+                      {l s='Put it back' d='Modules.Twizasolidarity.Admin'}
+                    </button>
+                  {/if}
+                </form>
+              {/if}
+            </td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+  {/if}
 </div>
 </div>

@@ -4949,10 +4949,6 @@
         <source>Active mode</source>
         <target>Mode actif</target>
       </trans-unit>
-      <trans-unit id="e20c7be1d81eb0789e0b4d766fca34bec1f0dd8a">
-        <source>Advisory — propose corrections (not built)</source>
-        <target>Consultatif — proposer des corrections (non implémenté)</target>
-      </trans-unit>
       <trans-unit id="7b04d0c8afd1431ad08dfb109fd4f7e85f35c620">
         <source>Agreed</source>
         <target>Concordant</target>
@@ -5008,10 +5004,6 @@
       <trans-unit id="799ab772f63956d18b5f607d971d690d97446e12">
         <source>Observe only — measure, change nothing</source>
         <target>Observation seule — mesurer, ne rien changer</target>
-      </trans-unit>
-      <trans-unit id="950df27caa16c1c9f585b032dc5d71e36ba6535d">
-        <source>Only the observe mode is built. The others are declared so the contract is reviewable, and every one of them is refused.</source>
-        <target>Seul le mode observation est implémenté. Les autres sont déclarés pour que le contrat soit relisible, et chacun d&apos;eux est refusé.</target>
       </trans-unit>
       <trans-unit id="fa6caf868165f59437b4aa82f40802cd5c726ff6">
         <source>PrestaShop authoritative (not built)</source>
@@ -5140,6 +5132,206 @@
       <trans-unit id="fb360f9c09ac8c5edb2f18be5de4e80ea4c430d0">
         <source>yes</source>
         <target>oui</target>
+      </trans-unit>
+      <trans-unit id="de441bf3b24033bf8a60702866a5d0c8212890a8">
+        <source>TWIZA may publish a correction an operator has approved.</source>
+        <target>TWIZA peut publier une correction approuvée par un opérateur.</target>
+      </trans-unit>
+      <trans-unit id="54afd8198294d9ca73546dfb25673e584f68dd7c">
+        <source>Observe and advisory are built. Observe changes nothing. Advisory lets you propose a correction and write it once you have approved it. The two authoritative modes would write with nobody deciding, and are refused.</source>
+        <target>Les modes observe et advisory sont implémentés. Observe ne change rien. Advisory vous permet de proposer une correction et de l'écrire une fois que vous l'avez approuvée. Les deux modes autoritaires écriraient sans décision humaine, et sont refusés.</target>
+      </trans-unit>
+      <trans-unit id="5c593477ed5aa03f75d92ff776f149ccadb5d68b">
+        <source>Publish the sellable figure</source>
+        <target>Publier la quantité vendable</target>
+      </trans-unit>
+      <trans-unit id="6207d51ac4dc7b67683d8b6d5e29c3ca6a14ac30">
+        <source>Publishing is not available in this mode.</source>
+        <target>La publication n'est pas disponible dans ce mode.</target>
+      </trans-unit>
+      <trans-unit id="3436a8cd6757aa4c838a8a214be9a2f27834a1f2">
+        <source>A plan is written down before anything moves, and nothing moves until you approve it. Every line records what was there before, and can be restored.</source>
+        <target>Un plan est écrit avant tout mouvement, et rien ne bouge tant que vous ne l'avez pas approuvé. Chaque ligne enregistre la quantité précédente et peut être restaurée.</target>
+      </trans-unit>
+      <trans-unit id="1a4f2b10712842f11db8c7c792ab4b07f85c40d8">
+        <source>publications</source>
+        <target>publications</target>
+      </trans-unit>
+      <trans-unit id="e3e96cacae24b9bfacff2acb45311e5d5ace280c">
+        <source>one line may correct at most</source>
+        <target>une ligne peut corriger au maximum</target>
+      </trans-unit>
+      <trans-unit id="917625318331cc88a4cff225fe7c0800dce625b6">
+        <source>units</source>
+        <target>unités</target>
+      </trans-unit>
+      <trans-unit id="7e3cb18aa0a05460f15b6ed6997ee6202bb9e562">
+        <source>Open plan</source>
+        <target>Plan en cours</target>
+      </trans-unit>
+      <trans-unit id="f4f17d9c4c75daaa95f4cd4caeaca8602cca9f63">
+        <source>PrestaShop now</source>
+        <target>PrestaShop actuellement</target>
+      </trans-unit>
+      <trans-unit id="870490969fb51f6d683b8623022b33bc041a766f">
+        <source>Would become</source>
+        <target>Deviendrait</target>
+      </trans-unit>
+      <trans-unit id="64fbd995d3b6b156ee26ae3c03e6516434c34c12">
+        <source>Change</source>
+        <target>Écart</target>
+      </trans-unit>
+      <trans-unit id="7f59a1f1d55a7cbd48c76e9f75723ccb6c63f3e0">
+        <source>Decision</source>
+        <target>Décision</target>
+      </trans-unit>
+      <trans-unit id="21e2caea4476d26af34541ca7c909c7ff2fa4a7f">
+        <source>Why</source>
+        <target>Motif</target>
+      </trans-unit>
+      <trans-unit id="288257be2cbcdfc47a0013899ed3759b83d840f8">
+        <source>Approve this plan</source>
+        <target>Approuver ce plan</target>
+      </trans-unit>
+      <trans-unit id="9b686f1f55e46953260ee01ad45b1609992c83aa">
+        <source>Cancel it</source>
+        <target>L'annuler</target>
+      </trans-unit>
+      <trans-unit id="a496b30a26fbb4d5bd8ed1ffca04ea0dd0166575">
+        <source>Approving authorises the write and records your name against it. It still does not write.</source>
+        <target>Approuver autorise l'écriture et enregistre votre nom. Cela n'écrit toujours rien.</target>
+      </trans-unit>
+      <trans-unit id="db9d424c0bd98ac6634c6a9751a4a648659abe53">
+        <source>Publish to PrestaShop</source>
+        <target>Publier vers PrestaShop</target>
+      </trans-unit>
+      <trans-unit id="769f0601301e114ae3aad553b97c16d669c62a96">
+        <source>This changes what customers are offered. Type APPLY to confirm. Each line is checked again against the shop before it is written, and can be restored afterwards.</source>
+        <target>Ceci modifie ce qui est proposé aux clients. Tapez APPLY pour confirmer. Chaque ligne est revérifiée par rapport à la boutique avant d'être écrite, et peut être restaurée ensuite.</target>
+      </trans-unit>
+      <trans-unit id="05d71fa1030d1d9d5a1b1e5a63e828db3e6ef506">
+        <source>Plan a publication</source>
+        <target>Planifier une publication</target>
+      </trans-unit>
+      <trans-unit id="17218c284a163228756ab293a34d64c2a3151571">
+        <source>Planning writes down what would change, line by line, with a reason on every line. It writes nothing to PrestaShop.</source>
+        <target>La planification écrit ce qui changerait, ligne par ligne, avec un motif sur chaque ligne. Elle n'écrit rien dans PrestaShop.</target>
+      </trans-unit>
+      <trans-unit id="e00441c49bf6cb62a4a537860a47c6b85de694f6">
+        <source>Publication</source>
+        <target>Publication</target>
+      </trans-unit>
+      <trans-unit id="4f5f2a395a391b556f039087196ab3f871c5cdb4">
+        <source>Written</source>
+        <target>Écrites</target>
+      </trans-unit>
+      <trans-unit id="5a000ad7bd1b8f7f50a72ac16d1da0d16e542d91">
+        <source>Skipped</source>
+        <target>Ignorées</target>
+      </trans-unit>
+      <trans-unit id="12748281e0f02357f2a2f65c1c6a7d01ee122506">
+        <source>Units</source>
+        <target>Unités</target>
+      </trans-unit>
+      <trans-unit id="21be6b16c4293dcbcb7804975c0b558f0dc94b08">
+        <source>Measured before / after</source>
+        <target>Mesuré avant / après</target>
+      </trans-unit>
+      <trans-unit id="d5a52668548f859f747ee2bcec8286afbedb06e3">
+        <source>Measure again</source>
+        <target>Mesurer à nouveau</target>
+      </trans-unit>
+      <trans-unit id="15527f6964c9f8b035807a7e0cbaa46115b86c2c">
+        <source>Put it back</source>
+        <target>Restaurer</target>
+      </trans-unit>
+      <trans-unit id="93c252999d685101252696cfc68435f3b38fe5c5">
+        <source>To publish, type APPLY in the confirmation box.</source>
+        <target>Pour publier, tapez APPLY dans le champ de confirmation.</target>
+      </trans-unit>
+      <trans-unit id="b8f45ad5be778ad5b4a025c04ce66a82bcf6e7ee">
+        <source>PrestaShop stock quantities were changed on %d row(s). This publication can be reverted.</source>
+        <target>Les quantités de stock PrestaShop ont été modifiées sur %d ligne(s). Cette publication peut être restaurée.</target>
+      </trans-unit>
+      <trans-unit id="5656400564f25dcbe129f43deea78952060bee36">
+        <source>Publish</source>
+        <target>Publier</target>
+      </trans-unit>
+      <trans-unit id="968d306961fe8b9acd0e3095595789c24d5fee79">
+        <source>Leave alone</source>
+        <target>Ne pas toucher</target>
+      </trans-unit>
+      <trans-unit id="a52d294f22f51b2261ea62a929120c3c8ece2ab6">
+        <source>Draft — planned, nothing written</source>
+        <target>Brouillon — planifié, rien d'écrit</target>
+      </trans-unit>
+      <trans-unit id="671b134fee5e0020d65e15493bfc4b38c1a7cc41">
+        <source>Approved — authorised, not yet written</source>
+        <target>Approuvé — autorisé, pas encore écrit</target>
+      </trans-unit>
+      <trans-unit id="66d80f261d307dae83786c0869670da2d6e5b118">
+        <source>Applying — claimed by a run in progress</source>
+        <target>Application en cours — réservé par une exécution</target>
+      </trans-unit>
+      <trans-unit id="0b1c42e3e31ef34ab861834c52730d3a41b6c6ae">
+        <source>Applied — every planned line written</source>
+        <target>Appliqué — toutes les lignes prévues écrites</target>
+      </trans-unit>
+      <trans-unit id="716c7eabfc2027fe87e5b555a1bdc95db0325add">
+        <source>Partially applied — some lines skipped</source>
+        <target>Partiellement appliqué — certaines lignes ignorées</target>
+      </trans-unit>
+      <trans-unit id="ae5b9cc66b6d832cfd4d6505c231889a221cbb69">
+        <source>Failed — nothing written</source>
+        <target>Échoué — rien d'écrit</target>
+      </trans-unit>
+      <trans-unit id="f27e2a0c722626baa723ae8822b2a7e8a5337e1c">
+        <source>Reverted — restored to the previous quantities</source>
+        <target>Restauré — quantités précédentes rétablies</target>
+      </trans-unit>
+      <trans-unit id="1b2a85c10e188482fdf6949e019982eb18a5ca5b">
+        <source>Cancelled — abandoned before authorisation</source>
+        <target>Annulé — abandonné avant autorisation</target>
+      </trans-unit>
+      <trans-unit id="b5902668a6e2d16450017bf2390c1e5f7356def9">
+        <source>Corrects a measured divergence</source>
+        <target>Corrige une divergence mesurée</target>
+      </trans-unit>
+      <trans-unit id="27df2d67f8eb0cba7bcb5e53c4e8991da56b92b3">
+        <source>Already agrees — nothing to write</source>
+        <target>Déjà concordant — rien à écrire</target>
+      </trans-unit>
+      <trans-unit id="9538e9563361fc0660945bbc08698a610367abf9">
+        <source>TWIZA holds no batch for this product</source>
+        <target>TWIZA ne détient aucun lot pour ce produit</target>
+      </trans-unit>
+      <trans-unit id="b3aae40c57dc5ccc62d75c1752b1109f66284609">
+        <source>Driven by Advanced Stock Management</source>
+        <target>Piloté par la gestion avancée des stocks</target>
+      </trans-unit>
+      <trans-unit id="5578ab5c261b76fbf4cd42449d6cec7dcf2a1555">
+        <source>The ledger is negative — investigate, do not publish</source>
+        <target>Le registre est négatif — enquêter, ne pas publier</target>
+      </trans-unit>
+      <trans-unit id="53aafb168327fc7a36b247749406d4ba67249c70">
+        <source>The sellable figure is negative</source>
+        <target>La quantité vendable est négative</target>
+      </trans-unit>
+      <trans-unit id="90a2ac07af587b572735ff83edc4f3dddc9b6f3f">
+        <source>Larger than one line may correct</source>
+        <target>Supérieur à ce qu'une ligne peut corriger</target>
+      </trans-unit>
+      <trans-unit id="760fa90dd8f080458c52bd29c934d4caa2feb671">
+        <source>The shop quantity moved since the plan was made</source>
+        <target>La quantité en boutique a changé depuis le plan</target>
+      </trans-unit>
+      <trans-unit id="0134af26d08aa398b6346337fe4c2a93d0beb030">
+        <source>Already at the target quantity</source>
+        <target>Déjà à la quantité cible</target>
+      </trans-unit>
+      <trans-unit id="b8a2a53ef4cd9770df531c316a37968c0ae6cf39">
+        <source>Advisory — propose corrections, write once approved</source>
+        <target>Advisory — proposer des corrections, écrire une fois approuvé</target>
       </trans-unit>
     </body>
   </file>

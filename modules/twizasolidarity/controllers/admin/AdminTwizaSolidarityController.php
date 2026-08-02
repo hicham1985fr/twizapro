@@ -15,11 +15,15 @@
  */
 
 use Twiza\Solidarity\Application\Coexistence\StockParityService;
+use Twiza\Solidarity\Application\Coexistence\StockPublicationService;
 use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
 use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
+use Twiza\Solidarity\Domain\Coexistence\StockPublicationPolicy;
+use Twiza\Solidarity\Domain\Coexistence\StockPublicationStatus;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\StockParityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\StockPublicationRepository;
 use Twiza\Solidarity\Service\DiagnosticsService;
 
 if (!defined('_PS_VERSION_')) {
@@ -150,6 +154,90 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             }
         }
 
+        $publicationActions = [
+            'submitTsPlanPublication' => 'plan',
+            'submitTsApprovePublication' => 'approve',
+            'submitTsApplyPublication' => 'apply',
+            'submitTsRevertPublication' => 'revert',
+            'submitTsCancelPublication' => 'cancel',
+            'submitTsVerifyPublication' => 'verify',
+        ];
+
+        foreach ($publicationActions as $submit => $action) {
+            if (!Tools::isSubmit($submit)) {
+                continue;
+            }
+
+            if (!$this->viewAccess() || !$this->access('edit')) {
+                $this->errors[] = $this->trans(
+                    'You do not have permission to change this.', [], 'Modules.Twizasolidarity.Admin');
+
+                return parent::postProcess();
+            }
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->errors[] = $this->trans(
+                    'This action requires a POST request.', [], 'Modules.Twizasolidarity.Admin');
+
+                return parent::postProcess();
+            }
+
+            /* From the session, never the form. The employee recorded against a
+               change to a customer-facing quantity must be the one who is
+               logged in, not the one a hidden field says. */
+            $employee = (int) $this->context->employee->id;
+            $code = (string) Tools::getValue('ts_publication_code');
+            $service = new StockPublicationService();
+
+            if ($action === 'plan') {
+                $result = $service->plan($employee, 0, (string) Tools::getValue('ts_publication_note'));
+            } elseif ($action === 'approve') {
+                $result = $service->approve($code, $employee);
+            } elseif ($action === 'apply') {
+                /* Typed, not clicked. The one action in this module that changes
+                   what a customer is offered asks the operator to confirm in a
+                   way a stray double-click cannot produce. */
+                if ((string) Tools::getValue('ts_confirm') !== 'APPLY') {
+                    $this->errors[] = $this->trans(
+                        'To publish, type APPLY in the confirmation box.',
+                        [], 'Modules.Twizasolidarity.Admin');
+
+                    return parent::postProcess();
+                }
+
+                $result = $service->apply($code, $employee);
+            } elseif ($action === 'revert') {
+                $result = $service->revert($code, $employee,
+                    (string) Tools::getValue('ts_publication_note'));
+            } elseif ($action === 'cancel') {
+                $result = $service->cancel($code, $employee);
+            } else {
+                $result = $service->verify($code, $employee);
+            }
+
+            if (!empty($result['ok'])) {
+                $this->confirmations[] = (string) $result['message'];
+
+                if (!empty($result['stock_available_written'])) {
+                    /* Said out loud, every time. A green message is exactly
+                       where somebody stops reading, and this is the one action
+                       in the module whose effect a customer can see. */
+                    /* ONE literal, not a concatenation. A `trans()` argument
+                       assembled from two pieces is invisible to every string
+                       extractor, PrestaShop's included, and would ship
+                       untranslated in both catalogues. */
+                    $this->warnings[] = sprintf($this->trans(
+                        'PrestaShop stock quantities were changed on %d row(s). This publication can be reverted.',
+                        [], 'Modules.Twizasolidarity.Admin'),
+                        (int) $result['stock_available_rows_changed']);
+                }
+            } else {
+                $this->errors[] = (string) $result['message'];
+            }
+
+            break;
+        }
+
         return parent::postProcess();
     }
 
@@ -224,6 +312,76 @@ class AdminTwizaSolidarityController extends ModuleAdminController
     }
 
     /**
+     * The publication an operator can act on, and the ones already acted on.
+     *
+     * READ-ONLY. Rendering this panel plans nothing and writes nothing; every
+     * one of the four acts is a POST with its own button (ADR-192).
+     *
+     * @return array<string, mixed>
+     */
+    private function publicationPanel(): array
+    {
+        $service = new StockPublicationService();
+        $repository = new StockPublicationRepository();
+        $open = $service->openPlan();
+
+        $lines = [];
+        $openCode = '';
+
+        if ($open !== null) {
+            $openCode = (string) $open['code'];
+
+            foreach ($service->lines($openCode, 200) as $line) {
+                /* The reason is translated HERE and not in the template. A
+                   `.tpl` cannot be scanned for translatable strings the way a
+                   controller can, and P10 lost a whole catalogue to that
+                   (ADR-168). */
+                $line['reason_label'] = $this->l(
+                    StockPublicationPolicy::reasonLabels()[(string) $line['reason']]
+                        ?? (string) $line['reason']);
+                $line['decision_label'] = $line['decision'] === StockPublicationPolicy::DECISION_APPLY
+                    ? $this->l('Publish') : $this->l('Leave alone');
+                $lines[] = $line;
+            }
+        }
+
+        $history = [];
+
+        foreach ($repository->recent(10) as $row) {
+            $row['status_label'] = $this->l(
+                StockPublicationStatus::labels()[(string) $row['status']] ?? (string) $row['status']);
+            $row['has_written'] = StockPublicationStatus::hasWritten((string) $row['status']);
+            $row['is_revertible'] = StockPublicationStatus::isRevertible((string) $row['status']);
+            $history[] = $row;
+        }
+
+        $mode = (new StockParityService())->mode();
+        $permit = StockAvailableCoexistencePolicy::permitWrite($mode);
+
+        return [
+            'write_allowed' => (bool) $permit['allowed'],
+            'write_reason' => (string) $permit['message'],
+            'open' => $open,
+            'open_code' => $openCode,
+            'open_status' => $open === null ? '' : (string) $open['status'],
+            'open_status_label' => $open === null ? '' : $this->l(
+                StockPublicationStatus::labels()[(string) $open['status']] ?? (string) $open['status']),
+            'can_approve' => $open !== null
+                && StockPublicationStatus::allowedFrom((string) $open['status'],
+                    StockPublicationStatus::APPROVED),
+            'can_apply' => $open !== null
+                && StockPublicationStatus::isApplicable((string) $open['status']),
+            'lines' => $lines,
+            'lines_total' => $open === null ? 0 : (int) $open['planned_lines'],
+            'history' => $history,
+            'publications' => $repository->countPublications(),
+            'policy_version' => StockPublicationPolicy::VERSION,
+            'describe' => StockPublicationPolicy::describe(),
+            'max_line_delta' => $service->maxLineDelta(),
+        ];
+    }
+
+    /**
      * The coexistence modes, translated, each carrying whether it is built.
      *
      * @return array<int, array<string, mixed>>
@@ -272,6 +430,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             /* P14 — stock coexistence. Read-only: the comparison below writes
                nothing, to either system. */
             'ts_coexistence' => $this->coexistencePanel(),
+            'ts_publication' => $this->publicationPanel(),
         ]);
 
         return $this->context->smarty->fetch(
