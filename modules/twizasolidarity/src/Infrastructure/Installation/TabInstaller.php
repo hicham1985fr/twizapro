@@ -30,6 +30,7 @@ class TabInstaller
     public const FULFILLMENTS_TAB_CLASS = 'AdminTsFulfillments';
     public const REPLENISHMENT_TAB_CLASS = 'AdminTsReplenishment';
     public const SETTLEMENTS_TAB_CLASS = 'AdminTsSettlements';
+    public const RETURNS_TAB_CLASS = 'AdminTsReturns';
 
     /** @var string */
     private $moduleName;
@@ -66,6 +67,7 @@ class TabInstaller
             ['class' => self::FULFILLMENTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'assignment_turned_in'],
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'autorenew'],
             ['class' => self::SETTLEMENTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'account_balance_wallet'],
+            ['class' => self::RETURNS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'assignment_return'],
         ];
     }
 
@@ -138,6 +140,11 @@ class TabInstaller
                 'fr' => 'Règlements coopératives',
                 'ar' => 'تسويات التعاونيات',
                 'en' => 'Cooperative settlements',
+            ],
+            self::RETURNS_TAB_CLASS => [
+                'fr' => 'Annulations et retours',
+                'ar' => 'الإلغاءات والمرتجعات',
+                'en' => 'Cancellations and returns',
             ],
         ];
     }

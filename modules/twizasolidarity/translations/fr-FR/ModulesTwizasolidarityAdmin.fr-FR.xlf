@@ -4505,6 +4505,446 @@
         <source>statements</source>
         <target>relevés</target>
       </trans-unit>
+      <trans-unit id="3941fa5ea4c6ca2a923255f34044efc6669dd052">
+        <source>A credit is a record, not a payment.</source>
+        <target>Un avoir est un enregistrement, pas un paiement.</target>
+      </trans-unit>
+      <trans-unit id="fdb1dce7d630311c918eb98ca835a944296bc3db">
+        <source>A credit is possible once goods are physically back</source>
+        <target>Un avoir est possible une fois les marchandises physiquement revenues</target>
+      </trans-unit>
+      <trans-unit id="0eb3200cdbc11ef2b0751d22d28e1463d8e7406e">
+        <source>A reversal never erases the original event.</source>
+        <target>Une contrepassation n&apos;efface jamais l&apos;événement d&apos;origine.</target>
+      </trans-unit>
+      <trans-unit id="81bca9b9ce677dfd244d5c3bfbab7d35c6fde8b5">
+        <source>A reversal never erases the original event. The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.</source>
+        <target>Une contrepassation n&apos;efface jamais l&apos;événement d&apos;origine. La vente, la ligne de règlement et le relevé approuvé restent exactement tels quels ; ce qui suit explique ce qui s&apos;est passé ensuite.</target>
+      </trans-unit>
+      <trans-unit id="fb9faa63d3d3128bc1b102bc6dac2953369aca62">
+        <source>Accepted location id</source>
+        <target>Emplacement des unités acceptées</target>
+      </trans-unit>
+      <trans-unit id="1cc439346259294c7a711e405c64bd256446ecd3">
+        <source>Accepted plus quarantined plus damaged plus refused must equal what came back. A critical finding blocks putting units back on sale.</source>
+        <target>Acceptées plus quarantaine plus endommagées plus refusées doivent égaler ce qui est revenu. Un constat critique interdit la remise en vente.</target>
+      </trans-unit>
+      <trans-unit id="f53490a5b0baa98a00406020fc40701364a3f2e3">
+        <source>Administrative correction</source>
+        <target>Correction administrative</target>
+      </trans-unit>
+      <trans-unit id="a1b29f5898b0deeeb69a5efcc60ffd77bb9758ef">
+        <source>Administrative financial correction</source>
+        <target>Correction financière administrative</target>
+      </trans-unit>
+      <trans-unit id="1b5c021aee14bea734803bc4262d3ac794a7f664">
+        <source>Allocation</source>
+        <target>Affectation</target>
+      </trans-unit>
+      <trans-unit id="c8de850e39f7fa7a4b65943fbdf66cdac0e0f86b">
+        <source>Approve credit</source>
+        <target>Approuver l&apos;avoir</target>
+      </trans-unit>
+      <trans-unit id="5e25ce007aa95ea2ea8b158aee9c630a32ea5616">
+        <source>Authorization</source>
+        <target>Autorisation</target>
+      </trans-unit>
+      <trans-unit id="0d3a0ba5da57f186ee38d4ef428570eabbfbab5f">
+        <source>Authorize a return</source>
+        <target>Autoriser un retour</target>
+      </trans-unit>
+      <trans-unit id="991f4cba924d2d6732326d751c3a27d7b9233b5a">
+        <source>Authorized</source>
+        <target>Autorisé</target>
+      </trans-unit>
+      <trans-unit id="e080bf0ca60060ea4b1d9961426faab15086ea2d">
+        <source>Back in stock, not on sale</source>
+        <target>En stock, pas en vente</target>
+      </trans-unit>
+      <trans-unit id="e34dc88d51e5db1567dd04be97cd7e4869107f7d">
+        <source>Back on sale</source>
+        <target>Remis en vente</target>
+      </trans-unit>
+      <trans-unit id="a488d3f3a4dff8ec0c79dd636339aeaacc2d6725">
+        <source>Before any reservation</source>
+        <target>Avant toute réservation</target>
+      </trans-unit>
+      <trans-unit id="04b663cda90ed23f25bde68eb9fc00edd65a1d00">
+        <source>Being prepared, nothing handed over</source>
+        <target>En préparation, rien de remis</target>
+      </trans-unit>
+      <trans-unit id="bf716fc5c57b0cee6580e5d2fcc9e310352b85c9">
+        <source>Cancellation cases</source>
+        <target>Dossiers d&apos;annulation</target>
+      </trans-unit>
+      <trans-unit id="12d0998cac976a0edf4a479e6a61da1fca12cb67">
+        <source>Cancellations and returns</source>
+        <target>Annulations et retours</target>
+      </trans-unit>
+      <trans-unit id="db73641a3da4e1db5cd9fd38c97c2c2cbd3140c2">
+        <source>Cancelled before the goods left</source>
+        <target>Annulé avant le départ des marchandises</target>
+      </trans-unit>
+      <trans-unit id="1517e2c735fde6d2c8d62f10cb206b86059e75f1">
+        <source>Case id</source>
+        <target>Identifiant du dossier</target>
+      </trans-unit>
+      <trans-unit id="4f7ac29fc2e949987eea88a6eb4b8b9025af8487">
+        <source>Commit to stock</source>
+        <target>Valider en stock</target>
+      </trans-unit>
+      <trans-unit id="6b8c304d553f11b98d0f8d08d8b612c7a6ab30a5">
+        <source>Committed to stock</source>
+        <target>Validé en stock</target>
+      </trans-unit>
+      <trans-unit id="a16b752f52ce0fa84bf9c62046ba4d87fe9791b0">
+        <source>Contaminated</source>
+        <target>Contaminé</target>
+      </trans-unit>
+      <trans-unit id="f5c78a98a74dff4017b08500c45da61101d580ba">
+        <source>Create a credit</source>
+        <target>Créer un avoir</target>
+      </trans-unit>
+      <trans-unit id="9314586384f80877b4fd91f2fb4899b79ce58ee8">
+        <source>Credit amount</source>
+        <target>Montant de l&apos;avoir</target>
+      </trans-unit>
+      <trans-unit id="b3f39070b0d9b3f20af8c7c00b9783e98edf410f">
+        <source>Credit for a failed delivery</source>
+        <target>Avoir pour livraison échouée</target>
+      </trans-unit>
+      <trans-unit id="60902edbeb4478f804b0fd92a523b05f40cd5664">
+        <source>Credit for goods returned by a customer</source>
+        <target>Avoir pour marchandises retournées par un client</target>
+      </trans-unit>
+      <trans-unit id="f20f89a75b08276c950f1a66771f44bcf3c39c61">
+        <source>Credited price</source>
+        <target>Prix crédité</target>
+      </trans-unit>
+      <trans-unit id="3fc0cc7346359a526dd88a24608f5bab5f7c9ed5">
+        <source>Credited quantity</source>
+        <target>Quantité créditée</target>
+      </trans-unit>
+      <trans-unit id="27d41ba605002add08c981fcdd93407bf0dcf837">
+        <source>Customer is returning goods</source>
+        <target>Le client retourne des marchandises</target>
+      </trans-unit>
+      <trans-unit id="2a78f358d0f576011943f2e3239a674a1f67c161">
+        <source>Customer refused at handover</source>
+        <target>Client refusant à la remise</target>
+      </trans-unit>
+      <trans-unit id="d0c92ef5b226237f7086cde975260e4916b9dace">
+        <source>Customer returns</source>
+        <target>Retours clients</target>
+      </trans-unit>
+      <trans-unit id="052fc79809942fdf979098b9c064b2a64a83a1e9">
+        <source>Damaged</source>
+        <target>Endommagé</target>
+      </trans-unit>
+      <trans-unit id="a6a36f9981e420b2b0e5f7a02f1ba251eea8090e">
+        <source>Damaged location id</source>
+        <target>Emplacement des unités endommagées</target>
+      </trans-unit>
+      <trans-unit id="93495f9ad8b4d9282ee8e26cca75919ee201caba">
+        <source>Delivery failed, goods came back</source>
+        <target>Livraison échouée, marchandises revenues</target>
+      </trans-unit>
+      <trans-unit id="1d3411a7c642822e076e47463d5b658b48bdacac">
+        <source>Executing</source>
+        <target>En cours d’exécution</target>
+      </trans-unit>
+      <trans-unit id="2e60dc9f595000e37d794c474af26bb90be287f5">
+        <source>Financial credits</source>
+        <target>Avoirs financiers</target>
+      </trans-unit>
+      <trans-unit id="13ee0f5c53d83ed8b374d9288590fad8241e89bb">
+        <source>Financial effect</source>
+        <target>Effet financier</target>
+      </trans-unit>
+      <trans-unit id="35bb7a5bb4bb6a86ac8b822722057f89af7273df">
+        <source>Fulfillment id</source>
+        <target>Identifiant de préparation</target>
+      </trans-unit>
+      <trans-unit id="8e7152d80851270652259820c0f0b9a568033180">
+        <source>Fulfillment line id</source>
+        <target>Identifiant de ligne de préparation</target>
+      </trans-unit>
+      <trans-unit id="8ae8d04d1b529f2e31842272c6f6f67ebb18b61a">
+        <source>Goods already left</source>
+        <target>Marchandises déjà parties</target>
+      </trans-unit>
+      <trans-unit id="eff64e38ec8fb9b4298d64bc0b143eb238f27082">
+        <source>Goods already left. They come back through a return, or not at all.</source>
+        <target>Les marchandises sont déjà parties. Elles reviennent par un retour, ou pas du tout.</target>
+      </trans-unit>
+      <trans-unit id="b2e032f8aee3daf922ace84278623c9cc2d4c405">
+        <source>Inspect a line</source>
+        <target>Inspecter une ligne</target>
+      </trans-unit>
+      <trans-unit id="9eaff84ad57d508d972e9a4cbe3de5ca4014911d">
+        <source>Item used</source>
+        <target>Article utilisé</target>
+      </trans-unit>
+      <trans-unit id="8ae1c34bd37fad49cc5f8e02da648a78e89c3ed8">
+        <source>Left</source>
+        <target>Parti</target>
+      </trans-unit>
+      <trans-unit id="ea9676003762818513c636984faeaa0ae356839a">
+        <source>Line</source>
+        <target>Ligne</target>
+      </trans-unit>
+      <trans-unit id="e4a34550b482a68aba0940c9e340c8692ad97b37">
+        <source>Movements</source>
+        <target>Mouvements</target>
+      </trans-unit>
+      <trans-unit id="7eefeefa55f0aff3ce177a5474ce52a314353153">
+        <source>Never the statement it reverses. A paid statement is not reduced.</source>
+        <target>Jamais le relevé qu&apos;il contrepasse. Un relevé payé n&apos;est pas réduit.</target>
+      </trans-unit>
+      <trans-unit id="6c6ec83781c0fae3c56defe7cda98783742f1b48">
+        <source>No cancellation case yet.</source>
+        <target>Aucun dossier d&apos;annulation pour le moment.</target>
+      </trans-unit>
+      <trans-unit id="aa1413332abcd4919c6a2c11362d40e639cff6c5">
+        <source>No credit yet.</source>
+        <target>Aucun avoir pour le moment.</target>
+      </trans-unit>
+      <trans-unit id="7a13bbf96c4bdfd6a3f9d9a9fedd12b46dbf978e">
+        <source>No customer return yet.</source>
+        <target>Aucun retour client pour le moment.</target>
+      </trans-unit>
+      <trans-unit id="d2302c46dbe703e1007f6701b0154ee8276a5c0d">
+        <source>No refund is executed here.</source>
+        <target>Aucun remboursement n&apos;est exécuté ici.</target>
+      </trans-unit>
+      <trans-unit id="2a044b26cda93cad945dc65143bd9fbba927a08b">
+        <source>No refund was executed. TWIZA moved no money and performed no bank operation.</source>
+        <target>Aucun remboursement n&apos;a été exécuté. TWIZA n&apos;a déplacé aucun argent et n&apos;a effectué aucune opération bancaire.</target>
+      </trans-unit>
+      <trans-unit id="6ba0d30916e9faa4a2401333e6f9a9b6538a4b7e">
+        <source>No settlement line exists to credit</source>
+        <target>Aucune ligne de règlement à créditer</target>
+      </trans-unit>
+      <trans-unit id="908e3c167340acc9e3638977bedcff9e9302e146">
+        <source>No stock movement</source>
+        <target>Aucun mouvement de stock</target>
+      </trans-unit>
+      <trans-unit id="99308dbd5d476d4e86bf98a753c014c661d9a947">
+        <source>Open case</source>
+        <target>Ouvrir un dossier</target>
+      </trans-unit>
+      <trans-unit id="ab6b4a9464c2086e087f7a0dfba83d4cc7be82a8">
+        <source>Opening a case moves no stock and no money. It records that somebody asked.</source>
+        <target>Ouvrir un dossier ne déplace ni stock ni argent. Cela consigne que quelqu&apos;un a demandé.</target>
+      </trans-unit>
+      <trans-unit id="3b11ed70290a1696701162ba92474b2c137f3a33">
+        <source>Order id</source>
+        <target>Identifiant de commande</target>
+      </trans-unit>
+      <trans-unit id="5834c51f59581da19f5f655e00db24080b4bbfd5">
+        <source>Original line</source>
+        <target>Ligne d&apos;origine</target>
+      </trans-unit>
+      <trans-unit id="e7491672e0c09dc2be23cdf03686df0ac5833d3b">
+        <source>Original price</source>
+        <target>Prix d&apos;origine</target>
+      </trans-unit>
+      <trans-unit id="95e9a4c2d71be40da3038f6686a8522121567d02">
+        <source>Original quantity</source>
+        <target>Quantité d&apos;origine</target>
+      </trans-unit>
+      <trans-unit id="d08bc91294fed019964b21258a53357c31ad5bdb">
+        <source>Package opened</source>
+        <target>Emballage ouvert</target>
+      </trans-unit>
+      <trans-unit id="0890925f60976950cd109821b7f45b6d9e60455c">
+        <source>Parts missing</source>
+        <target>Pièces manquantes</target>
+      </trans-unit>
+      <trans-unit id="25d1b4bbf1134d31b79a7b9c834e65350b208754">
+        <source>Pending approval</source>
+        <target>En attente d’approbation</target>
+      </trans-unit>
+      <trans-unit id="17ddff519d04692f34bf5945baa815bcb7445ebb">
+        <source>Physical effect</source>
+        <target>Effet physique</target>
+      </trans-unit>
+      <trans-unit id="370da001bc0fac0d920bc59d87a5dbdfc440e6e7">
+        <source>Priced from the original line.</source>
+        <target>Valorisé d&apos;après la ligne d&apos;origine.</target>
+      </trans-unit>
+      <trans-unit id="1c7ba81c7065b4668e9b0a5dee8bc18c5325ac49">
+        <source>Quarantine location id</source>
+        <target>Emplacement de quarantaine</target>
+      </trans-unit>
+      <trans-unit id="95db022a4527d528a3399bf1284701ad6d4741a5">
+        <source>Read-only. The original allocation, batch and price below are what the goods left on. Nothing here changes them.</source>
+        <target>Lecture seule. L&apos;affectation, le lot et le prix d&apos;origine ci-dessous sont ceux sur lesquels les marchandises sont parties. Rien ici ne les modifie.</target>
+      </trans-unit>
+      <trans-unit id="5579d68e600e9319b91754b5e29124c60d7baf34">
+        <source>Received by</source>
+        <target>Reçu par</target>
+      </trans-unit>
+      <trans-unit id="1f46b00626024ea4bc6d27116cda7ede14689053">
+        <source>Recompute derived status</source>
+        <target>Recalculer le statut dérivé</target>
+      </trans-unit>
+      <trans-unit id="a3af881078d6faf5ce02b1835759f1e6d90375c4">
+        <source>Record the inspection</source>
+        <target>Enregistrer l&apos;inspection</target>
+      </trans-unit>
+      <trans-unit id="735ec50d7d9314c462eb166aaa67a17a75f8eb16">
+        <source>Refused</source>
+        <target>Refusé</target>
+      </trans-unit>
+      <trans-unit id="b0f0c842c10e3b99677fc815fe1eb21e57e1c7de">
+        <source>Release without movement</source>
+        <target>Libérer sans mouvement</target>
+      </trans-unit>
+      <trans-unit id="eab3791d2ddc048fccf216a10f2e82bd3a656297">
+        <source>Reported, never decided. Nothing here posts a movement, approves a credit, executes a refund, alters an order, or decides how many units came back. Where a repair is offered it only recomputes a derived status.</source>
+        <target>Signalé, jamais décidé. Rien ici ne passe un mouvement, n&apos;approuve un avoir, n&apos;exécute un remboursement, ne modifie une commande, ni ne décide combien d&apos;unités sont revenues. Lorsqu&apos;une réparation est proposée, elle se borne à recalculer un statut dérivé.</target>
+      </trans-unit>
+      <trans-unit id="2dcc57a33e146cef4e8a179e7f05c543bd0694c7">
+        <source>Resellable</source>
+        <target>Revendable</target>
+      </trans-unit>
+      <trans-unit id="d8a6f0f8bee68ca34b8d3a6d695876ece8b4e3ad">
+        <source>Reserved, not yet being prepared</source>
+        <target>Réservé, pas encore en préparation</target>
+      </trans-unit>
+      <trans-unit id="d999aeb0545fa93c44c82d1abb928c06e3590523">
+        <source>Resolved</source>
+        <target>Résolu</target>
+      </trans-unit>
+      <trans-unit id="082d42862ab97159abb33d6cf915aa6dd43e5d70">
+        <source>Return detail</source>
+        <target>Détail du retour</target>
+      </trans-unit>
+      <trans-unit id="96986068c2212d515d31e661901cd79e17609afb">
+        <source>Return id</source>
+        <target>Identifiant du retour</target>
+      </trans-unit>
+      <trans-unit id="35cd06d6fab6c18c24b3cf1a61aa772c9bc9b4f1">
+        <source>Return line id</source>
+        <target>Identifiant de ligne de retour</target>
+      </trans-unit>
+      <trans-unit id="e072a93fe08b0d0f3a28c69623253375def09015">
+        <source>Return movement id</source>
+        <target>Identifiant du mouvement de retour</target>
+      </trans-unit>
+      <trans-unit id="8bdd3acf115c4db0ce76288004d8ef49fff08647">
+        <source>Return refused</source>
+        <target>Retour refusé</target>
+      </trans-unit>
+      <trans-unit id="870770a9de45cd1b7aa67b2d098582300b46a9c8">
+        <source>Returned</source>
+        <target>Retourné</target>
+      </trans-unit>
+      <trans-unit id="8ae8194b4de73fb2812cd971bedd0eb7f0f71e77">
+        <source>Returned goods are never sellable because they arrived. They are sellable because somebody looked at them and said so, with their name attached.</source>
+        <target>Des marchandises retournées ne sont jamais vendables du seul fait d&apos;être arrivées. Elles le sont parce que quelqu&apos;un les a examinées et l&apos;a déclaré, en y attachant son nom.</target>
+      </trans-unit>
+      <trans-unit id="ddc87345dd241a70923c0556d9f44028d1add12c">
+        <source>Send for review</source>
+        <target>Envoyer en revue</target>
+      </trans-unit>
+      <trans-unit id="2cccb6787453935e1df590cbadf950ab847575c8">
+        <source>Settle on a statement</source>
+        <target>Imputer sur un relevé</target>
+      </trans-unit>
+      <trans-unit id="7fb3a9b5101bcd45e2dca077191693a5199bafa9">
+        <source>Settled</source>
+        <target>Imputé</target>
+      </trans-unit>
+      <trans-unit id="cc28f5a7024bd772f84b9783549be9b0de54f636">
+        <source>Settled on</source>
+        <target>Imputé sur</target>
+      </trans-unit>
+      <trans-unit id="312eedf47a5775c87a39ff13310e881ca68c3232">
+        <source>Settlement line id</source>
+        <target>Identifiant de ligne de règlement</target>
+      </trans-unit>
+      <trans-unit id="e5ee193a42db229c44d56651ccb358520a024949">
+        <source>Split between destinations</source>
+        <target>Réparti entre destinations</target>
+      </trans-unit>
+      <trans-unit id="c4ef248d42643664d8bb922d4632fe7174a6bca1">
+        <source>Statement id</source>
+        <target>Identifiant du relevé</target>
+      </trans-unit>
+      <trans-unit id="9a4c4c1917d30e44f95603fe8299947747e4cfc4">
+        <source>Stock may come back, through a return</source>
+        <target>Le stock peut revenir, par un retour</target>
+      </trans-unit>
+      <trans-unit id="6ceff17d37febbbb037d02097114e253b1763555">
+        <source>TWIZA executes no refund. There is no gateway, no bank operation and no card here; a credit is a record of what is owed back, not a payment.</source>
+        <target>TWIZA n&apos;exécute aucun remboursement. Il n&apos;y a ici ni passerelle, ni opération bancaire, ni carte ; un avoir est la trace de ce qui est dû en retour, pas un paiement.</target>
+      </trans-unit>
+      <trans-unit id="8fbd86fbc2a5b9b2c74ba35c60681af098634ca3">
+        <source>The amount is computed from the original line price. There is no field for it, because it is not somebody typing a number.</source>
+        <target>Le montant est calculé d&apos;après le prix de la ligne d&apos;origine. Il n&apos;y a pas de champ pour cela, car ce n&apos;est pas un nombre que quelqu&apos;un saisit.</target>
+      </trans-unit>
+      <trans-unit id="48486b235f56b5a8473c5d6b615a5f02b16d50de">
+        <source>The original sale was not changed. These are units arriving, recorded beside the sale that released them.</source>
+        <target>La vente d&apos;origine n&apos;a pas été modifiée. Ce sont des unités qui arrivent, consignées à côté de la vente qui les a libérées.</target>
+      </trans-unit>
+      <trans-unit id="7f6bbc44d55b94ad5b008c00e2851d974f565699">
+        <source>This is not the original line price.</source>
+        <target>Ce n&apos;est pas le prix de la ligne d&apos;origine.</target>
+      </trans-unit>
+      <trans-unit id="ae780b54e84c5a6920f06ebc3c8360c3ab8816be">
+        <source>Under inspection</source>
+        <target>En inspection</target>
+      </trans-unit>
+      <trans-unit id="5d7bcf913fbd9ce211c20585d1ffffdb7a98e6bf">
+        <source>You can read cancellations and returns but not change them.</source>
+        <target>Vous pouvez consulter les annulations et retours mais pas les modifier.</target>
+      </trans-unit>
+      <trans-unit id="4debcd3629867ec27d46cac29d99d8265efe5f52">
+        <source>You do not have permission to change cancellations and returns.</source>
+        <target>Vous n&apos;avez pas la permission de modifier les annulations et retours.</target>
+      </trans-unit>
+      <trans-unit id="ff7b948982fd5b375190244d5fb36aca60138020">
+        <source>authorizations</source>
+        <target>autorisations</target>
+      </trans-unit>
+      <trans-unit id="752a45a730c3bb0f84e01f7e7de6083ade43fcaa">
+        <source>balances</source>
+        <target>équilibré</target>
+      </trans-unit>
+      <trans-unit id="f9063c359f30d308e94e90657d6242a1241e805e">
+        <source>cases</source>
+        <target>dossiers</target>
+      </trans-unit>
+      <trans-unit id="66c22fad3a990a40eb2b97b64d66e2db41733081">
+        <source>credits</source>
+        <target>avoirs</target>
+      </trans-unit>
+      <trans-unit id="b727a735e7c5ddd749558d23d432020f144f74a8">
+        <source>movement</source>
+        <target>mouvement</target>
+      </trans-unit>
+      <trans-unit id="02942cecd86ee6b2511efea71d4e9b2e944fb42a">
+        <source>none yet</source>
+        <target>aucun pour le moment</target>
+      </trans-unit>
+      <trans-unit id="67cd1b2ee314bd5500d9508064e2afb8ea47c48a">
+        <source>not directed yet</source>
+        <target>pas encore imputé</target>
+      </trans-unit>
+      <trans-unit id="9abd53bbc1ebac1c2a604f4059b1077b40d1b453">
+        <source>not inspected</source>
+        <target>non inspecté</target>
+      </trans-unit>
+      <trans-unit id="9e1f1120d2eedc498808e1d855cfdbbd5564f22b">
+        <source>paid</source>
+        <target>payé</target>
+      </trans-unit>
+      <trans-unit id="414e681ebabcd2f23de1f32468992b9c81c5f909">
+        <source>returns</source>
+        <target>retours</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
