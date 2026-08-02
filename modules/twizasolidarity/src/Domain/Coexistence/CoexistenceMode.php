@@ -3,19 +3,27 @@
  * TWIZA Solidarity — who owns the number a customer sees.
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
- * │  ONLY `observe` IS IMPLEMENTED, AND IT IS THE DEFAULT.                  │
+ * │  `observe` AND `advisory` ARE IMPLEMENTED. `observe` IS STILL THE       │
+ * │  DEFAULT.                                                               │
  * │                                                                         │
- * │  The other three are DECLARED so that the contract is written down and  │
- * │  reviewable — and every one of them is REFUSED at runtime. Naming a     │
- * │  mode is not the same as building it, and a mode that silently did      │
- * │  half of what its name promised would be worse than none (ADR-186).     │
+ * │  The two authoritative modes remain DECLARED and REFUSED, because both  │
+ * │  of them mean writing with no person deciding — and that is the part    │
+ * │  P15 did not build. Naming a mode is not the same as building it        │
+ * │  (ADR-186, still binding for those two).                                │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * `stock_available` is PrestaShop's table. Writing to it from here makes TWIZA
- * a second author of a number the store already owns, and that is a governance
- * decision rather than a technical one — ADR-097 said closing the gap is "a
- * phase of its own with its own contract". This file is that contract; the
- * write is not in it.
+ * a second author of a number the store already owns, and ADR-097 said that is
+ * a governance decision rather than a technical one — "a phase of its own with
+ * its own contract".
+ *
+ * P15 IS THAT PHASE, AND THE DECISION HAS BEEN TAKEN. TWIZA may now write the
+ * figure, under `advisory`, and only through a publication that a named
+ * employee planned, read and approved. What ADR-186 deferred was the decision;
+ * ADR-190 records it being made, and does not pretend it was never deferred.
+ *
+ * What did NOT change: TWIZA never writes on its own initiative, never writes
+ * a product it holds no batch for, and never writes by SQL (ADR-191).
  *
  * @license Proprietary
  */
@@ -36,14 +44,23 @@ final class CoexistenceMode
     public const OBSERVE = 'observe';
 
     /**
-     * Show the difference to an operator and let them act by hand.
+     * Propose a correction, and write it once a person says so.
      *
-     * Declared, not built. It needs a screen that can propose a specific
-     * correction to a specific row, which is a phase of its own.
+     * Built in P15. TWIZA plans a publication an operator can read line by
+     * line, and writes nothing until that operator approves it. Every write
+     * goes through PrestaShop's own API, records what was there before, and
+     * can be restored (ADR-190, ADR-192, ADR-193).
      */
     public const ADVISORY = 'advisory';
 
-    /** TWIZA's ledger becomes the number the shop publishes. Declared, not built. */
+    /**
+     * TWIZA's ledger becomes the number the shop publishes, without asking.
+     *
+     * Declared, NOT built, and deliberately so. `advisory` differs from this
+     * mode in exactly one respect — a person decides — and that one respect is
+     * the whole of the governance P15 was given. Unattended writing is a
+     * separate decision again.
+     */
     public const AUTHORITATIVE_TWIZA = 'authoritative_twiza';
 
     /** PrestaShop's figure wins and TWIZA reconciles to it. Declared, not built. */
@@ -68,7 +85,7 @@ final class CoexistenceMode
      */
     public static function implemented(): array
     {
-        return [self::OBSERVE];
+        return [self::OBSERVE, self::ADVISORY];
     }
 
     public static function isImplemented(?string $value): bool
@@ -106,9 +123,10 @@ final class CoexistenceMode
             return '';
         }
 
-        return 'The "' . $value . '" mode is declared but not built. TWIZA measures the '
-            . 'difference and changes nothing; writing PrestaShop\'s stock figure is a '
-            . 'separate decision with its own contract.';
+        return 'The "' . $value . '" mode is declared but not built. It would write '
+            . 'PrestaShop\'s stock figure with no person deciding, and TWIZA writes only '
+            . 'what an operator has read and approved. Use "advisory" to propose a '
+            . 'correction and authorise it by hand.';
     }
 
     /** @return array<string, string> */
@@ -116,7 +134,7 @@ final class CoexistenceMode
     {
         return [
             self::OBSERVE => 'Observe only — measure, change nothing',
-            self::ADVISORY => 'Advisory — propose corrections (not built)',
+            self::ADVISORY => 'Advisory — propose corrections, write once approved',
             self::AUTHORITATIVE_TWIZA => 'TWIZA authoritative (not built)',
             self::AUTHORITATIVE_PRESTASHOP => 'PrestaShop authoritative (not built)',
         ];
