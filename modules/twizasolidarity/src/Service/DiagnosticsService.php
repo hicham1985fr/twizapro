@@ -27,6 +27,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfillmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReplenishmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReservationIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\ReversalIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SettlementIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
@@ -951,6 +952,13 @@ class DiagnosticsService
            must never cross. Empty before schema 12. */
         $settlementChecks = new SettlementIntegrityRepository();
         $checks = array_merge($checks, $settlementChecks->runAll());
+
+        /* P13 checks. Cancellation cases, authorizations, returns, the
+           disposition invariant, inspections, the three return movement types,
+           financial reversals, and five source scans on the boundaries the
+           reverse path must never cross. Empty before schema 13. */
+        $reversalChecks = new ReversalIntegrityRepository();
+        $checks = array_merge($checks, $reversalChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat
