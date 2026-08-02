@@ -65,6 +65,22 @@ final class ParityIntegrityRepository
             'coexistence_undersell_risk_rows',
             'coexistence_ledger_negative_rows',
             'coexistence_never_measured',
+            /* P15 — the publication tables and what they hold. These were
+               produced by runAll() from the day P15 shipped and were never
+               added here, so the declared list under-described the file.
+               A declaration that disagrees with the code is worse than no
+               declaration (ADR-198). */
+            'publication_table_missing',
+            'publication_unique_key_missing',
+            'publication_stuck_applying',
+            'publication_applied_without_date',
+            'publication_reverted_without_quantity',
+            'publication_never_verified',
+            /* P16 — the recovery that finishes them. */
+            'publication_recovery_never_finished',
+            'publication_recovery_counts_disagree',
+            'publication_recovery_orphaned',
+            'publication_recovery_attempt_duplicated',
         ];
     }
 
@@ -83,6 +99,7 @@ final class ParityIntegrityRepository
             $this->structureChecks(),
             $this->snapshotChecks(),
             $this->publicationChecks(),
+            $this->recoveryChecks(),
             $this->findingChecks()
         );
     }
@@ -192,7 +209,8 @@ final class ParityIntegrityRepository
            applied twice, which is the worst possible day to find out. */
         $publicationTables = [];
 
-        foreach (['ts_stock_publication', 'ts_stock_publication_line'] as $table) {
+        foreach (['ts_stock_publication', 'ts_stock_publication_line',
+                  'ts_stock_publication_recovery'] as $table) {
             if (!$this->tableExists($table)) {
                 $publicationTables[] = $table;
             }
@@ -201,7 +219,8 @@ final class ParityIntegrityRepository
         $publicationKeys = [];
 
         foreach (['ts_stock_publication' => 'uq_ts_stock_publication_operation',
-                  'ts_stock_publication_line' => 'uq_ts_stock_publication_line_operation'] as $table => $index) {
+                  'ts_stock_publication_line' => 'uq_ts_stock_publication_line_operation',
+                  'ts_stock_publication_recovery' => 'uq_ts_stock_publication_recovery_operation'] as $table => $index) {
             if ($this->tableExists($table) && !$this->indexExists($table, $index)) {
                 $publicationKeys[] = $index;
             }
@@ -262,6 +281,69 @@ final class ParityIntegrityRepository
             $this->staticResult('publication_reverted_without_quantity', self::SEVERITY_ERROR,
                 $unrestored, ''),
             $this->staticResult('publication_never_verified', self::SEVERITY_WARNING, $unverified, ''),
+        ];
+    }
+
+    /**
+     * Recovery attempts that do not add up.
+     *
+     * P16 lets an operator finish a publication that stopped. These watch the
+     * recovery itself — because a recovery that stops halfway is the same
+     * problem one level up, and the operator would have no way of knowing.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function recoveryChecks(): array
+    {
+        if (!$this->tableExists('ts_stock_publication_recovery')) {
+            return [];
+        }
+
+        /* An attempt that started and never finished. The publication is
+           probably still `applying`, and the count above will say so — but
+           this says WHY, which is the difference between "something is stuck"
+           and "the thing that was meant to unstick it is stuck too". */
+        $unfinished = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_publication_recovery`
+             WHERE `finished_at` IS NULL');
+
+        /* Written plus adopted plus skipped plus failed must equal pending.
+           A row where they do not is a row somebody edited, or a bug — either
+           way the counts on it cannot be believed. */
+        $inconsistent = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_publication_recovery`
+             WHERE `finished_at` IS NOT NULL
+               AND `lines_written` + `lines_already_done` + `lines_skipped` + `lines_failed`
+                   <> `lines_pending`');
+
+        /* A recovery naming a publication that no longer exists. Nothing in
+           the module deletes a publication, so this would mean a hand-edited
+           database. */
+        $orphaned = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_publication_recovery` r
+             LEFT JOIN `' . _DB_PREFIX_ . 'ts_stock_publication` p
+                    ON p.`id_ts_stock_publication` = r.`id_ts_stock_publication`
+             WHERE p.`id_ts_stock_publication` IS NULL');
+
+        /* Two attempts claiming the same number on one publication. The unique
+           key is on the operation key, which is derived from exactly that
+           pair — so this can only differ from zero if the key was bypassed. */
+        $duplicated = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM (
+                SELECT `id_ts_stock_publication`, `attempt_number`
+                FROM `' . _DB_PREFIX_ . 'ts_stock_publication_recovery`
+                GROUP BY `id_ts_stock_publication`, `attempt_number`
+                HAVING COUNT(*) > 1
+             ) AS duplicated_attempts');
+
+        return [
+            $this->staticResult('publication_recovery_never_finished', self::SEVERITY_ERROR,
+                $unfinished, ''),
+            $this->staticResult('publication_recovery_counts_disagree', self::SEVERITY_ERROR,
+                $inconsistent, ''),
+            $this->staticResult('publication_recovery_orphaned', self::SEVERITY_ERROR, $orphaned, ''),
+            $this->staticResult('publication_recovery_attempt_duplicated', self::SEVERITY_ERROR,
+                $duplicated, ''),
         ];
     }
 

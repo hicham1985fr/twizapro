@@ -2441,3 +2441,60 @@ problems, in observe AND in advisory. `stock_available` fingerprint
 `628dec40e47a9d0e4229cf3fa32ee90c` unchanged. Mode left on `observe`.
 
 **P16 not started.**
+
+---
+
+## P16 — Recovery of an interrupted publication (2026-08-02)
+
+**The phase started by checking whether its own premise was true.** P15's risk
+section said a publication left `applying` "needs a person" and was
+"revertible". Before writing recovery, that was reproduced.
+
+Half of it was wrong, and the wrong half was the dangerous half. `apply()` runs
+in one transaction, so an ordinary crash strands nothing — MySQL rolls the
+claim, the lines and the quantities back together and the publication is
+`approved` again. That is why P16 is small. But in the ADR-194 case, where a
+third-party listener commits our transaction and the process then dies, a line
+the crashed run wrote and never marked is invisible to `revert()` — which only
+restores lines marked applied. `apply()` refuses it too. The shop was left at 10
+instead of 199 and the module had no way to correct it; the verification script
+had to force the quantity back itself.
+
+**A second defect, found on the way, and fixed first.**
+`StockAvailableWriter::currentQuantity()` read through `new StockAvailable($id)`,
+which goes through PrestaShop's `EntityMapper` entity cache — a static PHP array
+that a ROLLBACK does not evict and `Cache::flush()` does not touch. Raw SQL said
+99; the writer said 106. Narrow in production, because each admin POST is one
+action in one request. Fixed anyway and first, because recovery decides whether
+a crashed run already wrote a row by asking that exact question.
+
+**The rule that makes recovery work.** `stillApplicable()` asks "has the shop
+moved since the plan", and for a stranded line the answer is yes — because this
+publication moved it. Answering "leave it alone" is what stranded it. So
+recovery ADOPTS a row already holding the target: marks it applied without
+writing it again, which both records the write and makes it revertible. The
+honest limit is written down: if a third party had set exactly our target, we
+adopt their value, and that is accepted knowingly against the alternative of a
+quantity nobody can fix.
+
+**One write loop, not two.** Recovery needed the same per-line work as apply,
+and the easy thing would have been a second copy. That is exactly what P15
+opened by deleting `ledgerBalances()`. `writeLines()` is defined once, called
+twice, and differs by one judgement that is named for what it is.
+
+**A claim now carries a time.** Until P16 it said only THAT a run had started.
+Recovery takes claims over, and taking one from a run that is merely slow puts
+two processes on the same rows.
+
+**A test that had been green for a whole phase while describing two thirds of
+its file.** `ParityIntegrityRepository::keys()` pinned `count === 20`; P15 had
+added six checks to `runAll()` and none to `keys()`. The count is now checked
+against the source in both directions — and the first version of that check knew
+about only one of the two emitters and reported nine correctly-declared keys as
+undeclared, which is the same class of defect it was looking for.
+
+**Final state.** 560 topics / 9078 assertions / 0 failures. 597 checks / 0
+problems, in observe AND in advisory. `stock_available` fingerprint
+`628dec40e47a9d0e4229cf3fa32ee90c` unchanged. Mode left on `observe`.
+
+**P17 not started.**

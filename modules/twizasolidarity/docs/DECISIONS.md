@@ -4453,3 +4453,100 @@ CLI only, and its own approval.
   like; that both publication tables and both unique keys exist; that no
   publication is stuck `applying`; and that no line claims to be applied or
   restored without recording when, or to what.
+
+### ADR-196 — The published quantity is read from the database, not from an entity
+
+- **Date.** 2026-08-02 (P16). **Status.** **accepted**.
+- **Decision.** `StockAvailableWriter::currentQuantity()` reads
+  `stock_available.quantity` through `StockParityRepository`, and never through
+  `new StockAvailable($id)`.
+- **What was wrong.** `ObjectModel` construction goes through PrestaShop's
+  `EntityMapper`, which keeps loaded entities in a static array for the life of
+  the request (`ObjectModel::$cache_objects`). A `ROLLBACK` does not evict it,
+  and neither does `Cache::flush()` — it is a plain PHP array, not the cache
+  layer.
+- **Reproduced on this installation**, one process, one row: raw SQL said 99,
+  `getQuantityAvailableByProduct()` said 99, `new StockAvailable(1184)` said
+  **106** — the value a rolled-back transaction had tried to write.
+- **Why it was fixed in P16 rather than left.** Narrow in production today: each
+  admin POST is one action in one request, and the entity cache starts empty.
+  But recovery decides whether a crashed run already wrote a row by asking this
+  exact question, and a read that can disagree with the database is not a
+  foundation to put that decision on.
+- **The id still comes from `getStockAvailableIdByProductId()`**, which is a
+  plain query and applies PrestaShop's own shop and shop-group restrictions — so
+  a shop group that shares stock keeps resolving to the row it always did. Only
+  the quantity read changed.
+- **It reads through the class that already owns that table.** Not a second
+  reader alongside `shopQuantities()` — the same class, asked for one row. Two
+  answers to "what does PrestaShop say for this row" is the shape ADR-189 was
+  written about.
+
+### ADR-197 — Recovery finishes the publication that exists; it never makes another
+
+- **Date.** 2026-08-02 (P16). **Status.** **accepted**.
+- **Decision.** `recover()` works on the publication whose code it was given,
+  under that code, and the only row it creates is an attempt record. There is no
+  call to `nextCode()`, no insert into the publication table, and no new line —
+  asserted structurally by a test, not only by reading.
+- **What strands a publication, and what does not.** `apply()` runs in one
+  transaction, so an ordinary crash leaves nothing: MySQL rolls the claim, the
+  line updates and the quantity writes back together and the publication is
+  `approved` again. **Reproduced first**, and it is why P16 is small.
+  What does strand is ADR-194's case — a third-party listener on
+  `actionUpdateQuantity` opens its own transaction, implicitly committing ours,
+  and the process then dies.
+- **Two shapes, both reproduced live.** (B) the line was written and marked:
+  `apply()` refuses it and only `revert()` can touch it, which abandons the
+  publication. (C) the line was written and NOT marked: `apply()` refuses it
+  **and** `revert()` restores nothing, because a revert only restores lines
+  marked applied. The quantity sits on the shop front with nothing recording
+  it. On the fixture the shop was left at 10 instead of 199 and the module had
+  no way to correct it.
+- **The rule that makes (C) recoverable.** `stillApplicable()` is right for an
+  apply and wrong for a recovery: it asks "has the shop moved since the plan",
+  and in (C) it has — because this publication moved it. So recovery classifies
+  a line its own way: a row already holding the target is **adopted** (marked
+  applied, not written again), a row untouched since the plan is written, and a
+  row at any other value was moved by somebody else and is skipped.
+- **Adopting is what makes it revertible.** That is the whole fix: the stranded
+  line becomes a recorded one, and `revert()` can reach it.
+- **The honest limit.** If a third party happened to set exactly the quantity
+  this publication intended, recovery adopts their value and a later revert
+  would move it to `previous_quantity` — undoing a change that was not ours,
+  which ADR-193 exists to prevent. Accepted knowingly: the alternative is a
+  committed customer-facing quantity the module can neither finish nor undo.
+  Adopted lines carry their own reason so an operator can see which rows were
+  adopted rather than written.
+- **A claim now carries a time.** Until P16 it said only THAT a run had started.
+  Recovery takes a claim over, and taking one over from a run that is merely
+  slow is how two processes end up writing the same rows — so an `applying`
+  publication must have stood for a grace period (default 300s) before it can be
+  recovered. A `partially_applied` one waits for nothing: its apply returned.
+- **Retry is the same operation.** `partially_applied → applying` is the one
+  transition P16 added. A publication that finished leaving failed lines behind
+  would otherwise be stranded one level below the ones P16 was built to rescue.
+- **Operator-driven only.** No cron, no hook, no automatic recovery — least of
+  all one on `actionUpdateQuantity`, the hook whose listeners cause the
+  interruption in the first place.
+
+### ADR-198 — A declaration that disagrees with the code is worse than none
+
+- **Date.** 2026-08-02 (P16). **Status.** **accepted**.
+- **Decision.** `ParityIntegrityRepository::keys()` is verified against the
+  checks the file actually produces, in both directions, by a test that reads
+  the source.
+- **What was wrong.** P15 added six checks to `runAll()` and none of them to
+  `keys()`. The test pinned `count($keys) === 20`, which stayed green for a
+  whole phase while the declared list quietly described two thirds of the file.
+- **Why the count alone was never enough.** A magic number tests that somebody
+  updated a number, not that the number is true. The list is now checked against
+  the `result()` and `staticResult()` calls in the file — every key declared must
+  be produced, and every key produced must be declared.
+- **Both emitters, deliberately.** The first version of the check knew only
+  about `staticResult()` and reported nine correctly-declared keys as
+  undeclared. A scanner that knows about one of two code paths is the same class
+  of defect it is looking for.
+- **And every key must have a label.** A check with no words on the health
+  screen is a machine code shown to an operator at the moment they have to
+  decide something.

@@ -995,7 +995,29 @@ sellable, and P15 was about to publish that number (ADR-189).
 Two tables, one writer, one service, eight diagnostics, a publication panel, 50
 FR/AR strings, eighteen test topics, five documents, ADR-189 … ADR-195.
 
-**P16 not started.** The candidate the phase deliberately left open is
-`authoritative_twiza` — publishing without a person deciding. It differs from
-what P15 built in exactly one respect, and that respect is a governance
-decision again, not more code.
+**P16 done** — not that candidate, but the operational gap P15 left behind.
+
+## P16 — Recovery of an interrupted publication — **done** (2026-08-02)
+
+Schema 15 → 16, version 1.5.0 → 1.6.0. P15 said a publication left `applying`
+"needs a person" and was "revertible". The first half was true; the second was
+wrong in the worst case, and P16 reproduced it before fixing it: a line the
+crashed run wrote but never marked could be neither finished nor undone, and the
+shop was left holding a quantity the module could not correct (ADR-197).
+
+An ordinary crash strands nothing — P15's single transaction already handled
+that, which is why P16 is small. What strands is ADR-194's case, and recovery
+ADOPTS what the interrupted run wrote rather than writing it twice.
+
+A second defect was found on the way and fixed first: the quantity read went
+through PrestaShop's entity cache and could disagree with the database after a
+rollback, and recovery decides what to write from exactly that read (ADR-196).
+
+One table, five columns, one policy, one shared write loop, four diagnostics, a
+recovery panel, 20 FR/AR strings, twelve test topics, four documents,
+ADR-196 … ADR-198.
+
+**P17 not started.** `authoritative_twiza` — publishing without a person
+deciding — remains declared, refused and unbuilt. It differs from what P15 built
+in exactly one respect, and that respect is a governance decision again, not
+more code.

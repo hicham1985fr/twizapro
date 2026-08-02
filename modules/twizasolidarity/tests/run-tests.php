@@ -149,6 +149,7 @@ use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
 use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
 use Twiza\Solidarity\Application\Coexistence\StockPublicationService;
+use Twiza\Solidarity\Domain\Coexistence\PublicationRecoveryPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\ParityIntegrityRepository;
@@ -256,8 +257,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('1.5.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 1.5.0');
-    $r->assertSame('15', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 15');
+    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 1.6.0');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 16');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -521,8 +522,8 @@ $r->test('10. Uninstall policy retains business data by design', function (TestR
     $removesText = strtolower(implode(' ', $scope['removes']));
     $r->assert(strpos($removesText, 'drop') === false, 'nothing in the remove list drops a table');
 
-    $r->assertSame(54, count(SchemaInstaller::BUSINESS_TABLES), 'P15 declares 54 business tables: 23 through P6, 4 P8, 3 P9, 3 P10, 6 P11, 5 P12, 7 P13, 1 P14, 2 P15');
-    $r->assertSame(55, count(SchemaInstaller::OWNED_TABLES), 'the module owns 55 tables: 1 technical + 54 business');
+    $r->assertSame(55, count(SchemaInstaller::BUSINESS_TABLES), 'P16 declares 55 business tables: 23 through P6, 4 P8, 3 P9, 3 P10, 6 P11, 5 P12, 7 P13, 1 P14, 2 P15, 1 P16');
+    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'the module owns 56 tables: 1 technical + 55 business');
     $r->assertSame('ts_schema_version', SchemaInstaller::OWNED_TABLES[0], 'the technical table is the schema registry');
     $r->assert(!in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true), 'the registry is NOT classified as business data');
     $r->assert(UninstallPolicy::futureBusinessDataRule() !== [], 'the future business-data rule is documented');
@@ -984,9 +985,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1 through 15'
+        'tables are mapped to schema versions 1 through 16'
     );
     $r->assertSame(
         8,
@@ -1502,12 +1503,12 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             'no "' . $table . '" table is owned'
         );
     }
-    $r->assertSame(55, count(SchemaInstaller::OWNED_TABLES), 'exactly 55 owned tables after P15');
-    $r->assertSame(54, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 54 business tables after P15');
+    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
+    $r->assertSame(55, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables after P16');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 15 was introduced'
+        'no schema version beyond 16 was introduced'
     );
 
     /* No hook. */
@@ -2870,8 +2871,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('1.5.0', $version[1], 'the module version is 1.5.0');
-    $r->assertSame('15', $schema[1], 'the schema version is 15');
+    $r->assertSame('1.6.0', $version[1], 'the module version is 1.6.0');
+    $r->assertSame('16', $schema[1], 'the schema version is 16');
 
     /* A migration filename must match the version it upgrades TO, or
        PrestaShop never runs it. But a version does not imply a migration:
@@ -3605,11 +3606,11 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
         $r->assert(!in_array($p6, SchemaInstaller::OWNED_TABLES, true), $p6 . ' is not owned');
     }
 
-    $r->assertSame(55, count(SchemaInstaller::OWNED_TABLES), 'still exactly 55 owned tables');
+    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'still exactly 56 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 15'
+        'still no schema version beyond 16'
     );
 
     /* No hook, still. */
@@ -3950,8 +3951,8 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('1.5.0', $version[1], 'the module version is 1.5.0');
-    $r->assertSame('15', $schema[1], 'the schema version is 15');
+    $r->assertSame('1.6.0', $version[1], 'the module version is 1.6.0');
+    $r->assertSame('16', $schema[1], 'the schema version is 16');
 
     $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
     $r->assert(
@@ -3988,7 +3989,7 @@ $r->test('99. A fresh install produces exactly the schema the registry maps', fu
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(55, count($created), 'fifty-five tables after P15');
+    $r->assertSame(56, count($created), 'fifty-six tables after P16');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -4676,12 +4677,12 @@ $r->test('121. No P6 entity, hook or front-office output exists', function (Test
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(55, count(SchemaInstaller::OWNED_TABLES), 'exactly 55 owned tables after P15');
-    $r->assertSame(54, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 54 business tables');
+    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
+    $r->assertSame(55, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 15'
+        'no schema version beyond 16'
     );
 
     $offenders = [];
@@ -5357,12 +5358,12 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
 $r->test('138. No P6 receiving entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     /* No schema change: P4.5 is a behaviour closure. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'15'/", $main) === 1, 'the schema version is 15');
-    $r->assertSame(55, count(SchemaInstaller::OWNED_TABLES), '55 owned tables after P15');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'16'/", $main) === 1, 'the schema version is 16');
+    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), '56 owned tables after P16');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 15'
+        'and no schema version beyond 16'
     );
 
     /* The P5 tables are asserted in tests 140 and 157. Everything below
@@ -5434,8 +5435,8 @@ $r->test('139. Schema 5 arrives through an additive, self-contained migration', 
 /* ── 140. version, schema and fresh-install parity ────────────────────── */
 $r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.5\.0'/", $main) === 1, 'the module version is 1.5.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'15'/", $main) === 1, 'the schema version is 15');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.6\.0'/", $main) === 1, 'the module version is 1.6.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'16'/", $main) === 1, 'the schema version is 16');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
@@ -5451,7 +5452,7 @@ $r->test('140. Version, schema and a fresh install agree', function (TestRunner 
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(55, count($created), 'fifty-five tables after P15');
+    $r->assertSame(56, count($created), 'fifty-six tables after P16');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -6130,12 +6131,12 @@ $r->test('157. P5 introduces no receiving, quality, reservation or fulfilment en
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(55, count(SchemaInstaller::OWNED_TABLES), 'exactly 55 owned tables after P15');
-    $r->assertSame(54, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 54 business tables');
+    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
+    $r->assertSame(55, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 15'
+        'no schema version beyond 16'
     );
 
     /* The reserved movement types name the future without enabling it. */
@@ -7509,8 +7510,8 @@ $r->test('192. The 0.7.0 migration is additive, idempotent and records the versi
 
 $r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.5\.0'/", $main) === 1, 'the code declares 1.5.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'15'/", $main) === 1, 'and schema 15');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.6\.0'/", $main) === 1, 'the code declares 1.6.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'16'/", $main) === 1, 'and schema 16');
 
     /* The reconciler must know schema 6 exists, or it would refuse to
        reconcile the very version this phase ships. */
@@ -8370,16 +8371,16 @@ $r->test('209. Availability is a read model over the ledger, with no stored trut
         $r->assert(strpos($sql, '`PREFIX_' . $absent . '`') === false, 'no ' . $absent . ' table exists');
         $r->assert(!in_array($absent, SchemaInstaller::OWNED_TABLES, true), $absent . ' is not owned');
     }
-    $r->assertSame(55, count(SchemaInstaller::OWNED_TABLES), 'P7A none; P8 four; P9 and P10 three each; P11 six; P12 five; P13 seven; P14 one');
+    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'P7A none; P8 four; P9 and P10 three each; P11 six; P12 five; P13 seven; P14 one');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 15'
+        'and no schema version beyond 16'
     );
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.5\.0'/", $main) === 1, 'the module version is 1.5.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'15'/", $main) === 1, 'and the schema version is now 15');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.6\.0'/", $main) === 1, 'the module version is 1.6.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'16'/", $main) === 1, 'and the schema version is now 16');
     $r->assert(
         !is_file($moduleDir . '/upgrade/upgrade-0.7.1.php'),
         'no empty upgrade script was created just to move the version'
@@ -10048,14 +10049,14 @@ $r->test('256. Schema 7 declares the four context tables', function (TestRunner 
 $r->test('257. The declared module and schema versions agree with each other', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
 
-    $r->assert(strpos($main, "MODULE_VERSION = '1.5.0'") !== false, 'the module declares 1.5.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '15'") !== false, 'and schema 15');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.6.0'") !== false, 'the module declares 1.6.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '16'") !== false, 'and schema 16');
 
     /* An upgrade script above the declared version means someone bumped a
        migration and forgot the constant — the state P5.75 was called for. */
     foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $path) {
         if (preg_match('/upgrade-([0-9.]+)\.php$/', (string) $path, $m)) {
-            $r->assert(version_compare($m[1], '1.5.0', '<='),
+            $r->assert(version_compare($m[1], '1.6.0', '<='),
                 'no upgrade file is above the declared version (' . $m[1] . ')');
         }
     }
@@ -11373,8 +11374,8 @@ $r->test('315. The 0.8.1 migration is additive and back-fills honestly', functio
     $r->assert($alterPos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.5.0'") !== false, 'the module declares 1.5.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '15'") !== false, 'and schema 15');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.6.0'") !== false, 'the module declares 1.6.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '16'") !== false, 'and schema 16');
 });
 
 $r->test('316. Pre-validation refuses before an order exists, and consumes nothing', function (TestRunner $r) use ($moduleDir) {
@@ -12010,8 +12011,8 @@ $r->test('338. The 0.9.0 migration is additive and records its version last', fu
     $r->assert($tablePos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.5.0'") !== false, 'the module declares 1.5.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '15'") !== false, 'and schema 15');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.6.0'") !== false, 'the module declares 1.6.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '16'") !== false, 'and schema 16');
 
     /* Fresh install and upgrade must produce the same tables. */
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
@@ -13971,10 +13972,10 @@ $r->test('392. P11.5 changed no schema and no boundary', function (TestRunner $r
     /* No new table, and the module version is unchanged: the four operational
        dates already existed on `ts_stock_shipment`, so there was nothing to
        migrate and an empty migration would have been noise. */
-    $r->assertSame('1.5.0', TwizaSolidarity::MODULE_VERSION, 'the module version moved for P15');
-    $r->assertSame('15', TwizaSolidarity::SCHEMA_VERSION, 'and so did the schema');
+    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'the module version moved for P16');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'and so did the schema');
     $r->assert(!is_file($moduleDir . '/upgrade/upgrade-1.1.1.php'), 'no empty migration was created');
-    $r->assertSame(55, count(SchemaInstaller::OWNED_TABLES), 'still fifty-five owned tables');
+    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'still fifty-six owned tables');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     $shipment = substr($sql, (int) strpos($sql, 'PREFIX_ts_stock_shipment`'), 1200);
@@ -14048,7 +14049,7 @@ $r->test('393. The 1.2.0 migration adds schema 12 without touching what 11 left'
     $r->assert(preg_match('/\bDELETE\s+FROM\b/i', $sql) !== 1, 'it deletes no row');
     $r->assert(preg_match('/\bDROP\s+COLUMN\b/i', $sql) !== 1, 'it drops no column');
     $r->assert(strpos($sql, 'stock_available') === false, 'and never mentions stock_available');
-    $r->assertSame('15', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema version is 15');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema version is 16');
 });
 
 /* ── 394. Fresh-install parity ───────────────────────────────────────────── */
@@ -15199,7 +15200,7 @@ $r->test('459. There is a cascade that removes a test statement in dependency or
 
 /* ── 460. P12.5 changed no schema and no financial rule ──────────────────── */
 $r->test('460. P12.5 added no schema version and moved no boundary', function (TestRunner $r) use ($moduleDir) {
-    $r->assertSame('15', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 15 now');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 now');
     $r->assertSame('SETTLEMENT_POLICY_V1', SettlementPolicy::VERSION, 'the policy is still V1');
     $r->assertSame('MAD', SettlementPolicy::CURRENCY, 'the currency is still MAD');
     $r->assertSame(6, SettlementPolicy::SCALE, 'the scale is still six');
@@ -15210,8 +15211,8 @@ $r->test('460. P12.5 added no schema version and moved no boundary', function (T
         'the 1.3.0 migration exists');
     $r->assert(file_exists($moduleDir . '/upgrade/upgrade-1.4.0.php'),
         'and so does the 1.4.0 one');
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.6.0.php'),
-        'and no 1.6.0 migration was manufactured');
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+        'and no 1.7.0 migration was manufactured');
 
     /* P14 is StockAvailable coexistence. Nothing of it exists yet. */
     foreach (['Sync', 'Refund', 'Chargeback'] as $forbidden) {
@@ -15261,8 +15262,8 @@ $r->test('462. Schema 13 declares exactly the seven reverse-path tables', functi
         'ts_settlement_reversal',
     ], $declared, 'the seven tables, and no eighth');
 
-    $r->assertSame('15', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is 15');
-    $r->assertSame('1.5.0', TwizaSolidarity::MODULE_VERSION, 'and the module version is 1.5.0');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is 16');
+    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'and the module version is 1.6.0');
 
     foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION[13] as $table) {
         $r->assert(in_array($table, SchemaInstaller::OWNED_TABLES, true), $table . ' is owned');
@@ -16379,14 +16380,14 @@ $r->test('510. The returns screen edits no financial fact, and P14 is unbuilt', 
     $r->assertSame($forms, $tokened, 'and every one carries the token');
 
     /* P14 is StockAvailable coexistence. Nothing of it exists. */
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.6.0.php'),
-        'no 1.6.0 migration was manufactured');
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+        'no 1.7.0 migration was manufactured');
     /* P14 built the coexistence CONTRACT and the measurement. What it
        deliberately did not build is the write, so the modes that would do it
        are declared and refused rather than absent. */
     $r->assert(is_dir($moduleDir . '/src/Domain/Coexistence'), 'the P14 domain exists');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists yet');
-    $r->assertSame('15', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 15 after P15');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 after P16');
 });
 
 
@@ -16719,8 +16720,8 @@ $r->test('521. A snapshot is keyed on the run and the row, never the clock', fun
 $r->test('522. Schema 14 declares exactly one table', function (TestRunner $r) {
     $declared = SchemaInstaller::TABLES_BY_SCHEMA_VERSION[14] ?? [];
     $r->assertSame(['ts_stock_parity_snapshot'], $declared, 'one table, and no second');
-    $r->assertSame('15', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is 15');
-    $r->assertSame('1.5.0', TwizaSolidarity::MODULE_VERSION, 'and the module version is 1.5.0');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is 16');
+    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'and the module version is 1.6.0');
 
     $r->assert(in_array('ts_stock_parity_snapshot', SchemaInstaller::OWNED_TABLES, true),
         'it is module-owned');
@@ -16810,8 +16811,41 @@ $r->test('526. Twenty read-only diagnostics, and two of them scan the whole modu
     $r->assert(strpos($code, 'START TRANSACTION') === false, 'and open no transaction');
 
     $keys = ParityIntegrityRepository::keys();
-    $r->assertSame(20, count($keys), 'twenty checks are declared');
-    $r->assertSame(20, count(array_unique($keys)), 'and every key is unique');
+    $r->assertSame(30, count($keys), 'thirty checks are declared');
+    $r->assertSame(30, count(array_unique($keys)), 'and every key is unique');
+
+    /* The count on its own is a magic number, and a magic number is what let
+       this list drift: P15 added six checks to runAll() and none of them to
+       keys(), and the pinned 20 stayed green for a whole phase (ADR-198).
+
+       So the declaration is checked against two things it cannot disagree
+       with silently — every key it declares is produced by the file, and
+       every key the file produces is declared. */
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ParityIntegrityRepository.php'));
+
+    /* BOTH emitters. The file reports through `result()` for the ones that
+       run a query and `staticResult()` for the ones that do not, and a scan
+       that knew about only one of them would call the other undeclared. */
+    preg_match_all("/->(?:staticResult|result)\('([a-z0-9_]+)'/", $source, $produced);
+    $produced = array_values(array_unique($produced[1]));
+    sort($produced);
+    $declared = $keys;
+    sort($declared);
+
+    $r->assertSame([], array_values(array_diff($produced, $declared)),
+        'every check the file produces is declared in keys()');
+    $r->assertSame([], array_values(array_diff($declared, $produced)),
+        'and every key it declares is actually produced');
+
+    /* And every one of them has words an operator can read. */
+    $labels = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Service/DiagnosticsService.php'));
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($labels, "'" . $key . "' =>") !== false,
+            $key . ' has a label on the health screen');
+    }
 
     foreach (['coexistence_module_writes_stock_available',
               'coexistence_module_calls_stockavailable_api',
@@ -16949,8 +16983,8 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
             basename($path) . ' does not mention quickorder');
     }
 
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.6.0.php'),
-        'no 1.6.0 migration was manufactured');
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+        'no 1.7.0 migration was manufactured');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
 });
 
@@ -17279,12 +17313,15 @@ $r->test('543. The publication service locks, claims, then writes — in that or
     $code = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Application/Coexistence/StockPublicationService.php'));
 
+    /* P16 moved the write loop out of apply() into writeLines(), shared with
+       recover(). The ordering claim did not weaken — it now has to hold for
+       BOTH callers, and the loop itself has to stay transaction-free. */
     $applyBody = substr($code, (int) strpos($code, 'public function apply('));
-    $applyBody = substr($applyBody, 0, (int) strpos($applyBody, 'public function revert('));
+    $applyBody = substr($applyBody, 0, (int) strpos($applyBody, 'public function recover('));
 
     $lock = strpos($applyBody, 'lockByCode(');
     $claim = strpos($applyBody, 'StockPublicationStatus::APPLYING');
-    $write = strpos($applyBody, 'writer->publish(');
+    $write = strpos($applyBody, 'writeLines(');
 
     $r->assert($lock !== false && $claim !== false && $write !== false,
         'apply() locks, claims and writes');
@@ -17296,10 +17333,49 @@ $r->test('543. The publication service locks, claims, then writes — in that or
     $r->assertSame(1, substr_count($applyBody, "execute('START TRANSACTION')"),
         'and opens exactly one transaction');
 
-    $r->assert(strpos($applyBody, 'stillApplicable(') !== false,
-        'every line is re-checked against the shop before it is written');
+    /* recover() re-claims and writes under the same rule, so it gets the same
+       three assertions rather than a weaker version of them. */
+    $recoverBody = substr($code, (int) strpos($code, 'public function recover('));
+    $recoverBody = substr($recoverBody, 0, (int) strpos($recoverBody, 'public function claimGraceSeconds('));
+
+    $rLock = strpos($recoverBody, 'lockByCode(');
+    $rClaim = strpos($recoverBody, 'StockPublicationStatus::APPLYING');
+    $rWrite = strpos($recoverBody, 'writeLines(');
+
+    $r->assert($rLock !== false && $rClaim !== false && $rWrite !== false,
+        'recover() locks, re-claims and writes');
+    $r->assert($rLock < $rClaim, 'the row is locked before it is re-claimed');
+    $r->assert($rClaim < $rWrite, 'and re-claimed before the first quantity moves');
+    $r->assertSame(1, substr_count($recoverBody, "execute('START TRANSACTION')"),
+        'and recover() opens exactly one transaction too');
+
     $r->assert(strpos($applyBody, 'permitWrite(') !== false,
         'and the mode is asked first');
+
+    /* One write loop, and it is the loop both callers use. A second copy for
+       recovery is exactly the defect P15 opened by removing (ADR-098,
+       ADR-189). */
+    $loop = substr($code, (int) strpos($code, 'private function writeLines('));
+    $loop = substr($loop, 0, (int) strpos($loop, 'private static function finalStatusFor('));
+
+    $r->assertSame(1, substr_count($code, 'private function writeLines('),
+        'writeLines is defined once');
+    $r->assertSame(2, substr_count($code, '$this->writeLines('),
+        'and called twice — by apply() and by recover()');
+    $r->assert(strpos($loop, 'currentQuantity(') !== false,
+        'every line is re-checked against the shop before it is written');
+    $r->assert(strpos($loop, 'stillApplicable(') !== false
+        && strpos($loop, 'classifyLine(') !== false,
+        'and judged by the apply rule or the recovery rule, in one place');
+    $r->assertSame(0, substr_count($loop, "execute('START TRANSACTION')"),
+        'and the loop opens no transaction of its own, so the caller keeps its lock');
+
+    /* The final status is decided once, so apply() and recover() can never
+       disagree about what "finished" means. */
+    $r->assertSame(1, substr_count($code, 'private static function finalStatusFor('),
+        'the finished-status rule is defined once');
+    $r->assertSame(2, substr_count($code, 'self::finalStatusFor('),
+        'and both runs use it');
 
     /* The lock query must not be getRow(): PrestaShop appends LIMIT 1, and
        `FOR UPDATE LIMIT 1` is a syntax error (ADR-118). */
@@ -17456,8 +17532,406 @@ $r->test('548. P15 changed no frozen rule outside the one it was given, and P16 
     $r->assert(strpos($service, 'AUTHORITATIVE') === false,
         'and no authoritative mode leaked into the service');
 
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.6.0.php'),
-        'no 1.6.0 migration was manufactured');
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+        'no 1.7.0 migration was manufactured');
+    $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
+    $r->assertSame([], array_values(array_diff(
+        scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php'])),
+        'and the front controller directory still holds nothing but its index guard');
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P16 — recovering a publication that stopped.
+
+   The brief required the lifecycle to stay deterministic, idempotent,
+   recoverable, explainable, measurable and independently verifiable, and made
+   one thing absolute: recovery must never create a duplicate publication.
+   Topics 549 to 560 are those, one at a time.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 549 ── */
+$r->test('549. Only a publication that stopped part-way may be recovered', function (TestRunner $r) {
+    foreach ([StockPublicationStatus::APPLYING, StockPublicationStatus::PARTIALLY_APPLIED] as $status) {
+        $r->assert(PublicationRecoveryPolicy::isRecoverable($status), $status . ' can be recovered');
+    }
+
+    /* Everything else is either finished or has written nothing. An `approved`
+       plan should be applied rather than recovered — recovering it would skip
+       the act that authorises the write. */
+    foreach ([StockPublicationStatus::DRAFT, StockPublicationStatus::APPROVED,
+              StockPublicationStatus::APPLIED, StockPublicationStatus::FAILED,
+              StockPublicationStatus::REVERTED, StockPublicationStatus::CANCELLED] as $status) {
+        $r->assert(!PublicationRecoveryPolicy::isRecoverable($status), $status . ' may not be recovered');
+    }
+
+    $r->assert(!PublicationRecoveryPolicy::isRecoverable(null), 'and neither may nothing at all');
+    $r->assert(!PublicationRecoveryPolicy::isRecoverable('invented'), 'nor an invented status');
+});
+
+/* ── 550 ── */
+$r->test('550. A claim is not taken over until it has stood for the grace period', function (TestRunner $r) {
+    $now = '2026-08-02 12:00:00';
+
+    /* The lock normally stops two runs colliding. The grace period covers the
+       one case it cannot — the run that lost its lock to a third-party
+       listener — so taking a claim over early is how you get two processes
+       writing the same rows (ADR-197). */
+    $fresh = PublicationRecoveryPolicy::mayRecoverYet(StockPublicationStatus::APPLYING,
+        '2026-08-02 11:59:30', $now, 300);
+    $r->assert($fresh['ok'] === false, 'a claim thirty seconds old is not taken over');
+    $r->assertSame(PublicationRecoveryPolicy::REFUSED_TOO_FRESH, $fresh['reason'], 'and says why');
+    $r->assertSame(270, $fresh['wait'], 'and how much longer to wait');
+    $r->assertSame(30, $fresh['age'], 'and how old it is');
+
+    $stale = PublicationRecoveryPolicy::mayRecoverYet(StockPublicationStatus::APPLYING,
+        '2026-08-02 11:50:00', $now, 300);
+    $r->assert($stale['ok'] === true, 'a claim ten minutes old is');
+    $r->assertSame(600, $stale['age'], 'with its age reported');
+
+    $exact = PublicationRecoveryPolicy::mayRecoverYet(StockPublicationStatus::APPLYING,
+        '2026-08-02 11:55:00', $now, 300);
+    $r->assert($exact['ok'] === true, 'and exactly the grace period is old enough');
+
+    /* A claim from the future is clock skew between two front-ends. "Not yet"
+       is the safe reading — the alternative is treating a negative age as very
+       old and taking over a run that started a moment ago. */
+    $future = PublicationRecoveryPolicy::mayRecoverYet(StockPublicationStatus::APPLYING,
+        '2026-08-02 12:05:00', $now, 300);
+    $r->assert($future['ok'] === false, 'a claim from the future is refused, not treated as ancient');
+
+    /* A publication written before P16 has no claim time and never will.
+       Refusing it forever would be the wrong answer to a migration. */
+    $noTime = PublicationRecoveryPolicy::mayRecoverYet(StockPublicationStatus::APPLYING, null, $now, 300);
+    $r->assert($noTime['ok'] === true, 'a claim with no time on it is old enough');
+
+    /* A run that already returned is not running, so a retry waits for nothing. */
+    $finished = PublicationRecoveryPolicy::mayRecoverYet(StockPublicationStatus::PARTIALLY_APPLIED,
+        '2026-08-02 11:59:59', $now, 300);
+    $r->assert($finished['ok'] === true, 'and a partially applied publication never waits');
+
+    $r->assertSame(300, PublicationRecoveryPolicy::DEFAULT_GRACE_SECONDS, 'five minutes by default');
+});
+
+/* ── 551 ── */
+$r->test('551. Recovery reads a line differently from an apply, and that is the fix', function (TestRunner $r) {
+    /* THE decision P16 turns on. `stillApplicable()` asks "has the shop moved
+       since the plan?" — and for a row the crashed run wrote, the answer is
+       yes, because THIS publication moved it. Answering "leave it alone" is
+       what stranded the write. */
+    $adopt = PublicationRecoveryPolicy::classifyLine(199, 10, 10);
+    $r->assertSame(PublicationRecoveryPolicy::ACTION_ADOPT, $adopt['action'],
+        'a row already at the target is adopted');
+    $r->assertSame(PublicationRecoveryPolicy::REASON_ALREADY_WRITTEN_BY_INTERRUPTED_RUN,
+        $adopt['reason'], 'and says it was already written by the interrupted run');
+
+    $write = PublicationRecoveryPolicy::classifyLine(199, 199, 10);
+    $r->assertSame(PublicationRecoveryPolicy::ACTION_WRITE, $write['action'],
+        'a row untouched since the plan is written');
+
+    $skip = PublicationRecoveryPolicy::classifyLine(199, 77, 10);
+    $r->assertSame(PublicationRecoveryPolicy::ACTION_SKIP, $skip['action'],
+        'a row somebody else moved is left alone');
+    $r->assertSame(PublicationRecoveryPolicy::REASON_SHOP_MOVED, $skip['reason'], 'and says so');
+
+    /* The same apply-time input, judged both ways, to show they disagree on
+       purpose rather than by accident. */
+    $applyView = StockPublicationPolicy::stillApplicable(199, 10, 10);
+    $r->assert($applyView['ok'] === false, 'the apply rule refuses that same row');
+    $r->assertSame(StockPublicationPolicy::REASON_SHOP_MOVED, $applyView['reason'],
+        'calling it a row somebody else moved');
+
+    /* Pure: three integers in, the same answer every time. */
+    for ($i = 0; $i < 20; ++$i) {
+        $r->assertSame($adopt, PublicationRecoveryPolicy::classifyLine(199, 10, 10),
+            'the classification is deterministic, call ' . $i);
+    }
+});
+
+/* ── 552 ── */
+$r->test('552. An attempt key is derived from the attempt, never from the clock', function (TestRunner $r) {
+    $first = PublicationRecoveryPolicy::derivedKey('PUB-20260802-AB12CD', 1);
+
+    for ($i = 0; $i < 5; ++$i) {
+        $r->assertSame($first, PublicationRecoveryPolicy::derivedKey('PUB-20260802-AB12CD', 1),
+            'the same attempt derives the same key every time');
+    }
+
+    $r->assert($first !== PublicationRecoveryPolicy::derivedKey('PUB-20260802-AB12CD', 2),
+        'a second attempt derives a different one');
+    $r->assert($first !== PublicationRecoveryPolicy::derivedKey('PUB-20260802-AB12CE', 1),
+        'and so does a different publication');
+    $r->assert(strlen($first) <= 64, 'and it fits the column it is stored in');
+
+    $claim = StockPublicationService::derivedClaimToken('PUB-20260802-AB12CD', 1);
+    $r->assertSame($claim, StockPublicationService::derivedClaimToken('PUB-20260802-AB12CD', 1),
+        'the claim token is stable too');
+    $r->assert($claim !== StockPublicationService::derivedClaimToken('PUB-20260802-AB12CD', 2),
+        'and moves with the attempt');
+
+    $policy = strip_php_comments((string) file_get_contents(
+        '/home/u811419378/domains/twiza.pro/public_html/modules/twizasolidarity'
+        . '/src/Domain/Coexistence/PublicationRecoveryPolicy.php'));
+
+    foreach (['Configuration::', 'Db::', '->db', 'time()', 'new \\DateTime'] as $forbidden) {
+        $r->assert(strpos($policy, $forbidden) === false, 'the policy reaches no ' . $forbidden);
+    }
+});
+
+/* ── 553 ── */
+$r->test('553. How an attempt came out is judged from what it did', function (TestRunner $r) {
+    $r->assertSame(PublicationRecoveryPolicy::OUTCOME_COMPLETED,
+        PublicationRecoveryPolicy::outcomeFor(2, 1, 0, 0), 'everything resolved');
+
+    /* Not an empty outcome — the common one. The crashed run had written
+       everything and died before recording the status. */
+    $r->assertSame(PublicationRecoveryPolicy::OUTCOME_FINALISED,
+        PublicationRecoveryPolicy::outcomeFor(0, 0, 0, 0), 'nothing outstanding, a status to record');
+
+    $r->assertSame(PublicationRecoveryPolicy::OUTCOME_PARTIAL,
+        PublicationRecoveryPolicy::outcomeFor(1, 0, 1, 0), 'some written, some skipped');
+    $r->assertSame(PublicationRecoveryPolicy::OUTCOME_PARTIAL,
+        PublicationRecoveryPolicy::outcomeFor(0, 1, 0, 1), 'adopted counts as resolved');
+    $r->assertSame(PublicationRecoveryPolicy::OUTCOME_FAILED,
+        PublicationRecoveryPolicy::outcomeFor(0, 0, 0, 2), 'nothing resolved and failures');
+    $r->assertSame(PublicationRecoveryPolicy::OUTCOME_FAILED,
+        PublicationRecoveryPolicy::outcomeFor(0, 0, 3, 0), 'nothing resolved and skips');
+
+    foreach (PublicationRecoveryPolicy::outcomeLabels() as $code => $label) {
+        $r->assert(trim($label) !== '', $code . ' has words for it');
+    }
+
+    foreach (PublicationRecoveryPolicy::reasonLabels() as $code => $label) {
+        $r->assert(trim($label) !== '', $code . ' has words for it');
+    }
+});
+
+/* ── 554 ── */
+$r->test('554. RECOVERY NEVER CREATES A PUBLICATION', function (TestRunner $r) use ($moduleDir) {
+    /* The one absolute the brief set. A recovery that made a second
+       publication would double every count the first one holds, and both would
+       claim the same quantities (ADR-197). */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockPublicationService.php'));
+
+    $recoverBody = substr($code, (int) strpos($code, 'public function recover('));
+    $recoverBody = substr($recoverBody, 0, (int) strpos($recoverBody, 'public function claimGraceSeconds('));
+
+    $r->assert(strpos($recoverBody, 'nextCode(') === false,
+        'recover() never asks for a new publication code');
+    $r->assert(strpos($recoverBody, 'repository->create(') === false,
+        'and never inserts a publication');
+    $r->assert(strpos($recoverBody, 'createLine(') === false, 'and never inserts a line');
+    $r->assert(strpos($recoverBody, 'derivedLineKey(') === false, 'and never mints a line key');
+
+    /* It works under the code it was given. */
+    $r->assert(strpos($recoverBody, 'lockByCode($code)') !== false,
+        'it works on the publication whose code it was handed');
+    $r->assert(strpos($recoverBody, 'createRecovery(') !== false,
+        'and the only thing it creates is the attempt record');
+
+    /* The attempt record is keyed on the attempt number, and the key is
+       UNIQUE in the schema — so a replayed request records one attempt. */
+    $r->assert(strpos($recoverBody, 'findRecoveryByOperationKey(') !== false,
+        'which it refuses to record twice');
+    $r->assert(strpos($recoverBody, 'REFUSED_ATTEMPT_EXISTS') !== false, 'saying why');
+
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(strpos($sql, 'uq_ts_stock_publication_recovery_operation') !== false,
+        'and the database enforces it');
+});
+
+/* ── 555 ── */
+$r->test('555. Recovery is a write, and is gated like every other write', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockPublicationService.php'));
+
+    $recoverBody = substr($code, (int) strpos($code, 'public function recover('));
+    $recoverBody = substr($recoverBody, 0, (int) strpos($recoverBody, 'public function claimGraceSeconds('));
+
+    $r->assert(strpos($recoverBody, 'permitWrite(') !== false,
+        'the mode is asked before anything else');
+    $r->assert(strpos($recoverBody, 'employee_required') !== false, 'and the employee is named');
+    $r->assert(strpos($recoverBody, 'isRecoverable(') !== false, 'the status is checked');
+    $r->assert(strpos($recoverBody, 'mayRecoverYet(') !== false, 'and so is the age of the claim');
+
+    /* It writes through the shared loop, which writes through the one writer. */
+    $r->assert(strpos($recoverBody, 'writeLines(') !== false,
+        'and it writes through the loop apply() uses');
+    $r->assert(strpos($recoverBody, 'writer->publish(') === false,
+        'never reaching the writer itself');
+
+    /* The controller asks for a typed word, as it does for applying. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTwizaSolidarityController.php'));
+
+    $r->assert(strpos($controller, 'submitTsRecoverPublication') !== false, 'the screen exposes it');
+    $r->assert(strpos($controller, "'RECOVER'") !== false,
+        'and asks the operator to type RECOVER');
+});
+
+/* ── 556 ── */
+$r->test('556. Schema 16 declares the recovery table and the claim columns', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame(['ts_stock_publication_recovery'],
+        SchemaInstaller::TABLES_BY_SCHEMA_VERSION['16'], 'one table');
+    $r->assert(in_array('ts_stock_publication_recovery', SchemaInstaller::OWNED_TABLES, true),
+        'it is owned');
+    $r->assert(in_array('ts_stock_publication_recovery', SchemaInstaller::BUSINESS_TABLES, true),
+        'and retained by an uninstall — it records that a quantity was put right');
+
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    /* A fresh install must produce the same table as an upgraded one, so the
+       claim columns belong in the CREATE as well as in the migration. */
+    foreach (['`claimed_at`', '`claim_token`', '`recovery_count`',
+              '`last_recovered_at`', '`recovered_by_employee`'] as $column) {
+        $r->assert(strpos($sql, $column) !== false, $column . ' is part of a fresh install');
+    }
+
+    /* Measurable: what was pending, and what became of it. */
+    foreach (['`lines_pending`', '`lines_written`', '`lines_already_done`',
+              '`lines_skipped`', '`lines_failed`', '`claim_age_seconds`',
+              '`attempt_number`', '`status_before`', '`status_after`', '`outcome`'] as $column) {
+        $r->assert(strpos($sql, $column) !== false, 'an attempt records ' . $column);
+    }
+
+    $r->assert(preg_match('/\bDROP\b/i', $sql) !== 1, 'and install.sql drops nothing');
+});
+
+/* ── 557 ── */
+$r->test('557. The 1.6.0 migration is additive and recovers nothing', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.6.0.php'));
+
+    $r->assert(strpos($code, "\$targetSchema = '16'") !== false, 'it targets schema 16');
+    $r->assert(preg_match('/\b(DROP|TRUNCATE|DELETE\s+FROM)\b/i', $code) !== 1,
+        'and drops, truncates and deletes nothing');
+    $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE)\b[^;]{0,200}stock_available/i', $code) !== 1,
+        'and does not touch stock_available');
+
+    /* A recovery writes customer-facing quantities. Nothing that writes those
+       may happen while nobody is looking. */
+    $r->assert(strpos($code, '->recover(') === false, 'it recovers no publication');
+    $r->assert(strpos($code, 'StockPublicationService') === false,
+        'and does not reach the publication service at all');
+
+    /* Additive: the columns are added only when absent, and nothing is
+       back-filled. */
+    $r->assert(strpos($code, 'SHOW COLUMNS') !== false, 'it checks before it alters');
+    $r->assert(strpos($code, 'ADD COLUMN') !== false, 'and only adds');
+    $r->assert(preg_match('/\bMODIFY\b|\bCHANGE\b|\bDROP\s+COLUMN\b/i', $code) !== 1,
+        'never modifying or dropping an existing column');
+    $r->assert(strpos($code, 'CoexistenceMode::ADVISORY') === false,
+        'and never switches a shop into advisory');
+
+    $r->assert(strpos($code, 'registerHook') !== false
+        && strpos($code, 'actionUpdateQuantity') === false,
+        'it registers no listener on PrestaShop stock changes');
+
+    $recordPos = strpos($code, '$versions->record(');
+    $createPos = strpos($code, '$schemaInstaller->install(');
+    $r->assert($createPos !== false && $recordPos !== false && $createPos < $recordPos,
+        'and records its version last');
+});
+
+/* ── 558 ── */
+$r->test('558. A recovered line can be put back, which a stranded one could not', function (TestRunner $r) use ($moduleDir) {
+    /* The severe defect P16 fixes: a line the crashed run wrote but never
+       marked is invisible to revert(), because revert only restores lines
+       marked applied. Adopting marks it, which is what makes it revertible. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockPublicationRepository.php'));
+
+    $revertible = substr($repo, (int) strpos($repo, 'function lockRevertibleLines'));
+    $revertible = substr($revertible, 0, 700);
+    $r->assert(strpos($revertible, '`applied` = 1') !== false,
+        'a revert only restores lines marked applied');
+
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockPublicationService.php'));
+
+    $loop = substr($service, (int) strpos($service, 'private function writeLines('));
+    $loop = substr($loop, 0, (int) strpos($loop, 'private static function finalStatusFor('));
+
+    $adoptAt = strpos($loop, 'ACTION_ADOPT');
+    $r->assert($adoptAt !== false, 'the loop has an adopt branch');
+
+    /* To the branch's own `continue;`, not a fixed number of characters —
+       a fixed window overshot into the write branch below and found the
+       `publish()` call that belongs to it. */
+    $adoptBranch = substr($loop, (int) $adoptAt);
+    $adoptBranch = substr($adoptBranch, 0, (int) strpos($adoptBranch, 'continue;'));
+    $r->assert(strpos($adoptBranch, "'applied' => 1") !== false,
+        'and it marks the adopted line applied, so a revert can reach it');
+    $r->assert(strpos($adoptBranch, 'publish(') === false,
+        'without writing the quantity a second time');
+
+    /* `applying` is revertible: an apply that died halfway is exactly when
+       somebody needs the quantities back. */
+    $r->assert(StockPublicationStatus::isRevertible(StockPublicationStatus::APPLYING),
+        'and a publication still claimed can be reverted');
+});
+
+/* ── 559 ── */
+$r->test('559. A partially applied publication can be retried, and nothing else gained a successor',
+function (TestRunner $r) {
+    $r->assert(StockPublicationStatus::allowedFrom(StockPublicationStatus::PARTIALLY_APPLIED,
+        StockPublicationStatus::APPLYING), 'a retry re-claims before it writes');
+    $r->assert(StockPublicationStatus::allowedFrom(StockPublicationStatus::PARTIALLY_APPLIED,
+        StockPublicationStatus::REVERTED), 'and it can still be reverted instead');
+
+    /* Exactly one transition was added. The rest of the table is P15's. */
+    $expected = [
+        StockPublicationStatus::DRAFT => [StockPublicationStatus::APPROVED, StockPublicationStatus::CANCELLED],
+        StockPublicationStatus::APPROVED => [StockPublicationStatus::APPLYING, StockPublicationStatus::CANCELLED],
+        StockPublicationStatus::APPLYING => [StockPublicationStatus::APPLIED,
+            StockPublicationStatus::PARTIALLY_APPLIED, StockPublicationStatus::FAILED],
+        StockPublicationStatus::APPLIED => [StockPublicationStatus::REVERTED],
+        StockPublicationStatus::PARTIALLY_APPLIED => [StockPublicationStatus::REVERTED,
+            StockPublicationStatus::APPLYING],
+        StockPublicationStatus::FAILED => [],
+        StockPublicationStatus::REVERTED => [],
+        StockPublicationStatus::CANCELLED => [],
+    ];
+
+    $r->assertSame($expected, StockPublicationStatus::transitions(),
+        'the transition table is exactly this');
+
+    /* Still nothing reaches `applied` without passing through the claim. */
+    $r->assert(!StockPublicationStatus::allowedFrom(StockPublicationStatus::APPROVED,
+        StockPublicationStatus::APPLIED), 'nothing reaches applied without being claimed first');
+    $r->assert(!StockPublicationStatus::allowedFrom(StockPublicationStatus::APPLIED,
+        StockPublicationStatus::APPLYING), 'and a finished publication cannot be claimed again');
+});
+
+/* ── 560 ── */
+$r->test('560. P16 changed no frozen rule outside the one it was given, and P17 is unbuilt',
+function (TestRunner $r) use ($moduleDir) {
+    foreach (['src/Domain/Coexistence/PublicationRecoveryPolicy.php',
+              'src/Application/Coexistence/StockPublicationService.php',
+              'src/Infrastructure/Persistence/StockPublicationRepository.php'] as $relative) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . '/' . $relative));
+
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1,
+            basename($relative) . ' registers no hook');
+        $r->assert(strpos($code, 'quickorder') === false,
+            basename($relative) . ' does not mention quickorder');
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,200}ts_stock_movement/i', $code) !== 1,
+            basename($relative) . ' writes no stock movement — recovering does not touch the ledger');
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\b[^;]{0,200}stock_available/i', $code) !== 1,
+            basename($relative) . ' writes no SQL against stock_available');
+    }
+
+    /* Recovery is operator-driven. Nothing schedules it, and nothing runs it
+       from a hook — answering `actionUpdateQuantity` with more writing is the
+       wrong lesson to draw from the interruption it causes. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockPublicationService.php'));
+    $r->assert(strpos($service, 'actionUpdateQuantity') === false,
+        'nothing listens to PrestaShop stock changes');
+    $r->assert(strpos($service, 'AUTHORITATIVE') === false,
+        'and no authoritative mode leaked into the service');
+
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+        'no 1.7.0 migration was manufactured');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
     $r->assertSame([], array_values(array_diff(
         scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php'])),
