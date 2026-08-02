@@ -32,6 +32,24 @@ namespace Twiza\Solidarity\Infrastructure\PrestaShop;
 
 final class StockAvailableWriter
 {
+    /**
+     * The one class that reads `stock_available`.
+     *
+     * Not a second reader alongside `StockParityRepository::shopQuantities()` —
+     * the SAME class, asked for one row instead of all of them. Two
+     * implementations of "what does PrestaShop say for this row" would be free
+     * to disagree, and the plan and the write would then be reading different
+     * numbers. That is the defect ADR-189 was written about.
+     *
+     * @var \Twiza\Solidarity\Infrastructure\Persistence\StockParityRepository
+     */
+    private $rows;
+
+    public function __construct(?\Twiza\Solidarity\Infrastructure\Persistence\StockParityRepository $rows = null)
+    {
+        $this->rows = $rows ?: new \Twiza\Solidarity\Infrastructure\Persistence\StockParityRepository();
+    }
+
     /** Outcome codes, returned rather than thrown — a refusal is not an error. */
     public const OK = 'written';
     public const REFUSED_ASM = 'advanced_stock_management';
@@ -47,6 +65,30 @@ final class StockAvailableWriter
      * Null and zero are different answers and are kept different. A product
      * PrestaShop has never made a row for is not a product with none in stock,
      * and publishing to it would create a row TWIZA had no business creating.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  IT READS THE DATABASE. IT DOES NOT CONSTRUCT A `StockAvailable`.  │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * `new StockAvailable($id)` goes through PrestaShop's `EntityMapper`,
+     * which keeps loaded entities in a static array for the life of the
+     * request (`ObjectModel::$cache_objects`). A `ROLLBACK` does not evict it,
+     * and neither does `Cache::flush()` — it is a plain PHP array, not the
+     * cache layer. So after a failed apply this method reported the quantity
+     * the transaction had tried to write, while the database held the old one.
+     *
+     * Reproduced on this installation: raw SQL said 99,
+     * `getQuantityAvailableByProduct()` said 99, `new StockAvailable(1184)`
+     * said 106 (ADR-196).
+     *
+     * This is the value recovery uses to decide whether a crashed run already
+     * wrote a row. A read that can disagree with the database is not a
+     * foundation to put that decision on.
+     *
+     * The id still comes from `getStockAvailableIdByProductId()`, which is a
+     * plain query and applies PrestaShop's own shop and shop-group
+     * restrictions — so a shop group that shares stock keeps resolving to the
+     * row it always did.
      */
     public function currentQuantity(int $idProduct, int $idAttribute, int $idShop): ?int
     {
@@ -56,9 +98,7 @@ final class StockAvailableWriter
             return null;
         }
 
-        $row = new \StockAvailable($id);
-
-        return (int) $row->quantity;
+        return $this->rows->shopQuantityById($id);
     }
 
     /** Is this row driven by Advanced Stock Management, and therefore not ours? */

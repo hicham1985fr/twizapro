@@ -81,6 +81,37 @@ final class StockParityRepository
      * read in the module. There is no second implementation left to drift.
      */
     /**
+     * One row's published quantity, read from the database.
+     *
+     * The same read as `shopQuantities()`, narrowed to a single row — one
+     * class owning "what does PrestaShop say", so the bulk figure the plan is
+     * built from and the single figure the write is gated on cannot drift
+     * apart (ADR-189).
+     *
+     * It exists because `new StockAvailable($id)` cannot be trusted for this
+     * question: PrestaShop's `EntityMapper` caches loaded entities for the
+     * life of the request, and a `ROLLBACK` does not evict them, so a failed
+     * apply left the object reporting a quantity the database never held
+     * (ADR-196).
+     *
+     * Returns null when there is no such row, because "no row" and "zero" are
+     * different answers.
+     */
+    public function shopQuantityById(int $idStockAvailable): ?int
+    {
+        if ($idStockAvailable <= 0) {
+            return null;
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT `quantity` FROM `' . _DB_PREFIX_ . 'stock_available`
+             WHERE `id_stock_available` = ' . (int) $idStockAvailable
+        );
+
+        return is_array($rows) && $rows !== [] ? (int) $rows[0]['quantity'] : null;
+    }
+
+    /**
      * Products TWIZA holds any batch for at all.
      *
      * The distinction that keeps the report readable: a product TWIZA has
