@@ -1964,6 +1964,22 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_publication` (
   /* Independent verification: the parity run taken before the write and the
      one taken after it. A publication that claims to have closed a gap can be
      checked against a measurement it did not produce. */
+  /* P16 — when the claim was taken, and by which run.
+
+     `apply()` writes the claim before the first quantity moves. Without a time
+     on it, nobody can tell a publication that is running right now from one
+     whose process died twenty minutes ago, and recovery would be free to race
+     a run that is merely slow. */
+  `claimed_at` DATETIME NULL DEFAULT NULL,
+  `claim_token` VARCHAR(64) NULL DEFAULT NULL,
+
+  /* How many times this publication has been recovered, and by whom. The count
+     is what the next attempt's operation key is derived from, so it is not a
+     statistic — it is the identity of the attempt. */
+  `recovery_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `last_recovered_at` DATETIME NULL DEFAULT NULL,
+  `recovered_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+
   `parity_run_before` VARCHAR(32) NULL DEFAULT NULL,
   `parity_run_after` VARCHAR(32) NULL DEFAULT NULL,
 
@@ -2030,4 +2046,63 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_publication_line` (
   KEY `idx_ts_stock_publication_line_product` (`id_product`, `id_product_attribute`),
   KEY `idx_ts_stock_publication_line_decision` (`decision`),
   KEY `idx_ts_stock_publication_line_applied` (`applied`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P16 — RECOVERY: what was done to finish a publication that stopped.
+
+   A publication that lost its transaction to a third-party listener and then
+   died is stranded: `apply()` refuses it because the status is no longer
+   `approved`, and `revert()` cannot restore the lines the crashed run wrote
+   but never marked. The quantity is on the shop front with nothing recording
+   it (ADR-197).
+
+   One row per recovery attempt. `operation_key` is derived from the
+   publication code and the attempt number, and is UNIQUE — so a replayed
+   request records one attempt rather than two, and a second attempt is a
+   deliberate second attempt rather than an accident.
+
+   `lines_already_done` is the measurement that matters: rows the crashed run
+   had already written, which recovery ADOPTED instead of writing again.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_publication_recovery` (
+  `id_ts_stock_publication_recovery` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_stock_publication` INT UNSIGNED NOT NULL,
+
+  /* The code as well as the id. A recovery is read long after the fact, often
+     from a log line that carries the code and nothing else. */
+  `code` VARCHAR(32) NOT NULL,
+  `operation_key` VARCHAR(64) NOT NULL,
+  `attempt_number` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  `policy_version` VARCHAR(32) NOT NULL,
+  `status_before` VARCHAR(24) NOT NULL,
+  `status_after` VARCHAR(24) NOT NULL DEFAULT '',
+
+  /* How stale the claim was when recovery took it. Recorded because the grace
+     period is a judgement call, and the next person to change it should be
+     able to see what the real ages looked like. */
+  `claim_age_seconds` INT UNSIGNED NULL DEFAULT NULL,
+
+  /* Outstanding when the attempt started, then what became of them. Written
+     plus adopted plus skipped plus failed must equal pending. */
+  `lines_pending` INT UNSIGNED NOT NULL DEFAULT 0,
+  `lines_written` INT UNSIGNED NOT NULL DEFAULT 0,
+  `lines_already_done` INT UNSIGNED NOT NULL DEFAULT 0,
+  `lines_skipped` INT UNSIGNED NOT NULL DEFAULT 0,
+  `lines_failed` INT UNSIGNED NOT NULL DEFAULT 0,
+  `units_delta` INT NOT NULL DEFAULT 0,
+
+  `outcome` VARCHAR(32) NOT NULL DEFAULT '',
+  `id_employee` INT UNSIGNED NOT NULL,
+  `started_at` DATETIME NOT NULL,
+  `finished_at` DATETIME NULL DEFAULT NULL,
+  `note` VARCHAR(255) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_publication_recovery`),
+  UNIQUE KEY `uq_ts_stock_publication_recovery_operation` (`operation_key`),
+  KEY `idx_ts_stock_publication_recovery_pub` (`id_ts_stock_publication`),
+  KEY `idx_ts_stock_publication_recovery_code` (`code`),
+  KEY `idx_ts_stock_publication_recovery_started` (`started_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

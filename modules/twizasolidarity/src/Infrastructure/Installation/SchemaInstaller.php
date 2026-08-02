@@ -112,6 +112,9 @@ class SchemaInstaller
            the reason it was changed for. */
         'ts_stock_publication',
         'ts_stock_publication_line',
+        /* schema 16 — what was done to finish a publication that stopped.
+           Evidence that a stranded quantity was put right, and by whom. */
+        'ts_stock_publication_recovery',
     ];
 
     /**
@@ -196,6 +199,9 @@ class SchemaInstaller
            the reason it was changed for. */
         'ts_stock_publication',
         'ts_stock_publication_line',
+        /* schema 16 — what was done to finish a publication that stopped.
+           Evidence that a stranded quantity was put right, and by whom. */
+        'ts_stock_publication_recovery',
     ];
 
     /**
@@ -290,6 +296,9 @@ class SchemaInstaller
         '15' => [
             'ts_stock_publication',
             'ts_stock_publication_line',
+        ],
+        '16' => [
+            'ts_stock_publication_recovery',
         ],
     ];
 
