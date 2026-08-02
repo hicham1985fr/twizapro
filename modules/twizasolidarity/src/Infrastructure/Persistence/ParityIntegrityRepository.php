@@ -21,6 +21,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
 use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
+use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
 final class ParityIntegrityRepository
 {
@@ -31,9 +32,20 @@ final class ParityIntegrityRepository
     /** @var \Db */
     private $db;
 
-    public function __construct(?\Db $db = null)
+    /**
+     * The module's own source, read once for the whole request.
+     *
+     * Injectable so a test can point it somewhere else; shared by default so
+     * fourteen repositories stop reading the same 2.5 MB separately.
+     *
+     * @var ModuleSourceIndex
+     */
+    private $source;
+
+    public function __construct(?\Db $db = null, ?ModuleSourceIndex $source = null)
     {
         $this->db = $db ?: \Db::getInstance();
+        $this->source = $source ?: ModuleSourceIndex::shared();
     }
 
     /** @return string[] */
@@ -114,7 +126,17 @@ final class ParityIntegrityRepository
         $writers = [];
         $callers = [];
 
-        foreach ($this->moduleSources() as $name => $code) {
+        foreach ($this->sourcePaths() as $path) {
+            $name = basename($path);
+
+            /* This file is skipped: it SEARCHES for those strings, so scanning
+               it finds its own search terms. Same trap as the settlement and
+               reversal scans, same fix. */
+            if ($name === 'ParityIntegrityRepository.php') {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
             /* Word-anchored, comments already stripped. `updated_at` contains
                the word UPDATE, which is how a guard of exactly this shape
                passed vacuously from P5 to P11. */
@@ -134,7 +156,7 @@ final class ParityIntegrityRepository
                 continue;
             }
 
-            $calls = self::stripCommentsAndStrings($this->rawSource($name));
+            $calls = $this->source->withoutCommentsAndStrings($path);
 
             if (preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize|removeProductFromStockAvailable)/', $calls)
                 || preg_match('/new\s+StockAvailable\s*\(/', $calls)) {
@@ -347,63 +369,7 @@ final class ParityIntegrityRepository
         ];
     }
 
-    /**
-     * One file's source, comments and all.
-     *
-     * `moduleSources()` returns comment-stripped code, which is right for
-     * finding SQL and wrong for finding calls — a call scan needs the strings
-     * gone too, and stripping them twice would corrupt the result.
-     */
-    private function rawSource(string $name): string
-    {
-        $base = _PS_MODULE_DIR_ . 'twizasolidarity';
 
-        foreach ([$base . '/src', $base . '/controllers', $base . '/upgrade'] as $dir) {
-            if (!is_dir($dir)) {
-                continue;
-            }
-
-            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir)) as $file) {
-                if ($file->getExtension() === 'php' && basename($file->getPathname()) === $name) {
-                    return (string) file_get_contents($file->getPathname());
-                }
-            }
-        }
-
-        return (string) @file_get_contents($base . '/' . $name);
-    }
-
-    /**
-     * Comments AND string literals removed.
-     *
-     * For scans that ask "does this file CALL something". A mention inside a
-     * quoted string is not a call: `StockPublicationPolicy::describe()` tells
-     * an operator, in words, that the write goes "Through PrestaShop's own
-     * StockAvailable::setQuantity(), never by SQL" — and a scanner reading
-     * that sentence reported the one file documenting the boundary as the file
-     * crossing it.
-     */
-    private static function stripCommentsAndStrings(string $source): string
-    {
-        $out = '';
-
-        foreach (token_get_all($source) as $token) {
-            if (is_array($token)) {
-                if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT,
-                    T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) {
-                    $out .= ' "" ';
-
-                    continue;
-                }
-                $out .= $token[1];
-
-                continue;
-            }
-            $out .= $token;
-        }
-
-        return $out;
-    }
 
     /** @return array<int, array<string, mixed>> */
     private function snapshotChecks(): array
@@ -502,58 +468,25 @@ final class ParityIntegrityRepository
      *
      * @return array<string, string>
      */
-    private function moduleSources(): array
+    /**
+     * Every module file this scan judges.
+     *
+     * Paths, not basenames. The old version keyed a map by basename and then
+     * looked each one up again by walking the whole tree — 211 files became
+     * roughly 44 500 directory visits per page load, and it was the single
+     * largest cost on the health screen (ADR-199).
+     *
+     * Keying by path also means two files that share a basename are both
+     * judged. The old map silently kept whichever came last.
+     *
+     * @return string[]
+     */
+    private function sourcePaths(): array
     {
-        $base = _PS_MODULE_DIR_ . 'twizasolidarity';
-        $out = [];
+        $paths = $this->source->paths(['src', 'controllers', 'upgrade']);
+        $paths[] = $this->source->base() . '/twizasolidarity.php';
 
-        foreach ([$base . '/src', $base . '/controllers', $base . '/upgrade'] as $dir) {
-            if (!is_dir($dir)) {
-                continue;
-            }
-
-            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir)) as $file) {
-                if ($file->getExtension() !== 'php') {
-                    continue;
-                }
-
-                $path = $file->getPathname();
-
-                /* This file is skipped: it SEARCHES for those strings, so
-                   scanning it finds its own search terms. It is the same trap
-                   the settlement and reversal scans hit, and the same fix. */
-                if (basename($path) === 'ParityIntegrityRepository.php') {
-                    continue;
-                }
-
-                $out[basename($path)] = self::stripComments((string) file_get_contents($path));
-            }
-        }
-
-        $out['twizasolidarity.php'] = self::stripComments(
-            (string) file_get_contents($base . '/twizasolidarity.php'));
-
-        return $out;
-    }
-
-    private static function stripComments(string $source): string
-    {
-        $out = '';
-
-        foreach (token_get_all($source) as $token) {
-            if (is_array($token)) {
-                if ($token[0] === T_COMMENT || $token[0] === T_DOC_COMMENT) {
-                    continue;
-                }
-
-                $out .= $token[1];
-                continue;
-            }
-
-            $out .= $token;
-        }
-
-        return $out;
+        return $paths;
     }
 
     /** @param string[] $values */

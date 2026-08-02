@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Stock\ActorType;
+use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 use Twiza\Solidarity\Domain\Stock\BatchStatus;
 use Twiza\Solidarity\Domain\Stock\IdempotencyKey;
 use Twiza\Solidarity\Domain\Stock\MovementType;
@@ -35,9 +36,17 @@ final class StockIntegrityRepository
     /** @var \Db */
     private $db;
 
-    public function __construct(?\Db $db = null)
+    /**
+     * The module's own source, read once for the whole request (ADR-199).
+     *
+     * @var ModuleSourceIndex
+     */
+    private $source;
+
+    public function __construct(?\Db $db = null, ?ModuleSourceIndex $source = null)
     {
         $this->db = $db ?: \Db::getInstance(_PS_USE_SQL_SLAVE_);
+        $this->source = $source ?: ModuleSourceIndex::shared();
     }
 
     /**
@@ -535,59 +544,19 @@ final class StockIntegrityRepository
         ];
     }
 
-    /**
-     * Does any module file write to `stock_available`?
-     *
-     * P5 keeps the TWIZA ledger and PrestaShop's sellable quantity strictly
-     * apart (ADR-061). This reads the shipped source rather than the database,
-     * because the guarantee is about what the code can do.
-     */
-    private static function stripCommentsAndStrings(string $source): string
-    {
-        $out = '';
-
-        foreach (token_get_all($source) as $token) {
-            if (is_array($token)) {
-                if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT,
-                    T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) {
-                    $out .= ' "" ';
-
-                    continue;
-                }
-                $out .= $token[1];
-
-                continue;
-            }
-            $out .= $token;
-        }
-
-        return $out;
-    }
-
     private function moduleWritesStockAvailable(): string
     {
-        $dir = _PS_MODULE_DIR_ . 'twizasolidarity/src';
-
-        if (!is_dir($dir)) {
-            return '';
-        }
-
-        $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir));
-
-        foreach ($iterator as $file) {
-            if (!$file->isFile() || $file->getExtension() !== 'php') {
-                continue;
-            }
+        foreach ($this->source->paths(['src']) as $path) {
+            $name = basename($path);
 
             /* Comments stripped, and the verbs anchored. Without a word
                boundary `UPDATE` matches inside `updated_at`, so a file that
                merely mentions both `updated_at` and `stock_available` was
                reported as writing to it — which P11.5 triggered by adding a
                scan whose own pattern names both. */
-            $code = self::stripComments((string) file_get_contents($file->getPathname()));
-
-            if (preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,120}stock_available/i', $code)) {
-                return $file->getFilename();
+            if (preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,120}stock_available/i',
+                    $this->source->withoutComments($path))) {
+                return $name;
             }
 
             /* P15 permits the API call from ONE file, and from nowhere else
@@ -597,10 +566,10 @@ final class StockIntegrityRepository
 
                Strings stripped too — a file that names the API in a sentence
                meant for an operator is not calling it. */
-            if ($file->getFilename() !== 'StockAvailableWriter.php'
+            if ($name !== 'StockAvailableWriter.php'
                 && preg_match('/StockAvailable::(update|set)/i',
-                    self::stripCommentsAndStrings((string) file_get_contents($file->getPathname())))) {
-                return $file->getFilename();
+                    $this->source->withoutCommentsAndStrings($path))) {
+                return $name;
             }
         }
 
@@ -608,22 +577,6 @@ final class StockIntegrityRepository
     }
 
     /* ═══════════════════════════ Internals ═══════════════════════════ */
-
-    /** Source with comments removed, so a scan reads code and not prose. */
-    private static function stripComments(string $source): string
-    {
-        $out = '';
-
-        foreach (token_get_all($source) as $token) {
-            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
-                continue;
-            }
-
-            $out .= is_array($token) ? $token[1] : $token;
-        }
-
-        return $out;
-    }
 
 
 
