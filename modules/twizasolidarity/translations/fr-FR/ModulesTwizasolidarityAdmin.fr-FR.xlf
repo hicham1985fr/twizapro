@@ -4945,6 +4945,202 @@
         <source>returns</source>
         <target>retours</target>
       </trans-unit>
+      <trans-unit id="682a9da018c58ec8a2bb474048fa51fd156e866a">
+        <source>Active mode</source>
+        <target>Mode actif</target>
+      </trans-unit>
+      <trans-unit id="e20c7be1d81eb0789e0b4d766fca34bec1f0dd8a">
+        <source>Advisory — propose corrections (not built)</source>
+        <target>Consultatif — proposer des corrections (non implémenté)</target>
+      </trans-unit>
+      <trans-unit id="7b04d0c8afd1431ad08dfb109fd4f7e85f35c620">
+        <source>Agreed</source>
+        <target>Concordant</target>
+      </trans-unit>
+      <trans-unit id="cfadbd7a577133041a60f331a0e2ad6af20f3f8b">
+        <source>By</source>
+        <target>Par</target>
+      </trans-unit>
+      <trans-unit id="94c2a3189e7f7885455350c4c7a8df2d0d6ad1d1">
+        <source>Classification</source>
+        <target>Classement</target>
+      </trans-unit>
+      <trans-unit id="f7a188b949d78692bed275789e47377aa51d2823">
+        <source>Counts as a divergence</source>
+        <target>Compté comme un écart</target>
+      </trans-unit>
+      <trans-unit id="b16f1f66543d3256c7320f66ff9ae94cbd849539">
+        <source>Difference</source>
+        <target>Écart</target>
+      </trans-unit>
+      <trans-unit id="5e5682df8617109520512f0b0fcc4d5360c84767">
+        <source>Divergent</source>
+        <target>Divergents</target>
+      </trans-unit>
+      <trans-unit id="c83ada484ea07637efb429461341ebb32f8f47ca">
+        <source>Divergent rows only</source>
+        <target>Lignes divergentes seulement</target>
+      </trans-unit>
+      <trans-unit id="69d7092a3d74d409ddef80ed501f462a35424e77">
+        <source>Managed by Advanced Stock Management</source>
+        <target>Géré par la gestion avancée des stocks</target>
+      </trans-unit>
+      <trans-unit id="9550373e8b9b7e41d55edeedf28be6a9cf8674f2">
+        <source>Measured</source>
+        <target>Mesuré le</target>
+      </trans-unit>
+      <trans-unit id="a7b93d2128e820f861fc8dfccd9f5521e89ad21f">
+        <source>Mode</source>
+        <target>Mode</target>
+      </trans-unit>
+      <trans-unit id="f1423e34c94f5232034582ccb84765d551cd4993">
+        <source>No divergence. Every product TWIZA tracks agrees with what the shop publishes.</source>
+        <target>Aucun écart. Chaque produit suivi par TWIZA concorde avec ce que la boutique publie.</target>
+      </trans-unit>
+      <trans-unit id="cec139a1019ab859bf0ebe306bc5762edcf7591b">
+        <source>Not tracked by TWIZA</source>
+        <target>Non suivi par TWIZA</target>
+      </trans-unit>
+      <trans-unit id="287ab46b3d74066c26b7b042c5ac2efcb190449d">
+        <source>Nothing was synchronised. PrestaShop stock quantities are unchanged.</source>
+        <target>Rien n&apos;a été synchronisé. Les quantités de stock PrestaShop sont inchangées.</target>
+      </trans-unit>
+      <trans-unit id="799ab772f63956d18b5f607d971d690d97446e12">
+        <source>Observe only — measure, change nothing</source>
+        <target>Observation seule — mesurer, ne rien changer</target>
+      </trans-unit>
+      <trans-unit id="950df27caa16c1c9f585b032dc5d71e36ba6535d">
+        <source>Only the observe mode is built. The others are declared so the contract is reviewable, and every one of them is refused.</source>
+        <target>Seul le mode observation est implémenté. Les autres sont déclarés pour que le contrat soit relisible, et chacun d&apos;eux est refusé.</target>
+      </trans-unit>
+      <trans-unit id="fa6caf868165f59437b4aa82f40802cd5c726ff6">
+        <source>PrestaShop authoritative (not built)</source>
+        <target>PrestaShop fait autorité (non implémenté)</target>
+      </trans-unit>
+      <trans-unit id="2dd09f6db0f85875a64e9785dfdef15148edaf5e">
+        <source>Record a measurement</source>
+        <target>Enregistrer une mesure</target>
+      </trans-unit>
+      <trans-unit id="6936b32fe05a8ffd9832d165772a5f0c48b81cb7">
+        <source>Recorded measurements</source>
+        <target>Mesures enregistrées</target>
+      </trans-unit>
+      <trans-unit id="8f6b59624ef9f90a893e9e102ead045bd4c8f9f4">
+        <source>Recording a measurement writes down what both systems said. It does not make either of them say something else.</source>
+        <target>Enregistrer une mesure consigne ce que les deux systèmes ont dit. Cela ne fait dire autre chose ni à l&apos;un ni à l&apos;autre.</target>
+      </trans-unit>
+      <trans-unit id="5a8f23f567cd8706b03394c1de212addf49e9d10">
+        <source>Risk</source>
+        <target>Risque</target>
+      </trans-unit>
+      <trans-unit id="52d0b35277ee4b2b66ec4016620c658d99c7b57a">
+        <source>Rows</source>
+        <target>Lignes</target>
+      </trans-unit>
+      <trans-unit id="b1b392607deaf29a7e81453e069b7c07a32a6b18">
+        <source>Run</source>
+        <target>Exécution</target>
+      </trans-unit>
+      <trans-unit id="7e61151ea697618518b61effb98a2eee42d41ec6">
+        <source>Set the mode</source>
+        <target>Définir le mode</target>
+      </trans-unit>
+      <trans-unit id="5e9290c07e29e77032073f55663a9eb3372a7827">
+        <source>Shop publishes</source>
+        <target>La boutique publie</target>
+      </trans-unit>
+      <trans-unit id="105d685d9041070c9acabc43eb81bfce9f2287ba">
+        <source>Showing the fifty largest differences of</source>
+        <target>Affichage des cinquante plus grands écarts sur</target>
+      </trans-unit>
+      <trans-unit id="31a16f3bdabf2db62f8e5e8a4986d61fb77518ad">
+        <source>Stock coexistence</source>
+        <target>Coexistence des stocks</target>
+      </trans-unit>
+      <trans-unit id="8f3e796a1f8f70af5d4de568bb04a436b8e3cd90">
+        <source>TWIZA authoritative (not built)</source>
+        <target>TWIZA fait autorité (non implémenté)</target>
+      </trans-unit>
+      <trans-unit id="e07271368c75d15ea5e92479f58a1e3903ad24c6">
+        <source>TWIZA does not write PrestaShop stock quantities.</source>
+        <target>TWIZA n&apos;écrit pas les quantités de stock PrestaShop.</target>
+      </trans-unit>
+      <trans-unit id="3298d5a3931ad25db85432ac07bc4f312a3c8f98">
+        <source>TWIZA empty, the shop still sells it</source>
+        <target>TWIZA vide, la boutique le vend encore</target>
+      </trans-unit>
+      <trans-unit id="5256a4ee9dfc988b9ea52c691e9e91ee80ecf9ef">
+        <source>TWIZA has more sellable</source>
+        <target>TWIZA a davantage de vendable</target>
+      </trans-unit>
+      <trans-unit id="b8778db8652fa07a645c7cb5decc72ccb4ffee4e">
+        <source>TWIZA has stock, the shop shows none</source>
+        <target>TWIZA a du stock, la boutique n&apos;en montre aucun</target>
+      </trans-unit>
+      <trans-unit id="81a78caec881760e0b6e90a46b4dc88c132127da">
+        <source>TWIZA physical</source>
+        <target>TWIZA physique</target>
+      </trans-unit>
+      <trans-unit id="654d14de097bbe20fed9a94652cad6d0b27b43ac">
+        <source>TWIZA sellable</source>
+        <target>TWIZA vendable</target>
+      </trans-unit>
+      <trans-unit id="6821602f1230cb7ac5ed31d41e65596be638c806">
+        <source>The TWIZA ledger is negative</source>
+        <target>Le registre TWIZA est négatif</target>
+      </trans-unit>
+      <trans-unit id="8eccea3a40948f7e4ff50873bd6702fe11172a5c">
+        <source>The shop publishes more</source>
+        <target>La boutique publie davantage</target>
+      </trans-unit>
+      <trans-unit id="3c2ce5b906e448314023ad894a9aeaff33df7adc">
+        <source>Total difference</source>
+        <target>Écart total</target>
+      </trans-unit>
+      <trans-unit id="522257ae63c787db0ed8e3277e53e23dab9840e6">
+        <source>What the two systems say right now</source>
+        <target>Ce que les deux systèmes disent en ce moment</target>
+      </trans-unit>
+      <trans-unit id="dfd5d4a0d0521d6e74009d5c59339b8a688c5d64">
+        <source>Who owns which number</source>
+        <target>À qui appartient quel chiffre</target>
+      </trans-unit>
+      <trans-unit id="d2763c4499a847e42dd7f5eaafa7c7fdb0a64867">
+        <source>You do not have permission to change this.</source>
+        <target>Vous n&apos;avez pas la permission de modifier ceci.</target>
+      </trans-unit>
+      <trans-unit id="59297f96967123a91dde1940795e0c5b6f635d8c">
+        <source>could oversell</source>
+        <target>survente possible</target>
+      </trans-unit>
+      <trans-unit id="34d1c91ca1d6eac3afbf424f87f5a06964d67138">
+        <source>could undersell</source>
+        <target>sous-vente possible</target>
+      </trans-unit>
+      <trans-unit id="f559e8a11c5e575ed4a23803a62507af170ea9aa">
+        <source>divergent rows</source>
+        <target>lignes divergentes</target>
+      </trans-unit>
+      <trans-unit id="fd1286353570c5703799ba76999323b7c7447b06">
+        <source>no</source>
+        <target>non</target>
+      </trans-unit>
+      <trans-unit id="039cfe00ed2a925218c13de287a9c9e9e01d7307">
+        <source>oversell</source>
+        <target>survente</target>
+      </trans-unit>
+      <trans-unit id="000a771fd26a73cbbe8225761969696995890a73">
+        <source>recorded measurements</source>
+        <target>mesures enregistrées</target>
+      </trans-unit>
+      <trans-unit id="d80a87879a76c3611fce58d7f29237704bb29edf">
+        <source>undersell</source>
+        <target>sous-vente</target>
+      </trans-unit>
+      <trans-unit id="fb360f9c09ac8c5edb2f18be5de4e80ea4c430d0">
+        <source>yes</source>
+        <target>oui</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

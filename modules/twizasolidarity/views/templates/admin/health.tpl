@@ -230,4 +230,180 @@
     </div>
   </div>
 
+
+{* ─────────────────────────────────────────────────────────────────────────
+   P14 — stock coexistence.
+
+   TWIZA reads PrestaShop stock_available and writes nothing to it. This panel
+   shows the difference between two systems that both count stock; there is no
+   control on it that makes either of them say something else.
+   ───────────────────────────────────────────────────────────────────────── *}
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-balance-scale"></i> {l s='Stock coexistence' d='Modules.Twizasolidarity.Admin'}
+  </div>
+
+  <div class="alert alert-warning">
+    <strong>{l s='TWIZA does not write PrestaShop stock quantities.' d='Modules.Twizasolidarity.Admin'}</strong>
+    {$ts_coexistence.write_reason|escape:'html':'UTF-8'}
+  </div>
+
+  <p>
+    {l s='Active mode' d='Modules.Twizasolidarity.Admin'}:
+    <strong>{$ts_coexistence.mode_label|escape:'html':'UTF-8'}</strong>
+    &nbsp;<code>{$ts_coexistence.policy_version|escape:'html':'UTF-8'}</code>
+    &nbsp;<span class="badge">{$ts_coexistence.snapshots|intval}</span>
+    {l s='recorded measurements' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <table class="table">
+    <thead><tr>
+      <th>{l s='Who owns which number' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Owner' d='Modules.Twizasolidarity.Admin'}</th>
+    </tr></thead>
+    <tbody>
+      {foreach from=$ts_coexistence.ownership key=what item=owner}
+        <tr>
+          <td><code>{$what|escape:'html':'UTF-8'}</code></td>
+          <td>{$owner|escape:'html':'UTF-8'}</td>
+        </tr>
+      {/foreach}
+    </tbody>
+  </table>
+
+  <h4>{l s='What the two systems say right now' d='Modules.Twizasolidarity.Admin'}</h4>
+  <table class="table">
+    <thead><tr>
+      <th>{l s='Classification' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Rows' d='Modules.Twizasolidarity.Admin'}</th>
+      <th>{l s='Counts as a divergence' d='Modules.Twizasolidarity.Admin'}</th>
+    </tr></thead>
+    <tbody>
+      {foreach from=$ts_coexistence.counts item=row}
+        <tr>
+          <td>{$row.label|escape:'html':'UTF-8'} <small><code>{$row.code|escape:'html':'UTF-8'}</code></small></td>
+          <td>{$row.count|intval}</td>
+          <td>
+            {if $row.is_divergence}
+              <span class="badge badge-warning">{l s='yes' d='Modules.Twizasolidarity.Admin'}</span>
+            {else}
+              <span class="text-muted">{l s='no' d='Modules.Twizasolidarity.Admin'}</span>
+            {/if}
+          </td>
+        </tr>
+      {/foreach}
+    </tbody>
+  </table>
+
+  <p>
+    <span class="badge">{$ts_coexistence.summary.divergent|intval}</span>
+    {l s='divergent rows' d='Modules.Twizasolidarity.Admin'}
+    &nbsp;<span class="badge badge-danger">{$ts_coexistence.summary.oversell|intval}</span>
+    {l s='could oversell' d='Modules.Twizasolidarity.Admin'}
+    &nbsp;<span class="badge">{$ts_coexistence.summary.undersell|intval}</span>
+    {l s='could undersell' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  {if $ts_coexistence.divergent|@count > 0}
+    <table class="table">
+      <thead><tr>
+        <th>{l s='Product' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='TWIZA physical' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='TWIZA sellable' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Shop publishes' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Difference' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Classification' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Risk' d='Modules.Twizasolidarity.Admin'}</th>
+      </tr></thead>
+      <tbody>
+        {foreach from=$ts_coexistence.divergent item=row}
+          <tr>
+            <td>#{$row.id_product|intval}{if $row.id_product_attribute} / {$row.id_product_attribute|intval}{/if}</td>
+            <td>{$row.twiza_physical|intval}</td>
+            <td>{$row.twiza_sellable|intval}</td>
+            <td>{$row.prestashop_quantity|intval}</td>
+            <td><strong>{$row.divergence_magnitude|intval}</strong></td>
+            <td>{$row.classification_label|escape:'html':'UTF-8'}</td>
+            <td>
+              {if $row.risk == 'oversell'}
+                <span class="badge badge-danger">{l s='oversell' d='Modules.Twizasolidarity.Admin'}</span>
+              {elseif $row.risk == 'undersell'}
+                <span class="badge badge-warning">{l s='undersell' d='Modules.Twizasolidarity.Admin'}</span>
+              {else}
+                <span class="badge badge-danger">{$row.risk|escape:'html':'UTF-8'}</span>
+              {/if}
+            </td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+    {if $ts_coexistence.divergent_total > $ts_coexistence.divergent|@count}
+      <p class="text-muted">
+        {l s='Showing the fifty largest differences of' d='Modules.Twizasolidarity.Admin'}
+        {$ts_coexistence.divergent_total|intval}.
+      </p>
+    {/if}
+  {else}
+    <p class="alert alert-info">
+      {l s='No divergence. Every product TWIZA tracks agrees with what the shop publishes.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+  {/if}
+
+  {if $ts_coexistence.runs|@count > 0}
+    <h4>{l s='Recorded measurements' d='Modules.Twizasolidarity.Admin'}</h4>
+    <table class="table">
+      <thead><tr>
+        <th>{l s='Run' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Measured' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='By' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Rows' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Divergent' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Total difference' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Mode' d='Modules.Twizasolidarity.Admin'}</th>
+      </tr></thead>
+      <tbody>
+        {foreach from=$ts_coexistence.runs item=run}
+          <tr>
+            <td><code>{$run.code|escape:'html':'UTF-8'}</code></td>
+            <td>{$run.measured_at|escape:'html':'UTF-8'}</td>
+            <td>#{$run.measured_by_employee|intval}</td>
+            <td>{$run.rows_measured|intval}</td>
+            <td>{$run.divergent|intval}</td>
+            <td>{$run.total_magnitude|intval}</td>
+            <td><code>{$run.coexistence_mode|escape:'html':'UTF-8'}</code></td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+  {/if}
+
+  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+    <button type="submit" name="submitTsMeasureParity" class="btn btn-default">
+      {l s='Record a measurement' d='Modules.Twizasolidarity.Admin'}
+    </button>
+    <label>
+      <input type="checkbox" name="ts_divergent_only" value="1" />
+      {l s='Divergent rows only' d='Modules.Twizasolidarity.Admin'}
+    </label>
+    <p class="help-block">
+      {l s='Recording a measurement writes down what both systems said. It does not make either of them say something else.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+  </form>
+
+  <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+    <select name="ts_mode" class="form-control">
+      {foreach from=$ts_coexistence.modes item=mode}
+        <option value="{$mode.code|escape:'html':'UTF-8'}"{if $mode.code == $ts_coexistence.mode} selected="selected"{/if}>
+          {$mode.label|escape:'html':'UTF-8'}
+        </option>
+      {/foreach}
+    </select>
+    <button type="submit" name="submitTsCoexistenceMode" class="btn btn-default">
+      {l s='Set the mode' d='Modules.Twizasolidarity.Admin'}
+    </button>
+    <p class="help-block">
+      {l s='Only the observe mode is built. The others are declared so the contract is reviewable, and every one of them is refused.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+  </form>
+</div>
 </div>

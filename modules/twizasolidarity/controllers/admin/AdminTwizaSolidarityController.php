@@ -14,7 +14,12 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Application\Coexistence\StockParityService;
+use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
+use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
+use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
+use Twiza\Solidarity\Infrastructure\Persistence\StockParityRepository;
 use Twiza\Solidarity\Service\DiagnosticsService;
 
 if (!defined('_PS_VERSION_')) {
@@ -109,7 +114,134 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             );
         }
 
+        if (Tools::isSubmit('submitTsMeasureParity') || Tools::isSubmit('submitTsCoexistenceMode')) {
+            if (!$this->viewAccess() || !$this->access('edit')) {
+                $this->errors[] = $this->trans(
+                    'You do not have permission to change this.', [], 'Modules.Twizasolidarity.Admin');
+
+                return parent::postProcess();
+            }
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->errors[] = $this->trans(
+                    'This action requires a POST request.', [], 'Modules.Twizasolidarity.Admin');
+
+                return parent::postProcess();
+            }
+
+            /* From the session, never the form. */
+            $employee = (int) $this->context->employee->id;
+            $parity = new StockParityService();
+
+            $result = Tools::isSubmit('submitTsCoexistenceMode')
+                ? $parity->setMode((string) Tools::getValue('ts_mode'), $employee)
+                : $parity->measure($employee, 0, (bool) Tools::getValue('ts_divergent_only'));
+
+            if (!empty($result['ok'])) {
+                $this->confirmations[] = (string) $result['message'];
+                /* Said again after the fact. A green "Measurement recorded" is
+                   where somebody would assume the two systems had been made to
+                   agree (ADR-186). */
+                $this->warnings[] = $this->trans(
+                    'Nothing was synchronised. PrestaShop stock quantities are unchanged.',
+                    [], 'Modules.Twizasolidarity.Admin');
+            } else {
+                $this->errors[] = (string) $result['message'];
+            }
+        }
+
         return parent::postProcess();
+    }
+
+    /**
+     * What the two stock systems currently say, and what may be done about it.
+     *
+     * READ-ONLY. `compare()` writes nothing — not `stock_available`, and not a
+     * snapshot either. Rendering this panel changes nothing at all (ADR-186).
+     *
+     * @return array<string, mixed>
+     */
+    private function coexistencePanel(): array
+    {
+        $parity = new StockParityService();
+        $repository = new StockParityRepository();
+        $comparison = $parity->compare();
+        $permit = $parity->permitWrite();
+        $mode = (string) $comparison['mode'];
+
+        /* The divergent rows only, biggest first. A panel listing every
+           untracked product would be five hundred lines nobody reads
+           (ADR-187). */
+        $divergent = [];
+
+        foreach ((array) $comparison['rows'] as $row) {
+            if (!StockAvailableCoexistencePolicy::countsAsDivergence((string) $row['classification'])) {
+                continue;
+            }
+
+            $row['classification_label'] = $this->l(
+                ParityClassification::labels()[(string) $row['classification']]
+                    ?? (string) $row['classification']);
+            $divergent[] = $row;
+        }
+
+        usort($divergent, static function (array $a, array $b): int {
+            /* A TOTAL comparator: usort is not stable in PHP, so ties fall
+               back to the product id rather than to whatever order the rows
+               happened to arrive in (ADR-118). */
+            return [$b['divergence_magnitude'], $a['id_product'], $a['id_product_attribute']]
+                <=> [$a['divergence_magnitude'], $b['id_product'], $b['id_product_attribute']];
+        });
+
+        $counts = [];
+
+        foreach (ParityClassification::all() as $classification) {
+            $counts[] = [
+                'code' => $classification,
+                'label' => $this->l(ParityClassification::labels()[$classification]),
+                'count' => (int) ($comparison['summary'][$classification] ?? 0),
+                'is_divergence' => ParityClassification::isDivergent($classification),
+            ];
+        }
+
+        return [
+            'mode' => $mode,
+            'mode_label' => $this->l(CoexistenceMode::labels()[$mode] ?? $mode),
+            'modes' => $this->translatedModes(),
+            'implemented' => CoexistenceMode::implemented(),
+            'write_allowed' => (bool) $permit['allowed'],
+            'write_reason' => (string) $permit['message'],
+            'describe' => StockAvailableCoexistencePolicy::describe(),
+            'ownership' => StockAvailableCoexistencePolicy::ownership(),
+            'summary' => $comparison['summary'],
+            'counts' => $counts,
+            'divergent' => array_slice($divergent, 0, 50),
+            'divergent_total' => count($divergent),
+            'runs' => $repository->runs(10),
+            'snapshots' => $repository->countSnapshots(),
+            'policy_version' => (string) $comparison['policy_version'],
+        ];
+    }
+
+    /**
+     * The coexistence modes, translated, each carrying whether it is built.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function translatedModes(): array
+    {
+        $out = [];
+
+        foreach (CoexistenceMode::labels() as $code => $label) {
+            $out[] = [
+                'code' => $code,
+                'label' => $this->l($label),
+                'implemented' => CoexistenceMode::isImplemented($code),
+                'would_write' => CoexistenceMode::wouldWriteStockAvailable($code),
+            ];
+        }
+
+        return $out;
     }
 
     public function renderView()
@@ -137,6 +269,9 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             'ts_purge_reason' => UninstallPolicy::purgeUnavailableReason(),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
             'ts_module_dir' => $this->module->getPathUri(),
+            /* P14 — stock coexistence. Read-only: the comparison below writes
+               nothing, to either system. */
+            'ts_coexistence' => $this->coexistencePanel(),
         ]);
 
         return $this->context->smarty->fetch(

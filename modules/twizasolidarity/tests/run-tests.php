@@ -144,6 +144,11 @@ use Twiza\Solidarity\Domain\Reversal\ReversalStatus;
 use Twiza\Solidarity\Domain\Reversal\ReversalType;
 use Twiza\Solidarity\Infrastructure\Persistence\ReversalIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReversalRepository;
+use Twiza\Solidarity\Application\Coexistence\StockParityService;
+use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
+use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
+use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
+use Twiza\Solidarity\Infrastructure\Persistence\ParityIntegrityRepository;
 
 final class TestRunner
 {
@@ -16326,6 +16331,504 @@ $r->test('510. The returns screen edits no financial fact, and P14 is unbuilt', 
     $r->assert(is_dir($moduleDir . '/src/Domain/Coexistence'), 'the P14 domain exists');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists yet');
     $r->assertSame('14', TwizaSolidarity::SCHEMA_VERSION, 'the schema is still 14');
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+ *  P14 — stock coexistence.
+ *
+ *  Twenty topics. The one claim they exist to protect is the oldest promise in
+ *  the module: TWIZA writes nothing to `stock_available`. P5 made it, P7A
+ *  restated it, and P14 — the phase whose whole subject is that table — keeps
+ *  it (ADR-061, ADR-097, ADR-186).
+ * ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 511 ── */
+$r->test('511. NOT ONE FILE IN THE MODULE WRITES stock_available', function (TestRunner $r) use ($moduleDir) {
+    $offenders = [];
+    $callers = [];
+
+    foreach ([$moduleDir . '/src', $moduleDir . '/controllers', $moduleDir . '/upgrade'] as $dir) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir)) as $file) {
+            if ($file->getExtension() !== 'php') { continue; }
+
+            $path = $file->getPathname();
+
+            /* The diagnostics file SEARCHES for these strings, so scanning it
+               finds its own search terms — the same trap the settlement and
+               reversal scans hit, and the same exemption. */
+            if (basename($path) === 'ParityIntegrityRepository.php') { continue; }
+
+            $code = strip_php_comments((string) file_get_contents($path));
+
+            /* Word-anchored: `updated_at` contains the word UPDATE, which is
+               how a guard of exactly this shape passed vacuously from P5 to
+               P11. */
+            if (preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\b[^;]{0,200}stock_available/i', $code)) {
+                $offenders[] = basename($path);
+            }
+
+            if (preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize|removeProductFromStockAvailable)/', $code)
+                || preg_match('/new\s+StockAvailable\s*\(/', $code)) {
+                $callers[] = basename($path);
+            }
+        }
+    }
+
+    sort($offenders);
+    sort($callers);
+    $r->assertSame([], $offenders, 'no file writes stock_available');
+    $r->assertSame([], $callers, 'and none calls the StockAvailable API');
+});
+
+/* ── 512 ── */
+$r->test('512. A write is refused in EVERY mode, including the implemented one', function (TestRunner $r) {
+    foreach (CoexistenceMode::all() as $mode) {
+        $permit = StockAvailableCoexistencePolicy::permitWrite($mode);
+        $r->assert($permit['allowed'] === false, 'permitWrite(' . $mode . ') is false');
+        $r->assert($permit['reason'] !== '', 'and carries a reason');
+    }
+
+    /* Even the mode that IS built refuses, because observing does not write.
+       There is no branch anywhere that returns true. */
+    $observe = StockAvailableCoexistencePolicy::permitWrite(CoexistenceMode::OBSERVE);
+    $r->assertSame(StockAvailableCoexistencePolicy::REASON_WRITE_FORBIDDEN, $observe['reason'],
+        'observe refuses because writing is forbidden, not because it is unbuilt');
+
+    $unknown = StockAvailableCoexistencePolicy::permitWrite('sync_it_all');
+    $r->assertSame(StockAvailableCoexistencePolicy::REASON_MODE_UNKNOWN, $unknown['reason'],
+        'and an undeclared mode is refused as undeclared');
+    $r->assert($unknown['allowed'] === false, 'and still refused');
+});
+
+/* ── 513 ── */
+$r->test('513. Four modes declared, one built, and the contract says which would write', function (TestRunner $r) {
+    $r->assertSame(4, count(CoexistenceMode::all()), 'four modes are declared');
+    $r->assertSame([CoexistenceMode::OBSERVE], CoexistenceMode::implemented(),
+        'exactly one is built');
+    $r->assertSame(CoexistenceMode::OBSERVE, CoexistenceMode::default(),
+        'and it is the default');
+
+    /* Declaring a mode is not building it, and the contract says which of the
+       unbuilt ones would cross the line (ADR-186). */
+    $r->assert(CoexistenceMode::wouldWriteStockAvailable(CoexistenceMode::ADVISORY),
+        'advisory would write');
+    $r->assert(CoexistenceMode::wouldWriteStockAvailable(CoexistenceMode::AUTHORITATIVE_TWIZA),
+        'authoritative_twiza would write');
+    $r->assert(!CoexistenceMode::wouldWriteStockAvailable(CoexistenceMode::AUTHORITATIVE_PRESTASHOP),
+        'authoritative_prestashop would not — it reconciles TWIZA to the shop');
+    $r->assert(!CoexistenceMode::wouldWriteStockAvailable(CoexistenceMode::OBSERVE),
+        'and observing writes nothing');
+
+    foreach ([CoexistenceMode::ADVISORY, CoexistenceMode::AUTHORITATIVE_TWIZA,
+              CoexistenceMode::AUTHORITATIVE_PRESTASHOP] as $mode) {
+        $r->assert(CoexistenceMode::refusalFor($mode) !== '', $mode . ' has a refusal in words');
+    }
+
+    $r->assertSame('', CoexistenceMode::refusalFor(CoexistenceMode::OBSERVE),
+        'and the built one has none');
+});
+
+/* ── 514 ── */
+$r->test('514. An untracked product is not a discrepancy', function (TestRunner $r) {
+    $r->assertSame(ParityClassification::NOT_TRACKED,
+        ParityClassification::classify(false, 0, 99), 'untracked, whatever the shop says');
+    $r->assert(!ParityClassification::isDivergent(ParityClassification::NOT_TRACKED),
+        'and it does not count as a divergence');
+    $r->assertSame('none', ParityClassification::riskOf(ParityClassification::NOT_TRACKED),
+        'and carries no risk');
+
+    /* The point of the distinction: most of a catalogue is untracked, and a
+       report that called every one of them a discrepancy would bury the real
+       gap (ADR-187). */
+    $r->assert(!ParityClassification::isDivergent(ParityClassification::AGREED),
+        'nor does agreement');
+    $r->assert(!ParityClassification::isDivergent(ParityClassification::ASM_MANAGED),
+        'nor a row another system drives');
+    $r->assertSame(5, count(ParityClassification::divergent()),
+        'five of the eight classifications are divergences');
+});
+
+/* ── 515 ── */
+$r->test('515. Every classification is reachable and means one thing', function (TestRunner $r) {
+    $r->assertSame(8, count(ParityClassification::all()), 'eight classifications');
+    $r->assertSame(8, count(array_unique(ParityClassification::all())), 'and no duplicate');
+
+    $cases = [
+        [true, 5, 5, false, ParityClassification::AGREED],
+        [true, 9, 4, false, ParityClassification::TWIZA_HIGHER],
+        [true, 4, 9, false, ParityClassification::PRESTASHOP_HIGHER],
+        [true, 0, 7, false, ParityClassification::TWIZA_EMPTY_SHOP_SELLS],
+        [true, 7, 0, false, ParityClassification::TWIZA_HAS_SHOP_ZERO],
+        [true, -3, 5, false, ParityClassification::LEDGER_NEGATIVE],
+        [false, 0, 9, false, ParityClassification::NOT_TRACKED],
+        [true, 9, 4, true, ParityClassification::ASM_MANAGED],
+    ];
+
+    foreach ($cases as [$tracked, $twiza, $shop, $asm, $want]) {
+        $r->assertSame($want, ParityClassification::classify($tracked, $twiza, $shop, $asm),
+            sprintf('tracked=%s twiza=%d shop=%d asm=%s', $tracked ? 'y' : 'n', $twiza, $shop, $asm ? 'y' : 'n'));
+    }
+
+    /* Both empty is agreement, not a finding. */
+    $r->assertSame(ParityClassification::AGREED, ParityClassification::classify(true, 0, 0),
+        'nothing on either side is agreement');
+    $r->assertSame(ParityClassification::AGREED, ParityClassification::classify(true, 0, -2),
+        'and a negative shop figure with nothing to sell is too');
+});
+
+/* ── 516 ── */
+$r->test('516. ASM rows are left alone entirely', function (TestRunner $r) {
+    /* A row PrestaShop\'s own multi-warehouse module drives belongs to a third
+       system; reporting a difference against it would be reporting on that
+       system rather than on either of ours. */
+    $r->assertSame(ParityClassification::ASM_MANAGED,
+        ParityClassification::classify(true, 9, 4, true), 'ASM wins over a plain difference');
+    $r->assertSame(ParityClassification::ASM_MANAGED,
+        ParityClassification::classify(true, -3, 5, true), 'and over a negative ledger');
+    $r->assertSame(ParityClassification::ASM_MANAGED,
+        ParityClassification::classify(false, 0, 5, true), 'and over being untracked');
+    $r->assert(!ParityClassification::isDivergent(ParityClassification::ASM_MANAGED),
+        'and it is never a divergence');
+});
+
+/* ── 517 ── */
+$r->test('517. The risk names which way a customer would be misled', function (TestRunner $r) {
+    $r->assertSame('oversell', ParityClassification::riskOf(ParityClassification::PRESTASHOP_HIGHER),
+        'the shop promising more is an oversell');
+    $r->assertSame('oversell', ParityClassification::riskOf(ParityClassification::TWIZA_EMPTY_SHOP_SELLS),
+        'and so is selling what TWIZA does not have');
+    $r->assertSame('undersell', ParityClassification::riskOf(ParityClassification::TWIZA_HIGHER),
+        'TWIZA holding more is an undersell');
+    $r->assertSame('undersell', ParityClassification::riskOf(ParityClassification::TWIZA_HAS_SHOP_ZERO),
+        'and so is a shelf the shop is not offering');
+    $r->assertSame('ledger_defect', ParityClassification::riskOf(ParityClassification::LEDGER_NEGATIVE),
+        'a negative ledger is a defect, not a selling risk');
+    $r->assertSame('none', ParityClassification::riskOf(ParityClassification::AGREED),
+        'and agreement carries none');
+});
+
+/* ── 518 ── */
+$r->test('518. The magnitude is a size, never a direction', function (TestRunner $r) {
+    $r->assertSame(5, StockAvailableCoexistencePolicy::magnitude(9, 4), 'nine against four');
+    $r->assertSame(5, StockAvailableCoexistencePolicy::magnitude(4, 9), 'and four against nine');
+    $r->assertSame(0, StockAvailableCoexistencePolicy::magnitude(7, 7), 'agreement is zero');
+    $r->assertSame(8, StockAvailableCoexistencePolicy::magnitude(-3, 5), 'and it spans zero');
+
+    /* Direction is carried by the classification. A report mixing "-3" meaning
+       oversell with "-3" meaning a negative ledger would be read wrongly on
+       the day it mattered. */
+    $r->assert(StockAvailableCoexistencePolicy::magnitude(4, 9) >= 0, 'never negative');
+});
+
+/* ── 519 ── */
+$r->test('519. The comparison reads stock_available and writes nothing', function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockParityService.php'));
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockParityRepository.php'));
+
+    /* Exactly one SELECT against it, in the repository. */
+    $r->assert(preg_match('/SELECT[^;]{0,300}FROM\s+`\' \. _DB_PREFIX_ \. \'stock_available`/', $repository) === 1,
+        'the repository reads stock_available exactly once');
+    $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\b[^;]{0,200}stock_available/i', $repository) !== 1,
+        'and never writes it');
+    $r->assert(stripos($service, 'stock_available`') === false,
+        'the service does not touch the table directly at all');
+
+    foreach ([$service, $repository] as $code) {
+        $r->assert(preg_match('/\bUPDATE\b[^;]{0,120}`?\w*product`?\s+SET/i', $code) !== 1,
+            'no product is rewritten');
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,160}ts_stock_movement/i', $code) !== 1,
+            'and no movement is written');
+    }
+
+    $r->assert(strpos($service, "'stock_available_written' => false") !== false,
+        'and every result says so');
+    $r->assert(strpos($service, "'stock_available_rows_changed' => 0") !== false,
+        'with the row count stated as zero');
+});
+
+/* ── 520 ── */
+$r->test('520. Only the snapshot table is ever written', function (TestRunner $r) use ($moduleDir) {
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockParityRepository.php'));
+
+    /* The insert goes through `$this->db->insert(self::TABLE_SNAPSHOT, ...)`
+       and there is no other write of any kind outside the fixture delete. */
+    $r->assert(preg_match('/->insert\(self::TABLE_SNAPSHOT/', $repository) === 1,
+        'one insert, into the snapshot table');
+    $r->assert(substr_count($repository, '->insert(') === 1, 'and only one insert in the file');
+    $r->assert(substr_count($repository, '->update(') === 0, 'no update anywhere');
+    $r->assert(substr_count($repository, '->delete(') === 1, 'one delete, and it is the fixture one');
+    $r->assert(strpos($repository, 'deleteRunForFixture') !== false, 'named as a fixture delete');
+
+    /* The docblock is checked against the RAW file. The first version looked
+       for it in the comment-stripped copy, which is where the comment is not. */
+    $raw = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockParityRepository.php');
+    $r->assert(strpos($raw, 'FOR FIXTURES') !== false, 'and documented as one');
+});
+
+/* ── 521 ── */
+$r->test('521. A snapshot is keyed on the run and the row, never the clock', function (TestRunner $r) use ($moduleDir) {
+    $a = StockParityService::derivedKey('PAR-1', 12, 0, 1);
+    $r->assertSame($a, StockParityService::derivedKey('PAR-1', 12, 0, 1), 'stable');
+    $r->assert($a !== StockParityService::derivedKey('PAR-2', 12, 0, 1), 'a different run differs');
+    $r->assert($a !== StockParityService::derivedKey('PAR-1', 13, 0, 1), 'and a different product');
+    $r->assert($a !== StockParityService::derivedKey('PAR-1', 12, 4, 1), 'and a different combination');
+    $r->assert($a !== StockParityService::derivedKey('PAR-1', 12, 0, 2), 'and a different shop');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockParityService.php'));
+    $pos = strpos($code, 'function derivedKey');
+    $body = $pos === false ? '' : substr($code, $pos, 300);
+    $r->assert($pos !== false, 'derivedKey exists');
+    $r->assert(preg_match('/time\(\)|date\(|->now\(\)|\$now/', $body) !== 1,
+        'and is not derived from the clock');
+
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(strpos($install, 'uq_ts_stock_parity_operation') !== false,
+        'and the database enforces it');
+});
+
+/* ── 522 ── */
+$r->test('522. Schema 14 declares exactly one table', function (TestRunner $r) {
+    $declared = SchemaInstaller::TABLES_BY_SCHEMA_VERSION[14] ?? [];
+    $r->assertSame(['ts_stock_parity_snapshot'], $declared, 'one table, and no second');
+    $r->assertSame('14', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is 14');
+    $r->assertSame('1.4.0', TwizaSolidarity::MODULE_VERSION, 'and the module version is 1.4.0');
+
+    $r->assert(in_array('ts_stock_parity_snapshot', SchemaInstaller::OWNED_TABLES, true),
+        'it is module-owned');
+    $r->assert(in_array('ts_stock_parity_snapshot', SchemaInstaller::BUSINESS_TABLES, true),
+        'and business data an uninstall must not destroy — a measurement is evidence');
+});
+
+/* ── 523 ── */
+$r->test('523. The 1.4.0 migration is additive and touches no stock figure', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.4.0.php'));
+
+    $r->assert(preg_match('/\bDROP\s+TABLE\b/i', $sql) !== 1, 'it drops no table');
+    $r->assert(preg_match('/\bTRUNCATE\b/i', $sql) !== 1, 'it truncates nothing');
+    $r->assert(preg_match('/\bDELETE\s+FROM\b/i', $sql) !== 1, 'it deletes no row');
+    $r->assert(preg_match('/\bALTER\s+TABLE\b/i', $sql) !== 1, 'it alters nothing');
+    $r->assert(preg_match('/\bINSERT\s+INTO\b/i', $sql) !== 1, 'it seeds no row');
+
+    /* THE one that matters for this phase. */
+    $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,200}stock_available/i', $sql) !== 1,
+        'and it never writes stock_available');
+
+    $recordPos = strrpos($sql, 'TS_SCHEMA_VERSION');
+    $installPos = strpos($sql, '$schemaInstaller->install(');
+    $r->assert($recordPos !== false && $installPos !== false && $recordPos > $installPos,
+        'the version is recorded after the table exists');
+
+    /* The mode is seeded only when absent: a shop that has already chosen must
+       not be overwritten by an upgrade. */
+    $r->assert(strpos($sql, 'hasKey(StockAvailableCoexistencePolicy::CONFIG_MODE)') !== false,
+        'the mode is seeded only when it is absent');
+    $r->assert(strpos($sql, 'CoexistenceMode::default()') !== false, 'and seeded at the default');
+});
+
+/* ── 524 ── */
+$r->test('524. Fresh install and migration share one source of DDL', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.4.0.php'));
+
+    $r->assert(strpos($install, 'ts_stock_parity_snapshot') !== false, 'the table is in install.sql');
+    $r->assert(preg_match('/CREATE\s+TABLE/i', $sql) !== 1, 'the migration inlines no DDL');
+    $r->assert(strpos($sql, 'TABLES_BY_SCHEMA_VERSION') !== false, 'it reads the declaration instead');
+    $r->assert(substr_count($install, 'uq_ts_stock_parity_operation') === 1,
+        'and the unique key is declared exactly once');
+
+    $creates = preg_match_all('/CREATE\s+TABLE/i', $install);
+    $guards = preg_match_all('/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS/i', $install);
+    $r->assertSame($creates, $guards, 'every CREATE TABLE is guarded');
+});
+
+/* ── 525 ── */
+$r->test('525. A snapshot records what BOTH systems said, and who asked', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    preg_match('/CREATE TABLE[^;]*?ts_stock_parity_snapshot.*?;/is', $install, $m);
+    $ddl = (string) ($m[0] ?? '');
+
+    $r->assert($ddl !== '', 'the table is declared');
+
+    foreach (['twiza_physical', 'twiza_sellable', 'twiza_excluded', 'prestashop_quantity',
+              'classification', 'divergence_magnitude', 'risk', 'tracked_by_twiza',
+              'depends_on_stock', 'policy_version', 'coexistence_mode',
+              'measured_by_employee', 'measured_at'] as $column) {
+        $r->assert(stripos($ddl, $column) !== false, $ddl === '' ? 'skipped' : $column . ' is recorded');
+    }
+
+    /* Both figures are kept even when they agree: a snapshot that only kept
+       disagreements could not show a gap closing (ADR-188). */
+    $r->assert(stripos($ddl, 'prestashop_quantity') !== false && stripos($ddl, 'twiza_sellable') !== false,
+        'both sides are stored, not just the difference');
+
+    /* And no customer PII, the same rule every other phase follows. */
+    foreach (['firstname', 'lastname', 'email', 'phone', 'address'] as $forbidden) {
+        $r->assert(stripos($ddl, $forbidden) === false, 'no ' . $forbidden . ' column');
+    }
+});
+
+/* ── 526 ── */
+$r->test('526. Twenty read-only diagnostics, and two of them scan the whole module', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ParityIntegrityRepository.php'));
+
+    /* Judge the CALLS, not the words — this file searches for those keywords,
+       so searching it for them finds its own search terms. */
+    foreach (['->execute(', '->insert(', '->update(', '->delete('] as $call) {
+        $r->assert(strpos($code, $call) === false, 'the diagnostics never call ' . $call);
+    }
+
+    $r->assert(strpos($code, 'START TRANSACTION') === false, 'and open no transaction');
+
+    $keys = ParityIntegrityRepository::keys();
+    $r->assertSame(20, count($keys), 'twenty checks are declared');
+    $r->assertSame(20, count(array_unique($keys)), 'and every key is unique');
+
+    foreach (['coexistence_module_writes_stock_available',
+              'coexistence_module_calls_stockavailable_api',
+              'coexistence_write_would_be_permitted'] as $key) {
+        $r->assert(in_array($key, $keys, true), $key . ' is one of them');
+    }
+
+    $r->assert(strpos($code, 'token_get_all') !== false,
+        'the source scans strip comments before judging');
+    $r->assert(strpos($code, "basename(\$path) === 'ParityIntegrityRepository.php'") !== false,
+        'and the scanner exempts itself, because it holds the search terms');
+});
+
+/* ── 527 ── */
+$r->test('527. A divergence is a warning; a broken snapshot is an error', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ParityIntegrityRepository.php'));
+
+    /* A divergence is a fact about two systems, not a defect in this module.
+       Reporting it as an error would put the health screen permanently red for
+       the condition P14 exists to observe rather than to fix (ADR-187). */
+    $r->assert(preg_match("/'coexistence_oversell_risk_rows', self::SEVERITY_WARNING/", $code) === 1,
+        'an oversell risk is a warning');
+    $r->assert(preg_match("/'coexistence_undersell_risk_rows', self::SEVERITY_WARNING/", $code) === 1,
+        'and an undersell risk');
+
+    /* But a ledger that nets below zero is a defect in TWIZA. */
+    $r->assert(preg_match("/'coexistence_ledger_negative_rows', self::SEVERITY_ERROR/", $code) === 1,
+        'while a negative ledger is an error');
+    $r->assert(preg_match("/'coexistence_module_writes_stock_available', self::SEVERITY_ERROR/", $code) === 1,
+        'and so is a write to stock_available');
+});
+
+/* ── 528 ── */
+$r->test('528. The health screen shows the contract and offers no synchronise button', function (TestRunner $r) use ($moduleDir) {
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/health.tpl'));
+
+    $r->assert(strpos($tpl, 'ts_coexistence') !== false, 'the panel is rendered');
+    $r->assert(strpos($tpl, 'submitTsMeasureParity') !== false, 'a measurement can be recorded');
+    $r->assert(strpos($tpl, 'submitTsCoexistenceMode') !== false, 'and the mode can be set');
+
+    /* And nothing that would push a figure across. */
+    foreach (['submitTsSynchronise', 'submitTsSyncStock', 'submitTsPushToPrestashop',
+              'submitTsWriteStockAvailable'] as $forbidden) {
+        $r->assert(strpos($tpl, $forbidden) === false, 'no ' . $forbidden . ' control');
+    }
+
+    foreach (['name="ts_quantity"', 'name="ts_stock_available"', 'value="synchronise"'] as $forbidden) {
+        $r->assert(strpos($tpl, $forbidden) === false, 'no ' . $forbidden . ' field');
+    }
+
+    $ctl = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTwizaSolidarityController.php'));
+    $r->assert(strpos($ctl, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false, 'writes are POST only');
+    $r->assert(preg_match('/\$employee\s*=\s*\(int\)\s*\$this->context->employee->id/', $ctl) === 1,
+        'and the employee comes from the session');
+    $r->assert(preg_match('/Tools::getValue\(\s*[\'"]ts_employee/', $ctl) !== 1,
+        'never from the form');
+});
+
+/* ── 529 ── */
+$r->test('529. Both catalogues cover the coexistence panel', function (TestRunner $r) use ($moduleDir) {
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/health.tpl'));
+    preg_match_all("/\\{l s='((?:[^'\\\\]|\\\\.)*)'/", $tpl, $m);
+
+    $fr = new DOMDocument();
+    $fr->load($moduleDir . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $sources = [];
+
+    foreach ($fr->getElementsByTagName('source') as $node) { $sources[$node->textContent] = true; }
+
+    $missing = [];
+
+    foreach (array_unique($m[1]) as $s) {
+        $plain = stripslashes($s);
+        if (!isset($sources[$plain])) { $missing[] = $plain; }
+    }
+
+    $r->assertSame([], $missing, 'no French string is missing from the health screen');
+
+    $ar = new DOMDocument();
+    $ar->load($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+    $r->assertSame($fr->getElementsByTagName('trans-unit')->length,
+        $ar->getElementsByTagName('trans-unit')->length, 'both catalogues hold the same count');
+
+    $notArabic = [];
+
+    foreach ($ar->getElementsByTagName('trans-unit') as $unit) {
+        $target = $unit->getElementsByTagName('target')->item(0);
+
+        if ($target === null) { continue; }
+
+        $text = trim($target->textContent);
+
+        if ($text !== '' && preg_match('/\p{Arabic}/u', $text) !== 1
+            && preg_match('/\p{L}/u', $text) === 1
+            && !(strlen($text) <= 5 && $text === strtoupper($text))) {
+            $notArabic[] = $text;
+        }
+    }
+
+    $r->assertSame([], array_slice($notArabic, 0, 5), 'and no Arabic target is English left in place');
+});
+
+/* ── 530 ── */
+$r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRunner $r) use ($moduleDir) {
+    /* The rules P14 could have broken and did not. */
+    $r->assertSame('SETTLEMENT_POLICY_V1', SettlementPolicy::VERSION, 'the settlement policy is untouched');
+    $r->assertSame('REVERSAL_POLICY_V1', ReversalPolicy::VERSION, 'and the reversal policy');
+    $r->assertSame('COEXISTENCE_POLICY_V1', StockAvailableCoexistencePolicy::VERSION,
+        'and P14 declares its own');
+
+    $r->assertSame(12, count(MovementType::all()), 'no movement type was added');
+    $r->assertSame(11, count(TabInstaller::tabs()), 'and no tab — the panel lives on the health screen');
+
+    /* Still exactly the three accepted hooks. P14 registers none: a hook on a
+       stock update is how a coexistence phase becomes a synchronisation one by
+       accident. */
+    $installer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/Installer.php'));
+    preg_match('/\$wanted = \[(.*?)\];/s', $installer, $w);
+    preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
+    $hooks = array_values(array_unique($m[1]));
+    sort($hooks);
+    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder',
+        'displayProductAdditionalInfo'], $hooks, 'and no fourth hook');
+
+    foreach (glob($moduleDir . '/src/Application/Coexistence/*.php') as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1,
+            basename($path) . ' registers no hook');
+        $r->assert(strpos($code, 'quickorder') === false,
+            basename($path) . ' does not mention quickorder');
+    }
+
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.5.0.php'),
+        'no 1.5.0 migration was manufactured');
+    $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
 });
 
 exit($r->summary());

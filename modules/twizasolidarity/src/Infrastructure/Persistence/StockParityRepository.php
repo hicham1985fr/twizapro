@@ -287,7 +287,12 @@ final class StockParityRepository
      */
     public function deleteRunForFixture(string $code): int
     {
-        return (int) $this->db->delete(self::TABLE_SNAPSHOT, '`code` = "' . pSQL($code) . '"')
-            ? (int) $this->db->Affected_Rows() : 0;
+        /* Written plainly. The first version put a cast and a ternary on one
+           line, which worked but made "did it delete?" and "how many?" the
+           same expression — and when a stray run turned up during verification
+           that was the first thing that had to be ruled out. */
+        $this->db->delete(self::TABLE_SNAPSHOT, '`code` = "' . pSQL($code) . '"');
+
+        return (int) $this->db->Affected_Rows();
     }
 }
