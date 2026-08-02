@@ -1,6 +1,6 @@
 <?php
 /**
- * TWIZA Solidarity — fifty read-only checks on replenishment planning.
+ * TWIZA Solidarity — seventy read-only checks on replenishment planning.
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  THE ONES THAT MATTER MOST ARE THE THREE THAT WOULD HIDE A NEED.        │

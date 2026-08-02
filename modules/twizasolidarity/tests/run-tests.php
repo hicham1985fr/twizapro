@@ -16799,7 +16799,7 @@ $r->test('525. A snapshot records what BOTH systems said, and who asked', functi
 });
 
 /* ── 526 ── */
-$r->test('526. Twenty read-only diagnostics, and two of them scan the whole module', function (TestRunner $r) use ($moduleDir) {
+$r->test('526. Thirty-three read-only diagnostics, and two of them scan the whole module', function (TestRunner $r) use ($moduleDir) {
     $code = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Infrastructure/Persistence/ParityIntegrityRepository.php'));
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * TWIZA Solidarity — fifty read-only checks on the reverse path.
+ * TWIZA Solidarity — sixty read-only checks on the reverse path.
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  NOT ONE WRITE, ON ANY PATH.                                            │

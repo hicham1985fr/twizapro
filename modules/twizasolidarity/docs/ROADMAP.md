@@ -734,6 +734,15 @@ See `P11_5_EXPECTED_INBOUND_AGE.md` and `P11_5_STALENESS_POLICY.md`.
 
 ## P7B — StockAvailable derived synchronisation *(not started)*
 
+> **Cross-reference, added later.** The capability this section describes —
+> publishing what P7A computes — was built in the execution phase P15 under a
+> stricter contract than P7B imagined: `advisory` mode only, through a plan a
+> named employee approved, reversible per line (ADR-190 … ADR-194). The blocker
+> named below, reservation and allocation, was cleared by P9.
+>
+> The status label is left as written. **Formally closing P7B is a roadmap
+> decision, not a technical one**, and it is not taken here.
+
 - **Goal.** Publish what P7A computes, once there is something that makes it a
   promise.
 - **Blocked on, by design.** Reservation and allocation. Availability without
@@ -953,6 +962,52 @@ any kind is written.
 
 **Note on the P0.5 closures.** The two gates that blocked P1 are now closed. The remaining open
 gates block later phases only — none of them blocks P1 infrastructure work.
+
+---
+
+## ⚠️ How to read the phase numbers in this document
+
+**This file contains two different numbering schemes, and they collide from P12
+onward.** Nothing below has been renumbered — renumbering would rewrite the
+record of what was planned and what was delivered. Read it with this in mind:
+
+| Scheme | Where it appears | What P13–P19 mean in it |
+| --- | --- | --- |
+| **The original product plan**, written in P0 | the numbered `## P…` sections in the body below | P13 kiosk foundation · P14 kiosk catalogue · P15 in-store workflow · P16 badges · P17 fair allocation · P18 reporting and hardening |
+| **The governance execution log**, appended as each phase completed | the `— **done**` entries at the end of this file | P13 returns and reversal · P14 divergence measurement · P15 governed publication · P16 recovery · P17 source index · P18 shop scope · P19 the authoritative refusal |
+
+Both are accurate about themselves. Neither is wrong. But **"P17" alone is
+ambiguous** — it means *fair allocation* in one and *the source index* in the
+other, and the two have nothing to do with each other.
+
+### What this means in practice
+
+- The original product phases **P13 → P18 have not been built.** The phases that
+  carried those numbers in execution did entirely different work.
+- The original **P12 (cooperative settlements) was delivered**, under P12 and
+  P12.5 of the execution numbering.
+- **A reader asking "is P16 done?" cannot be answered without asking which P16.**
+
+### This needs a governance decision, and P19.5 did not take it
+
+Choosing which scheme is authoritative determines what the next phase is called
+and what "P20" will mean. That is a decision for whoever owns the roadmap, not
+for the phase that found the collision. The evidence is recorded here; the
+decision is not taken.
+
+**The options, for whoever takes it:**
+
+1. **Keep both, disambiguate by prefix** — e.g. `PRODUCT-P13` and `EXEC-P19`.
+   Smallest change; nothing is renumbered; every existing ADR and commit message
+   stays literally true.
+2. **Retire the original numbering**, converting the unbuilt product phases into
+   a named backlog with no numbers. Removes the collision permanently, but the
+   P0 planning record loses its shape.
+3. **Renumber the execution log.** Rejected here without hesitation: it would
+   invalidate 200+ ADR references, every commit message, and every phase report
+   already accepted.
+
+---
 
 ## P12.5 — Settlement operational and assurance closure — **done** (2026-08-02)
 

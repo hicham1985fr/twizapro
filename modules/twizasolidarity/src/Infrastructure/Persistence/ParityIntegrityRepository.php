@@ -1,14 +1,27 @@
 <?php
 /**
- * TWIZA Solidarity — twenty read-only checks on stock coexistence.
+ * TWIZA Solidarity — thirty-three read-only checks on stock coexistence.
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
- * │  NOT ONE WRITE, AND NOT ONE WRITE TO `stock_available` ANYWHERE.        │
+ * │  THIS FILE WRITES NOTHING. WHAT IT CHECKS IS WHERE WRITING MAY HAPPEN.  │
  * │                                                                         │
  * │  Two of these checks scan the whole module for a write to PrestaShop's  │
- * │  stock table — the guarantee P5 made, P7A restated and P14 keeps        │
- * │  (ADR-061, ADR-097, ADR-186). They are the most important checks in the │
- * │  file, because the defect they look for is a line of code.              │
+ * │  stock table. They are the most important checks in the file, because   │
+ * │  the defect they look for is a line of code.                            │
+ * │                                                                         │
+ * │  What they assert has CHANGED, and the old wording of this header       │
+ * │  outlived it. P5 promised TWIZA would never write `stock_available`     │
+ * │  (ADR-061), P7A restated it (ADR-097) and P14 kept it (ADR-186). P15    │
+ * │  took the governance decision those ADRs deferred: the write is         │
+ * │  permitted, under `advisory`, through a publication a named employee    │
+ * │  approved, and only via PrestaShop's own API (ADR-190, ADR-191).        │
+ * │                                                                         │
+ * │  So the scans now assert something NARROWER, not something gone:        │
+ * │    - no SQL write against `stock_available` anywhere, still;            │
+ * │    - the `StockAvailable` API called from exactly ONE file;             │
+ * │    - no mode permitting a write outside `advisory` (ADR-190);           │
+ * │    - no unattended mode implemented at all (ADR-201);                   │
+ * │    - more than one shop refused outright (ADR-200).                     │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * @license Proprietary

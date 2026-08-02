@@ -1,5 +1,17 @@
 # P9 — The `stock_available` boundary
 
+> **⚠️ SUPERSEDED IN PART — read `P15_STOCKAVAILABLE_BOUNDARY.md` first.**
+>
+> This document is kept as written, because it records what was true when it
+> was written and the reasoning still holds. But its central claim — that
+> TWIZA writes **nothing** to `stock_available` — was superseded by the
+> governance decision ADR-190 (P15): the write is permitted under `advisory`,
+> through a publication a named employee approved, via PrestaShop own API.
+>
+> Still true, and enforced: no SQL write anywhere; exactly one file calls the
+> API (ADR-191); nothing writes unattended (ADR-201); more than one shop is
+> refused (ADR-200).
+
 Module `twizasolidarity` 0.9.0 · 2026-08-01
 
 ---

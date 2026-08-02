@@ -1,6 +1,6 @@
 <?php
 /**
- * TWIZA Solidarity — forty read-only checks on the cart and order contracts.
+ * TWIZA Solidarity — sixty-three read-only checks on the cart and order contracts.
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
  * │  SELECT AND file_get_contents(). NOTHING ELSE, EVER.                    │
