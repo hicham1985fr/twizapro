@@ -5333,6 +5333,86 @@
         <source>Advisory — propose corrections, write once approved</source>
         <target>Advisory — proposer des corrections, écrire une fois approuvé</target>
       </trans-unit>
+      <trans-unit id="6faf5056813a8a0394a7472f5ec4b2fcb197d38e">
+        <source>A publication stopped part-way.</source>
+        <target>Une publication s'est arrêtée en cours de route.</target>
+      </trans-unit>
+      <trans-unit id="a6f5cfc4b097ee46dbd4b3a4e79c93e226b8e506">
+        <source>It may have changed quantities without recording them. Recovering finishes it: rows it already wrote are adopted rather than written again, and the publication becomes revertible.</source>
+        <target>Elle a peut-être modifié des quantités sans les enregistrer. La récupération la termine : les lignes déjà écrites sont adoptées plutôt que réécrites, et la publication devient restaurable.</target>
+      </trans-unit>
+      <trans-unit id="83c87884b09b5032bb7c089b415a21c7162bb924">
+        <source>Claimed</source>
+        <target>Réservée</target>
+      </trans-unit>
+      <trans-unit id="f8ee57ec8645b469cf82d8d2204e715363024ec4">
+        <source>Outstanding</source>
+        <target>En attente</target>
+      </trans-unit>
+      <trans-unit id="5a29585e3fea9a5b1cf6cfc6908b283b29864091">
+        <source>Attempts</source>
+        <target>Tentatives</target>
+      </trans-unit>
+      <trans-unit id="e4fe029dbf7a8508ba59d05dc1d4d95cafc2a302">
+        <source>seconds ago</source>
+        <target>secondes plus tôt</target>
+      </trans-unit>
+      <trans-unit id="6180960e2c7a184603a13782648731d9bd067bfb">
+        <source>written</source>
+        <target>écrites</target>
+      </trans-unit>
+      <trans-unit id="f932b7703a7b06b23c91090db28889d970affedf">
+        <source>adopted</source>
+        <target>adoptées</target>
+      </trans-unit>
+      <trans-unit id="43a870077e3d76091116f42e1dc734b1b9abc7cc">
+        <source>Recover it</source>
+        <target>La récupérer</target>
+      </trans-unit>
+      <trans-unit id="cbc68de2502d1c585474a91c8a9a355a68455776">
+        <source>Claimed too recently. It may still be running — wait</source>
+        <target>Réservée trop récemment. Elle est peut-être encore en cours — attendez</target>
+      </trans-unit>
+      <trans-unit id="be374e62b4fbd196dba43e57bd4559c0327c66da">
+        <source>second(s)</source>
+        <target>seconde(s)</target>
+      </trans-unit>
+      <trans-unit id="24736ca48444c5aeff855d62a007c92e4ed95d5d">
+        <source>A claim must stand for the grace period before it can be taken over, so a recovery cannot race a run that is merely slow.</source>
+        <target>Une réservation doit tenir pendant le délai de grâce avant d'être reprise, afin qu'une récupération ne concurrence pas une exécution simplement lente.</target>
+      </trans-unit>
+      <trans-unit id="7febce039c4cf1c9115e832792b7d7f24fa56d4e">
+        <source>seconds</source>
+        <target>secondes</target>
+      </trans-unit>
+      <trans-unit id="8bd083a2319b7dfd38fa85b8cec9372811b4cd49">
+        <source>To recover a publication, type RECOVER in the confirmation box.</source>
+        <target>Pour récupérer une publication, tapez RECOVER dans le champ de confirmation.</target>
+      </trans-unit>
+      <trans-unit id="7f55f757ab302f9f3a16c477ef3f3b9e3664aa48">
+        <source>Completed — every outstanding line resolved</source>
+        <target>Terminée — toutes les lignes en attente résolues</target>
+      </trans-unit>
+      <trans-unit id="eb4bfd788bd49f20ff3ca074ec18f67dcabb6dd0">
+        <source>Partial — some lines could not be resolved</source>
+        <target>Partielle — certaines lignes n'ont pas pu être résolues</target>
+      </trans-unit>
+      <trans-unit id="96727bb3ccec1a90a948f51415ef6aa9f5cc1aa4">
+        <source>Finalised — nothing was outstanding, the status was recorded</source>
+        <target>Finalisée — rien n'était en attente, le statut a été enregistré</target>
+      </trans-unit>
+      <trans-unit id="e596de5c1e0a44c1e2b9f9c90a1ca087a30a6e78">
+        <source>Failed — nothing was resolved</source>
+        <target>Échouée — rien n'a été résolu</target>
+      </trans-unit>
+      <trans-unit id="d9534c51c3bc3f479f57e6703c70518ac7033780">
+        <source>Untouched since the plan — written now</source>
+        <target>Inchangée depuis le plan — écrite maintenant</target>
+      </trans-unit>
+      <trans-unit id="955336625748f381982ebdc129ab42449b967df0">
+        <source>Already written by the interrupted run — adopted, not written again</source>
+        <target>Déjà écrite par l'exécution interrompue — adoptée, non réécrite</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

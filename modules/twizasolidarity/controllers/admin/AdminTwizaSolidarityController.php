@@ -19,6 +19,7 @@ use Twiza\Solidarity\Application\Coexistence\StockPublicationService;
 use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
 use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
+use Twiza\Solidarity\Domain\Coexistence\PublicationRecoveryPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationStatus;
 use Twiza\Solidarity\Infrastructure\Installation\UninstallPolicy;
@@ -161,6 +162,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             'submitTsRevertPublication' => 'revert',
             'submitTsCancelPublication' => 'cancel',
             'submitTsVerifyPublication' => 'verify',
+            'submitTsRecoverPublication' => 'recover',
         ];
 
         foreach ($publicationActions as $submit => $action) {
@@ -211,6 +213,21 @@ class AdminTwizaSolidarityController extends ModuleAdminController
                     (string) Tools::getValue('ts_publication_note'));
             } elseif ($action === 'cancel') {
                 $result = $service->cancel($code, $employee);
+            } elseif ($action === 'recover') {
+                /* Recovery writes quantities, so it asks for the same typed
+                   word applying does. It is the more dangerous of the two if
+                   anything: the operator is acting on a publication whose
+                   state nobody fully saw. */
+                if ((string) Tools::getValue('ts_confirm') !== 'RECOVER') {
+                    $this->errors[] = $this->trans(
+                        'To recover a publication, type RECOVER in the confirmation box.',
+                        [], 'Modules.Twizasolidarity.Admin');
+
+                    return parent::postProcess();
+                }
+
+                $result = $service->recover($code, $employee,
+                    (string) Tools::getValue('ts_publication_note'));
             } else {
                 $result = $service->verify($code, $employee);
             }
@@ -352,7 +369,42 @@ class AdminTwizaSolidarityController extends ModuleAdminController
                 StockPublicationStatus::labels()[(string) $row['status']] ?? (string) $row['status']);
             $row['has_written'] = StockPublicationStatus::hasWritten((string) $row['status']);
             $row['is_revertible'] = StockPublicationStatus::isRevertible((string) $row['status']);
+            $row['is_recoverable'] = PublicationRecoveryPolicy::isRecoverable((string) $row['status']);
             $history[] = $row;
+        }
+
+        /* P16 — the publications that stopped, and what has been tried on
+           them. Listed separately from the history because they are the only
+           rows on this screen that need somebody to do something. */
+        $stuck = [];
+
+        foreach ($repository->recoverable(20) as $row) {
+            $code = (string) $row['code'];
+            $timing = PublicationRecoveryPolicy::mayRecoverYet(
+                (string) $row['status'],
+                $row['claimed_at'] === null ? null : (string) $row['claimed_at'],
+                date('Y-m-d H:i:s'),
+                $service->claimGraceSeconds()
+            );
+
+            $attempts = [];
+
+            foreach ($repository->recoveries((int) $row['id_ts_stock_publication']) as $attempt) {
+                $attempt['outcome_label'] = $this->l(
+                    PublicationRecoveryPolicy::outcomeLabels()[(string) $attempt['outcome']]
+                        ?? (string) $attempt['outcome']);
+                $attempts[] = $attempt;
+            }
+
+            $stuck[] = array_merge($row, [
+                'status_label' => $this->l(
+                    StockPublicationStatus::labels()[(string) $row['status']] ?? (string) $row['status']),
+                'may_recover' => (bool) $timing['ok'],
+                'wait_seconds' => (int) $timing['wait'],
+                'claim_age' => $timing['age'],
+                'attempts' => $attempts,
+                'code' => $code,
+            ]);
         }
 
         $mode = (new StockParityService())->mode();
@@ -374,6 +426,11 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             'lines' => $lines,
             'lines_total' => $open === null ? 0 : (int) $open['planned_lines'],
             'history' => $history,
+            'stuck' => $stuck,
+            'stuck_total' => count($stuck),
+            'grace_seconds' => $service->claimGraceSeconds(),
+            'recovery_policy_version' => PublicationRecoveryPolicy::VERSION,
+            'recoveries' => $repository->countRecoveries(),
             'publications' => $repository->countPublications(),
             'policy_version' => StockPublicationPolicy::VERSION,
             'describe' => StockPublicationPolicy::describe(),

@@ -5333,6 +5333,86 @@
         <source>Advisory — propose corrections, write once approved</source>
         <target>Advisory — اقتراح تصحيحات، والكتابة بعد الموافقة</target>
       </trans-unit>
+      <trans-unit id="6faf5056813a8a0394a7472f5ec4b2fcb197d38e">
+        <source>A publication stopped part-way.</source>
+        <target>توقّف منشور في منتصف الطريق.</target>
+      </trans-unit>
+      <trans-unit id="a6f5cfc4b097ee46dbd4b3a4e79c93e226b8e506">
+        <source>It may have changed quantities without recording them. Recovering finishes it: rows it already wrote are adopted rather than written again, and the publication becomes revertible.</source>
+        <target>ربما غيّر كميات دون تسجيلها. الاستعادة تُنهيه: الأسطر المكتوبة سابقًا تُعتمد بدل إعادة كتابتها، ويصبح المنشور قابلًا للاستعادة.</target>
+      </trans-unit>
+      <trans-unit id="83c87884b09b5032bb7c089b415a21c7162bb924">
+        <source>Claimed</source>
+        <target>محجوز</target>
+      </trans-unit>
+      <trans-unit id="f8ee57ec8645b469cf82d8d2204e715363024ec4">
+        <source>Outstanding</source>
+        <target>متبقٍّ</target>
+      </trans-unit>
+      <trans-unit id="5a29585e3fea9a5b1cf6cfc6908b283b29864091">
+        <source>Attempts</source>
+        <target>المحاولات</target>
+      </trans-unit>
+      <trans-unit id="e4fe029dbf7a8508ba59d05dc1d4d95cafc2a302">
+        <source>seconds ago</source>
+        <target>ثانية مضت</target>
+      </trans-unit>
+      <trans-unit id="6180960e2c7a184603a13782648731d9bd067bfb">
+        <source>written</source>
+        <target>مكتوبة</target>
+      </trans-unit>
+      <trans-unit id="f932b7703a7b06b23c91090db28889d970affedf">
+        <source>adopted</source>
+        <target>معتمَدة</target>
+      </trans-unit>
+      <trans-unit id="43a870077e3d76091116f42e1dc734b1b9abc7cc">
+        <source>Recover it</source>
+        <target>استعادته</target>
+      </trans-unit>
+      <trans-unit id="cbc68de2502d1c585474a91c8a9a355a68455776">
+        <source>Claimed too recently. It may still be running — wait</source>
+        <target>حُجز حديثًا جدًا. قد يكون ما يزال يعمل — انتظر</target>
+      </trans-unit>
+      <trans-unit id="be374e62b4fbd196dba43e57bd4559c0327c66da">
+        <source>second(s)</source>
+        <target>ثانية</target>
+      </trans-unit>
+      <trans-unit id="24736ca48444c5aeff855d62a007c92e4ed95d5d">
+        <source>A claim must stand for the grace period before it can be taken over, so a recovery cannot race a run that is merely slow.</source>
+        <target>يجب أن يبقى الحجز طوال مهلة السماح قبل أن يُؤخذ، حتى لا تتسابق الاستعادة مع تشغيل بطيء فقط.</target>
+      </trans-unit>
+      <trans-unit id="7febce039c4cf1c9115e832792b7d7f24fa56d4e">
+        <source>seconds</source>
+        <target>ثوانٍ</target>
+      </trans-unit>
+      <trans-unit id="8bd083a2319b7dfd38fa85b8cec9372811b4cd49">
+        <source>To recover a publication, type RECOVER in the confirmation box.</source>
+        <target>لاستعادة منشور، اكتب RECOVER في خانة التأكيد.</target>
+      </trans-unit>
+      <trans-unit id="7f55f757ab302f9f3a16c477ef3f3b9e3664aa48">
+        <source>Completed — every outstanding line resolved</source>
+        <target>مكتملة — كل سطر متبقٍّ تمّت معالجته</target>
+      </trans-unit>
+      <trans-unit id="eb4bfd788bd49f20ff3ca074ec18f67dcabb6dd0">
+        <source>Partial — some lines could not be resolved</source>
+        <target>جزئية — تعذّرت معالجة بعض الأسطر</target>
+      </trans-unit>
+      <trans-unit id="96727bb3ccec1a90a948f51415ef6aa9f5cc1aa4">
+        <source>Finalised — nothing was outstanding, the status was recorded</source>
+        <target>مُنهاة — لا شيء كان متبقيًا، سُجّلت الحالة</target>
+      </trans-unit>
+      <trans-unit id="e596de5c1e0a44c1e2b9f9c90a1ca087a30a6e78">
+        <source>Failed — nothing was resolved</source>
+        <target>فشلت — لم تتم معالجة شيء</target>
+      </trans-unit>
+      <trans-unit id="d9534c51c3bc3f479f57e6703c70518ac7033780">
+        <source>Untouched since the plan — written now</source>
+        <target>لم تتغيّر منذ المخطط — كُتبت الآن</target>
+      </trans-unit>
+      <trans-unit id="955336625748f381982ebdc129ab42449b967df0">
+        <source>Already written by the interrupted run — adopted, not written again</source>
+        <target>كُتبت سابقًا بالتشغيل المتوقّف — اعتُمدت، ولم تُكتب مجددًا</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

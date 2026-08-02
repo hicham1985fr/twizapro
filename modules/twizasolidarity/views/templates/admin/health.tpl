@@ -520,6 +520,76 @@
     </form>
   {/if}
 
+  {if $ts_publication.stuck}
+    <div class="alert alert-danger">
+      <strong>{l s='A publication stopped part-way.' d='Modules.Twizasolidarity.Admin'}</strong>
+      {l s='It may have changed quantities without recording them. Recovering finishes it: rows it already wrote are adopted rather than written again, and the publication becomes revertible.' d='Modules.Twizasolidarity.Admin'}
+    </div>
+
+    <table class="table">
+      <thead><tr>
+        <th>{l s='Publication' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Claimed' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Outstanding' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Attempts' d='Modules.Twizasolidarity.Admin'}</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        {foreach from=$ts_publication.stuck item=row}
+          <tr>
+            <td><code>{$row.code|escape:'html':'UTF-8'}</code></td>
+            <td>{$row.status_label|escape:'html':'UTF-8'}</td>
+            <td>
+              {if $row.claimed_at}{$row.claimed_at|escape:'html':'UTF-8'}{else}&mdash;{/if}
+              {if $row.claim_age !== null}
+                <br /><small>{$row.claim_age|intval} {l s='seconds ago' d='Modules.Twizasolidarity.Admin'}</small>
+              {/if}
+            </td>
+            <td>{$row.lines_outstanding|intval}</td>
+            <td>
+              {if $row.attempts}
+                {foreach from=$row.attempts item=attempt}
+                  <div>
+                    <small>
+                      #{$attempt.attempt_number|intval} {$attempt.outcome_label|escape:'html':'UTF-8'}
+                      &mdash; {$attempt.lines_written|intval} {l s='written' d='Modules.Twizasolidarity.Admin'},
+                      {$attempt.lines_already_done|intval} {l s='adopted' d='Modules.Twizasolidarity.Admin'}
+                    </small>
+                  </div>
+                {/foreach}
+              {else}
+                &mdash;
+              {/if}
+            </td>
+            <td>
+              {if $row.may_recover}
+                <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+                  <input type="hidden" name="ts_publication_code" value="{$row.code|escape:'html':'UTF-8'}" />
+                  <input type="text" name="ts_confirm" class="form-control" placeholder="RECOVER" autocomplete="off" />
+                  <button type="submit" name="submitTsRecoverPublication" class="btn btn-warning btn-sm">
+                    {l s='Recover it' d='Modules.Twizasolidarity.Admin'}
+                  </button>
+                </form>
+              {else}
+                <small>
+                  {l s='Claimed too recently. It may still be running — wait' d='Modules.Twizasolidarity.Admin'}
+                  {$row.wait_seconds|intval} {l s='second(s)' d='Modules.Twizasolidarity.Admin'}.
+                </small>
+              {/if}
+            </td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+
+    <p class="help-block">
+      {l s='A claim must stand for the grace period before it can be taken over, so a recovery cannot race a run that is merely slow.' d='Modules.Twizasolidarity.Admin'}
+      <code>{$ts_publication.recovery_policy_version|escape:'html':'UTF-8'}</code>
+      &mdash; {$ts_publication.grace_seconds|intval} {l s='seconds' d='Modules.Twizasolidarity.Admin'}
+    </p>
+  {/if}
+
   {if $ts_publication.history}
     <table class="table">
       <thead><tr>
