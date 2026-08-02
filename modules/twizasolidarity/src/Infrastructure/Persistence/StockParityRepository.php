@@ -18,7 +18,6 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
-use Twiza\Solidarity\Domain\SalesPoint\LocationType;
 
 final class StockParityRepository
 {
@@ -67,56 +66,20 @@ final class StockParityRepository
         return $out;
     }
 
-    /**
-     * TWIZA's physical and sellable balances, per (product, combination).
+    /*
+     * `ledgerBalances()` USED TO LIVE HERE, and it decided sellability itself:
+     * a SQL CASE over location type, location active, batch status and expiry.
      *
-     * Sellable is physical minus everything a customer may not buy: units in a
-     * non-sellable location, in a blocked batch, or on an expired one. The
-     * distinction is what ADR-097 said had to exist before any comparison was
-     * meaningful, and it does now.
+     * Four columns. The authoritative policy decides it from thirteen, and the
+     * nine it did not check included whether the sales point was active, whether
+     * it was suspended, and whether it could store stock at all. Stock at a
+     * deactivated sales point was counted sellable — and P15 was about to
+     * publish that number to `stock_available` (ADR-189).
      *
-     * @return array<string, array{physical: int, sellable: int, excluded: int}>
+     * The sellable figure now comes from `AvailabilityService::sellableTotals()`,
+     * which classifies through `AvailabilityEligibilityPolicy` like every other
+     * read in the module. There is no second implementation left to drift.
      */
-    public function ledgerBalances(string $today): array
-    {
-        $sellableTypes = implode(',', array_map(static function (string $type): string {
-            return '"' . pSQL($type) . '"';
-        }, LocationType::sellableTypes()));
-
-        $rows = $this->db->executeS(
-            'SELECT b.`id_product_snapshot` AS `id_product`,
-                    b.`id_product_attribute_snapshot` AS `id_product_attribute`,
-                    SUM(m.`quantity_delta`) AS `physical`,
-                    SUM(CASE
-                        WHEN l.`location_type` IN (' . $sellableTypes . ')
-                             AND l.`active` = 1
-                             AND b.`status` = "open"
-                             AND (b.`expiry_date` IS NULL OR b.`expiry_date` >= "' . pSQL($today) . '")
-                        THEN m.`quantity_delta` ELSE 0 END) AS `sellable`
-             FROM `' . _DB_PREFIX_ . 'ts_stock_movement` m
-             JOIN `' . _DB_PREFIX_ . 'ts_stock_batch` b
-                 ON b.`id_ts_stock_batch` = m.`id_ts_stock_batch`
-             JOIN `' . _DB_PREFIX_ . 'ts_storage_location` l
-                 ON l.`id_ts_storage_location` = m.`id_ts_storage_location`
-             GROUP BY b.`id_product_snapshot`, b.`id_product_attribute_snapshot`'
-        );
-
-        $out = [];
-
-        foreach ((array) $rows as $row) {
-            $physical = (int) $row['physical'];
-            $sellable = (int) $row['sellable'];
-            $key = (int) $row['id_product'] . ':' . (int) $row['id_product_attribute'];
-            $out[$key] = [
-                'physical' => $physical,
-                'sellable' => $sellable,
-                'excluded' => $physical - $sellable,
-            ];
-        }
-
-        return $out;
-    }
-
     /**
      * Products TWIZA holds any batch for at all.
      *

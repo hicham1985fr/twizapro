@@ -9717,8 +9717,16 @@ $r->test('253. Both queries fetch one factual row shape, defined once', function
        silently disabled the rules. */
     $r->assert(substr_count($code, 'private static function factualColumns') === 1, 'the columns are defined once');
     $r->assert(substr_count($code, 'private static function factualJoins') === 1, 'and the joins once');
-    $r->assert(substr_count($code, 'self::factualColumns()') === 3, 'and all three reads use them');
-    $r->assert(substr_count($code, 'self::factualJoins()') === 3, 'joins included');
+    /* FOUR readers since P15 added `allTrackedBalances()`. The invariant is
+       not the number — it is that every factual read uses the shared list and
+       the shared joins, so the two counts must be equal and must match the
+       number of reads. A second SELECT list is how the summary lost its
+       snapshot columns (ADR-098), and how the coexistence figure lost the
+       sales point (ADR-189). */
+    $readers = substr_count($code, 'self::factualColumns()');
+    $r->assertSame(4, $readers, 'four factual reads');
+    $r->assertSame($readers, substr_count($code, 'self::factualJoins()'),
+        'and every one of them uses the shared joins too');
 
     /* The catalogue joins must stay LEFT. An INNER join would make a batch
        whose product was deleted VANISH — the physical total would silently

@@ -273,6 +273,59 @@ final class AvailabilityService
      *
      * @return array<int, array<string, mixed>> keyed by product id
      */
+    /**
+     * Physical and sellable totals for EVERY product the ledger holds.
+     *
+     * THE authoritative sellability figure, per (product, combination), and the
+     * only one P15 publishes from. It classifies through
+     * `AvailabilityEligibilityPolicy` exactly like `summariseProducts()` and
+     * `answer()` do — one policy, reached three ways, with no fourth
+     * implementation anywhere (ADR-098, ADR-189).
+     *
+     * Added because the P14 coexistence comparison had written its own SQL and
+     * was counting stock at a deactivated sales point as sellable. It was
+     * about to be published to `stock_available`.
+     *
+     * One grouped query, not one per product (ADR-095). Keyed
+     * `product:combination`, because a batch of the 250ml bottle is not stock
+     * of the 1L one (ADR-096).
+     *
+     * @return array<string, array{physical: int, sellable: int, excluded: int,
+     *                             id_product: int, id_product_attribute: int}>
+     */
+    public function sellableTotals(int $idSalesPoint = 0): array
+    {
+        /* ONE instant for the whole read. A row classified against a different
+           moment from its neighbour is how a report contradicts itself
+           (ADR-100). */
+        $evaluationDate = $this->clock->today();
+        $out = [];
+
+        foreach ($this->repository->allTrackedBalances($idSalesPoint) as $row) {
+            $idProduct = (int) $row['id_product_snapshot'];
+            $idAttribute = (int) $row['id_product_attribute_snapshot'];
+            $key = $idProduct . ':' . $idAttribute;
+
+            if (!isset($out[$key])) {
+                $out[$key] = ['physical' => 0, 'sellable' => 0, 'excluded' => 0,
+                    'id_product' => $idProduct, 'id_product_attribute' => $idAttribute];
+            }
+
+            $classification = AvailabilityEligibilityPolicy::classify($row, $evaluationDate);
+            $quantity = $classification->quantity();
+
+            $out[$key]['physical'] += $quantity;
+
+            if ($classification->countsAsSellable()) {
+                $out[$key]['sellable'] += $quantity;
+            } else {
+                $out[$key]['excluded'] += $quantity;
+            }
+        }
+
+        return $out;
+    }
+
     public function summariseProducts(array $productIds, int $idSalesPoint = 0): array
     {
         $evaluationDate = $this->clock->today();

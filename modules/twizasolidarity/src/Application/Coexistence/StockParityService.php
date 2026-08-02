@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Coexistence;
 
+use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Domain\Availability\Clock;
 use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
 use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
@@ -34,6 +35,9 @@ final class StockParityService
     /** @var StockParityRepository */
     private $repository;
 
+    /** @var AvailabilityService */
+    private $availability;
+
     /** @var Clock */
     private $clock;
 
@@ -42,10 +46,14 @@ final class StockParityService
 
     public function __construct(
         ?StockParityRepository $repository = null,
+        ?AvailabilityService $availability = null,
         ?Clock $clock = null,
         ?\Db $db = null
     ) {
         $this->repository = $repository ?: new StockParityRepository();
+        /* THE authoritative sellability figure. P14 computed its own and got
+           it wrong; there is one implementation now (ADR-189). */
+        $this->availability = $availability ?: new AvailabilityService();
         $this->clock = $clock ?: new Clock();
         $this->db = $db ?: \Db::getInstance();
     }
@@ -87,9 +95,9 @@ final class StockParityService
      */
     public function compare(int $idShop = 0): array
     {
-        $today = $this->clock->today();
         $shop = $this->repository->shopQuantities($idShop);
-        $ledger = $this->repository->ledgerBalances($today);
+        /* Through the policy, not around it. */
+        $ledger = $this->availability->sellableTotals();
         $tracked = $this->repository->trackedProducts();
 
         /* Every key either side knows about. A product TWIZA holds and the

@@ -254,6 +254,45 @@ final class AvailabilityRepository
      *
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * Factual rows for EVERY product the ledger holds, with no id list.
+     *
+     * Added in P15 so the coexistence comparison can reach the same policy the
+     * rest of the module reaches. P14 wrote its own SQL instead, deciding
+     * sellability from four columns where the policy decides it from thirteen
+     * — and a sales point that was deactivated, suspended or stripped of its
+     * storage capability was still counted sellable by that query. It was
+     * about to be published (ADR-189).
+     *
+     * EXACTLY the columns `balances()` returns, from EXACTLY the same joins,
+     * because the same policy classifies all of them. A reduced row here is
+     * how the summary came to ignore the snapshot rules in P7A (ADR-098), and
+     * how the parity figure came to ignore the sales point in P14.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function allTrackedBalances(int $idSalesPoint = 0): array
+    {
+        $where = ['1'];
+
+        if ($idSalesPoint > 0) {
+            $where[] = 'sl.`id_ts_sales_point` = ' . (int) $idSalesPoint;
+        }
+
+        $sql = 'SELECT ' . self::factualColumns() . '
+                FROM `' . _DB_PREFIX_ . StockRepository::TABLE_MOVEMENT . '` mv
+                ' . self::factualJoins() . '
+                WHERE ' . implode(' AND ', $where) . '
+                GROUP BY bt.`id_ts_stock_batch`, sl.`id_ts_storage_location`
+                HAVING SUM(mv.`quantity_delta`) <> 0
+                ORDER BY bt.`id_product_snapshot` ASC, bt.`id_product_attribute_snapshot` ASC';
+
+        ++$this->queryCount;
+        $rows = $this->db->executeS($sql);
+
+        return is_array($rows) ? $rows : [];
+    }
+
     public function balancesForProducts(array $productIds, int $idSalesPoint = 0): array
     {
         $productIds = array_values(array_unique(array_filter(array_map('intval', $productIds))));
