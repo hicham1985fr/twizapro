@@ -4697,3 +4697,38 @@ CLI only, and its own approval.
 - **Reconsideration is possible and conditional.** Six preconditions are listed
   in `P19_AUTHORITATIVE_ASSESSMENT.md`. They are what would make the question
   answerable, not a promise of a different answer.
+
+### ADR-202 — TWIZA V1 is a centrally managed marketplace
+
+- **Date.** 2026-08-02 (P19.5). **Status.** **accepted**.
+- **Decision.** TWIZA V1 is a **managed marketplace**. Cooperatives are business
+  entities operated by authorized TWIZA employees. They receive no self-service
+  account and no Back Office access in V1.
+- **This names what was already built; it does not change it.** The model was
+  settled implicitly in P2 and every phase since has depended on it. Naming it
+  matters because an unnamed model can be extended in a direction it cannot
+  support.
+- **The evidence it rests on**, measured against the implementation:
+  `ActorType` admits `employee`, `system`, `migration`, `fixture` and **no
+  cooperative**; 24 of 56 owned tables carry a human identity and every human
+  column is `*_by_employee`; `ts_settlement_statement` has
+  `reviewed_by_employee` and `approved_by_employee` and **no cooperative
+  acceptance column**; **zero** queries scope by the user's cooperative;
+  `verification_status` is set from an employee's form.
+- **What is forbidden in V1.** No cooperative may verify itself, approve its own
+  settlement, or publish stock outside the governance path accepted in EXEC-P15
+  … EXEC-P19.
+- **Deferred, not refused.** A cooperative portal is not rejected. It is
+  deferred until operational evidence justifies the identity, authorization,
+  tenant-isolation and bilateral-settlement changes it requires.
+- **It cannot arrive incidentally.** Introducing cooperative identity requires
+  its own governance phase. It would need ADR-190, ADR-192, ADR-193, ADR-201 and
+  ADR-155 superseded, `ActorType` widened across 24 tables, and the settlement
+  lifecycle changed from unilateral approval to bilateral agreement.
+- **What stays true either way.** The ledger and its accounting invariants are
+  independent of who acts. ADR-020, ADR-027, ADR-029 and ADR-200 remain correct
+  and gain weight.
+- **The V1 limit is staffing, not architecture.** Each cooperative adds manual
+  operator work. Saturation of operators — not a failure of the system — is the
+  signal that would justify revisiting this decision.
+- **No historical ADR is modified by this one.**

@@ -2634,3 +2634,51 @@ no new hook. `stock_available` fingerprint `628dec40e47a9d0e4229cf3fa32ee90c`
 unchanged.
 
 **P20 not started.**
+
+---
+
+## EXEC-P19.5 — Product model, roadmap normalization, pilot readiness (2026-08-02)
+
+**No code.** Documentation and governance only.
+
+**The product model is now named.** TWIZA V1 is a centrally managed
+marketplace; cooperatives are business entities operated by TWIZA employees
+(ADR-202). This changed nothing — it named what P2 settled implicitly and every
+phase since depended on: `ActorType` admits no cooperative, 24 of 56 owned
+tables attribute every act to an employee, the settlement statement has no
+counterparty acceptance column, and zero queries scope by cooperative.
+
+Naming it matters because an unnamed model can be extended in a direction it
+cannot support. Self-service is deferred, not refused, and the cost of
+revisiting it is written down rather than left to be rediscovered.
+
+**Two numbering schemes, both kept.** `PRODUCT-Px` and `EXEC-Px`, with a
+canonical mapping. Nothing renumbered, no commit or report renamed, no ADR
+reference rewritten. `PRODUCT-P13` … `PRODUCT-P18` are confirmed unbuilt.
+
+**`PRODUCT-P7B` keeps its status, with the reasoning recorded.** Its capability
+was delivered in EXEC-P15 under a stricter contract, but marking it "done" would
+record that TWIZA synchronises — which ADR-190 and ADR-201 refuse — and marking
+it "superseded" would close a question ADR-201 left open with six preconditions.
+
+**A drift that turned out not to be drift.** Preflight found customers at 1072
+against an expected 1071. Customer 1075 registered at 23:02 tonight on a live
+production store; the module contains no code that can create or write a
+customer, logged nothing today, and its business tables are still empty.
+Organic store activity — recorded, because `customers` is not a stable
+fingerprint on a live shop and should not be treated as one again.
+
+**Pilot readiness: READY, conditionally.** Sixteen steps, each with its tab,
+action, permission, prerequisites, expected records, verification, rollback and
+forbidden operations. Ten blockers classified — every one blocks something
+outside the pilot's scope.
+
+**One risk is specific and real:** between apply and revert a real quantity is
+customer-visible, and a sale in that window makes the revert refuse that line —
+correctly. Mitigations are procedural, and "stop and report" is the instruction.
+
+**All 16 active products sit on the US demo tax group.** Acceptable only because
+this pilot computes no money. If the scope ever grows to include settlement it
+becomes a hard blocker.
+
+**No pilot data was created.**

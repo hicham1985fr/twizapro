@@ -967,6 +967,15 @@ gates block later phases only — none of them blocks P1 infrastructure work.
 
 ## ⚠️ How to read the phase numbers in this document
 
+> **Resolved in P19.5 — see `P19_5_ROADMAP_NAMESPACE.md` for the canonical
+> mapping.** The convention is now `PRODUCT-Px` for the original product
+> roadmap and `EXEC-Px` for the executed governance phases. Nothing has been
+> renumbered; no commit, report or ADR reference was rewritten. Future
+> documents must use the prefix wherever an unprefixed number would be
+> ambiguous.
+>
+> **`PRODUCT-P13` … `PRODUCT-P18` have not been built.**
+
 **This file contains two different numbering schemes, and they collide from P12
 onward.** Nothing below has been renumbered — renumbering would rewrite the
 record of what was planned and what was delivered. Read it with this in mind:
@@ -1093,6 +1102,26 @@ untrustworthy. It refuses rather than fixes, because giving the ledger a shop
 dimension is a modelling decision, not a safety patch (ADR-200).
 
 Five test topics, two read-only checks, one document, ADR-200.
+
+## EXEC-P19.5 — Product model, roadmap normalization, pilot readiness — **done** (2026-08-02)
+
+No code. TWIZA V1 is declared a **centrally managed marketplace**: cooperatives
+are business entities operated by authorized TWIZA employees, with no
+self-service account and no Back Office access (ADR-202). Self-service is
+deferred, not refused, and would need its own governance phase.
+
+The roadmap keeps both numbering schemes and gains the `PRODUCT-Px` /
+`EXEC-Px` convention plus a canonical mapping. Nothing was renumbered.
+`PRODUCT-P7B` keeps its status, with the evidence for that choice written
+down.
+
+A sixteen-step managed pilot runbook, ten blockers classified, and the
+decision **READY FOR MANAGED INVENTORY PILOT** — conditional, and creating no
+pilot data.
+
+Five documents, ADR-202.
+
+---
 
 ## P19 — Governance: `authoritative_twiza` is refused — **done** (2026-08-02)
 

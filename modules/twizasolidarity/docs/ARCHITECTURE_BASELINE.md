@@ -617,3 +617,30 @@ how a coexistence phase becomes a synchronisation phase by accident.
 
 Schema is **14**. Version **1.4.0**.
 See [P14_STOCK_COEXISTENCE.md](P14_STOCK_COEXISTENCE.md).
+
+---
+
+## Actor model — frozen by ADR-202 (P19.5)
+
+The system has exactly one class of human actor: a **PrestaShop employee**.
+
+```
+ActorType : employee | system | migration | fixture
+```
+
+There is no `cooperative` actor, and adding one is not a local change:
+**24 of 56 owned tables** carry an actor identity, and every human column is
+`*_by_employee`.
+
+Consequences that are load-bearing elsewhere:
+
+- **No tenant scoping exists.** No query filters by the user's cooperative.
+- **Settlement approval is unilateral.** `ts_settlement_statement` carries
+  `reviewed_by_employee` and `approved_by_employee` and no counterparty
+  acceptance column.
+- **Every safety guarantee in EXEC-P15 … EXEC-P19 is phrased as "a named
+  employee".** Under self-service that phrase would still parse but would no
+  longer mean the same thing — the approver would become an interested party.
+
+The ledger's accounting invariants are **independent of who acts**, and are
+therefore portable if the actor model is ever widened.

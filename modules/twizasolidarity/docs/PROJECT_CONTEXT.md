@@ -125,3 +125,24 @@ deposits/arrhes · classic multi-vendor marketplace · live chat with cooperativ
 multi-currency · PrestaShop 9 · fully offline kiosk · automatic inter-point transfers · GPS
 tracking · full general accounting · advanced product customisation · a final fairness algorithm
 before real data exists.
+
+---
+
+## The product model (P19.5, ADR-202)
+
+**TWIZA V1 is a centrally managed marketplace.** Cooperatives are business
+entities operated by authorized TWIZA employees. They have no self-service
+account and no Back Office access.
+
+This is what the system already implemented — `ActorType` admits no
+cooperative, 24 of 56 owned tables attribute every act to a PrestaShop
+employee, and the settlement statement has no cooperative acceptance column.
+P19.5 named it rather than changed it.
+
+A cooperative portal is **deferred, not refused**. It would require its own
+governance phase: ADR-190, ADR-192, ADR-193, ADR-201 and ADR-155 superseded,
+`ActorType` widened across 24 tables, and settlement moved from unilateral
+approval to bilateral agreement.
+
+**Phase numbering:** use `PRODUCT-Px` and `EXEC-Px` — see
+`P19_5_ROADMAP_NAMESPACE.md`.
