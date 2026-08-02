@@ -2382,3 +2382,62 @@ problems. `stock_available` fingerprint `628dec40e47a9d0e4229cf3fa32ee90c`
 unchanged, including every column and not only `quantity`.
 
 **P15 not started.**
+
+---
+
+## P15 — Governed publication of the sellable figure (2026-08-02)
+
+**Rule 5 first, and it found a real defect.** The brief required eliminating any
+remaining duplicated sellability decision before writing any publication logic.
+P14's `StockParityRepository::ledgerBalances()` decided sellability itself, in a
+SQL `CASE` over four columns; the authoritative policy decides it from thirteen.
+
+Reproduced before anything was touched, three ways, on a fixture of ten units:
+with the sales point deactivated, with its storage capability revoked, and with
+it suspended, the coexistence figure said 10 sellable and the authority said 0
+in every case. Ten unsellable units, one operator click from being offered to
+customers. `ledgerBalances()` is deleted; a comment stands where it was.
+
+This is ADR-098 for the third time — a second SELECT list is a second, shorter
+set of rules. The test that counts the readers now asserts the invariant rather
+than a magic number.
+
+**The governance decision.** ADR-061, ADR-097 and ADR-186 each said TWIZA writes
+nothing to `stock_available` and each said the write was a governance decision
+deferred to governance. Rule 6 of this brief IS that decision, so ADR-190
+records the supersession explicitly rather than editing the old ADRs. The
+permission is narrow: `advisory` only, approved plans only, PrestaShop's own API
+only, restorable always.
+
+**The boundary got sharper, not looser.** The scans that said "nobody calls the
+StockAvailable API" now say "exactly one file does, and it is the writer" — a
+claim the old one never had to make. There is still no SQL write against
+`stock_available` anywhere in the module.
+
+**A scanner found the file that documents the boundary and called it a breach.**
+`StockPublicationPolicy::describe()` tells an operator, in words, that the write
+goes through `StockAvailable::setQuantity()`. Third occurrence of this shape
+(settlement, P14 refunds, now this), so the fix was a `token_get_all()` string
+stripper shared by the suite and the diagnostics — the class, not the instance.
+
+**A diagnostic was written and then removed.** "This shop is in advisory mode"
+seemed worth surfacing, but `integrityProblemCount()` counts warnings, so it
+left the health screen permanently unclean for a supported configuration. A
+screen that is never clean is a screen nobody reads (ADR-195).
+
+**The P14 verification script left the live store in advisory mode.** It sets
+advisory to prove it is refused; once advisory was implemented that step
+succeeded, and the script never restored what it changed. Nothing was published
+and `stock_available` never moved, but it is recorded because it is exactly the
+class of defect this phase is about. The script now proves advisory can be
+chosen AND puts the mode back.
+
+**Live evidence.** A real catalogue product was published to and restored: nine
+sections covering all eight required guarantees, ending with
+`STOCK_AVAILABLE IS EXACTLY WHAT IT WAS`.
+
+**Final state.** 548 topics / 8883 assertions / 0 failures. 593 checks / 0
+problems, in observe AND in advisory. `stock_available` fingerprint
+`628dec40e47a9d0e4229cf3fa32ee90c` unchanged. Mode left on `observe`.
+
+**P16 not started.**

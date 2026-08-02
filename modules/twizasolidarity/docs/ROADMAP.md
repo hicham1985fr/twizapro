@@ -979,5 +979,23 @@ measurement. TWIZA still writes nothing to `stock_available`.
 One table, two services, twenty diagnostics, a health-screen panel, 49 FR/AR
 strings, twenty test topics, five documents, ADR-186 … ADR-188.
 
-**P15 not started.** The obvious candidate is the write itself — and it needs a
-governance decision about who owns `stock_available`, not more code.
+**P15 done** — the governance decision arrived and P15 is it.
+
+## P15 — Governed publication of the sellable figure — **done** (2026-08-02)
+
+Schema 14 → 15, version 1.4.0 → 1.5.0. The write ADR-097 deferred, granted
+under conditions: `advisory` mode only, a named employee approving a plan they
+can read, PrestaShop's own API performing the write, and every line restorable
+(ADR-190).
+
+Before any of it, the duplicated sellability decision P14 left behind was
+reproduced and eliminated — P14 counted stock at a deactivated sales point as
+sellable, and P15 was about to publish that number (ADR-189).
+
+Two tables, one writer, one service, eight diagnostics, a publication panel, 50
+FR/AR strings, eighteen test topics, five documents, ADR-189 … ADR-195.
+
+**P16 not started.** The candidate the phase deliberately left open is
+`authoritative_twiza` — publishing without a person deciding. It differs from
+what P15 built in exactly one respect, and that respect is a governance
+decision again, not more code.

@@ -4278,3 +4278,178 @@ CLI only, and its own approval.
 - **There is no operator-facing delete.** A snapshot is evidence of what two
   systems said on a day, and removing it would remove the evidence that a gap
   once existed. The only delete is `deleteRunForFixture`, named for what it is.
+
+### ADR-189 — One sellability decision, reached by every path
+
+- **Date.** 2026-08-02 (P15). **Status.** **accepted**.
+- **Decision.** `AvailabilityEligibilityPolicy` is the only thing in the module
+  that decides whether a unit may be sold. Every read reaches it through
+  `AvailabilityService`, and no query decides sellability in SQL.
+- **What was wrong.** P14's `StockParityRepository::ledgerBalances()` decided it
+  itself, in a SQL `CASE`: location type, location active, batch status, expiry.
+  Four columns. The authoritative policy decides it from thirteen. The nine it
+  did not check included whether the sales point was active, whether it was
+  suspended, and whether it could store stock at all.
+- **Reproduced before it was fixed**, three ways, on a fixture of ten units:
+  with the sales point deactivated, with its storage capability revoked, and
+  with it suspended, the coexistence figure said `10` sellable and the authority
+  said `0` in every case.
+- **Why it mattered here and not in P14.** P14 only reported the number. P15
+  publishes it to `stock_available`, where ten unsellable units become ten units
+  offered to customers.
+- **This is ADR-098 again.** P7A.5 recorded that when the detailed query and the
+  summary query each wrote their own SELECT list, the summary's list was shorter
+  and the missing columns became missing rules. P14 wrote a third list and lost
+  a different set of rules. The fix is the same fix: one list, one policy, and a
+  test that counts the readers.
+- **`ledgerBalances()` is deleted**, and a comment stands where it was saying
+  what it did and why it was wrong — because the next person to want a quick SQL
+  total should meet that first.
+
+### ADR-190 — Governance takes the decision ADR-186 deferred
+
+- **Date.** 2026-08-02 (P15). **Status.** **accepted**. **Supersedes** the
+  deferral in ADR-186, and the "TWIZA writes nothing to `stock_available`"
+  clause of ADR-061 and ADR-097, **for `advisory` mode only**.
+- **Decision.** TWIZA may write `stock_available`, under `advisory` mode, and
+  only through a publication that a named employee planned, read and approved.
+- **What ADR-097 actually said.** Three reasons to defer synchronisation. Two
+  were answered by P6, P7, P9 and P13. The third — "`stock_available` is
+  PrestaShop's table; writing to it from here makes TWIZA a second author of a
+  number the store already owns" — was described as a governance decision about
+  ownership, not a technical problem, and was left to governance. ADR-186
+  restated that and said the write "is a separate decision with its own
+  contract".
+- **P15 is that decision arriving.** The phase brief required that any write to
+  `stock_available` be deterministic, idempotent, fully explainable, reversible,
+  measurable, independently verifiable, protected against duplicate execution
+  and demonstrated with live evidence. That list is the contract ADR-097 asked
+  for, and it is the condition on which the permission is granted.
+- **Recorded as a supersession, not a silent change.** The earlier ADRs are not
+  edited. `permitWrite()` still answers for every mode, and it still says no for
+  three of them.
+- **What did not move.** The ownership. PrestaShop still owns the table, still
+  publishes the figure, and still performs every write (ADR-191). TWIZA
+  proposes; a person disposes; PrestaShop writes.
+- **What is still refused.** `authoritative_twiza` and
+  `authoritative_prestashop` remain declared and unbuilt. They differ from
+  `advisory` in exactly one respect — that no person decides — and that one
+  respect is the whole of the governance P15 was given. Unattended writing is a
+  separate decision again.
+- **A migration never turns it on.** `upgrade-1.5.0.php` seeds `observe` when
+  the key is absent and never sets `advisory`. A shop that upgrades overnight
+  must not wake up publishing quantities nobody approved.
+
+### ADR-191 — TWIZA asks PrestaShop to write; it never writes the table
+
+- **Date.** 2026-08-02 (P15). **Status.** **accepted**.
+- **Decision.** Every quantity change goes through
+  `StockAvailable::setQuantity()`, PrestaShop's own API, called from exactly one
+  file: `Infrastructure/PrestaShop/StockAvailableWriter`. There is no `INSERT`,
+  `UPDATE` or `DELETE` against `stock_available` anywhere in this module — that
+  was true before P15 and is still true after it.
+- **Why not a raw `UPDATE`.** It would have been three lines shorter and would
+  have left the row's cache stale, the `actionUpdateQuantity` hook unfired, no
+  stock movement recorded, and shop-group stock sharing ignored. Every module
+  listening for that hook — including the ones that email customers about
+  restocks — would have believed nothing happened.
+- **Every call reads back.** `setQuantity()` returns nothing an application can
+  trust: it returns early and silently when the product is driven by Advanced
+  Stock Management, and `false` only for a malformed id. "No error" and "the
+  quantity is now what I asked for" are different claims, and the writer only
+  ever reports the second.
+- **It never creates a row.** PrestaShop makes these when a product is made. A
+  product with no `stock_available` row is not a product the shop publishes, and
+  TWIZA does not bring one into existence.
+- **The boundary narrowed rather than disappeared.** The scans that used to
+  assert "nobody calls the API" now assert "exactly one file does, and it is the
+  writer" — a stronger claim than the old one, because the old one never had to
+  say where.
+
+### ADR-192 — A plan is read, then authorised, then written
+
+- **Date.** 2026-08-02 (P15). **Status.** **accepted**.
+- **Decision.** Publishing is four separate acts by named employees: `plan()`,
+  `approve()`, `apply()`, `revert()`. `apply()` accepts only an approved plan.
+- **Why approval is separate from planning.** The act being authorised changes
+  what customers are offered. A single button that computed and wrote in one
+  motion would give nobody the chance to read what it was about to do.
+- **Every line carries a reason, including the ones that were written.** "Why
+  did this quantity change?" and "why did that one not?" are the same question.
+  A plan that only explained its refusals would leave an operator unable to
+  check the half that actually moved.
+- **A plan is a photograph.** Between the photograph and the write, an order may
+  have been placed, another module may have adjusted the row, or somebody may
+  have typed a number by hand. Each line is re-read at apply time and skipped —
+  never overwritten — if the shop has moved. Overwriting silently would make
+  TWIZA the cause of a discrepancy it was built to measure.
+- **One plan open at a time.** Two would each hold a `previous_quantity` read at
+  a different moment, and the second would record as "previous" a number the
+  first had just put there.
+- **Applying asks for a typed word.** `APPLY`, in a text box. The one action in
+  the module whose effect a customer can see should not be reachable by a stray
+  double-click.
+
+### ADR-193 — A revert restores only what the publication still owns
+
+- **Date.** 2026-08-02 (P15). **Status.** **accepted**.
+- **Decision.** Every applied line stores `previous_quantity`, and `revert()`
+  restores it — but only for rows that still hold exactly what the publication
+  put there.
+- **Why the condition.** If somebody has changed the row again since, restoring
+  would overwrite THEIR number with a figure from before their change. A revert
+  that undoes a stranger's work is not a revert.
+- **A refused line is recorded, not silently skipped.** The line keeps its
+  `failure` text saying the shop moved, and the publication does not claim
+  `reverted` unless every line came back.
+- **`applying` is revertible too.** An apply that died halfway is exactly the
+  case where somebody needs to put the quantities back, and refusing because the
+  run never finished would leave them with no way to do it.
+- **Reversibility is stored, not recomputed.** The quantity to restore is on the
+  line, written when the line was planned. Recomputing it later from figures
+  that have since moved would restore the wrong number.
+
+### ADR-194 — The claim is persisted before the first quantity moves
+
+- **Date.** 2026-08-02 (P15). **Status.** **accepted**.
+- **Decision.** `apply()` opens one transaction, reads the publication row `FOR
+  UPDATE`, verifies the status is `approved`, and immediately writes the status
+  `applying` — before any quantity is touched. Only then does it lock the lines
+  and write.
+- **Why the lock is not enough on its own.** The writes fire PrestaShop's
+  `actionUpdateQuantity` hook. A third-party listener that opens its own
+  transaction would implicitly commit ours and release the row lock, because
+  MySQL has no nested transactions. The lock is the primary protection; it is
+  not a protection this module can guarantee alone.
+- **So the claim is the backstop.** If the lock is ever lost that way, the
+  `applying` status has already been persisted, and a concurrent request reads a
+  status that `apply()` does not accept. It refuses instead of writing
+  everything a second time.
+- **Three layers, not one.** The row lock, the claim, and a `UNIQUE` operation
+  key per line with an `applied` flag checked under that lock. The writer adds a
+  fourth by short-circuiting a row already at the target quantity.
+- **`FOR UPDATE` uses `executeS()`.** PrestaShop appends `LIMIT 1` to
+  `getRow()`, and `... FOR UPDATE LIMIT 1` is a syntax error — the trap this
+  codebase fell into in P9, P10 and P12 (ADR-118).
+
+### ADR-195 — A diagnostic that fires on a supported configuration is a defect
+
+- **Date.** 2026-08-02 (P15). **Status.** **accepted**.
+- **Decision.** There is no diagnostic check for "this shop is in advisory
+  mode", and none was kept.
+- **Why one was written and then removed.** It seemed useful to surface, on the
+  health screen, that a shop can now change customer-facing figures. But
+  `integrityProblemCount()` counts warnings as problems, so the check left the
+  health screen permanently unclean for a configuration the module supports and
+  an operator chose deliberately.
+- **The cost of that.** A screen that is never clean is a screen nobody reads.
+  One permanent warning teaches an operator to ignore the next real one.
+- **Where the information lives instead.** The coexistence panel names the
+  active mode, in words, directly above the publication panel, and the
+  publication panel says whether writing is available. Neither is a finding.
+- **What the diagnostics DO check about the new boundary**: that no file outside
+  the writer calls the `StockAvailable` API; that no mode other than `advisory`
+  permits a write, which is what a quiet edit to `permitWrite()` would look
+  like; that both publication tables and both unique keys exist; that no
+  publication is stuck `applying`; and that no line claims to be applied or
+  restored without recording when, or to what.

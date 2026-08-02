@@ -82,6 +82,7 @@ final class ParityIntegrityRepository
             $this->modeChecks(),
             $this->structureChecks(),
             $this->snapshotChecks(),
+            $this->publicationChecks(),
             $this->findingChecks()
         );
     }
@@ -104,10 +105,22 @@ final class ParityIntegrityRepository
                 $writers[] = $name;
             }
 
-            /* The ORM route to the same table. `StockAvailable::setQuantity()`
-               and friends write it without any SQL appearing in this module. */
-            if (preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize|removeProductFromStockAvailable)/', $code)
-                || preg_match('/new\s+StockAvailable\s*\(/', $code)) {
+            /* The ORM route to the same table. P15 permits it from ONE file —
+               `StockAvailableWriter`, whose whole job is to ask PrestaShop to
+               make the change (ADR-191). Every other file is still a finding:
+               the boundary moved to a named door, it did not disappear.
+
+               Strings are stripped as well as comments, because a file that
+               DOCUMENTS the door in prose is not walking through it — which is
+               exactly what `StockPublicationPolicy::describe()` does. */
+            if ($name === 'StockAvailableWriter.php') {
+                continue;
+            }
+
+            $calls = self::stripCommentsAndStrings($this->rawSource($name));
+
+            if (preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize|removeProductFromStockAvailable)/', $calls)
+                || preg_match('/new\s+StockAvailable\s*\(/', $calls)) {
                 $callers[] = $name;
             }
         }
@@ -132,16 +145,39 @@ final class ParityIntegrityRepository
         $unknown = $mode !== '' && !CoexistenceMode::isValid($mode) ? 1 : 0;
         $unbuilt = CoexistenceMode::isValid($mode) && !CoexistenceMode::isImplemented($mode) ? 1 : 0;
 
-        /* The check that would catch the day somebody made writing possible. */
-        $permit = StockAvailableCoexistencePolicy::permitWrite(
-            CoexistenceMode::isValid($mode) ? $mode : CoexistenceMode::default());
+        /* The check that would catch the day somebody widened the policy.
+
+           P15 makes `advisory` permit a write, deliberately and on the record
+           (ADR-190). So the finding is no longer "a write is permitted" — it
+           is "a write is permitted in a mode that was never granted one",
+           which is what a quiet edit to `permitWrite()` would look like. */
+        $widened = [];
+
+        foreach (CoexistenceMode::all() as $candidate) {
+            if ($candidate === CoexistenceMode::ADVISORY) {
+                continue;
+            }
+
+            if (StockAvailableCoexistencePolicy::permitWrite($candidate)['allowed']) {
+                $widened[] = $candidate;
+            }
+        }
+
+        /* There is deliberately NO check for "this shop is in advisory mode".
+
+           `integrityProblemCount()` counts warnings as problems, so such a
+           check would leave the health screen permanently unclean for a
+           configuration the module supports and an operator chose on purpose —
+           and a diagnostic that fires on a legitimate state teaches people to
+           ignore diagnostics. The mode is already on the screen, in words, in
+           the panel directly above (ADR-195). */
 
         return [
             $this->staticResult('coexistence_mode_unknown', self::SEVERITY_ERROR, $unknown, $mode),
             $this->staticResult('coexistence_mode_not_implemented', self::SEVERITY_ERROR,
                 $unbuilt, $unbuilt === 1 ? $mode : ''),
             $this->staticResult('coexistence_write_would_be_permitted', self::SEVERITY_ERROR,
-                $permit['allowed'] ? 1 : 0, $permit['allowed'] ? $mode : ''),
+                count($widened), implode(', ', $widened)),
         ];
     }
 
@@ -151,12 +187,140 @@ final class ParityIntegrityRepository
         $missing = $this->tableExists('ts_stock_parity_snapshot') ? 0 : 1;
         $key = $this->indexExists('ts_stock_parity_snapshot', 'uq_ts_stock_parity_operation') ? 0 : 1;
 
+        /* The P15 tables, and the two unique keys idempotency rests on. A
+           missing key would not fail anything until the day a publication was
+           applied twice, which is the worst possible day to find out. */
+        $publicationTables = [];
+
+        foreach (['ts_stock_publication', 'ts_stock_publication_line'] as $table) {
+            if (!$this->tableExists($table)) {
+                $publicationTables[] = $table;
+            }
+        }
+
+        $publicationKeys = [];
+
+        foreach (['ts_stock_publication' => 'uq_ts_stock_publication_operation',
+                  'ts_stock_publication_line' => 'uq_ts_stock_publication_line_operation'] as $table => $index) {
+            if ($this->tableExists($table) && !$this->indexExists($table, $index)) {
+                $publicationKeys[] = $index;
+            }
+        }
+
         return [
             $this->staticResult('parity_snapshot_table_missing', self::SEVERITY_ERROR,
                 $missing, $missing ? 'ts_stock_parity_snapshot' : ''),
             $this->staticResult('parity_snapshot_unique_key_missing', self::SEVERITY_ERROR,
                 $key, $key ? 'uq_ts_stock_parity_operation' : ''),
+            $this->staticResult('publication_table_missing', self::SEVERITY_ERROR,
+                count($publicationTables), implode(', ', $publicationTables)),
+            $this->staticResult('publication_unique_key_missing', self::SEVERITY_ERROR,
+                count($publicationKeys), implode(', ', $publicationKeys)),
         ];
+    }
+
+    /**
+     * Publications that never finished, and lines that disagree with them.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function publicationChecks(): array
+    {
+        if (!$this->tableExists('ts_stock_publication')) {
+            return [];
+        }
+
+        /* A publication left claimed. It may have moved some quantities before
+           it stopped, so it is an error and not a curiosity — somebody has to
+           decide whether to put those quantities back. */
+        $stuck = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_publication`
+             WHERE `status` = "applying"');
+
+        /* A line marked applied with nothing recording when. The pair is
+           written in one update, so a gap means a hand-edited row. */
+        $undated = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_publication_line`
+             WHERE `applied` = 1 AND `applied_at` IS NULL');
+
+        /* A line restored without recording what it restored to — the same
+           shape of defect on the reverse path. */
+        $unrestored = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_publication_line`
+             WHERE `reverted` = 1 AND `restored_quantity` IS NULL');
+
+        /* A written publication nobody measured afterwards. A warning: the
+           write is not wrong, but nothing independent has confirmed it. */
+        $unverified = (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_publication`
+             WHERE `status` IN ("applied", "partially_applied")
+               AND (`parity_run_after` IS NULL OR `parity_run_after` = "")');
+
+        return [
+            $this->staticResult('publication_stuck_applying', self::SEVERITY_ERROR, $stuck, ''),
+            $this->staticResult('publication_applied_without_date', self::SEVERITY_ERROR, $undated, ''),
+            $this->staticResult('publication_reverted_without_quantity', self::SEVERITY_ERROR,
+                $unrestored, ''),
+            $this->staticResult('publication_never_verified', self::SEVERITY_WARNING, $unverified, ''),
+        ];
+    }
+
+    /**
+     * One file's source, comments and all.
+     *
+     * `moduleSources()` returns comment-stripped code, which is right for
+     * finding SQL and wrong for finding calls — a call scan needs the strings
+     * gone too, and stripping them twice would corrupt the result.
+     */
+    private function rawSource(string $name): string
+    {
+        $base = _PS_MODULE_DIR_ . 'twizasolidarity';
+
+        foreach ([$base . '/src', $base . '/controllers', $base . '/upgrade'] as $dir) {
+            if (!is_dir($dir)) {
+                continue;
+            }
+
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir)) as $file) {
+                if ($file->getExtension() === 'php' && basename($file->getPathname()) === $name) {
+                    return (string) file_get_contents($file->getPathname());
+                }
+            }
+        }
+
+        return (string) @file_get_contents($base . '/' . $name);
+    }
+
+    /**
+     * Comments AND string literals removed.
+     *
+     * For scans that ask "does this file CALL something". A mention inside a
+     * quoted string is not a call: `StockPublicationPolicy::describe()` tells
+     * an operator, in words, that the write goes "Through PrestaShop's own
+     * StockAvailable::setQuantity(), never by SQL" — and a scanner reading
+     * that sentence reported the one file documenting the boundary as the file
+     * crossing it.
+     */
+    private static function stripCommentsAndStrings(string $source): string
+    {
+        $out = '';
+
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token)) {
+                if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT,
+                    T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) {
+                    $out .= ' "" ';
+
+                    continue;
+                }
+                $out .= $token[1];
+
+                continue;
+            }
+            $out .= $token;
+        }
+
+        return $out;
     }
 
     /** @return array<int, array<string, mixed>> */

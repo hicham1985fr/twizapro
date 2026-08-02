@@ -542,6 +542,28 @@ final class StockIntegrityRepository
      * apart (ADR-061). This reads the shipped source rather than the database,
      * because the guarantee is about what the code can do.
      */
+    private static function stripCommentsAndStrings(string $source): string
+    {
+        $out = '';
+
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token)) {
+                if (in_array($token[0], [T_COMMENT, T_DOC_COMMENT,
+                    T_CONSTANT_ENCAPSED_STRING, T_ENCAPSED_AND_WHITESPACE], true)) {
+                    $out .= ' "" ';
+
+                    continue;
+                }
+                $out .= $token[1];
+
+                continue;
+            }
+            $out .= $token;
+        }
+
+        return $out;
+    }
+
     private function moduleWritesStockAvailable(): string
     {
         $dir = _PS_MODULE_DIR_ . 'twizasolidarity/src';
@@ -564,8 +586,20 @@ final class StockIntegrityRepository
                scan whose own pattern names both. */
             $code = self::stripComments((string) file_get_contents($file->getPathname()));
 
-            if (preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,120}stock_available/i', $code)
-                || preg_match('/StockAvailable::(update|set)/i', $code)) {
+            if (preg_match('/\\b(INSERT\\s+INTO|UPDATE|DELETE\\s+FROM)\\b[^;]{0,120}stock_available/i', $code)) {
+                return $file->getFilename();
+            }
+
+            /* P15 permits the API call from ONE file, and from nowhere else
+               (ADR-191). The SQL half above still applies to every file
+               including that one: the writer asks PrestaShop to make the
+               change, it does not make it itself.
+
+               Strings stripped too — a file that names the API in a sentence
+               meant for an operator is not calling it. */
+            if ($file->getFilename() !== 'StockAvailableWriter.php'
+                && preg_match('/StockAvailable::(update|set)/i',
+                    self::stripCommentsAndStrings((string) file_get_contents($file->getPathname())))) {
                 return $file->getFilename();
             }
         }
