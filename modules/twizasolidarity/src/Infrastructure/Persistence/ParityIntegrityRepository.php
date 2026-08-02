@@ -1,0 +1,368 @@
+<?php
+/**
+ * TWIZA Solidarity — twenty read-only checks on stock coexistence.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  NOT ONE WRITE, AND NOT ONE WRITE TO `stock_available` ANYWHERE.        │
+ * │                                                                         │
+ * │  Two of these checks scan the whole module for a write to PrestaShop's  │
+ * │  stock table — the guarantee P5 made, P7A restated and P14 keeps        │
+ * │  (ADR-061, ADR-097, ADR-186). They are the most important checks in the │
+ * │  file, because the defect they look for is a line of code.              │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Infrastructure\Persistence;
+
+use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
+use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
+use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
+
+final class ParityIntegrityRepository
+{
+    public const SEVERITY_ERROR = 'error';
+    public const SEVERITY_WARNING = 'warning';
+    private const SAMPLE_LIMIT = 5;
+
+    /** @var \Db */
+    private $db;
+
+    public function __construct(?\Db $db = null)
+    {
+        $this->db = $db ?: \Db::getInstance();
+    }
+
+    /** @return string[] */
+    public static function keys(): array
+    {
+        return [
+            /* The two that matter most. */
+            'coexistence_module_writes_stock_available',
+            'coexistence_module_calls_stockavailable_api',
+            /* Mode */
+            'coexistence_mode_unknown',
+            'coexistence_mode_not_implemented',
+            'coexistence_write_would_be_permitted',
+            /* Structure */
+            'parity_snapshot_table_missing',
+            'parity_snapshot_unique_key_missing',
+            /* Snapshot integrity */
+            'parity_snapshot_invalid_classification',
+            'parity_snapshot_invalid_risk',
+            'parity_snapshot_without_employee',
+            'parity_snapshot_without_policy_version',
+            'parity_snapshot_magnitude_mismatch',
+            'parity_snapshot_magnitude_on_agreed_row',
+            'parity_snapshot_untracked_marked_divergent',
+            'parity_snapshot_duplicate_row_in_run',
+            'parity_snapshot_negative_shop_quantity',
+            /* What the measurement found, reported as diagnostics too */
+            'coexistence_oversell_risk_rows',
+            'coexistence_undersell_risk_rows',
+            'coexistence_ledger_negative_rows',
+            'coexistence_never_measured',
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function runAll(): array
+    {
+        if (!$this->tableExists('ts_stock_parity_snapshot')) {
+            /* Before schema 14 there is nothing to check, and reporting twenty
+               clean checks that never ran would be a lie by omission. */
+            return [];
+        }
+
+        return array_merge(
+            $this->boundaryChecks(),
+            $this->modeChecks(),
+            $this->structureChecks(),
+            $this->snapshotChecks(),
+            $this->findingChecks()
+        );
+    }
+
+    /**
+     * The two source scans.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function boundaryChecks(): array
+    {
+        $writers = [];
+        $callers = [];
+
+        foreach ($this->moduleSources() as $name => $code) {
+            /* Word-anchored, comments already stripped. `updated_at` contains
+               the word UPDATE, which is how a guard of exactly this shape
+               passed vacuously from P5 to P11. */
+            if (preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\b[^;]{0,200}stock_available/i', $code)) {
+                $writers[] = $name;
+            }
+
+            /* The ORM route to the same table. `StockAvailable::setQuantity()`
+               and friends write it without any SQL appearing in this module. */
+            if (preg_match('/StockAvailable::(setQuantity|updateQuantity|synchronize|removeProductFromStockAvailable)/', $code)
+                || preg_match('/new\s+StockAvailable\s*\(/', $code)) {
+                $callers[] = $name;
+            }
+        }
+
+        sort($writers);
+        sort($callers);
+
+        return [
+            $this->staticResult('coexistence_module_writes_stock_available', self::SEVERITY_ERROR,
+                count($writers), implode(', ', $writers)),
+            $this->staticResult('coexistence_module_calls_stockavailable_api', self::SEVERITY_ERROR,
+                count($callers), implode(', ', $callers)),
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function modeChecks(): array
+    {
+        $stored = \Configuration::get(StockAvailableCoexistencePolicy::CONFIG_MODE);
+        $mode = (string) ($stored === false ? '' : $stored);
+
+        $unknown = $mode !== '' && !CoexistenceMode::isValid($mode) ? 1 : 0;
+        $unbuilt = CoexistenceMode::isValid($mode) && !CoexistenceMode::isImplemented($mode) ? 1 : 0;
+
+        /* The check that would catch the day somebody made writing possible. */
+        $permit = StockAvailableCoexistencePolicy::permitWrite(
+            CoexistenceMode::isValid($mode) ? $mode : CoexistenceMode::default());
+
+        return [
+            $this->staticResult('coexistence_mode_unknown', self::SEVERITY_ERROR, $unknown, $mode),
+            $this->staticResult('coexistence_mode_not_implemented', self::SEVERITY_ERROR,
+                $unbuilt, $unbuilt === 1 ? $mode : ''),
+            $this->staticResult('coexistence_write_would_be_permitted', self::SEVERITY_ERROR,
+                $permit['allowed'] ? 1 : 0, $permit['allowed'] ? $mode : ''),
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function structureChecks(): array
+    {
+        $missing = $this->tableExists('ts_stock_parity_snapshot') ? 0 : 1;
+        $key = $this->indexExists('ts_stock_parity_snapshot', 'uq_ts_stock_parity_operation') ? 0 : 1;
+
+        return [
+            $this->staticResult('parity_snapshot_table_missing', self::SEVERITY_ERROR,
+                $missing, $missing ? 'ts_stock_parity_snapshot' : ''),
+            $this->staticResult('parity_snapshot_unique_key_missing', self::SEVERITY_ERROR,
+                $key, $key ? 'uq_ts_stock_parity_operation' : ''),
+        ];
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function snapshotChecks(): array
+    {
+        $p = _DB_PREFIX_;
+        $t = $p . 'ts_stock_parity_snapshot';
+        $classifications = $this->quoted(ParityClassification::all());
+        $divergent = $this->quoted(ParityClassification::divergent());
+
+        return [
+            $this->result('parity_snapshot_invalid_classification', self::SEVERITY_ERROR,
+                'FROM `' . $t . '` WHERE `classification` NOT IN (' . $classifications . ')', '`code`'),
+            $this->result('parity_snapshot_invalid_risk', self::SEVERITY_ERROR,
+                'FROM `' . $t . '` WHERE `risk` NOT IN ("none", "oversell", "undersell", "ledger_defect")',
+                '`code`'),
+            $this->result('parity_snapshot_without_employee', self::SEVERITY_ERROR,
+                'FROM `' . $t . '`
+                 WHERE `measured_by_employee` IS NULL OR `measured_by_employee` = 0', '`code`'),
+            $this->result('parity_snapshot_without_policy_version', self::SEVERITY_ERROR,
+                'FROM `' . $t . '` WHERE `policy_version` = ""', '`code`'),
+            /* The magnitude must be the difference it claims to be. */
+            $this->result('parity_snapshot_magnitude_mismatch', self::SEVERITY_ERROR,
+                'FROM `' . $t . '`
+                 WHERE `classification` IN (' . $divergent . ')
+                   AND `divergence_magnitude` <> ABS(`twiza_sellable` - `prestashop_quantity`)',
+                '`code`'),
+            /* And a row that agrees cannot have one. */
+            $this->result('parity_snapshot_magnitude_on_agreed_row', self::SEVERITY_ERROR,
+                'FROM `' . $t . '`
+                 WHERE `classification` NOT IN (' . $divergent . ')
+                   AND `divergence_magnitude` <> 0', '`code`'),
+            /* An untracked product is not a discrepancy (ADR-187). */
+            $this->result('parity_snapshot_untracked_marked_divergent', self::SEVERITY_ERROR,
+                'FROM `' . $t . '`
+                 WHERE `tracked_by_twiza` = 0
+                   AND `classification` IN (' . $divergent . ')', '`code`'),
+            $this->result('parity_snapshot_duplicate_row_in_run', self::SEVERITY_ERROR,
+                'FROM (SELECT `code`, `id_product`, `id_product_attribute`, `id_shop`, COUNT(*) AS n
+                       FROM `' . $t . '`
+                       GROUP BY `code`, `id_product`, `id_product_attribute`, `id_shop`
+                       HAVING COUNT(*) > 1) d', '`code`'),
+            $this->result('parity_snapshot_negative_shop_quantity', self::SEVERITY_WARNING,
+                'FROM `' . $t . '` WHERE `prestashop_quantity` < 0', '`code`'),
+        ];
+    }
+
+    /**
+     * What the last measurement FOUND, surfaced as diagnostics.
+     *
+     * These are warnings rather than errors: a divergence is a fact about two
+     * systems, not a defect in this module. Reporting them as errors would put
+     * the health screen permanently red for a condition P14 exists to observe
+     * rather than to fix (ADR-187).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function findingChecks(): array
+    {
+        $t = _DB_PREFIX_ . 'ts_stock_parity_snapshot';
+        $latest = (string) $this->db->getValue(
+            'SELECT `code` FROM `' . $t . '`
+             ORDER BY `measured_at` DESC, `id_ts_stock_parity_snapshot` DESC');
+
+        if ($latest === '') {
+            return [
+                $this->staticResult('coexistence_oversell_risk_rows', self::SEVERITY_WARNING, 0, ''),
+                $this->staticResult('coexistence_undersell_risk_rows', self::SEVERITY_WARNING, 0, ''),
+                $this->staticResult('coexistence_ledger_negative_rows', self::SEVERITY_ERROR, 0, ''),
+                /* Never measured is NOT a problem on a shop that has just
+                   migrated. It becomes one only when somebody decides it does,
+                   which is a policy call and not this file's to make. */
+                $this->staticResult('coexistence_never_measured', self::SEVERITY_WARNING, 0, ''),
+            ];
+        }
+
+        $scoped = ' FROM `' . $t . '` WHERE `code` = "' . pSQL($latest) . '"';
+
+        return [
+            $this->result('coexistence_oversell_risk_rows', self::SEVERITY_WARNING,
+                $scoped . ' AND `risk` = "oversell"', '`id_product`'),
+            $this->result('coexistence_undersell_risk_rows', self::SEVERITY_WARNING,
+                $scoped . ' AND `risk` = "undersell"', '`id_product`'),
+            $this->result('coexistence_ledger_negative_rows', self::SEVERITY_ERROR,
+                $scoped . ' AND `classification` = "'
+                    . pSQL(ParityClassification::LEDGER_NEGATIVE) . '"', '`id_product`'),
+            $this->staticResult('coexistence_never_measured', self::SEVERITY_WARNING, 0, ''),
+        ];
+    }
+
+    /**
+     * Every PHP file in the module, comments stripped.
+     *
+     * The whole module, not just P14's files: the guarantee is that NOTHING in
+     * TWIZA writes `stock_available`, and a scan of only the new code would
+     * miss the file that broke it.
+     *
+     * @return array<string, string>
+     */
+    private function moduleSources(): array
+    {
+        $base = _PS_MODULE_DIR_ . 'twizasolidarity';
+        $out = [];
+
+        foreach ([$base . '/src', $base . '/controllers', $base . '/upgrade'] as $dir) {
+            if (!is_dir($dir)) {
+                continue;
+            }
+
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir)) as $file) {
+                if ($file->getExtension() !== 'php') {
+                    continue;
+                }
+
+                $path = $file->getPathname();
+
+                /* This file is skipped: it SEARCHES for those strings, so
+                   scanning it finds its own search terms. It is the same trap
+                   the settlement and reversal scans hit, and the same fix. */
+                if (basename($path) === 'ParityIntegrityRepository.php') {
+                    continue;
+                }
+
+                $out[basename($path)] = self::stripComments((string) file_get_contents($path));
+            }
+        }
+
+        $out['twizasolidarity.php'] = self::stripComments(
+            (string) file_get_contents($base . '/twizasolidarity.php'));
+
+        return $out;
+    }
+
+    private static function stripComments(string $source): string
+    {
+        $out = '';
+
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token)) {
+                if ($token[0] === T_COMMENT || $token[0] === T_DOC_COMMENT) {
+                    continue;
+                }
+
+                $out .= $token[1];
+                continue;
+            }
+
+            $out .= $token;
+        }
+
+        return $out;
+    }
+
+    /** @param string[] $values */
+    private function quoted(array $values): string
+    {
+        return implode(',', array_map(static function (string $value): string {
+            return '"' . pSQL($value) . '"';
+        }, $values));
+    }
+
+    private function tableExists(string $table): bool
+    {
+        $rows = $this->db->executeS('SHOW TABLES LIKE \'' . pSQL(_DB_PREFIX_ . $table) . '\'');
+
+        return is_array($rows) && $rows !== [];
+    }
+
+    private function indexExists(string $table, string $key): bool
+    {
+        if (!$this->tableExists($table)) {
+            return false;
+        }
+
+        $rows = $this->db->executeS('SHOW INDEX FROM `' . _DB_PREFIX_ . $table
+            . '` WHERE Key_name = \'' . pSQL($key) . '\'');
+
+        return is_array($rows) && $rows !== [];
+    }
+
+    /** @return array<string, mixed> */
+    private function result(string $key, string $severity, string $from, string $sampleColumn): array
+    {
+        $count = (int) $this->db->getValue('SELECT COUNT(*) ' . $from);
+        $sample = '';
+
+        if ($count > 0) {
+            $rows = $this->db->executeS('SELECT ' . $sampleColumn . ' ' . $from
+                . ' LIMIT ' . self::SAMPLE_LIMIT);
+
+            if (is_array($rows) && $rows !== []) {
+                $sample = implode(', ', array_map(static function (array $row) {
+                    return (string) reset($row);
+                }, $rows));
+            }
+        }
+
+        return ['key' => $key, 'severity' => $severity, 'count' => $count,
+                'sample' => $sample, 'target' => 'AdminTwizaSolidarity'];
+    }
+
+    /** @return array<string, mixed> */
+    private function staticResult(string $key, string $severity, int $count, string $sample): array
+    {
+        return ['key' => $key, 'severity' => $severity, 'count' => $count,
+                'sample' => $count > 0 ? substr($sample, 0, 500) : '',
+                'target' => 'AdminTwizaSolidarity'];
+    }
+}

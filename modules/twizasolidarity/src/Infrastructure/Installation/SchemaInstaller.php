@@ -104,6 +104,9 @@ class SchemaInstaller
         'ts_return_inspection',
         'ts_return_inspection_finding',
         'ts_settlement_reversal',
+        /* schema 14 — what the two stock systems said, on a given day.
+           A measurement is evidence; an uninstall must not destroy it. */
+        'ts_stock_parity_snapshot',
     ];
 
     /**
@@ -180,6 +183,9 @@ class SchemaInstaller
         'ts_return_inspection',
         'ts_return_inspection_finding',
         'ts_settlement_reversal',
+        /* schema 14 — what the two stock systems said, on a given day.
+           A measurement is evidence; an uninstall must not destroy it. */
+        'ts_stock_parity_snapshot',
     ];
 
     /**
@@ -267,6 +273,9 @@ class SchemaInstaller
             'ts_return_inspection',
             'ts_return_inspection_finding',
             'ts_settlement_reversal',
+        ],
+        '14' => [
+            'ts_stock_parity_snapshot',
         ],
     ];
 

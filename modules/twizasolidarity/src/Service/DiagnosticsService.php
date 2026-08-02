@@ -27,6 +27,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfillmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReplenishmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReservationIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\ParityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReversalIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SettlementIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
@@ -630,6 +631,27 @@ class DiagnosticsService
             'settlement_payment_exceeds_net' => 'Statements with more recorded than is owed',
             'settlement_paid_with_balance_outstanding' => 'Statements marked paid with a balance still outstanding',
             'settlement_unpaid_with_full_payments' => 'Statements marked unpaid with payments recorded against them',
+            /* P14 — stock coexistence. */
+            'coexistence_module_writes_stock_available' => 'TWIZA code writing to PrestaShop stock_available',
+            'coexistence_module_calls_stockavailable_api' => 'TWIZA code calling the StockAvailable API',
+            'coexistence_mode_unknown' => 'The stored coexistence mode is not a declared one',
+            'coexistence_mode_not_implemented' => 'The stored coexistence mode is declared but not built',
+            'coexistence_write_would_be_permitted' => 'A stock_available write would be permitted',
+            'parity_snapshot_table_missing' => 'The parity snapshot table is missing',
+            'parity_snapshot_unique_key_missing' => 'The parity snapshot unique key is missing',
+            'parity_snapshot_invalid_classification' => 'A parity snapshot with an undeclared classification',
+            'parity_snapshot_invalid_risk' => 'A parity snapshot with an undeclared risk',
+            'parity_snapshot_without_employee' => 'A parity measurement with no employee behind it',
+            'parity_snapshot_without_policy_version' => 'A parity snapshot with no policy version',
+            'parity_snapshot_magnitude_mismatch' => 'A divergence whose magnitude is not the difference',
+            'parity_snapshot_magnitude_on_agreed_row' => 'A magnitude recorded on a row that agrees',
+            'parity_snapshot_untracked_marked_divergent' => 'An untracked product counted as a divergence',
+            'parity_snapshot_duplicate_row_in_run' => 'The same product measured twice in one run',
+            'parity_snapshot_negative_shop_quantity' => 'PrestaShop publishing a negative quantity',
+            'coexistence_oversell_risk_rows' => 'Rows where the shop publishes more than TWIZA can supply',
+            'coexistence_undersell_risk_rows' => 'Rows where TWIZA holds sellable stock the shop is not offering',
+            'coexistence_ledger_negative_rows' => 'Rows where the TWIZA ledger nets below zero',
+            'coexistence_never_measured' => 'Stock coexistence has never been measured',
             'settlement_created_stock' => 'Settlement code creating stock, a movement or a product change',
             'settlement_bank_execution_or_credentials' => 'Settlement code executing a bank operation or storing credentials',
             'settlement_float_arithmetic' => 'Settlement code using float arithmetic on money',
@@ -959,6 +981,13 @@ class DiagnosticsService
            reverse path must never cross. Empty before schema 13. */
         $reversalChecks = new ReversalIntegrityRepository();
         $checks = array_merge($checks, $reversalChecks->runAll());
+
+        /* P14 checks. The coexistence mode, the parity snapshots, what the
+           last measurement found, and two source scans on the one boundary
+           TWIZA has never crossed: writing PrestaShop's stock figure. Empty
+           before schema 14. */
+        $parityChecks = new ParityIntegrityRepository();
+        $checks = array_merge($checks, $parityChecks->runAll());
 
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat

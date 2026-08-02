@@ -1852,3 +1852,59 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_reversal` (
   KEY `idx_ts_settlement_reversal_status` (`reversal_status`),
   KEY `idx_ts_settlement_reversal_credit` (`id_ts_settlement_statement_credit`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * SCHEMA 14 — STOCK COEXISTENCE (P14)
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  ONE TABLE, AND IT RECORDS A MEASUREMENT.                               │
+ * │                                                                         │
+ * │  TWIZA still writes nothing to `stock_available`. What it writes here   │
+ * │  is what the two systems said, on a given day, so a divergence can be   │
+ * │  TRACKED rather than only glanced at — a gap that is the same size next │
+ * │  month is a different problem from one that doubles (ADR-188).          │
+ * └────────────────────────────────────────────────────────────────────────┘
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_parity_snapshot` (
+  `id_ts_stock_parity_snapshot` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+
+  /* The row this measurement is about. `id_product_attribute` 0 means "the
+     product itself" — the same sentinel P4, P5, P7A, P8 and P13 use. */
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+  `id_shop` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  /* What each side said. Both are recorded even when they agree, because a
+     snapshot that only kept disagreements could not show a gap closing. */
+  `twiza_physical` INT NOT NULL DEFAULT 0,
+  `twiza_sellable` INT NOT NULL DEFAULT 0,
+  `twiza_excluded` INT NOT NULL DEFAULT 0,
+  `prestashop_quantity` INT NOT NULL DEFAULT 0,
+
+  /* Derived, and stored so a historical row keeps the meaning it had when it
+     was taken rather than the meaning today's code would give it. */
+  `classification` VARCHAR(48) NOT NULL,
+  `divergence_magnitude` INT UNSIGNED NOT NULL DEFAULT 0,
+  `risk` VARCHAR(16) NOT NULL DEFAULT 'none',
+  `tracked_by_twiza` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `depends_on_stock` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
+  `policy_version` VARCHAR(32) NOT NULL,
+  `coexistence_mode` VARCHAR(32) NOT NULL DEFAULT 'observe',
+
+  /* Derived from the run and the row, never from the clock, so a replayed
+     measurement records one snapshot rather than two. */
+  `operation_key` VARCHAR(64) NOT NULL,
+  `measured_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `measured_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_parity_snapshot`),
+  UNIQUE KEY `uq_ts_stock_parity_operation` (`operation_key`),
+  KEY `idx_ts_stock_parity_product` (`id_product`, `id_product_attribute`),
+  KEY `idx_ts_stock_parity_classification` (`classification`),
+  KEY `idx_ts_stock_parity_measured` (`measured_at`),
+  KEY `idx_ts_stock_parity_code` (`code`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
