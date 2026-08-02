@@ -555,3 +555,18 @@ a non-negative delta, or one carrying a `reverses_movement_id`.
 `CancellationReturnReconciliationService` is separate and reached from the
 returns screen. It answers a per-entity question and carries expected and actual
 on every finding; the diagnostics answer a shop-wide one and carry a count.
+
+## P14 — twenty checks on coexistence
+
+**587 checks / 0 problems** on a clean store, of which 20 are described in
+[P14_INTEGRITY_RULES.md](P14_INTEGRITY_RULES.md).
+
+Two of them scan the WHOLE module — not just P14's files — for a write to
+`stock_available` or a call to the `StockAvailable` API. The guarantee is that
+nothing in TWIZA writes that table, and a scan of only the new code would miss
+the file that broke it.
+
+A divergence is reported as a WARNING. It is a fact about two systems, not a
+defect in this module, and an error would put the health screen permanently red
+for the condition P14 exists to observe rather than to fix. A negative ledger
+stays an error.

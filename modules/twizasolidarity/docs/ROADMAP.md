@@ -970,3 +970,14 @@ strings, fifty test topics, ten documents, ADR-172 … ADR-185.
 
 **P14 not started.** Proposed: `StockAvailable synchronization and coexistence
 policy`.
+
+## P14 — Stock coexistence and divergence measurement — **done** (2026-08-02)
+
+Schema 13 → 14, version 1.3.0 → 1.4.0. The contract ADR-097 asked for, plus the
+measurement. TWIZA still writes nothing to `stock_available`.
+
+One table, two services, twenty diagnostics, a health-screen panel, 49 FR/AR
+strings, twenty test topics, five documents, ADR-186 … ADR-188.
+
+**P15 not started.** The obvious candidate is the write itself — and it needs a
+governance decision about who owns `stock_available`, not more code.

@@ -203,3 +203,12 @@ claimed will not fill this shelf.
 
 P11 does not publish anything to the front office and does not change what P7A
 reports.
+
+## Availability and the shop's figure (P14)
+
+P7A answers what TWIZA believes is available. P14 compares that belief against
+what PrestaShop publishes and reports the difference; neither replaces the
+other.
+
+A customer is still offered what `stock_available` says, today and in V1. P14's
+answer is for an operator looking at a health screen, not for a product page.

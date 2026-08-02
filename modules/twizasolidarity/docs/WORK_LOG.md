@@ -2339,3 +2339,46 @@ stock_available 77 rows / 19 581 units, md5
 1.3.0 / schema 13. quickorder still 1.4.2.
 
 **P14 not started.**
+
+## P14 — Stock coexistence and divergence measurement (2026-08-02)
+
+**Preflight.** HEAD `5f48726e`, no drift, 1.3.0 everywhere, schema 13,
+510 topics / 8490 assertions / 0 failures, 567 checks / 0 problems, exactly the
+three accepted hooks, all transactional tables empty, FO/BO 200. Backup
+`twiza-db-20260802-141954.sql.gz` verified (gzip OK, 424 tables, 52 `ts_`
+tables, dump marker present).
+
+**Scope decision, stated before any code.** ADR-097 deferred `StockAvailable`
+synchronisation and said closing the gap would be "a phase of its own with its
+own contract". P14 wrote that contract and the measurement. It did NOT write
+`stock_available` — doing so would break a rule frozen since P5 and enforced by
+source scans, dozens of tests and every controlled verification since. Two of
+ADR-097's three reasons are now answered by later phases; the third is a
+governance question about ownership, and governance is where P14 left it.
+
+**Schema 13 → 14**, version **1.3.0 → 1.4.0**. One table, one guarded CREATE,
+no INSERT, no ALTER, no DROP, version recorded last, mode seeded at `observe`
+only when absent. Idempotency proven by rewinding `ps_module.version` and
+re-running `cli/upgrade.php`.
+
+**Two commits so far**: the contract and the measurement; the panel, tests and
+translations.
+
+**One defect found during verification.** The first run of the controlled
+verification left 77 snapshot rows behind. The cleanup path was instrumented
+and shown to delete all three of its runs correctly, and the run has been clean
+on every execution since; the leftover could not be reproduced. Two changes
+were made anyway: `deleteRunForFixture` was rewritten plainly — the original put
+a cast and a ternary on one line, which worked but made "did it delete?" and
+"how many?" the same expression — and the verification now sweeps for STRAY
+runs it does not remember creating, because a fixture that only cleans what it
+remembers leaves anything it forgot.
+
+**One test fixed rather than the code.** It looked for the phrase "FOR
+FIXTURES" in a copy of the file it had already stripped comments from.
+
+**Final state.** 530 topics / 8656 assertions / 0 failures. 587 checks / 0
+problems. `stock_available` fingerprint `628dec40e47a9d0e4229cf3fa32ee90c`
+unchanged, including every column and not only `quantity`.
+
+**P15 not started.**

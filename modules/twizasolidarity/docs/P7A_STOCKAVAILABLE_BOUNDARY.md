@@ -75,3 +75,26 @@ md5 `628dec40e47a9d0e4229cf3fa32ee90c`, and products at
 - [P5_STOCKAVAILABLE_BOUNDARY.md](P5_STOCKAVAILABLE_BOUNDARY.md) — the same line, drawn in P5
 - [P7A_AVAILABILITY_POLICY.md](P7A_AVAILABILITY_POLICY.md) — what is computed instead
 - ADR-094, ADR-097 in [DECISIONS.md](DECISIONS.md)
+
+## The boundary in P14
+
+P14 is the phase ADR-097 said would come: *"closing it is a phase of its own
+with its own contract"*. It wrote the contract. **It did not close the
+boundary.**
+
+Two of ADR-097's three deferral reasons have been answered by later phases —
+quarantined stock can be told from sellable (P6, P7, P13), and units can be
+reserved (P9). The third has not: `stock_available` is PrestaShop's table, and
+writing to it from here makes TWIZA a second author of a number the store
+already owns. That is a governance decision about ownership, and P14 left it to
+governance (ADR-186).
+
+What P14 added is the measurement. `StockParityService` reads both figures,
+classifies the difference and records it. The read of `stock_available` is a
+single SELECT in `StockParityRepository`, and it is the only one in the module.
+
+Two source scans now check every PHP file in the module for a write to that
+table or a call to the `StockAvailable` API, and `permitWrite()` returns false
+in every mode — including the one that is implemented.
+
+See [P14_STOCK_COEXISTENCE.md](P14_STOCK_COEXISTENCE.md).

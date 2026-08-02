@@ -602,3 +602,18 @@ Schema is **13**. Version **1.3.0**.
 
 See [P13_CANCELLATION_CASES.md](P13_CANCELLATION_CASES.md) and
 [P13_FINANCIAL_REVERSALS.md](P13_FINANCIAL_REVERSALS.md).
+
+## P14 — stock coexistence
+
+`src/Domain/Coexistence/` holds the contract: four modes, eight divergence
+classifications, and `StockAvailableCoexistencePolicy`, whose `permitWrite()`
+returns false in every mode. `StockParityService` compares the two systems and
+records what they said; `StockParityRepository` holds the module's ONLY read of
+`stock_available` and no write of it anywhere.
+
+No new tab. The panel lives on the existing health screen, because coexistence
+is a health question, and P14 registers no hook — a hook on a stock update is
+how a coexistence phase becomes a synchronisation phase by accident.
+
+Schema is **14**. Version **1.4.0**.
+See [P14_STOCK_COEXISTENCE.md](P14_STOCK_COEXISTENCE.md).

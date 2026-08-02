@@ -201,3 +201,13 @@ movement missing either reference.
 All three are refused by the generic `post()` path, like an opening, a receipt
 and a sale. They are posted only by `CustomerReturnCommitService`, through
 `postReturnWithinTransaction`, which opens no transaction of its own.
+
+## The ledger against PrestaShop's figure (P14)
+
+P14 compares them and changes neither. TWIZA's sellable figure is the ledger
+balance restricted to units a customer could actually be sold: a sellable and
+active location, an `open` batch, and no expiry passed.
+
+That is the distinction ADR-097 said had to exist before any comparison was
+meaningful. It does now, which is why P14 could be written at all — and it is
+still not a licence to write `stock_available` (ADR-186).

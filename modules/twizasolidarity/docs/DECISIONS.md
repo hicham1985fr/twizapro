@@ -4204,3 +4204,77 @@ CLI only, and its own approval.
 - **The screen states each case's physical and financial effect in words**, so
   an operator can see before pressing anything whether stock can come back and
   whether a credit is possible.
+
+### ADR-186 — Coexistence is a contract, not a synchronisation
+
+- **Date.** 2026-08-02 (P14). **Status.** **accepted**. **Completes the
+  deferral in ADR-061 and ADR-097 without reversing either.**
+- **Context.** ADR-097 deferred `StockAvailable` synchronisation and said
+  closing the gap would be "a phase of its own with its own contract". It gave
+  three reasons. Two are now answered: quarantined stock can be told from
+  sellable (P6, P7, P13) and units can be reserved (P9). The third — that
+  `stock_available` is PrestaShop's table and writing to it makes TWIZA a
+  second author of a number the store already owns — is a governance question
+  about ownership, not a capability question, and no amount of further code
+  answers it.
+- **Decision.** P14 writes the contract and measures the gap. **TWIZA still
+  writes nothing to `stock_available`, in any mode.**
+- **Four modes are DECLARED, one is BUILT.** `observe` is implemented and is
+  the default. `advisory`, `authoritative_twiza` and
+  `authoritative_prestashop` are declared so the contract is written down and
+  reviewable, and every one of them is refused at runtime.
+- **Why declare what is not built.** A contract that named only the mode it had
+  is not a contract, it is a description. Naming the modes forces the question
+  "which of these would write, and who decides that" to be answered on paper
+  before anybody writes the code.
+- **`permitWrite()` returns false in EVERY mode**, including the implemented
+  one — `observe` refuses because writing is forbidden, not because it is
+  unbuilt. The answer is a function call a test can pin down rather than an
+  assumption spread over a codebase, and a diagnostic asserts it stays false.
+- **Enforced** by a test scanning every PHP file in the module for a write or
+  an ORM call, and by two source scans in the production diagnostics.
+
+### ADR-187 — An untracked product is not a discrepancy
+
+- **Date.** 2026-08-02 (P14). **Status.** **accepted**.
+- **Decision.** Eight classifications, of which only five count as a
+  divergence. `not_tracked_by_twiza`, `agreed` and
+  `managed_by_advanced_stock_management` do not.
+- **Why.** Most of this catalogue is not tracked by TWIZA at all — 77 of 77
+  rows on the day P14 shipped. A report calling every one of them a discrepancy
+  would be five hundred lines of noise with the one real gap lost in it, and a
+  report nobody reads is worth nothing on the day it is right.
+- **Advanced Stock Management wins over everything**, including a negative
+  ledger. A row PrestaShop's own multi-warehouse module drives belongs to a
+  third system, and reporting a difference against it would be reporting on
+  that system rather than on either of ours.
+- **Risk is named, not signed.** `oversell` is the shop promising more than
+  TWIZA can hand over — the one that reaches a customer. `undersell` is a
+  cooperative's goods sitting unseen. A report mixing "−3" meaning oversell
+  with "−3" meaning a negative ledger would be read wrongly on the day it
+  mattered, so the magnitude is always a non-negative size.
+- **Consequence.** A divergence is reported to the diagnostics as a WARNING,
+  not an error: it is a fact about two systems, not a defect in this module,
+  and an error would put the health screen permanently red for the condition
+  P14 exists to observe. A negative ledger stays an error, because that one IS
+  a defect.
+
+### ADR-188 — A measurement is recorded, so a gap can be tracked
+
+- **Date.** 2026-08-02 (P14). **Status.** **accepted**.
+- **Decision.** `ts_stock_parity_snapshot` records what BOTH systems said, per
+  row, per run: both figures, the classification, the magnitude, the risk, the
+  mode and the policy version.
+- **Why both figures, even when they agree.** A snapshot that only kept
+  disagreements could not show a gap closing. A gap that is the same size next
+  month is a different problem from one that doubles, and neither is visible
+  from a single glance at today.
+- **Why the derived values are stored** rather than recomputed on read: a
+  historical row keeps the meaning it had when it was taken, rather than the
+  meaning today's code would give it.
+- **Idempotent per run and row**, keyed on (run, product, combination, shop)
+  and never on the clock. Two `measure()` calls are two RUNS — measuring again
+  is a new observation, not a repeat of the old one.
+- **There is no operator-facing delete.** A snapshot is evidence of what two
+  systems said on a day, and removing it would remove the evidence that a gap
+  once existed. The only delete is `deleteRunForFixture`, named for what it is.

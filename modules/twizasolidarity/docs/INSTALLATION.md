@@ -306,3 +306,15 @@ The eleventh tab, `AdminTsReturns`, is installed by the 1.3.0 migration
 Upgrade with `php modules/twizasolidarity/cli/upgrade.php`. It creates seven
 empty tables, installs the tabs, re-asserts the three accepted hooks and records
 schema 13 last. Running it twice changes nothing the second time.
+
+## P14 — the coexistence mode
+
+The 1.4.0 migration creates one table and seeds `TS_STOCK_COEXISTENCE_MODE` at
+`observe`, and only when the key is absent — a shop that has already chosen
+must not be overwritten by an upgrade.
+
+Upgrade with `php modules/twizasolidarity/cli/upgrade.php`. Running it twice
+changes nothing the second time, and it touches no stock figure on either side.
+
+No new tab: the coexistence panel is on the existing TWIZA Solidarity health
+screen.

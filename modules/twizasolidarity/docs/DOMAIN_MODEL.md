@@ -949,3 +949,18 @@ and settled on a DIFFERENT statement.
 Full detail: [P13_CUSTOMER_RETURNS.md](P13_CUSTOMER_RETURNS.md),
 [P13_RETURN_INSPECTION.md](P13_RETURN_INSPECTION.md),
 [P13_APPROVED_STATEMENT_BOUNDARY.md](P13_APPROVED_STATEMENT_BOUNDARY.md).
+
+## Coexistence (P14)
+
+**CoexistenceMode** — four declared, one built. `observe` measures and changes
+nothing; the other three are refused at runtime.
+
+**ParityClassification** — eight ways two stock figures can relate, of which
+five are divergences. Each carries the risk a customer would face: `oversell`,
+`undersell`, or none.
+
+**StockAvailableCoexistencePolicy** — who owns which number, and
+`permitWrite()`, which is false in every mode.
+
+**StockParitySnapshot** — what both systems said on one day, per row, per run.
+Append-only, with no operator-facing delete.

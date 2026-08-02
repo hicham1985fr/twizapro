@@ -192,3 +192,13 @@ nobody can check.
 `deleteCaseCascadeForFixture()` and `deleteReturnLedgerForFixture()` exist for
 verification fixtures and say so in their names. There is no operator-facing
 delete for any reverse-path record.
+
+## P14 — parity snapshots on uninstall
+
+`ts_stock_parity_snapshot` is module-owned and business data: dropped only on
+an explicit purge, never on a plain uninstall.
+
+A snapshot is evidence of what two systems said on a day. An uninstall that
+silently removed it would remove the record that a divergence once existed —
+and that record is most useful precisely when somebody is asking why the two
+figures were allowed to drift.
