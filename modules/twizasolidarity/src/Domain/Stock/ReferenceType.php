@@ -39,6 +39,16 @@ final class ReferenceType
     public const FULFILLMENT = 'fulfillment';
 
     /** A verification fixture. */
+    /**
+     * P13: goods coming back from a customer.
+     *
+     * `reference_id` is the customer return, `reference_line_id` is the
+     * returned line — which names the ALLOCATION the units originally left
+     * on, so a return movement can always be traced back to the sale that
+     * put those units in a customer's hands (ADR-176).
+     */
+    public const CUSTOMER_RETURN = 'customer_return';
+
     public const FIXTURE = 'fixture';
 
     /** @return string[] */
@@ -46,7 +56,8 @@ final class ReferenceType
     {
         return [
             self::MANUAL, self::OPENING, self::TRANSFER, self::CORRECTION,
-            self::MIGRATION, self::RECEIVING, self::FULFILLMENT, self::FIXTURE,
+            self::MIGRATION, self::RECEIVING, self::FULFILLMENT,
+            self::CUSTOMER_RETURN, self::FIXTURE,
         ];
     }
 
@@ -97,6 +108,8 @@ final class ReferenceType
             self::CORRECTION => 'Correction',
             self::MIGRATION => 'Migration',
             self::RECEIVING => 'Receiving',
+            self::FULFILLMENT => 'Fulfillment',
+            self::CUSTOMER_RETURN => 'Customer return',
             self::FIXTURE => 'Fixture',
         ];
     }

@@ -996,6 +996,52 @@ final class ReversalRepository
      * record, and there must never be one: a return that was committed is the
      * explanation for stock that exists.
      */
+    /**
+     * The movements one committed return posted, and the batches they made.
+     *
+     * FOR FIXTURES ONLY. Nothing operator-facing deletes a movement: the
+     * ledger is append-only, and a return movement is the explanation for
+     * stock that exists (ADR-053, ADR-172).
+     */
+    public function deleteReturnLedgerForFixture(int $idReturn): int
+    {
+        $types = implode(',', array_map(static function (string $t): string {
+            return '"' . pSQL($t) . '"';
+        }, MovementType::returnTypes()));
+
+        $rows = $this->db->executeS(
+            'SELECT `id_ts_stock_movement`, `id_ts_stock_batch`
+             FROM `' . _DB_PREFIX_ . 'ts_stock_movement`
+             WHERE `movement_type` IN (' . $types . ')
+               AND `reference_type` = "customer_return"
+               AND `reference_id` = ' . (int) $idReturn
+        );
+
+        $removed = 0;
+        $batches = [];
+
+        foreach ((array) $rows as $row) {
+            $batches[(int) $row['id_ts_stock_batch']] = true;
+            $removed += (int) $this->db->delete('ts_stock_movement',
+                '`id_ts_stock_movement` = ' . (int) $row['id_ts_stock_movement']);
+        }
+
+        foreach (array_keys($batches) as $idBatch) {
+            /* Only if nothing else is left on it — a batch with another
+               movement is not this fixture's to remove. */
+            $others = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_movement`
+                 WHERE `id_ts_stock_batch` = ' . (int) $idBatch);
+
+            if ($others === 0) {
+                $removed += (int) $this->db->delete('ts_stock_batch',
+                    '`id_ts_stock_batch` = ' . (int) $idBatch);
+            }
+        }
+
+        return $removed;
+    }
+
     public function deleteCaseCascadeForFixture(int $idCase): int
     {
         $removed = 0;
@@ -1005,6 +1051,13 @@ final class ReversalRepository
 
             foreach ($this->returnsForAuthorization($idAuthorization) as $return) {
                 $idReturn = (int) $return['id_ts_customer_return'];
+
+                /* The movements a committed return posted, and the batches
+                   they created. Fixture-only: the first version of this left
+                   four return batches behind on the live store, because
+                   `p9_clean` matches batch codes it made and a return batch is
+                   named after the batch it came FROM. */
+                $removed += $this->deleteReturnLedgerForFixture($idReturn);
 
                 foreach ($this->inspectionsForReturn($idReturn) as $inspection) {
                     $removed += (int) $this->db->delete(self::TABLE_FINDING,

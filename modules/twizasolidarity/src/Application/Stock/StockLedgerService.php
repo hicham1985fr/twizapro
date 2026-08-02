@@ -332,6 +332,78 @@ final class StockLedgerService
         return ['status' => self::OK, 'id' => $id, 'errors' => []];
     }
 
+    /**
+     * Post one return movement, INSIDE a transaction the caller already holds.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THIS METHOD OPENS NO TRANSACTION AND TAKES NO LOCK.              │
+     * │                                                                   │
+     * │  Same reason as the receipt and the sale: MySQL has no nested      │
+     * │  transactions, and a return commits every disposition atomically   │
+     * │  or none of them. The caller — `CustomerReturnCommitService` —     │
+     * │  owns the transaction and the locks (ADR-133, ADR-176).            │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<string, mixed> $movement
+     * @param array<string, mixed> $batch    the return batch just created
+     *
+     * @return array{status: string, id: int, errors: string[]}
+     */
+    public function postReturnWithinTransaction(array $movement, array $batch): array
+    {
+        $this->errors = [];
+
+        if (!MovementType::isCustomerReturn((string) ($movement['movement_type'] ?? ''))) {
+            return $this->refuse(self::INVALID, ['This path posts customer returns only.']);
+        }
+
+        /* POSITIVE ONLY. A return that took units out would be a second sale
+           wearing a return's name. */
+        if ((int) ($movement['quantity_delta'] ?? 0) <= 0) {
+            return $this->refuse(self::INVALID, ['A return must bring in a positive quantity.']);
+        }
+
+        if ((string) ($movement['reference_type'] ?? '') !== ReferenceType::CUSTOMER_RETURN) {
+            return $this->refuse(self::INVALID, ['A return must be referenced as a customer return.']);
+        }
+
+        /* Both references are required. `reference_line_id` is the returned
+           line, which names the allocation the units left on — without it a
+           return movement cannot be traced back to the sale it answers. */
+        if ((int) ($movement['reference_id'] ?? 0) <= 0 || (int) ($movement['reference_line_id'] ?? 0) <= 0) {
+            return $this->refuse(self::INVALID, [
+                'A return must name the customer return and the returned line it came from.',
+            ]);
+        }
+
+        $fingerprint = IdempotencyKey::fingerprint($movement);
+
+        /* A replayed commit finds its own earlier work here. */
+        $existing = $this->repository->findMovementByIdempotencyKey(
+            trim((string) ($movement['idempotency_key'] ?? ''))
+        );
+
+        if ($existing !== null) {
+            return $this->resolveExisting($existing, $fingerprint);
+        }
+
+        $context = $this->buildContext($batch, (int) ($movement['id_ts_storage_location'] ?? 0));
+        $errors = StockValidator::validateMovement($movement, $context);
+
+        if ($errors !== []) {
+            return $this->refuse(self::INVALID, $errors);
+        }
+
+        $id = $this->insertMovement($movement, $fingerprint);
+
+        if ($id <= 0) {
+            /* No rollback here — the caller owns the transaction and will roll
+               the whole commit back. */
+            return $this->refuse(self::FAILED, ['The return movement could not be written.']);
+        }
+
+        return ['status' => self::OK, 'id' => $id, 'errors' => []];
+    }
     /* ═══════════════════════ Consuming a sale ═══════════════════════ */
 
     /**

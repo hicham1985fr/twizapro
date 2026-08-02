@@ -95,6 +95,20 @@ final class ReversalPolicy
                 'reason' => self::REASON_DISPOSITION_MISMATCH];
     }
 
+    /**
+     * What STATUS a return batch starts in, by disposition.
+     *
+     * Accepted units go to an OPEN batch — they may be sold again, if the
+     * inspection put them in a sellable place. Quarantined and damaged units
+     * go to a BLOCKED one: a blocked batch takes goods IN and lets nothing
+     * out, which is exactly what "physically here, commercially not available"
+     * means. The same mapping receiving uses for the same reason (ADR-177).
+     */
+    public static function batchStatusForDisposition(string $disposition): string
+    {
+        return $disposition === 'accepted' ? 'open' : 'blocked';
+    }
+
     /* ══════════════════════ Financial rules ══════════════════════ */
 
     /**
