@@ -915,6 +915,8 @@ class DiagnosticsService
             'module_version_stale_schema_current' => 'The module row is behind the code while the schema is already current',
             'upgrade_file_missing' => 'An upgrade file is missing for an expected transition',
             'upgrade_file_above_declared' => 'An upgrade file exists above the declared module version',
+            'module_source_walked_outside_index' => 'A file other than ModuleSourceIndex walks the module source tree',
+            'module_source_read_more_than_once' => 'A module source file was opened more than once in one run',
             'schema_history_duplicate_version' => 'A schema version is recorded more than once',
         ];
 

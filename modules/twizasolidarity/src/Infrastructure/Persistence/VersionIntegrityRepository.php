@@ -28,6 +28,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler;
+use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
 final class VersionIntegrityRepository
 {
@@ -43,14 +44,23 @@ final class VersionIntegrityRepository
     /** @var SchemaVersionRepository */
     private $versions;
 
+    /**
+     * The module's own source, read once for the whole request (ADR-199).
+     *
+     * @var ModuleSourceIndex
+     */
+    private $source;
+
     public function __construct(
         ?\Db $db = null,
         ?ModuleVersionReconciler $reconciler = null,
-        ?SchemaVersionRepository $versions = null
+        ?SchemaVersionRepository $versions = null,
+        ?ModuleSourceIndex $source = null
     ) {
         $this->db = $db ?: \Db::getInstance(_PS_USE_SQL_SLAVE_);
         $this->reconciler = $reconciler ?: new ModuleVersionReconciler($this->db);
         $this->versions = $versions ?: new SchemaVersionRepository($this->db);
+        $this->source = $source ?: ModuleSourceIndex::shared();
     }
 
     /**
@@ -201,6 +211,58 @@ final class VersionIntegrityRepository
             self::SEVERITY_ERROR,
             count($duplicates),
             implode(', ', $duplicates)
+        );
+
+        /* 11 — P17. Exactly one class may walk the module's own source tree.
+
+           Not a style rule. Fourteen diagnostics run on every load of the
+           health screen, and until P17 eight of them read and re-tokenised the
+           same 2.5 MB separately — one of them quadratically. That was 86% of
+           a 876 ms page (ADR-199).
+
+           This is the check that notices the day a fifteenth starts doing it
+           again. It reads the shipped source, so it catches the code rather
+           than the symptom, and it is normally zero. */
+        $walkers = [];
+
+        foreach ($this->source->paths(['src', 'controllers', 'upgrade']) as $path) {
+            $name = basename($path);
+
+            if ($name === 'ModuleSourceIndex.php') {
+                continue;
+            }
+
+            /* Comments AND strings stripped. A file that explains the rule in
+               a docblock is not breaking it, and neither is one that names the
+               class in a quoted string — which is exactly what THIS check does
+               two lines below, and what made it report itself the first time
+               it ran.
+
+               Fourth occurrence of that shape in this codebase (settlement,
+               P14 refunds, P15 publication policy, now this), and the same
+               answer each time: judge the tokens, not the prose (ADR-198). */
+            if (strpos($this->source->withoutCommentsAndStrings($path), 'RecursiveDirectoryIterator') !== false) {
+                $walkers[] = $name;
+            }
+        }
+
+        sort($walkers);
+
+        $out[] = $this->result(
+            'module_source_walked_outside_index',
+            self::SEVERITY_ERROR,
+            count($walkers),
+            implode(', ', $walkers)
+        );
+
+        /* 12 — and no file was opened twice while answering all of this. Zero
+           whenever the index is used as intended; the counter is what makes
+           "read once" a measured claim rather than an intention. */
+        $out[] = $this->result(
+            'module_source_read_more_than_once',
+            self::SEVERITY_ERROR,
+            $this->source->filesReadMoreThanOnce(),
+            ''
         );
 
         return $out;

@@ -1017,7 +1017,18 @@ One table, five columns, one policy, one shared write loop, four diagnostics, a
 recovery panel, 20 FR/AR strings, twelve test topics, four documents,
 ADR-196 … ADR-198.
 
-**P17 not started.** `authoritative_twiza` — publishing without a person
+## P17 — The module reads its own source once — **done** (2026-08-02)
+
+No schema change, no version change. The health screen cost 875.6 ms and 86% of
+it was diagnostics: eight of the fourteen walked the module tree and
+re-tokenised the same 2.5 MB separately, one of them quadratically. One class
+reads it now — 875.6 → 308.4 ms, with all 597 check results proven identical
+byte for byte and both boundary scans proven to still catch a real breach
+(ADR-199).
+
+Six test topics, two read-only guards, one document, ADR-199.
+
+**P18 not started.** `authoritative_twiza` — publishing without a person
 deciding — remains declared, refused and unbuilt. It differs from what P15 built
 in exactly one respect, and that respect is a governance decision again, not
 more code.

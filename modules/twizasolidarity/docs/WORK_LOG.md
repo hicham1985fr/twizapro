@@ -2498,3 +2498,51 @@ problems, in observe AND in advisory. `stock_available` fingerprint
 `628dec40e47a9d0e4229cf3fa32ee90c` unchanged. Mode left on `observe`.
 
 **P17 not started.**
+
+---
+
+## P17 — The module reads its own source once (2026-08-02)
+
+**The brief named no scope, and the roadmap's next phase was blocked.** The
+declared P17 was `authoritative_twiza` — publishing with no person deciding —
+which ADR-190 reserves for a governance decision the brief did not contain.
+Reported as a conflict rather than granted; it remains unbuilt.
+
+**What was done instead was measured first.** The health screen took 875.6 ms
+and 86% of it was diagnostics. Fourteen run on every load; eight walked the
+module tree and re-tokenised the same 2 483 KB separately.
+
+**The worst was quadratic and it was mine.** `rawSource($basename)`, added in
+P15 to fix a scanner reading its own documentation as a breach, walked the whole
+tree to find one file by name — once per file, inside a loop over every file.
+About 44 500 directory visits per page load. One repository: 494 ms for thirty
+checks, while repositories running fifty database checks cost forty.
+
+**One class reads the source now.** 875.6 → 308.4 ms for the screen, 1 037.6 →
+351.6 ms for the checks, 494 → 52 ms for the worst repository. The index reports
+212 files read, 3 directory walks, 0 read more than once.
+
+**An optimisation that changes an answer is a defect**, so the answers were
+hashed. All 597 checks identical before and after, byte for byte. And two
+deliberate breaches — a raw SQL write and an API call — were written into the
+live tree to prove both boundary scans still catch them.
+
+**The new guard reported itself on its first run**, having found
+`RecursiveDirectoryIterator` in its own string literal two lines below. Fourth
+time that shape has appeared in this codebase, and the same answer each time.
+
+**Three dead strippers and a redundant guard were removed** rather than left
+behind — the strippers moved into the index and nothing referenced them.
+
+**Operator visibility was proposed and declined.** The timing line was not
+added; the two checks appear on the existing integrity table instead.
+
+**Six diagnostics still tokenise directly and were left alone.** They read named
+files, not the tree, and measure at 9–30 ms. Converting them would be
+refactoring without a measured justification.
+
+**Final state.** 566 topics / 9130 assertions / 0 failures. 599 checks / 0
+problems. No schema change, no version change, no migration, no write.
+`stock_available` fingerprint `628dec40e47a9d0e4229cf3fa32ee90c` unchanged.
+
+**P18 not started.**

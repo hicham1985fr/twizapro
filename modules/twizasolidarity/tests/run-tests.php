@@ -16853,10 +16853,32 @@ $r->test('526. Twenty read-only diagnostics, and two of them scan the whole modu
         $r->assert(in_array($key, $keys, true), $key . ' is one of them');
     }
 
-    $r->assert(strpos($code, 'token_get_all') !== false,
+    /* P17 moved the reading, not the judging. The scans still strip comments
+       before deciding anything — they just no longer each open and tokenise
+       the same 2.5 MB to do it (ADR-199). */
+    $index = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Source/ModuleSourceIndex.php'));
+
+    $r->assert(strpos($index, 'token_get_all') !== false,
         'the source scans strip comments before judging');
-    $r->assert(strpos($code, "basename(\$path) === 'ParityIntegrityRepository.php'") !== false,
+    $r->assert(strpos($code, 'withoutComments(') !== false,
+        'and the coexistence scan asks the index for the stripped form');
+    $r->assert(strpos($code, 'withoutCommentsAndStrings(') !== false,
+        'and for the stripped-and-unquoted form where it looks for calls');
+
+    /* The self-exemption survives the move: this file holds the search terms,
+       so scanning it finds them. */
+    $r->assert(strpos($code, "\$name === 'ParityIntegrityRepository.php'") !== false,
         'and the scanner exempts itself, because it holds the search terms');
+
+    /* And it no longer reads the tree itself. This is the property P17
+       established, and the one a fifteenth diagnostic would quietly undo. */
+    $r->assert(strpos($code, 'RecursiveDirectoryIterator') === false,
+        'the coexistence scan no longer walks the module tree itself');
+    $r->assert(strpos($code, 'token_get_all') === false,
+        'nor tokenises source itself');
+    $r->assert(strpos($code, 'file_get_contents') === false,
+        'nor opens a module file itself');
 });
 
 /* ── 527 ── */
@@ -17933,6 +17955,192 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
         'no 1.7.0 migration was manufactured');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
+    $r->assertSame([], array_values(array_diff(
+        scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php'])),
+        'and the front controller directory still holds nothing but its index guard');
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17 — the module's own source, read once.
+
+   Fourteen diagnostics run on every load of the health screen. Eight of them
+   used to walk the module tree and re-tokenise the same 2.5 MB separately, and
+   one of them did it quadratically. Topics 561 to 566 pin the shape that
+   replaced it (ADR-199).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 561 ── */
+$r->test('561. Exactly one class walks the module source tree', function (TestRunner $r) use ($moduleDir) {
+    /* THE invariant P17 established. A fifteenth diagnostic that starts
+       walking the tree itself puts the 876 ms back, and this is what notices. */
+    $walkers = [];
+
+    foreach ([$moduleDir . '/src', $moduleDir . '/controllers', $moduleDir . '/upgrade'] as $dir) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir)) as $file) {
+            if ($file->getExtension() !== 'php') { continue; }
+
+            $path = $file->getPathname();
+
+            if (basename($path) === 'ModuleSourceIndex.php') { continue; }
+
+            /* Comments AND strings: a file that names the class in a docblock
+               or in a quoted search term is not calling it. That is what the
+               runtime check learned the hard way, on itself. */
+            $code = strip_php_comments_and_strings((string) file_get_contents($path));
+
+            if (strpos($code, 'RecursiveDirectoryIterator') !== false) {
+                $walkers[] = basename($path);
+            }
+        }
+    }
+
+    sort($walkers);
+    $r->assertSame([], $walkers, 'no file outside ModuleSourceIndex walks the module tree');
+
+    $index = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Source/ModuleSourceIndex.php'));
+    $r->assert(strpos($index, 'RecursiveDirectoryIterator') !== false,
+        'and the index does, because that is its job');
+});
+
+/* ── 562 ── */
+$r->test('562. The index reads each file once and tokenises each form once', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Source/ModuleSourceIndex.php'));
+
+    /* Three caches, one per question asked of a file. Without them the class
+       would be a directory walker with extra steps. */
+    foreach (['$this->raw[$path]', '$this->withoutComments[$path]',
+              '$this->withoutCommentsAndStrings[$path]'] as $cache) {
+        $r->assert(strpos($code, $cache) !== false, 'it remembers ' . $cache);
+    }
+
+    $r->assertSame(1, substr_count($code, 'file_get_contents'),
+        'and opens a file in exactly one place');
+    $r->assert(strpos($code, 'isset($this->raw[$path])') !== false,
+        'guarded, so a second ask does not reopen it');
+
+    /* The walk is cached per directory too. */
+    $r->assert(strpos($code, 'isset($this->paths[$key])') !== false,
+        'and a directory is walked once');
+
+    /* A TOTAL order. RecursiveDirectoryIterator returns whatever the
+       filesystem hands it, and findings that arrive in a different order on
+       each machine cannot be compared (ADR-131). */
+    $r->assert(strpos($code, 'sort($out)') !== false, 'and the file list is sorted');
+
+    /* READ-ONLY. The diagnostics above it are read-only by contract, and a
+       shared helper underneath them must not be what breaks that. */
+    foreach (['->execute(', '->insert(', '->update(', '->delete(',
+              'file_put_contents', 'unlink(', 'Configuration::updateValue'] as $write) {
+        $r->assert(strpos($code, $write) === false, 'the index never calls ' . $write);
+    }
+});
+
+/* ── 563 ── */
+$r->test('563. The two boundary scans no longer read anything themselves', function (TestRunner $r) use ($moduleDir) {
+    /* They still judge exactly what they judged. They stopped opening files to
+       do it — which is the whole of P17 and the reason the findings had to be
+       proven byte-identical before and after. */
+    foreach (['src/Infrastructure/Persistence/ParityIntegrityRepository.php',
+              'src/Infrastructure/Persistence/StockIntegrityRepository.php'] as $relative) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . '/' . $relative));
+        $name = basename($relative);
+
+        $r->assert(strpos($code, 'token_get_all') === false, $name . ' tokenises nothing itself');
+        $r->assert(strpos($code, 'RecursiveDirectoryIterator') === false,
+            $name . ' walks nothing itself');
+        $r->assert(strpos($code, 'file_get_contents') === false,
+            $name . ' opens no module file itself');
+        $r->assert(strpos($code, 'ModuleSourceIndex') !== false, $name . ' asks the index');
+    }
+
+    /* The quadratic one is gone by name, so it cannot come back by accident. */
+    $parity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ParityIntegrityRepository.php'));
+    $r->assert(strpos($parity, 'function rawSource') === false,
+        'rawSource() — which walked the whole tree to find one file by name, once per file — is gone');
+    $r->assert(strpos($parity, 'function moduleSources') === false,
+        'and so is the map it fed');
+    $r->assert(strpos($parity, 'sourcePaths()') !== false,
+        'replaced by a path list the index already has');
+});
+
+/* ── 564 ── */
+$r->test('564. Both boundary scans still judge exactly what they judged', function (TestRunner $r) use ($moduleDir) {
+    /* P17 is an optimisation, and an optimisation that changes an answer is a
+       defect. The patterns, the self-exemption and the one permitted caller
+       are all still here, unchanged. */
+    $parity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ParityIntegrityRepository.php'));
+
+    $r->assert(strpos($parity, 'INSERT\s+INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO') !== false,
+        'the SQL verbs are still word-anchored');
+    $r->assert(strpos($parity, "\$name === 'ParityIntegrityRepository.php'") !== false,
+        'the scanner still exempts itself, because it holds the search terms');
+    $r->assert(strpos($parity, "\$name === 'StockAvailableWriter.php'") !== false,
+        'and still permits the one file allowed to call the API (ADR-191)');
+    $r->assert(strpos($parity, 'withoutCommentsAndStrings(') !== false,
+        'and still strips strings before looking for a call');
+
+    $stock = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockIntegrityRepository.php'));
+
+    $r->assert(strpos($stock, "!== 'StockAvailableWriter.php'") !== false,
+        'the P5 scan keeps the same single exemption');
+    $r->assert(strpos($stock, 'StockAvailable::(update|set)') !== false,
+        'and the same API pattern');
+});
+
+/* ── 565 ── */
+$r->test('565. Two read-only checks guard the property, and both are declared', function (TestRunner $r) use ($moduleDir) {
+    $labels = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Service/DiagnosticsService.php'));
+
+    foreach (['module_source_walked_outside_index', 'module_source_read_more_than_once'] as $key) {
+        $r->assert(strpos($labels, "'" . $key . "' =>") !== false,
+            $key . ' has words an operator can read');
+    }
+
+    $version = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/VersionIntegrityRepository.php'));
+
+    $r->assert(strpos($version, "'module_source_walked_outside_index'") !== false,
+        'the walker check is produced');
+    $r->assert(strpos($version, "'module_source_read_more_than_once'") !== false,
+        'and so is the read-twice check');
+
+    /* Read-only, like everything else in that file. */
+    $r->assert(strpos($version, 'filesReadMoreThanOnce()') !== false,
+        'the second one asks the index for its own count');
+
+    /* This check searches for the class name, so it finds its own search term
+       — the fourth time that shape has appeared here. It must judge tokens,
+       not prose (ADR-198). */
+    $r->assert(strpos($version, 'withoutCommentsAndStrings(') !== false,
+        'and the walker check strips strings, or it reports itself');
+});
+
+/* ── 566 ── */
+$r->test('566. P17 changed no boundary, no schema and no write, and P18 is unbuilt',
+function (TestRunner $r) use ($moduleDir) {
+    /* An optimisation phase that moved a boundary would be an optimisation
+       phase in name only. */
+    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'the module version did not move');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'and neither did the schema');
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+        'no migration was manufactured');
+
+    $index = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Source/ModuleSourceIndex.php'));
+
+    $r->assert(preg_match('/->registerHook\s*\(/', $index) !== 1, 'the index registers no hook');
+    $r->assert(strpos($index, 'stock_available') === false,
+        'and has nothing to do with stock_available');
+    $r->assert(strpos($index, 'Db::') === false && strpos($index, '$this->db') === false,
+        'and touches no database');
+
+    $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'no Sync domain exists');
     $r->assertSame([], array_values(array_diff(
         scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php'])),
         'and the front controller directory still holds nothing but its index guard');

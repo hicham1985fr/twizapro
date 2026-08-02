@@ -4550,3 +4550,53 @@ CLI only, and its own approval.
 - **And every key must have a label.** A check with no words on the health
   screen is a machine code shown to an operator at the moment they have to
   decide something.
+
+### ADR-199 — The module reads its own source once
+
+- **Date.** 2026-08-02 (P17). **Status.** **accepted**.
+- **Decision.** `Infrastructure\Source\ModuleSourceIndex` is the only class that
+  walks the module's own source tree. Diagnostics that judge the shipped code
+  ask it for the raw, comment-stripped or comment-and-string-stripped form of a
+  file; none of them opens, walks or tokenises anything itself.
+- **What was wrong, measured before it was touched.** The health screen took
+  **875.6 ms**, of which `integrityChecks()` was **1 037 ms** when run alone —
+  86% of the page. Fourteen diagnostics run on it; eight walked the module tree
+  and re-tokenised the same 2 483 KB separately.
+- **The worst of it was quadratic, and it was mine.**
+  `ParityIntegrityRepository::rawSource($basename)` — added in P15 to fix a
+  scanner that was reading its own documentation as a breach — walked the WHOLE
+  tree to find one file by name, and was called once per file inside a loop over
+  every file. 211 files became roughly **44 500 directory visits per page load**.
+  That single repository cost **494 ms for thirty checks**, while repositories
+  running fifty database checks cost forty.
+- **Result.** Health screen **875.6 → 308.4 ms**; `integrityChecks()`
+  **1 037.6 → 351.6 ms**; `ParityIntegrity` **494 → 52 ms**. The index reports
+  212 files read, 3 directory walks, 0 read more than once.
+- **An optimisation that changes an answer is a defect**, so the answers were
+  fingerprinted. All 597 checks — key, severity, count and sample — hashed
+  before and after: `5b12fbe40ea7701bb48fb42fc6d5e048` both times, and the files
+  diff identically line for line.
+- **And the scanners were proven to still bite.** A raw SQL write against
+  `stock_available` and a `StockAvailable::setQuantity()` call were written into
+  the live module tree; both boundary scans caught both, and the tree verified
+  clean once they were removed.
+- **Keyed by path, not by basename.** The old map lost one of any two files
+  sharing a name; the new list judges both.
+- **Two read-only checks guard it.** `module_source_walked_outside_index` reads
+  the shipped source and reports any file other than the index that walks the
+  tree — proven to fire when a rogue scanner is added and to return to zero when
+  it is removed. `module_source_read_more_than_once` asks the index for its own
+  count, which is zero whenever it is used as intended.
+- **The walker check found its own search term** the first time it ran, in a
+  string literal two lines below itself — the fourth occurrence of that shape in
+  this codebase. Fixed the same way as ADR-198: judge the tokens, not the prose.
+- **Six diagnostics still tokenise directly**, and were deliberately left alone.
+  They read a handful of named files each, not the tree, and the measurements
+  show them at 9–30 ms — mostly database work. Converting them would be
+  refactoring without a measured justification.
+- **Operator visibility was offered and declined.** A timing line on the health
+  screen was proposed and rejected by the phase owner; the two checks appear on
+  the existing integrity table instead, which is where an operator already looks.
+  No display was added.
+- **No schema change, no version change, no write.** P17 moved reading, not
+  judging.
