@@ -2546,3 +2546,44 @@ problems. No schema change, no version change, no migration, no write.
 `stock_available` fingerprint `628dec40e47a9d0e4229cf3fa32ee90c` unchanged.
 
 **P18 not started.**
+
+---
+
+## P18 — On more than one shop, TWIZA publishes nothing (2026-08-02)
+
+**The brief named no scope again**, and the roadmap's next phase was still
+`authoritative_twiza`, still blocked by ADR-190. So the phase went looking for
+evidence instead of picking a feature.
+
+**It found one, in the newest and most dangerous subsystem.**
+`stock_available` is keyed by shop; TWIZA's ledger is not — `AvailabilityService`
+and `AvailabilityRepository` do not contain the string `id_shop` at all. The
+comparison joins a shop-less number to a shop-keyed table.
+
+Reproduced against the real repository with an injected connection, before
+anything was written: shop 1 holding 199 and shop 2 holding 7 for the same
+product produced ONE map entry — quantity 7 — and shop 1 became invisible. The
+per-line operation key is derived from `id_shop`, so a plan could only ever
+address the survivor. A product with no row fell back to `id_shop => 1`,
+hard-coded.
+
+**It refuses rather than fixes.** Giving the ledger a shop dimension is a
+modelling decision about what a sales point IS, not a safety patch. Inventing
+one here would be exactly the speculative architecture the brief forbids. So the
+three writing acts refuse, measuring survives and is marked untrustworthy, and
+the decision is written down for whoever takes the modelling question on.
+
+**A defect was introduced and caught by the live run.** The first gate asked
+`$this->repository->shopCount()`, and that is the PUBLICATION repository — no
+such method, a fatal on every plan, apply and recover. The static suite could
+not see it; the first live call did. It asks the parity service now.
+
+**Mutation-verified.** Removing the apply() gate: 3 failures. Declaring two
+shops supported: 3. Letting the policy touch the database: 2. Clean restore.
+
+**Final state.** 571 topics / 9184 assertions / 0 failures. 601 checks / 0
+problems. No schema change, no version change, no migration, no new write path,
+and the ledger still has no shop dimension — P18 added none.
+`stock_available` fingerprint `628dec40e47a9d0e4229cf3fa32ee90c` unchanged.
+
+**P19 not started.**

@@ -150,6 +150,7 @@ use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
 use Twiza\Solidarity\Application\Coexistence\StockPublicationService;
 use Twiza\Solidarity\Domain\Coexistence\PublicationRecoveryPolicy;
+use Twiza\Solidarity\Domain\Coexistence\ShopScopePolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\ParityIntegrityRepository;
@@ -16811,8 +16812,8 @@ $r->test('526. Twenty read-only diagnostics, and two of them scan the whole modu
     $r->assert(strpos($code, 'START TRANSACTION') === false, 'and open no transaction');
 
     $keys = ParityIntegrityRepository::keys();
-    $r->assertSame(30, count($keys), 'thirty checks are declared');
-    $r->assertSame(30, count(array_unique($keys)), 'and every key is unique');
+    $r->assertSame(32, count($keys), 'thirty-two checks are declared');
+    $r->assertSame(32, count(array_unique($keys)), 'and every key is unique');
 
     /* The count on its own is a magic number, and a magic number is what let
        this list drift: P15 added six checks to runAll() and none of them to
@@ -18144,6 +18145,178 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assertSame([], array_values(array_diff(
         scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php'])),
         'and the front controller directory still holds nothing but its index guard');
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P18 — the installations the publication path may serve.
+
+   `stock_available` is keyed by shop. TWIZA's ledger is not — a batch sits at
+   a sales point, and a sales point is not a shop. On one shop that is exactly
+   right. On two the comparison joins a shop-less number to a shop-keyed table,
+   and the old code resolved the ambiguity by letting the last row read win
+   (ADR-200).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 567 ── */
+$r->test('567. One shop is supported; more than one is refused', function (TestRunner $r) {
+    $r->assert(ShopScopePolicy::isSupported(1, false), 'one shop, feature off');
+    $r->assert(ShopScopePolicy::isSupported(1, true), 'one shop, feature on');
+    $r->assert(ShopScopePolicy::isSupported(0, false), 'and an installation mid-setup is not refused');
+
+    foreach ([2, 3, 17] as $shops) {
+        $r->assert(!ShopScopePolicy::isSupported($shops, true), $shops . ' shops with the feature on');
+        /* The feature flag is not the test. Two shop rows resolve
+           `stock_available` per shop whether or not multistore is switched on,
+           so the rows are what matters. */
+        $r->assert(!ShopScopePolicy::isSupported($shops, false),
+            $shops . ' shops with the feature OFF are refused too');
+    }
+
+    $ok = ShopScopePolicy::evaluate(1, false);
+    $r->assert($ok['supported'] === true, 'a supported installation says so');
+    $r->assertSame('', $ok['reason'], 'with no reason to give');
+
+    $no = ShopScopePolicy::evaluate(4, true);
+    $r->assert($no['supported'] === false, 'and a refused one says so');
+    $r->assertSame(ShopScopePolicy::REASON_MULTI_SHOP, $no['reason'], 'with a code to branch on');
+    $r->assertSame(4, $no['shops'], 'carrying the count');
+    $r->assert(strpos($no['message'], '4 shops') !== false, 'naming it in the message');
+    $r->assert(strpos($no['message'], 'no shop dimension') !== false,
+        'and saying WHY, not just that it refused');
+
+    /* Measuring is a different question from writing. */
+    $r->assert(ShopScopePolicy::measurementIsTrustworthy(1, false), 'measuring is trustworthy on one');
+    $r->assert(!ShopScopePolicy::measurementIsTrustworthy(2, true), 'and not on two');
+});
+
+/* ── 568 ── */
+$r->test('568. All three writing acts ask before anything else', function (TestRunner $r) use ($moduleDir) {
+    /* The outermost gate. It is the one the operator cannot satisfy by being
+       careful — no plan, approval or typed confirmation makes a shop-less
+       figure addressable to a shop. */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockPublicationService.php'));
+
+    $bounds = [
+        'plan' => 'public function approve(',
+        'apply' => 'public function shopScope(',
+        'recover' => 'public function shopScope(',
+    ];
+
+    foreach ($bounds as $method => $end) {
+        $body = substr($code, (int) strpos($code, 'public function ' . $method . '('));
+        $body = substr($body, 0, (int) strpos($body, $end));
+
+        $scope = strpos($body, 'shopScope()');
+        $r->assert($scope !== false, $method . '() asks the shop scope');
+
+        /* Before the mode, before the status, before the lock. */
+        foreach (['permitWrite(', 'START TRANSACTION'] as $later) {
+            $at = strpos($body, $later);
+
+            if ($at === false) { continue; }
+
+            $r->assert($scope < $at, $method . '() asks it before ' . trim($later, "( "));
+        }
+    }
+
+    /* Checked again at apply time and not only at plan time: a shop can be
+       added between the two, and the approval was for an installation that no
+       longer exists. */
+    $r->assertSame(3, substr_count($code, "\$scope = \$this->shopScope();"),
+        'three acts, three checks');
+
+    /* And it is asked of the class that owns the table. The first version
+       asked the publication repository, which has no such method — a fatal on
+       every plan, apply and recover, invisible to a static suite. */
+    $r->assert(strpos($code, '$this->parity->shopScope()') !== false,
+        'and asked of the parity service, which owns the repository that reads stock_available');
+});
+
+/* ── 569 ── */
+$r->test('569. Measuring is not refused, but says when it cannot be trusted', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockParityService.php'));
+
+    $r->assert(strpos($code, 'measurement_trustworthy') !== false,
+        'compare() reports whether its figures can be trusted');
+    $r->assert(strpos($code, "'shops' =>") !== false, 'and how many shops it saw');
+
+    /* compare() must NOT refuse. Knowing the two systems disagree is useful
+       even where the module may not act on it, and refusing would remove P14's
+       measurement from every multi-shop store. */
+    $compare = substr($code, (int) strpos($code, 'public function compare('));
+    $compare = substr($compare, 0, (int) strpos($compare, 'public function measure('));
+    $r->assert(strpos($compare, 'REASON_MULTI_SHOP') === false,
+        'and compare() itself never refuses');
+
+    $r->assert(strpos($code, 'public function shopScope(') !== false,
+        'the parity service answers the scope question');
+});
+
+/* ── 570 ── */
+$r->test('570. Two read-only checks report the shape of the installation', function (TestRunner $r) use ($moduleDir) {
+    $keys = ParityIntegrityRepository::keys();
+
+    foreach (['coexistence_multi_shop_unsupported', 'coexistence_products_span_shops'] as $key) {
+        $r->assert(in_array($key, $keys, true), $key . ' is declared');
+    }
+
+    $labels = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Service/DiagnosticsService.php'));
+
+    foreach (['coexistence_multi_shop_unsupported', 'coexistence_products_span_shops'] as $key) {
+        $r->assert(strpos($labels, "'" . $key . "' =>") !== false,
+            $key . ' has words an operator can read');
+    }
+
+    /* The second is the concrete evidence rather than the configuration: rows
+       the comparison would silently collapse into one. It is countable on any
+       installation, including a single-shop one, where it is zero. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockParityRepository.php'));
+
+    $r->assert(strpos($repo, 'COUNT(DISTINCT `id_shop`) > 1') !== false,
+        'and it counts products whose rows span shops');
+
+    /* Read from the shop table, not from Shop::getShops(), which filters by
+       the active context and would answer 1 on a multi-shop store viewed from
+       inside one shop. */
+    $r->assert(strpos($repo, "'shop`'") !== false || strpos($repo, "'shop`") !== false,
+        'the shop count is read from the shop table');
+    $r->assert(strpos($repo, 'Shop::getShops') === false,
+        'not from a context-filtered helper');
+});
+
+/* ── 571 ── */
+$r->test('571. P18 changed no schema, no version, no boundary, and P19 is unbuilt',
+function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'the module version did not move');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'and neither did the schema');
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+        'no migration was manufactured');
+
+    $policy = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Coexistence/ShopScopePolicy.php'));
+
+    /* A pure decision: no clock, no configuration, no database. */
+    foreach (['Configuration::', 'Db::', '->db', 'time()', 'Shop::'] as $forbidden) {
+        $r->assert(strpos($policy, $forbidden) === false, 'the policy reaches no ' . $forbidden);
+    }
+
+    $r->assert(preg_match('/->registerHook\s*\(/', $policy) !== 1, 'and registers no hook');
+
+    /* P18 refuses; it does not invent shop-aware ledger semantics. Giving the
+       ledger a shop dimension is a modelling decision about what a sales point
+       IS, and would be speculative architecture inside a safety patch. */
+    foreach (['src/Application/Availability/AvailabilityService.php',
+              'src/Infrastructure/Persistence/AvailabilityRepository.php'] as $relative) {
+        $ledger = (string) file_get_contents($moduleDir . '/' . $relative);
+        $r->assert(strpos($ledger, 'id_shop') === false,
+            basename($relative) . ' still has no shop dimension — P18 added none');
+    }
+
+    $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'no Sync domain exists');
 });
 
 exit($r->summary());

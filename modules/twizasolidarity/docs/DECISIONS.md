@@ -4600,3 +4600,58 @@ CLI only, and its own approval.
   No display was added.
 - **No schema change, no version change, no write.** P17 moved reading, not
   judging.
+
+### ADR-200 — On more than one shop, TWIZA publishes nothing
+
+- **Date.** 2026-08-02 (P18). **Status.** **accepted**. Supersedes no earlier
+  decision: no ADR ever claimed multi-shop was supported, and none is rewritten.
+- **Decision.** `plan()`, `apply()` and `recover()` refuse on any installation
+  with more than one shop. Measuring is not refused, but reports that its
+  figures are not trustworthy there.
+- **What is actually wrong.** `stock_available` is keyed by (product,
+  combination, **shop**). TWIZA's ledger is not: a batch sits at a storage
+  location belonging to a sales point, and a sales point is not a shop.
+  `AvailabilityService` and `AvailabilityRepository` do not contain the string
+  `id_shop` at all. The comparison therefore joins a shop-less number to a
+  shop-keyed table.
+- **Reproduced before anything was written**, against the real repository with
+  an injected connection — no live data touched:
+  - `shopQuantities()` keyed its map on (product, combination) only. Given shop
+    1 holding **199** and shop 2 holding **7** for the same product, it returned
+    **one** entry — quantity 7, shop 2. Shop 1 became invisible to the
+    comparison entirely.
+  - the per-line operation key is derived from `id_shop`, so a plan could only
+    ever address whichever shop survived that collision.
+  - a tracked product with no row at all fell back to `id_shop => 1`,
+    hard-coded.
+- **The consequence** on a two-shop store: TWIZA's sellable figure published
+  into an arbitrary shop, the other shop silently untouched and unreported.
+- **Why it refuses rather than fixes.** Making the ledger shop-aware is not a
+  bug fix — it is a modelling decision about whether a sales point maps to a
+  shop, to several, or to none, and it would change what a batch means. That is
+  a phase with its own contract, not something to invent inside a safety patch.
+  Until somebody takes that decision, the honest behaviour is the one this
+  module uses everywhere else: refuse what it cannot do correctly, and say why
+  (ADR-186, ADR-190).
+- **The shop count, not the feature flag.** Two shop rows resolve
+  `stock_available` per shop whether or not `PS_MULTISHOP_FEATURE_ACTIVE` is on,
+  so the rows are what the decision reads. It is a pure function of two numbers
+  — no clock, no configuration, no database — and testable without a shop.
+- **Read from the shop table, not `Shop::getShops()`**, which filters by the
+  active context and would answer 1 on a multi-shop store viewed from inside one
+  shop — exactly the reading that would keep the defect invisible.
+- **Checked at apply time as well as at plan time.** A shop can be added between
+  the two, and the approval an operator gave was for an installation that no
+  longer exists.
+- **Measuring survives.** Knowing the two systems disagree is useful even where
+  the module may not act, so `compare()` still runs and now reports `shops` and
+  `measurement_trustworthy` — the figures are simply marked as not a
+  shop-by-shop answer.
+- **A defect introduced and caught during the phase.** The first version asked
+  `$this->repository->shopCount()`, and `$this->repository` is the PUBLICATION
+  repository, which has no such method — a fatal on every plan, apply and
+  recover. The static suite could not see it; the live installation showed it on
+  the first call. It asks the parity service now, which owns the repository that
+  reads that table.
+- **Nothing else changed.** No schema, no version, no migration, no new write
+  path, and the ledger still has no shop dimension — P18 added none.

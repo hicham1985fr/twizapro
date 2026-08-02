@@ -1028,7 +1028,18 @@ byte for byte and both boundary scans proven to still catch a real breach
 
 Six test topics, two read-only guards, one document, ADR-199.
 
-**P18 not started.** `authoritative_twiza` — publishing without a person
+## P18 — Shop scope: on more than one shop, TWIZA publishes nothing — **done** (2026-08-02)
+
+No schema change, no version change. `stock_available` is keyed by shop and the
+ledger is not, so the comparison collapsed two shops into one — reproduced with
+shop 1 holding 199 and shop 2 holding 7 returning a single entry of 7. The three
+writing acts refuse on multi-shop; measuring survives and is marked
+untrustworthy. It refuses rather than fixes, because giving the ledger a shop
+dimension is a modelling decision, not a safety patch (ADR-200).
+
+Five test topics, two read-only checks, one document, ADR-200.
+
+**P19 not started.** `authoritative_twiza` — publishing without a person
 deciding — remains declared, refused and unbuilt. It differs from what P15 built
 in exactly one respect, and that respect is a governance decision again, not
 more code.

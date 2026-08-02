@@ -20,6 +20,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
 use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
+use Twiza\Solidarity\Domain\Coexistence\ShopScopePolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
 use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
@@ -59,6 +60,8 @@ final class ParityIntegrityRepository
             'coexistence_mode_unknown',
             'coexistence_mode_not_implemented',
             'coexistence_write_would_be_permitted',
+            'coexistence_multi_shop_unsupported',
+            'coexistence_products_span_shops',
             /* Structure */
             'parity_snapshot_table_missing',
             'parity_snapshot_unique_key_missing',
@@ -211,7 +214,28 @@ final class ParityIntegrityRepository
            ignore diagnostics. The mode is already on the screen, in words, in
            the panel directly above (ADR-195). */
 
+        /* P18 — an installation the publication path cannot address.
+
+           The ledger has no shop dimension: a batch sits at a sales point, not
+           at a shop. On one shop that is exactly right; on two the comparison
+           joins a shop-less number to a shop-keyed table, and the old code
+           resolved the ambiguity by letting the last row read win.
+
+           Reported as an error rather than a warning because on such an
+           installation every figure on the coexistence panel is derived from an
+           arbitrary shop (ADR-200). */
+        $repository = new StockParityRepository($this->db);
+        $shops = $repository->shopCount();
+        $scope = ShopScopePolicy::evaluate($shops,
+            method_exists('\Shop', 'isFeatureActive') ? (bool) \Shop::isFeatureActive() : false);
+
         return [
+            $this->staticResult('coexistence_multi_shop_unsupported', self::SEVERITY_ERROR,
+                $scope['supported'] ? 0 : 1, $scope['supported'] ? '' : $shops . ' shops'),
+            /* The concrete evidence, countable on any installation: rows the
+               comparison would silently collapse into one. */
+            $this->staticResult('coexistence_products_span_shops', self::SEVERITY_ERROR,
+                $repository->productsSpanningShops(), ''),
             $this->staticResult('coexistence_mode_unknown', self::SEVERITY_ERROR, $unknown, $mode),
             $this->staticResult('coexistence_mode_not_implemented', self::SEVERITY_ERROR,
                 $unbuilt, $unbuilt === 1 ? $mode : ''),
