@@ -107,7 +107,12 @@ final class StockPublicationStatus
             self::APPROVED => [self::APPLYING, self::CANCELLED],
             self::APPLYING => [self::APPLIED, self::PARTIALLY_APPLIED, self::FAILED],
             self::APPLIED => [self::REVERTED],
-            self::PARTIALLY_APPLIED => [self::REVERTED],
+            /* P16 adds the way back to `applying`. A publication that finished
+               with lines that failed can be retried, and a retry re-claims
+               before it writes exactly as an apply does — otherwise those
+               lines are stranded one level below the ones P16 was built to
+               rescue (ADR-197). Nothing else gained a new successor. */
+            self::PARTIALLY_APPLIED => [self::REVERTED, self::APPLYING],
             self::FAILED => [],
             self::REVERTED => [],
             self::CANCELLED => [],

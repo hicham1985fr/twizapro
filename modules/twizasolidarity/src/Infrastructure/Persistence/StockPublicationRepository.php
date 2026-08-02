@@ -33,6 +33,7 @@ final class StockPublicationRepository
 {
     public const TABLE_PUBLICATION = 'ts_stock_publication';
     public const TABLE_LINE = 'ts_stock_publication_line';
+    public const TABLE_RECOVERY = 'ts_stock_publication_recovery';
 
     /** @var \Db */
     private $db;
@@ -272,6 +273,96 @@ final class StockPublicationRepository
         ];
     }
 
+    /* ═══════════════════════ Recovery ═══════════════════════ */
+
+    /** @param array<string, mixed> $data */
+    public function createRecovery(array $data): int
+    {
+        return $this->db->insert(self::TABLE_RECOVERY, $data, true)
+            ? (int) $this->db->Insert_ID() : 0;
+    }
+
+    /** @param array<string, mixed> $data */
+    public function updateRecovery(int $id, array $data): bool
+    {
+        return (bool) $this->db->update(self::TABLE_RECOVERY, $data,
+            '`id_ts_stock_publication_recovery` = ' . (int) $id, 0, true);
+    }
+
+    /** @return array<string, mixed>|null */
+    public function findRecoveryByOperationKey(string $key): ?array
+    {
+        $rows = $this->db->executeS(
+            'SELECT * FROM `' . _DB_PREFIX_ . self::TABLE_RECOVERY . '`
+             WHERE `operation_key` = "' . pSQL($key) . '"'
+        );
+
+        return is_array($rows) && $rows !== [] ? $rows[0] : null;
+    }
+
+    /**
+     * Every recovery attempt on one publication, oldest first.
+     *
+     * Oldest first because they are read as a story: what stopped, what the
+     * first attempt found, what the second one had left to do.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recoveries(int $idPublication, int $limit = 50): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT * FROM `' . _DB_PREFIX_ . self::TABLE_RECOVERY . '`
+             WHERE `id_ts_stock_publication` = ' . (int) $idPublication . '
+             ORDER BY `attempt_number` ASC, `id_ts_stock_publication_recovery` ASC
+             LIMIT ' . max(1, min(200, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * Publications that stopped and can be finished.
+     *
+     * `applying` is a claim nobody released. `partially_applied` is a run that
+     * finished leaving lines behind. Both are only interesting here if
+     * something is actually outstanding — a publication with no unapplied line
+     * needs finalising, not writing, and the caller tells them apart by the
+     * count this returns.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recoverable(int $limit = 50): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT p.*,
+                    (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_LINE . '` l
+                      WHERE l.`id_ts_stock_publication` = p.`id_ts_stock_publication`
+                        AND l.`decision` = "' . pSQL(StockPublicationPolicy::DECISION_APPLY) . '"
+                        AND l.`applied` = 0) AS `lines_outstanding`
+             FROM `' . _DB_PREFIX_ . self::TABLE_PUBLICATION . '` p
+             WHERE p.`status` IN ("' . pSQL(StockPublicationStatus::APPLYING) . '",
+                                  "' . pSQL(StockPublicationStatus::PARTIALLY_APPLIED) . '")
+             ORDER BY p.`claimed_at` ASC, p.`id_ts_stock_publication` ASC
+             LIMIT ' . max(1, min(200, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** How many publications are sitting in a claim nobody released. */
+    public function countStuck(): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_PUBLICATION . '`
+             WHERE `status` = "' . pSQL(StockPublicationStatus::APPLYING) . '"');
+    }
+
+    public function countRecoveries(): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_RECOVERY . '`');
+    }
+
     /* ═══════════════════════ Codes and counts ═══════════════════════ */
 
     public function nextCode(string $now): string
@@ -326,10 +417,15 @@ final class StockPublicationRepository
         $publication = $this->findByCode($code);
 
         if ($publication === null) {
-            return ['publication' => 0, 'lines' => 0];
+            return ['publication' => 0, 'lines' => 0, 'recoveries' => 0];
         }
 
         $id = (int) $publication['id_ts_stock_publication'];
+
+        /* Recoveries first: they name the publication, and a fixture that
+           removed the parent first would leave them pointing at nothing. */
+        $this->db->delete(self::TABLE_RECOVERY, '`id_ts_stock_publication` = ' . $id);
+        $recoveries = (int) $this->db->Affected_Rows();
 
         $this->db->delete(self::TABLE_LINE, '`id_ts_stock_publication` = ' . $id);
         $lines = (int) $this->db->Affected_Rows();
@@ -337,6 +433,6 @@ final class StockPublicationRepository
         $this->db->delete(self::TABLE_PUBLICATION, '`id_ts_stock_publication` = ' . $id);
         $publications = (int) $this->db->Affected_Rows();
 
-        return ['publication' => $publications, 'lines' => $lines];
+        return ['publication' => $publications, 'lines' => $lines, 'recoveries' => $recoveries];
     }
 }

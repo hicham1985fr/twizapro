@@ -51,6 +51,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Application\Coexistence;
 
 use Twiza\Solidarity\Domain\Availability\Clock;
+use Twiza\Solidarity\Domain\Coexistence\PublicationRecoveryPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationStatus;
@@ -371,97 +372,28 @@ final class StockPublicationService
             $this->repository->update($id, [
                 'status' => StockPublicationStatus::APPLYING,
                 'applied_by_employee' => $idEmployee,
+                /* P16: the claim now carries a time. Without one, nothing can
+                   tell a run that is happening from a run that died, and
+                   recovery would be free to take over a slow apply (ADR-197). */
+                'claimed_at' => $now,
+                'claim_token' => self::derivedClaimToken($code, 0),
                 'updated_at' => $now,
             ]);
 
             $lines = $this->repository->lockApplicableLines($id);
 
-            $applied = 0;
-            $skipped = 0;
-            $failed = 0;
-            $unitsBefore = 0;
-            $unitsAfter = 0;
+            /* THE write loop. `recover()` calls the same one — see
+               `writeLines()` for why there is not a second copy of it. */
+            $work = $this->writeLines($lines, $now, false);
 
-            foreach ($lines as $line) {
-                $idLine = (int) $line['id_ts_stock_publication_line'];
-                $idProduct = (int) $line['id_product'];
-                $idAttribute = (int) $line['id_product_attribute'];
-                $idShop = (int) $line['id_shop'];
-                $previous = (int) $line['previous_quantity'];
-                $target = (int) $line['new_quantity'];
-
-                /* Read the shop again. The plan is a photograph, and between
-                   the photograph and the write an order may have been placed. */
-                $observed = $this->writer->currentQuantity($idProduct, $idAttribute, $idShop);
-
-                if ($observed === null) {
-                    $this->repository->updateLine($idLine, [
-                        'observed_quantity' => null,
-                        'decision' => StockPublicationPolicy::DECISION_SKIP,
-                        'reason' => StockAvailableWriter::REFUSED_NO_ROW,
-                        'delta' => 0,
-                    ]);
-                    ++$skipped;
-
-                    continue;
-                }
-
-                $applicable = StockPublicationPolicy::stillApplicable($previous, $observed, $target);
-
-                if (!$applicable['ok']) {
-                    $this->repository->updateLine($idLine, [
-                        'observed_quantity' => $observed,
-                        'decision' => StockPublicationPolicy::DECISION_SKIP,
-                        'reason' => $applicable['reason'],
-                        'delta' => 0,
-                    ]);
-                    ++$skipped;
-
-                    continue;
-                }
-
-                $result = $this->writer->publish($idProduct, $idAttribute, $target, $idShop);
-
-                if (!$result['ok']) {
-                    $this->repository->updateLine($idLine, [
-                        'observed_quantity' => $observed,
-                        'failure' => substr((string) $result['code'] . ': ' . (string) $result['message'], 0, 160),
-                        'delta' => 0,
-                    ]);
-                    ++$failed;
-
-                    continue;
-                }
-
-                $this->repository->updateLine($idLine, [
-                    'observed_quantity' => $observed,
-                    'new_quantity' => (int) $result['after'],
-                    'delta' => (int) $result['after'] - $previous,
-                    'applied' => 1,
-                    'applied_at' => $now,
-                    'failure' => '',
-                ]);
-
-                ++$applied;
-                $unitsBefore += $previous;
-                $unitsAfter += (int) $result['after'];
-            }
+            $applied = (int) $work['applied'];
+            $skipped = (int) $work['skipped'];
+            $failed = (int) $work['failed'];
+            $unitsBefore = (int) $work['units_before'];
+            $unitsAfter = (int) $work['units_after'];
 
             $counts = $this->repository->lineCounts($id);
-
-            /* `applied` is claimed only when every line that intended to write
-               did. Anything else is `partially_applied`, including the case
-               where all of them were skipped as stale — which is a real and
-               honest outcome, not a failure. */
-            if ($applied === 0 && ($skipped > 0 || $failed > 0)) {
-                $final = $failed > 0 && $skipped === 0
-                    ? StockPublicationStatus::FAILED
-                    : StockPublicationStatus::PARTIALLY_APPLIED;
-            } elseif ($skipped === 0 && $failed === 0) {
-                $final = StockPublicationStatus::APPLIED;
-            } else {
-                $final = StockPublicationStatus::PARTIALLY_APPLIED;
-            }
+            $final = self::finalStatusFor($applied, $skipped, $failed);
 
             $this->repository->update($id, [
                 'status' => $final,
@@ -496,6 +428,245 @@ final class StockPublicationService
             return self::refuse('apply_failed',
                 get_class($e) . ': ' . substr($e->getMessage(), 0, 160));
         }
+    }
+
+    /* ═══════════════════════ 3b. Recover ═══════════════════════ */
+
+    /**
+     * Finish a publication that stopped halfway.
+     *
+     * IT NEVER CREATES A PUBLICATION. It works on the one whose code it was
+     * given, under that code, and adds an attempt to its record. There is no
+     * call to `nextCode()` and no insert into the publication table anywhere
+     * below — a recovery that made a second publication would double every
+     * count the first one holds, and both would claim the same quantities
+     * (ADR-197).
+     *
+     * The same lock, the same claim and the same write loop an apply uses. The
+     * one thing that differs is how an outstanding line is judged, and that
+     * difference is the whole point: `stillApplicable()` asks "has the shop
+     * moved since the plan", and for a line the crashed run already wrote the
+     * answer is yes — because this publication moved it. Answering "leave it
+     * alone" is what stranded it.
+     *
+     * @return array<string, mixed>
+     */
+    public function recover(string $code, int $idEmployee, string $note = ''): array
+    {
+        if ($idEmployee <= 0) {
+            return self::refuse('employee_required', 'A recovery must name the employee who ran it.');
+        }
+
+        $mode = $this->parity->mode();
+        $permission = StockAvailableCoexistencePolicy::permitWrite($mode);
+
+        if (!$permission['allowed']) {
+            /* Recovery writes quantities. It is gated on the mode exactly as
+               the apply it is finishing was. */
+            return self::refuse($permission['reason'], $permission['message']);
+        }
+
+        $now = $this->clock->now();
+        $grace = $this->claimGraceSeconds();
+
+        $this->db->execute('START TRANSACTION');
+
+        try {
+            $publication = $this->repository->lockByCode($code);
+
+            if ($publication === null) {
+                $this->db->execute('ROLLBACK');
+
+                return self::refuse('publication_not_found', 'No such publication.');
+            }
+
+            $status = (string) $publication['status'];
+
+            if (!PublicationRecoveryPolicy::isRecoverable($status)) {
+                $this->db->execute('ROLLBACK');
+
+                return self::refuse(PublicationRecoveryPolicy::REFUSED_STATUS,
+                    'Publication ' . $code . ' is ' . $status . '. Only one that stopped part-way '
+                    . 'can be recovered.');
+            }
+
+            $timing = PublicationRecoveryPolicy::mayRecoverYet(
+                $status, $publication['claimed_at'] === null ? null : (string) $publication['claimed_at'],
+                $now, $grace);
+
+            if (!$timing['ok']) {
+                /* A claim that is still fresh may belong to a run happening
+                   right now. Taking it over would put two processes on the
+                   same rows — the very thing the claim exists to prevent. */
+                $this->db->execute('ROLLBACK');
+
+                return self::refuse(PublicationRecoveryPolicy::REFUSED_TOO_FRESH,
+                    'Publication ' . $code . ' was claimed too recently to take over. '
+                    . 'Wait ' . (int) $timing['wait'] . ' more second(s), in case it is still running.');
+            }
+
+            $id = (int) $publication['id_ts_stock_publication'];
+            $attempt = (int) $publication['recovery_count'] + 1;
+            $key = PublicationRecoveryPolicy::derivedKey($code, $attempt);
+
+            if ($this->repository->findRecoveryByOperationKey($key) !== null) {
+                /* The key is derived from the attempt number, so this means the
+                   same attempt is being recorded twice. */
+                $this->db->execute('ROLLBACK');
+
+                return self::refuse(PublicationRecoveryPolicy::REFUSED_ATTEMPT_EXISTS,
+                    'Recovery attempt ' . $attempt . ' of ' . $code . ' is already recorded.');
+            }
+
+            $lines = $this->repository->lockApplicableLines($id);
+
+            if ($lines === [] && $status === StockPublicationStatus::PARTIALLY_APPLIED) {
+                $this->db->execute('ROLLBACK');
+
+                return self::refuse(PublicationRecoveryPolicy::REFUSED_NOTHING,
+                    'Publication ' . $code . ' has no outstanding line to recover.');
+            }
+
+            $attemptRow = [
+                'id_ts_stock_publication' => $id,
+                'code' => $code,
+                'operation_key' => $key,
+                'attempt_number' => $attempt,
+                'policy_version' => PublicationRecoveryPolicy::VERSION,
+                'status_before' => $status,
+                'claim_age_seconds' => $timing['age'],
+                'lines_pending' => count($lines),
+                'id_employee' => $idEmployee,
+                'started_at' => $now,
+                'created_at' => $now,
+            ];
+
+            /* `outcome`, `status_after` and `note` are omitted rather than sent
+               empty. The insert runs with `$null_values = true`, which turns an
+               empty string into NULL, and all three are NOT NULL with a default
+               — so sending '' would fail the constraint instead of taking the
+               default. The same trap P12 hit on `opened_at`. */
+            if (trim($note) !== '') {
+                $attemptRow['note'] = substr($note, 0, 255);
+            }
+
+            $idRecovery = $this->repository->createRecovery($attemptRow);
+
+            if ($idRecovery <= 0) {
+                $this->db->execute('ROLLBACK');
+
+                return self::refuse('recovery_not_written', 'The recovery attempt could not be recorded.');
+            }
+
+            /* Re-claim before writing, exactly as `apply()` claims before
+               writing, and for the same reason (ADR-194). */
+            $this->repository->update($id, [
+                'status' => StockPublicationStatus::APPLYING,
+                'claimed_at' => $now,
+                'claim_token' => self::derivedClaimToken($code, $attempt),
+                'recovery_count' => $attempt,
+                'last_recovered_at' => $now,
+                'recovered_by_employee' => $idEmployee,
+                'updated_at' => $now,
+            ]);
+
+            $work = $this->writeLines($lines, $now, true);
+
+            $written = (int) $work['applied'];
+            $adopted = (int) $work['adopted'];
+            $skipped = (int) $work['skipped'];
+            $failed = (int) $work['failed'];
+
+            $counts = $this->repository->lineCounts($id);
+
+            /* The final status is judged over the WHOLE publication, not over
+               this attempt: a recovery that resolves the last outstanding line
+               of a publication whose earlier lines all landed makes it
+               `applied`, however many attempts it took. */
+            $outstanding = (int) $counts['intended'] - (int) $counts['applied'];
+            $final = self::finalStatusFor((int) $counts['applied'],
+                $outstanding, (int) $counts['failed']);
+
+            $publicationUpdate = [
+                'status' => $final,
+                'applied_lines' => (int) $counts['applied'],
+                'skipped_lines' => (int) $counts['skipped'],
+                'failed_lines' => $failed,
+                'units_delta' => (int) $counts['units_delta'],
+                'updated_at' => $now,
+            ];
+
+            if ((string) $publication['applied_at'] === '' || $publication['applied_at'] === null) {
+                $publicationUpdate['applied_at'] = $now;
+            }
+
+            $this->repository->update($id, $publicationUpdate);
+
+            $outcome = PublicationRecoveryPolicy::outcomeFor($written, $adopted, $skipped, $failed);
+
+            $this->repository->updateRecovery($idRecovery, [
+                'status_after' => $final,
+                'lines_written' => $written,
+                'lines_already_done' => $adopted,
+                'lines_skipped' => $skipped,
+                'lines_failed' => $failed,
+                'units_delta' => (int) $work['units_after'] - (int) $work['units_before'],
+                'outcome' => $outcome,
+                'finished_at' => $now,
+            ]);
+
+            $this->db->execute('COMMIT');
+
+            return array_merge(self::accept('recovered',
+                'Recovered ' . $code . ': ' . $written . ' line(s) written, '
+                . $adopted . ' already done by the interrupted run.'), [
+                'code' => $code,
+                'attempt' => $attempt,
+                'status' => $final,
+                'status_before' => $status,
+                'outcome' => $outcome,
+                'lines_pending' => count($lines),
+                'lines_written' => $written,
+                'lines_already_done' => $adopted,
+                'lines_skipped' => $skipped,
+                'lines_failed' => $failed,
+                'claim_age_seconds' => $timing['age'],
+                'stock_available_written' => $written > 0,
+                'stock_available_rows_changed' => $written,
+            ]);
+        } catch (\Throwable $e) {
+            $this->db->execute('ROLLBACK');
+
+            return self::refuse('recovery_failed',
+                get_class($e) . ': ' . substr($e->getMessage(), 0, 160));
+        }
+    }
+
+    /** How long a claim must stand before it may be taken over. */
+    public function claimGraceSeconds(): int
+    {
+        $configured = \Configuration::get(PublicationRecoveryPolicy::CONFIG_GRACE_SECONDS);
+
+        if ($configured === false || (string) $configured === '' || (int) $configured < 0) {
+            return PublicationRecoveryPolicy::DEFAULT_GRACE_SECONDS;
+        }
+
+        return (int) $configured;
+    }
+
+    /** Publications that stopped and can be finished. */
+    public function recoverable(int $limit = 50): array
+    {
+        return $this->repository->recoverable($limit);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function recoveries(string $code, int $limit = 50): array
+    {
+        $publication = $this->repository->findByCode($code);
+
+        return $publication === null
+            ? [] : $this->repository->recoveries((int) $publication['id_ts_stock_publication'], $limit);
     }
 
     /* ═══════════════════════ 4. Revert ═══════════════════════ */
@@ -716,6 +887,182 @@ final class StockPublicationService
     }
 
     /* ═══════════════════════ Internals ═══════════════════════ */
+
+    /**
+     * THE loop that writes lines. There is exactly one.
+     *
+     * `apply()` and `recover()` both call it. Writing a second copy for
+     * recovery would have been easier and is exactly the mistake P15 opened
+     * with: when the same decision is implemented twice, the two copies get
+     * different rules, and the shorter one wins somewhere nobody is looking
+     * (ADR-098, ADR-189).
+     *
+     * `$recovering` changes ONE judgement — how an outstanding line is read:
+     *
+     *   apply      `StockPublicationPolicy::stillApplicable()`. The plan is a
+     *              photograph; a row that moved since belongs to somebody else.
+     *   recover    `PublicationRecoveryPolicy::classifyLine()`. A row already
+     *              holding the target was moved by THIS publication's own
+     *              interrupted run, and is adopted rather than skipped.
+     *
+     * Everything else — the re-read, the writer, the failure handling, the
+     * bookkeeping — is shared, so it cannot drift.
+     *
+     * MUST be called inside the caller's transaction, and it opens none of its
+     * own: MySQL has no nested transactions, and a `START TRANSACTION` here
+     * would commit the caller's and drop the row lock (ADR-194).
+     *
+     * @param array<int, array<string, mixed>> $lines
+     *
+     * @return array<string, int>
+     */
+    private function writeLines(array $lines, string $now, bool $recovering): array
+    {
+        $applied = 0;
+        $adopted = 0;
+        $skipped = 0;
+        $failed = 0;
+        $unitsBefore = 0;
+        $unitsAfter = 0;
+
+        foreach ($lines as $line) {
+            $idLine = (int) $line['id_ts_stock_publication_line'];
+            $idProduct = (int) $line['id_product'];
+            $idAttribute = (int) $line['id_product_attribute'];
+            $idShop = (int) $line['id_shop'];
+            $previous = (int) $line['previous_quantity'];
+            $target = (int) $line['new_quantity'];
+
+            /* Read the shop again. The plan is a photograph, and between the
+               photograph and the write an order may have been placed. */
+            $observed = $this->writer->currentQuantity($idProduct, $idAttribute, $idShop);
+
+            if ($observed === null) {
+                $this->repository->updateLine($idLine, [
+                    'observed_quantity' => null,
+                    'decision' => StockPublicationPolicy::DECISION_SKIP,
+                    'reason' => StockAvailableWriter::REFUSED_NO_ROW,
+                    'delta' => 0,
+                ]);
+                ++$skipped;
+
+                continue;
+            }
+
+            if ($recovering) {
+                $judgement = PublicationRecoveryPolicy::classifyLine($previous, $observed, $target);
+                $action = $judgement['action'];
+                $reason = $judgement['reason'];
+            } else {
+                $applicable = StockPublicationPolicy::stillApplicable($previous, $observed, $target);
+                $action = $applicable['ok']
+                    ? PublicationRecoveryPolicy::ACTION_WRITE : PublicationRecoveryPolicy::ACTION_SKIP;
+                $reason = $applicable['reason'];
+            }
+
+            if ($action === PublicationRecoveryPolicy::ACTION_SKIP) {
+                $this->repository->updateLine($idLine, [
+                    'observed_quantity' => $observed,
+                    'decision' => StockPublicationPolicy::DECISION_SKIP,
+                    'reason' => $reason,
+                    'delta' => 0,
+                ]);
+                ++$skipped;
+
+                continue;
+            }
+
+            if ($action === PublicationRecoveryPolicy::ACTION_ADOPT) {
+                /* The shop already holds what this publication was taking it
+                   to. Record it as applied — WITHOUT writing it again — so the
+                   quantity is accounted for and a revert can put it back. That
+                   is the whole of the fix: before P16 this line sat unmarked,
+                   the write sat on the shop front, and neither apply nor
+                   revert could reach it. */
+                $this->repository->updateLine($idLine, [
+                    'observed_quantity' => $observed,
+                    'new_quantity' => $observed,
+                    'delta' => $observed - $previous,
+                    'applied' => 1,
+                    'applied_at' => $now,
+                    'reason' => $reason,
+                    'failure' => '',
+                ]);
+
+                ++$adopted;
+                $unitsBefore += $previous;
+                $unitsAfter += $observed;
+
+                continue;
+            }
+
+            $result = $this->writer->publish($idProduct, $idAttribute, $target, $idShop);
+
+            if (!$result['ok']) {
+                $this->repository->updateLine($idLine, [
+                    'observed_quantity' => $observed,
+                    'failure' => substr((string) $result['code'] . ': ' . (string) $result['message'], 0, 160),
+                    'delta' => 0,
+                ]);
+                ++$failed;
+
+                continue;
+            }
+
+            $this->repository->updateLine($idLine, [
+                'observed_quantity' => $observed,
+                'new_quantity' => (int) $result['after'],
+                'delta' => (int) $result['after'] - $previous,
+                'applied' => 1,
+                'applied_at' => $now,
+                'reason' => $recovering ? $reason : (string) $line['reason'],
+                'failure' => '',
+            ]);
+
+            ++$applied;
+            $unitsBefore += $previous;
+            $unitsAfter += (int) $result['after'];
+        }
+
+        return ['applied' => $applied, 'adopted' => $adopted, 'skipped' => $skipped,
+            'failed' => $failed, 'units_before' => $unitsBefore, 'units_after' => $unitsAfter];
+    }
+
+    /**
+     * The status a run ends on, judged once.
+     *
+     * `applied` is claimed only when every line that intended to write did.
+     * Anything else is `partially_applied`, including the case where all of
+     * them were skipped as stale — a real and honest outcome, not a failure.
+     *
+     * Shared by `apply()` and `recover()` so the two can never disagree about
+     * what "finished" means.
+     */
+    private static function finalStatusFor(int $applied, int $skipped, int $failed): string
+    {
+        if ($applied === 0 && ($skipped > 0 || $failed > 0)) {
+            return $failed > 0 && $skipped === 0
+                ? StockPublicationStatus::FAILED
+                : StockPublicationStatus::PARTIALLY_APPLIED;
+        }
+
+        if ($skipped === 0 && $failed === 0) {
+            return StockPublicationStatus::APPLIED;
+        }
+
+        return StockPublicationStatus::PARTIALLY_APPLIED;
+    }
+
+    /**
+     * Who holds the claim.
+     *
+     * Derived from the publication and the attempt, never from the clock, so a
+     * replayed request produces the same token rather than a new one.
+     */
+    public static function derivedClaimToken(string $code, int $attempt): string
+    {
+        return 'ts_clm_' . substr(hash('sha256', 'claim|' . $code . '|' . $attempt), 0, 40);
+    }
 
     /**
      * One status change, locked, checked against the transition table.
