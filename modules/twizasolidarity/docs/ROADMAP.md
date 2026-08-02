@@ -1039,7 +1039,19 @@ dimension is a modelling decision, not a safety patch (ADR-200).
 
 Five test topics, two read-only checks, one document, ADR-200.
 
-**P19 not started.** `authoritative_twiza` — publishing without a person
+## P19 — Governance: `authoritative_twiza` is refused — **done** (2026-08-02)
+
+No code shipped, deliberately. ADR-190 reserved the authoritative modes for a
+governance decision; P19 took it and refused on four independent grounds: the
+ledger is empty (0 tracked products against 19 581 published units), the
+attended path has never run once (0 publications), it would write nothing today
+(all 77 rows untracked), and it cannot be triggered without undoing a refusal
+taken in three earlier phases (ADR-201).
+
+One read-only guard, four test topics, one assessment document, ADR-201. Six
+preconditions recorded for whoever reconsiders.
+
+**P20 not started.** `authoritative_twiza` — publishing without a person
 deciding — remains declared, refused and unbuilt. It differs from what P15 built
 in exactly one respect, and that respect is a governance decision again, not
 more code.

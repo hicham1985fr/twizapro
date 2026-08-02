@@ -16812,8 +16812,8 @@ $r->test('526. Twenty read-only diagnostics, and two of them scan the whole modu
     $r->assert(strpos($code, 'START TRANSACTION') === false, 'and open no transaction');
 
     $keys = ParityIntegrityRepository::keys();
-    $r->assertSame(32, count($keys), 'thirty-two checks are declared');
-    $r->assertSame(32, count(array_unique($keys)), 'and every key is unique');
+    $r->assertSame(33, count($keys), 'thirty-three checks are declared');
+    $r->assertSame(33, count(array_unique($keys)), 'and every key is unique');
 
     /* The count on its own is a magic number, and a magic number is what let
        this list drift: P15 added six checks to runAll() and none of them to
@@ -18317,6 +18317,158 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'no Sync domain exists');
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P19 — the governance decision on `authoritative_twiza`.
+
+   ADR-190 reserved the authoritative modes for an explicit governance
+   decision. P19 took it and REFUSED, on evidence (ADR-201). These topics pin
+   the refusal so it cannot be undone quietly, and pin the preconditions so a
+   later phase has to satisfy them deliberately.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 572 ── */
+$r->test('572. No implemented mode writes without a person deciding', function (TestRunner $r) {
+    /* THE guarantee P19 decided to keep. `advisory` writes, but only what an
+       operator approved; that is the one respect in which it differs from
+       `authoritative_twiza`, and it is the whole of the decision. */
+    $unattended = [];
+
+    foreach (CoexistenceMode::implemented() as $mode) {
+        if ($mode !== CoexistenceMode::ADVISORY
+            && CoexistenceMode::wouldWriteStockAvailable($mode)) {
+            $unattended[] = $mode;
+        }
+    }
+
+    $r->assertSame([], $unattended, 'no built mode writes unattended');
+
+    $r->assert(!CoexistenceMode::isImplemented(CoexistenceMode::AUTHORITATIVE_TWIZA),
+        'authoritative_twiza is not implemented');
+    $r->assert(!CoexistenceMode::isImplemented(CoexistenceMode::AUTHORITATIVE_PRESTASHOP),
+        'and neither is authoritative_prestashop');
+
+    /* The contract still records that one of them WOULD write. That is not a
+       leftover — it is the reason it is refused, and deleting it would make
+       the refusal look arbitrary. */
+    $r->assert(CoexistenceMode::wouldWriteStockAvailable(CoexistenceMode::AUTHORITATIVE_TWIZA),
+        'and the contract still says authoritative_twiza would write');
+
+    foreach ([CoexistenceMode::AUTHORITATIVE_TWIZA, CoexistenceMode::AUTHORITATIVE_PRESTASHOP] as $mode) {
+        $permit = StockAvailableCoexistencePolicy::permitWrite($mode);
+        $r->assert($permit['allowed'] === false, $mode . ' permits no write');
+        $r->assertSame(StockAvailableCoexistencePolicy::REASON_MODE_NOT_IMPLEMENTED,
+            $permit['reason'], 'and is refused as unbuilt');
+        $r->assert(CoexistenceMode::refusalFor($mode) !== '', 'with a refusal in words');
+    }
+});
+
+/* ── 573 ── */
+$r->test('573. Nothing in the module can trigger an unattended write', function (TestRunner $r) use ($moduleDir) {
+    /* The second half of the decision, and the part that would have had to be
+       BUILT for authoritative_twiza to mean anything: a trigger.
+
+       There is none, and the one obvious candidate was refused on the record —
+       `actionUpdateQuantity` is the hook whose third-party listeners cause the
+       interruption P16 exists to recover from. Answering it with more writing
+       is the wrong lesson (ADR-197, ADR-201). */
+    $sources = [];
+
+    foreach (['src', 'controllers', 'upgrade'] as $dir) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/' . $dir)) as $f) {
+            if ($f->getExtension() === 'php') { $sources[] = $f->getPathname(); }
+        }
+    }
+
+    $sources[] = $moduleDir . '/twizasolidarity.php';
+    $listeners = [];
+    $schedulers = [];
+
+    foreach ($sources as $path) {
+        $code = strip_php_comments_and_strings((string) file_get_contents($path));
+
+        if (strpos($code, 'hookActionUpdateQuantity') !== false) {
+            $listeners[] = basename($path);
+        }
+
+        foreach (['registerCron', 'CronJob', 'addCronTask'] as $scheduler) {
+            if (strpos($code, $scheduler) !== false) { $schedulers[] = basename($path); }
+        }
+    }
+
+    $r->assertSame([], $listeners, 'no file handles actionUpdateQuantity');
+    $r->assertSame([], array_unique($schedulers), 'and nothing registers a scheduled task');
+
+    /* The publication path is reached only by an operator POST. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTwizaSolidarityController.php'));
+    $r->assert(strpos($controller, "REQUEST_METHOD'] !== 'POST'") !== false,
+        'every publication action is POST-only');
+    $r->assert(strpos($controller, 'context->employee->id') !== false,
+        'and names the employee from the session');
+});
+
+/* ── 574 ── */
+$r->test('574. A read-only check enforces the decision', function (TestRunner $r) use ($moduleDir) {
+    $keys = ParityIntegrityRepository::keys();
+    $r->assert(in_array('coexistence_unattended_mode_implemented', $keys, true),
+        'the guard is declared');
+
+    $labels = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Service/DiagnosticsService.php'));
+    $r->assert(strpos($labels, "'coexistence_unattended_mode_implemented' =>") !== false,
+        'and has words an operator can read');
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ParityIntegrityRepository.php'));
+
+    /* It counts what is BUILT, not what is configured — a mode nobody selected
+       is still a mode somebody can select. */
+    $r->assert(strpos($repo, 'CoexistenceMode::implemented()') !== false,
+        'it reads the implemented list');
+    $r->assert(strpos($repo, 'wouldWriteStockAvailable(') !== false,
+        'and the contract that says which would write');
+
+    /* Advisory is excluded deliberately: it writes, but only what somebody
+       approved. Without that exclusion the check would fire on the supported
+       configuration, which ADR-195 says is how a health screen stops being
+       read. */
+    $r->assert(strpos($repo, 'CoexistenceMode::ADVISORY') !== false,
+        'and excludes advisory, which writes only what was approved');
+});
+
+/* ── 575 ── */
+$r->test('575. P19 implemented no transition and changed no boundary',
+function (TestRunner $r) use ($moduleDir) {
+    /* A governance phase that quietly shipped the thing it was assessing would
+       be the worst possible outcome. */
+    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'the module version did not move');
+    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'and neither did the schema');
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'), 'no migration was made');
+
+    $r->assertSame([CoexistenceMode::OBSERVE, CoexistenceMode::ADVISORY],
+        CoexistenceMode::implemented(),
+        'the implemented list is exactly what P15 left, and P19 added nothing to it');
+
+    $r->assertSame(CoexistenceMode::OBSERVE, CoexistenceMode::default(),
+        'and observe is still the default');
+
+    /* No new write path, no new hook, no scheduler. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Coexistence/StockPublicationService.php'));
+    $r->assertSame(2, substr_count($service, 'writer->publish('),
+        'still exactly two publish call sites — the apply and the revert');
+    $r->assert(strpos($service, 'AUTHORITATIVE') === false,
+        'and no authoritative mode leaked into the service');
+
+    /* The decision is written down where the next phase will look. */
+    $r->assert(file_exists($moduleDir . '/docs/P19_AUTHORITATIVE_ASSESSMENT.md'),
+        'the assessment is documented');
+    $decisions = (string) file_get_contents($moduleDir . '/docs/DECISIONS.md');
+    $r->assert(strpos($decisions, '### ADR-201') !== false, 'and recorded as an ADR');
+    $r->assert(strpos($decisions, '### ADR-190') !== false,
+        'while ADR-190 is still there, unrewritten');
 });
 
 exit($r->summary());

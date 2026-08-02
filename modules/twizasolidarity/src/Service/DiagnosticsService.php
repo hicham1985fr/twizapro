@@ -634,6 +634,7 @@ class DiagnosticsService
             /* P14 — stock coexistence. */
             'coexistence_module_writes_stock_available' => 'TWIZA code writing to PrestaShop stock_available',
             'coexistence_module_calls_stockavailable_api' => 'TWIZA code outside the writer calling the StockAvailable API',
+            'coexistence_unattended_mode_implemented' => 'A mode that writes stock without a person deciding has been implemented',
             'coexistence_multi_shop_unsupported' => 'This installation has more than one shop, which TWIZA cannot publish to',
             'coexistence_products_span_shops' => 'Products whose stock rows span more than one shop',
             'coexistence_mode_unknown' => 'The stored coexistence mode is not a declared one',

@@ -60,6 +60,7 @@ final class ParityIntegrityRepository
             'coexistence_mode_unknown',
             'coexistence_mode_not_implemented',
             'coexistence_write_would_be_permitted',
+            'coexistence_unattended_mode_implemented',
             'coexistence_multi_shop_unsupported',
             'coexistence_products_span_shops',
             /* Structure */
@@ -229,7 +230,29 @@ final class ParityIntegrityRepository
         $scope = ShopScopePolicy::evaluate($shops,
             method_exists('\Shop', 'isFeatureActive') ? (bool) \Shop::isFeatureActive() : false);
 
+        /* P19 — the governance decision, enforced.
+
+           ADR-190 reserved the authoritative modes for an explicit governance
+           decision. P19 took that decision and REFUSED it on evidence
+           (ADR-201). This check is what notices if somebody implements one
+           anyway: it counts modes that are built AND would write with no
+           person deciding.
+
+           `advisory` writes, but only what an operator approved, so it is not
+           counted. Zero while the decision stands, and it can only become
+           non-zero by editing `CoexistenceMode::implemented()`. */
+        $unattended = [];
+
+        foreach (CoexistenceMode::implemented() as $candidate) {
+            if ($candidate !== CoexistenceMode::ADVISORY
+                && CoexistenceMode::wouldWriteStockAvailable($candidate)) {
+                $unattended[] = $candidate;
+            }
+        }
+
         return [
+            $this->staticResult('coexistence_unattended_mode_implemented', self::SEVERITY_ERROR,
+                count($unattended), implode(', ', $unattended)),
             $this->staticResult('coexistence_multi_shop_unsupported', self::SEVERITY_ERROR,
                 $scope['supported'] ? 0 : 1, $scope['supported'] ? '' : $shops . ' shops'),
             /* The concrete evidence, countable on any installation: rows the

@@ -4655,3 +4655,45 @@ CLI only, and its own approval.
   reads that table.
 - **Nothing else changed.** No schema, no version, no migration, no new write
   path, and the ledger still has no shop dimension — P18 added none.
+
+### ADR-201 — `authoritative_twiza` is refused, on evidence
+
+- **Date.** 2026-08-02 (P19). **Status.** **accepted**.
+- **Relationship to ADR-190.** ADR-190 reserved the authoritative modes for an
+  explicit governance decision and deferred it. P19 is that decision. ADR-190 is
+  not rewritten and not superseded — its deferral is **discharged**: the
+  decision it asked for has now been taken, and the answer is no.
+- **Decision.** `authoritative_twiza` and `authoritative_prestashop` remain
+  declared and unbuilt. Nothing was implemented.
+- **Ground 1 — there is nothing to be authoritative about.** Every ledger table
+  is empty: 0 cooperatives, 0 sales points, 0 storage locations, 0 offers, 0
+  batches, 0 movements, 0 tracked products. PrestaShop publishes 77 rows and
+  19 581 units. "Authoritative" means this system's number is the truth; there
+  is no number.
+- **Ground 2 — the attended path has never run.** 0 publications, 0 lines, 0
+  recoveries, 0 parity snapshots, 0 parity runs, mode `observe`. Removing the
+  human from a path that has never executed with the human is not a graduation.
+- **Ground 3 — it would do nothing today.** All 77 rows classify as
+  `not_tracked_by_twiza`, so the policy refuses every one. The mode would write
+  zero rows while removing the only safeguard distinguishing it from advisory.
+- **Ground 4 — it cannot be triggered without undoing a prior refusal.** No
+  listener on `actionUpdateQuantity`, no scheduled task, no cron registration.
+  The two candidate triggers are the hook whose third-party listeners cause the
+  failure P16 recovers from — refused in writing by `upgrade-1.6.0.php` — and a
+  scheduler, which is what every migration since 1.5.0 was written to prevent.
+- **What it would have cost.** Six ADRs affected, four of them safety
+  invariants: ADR-192 (read, then authorise, then write) voided; ADR-193's
+  revert without the human who would notice; ADR-194's claim guarding a run
+  nobody started; ADR-200's shop question unanswerable by an operator who is
+  not there.
+- **The transition has no schema gate.** The mode is a Configuration value, so
+  it is one `updateValue` away. That is why the refusal is enforced by a check
+  rather than left to the absence of code.
+- **Enforced, not merely stated.** `coexistence_unattended_mode_implemented`
+  counts modes that are implemented AND would write with no person deciding.
+  Advisory is excluded deliberately — it writes only what an operator approved,
+  and a check that fired on the supported configuration is how a health screen
+  stops being read (ADR-195). Zero while this decision stands.
+- **Reconsideration is possible and conditional.** Six preconditions are listed
+  in `P19_AUTHORITATIVE_ASSESSMENT.md`. They are what would make the question
+  answerable, not a promise of a different answer.

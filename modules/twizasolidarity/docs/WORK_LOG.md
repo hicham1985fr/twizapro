@@ -2587,3 +2587,50 @@ and the ledger still has no shop dimension — P18 added none.
 `stock_available` fingerprint `628dec40e47a9d0e4229cf3fa32ee90c` unchanged.
 
 **P19 not started.**
+
+---
+
+## P19 — `authoritative_twiza` is refused, on evidence (2026-08-02)
+
+**This phase was asked to decide, not to build**, and the brief said plainly
+that refusing was a permitted outcome. It refused.
+
+**There is nothing to be authoritative about.** Every ledger table is empty — 0
+cooperatives, 0 sales points, 0 batches, 0 movements, 0 tracked products — while
+PrestaShop publishes 77 rows and 19 581 units. "Authoritative" means this
+system's number is the truth. There is no number.
+
+**The attended path has never run once.** 0 publications, 0 lines, 0 recoveries,
+0 parity snapshots, 0 parity runs, mode still `observe`. P15 built the write,
+P16 made it recoverable, P17 made the screen usable, P18 bounded it — and none
+of it has executed in production. Removing the human from a path that has never
+run with the human is not a graduation.
+
+**It would write nothing today.** All 77 rows are `not_tracked_by_twiza`, so the
+policy refuses every one. Zero value, minus the safeguard.
+
+**And it cannot be triggered without undoing a prior refusal.** No listener on
+`actionUpdateQuantity`, no scheduler, no cron. The two candidates are the hook
+whose third-party listeners cause the failure P16 recovers from — refused in
+writing by `upgrade-1.6.0.php` — and writing customer-facing quantities while
+nobody is looking, which every migration since 1.5.0 was written to prevent.
+
+**The refusal is enforced, not merely stated.** The mode is a Configuration
+value, so the transition is one `updateValue` away with no schema gate.
+`coexistence_unattended_mode_implemented` counts modes that are built AND would
+write with nobody deciding; advisory is excluded because it writes only what an
+operator approved, and a check that fired on the supported configuration is how
+a health screen stops being read.
+
+**Mutation-verified.** Implementing authoritative_twiza: 10 failures. Hiding
+that it would write: 3. Adding the refused hook listener: 9. Clean restore.
+
+**Six preconditions** are written down for whoever reconsiders — a list of what
+would make the question answerable, not a promise of a different answer.
+
+**Final state.** 575 topics / 9214 assertions / 0 failures. 602 checks / 0
+problems. No schema change, no version change, no migration, no new write path,
+no new hook. `stock_available` fingerprint `628dec40e47a9d0e4229cf3fa32ee90c`
+unchanged.
+
+**P20 not started.**
