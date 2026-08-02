@@ -1597,3 +1597,258 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_payment` (
   UNIQUE KEY `uq_ts_settlement_payment_operation` (`operation_key`),
   KEY `idx_ts_settlement_payment_statement` (`id_ts_settlement_statement`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * SCHEMA 13 — THE REVERSE PATH (P13)
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  A REVERSAL NEVER ERASES THE ORIGINAL EVENT.                            │
+ * │                                                                         │
+ * │  The order context stays. The reservation stays. The fulfillment stays. │
+ * │  The `sale_out` stays. The settlement line stays. The approved          │
+ * │  statement stays. Every table below EXPLAINS a reversal; not one of     │
+ * │  them lets anything undo what already happened (ADR-172).               │
+ * └────────────────────────────────────────────────────────────────────────┘
+ * ═══════════════════════════════════════════════════════════════════════════
+ */
+
+/*
+ * A request to undo part of an order, and the record of what was decided.
+ *
+ * `id_order` is an ID and nothing else. No name, no email, no address — the
+ * customer's details live in PrestaShop and are not copied here (ADR-181).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cancellation_case` (
+  `id_ts_cancellation_case` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_ts_order_context` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_stock_reservation` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_order_fulfillment` INT UNSIGNED NULL DEFAULT NULL,
+
+  `cancellation_type` VARCHAR(40) NOT NULL,
+  `case_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  `reason_code` VARCHAR(48) NOT NULL,
+  `reason_note` VARCHAR(255) NULL DEFAULT NULL,
+
+  /* Who asked. `customer` here means an employee recorded that a customer
+     asked — there is no customer-facing portal in V1. */
+  `requested_by_actor_type` VARCHAR(16) NOT NULL DEFAULT 'employee',
+  `requested_by_actor_id` INT UNSIGNED NULL DEFAULT NULL,
+  `requested_at` DATETIME NOT NULL,
+
+  `approved_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `approved_at` DATETIME NULL DEFAULT NULL,
+
+  `resolved_at` DATETIME NULL DEFAULT NULL,
+  `resolution_type` VARCHAR(40) NULL DEFAULT NULL,
+  `failure_code` VARCHAR(48) NULL DEFAULT NULL,
+
+  /* Derived from the order, the type and the scope — never from the clock, so
+     a double-clicked button opens one case. */
+  `operation_key` VARCHAR(64) NOT NULL,
+  /* NULL until approval. An unapproved case has no agreed shape. */
+  `payload_hash` CHAR(64) NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_cancellation_case`),
+  UNIQUE KEY `uq_ts_cancellation_case_code` (`code`),
+  UNIQUE KEY `uq_ts_cancellation_case_operation` (`operation_key`),
+  KEY `idx_ts_cancellation_case_order` (`id_order`),
+  KEY `idx_ts_cancellation_case_context` (`id_ts_order_context`),
+  KEY `idx_ts_cancellation_case_fulfillment` (`id_ts_order_fulfillment`),
+  KEY `idx_ts_cancellation_case_reservation` (`id_ts_stock_reservation`),
+  KEY `idx_ts_cancellation_case_status` (`case_status`),
+  KEY `idx_ts_cancellation_case_type` (`cancellation_type`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * Permission for a specific quantity to come back.
+ *
+ * It creates NO stock and NO financial credit. It is permission, and expiry
+ * takes the permission away without touching the ledger (ADR-174).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_return_authorization` (
+  `id_ts_return_authorization` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+
+  `id_ts_cancellation_case` INT UNSIGNED NOT NULL,
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_ts_order_fulfillment` INT UNSIGNED NOT NULL,
+  `id_ts_fulfillment_item` INT UNSIGNED NOT NULL,
+
+  `authorization_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  `authorized_quantity` INT UNSIGNED NOT NULL,
+  `expires_at` DATETIME NULL DEFAULT NULL,
+
+  `authorized_by_employee` INT UNSIGNED NOT NULL,
+  `authorized_at` DATETIME NOT NULL,
+
+  `operation_key` VARCHAR(64) NOT NULL,
+  `payload_hash` CHAR(64) NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_return_authorization`),
+  UNIQUE KEY `uq_ts_return_authorization_code` (`code`),
+  UNIQUE KEY `uq_ts_return_authorization_operation` (`operation_key`),
+  KEY `idx_ts_return_authorization_case` (`id_ts_cancellation_case`),
+  KEY `idx_ts_return_authorization_fulfillment` (`id_ts_order_fulfillment`),
+  KEY `idx_ts_return_authorization_item` (`id_ts_fulfillment_item`),
+  KEY `idx_ts_return_authorization_status` (`authorization_status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* Goods physically arriving back at a sales point. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_customer_return` (
+  `id_ts_customer_return` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+
+  `id_ts_return_authorization` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+
+  `return_status` VARCHAR(24) NOT NULL DEFAULT 'expected',
+  `received_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `received_at` DATETIME NULL DEFAULT NULL,
+  `completed_at` DATETIME NULL DEFAULT NULL,
+
+  `operation_key` VARCHAR(64) NOT NULL,
+  `payload_hash` CHAR(64) NULL DEFAULT NULL,
+  `notes_internal` TEXT NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_customer_return`),
+  UNIQUE KEY `uq_ts_customer_return_code` (`code`),
+  UNIQUE KEY `uq_ts_customer_return_operation` (`operation_key`),
+  KEY `idx_ts_customer_return_authorization` (`id_ts_return_authorization`),
+  KEY `idx_ts_customer_return_point` (`id_ts_sales_point`),
+  KEY `idx_ts_customer_return_status` (`return_status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * One returned line, against the exact allocation the goods left on.
+ *
+ * INVARIANT: accepted + quarantined + damaged + rejected = returned.
+ * Enforced in the domain, checked by diagnostics, and never assumed.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_customer_return_item` (
+  `id_ts_customer_return_item` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_customer_return` INT UNSIGNED NOT NULL,
+  `id_ts_fulfillment_item` INT UNSIGNED NOT NULL,
+  `id_ts_fulfillment_allocation` INT UNSIGNED NOT NULL,
+
+  `returned_quantity` INT UNSIGNED NOT NULL,
+  `accepted_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `quarantined_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `damaged_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `rejected_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  `id_ts_storage_location_accepted` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_storage_location_quarantine` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_storage_location_damaged` INT UNSIGNED NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_customer_return_item`),
+  /* One line per allocation per return: a second would be committed twice. */
+  UNIQUE KEY `uq_ts_customer_return_item_scope`
+    (`id_ts_customer_return`, `id_ts_fulfillment_allocation`),
+  KEY `idx_ts_customer_return_item_return` (`id_ts_customer_return`),
+  KEY `idx_ts_customer_return_item_fitem` (`id_ts_fulfillment_item`),
+  KEY `idx_ts_customer_return_item_allocation` (`id_ts_fulfillment_allocation`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * The judgement that decides where returned goods go.
+ *
+ * Returned stock is NEVER sellable merely because it arrived (ADR-175).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_return_inspection` (
+  `id_ts_return_inspection` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_customer_return` INT UNSIGNED NOT NULL,
+  `id_ts_customer_return_item` INT UNSIGNED NOT NULL,
+
+  `inspection_status` VARCHAR(24) NOT NULL DEFAULT 'pending',
+  `decision` VARCHAR(24) NULL DEFAULT NULL,
+
+  `inspected_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `inspected_at` DATETIME NULL DEFAULT NULL,
+  `notes_internal` TEXT NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_return_inspection`),
+  /* One inspection per returned line. */
+  UNIQUE KEY `uq_ts_return_inspection_item` (`id_ts_customer_return_item`),
+  KEY `idx_ts_return_inspection_return` (`id_ts_customer_return`),
+  KEY `idx_ts_return_inspection_status` (`inspection_status`),
+  KEY `idx_ts_return_inspection_decision` (`decision`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_return_inspection_finding` (
+  `id_ts_return_inspection_finding` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_return_inspection` INT UNSIGNED NOT NULL,
+
+  `finding_code` VARCHAR(32) NOT NULL,
+  `affected_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+  `note` VARCHAR(255) NULL DEFAULT NULL,
+
+  `recorded_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_return_inspection_finding`),
+  UNIQUE KEY `uq_ts_return_finding_scope` (`id_ts_return_inspection`, `finding_code`),
+  KEY `idx_ts_return_finding_inspection` (`id_ts_return_inspection`),
+  KEY `idx_ts_return_finding_code` (`finding_code`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/*
+ * A credit against what a cooperative was owed.
+ *
+ * APPEND-ONLY. It does not touch the settlement line it credits, and it does
+ * not touch the statement that line sits on — least of all a paid one. It is a
+ * new obligation in the opposite direction (ADR-178, ADR-179).
+ *
+ * `unit_purchase_price` is copied from the ORIGINAL LINE, not looked up. The
+ * price that was owed is the price that is credited.
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_settlement_reversal` (
+  `id_ts_settlement_reversal` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+
+  `id_ts_settlement_line` INT UNSIGNED NOT NULL,
+  `id_ts_stock_movement_return` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_customer_return` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_cancellation_case` INT UNSIGNED NOT NULL,
+
+  `reversal_type` VARCHAR(40) NOT NULL,
+  `quantity` INT UNSIGNED NOT NULL,
+  `unit_purchase_price` DECIMAL(20,6) NOT NULL,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `amount` DECIMAL(20,6) NOT NULL,
+
+  `reversal_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  `policy_version` VARCHAR(32) NOT NULL,
+  `reason_code` VARCHAR(48) NOT NULL,
+  `reason_note` VARCHAR(255) NULL DEFAULT NULL,
+
+  `approved_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `approved_at` DATETIME NULL DEFAULT NULL,
+
+  /* Where the credit is settled. NULL until an operator directs it. */
+  `id_ts_settlement_statement_credit` INT UNSIGNED NULL DEFAULT NULL,
+
+  `operation_key` VARCHAR(64) NOT NULL,
+  `payload_hash` CHAR(64) NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_settlement_reversal`),
+  UNIQUE KEY `uq_ts_settlement_reversal_code` (`code`),
+  UNIQUE KEY `uq_ts_settlement_reversal_operation` (`operation_key`),
+  /* ONE credit per return movement, in the whole system. The same physical
+     return cannot be paid for twice (ADR-180). */
+  UNIQUE KEY `uq_ts_settlement_reversal_movement` (`id_ts_stock_movement_return`),
+  KEY `idx_ts_settlement_reversal_line` (`id_ts_settlement_line`),
+  KEY `idx_ts_settlement_reversal_case` (`id_ts_cancellation_case`),
+  KEY `idx_ts_settlement_reversal_return` (`id_ts_customer_return`),
+  KEY `idx_ts_settlement_reversal_status` (`reversal_status`),
+  KEY `idx_ts_settlement_reversal_credit` (`id_ts_settlement_statement_credit`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

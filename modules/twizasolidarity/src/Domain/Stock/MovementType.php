@@ -55,8 +55,16 @@ final class MovementType
      */
     public const SALE_OUT = 'sale_out';
 
-    /* ── reserved for later phases, NOT usable ── */
+    /* ── P13: goods coming back from a customer ──
+       Positive, always. A return puts units INTO the ledger; it never takes
+       the original `sale_out` back out (ADR-172). Three types rather than one
+       because where the units land is a different fact from the fact that
+       they came back, and merging them would lose it. */
     public const CUSTOMER_RETURN_IN = 'customer_return_in';
+    public const RETURN_QUARANTINE_IN = 'return_quarantine_in';
+    public const RETURN_DAMAGED_IN = 'return_damaged_in';
+
+    /* ── reserved for later phases, NOT usable ── */
     public const SUPPLIER_RETURN_OUT = 'supplier_return_out';
     public const DAMAGE_OUT = 'damage_out';
     public const QUARANTINE_TRANSFER = 'quarantine_transfer';
@@ -79,6 +87,9 @@ final class MovementType
             self::CORRECTION_OUT => -1,
             self::RECEIPT_IN => 1,
             self::SALE_OUT => -1,
+            self::CUSTOMER_RETURN_IN => 1,
+            self::RETURN_QUARANTINE_IN => 1,
+            self::RETURN_DAMAGED_IN => 1,
         ];
     }
 
@@ -92,7 +103,6 @@ final class MovementType
     public static function reserved(): array
     {
         return [
-            self::CUSTOMER_RETURN_IN,
             self::SUPPLIER_RETURN_OUT, self::DAMAGE_OUT,
             self::QUARANTINE_TRANSFER, self::FULFILMENT_OUT,
         ];
@@ -164,6 +174,29 @@ final class MovementType
         return $type === self::SALE_OUT;
     }
 
+    /**
+     * Types that put customer-returned goods back into the ledger.
+     *
+     * @return string[]
+     */
+    public static function returnTypes(): array
+    {
+        return [self::CUSTOMER_RETURN_IN, self::RETURN_QUARANTINE_IN, self::RETURN_DAMAGED_IN];
+    }
+
+    /**
+     * Is this a return movement?
+     *
+     * Like an opening, a receipt and a sale, a return is refused by the
+     * GENERIC posting path. It is the tail of a return commit, which owns the
+     * authorization, the inspection, the dispositions and the locations — none
+     * of which the generic path can see (ADR-131, extended in ADR-176).
+     */
+    public static function isCustomerReturn(?string $type): bool
+    {
+        return $type !== null && in_array($type, self::returnTypes(), true);
+    }
+
     /** Types a human posts by hand, and which therefore need a reason. */
     /**
      * Is this movement one side of an internal transfer?
@@ -209,6 +242,9 @@ final class MovementType
             self::CORRECTION_OUT => 'Correction out',
             self::RECEIPT_IN => 'Receipt in',
             self::SALE_OUT => 'Sale out',
+            self::CUSTOMER_RETURN_IN => 'Customer return in',
+            self::RETURN_QUARANTINE_IN => 'Customer return to quarantine',
+            self::RETURN_DAMAGED_IN => 'Customer return, damaged',
         ];
     }
 }

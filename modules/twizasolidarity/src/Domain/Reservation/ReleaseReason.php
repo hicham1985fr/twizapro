@@ -44,6 +44,16 @@ final class ReleaseReason
     public const ADMIN_RELEASE = 'admin_release';
     public const FIXTURE_CLEANUP = 'fixture_cleanup';
 
+    /**
+     * P13: an employee approved a cancellation and the stock goes back.
+     *
+     * This is the ONLY reason that may release a CONFIRMED reservation, and
+     * it may only be used by the P13 cancellation path, which checks that an
+     * approved case exists first. P9 refuses every other route on purpose
+     * (ADR-124, ADR-173).
+     */
+    public const CANCELLATION_APPROVED = 'cancellation_approved';
+
     /** @return string[] */
     public static function all(): array
     {
@@ -53,7 +63,7 @@ final class ReleaseReason
             self::CARRIER_FAILED, self::VALIDATE_ORDER_FAILED, self::REQUEST_ABORTED,
             self::ORDER_CREATION_FAILED, self::CONTEXT_CANCELLED, self::QUOTE_REPLACED,
             self::CUSTOMER_CANCELLED_BEFORE_ORDER, self::EXPIRED,
-            self::ADMIN_RELEASE, self::FIXTURE_CLEANUP,
+            self::ADMIN_RELEASE, self::FIXTURE_CLEANUP, self::CANCELLATION_APPROVED,
         ];
     }
 
@@ -105,6 +115,7 @@ final class ReleaseReason
             self::EXPIRED => 'The reservation expired',
             self::ADMIN_RELEASE => 'Released by an administrator',
             self::FIXTURE_CLEANUP => 'Test fixture cleanup',
+            self::CANCELLATION_APPROVED => 'Cancellation approved by an employee',
         ];
     }
 }

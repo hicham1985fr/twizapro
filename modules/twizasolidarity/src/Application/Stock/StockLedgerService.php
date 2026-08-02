@@ -154,6 +154,17 @@ final class StockLedgerService
             ]);
         }
 
+        /* And the same for a customer return. Posted here it would create
+           stock with no authorization behind it, no inspection deciding where
+           the units may go, and no link to the allocation they originally left
+           on — which is precisely how returned goods end up back on a shelf
+           without anybody having looked at them (ADR-175). */
+        if (MovementType::isCustomerReturn((string) ($movement['movement_type'] ?? ''))) {
+            return $this->refuse(self::INVALID, [
+                'A customer return cannot be posted as a plain movement. Commit a customer return instead.',
+            ]);
+        }
+
         $key = trim((string) ($movement['idempotency_key'] ?? ''));
         $fingerprint = IdempotencyKey::fingerprint($movement);
 

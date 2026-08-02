@@ -93,6 +93,17 @@ class SchemaInstaller
         'ts_settlement_line',
         'ts_settlement_adjustment',
         'ts_settlement_payment',
+        /* schema 13 — the reverse path. A committed return is the
+           explanation for stock that exists, and a financial reversal is
+           a record of what TWIZA agreed to credit. An uninstall must
+           never destroy either (ADR-172). */
+        'ts_cancellation_case',
+        'ts_return_authorization',
+        'ts_customer_return',
+        'ts_customer_return_item',
+        'ts_return_inspection',
+        'ts_return_inspection_finding',
+        'ts_settlement_reversal',
     ];
 
     /**
@@ -160,6 +171,15 @@ class SchemaInstaller
         'ts_settlement_line',
         'ts_settlement_adjustment',
         'ts_settlement_payment',
+        /* schema 13 — why an order was undone, what physically came
+           back, and what TWIZA agreed to credit for it. */
+        'ts_cancellation_case',
+        'ts_return_authorization',
+        'ts_customer_return',
+        'ts_customer_return_item',
+        'ts_return_inspection',
+        'ts_return_inspection_finding',
+        'ts_settlement_reversal',
     ];
 
     /**
@@ -238,6 +258,15 @@ class SchemaInstaller
             'ts_settlement_line',
             'ts_settlement_adjustment',
             'ts_settlement_payment',
+        ],
+        '13' => [
+            'ts_cancellation_case',
+            'ts_return_authorization',
+            'ts_customer_return',
+            'ts_customer_return_item',
+            'ts_return_inspection',
+            'ts_return_inspection_finding',
+            'ts_settlement_reversal',
         ],
     ];
 

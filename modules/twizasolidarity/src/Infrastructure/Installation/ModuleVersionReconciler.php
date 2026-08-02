@@ -41,7 +41,7 @@ final class ModuleVersionReconciler
     public const MODULE_NAME = 'twizasolidarity';
 
     /** Every schema version this module has ever defined, in order. */
-    public const EXPECTED_SCHEMA_VERSIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+    public const EXPECTED_SCHEMA_VERSIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'];
 
     /**
      * Columns that must exist for the P4 and P5 tables to count as applied.
