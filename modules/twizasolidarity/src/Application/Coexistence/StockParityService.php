@@ -27,6 +27,7 @@ use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Domain\Availability\Clock;
 use Twiza\Solidarity\Domain\Coexistence\CoexistenceMode;
 use Twiza\Solidarity\Domain\Coexistence\ParityClassification;
+use Twiza\Solidarity\Domain\Coexistence\ShopScopePolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\StockParityRepository;
 
@@ -56,6 +57,23 @@ final class StockParityService
         $this->availability = $availability ?: new AvailabilityService();
         $this->clock = $clock ?: new Clock();
         $this->db = $db ?: \Db::getInstance();
+    }
+
+    /**
+     * May this installation publish at all?
+     *
+     * Here rather than in the publication service because THIS class owns the
+     * repository that reads `stock_available`, and the answer is a fact about
+     * that table's shape (ADR-200).
+     *
+     * @return array{supported: bool, reason: string, message: string, shops: int}
+     */
+    public function shopScope(): array
+    {
+        return ShopScopePolicy::evaluate(
+            $this->repository->shopCount(),
+            method_exists('\Shop', 'isFeatureActive') ? (bool) \Shop::isFeatureActive() : false
+        );
     }
 
     /**
@@ -164,6 +182,15 @@ final class StockParityService
             'measured_at' => $this->clock->now(),
             'rows' => $rows,
             'summary' => $summary,
+            /* Measuring is not refused on a multi-shop install — knowing the
+               two systems disagree is useful even where the module may not
+               act. But these figures are per-product and the table is
+               per-shop, so they must not be read as a shop-by-shop answer
+               (ADR-200). */
+            'shops' => $this->repository->shopCount(),
+            'measurement_trustworthy' => ShopScopePolicy::measurementIsTrustworthy(
+                $this->repository->shopCount(),
+                method_exists('\Shop', 'isFeatureActive') ? (bool) \Shop::isFeatureActive() : false),
             /* Said on every result, because it is what the phase turns on. */
             'stock_available_written' => false,
             'stock_available_rows_changed' => 0,

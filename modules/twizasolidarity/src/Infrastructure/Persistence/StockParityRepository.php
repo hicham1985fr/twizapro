@@ -112,6 +112,38 @@ final class StockParityRepository
     }
 
     /**
+     * How many shops this installation has.
+     *
+     * Read from the shop table rather than from `Shop::getShops()`, which
+     * filters by the active context and would answer 1 on a multi-shop store
+     * viewed from inside one shop — exactly the reading that makes the defect
+     * invisible (ADR-200).
+     */
+    public function shopCount(): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'shop`');
+    }
+
+    /**
+     * Products whose `stock_available` rows span more than one shop.
+     *
+     * The concrete evidence of the ambiguity, countable on any installation.
+     * Zero on a single-shop store; on a multi-shop store it is the number of
+     * rows the comparison would have silently collapsed.
+     */
+    public function productsSpanningShops(): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM (
+                SELECT `id_product`, `id_product_attribute`
+                FROM `' . _DB_PREFIX_ . 'stock_available`
+                GROUP BY `id_product`, `id_product_attribute`
+                HAVING COUNT(DISTINCT `id_shop`) > 1
+             ) AS spanning');
+    }
+
+    /**
      * Products TWIZA holds any batch for at all.
      *
      * The distinction that keeps the report readable: a product TWIZA has

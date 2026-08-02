@@ -52,6 +52,7 @@ namespace Twiza\Solidarity\Application\Coexistence;
 
 use Twiza\Solidarity\Domain\Availability\Clock;
 use Twiza\Solidarity\Domain\Coexistence\PublicationRecoveryPolicy;
+use Twiza\Solidarity\Domain\Coexistence\ShopScopePolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockAvailableCoexistencePolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationPolicy;
 use Twiza\Solidarity\Domain\Coexistence\StockPublicationStatus;
@@ -133,6 +134,15 @@ final class StockPublicationService
     {
         if ($idEmployee <= 0) {
             return self::refuse('employee_required', 'A plan must name the employee who made it.');
+        }
+
+        $scope = $this->shopScope();
+
+        if (!$scope['supported']) {
+            /* Refused before the mode is even read: a plan that could never be
+               applied correctly should not be written down, and a plan is the
+               document an operator would trust (ADR-200). */
+            return self::refuse($scope['reason'], $scope['message']);
         }
 
         $mode = $this->parity->mode();
@@ -337,6 +347,15 @@ final class StockPublicationService
             return self::refuse('employee_required', 'A publication must name the employee who applied it.');
         }
 
+        $scope = $this->shopScope();
+
+        if (!$scope['supported']) {
+            /* Checked again here and not only at plan time. A shop can be added
+               between the two, and the approval an operator gave was for an
+               installation that no longer exists. */
+            return self::refuse($scope['reason'], $scope['message']);
+        }
+
         $mode = $this->parity->mode();
         $permission = StockAvailableCoexistencePolicy::permitWrite($mode);
 
@@ -455,6 +474,17 @@ final class StockPublicationService
     {
         if ($idEmployee <= 0) {
             return self::refuse('employee_required', 'A recovery must name the employee who ran it.');
+        }
+
+        $scope = $this->shopScope();
+
+        if (!$scope['supported']) {
+            /* A recovery writes quantities, so it is gated exactly as the apply
+               it is finishing. A publication stranded on a store that has since
+               become multi-shop stays stranded and stays visible, which is the
+               safe outcome — reverting it is still available and writes only
+               what this publication itself put there. */
+            return self::refuse($scope['reason'], $scope['message']);
         }
 
         $mode = $this->parity->mode();
@@ -640,6 +670,29 @@ final class StockPublicationService
             return self::refuse('recovery_failed',
                 get_class($e) . ': ' . substr($e->getMessage(), 0, 160));
         }
+    }
+
+    /**
+     * May this installation publish at all?
+     *
+     * Asked by `plan()`, `apply()` and `recover()` — the three acts that write
+     * `stock_available` — before anything else they check. It is the outermost
+     * gate because it is the one that cannot be satisfied by any amount of
+     * care from the operator: on more than one shop the module cannot say
+     * which shop a quantity belongs to, and no plan, approval or confirmation
+     * fixes that (ADR-200).
+     *
+     * @return array{supported: bool, reason: string, message: string, shops: int}
+     */
+    public function shopScope(): array
+    {
+        /* Asked of the parity service, which owns the repository that reads
+           `stock_available`. The first version of this asked
+           `$this->repository`, which is the PUBLICATION repository and has no
+           such method — a fatal on every plan, apply and recover, invisible to
+           a static test suite and caught the moment it ran against the live
+           installation. */
+        return $this->parity->shopScope();
     }
 
     /** How long a claim must stand before it may be taken over. */
