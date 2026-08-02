@@ -11560,7 +11560,7 @@ $r->test('323. Consumed belongs to P10 and nothing may reach it from P9', functi
     }
 });
 
-$r->test('324. Every terminal status is terminal', function (TestRunner $r) {
+$r->test('324. Every terminal status is terminal', function (TestRunner $r) use ($moduleDir) {
     foreach (ReservationStatus::terminal() as $terminal) {
         $r->assertSame([], ReservationStatus::allowedFrom($terminal),
             $terminal . ' has no successor at all');
@@ -11574,9 +11574,20 @@ $r->test('324. Every terminal status is terminal', function (TestRunner $r) {
 
     /* THE ONE THAT MATTERS: a confirmed reservation belongs to a real order,
        and releasing it means cancelling that order — a workflow, not a status
-       change (ADR-124). */
-    $r->assert(!ReservationStatus::canTransition(ReservationStatus::CONFIRMED, ReservationStatus::RELEASED),
-        'a confirmed reservation cannot simply be released');
+       change (ADR-124).
+
+       P13 built that workflow, so the EDGE now exists. What must remain true is
+       that the ordinary release path still refuses it: the guard was never the
+       state machine, it was the service. */
+    $r->assert(ReservationStatus::canTransition(ReservationStatus::CONFIRMED, ReservationStatus::RELEASED),
+        'the edge exists for the P13 cancellation workflow');
+
+    $lifecycle = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reservation/ReservationLifecycleService.php'));
+    $r->assert(strpos($lifecycle, 'confirmed_release_blocked') !== false,
+        'and the ordinary release path still refuses a confirmed reservation outright');
+    $r->assert(preg_match('/ReservationStatus::CONFIRMED[^}]{0,300}confirmed_release_blocked/s', $lifecycle) === 1,
+        'guarded by the confirmed check, not by a comment');
     $r->assert(!ReservationStatus::canTransition(ReservationStatus::RELEASED, ReservationStatus::ACTIVE),
         'nothing returns to active');
     $r->assert(!ReservationStatus::canTransition(ReservationStatus::EXPIRED, ReservationStatus::CONFIRMED),

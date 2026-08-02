@@ -109,9 +109,24 @@ final class ReservationStatus
         $map = [
             self::PENDING => [self::ACTIVE, self::FAILED, self::CANCELLED, self::EXPIRED],
             self::ACTIVE => [self::CONFIRMED, self::EXPIRED, self::RELEASED, self::CANCELLED, self::FAILED],
-            /* No RELEASED: releasing a confirmed reservation means cancelling
-               a customer's order, and that is a workflow, not a status change. */
-            self::CONFIRMED => [self::CONSUMED, self::FAILED],
+            /* RELEASED was absent here through P9-P12, with the note that
+               releasing a confirmed reservation means cancelling a customer's
+               order, and that is a workflow rather than a status change.
+
+               P13 IS that workflow, so the edge exists now — and the two
+               guards that made the absence meaningful are both still in place:
+
+               `ReservationLifecycleService::release()` refuses a confirmed
+               reservation outright and always will (ADR-124). The only code
+               that takes this edge is `CancellationExecutionService`, which
+               checks an APPROVED cancellation case first and releases with the
+               typed reason `cancellation_approved` — a reason nothing else in
+               the module uses (ADR-173).
+
+               A state machine that forbade it would have forced P13 to write
+               the UPDATE by hand, which is worse: the locking and the
+               `AND status = from` guard live in the repository transition. */
+            self::CONFIRMED => [self::CONSUMED, self::FAILED, self::RELEASED],
             /* All terminal, all deliberately empty. */
             self::CONSUMED => [],
             self::EXPIRED => [],
