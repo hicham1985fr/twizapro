@@ -573,6 +573,12 @@ class SalesPointRepository
                readable even at a zero balance. */
             'receiving_accepted' => ['ts_receiving_line', 'id_ts_storage_location_accepted'],
             'receiving_quarantine' => ['ts_receiving_line', 'id_ts_storage_location_quarantine'],
+            /* P13 — a returned line names where its accepted, quarantined and
+               damaged units were put. Removing the location would make a
+               committed return unreadable (ADR-176). */
+            'return_accepted' => ['ts_customer_return_item', 'id_ts_storage_location_accepted'],
+            'return_quarantine' => ['ts_customer_return_item', 'id_ts_storage_location_quarantine'],
+            'return_damaged' => ['ts_customer_return_item', 'id_ts_storage_location_damaged'],
         ];
 
         foreach ($references as $label => [$table, $column]) {
@@ -645,6 +651,9 @@ class SalesPointRepository
                request is stock somebody asked for it. Both name it. */
             'replenishment_policies' => ['ts_replenishment_policy', 'id_ts_sales_point'],
             'replenishment_requests' => ['ts_replenishment_request', 'id_ts_sales_point'],
+            /* P13 — a customer return arrived AT this point. The record of
+               what came back names where it came back to (ADR-176). */
+            'customer_returns' => ['ts_customer_return', 'id_ts_sales_point'],
             // 'stock_batches' => ['ts_stock_batch',      'id_ts_sales_point'],
             // 'kiosk_devices' => ['ts_kiosk_device',     'id_ts_sales_point'],
         ];

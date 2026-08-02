@@ -581,6 +581,28 @@ final class SettlementRepository
      * fixture cleanup here: the destructive-statement scan hunts for the words
      * side by side in a repository, and it is right to.
      */
+    /**
+     * What still points at one settlement LINE.
+     *
+     * New in P13: a financial reversal credits a specific line, and the line it
+     * credits must outlive it — a credit whose original is gone is a figure
+     * nobody can check (ADR-178).
+     *
+     * @return array<string, int>
+     */
+    public function settlementLineUsage(int $idLine): array
+    {
+        $table = _DB_PREFIX_ . 'ts_settlement_reversal';
+
+        if ($idLine <= 0 || !$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($table) . '\'')) {
+            return [];
+        }
+
+        return ['settlement_reversals' => (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . $table . '`
+             WHERE `id_ts_settlement_line` = ' . (int) $idLine)];
+    }
+
     public function deleteStatementCascadeForFixture(int $idStatement): int
     {
         if ($idStatement <= 0) {

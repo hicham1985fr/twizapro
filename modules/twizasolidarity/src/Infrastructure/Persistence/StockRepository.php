@@ -176,6 +176,26 @@ final class StockRepository
      *
      * @return int the batch id, or 0 on failure
      */
+    /**
+     * What still points at one BATCH, from the reverse path.
+     *
+     * A return batch is identified by the return movements posted onto it, not
+     * by a column somebody could edit.
+     *
+     * @return array<string, int>
+     */
+    public function returnBatchUsage(int $idBatch): array
+    {
+        $types = implode(',', array_map(static function (string $type): string {
+            return '"' . pSQL($type) . '"';
+        }, MovementType::returnTypes()));
+
+        return ['return_movements' => (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_stock_movement`
+             WHERE `movement_type` IN (' . $types . ')
+               AND `id_ts_stock_batch` = ' . (int) $idBatch)];
+    }
+
     public function createBatch(array $data, ?int $employeeId = null): int
     {
         $now = date('Y-m-d H:i:s');
@@ -585,6 +605,16 @@ final class StockRepository
             $usage['settlement_lines'] = (int) $this->db->getValue(
                 'SELECT COUNT(*) FROM `' . $this->t('ts_settlement_line') . '`
                  WHERE `id_ts_stock_movement` = ' . (int) $id
+            );
+        }
+
+        /* P13 — a financial reversal names the return movement it credits, and
+           one credit per movement is what stops the same physical return being
+           paid for twice. That movement can never be removed (ADR-180). */
+        if ($this->tableExists('ts_settlement_reversal')) {
+            $usage['settlement_reversals'] = (int) $this->db->getValue(
+                'SELECT COUNT(*) FROM `' . $this->t('ts_settlement_reversal') . '`
+                 WHERE `id_ts_stock_movement_return` = ' . (int) $id
             );
         }
 

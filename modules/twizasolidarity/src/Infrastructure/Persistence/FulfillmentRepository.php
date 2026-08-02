@@ -435,12 +435,14 @@ final class FulfillmentRepository
      */
     public function orderContextUsage(int $idOrderContext): array
     {
-        return [
+        return array_merge([
             'fulfillments' => (int) $this->db->getValue(
                 'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_FULFILLMENT . '`
                  WHERE `id_ts_order_context` = ' . (int) $idOrderContext
             ),
-        ];
+        /* P13 — a cancellation case is the record of why an order was undone.
+           Removing the context it names would leave that record dangling. */
+        ], (new ReversalRepository($this->db))->orderContextUsage($idOrderContext));
     }
 
     /**
@@ -450,7 +452,7 @@ final class FulfillmentRepository
      */
     public function reservationUsage(int $idReservation): array
     {
-        return [
+        return array_merge([
             'fulfillments' => (int) $this->db->getValue(
                 'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_FULFILLMENT . '`
                  WHERE `id_ts_stock_reservation` = ' . (int) $idReservation
@@ -461,7 +463,7 @@ final class FulfillmentRepository
                      ON f.`id_ts_order_fulfillment` = fi.`id_ts_order_fulfillment`
                  WHERE f.`id_ts_stock_reservation` = ' . (int) $idReservation
             ),
-        ];
+        ], (new ReversalRepository($this->db))->reservationUsage($idReservation));
     }
 
     /**
@@ -480,12 +482,28 @@ final class FulfillmentRepository
             return [];
         }
 
-        return [
+        return array_merge([
             'settlement_lines' => (int) $this->db->getValue(
                 'SELECT COUNT(*) FROM `' . $table . '`
                  WHERE `id_ts_order_fulfillment` = ' . (int) $id
             ),
-        ];
+        /* P13 — a cancellation case and a return authorization both name the
+           fulfillment they undo. Either makes it undeletable. */
+        ], (new ReversalRepository($this->db))->fulfillmentUsage($id));
+    }
+
+    /**
+     * What still points at one fulfillment ALLOCATION.
+     *
+     * New in P13: a return line names the exact allocation its units left on,
+     * which is the thread from returned stock back to the sale that released
+     * it. Removing the allocation would cut it.
+     *
+     * @return array<string, int>
+     */
+    public function fulfillmentAllocationUsage(int $idAllocation): array
+    {
+        return (new ReversalRepository($this->db))->fulfillmentAllocationUsage($idAllocation);
     }
 
     /**
