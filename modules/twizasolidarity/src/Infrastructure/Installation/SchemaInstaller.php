@@ -107,6 +107,11 @@ class SchemaInstaller
         /* schema 14 — what the two stock systems said, on a given day.
            A measurement is evidence; an uninstall must not destroy it. */
         'ts_stock_parity_snapshot',
+        /* schema 15 — what was published, what it replaced, and who approved it.
+           A record that a customer-facing quantity was changed, which outlives
+           the reason it was changed for. */
+        'ts_stock_publication',
+        'ts_stock_publication_line',
     ];
 
     /**
@@ -186,6 +191,11 @@ class SchemaInstaller
         /* schema 14 — what the two stock systems said, on a given day.
            A measurement is evidence; an uninstall must not destroy it. */
         'ts_stock_parity_snapshot',
+        /* schema 15 — what was published, what it replaced, and who approved it.
+           A record that a customer-facing quantity was changed, which outlives
+           the reason it was changed for. */
+        'ts_stock_publication',
+        'ts_stock_publication_line',
     ];
 
     /**
@@ -276,6 +286,10 @@ class SchemaInstaller
         ],
         '14' => [
             'ts_stock_parity_snapshot',
+        ],
+        '15' => [
+            'ts_stock_publication',
+            'ts_stock_publication_line',
         ],
     ];
 

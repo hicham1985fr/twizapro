@@ -1908,3 +1908,126 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_parity_snapshot` (
   KEY `idx_ts_stock_parity_measured` (`measured_at`),
   KEY `idx_ts_stock_parity_code` (`code`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P15 — PUBLICATION: the governed write to `stock_available`.
+
+   P14 measured the gap and could not close it. These two tables are how it is
+   closed: a PLAN an operator can read before anything moves, and a LINE per
+   row recording what was there before, what was put there, and why.
+
+   `previous_quantity` is the reason this is reversible. `operation_key` is the
+   reason applying twice writes once. `observed_quantity` is the reason a plan
+   that has gone stale refuses instead of overwriting somebody else's work.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_publication` (
+  `id_ts_stock_publication` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+
+  /* Derived from the plan, never from the clock, so a replayed request
+     produces one publication rather than two. */
+  `operation_key` VARCHAR(64) NOT NULL,
+
+  `status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  `coexistence_mode` VARCHAR(32) NOT NULL,
+  `policy_version` VARCHAR(32) NOT NULL,
+  `id_shop` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* Counted, because "it worked" is not a measurement. Planned is what the
+     plan contained; applied, skipped and failed must add up to it. */
+  `planned_lines` INT UNSIGNED NOT NULL DEFAULT 0,
+  `applied_lines` INT UNSIGNED NOT NULL DEFAULT 0,
+  `skipped_lines` INT UNSIGNED NOT NULL DEFAULT 0,
+  `failed_lines` INT UNSIGNED NOT NULL DEFAULT 0,
+  `reverted_lines` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* Units, signed, so the size of the correction is on the record and not
+     recomputed later from figures that have since moved. */
+  `units_before` INT NOT NULL DEFAULT 0,
+  `units_after` INT NOT NULL DEFAULT 0,
+  `units_delta` INT NOT NULL DEFAULT 0,
+
+  /* Who did each thing. Planning and approving are deliberately separate
+     columns: a publication carries the name of whoever authorised the write,
+     not merely of whoever asked for the report. */
+  `planned_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `approved_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `applied_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reverted_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+
+  `planned_at` DATETIME NOT NULL,
+  `approved_at` DATETIME NULL DEFAULT NULL,
+  `applied_at` DATETIME NULL DEFAULT NULL,
+  `reverted_at` DATETIME NULL DEFAULT NULL,
+
+  /* Independent verification: the parity run taken before the write and the
+     one taken after it. A publication that claims to have closed a gap can be
+     checked against a measurement it did not produce. */
+  `parity_run_before` VARCHAR(32) NULL DEFAULT NULL,
+  `parity_run_after` VARCHAR(32) NULL DEFAULT NULL,
+
+  `note` VARCHAR(255) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_publication`),
+  UNIQUE KEY `uq_ts_stock_publication_code` (`code`),
+  UNIQUE KEY `uq_ts_stock_publication_operation` (`operation_key`),
+  KEY `idx_ts_stock_publication_status` (`status`),
+  KEY `idx_ts_stock_publication_planned` (`planned_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_publication_line` (
+  `id_ts_stock_publication_line` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_stock_publication` INT UNSIGNED NOT NULL,
+
+  /* One key per (publication, product, combination, shop). UNIQUE, so a
+     retried apply cannot produce a second line for the same row. */
+  `operation_key` VARCHAR(64) NOT NULL,
+
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+  `id_shop` INT UNSIGNED NOT NULL DEFAULT 1,
+
+  /* What TWIZA held when the plan was made. Stored in full, not just the
+     sellable figure, so a line explains itself without a second query. */
+  `twiza_physical` INT NOT NULL DEFAULT 0,
+  `twiza_sellable` INT NOT NULL DEFAULT 0,
+  `twiza_excluded` INT NOT NULL DEFAULT 0,
+
+  /* `previous_quantity` is read at PLAN time and is what a revert restores.
+     `observed_quantity` is read again at APPLY time: if the shop has moved in
+     between, the plan is stale for that row and the row is skipped rather
+     than overwritten. */
+  `previous_quantity` INT NOT NULL DEFAULT 0,
+  `observed_quantity` INT NULL DEFAULT NULL,
+  `new_quantity` INT NOT NULL DEFAULT 0,
+  `delta` INT NOT NULL DEFAULT 0,
+
+  `classification` VARCHAR(48) NOT NULL,
+  `risk` VARCHAR(16) NOT NULL DEFAULT 'none',
+  `depends_on_stock` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `tracked_by_twiza` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
+  /* The decision and the reason for it, on every line including the ones that
+     were applied. "Why did this row change?" and "why did that one not?" are
+     the same question and get the same kind of answer. */
+  `decision` VARCHAR(16) NOT NULL DEFAULT 'skip',
+  `reason` VARCHAR(64) NOT NULL DEFAULT '',
+
+  `applied` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `applied_at` DATETIME NULL DEFAULT NULL,
+  `failure` VARCHAR(160) NOT NULL DEFAULT '',
+
+  `reverted` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+  `reverted_at` DATETIME NULL DEFAULT NULL,
+  `restored_quantity` INT NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_stock_publication_line`),
+  UNIQUE KEY `uq_ts_stock_publication_line_operation` (`operation_key`),
+  KEY `idx_ts_stock_publication_line_pub` (`id_ts_stock_publication`),
+  KEY `idx_ts_stock_publication_line_product` (`id_product`, `id_product_attribute`),
+  KEY `idx_ts_stock_publication_line_decision` (`decision`),
+  KEY `idx_ts_stock_publication_line_applied` (`applied`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
