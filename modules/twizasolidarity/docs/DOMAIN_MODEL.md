@@ -925,3 +925,27 @@ Full detail: [P12_SETTLEMENT_POLICY.md](P12_SETTLEMENT_POLICY.md),
 [P12_SETTLEMENT_STATEMENTS.md](P12_SETTLEMENT_STATEMENTS.md),
 [P12_SETTLEMENT_LINES.md](P12_SETTLEMENT_LINES.md),
 [P12_ADJUSTMENTS.md](P12_ADJUSTMENTS.md), [P12_PAYMENTS.md](P12_PAYMENTS.md).
+
+## Reversal (P13)
+
+**CancellationCase** — a decision record, not an action. Eight categories, each
+naming a different point in the order's life. Approval freezes a payload hash
+and unlocks an execution that is a separate step.
+
+**ReturnAuthorization** — permission for a quantity to come back. Creates no
+stock and no credit; expiry withdraws permission and touches no ledger.
+
+**CustomerReturn / CustomerReturnItem** — goods physically arriving, against
+the exact ALLOCATION they left on. Invariant:
+`accepted + quarantined + damaged + rejected = returned`.
+
+**ReturnInspection / ReturnInspectionFinding** — the judgement that decides
+where units go. A critical finding cannot coexist with a sellable restock.
+
+**SettlementReversal** — a credit against an original settlement line, priced
+from that line, append-only, one per return movement, approved by an employee,
+and settled on a DIFFERENT statement.
+
+Full detail: [P13_CUSTOMER_RETURNS.md](P13_CUSTOMER_RETURNS.md),
+[P13_RETURN_INSPECTION.md](P13_RETURN_INSPECTION.md),
+[P13_APPROVED_STATEMENT_BOUNDARY.md](P13_APPROVED_STATEMENT_BOUNDARY.md).

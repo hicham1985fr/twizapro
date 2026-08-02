@@ -291,3 +291,18 @@ A shop already on 1.2.0 that predates P12.5 picks the tab up by re-running
 rewound — the tab installer is idempotent and creates nothing twice.
 
 No schema change accompanies P12.5. The schema is still 12.
+
+## P13 — the returns tab
+
+The eleventh tab, `AdminTsReturns`, is installed by the 1.3.0 migration
+(idempotently) and labelled in French, Arabic and English:
+
+| Language | Label |
+|---|---|
+| en | Cancellations and returns |
+| fr | Annulations et retours |
+| ar | الإلغاءات والمرتجعات |
+
+Upgrade with `php modules/twizasolidarity/cli/upgrade.php`. It creates seven
+empty tables, installs the tabs, re-asserts the three accepted hooks and records
+schema 13 last. Running it twice changes nothing the second time.

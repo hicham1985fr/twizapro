@@ -3977,3 +3977,230 @@ CLI only, and its own approval.
   because turning unreadable input into a confident zero would hide it.
 - **Found by** writing the P12.5 idempotency test, not by a failure in
   production — the settlement tables have never held a row on this shop.
+
+### ADR-172 — A reversal never erases the original event
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** The order context stays. The reservation stays. The
+  fulfillment stays. The `sale_out` stays. The settlement line stays. The
+  approved statement stays, paid or not. P13's seven tables EXPLAIN what
+  happened afterwards; not one of them undoes what already happened.
+- **Why.** A shop that deletes the sale when goods come back cannot answer
+  "how many did we actually sell in July", and a cooperative paid from that
+  number cannot check it. Reversal-by-deletion also destroys the only evidence
+  that the reversal was justified.
+- **Enforced** by four topics asserting the ABSENCE of any UPDATE or DELETE
+  against `ts_stock_movement`, `ts_settlement_line`, `ts_settlement_statement`
+  and `ts_stock_batch` across every reverse-path file and the controller; by a
+  source scan in the production diagnostics; and by
+  `sale_out_reversed_or_deleted`, which watches for a sale with a non-negative
+  delta or a reversal pointer.
+
+### ADR-173 — Releasing a confirmed reservation requires an approved cancellation
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**. **Supersedes part of
+  ADR-124.**
+- **Context.** P9 refused `confirmed → released` outright and left the edge
+  out of the state machine, noting that releasing a confirmed reservation means
+  cancelling a customer's order, and that is a workflow rather than a status
+  change.
+- **Decision.** P13 IS that workflow. The edge now exists, and exactly one
+  caller takes it: `CancellationExecutionService`, which checks an APPROVED
+  cancellation case first and releases with the typed reason
+  `cancellation_approved`.
+- **What did NOT change.** `ReservationLifecycleService::release()` still
+  refuses a confirmed reservation outright. The guard was never the state
+  machine — it was the service.
+- **Why not leave the edge closed.** P13 would have had to write the UPDATE by
+  hand, and the locking and the `AND status = from` guard live in the
+  repository transition. A hand-written UPDATE beside a state machine that
+  forbids it is worse than an edge with a guarded caller.
+- **Enforced** by a test asserting `ReleaseReason::CANCELLATION_APPROVED` has
+  exactly ONE user across every service and controller — a second user would be
+  a second route past the guard.
+
+### ADR-174 — An authorization is permission, not stock and not money
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** A `ReturnAuthorization` creates no stock and no financial
+  credit. Expiry withdraws the permission and touches the ledger not at all.
+- **Why.** Permission was never stock in the first place, so there is nothing
+  to take away. An authorization that reserved stock would hold units for goods
+  that might never arrive.
+- **The ceiling is arithmetic**: `consumed − already authorized`, never
+  negative. Three sold and three authorized means a fourth is refused by
+  subtraction rather than by somebody noticing.
+- **Consequence.** Every result carries `stock_created => 0` and
+  `ledger_changed => false`.
+
+### ADR-175 — Returned goods require an inspection before they are stock
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** Arriving is not becoming stock. Units enter the ledger only at
+  the commit, and only for dispositions a COMPLETED inspection has approved.
+- **A critical finding cannot coexist with a sellable restock.** Not "should be
+  reviewed" — cannot. `visible_damage`, `contaminated`, `expired`,
+  `missing_parts` and `used_item` each block it. A contaminated or expired item
+  on a shelf is a person getting ill, and no operational convenience is worth
+  leaving that to somebody's judgement at the end of a long day.
+- **Identity mismatches block it for a different reason.** `wrong_product` and
+  `wrong_combination` mean what came back is not what left, so putting it into
+  the original batch would put somebody else's product under this cooperative's
+  name.
+- **The decision must describe the numbers.** More than one destination is
+  exactly what `partial` means; a single decision for a split is refused, and so
+  is `partial` for a single destination.
+- **Each destination must be the right KIND of place.** Damaged goods in a
+  sellable location is the same failure as an uninspected restock, by another
+  route.
+
+### ADR-176 — Return movements are positive, and are the tail of a commit
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** `customer_return_in`, `return_quarantine_in` and
+  `return_damaged_in` are all POSITIVE. A return puts units INTO the ledger and
+  never takes the original sale back out.
+- **Three types, not one**, because where the units land is a different fact
+  from the fact that they came back, and one type would lose it.
+- **`reference_line_id` is the returned line**, which names the allocation the
+  units left on. That is the thread back to the sale, and to the price it was
+  settled at; the posting path refuses a movement missing either reference.
+- **Refused by the generic path**, like an opening, a receipt and a sale
+  (ADR-131). Posted there, a return would create stock with no authorization
+  behind it, no inspection deciding where the units may go, and no link to the
+  allocation they left on.
+- **Rejected units produce neither a batch nor a movement.** The commit loop
+  covers accepted, quarantined and damaged; the ABSENCE of `rejected` from that
+  loop is the guarantee, and a test asserts that absence.
+
+### ADR-177 — Returned goods create NEW batches, one per disposition
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** Every disposition gets its own batch. Accepted and quarantined
+  units must never share one.
+- **Why.** They are physically in different places and one of them may never be
+  sold. Merging them would make a quarantine decision invisible the moment
+  somebody looked at a balance.
+- **Everything financial is copied from the ORIGINAL**: cooperative, product,
+  purchase price, currency, supply mode. The returned units are the same units
+  bought at that price. What is NOT copied is the identity — the new code
+  carries the original batch's code inside it, so the origin is readable rather
+  than inferred.
+- **Status by disposition**: accepted → `open`; quarantined and damaged →
+  `blocked`. A blocked batch takes goods IN and lets nothing out, which is
+  exactly what "physically here, commercially not available" means. The same
+  mapping receiving already uses.
+- **A plain post-consumption cancellation expects nothing back.** The goods may
+  be lost. Authorizing a return for it would promise stock that is never coming,
+  so it is refused with `type_expects_no_return`. If goods are genuinely lost,
+  the financial handling is an explicit approved adjustment, not an invented
+  return.
+
+### ADR-178 — A financial reversal is a new obligation, never an edit
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** A credit does not reduce the statement's gross, adjustments or
+  net; does not touch the line it credits; does not change the payment status;
+  does not rewrite the payload hash; does not remove or alter a payment record.
+- **A paid statement is never reduced.** The payment record says a specific
+  figure was paid. Reducing the figure afterwards makes the payment record
+  disagree with what it paid, and neither number can then be trusted.
+- **The credit goes downstream**: to the next open period's statement, or a
+  supplemental one. Directing it at the statement it reverses is refused as
+  `same_statement` — that would be editing that statement by another name.
+- **V1 does not net it automatically.** Somebody chooses the statement, and the
+  choice is recorded with their employee id.
+- **Append-only.** There is no update that changes an amount; a wrong credit is
+  answered by another record, the same way a wrong adjustment is.
+
+### ADR-179 — A credit is priced from the ORIGINAL settlement line
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** `amount = quantity × the original line's unit_purchase_price`.
+  Not the offer price, not the batch as it stands today, not anything
+  recomputed.
+- **Why.** The price that was owed is the price that is credited. Anything else
+  credits a cooperative a figure it was never charged, and the two sides stop
+  agreeing about the same transaction.
+- **Enforced** by `FinancialReversalService` joining neither the offers table
+  nor the batch table and instantiating no `Product`; by a diagnostic comparing
+  the stored price against the line's; and by the arithmetic being bcmath
+  through `SettlementPolicy::lineAmount` (ADR-159).
+
+### ADR-180 — One physical return is credited once, in the whole system
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** `uq_ts_settlement_reversal_movement` is UNIQUE on
+  `id_ts_stock_movement_return` alone.
+- **Why.** The same units coming back once cannot be paid for twice. The
+  constraint is system-wide because the mistake it prevents is system-wide.
+- **The service checks it BEFORE the quantity ceiling**, so a second attempt on
+  a credited movement reports `movement_already_credited` rather than
+  incidentally bouncing off a limit and reporting the wrong reason. That
+  ordering is asserted by a test, because it is invisible from the outside.
+
+### ADR-181 — No customer PII is copied onto the reverse path
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** `id_order` is an id and nothing else. No name, no email, no
+  phone, no address, in any of the seven tables or on the screen.
+- **Why.** A return record is an operational and financial artefact. Copying
+  the customer's details into it duplicates personal data into a second place
+  that has to be protected, corrected and eventually deleted — for no
+  operational gain, since PrestaShop already holds it.
+- **Enforced** by a test examining all seven `CREATE TABLE` statements and the
+  template, and by a source scan in the diagnostics.
+
+### ADR-182 — TWIZA executes no refund
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**. **Extends ADR-161.**
+- **Decision.** There is no gateway, no bank operation, no card, no credential
+  anywhere on the reverse path. A credit is a record of what is owed back, not
+  a payment.
+- **Consequence.** Every financial result carries `refund_executed => false`,
+  `money_moved => false` and `bank_operation_executed => false`, so a caller can
+  assert it rather than trust a comment. The Back Office says so in a banner on
+  every state, and again as a warning AFTER a credit is approved — a green
+  "Credit approved" is exactly where somebody would assume money had gone back.
+
+### ADR-183 — No reversal is triggered by an order status
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** P13 registers no hook and reads no order state, except in the
+  RECONCILIATION, which detects an order PrestaShop calls cancelled and
+  **suggests** a case. It opens none.
+- **Why.** A status can be clicked back and stock cannot. An automatic reversal
+  on a status change means one mis-click creates stock that does not exist, or
+  credits a cooperative for goods still in a customer's kitchen.
+- **Enforced** by tests asserting no `OrderState`, no `getCurrentState(`, no
+  `id_order_state` and no `registerHook` outside the reconciliation; by the
+  three accepted P8.5 hooks still being the only three; and by a source scan.
+
+### ADR-184 — Reconciliation may repair derived status, and nothing else
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**.
+- **Decision.** Twenty findings, each carrying expected and actual. Two safe
+  actions, both recomputing a derived status from rows that already exist.
+- **Never done:** post a movement, approve a credit, execute a refund, alter an
+  order, guess how many units came back, or open a case from a status.
+- **Three findings deliberately offer no repair**, because the obvious repair
+  would be the wrong thing: creating a missing credit is a financial decision;
+  posting missing movements is creating stock; and reducing a paid statement is
+  precisely what ADR-178 forbids.
+- **Consequence.** Every result carries `movements_created`,
+  `credits_approved`, `refunds_executed` and `orders_altered` as zero.
+
+### ADR-185 — The returns screen cannot edit a source financial fact
+
+- **Date.** 2026-08-02 (P13). **Status.** **accepted**. **Mirrors ADR-164.**
+- **Decision.** `AdminTsReturns` has no control that edits a `sale_out`, edits
+  a settlement line, changes a purchase price, deletes financial history, or
+  refunds anybody. The original allocation, batch, price and quantity render as
+  TEXT.
+- **There is no amount field on the credit form.** The amount is computed from
+  the original line price, and a field over it would make that price advisory.
+- **Enforced** by a render harness asserting the ABSENCE of nine control names
+  in every state, and the presence of both banners in every state.
+- **The screen states each case's physical and financial effect in words**, so
+  an operator can see before pressing anything whether stock can come back and
+  whether a credit is possible.

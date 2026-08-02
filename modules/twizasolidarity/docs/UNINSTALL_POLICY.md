@@ -178,3 +178,17 @@ record of it.
 `deleteStatementCascadeForFixture()` exists for verification fixtures and says
 so in its name. It is not an operator-facing delete, and there is no
 operator-facing delete for any settlement row.
+
+## P13 — reverse-path data on uninstall
+
+All seven reverse-path tables are **module-owned and business data**: they are
+dropped only on an explicit purge, never on a plain uninstall.
+
+A committed return is the explanation for stock that exists. A financial
+reversal is the record of what TWIZA agreed to credit. An uninstall that
+silently removed either would leave stock nobody can account for and a credit
+nobody can check.
+
+`deleteCaseCascadeForFixture()` and `deleteReturnLedgerForFixture()` exist for
+verification fixtures and say so in their names. There is no operator-facing
+delete for any reverse-path record.

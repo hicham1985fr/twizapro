@@ -49,3 +49,16 @@ There is no `updateLine` and no `deleteLine` on the repository. There is no
 form field, in any Back Office state, that edits a quantity or a price
 (ADR-164). A wrong line is answered by an **adjustment**, which is signed,
 attributed and additive.
+
+## A settled line when goods come back (P13)
+
+It is not modified. A `SettlementReversal` credits it, and the credit is priced
+from **this line's** `unit_purchase_price` (ADR-179).
+
+The line is locked while a credit is decided — for READING. Nothing on the
+reverse path updates a settlement line, and a test asserts the absence of any
+UPDATE or DELETE against the table.
+
+`settlementLineUsage()` now reports the credits against a line, so it cannot be
+removed out from under one: a credit whose original is gone is a figure nobody
+can check.

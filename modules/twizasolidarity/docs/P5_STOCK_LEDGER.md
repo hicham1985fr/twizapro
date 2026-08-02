@@ -182,3 +182,22 @@ calculation, approval and payment cycle, and every calculation result carries
 
 `movementUsage()` reports when a movement is behind a settlement line, so it
 cannot be removed out from under one.
+
+## Returns enter the ledger, and take nothing out (P13)
+
+Three movement types were promoted from reserved names in P13:
+`customer_return_in`, `return_quarantine_in`, `return_damaged_in`. All
+**positive**. A return adds units; it never subtracts the original sale
+(ADR-172).
+
+Three rather than one because where the units land is a different fact from the
+fact that they came back.
+
+`reference_type` is `customer_return`, `reference_id` is the return, and
+`reference_line_id` is the returned LINE — which names the allocation the units
+left on. That is the thread back to the sale, and the posting path refuses a
+movement missing either reference.
+
+All three are refused by the generic `post()` path, like an opening, a receipt
+and a sale. They are posted only by `CustomerReturnCommitService`, through
+`postReturnWithinTransaction`, which opens no transaction of its own.

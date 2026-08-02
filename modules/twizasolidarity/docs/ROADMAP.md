@@ -961,3 +961,12 @@ translations, 12 new documents, ADR-155 … ADR-171. No schema change: fresh
 install and live were already identical.
 
 **P13 not started.** No Returns, no Order Cancellation, no Financial Reversal.
+
+## P13 — Order cancellation, customer returns and financial reversal — **done** (2026-08-02)
+
+Schema 12 → 13, version 1.2.0 → 1.3.0. Seven tables, six services, sixty
+diagnostics, twenty reconciliation findings, `AdminTsReturns`, 110 FR/AR
+strings, fifty test topics, ten documents, ADR-172 … ADR-185.
+
+**P14 not started.** Proposed: `StockAvailable synchronization and coexistence
+policy`.

@@ -150,3 +150,21 @@ can remove the evidence behind a figure.
 
 Settlement writes **no** batch and **no** movement. A source scan in the
 production diagnostics enforces it.
+
+## Return batches (P13)
+
+A returned disposition creates a NEW batch, never merging into the one the
+goods left on. Accepted and quarantined units must not share a batch: they are
+physically in different places and one may never be sold (ADR-177).
+
+Everything financial is copied from the original — cooperative, product,
+purchase price, currency, supply mode — because the returned units are the same
+units bought at that price. The new code carries the original batch's code
+inside it, so the origin is readable rather than inferred.
+
+Accepted units open their batch; quarantined and damaged units block it. A
+blocked batch takes goods IN and lets nothing out, which is exactly what
+"physically here, commercially not available" means — the same mapping
+receiving uses.
+
+The original batch is never modified by a return.

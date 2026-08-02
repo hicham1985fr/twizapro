@@ -2294,3 +2294,48 @@ stock_available 77 rows / 19 581 units, md5
 `6ed844e290016bcf79bcd03f011e51ad`. FO/BO 200. Module installed and enabled.
 
 **P13 not started.** No Returns, no Order Cancellation, no Financial Reversal.
+
+## P13 — Order cancellation, customer returns and financial reversal (2026-08-02)
+
+**Preflight.** HEAD `4596ea21`, no drift, 1.2.0 everywhere, schema 12,
+460 topics / 7683 assertions / 0 failures, 507 checks / 0 problems, exactly the
+three accepted hooks, no Return or Cancellation entity, all transactional tables
+empty, FO/BO 200. The four required re-runs passed: P10 atomic `sale_out`, P12
+statement approval, P12 payment immutability, P12.5 reconciliation. Backup
+`twiza-db-20260802-000511.sql.gz` verified (gzip OK, 417 tables, dump marker).
+
+**Nine commits.** Migration and cancellation domain; authorization and
+inspection; return commit and ledger; financial reversal and cancellation
+execution; usage guards; Back Office and translations; diagnostics and
+reconciliation; tests; documentation.
+
+**Schema 12 → 13**, version **1.2.0 → 1.3.0**. Seven tables, no INSERT, no
+ALTER, no DROP, version recorded last. Idempotency proven by rewinding
+`ps_module.version` and re-running `cli/upgrade.php`.
+
+**Three ledger movement types promoted** from reserved names shipped in P5, all
+positive, all refused by the generic posting path.
+
+**One state-machine edge opened.** `confirmed → released` was absent through
+P9–P12 with a note saying that releasing a confirmed reservation is a workflow
+rather than a status change. P13 is that workflow, so the edge exists — with
+`ReservationLifecycleService::release()` still refusing it outright, and exactly
+one caller taking it, asserted by a test. Found by the controlled verification
+failing with `reservation_not_releasable`, not by reading.
+
+**One diagnostic rewritten before it was worth having.** The refund scan matched
+the word "refund" and fired on the policy text that says TWIZA executes none.
+
+**Two test-import collisions.** `InspectionDecision` already means a RECEIVING
+decision in the suite, so the P13 one is aliased rather than shadowing it;
+`ReferenceType` was already imported.
+
+**Final state.** 510 topics / 8490 assertions / 0 failures. 567 checks / 0
+problems. All P13 and transactional tables empty. orders 596, carts 667,
+order_detail 595, customers 1071, products 69, qo_notifications 541,
+stock_available 77 rows / 19 581 units, md5
+`628dec40e47a9d0e4229cf3fa32ee90c`, product md5
+`6ed844e290016bcf79bcd03f011e51ad`. FO/BO 200. Module installed and enabled at
+1.3.0 / schema 13. quickorder still 1.4.2.
+
+**P14 not started.**

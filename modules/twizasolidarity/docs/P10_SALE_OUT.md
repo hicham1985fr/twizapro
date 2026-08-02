@@ -86,3 +86,17 @@ rather than settled as though the sign had been a typo.
 A `sale_out` that falls inside an already-approved period is **not** appended
 to it. It stays unsettled and waits for the next open period covering it
 (ADR-166).
+
+## What a sale_out becomes when goods come back (P13)
+
+Nothing. It stays exactly as it was.
+
+The reverse path adds a separate positive movement on a separate batch, and
+records a settlement reversal beside the original settlement line. The
+`sale_out` is not reduced, not marked, and never carries a
+`reverses_movement_id` (ADR-172).
+
+A diagnostic — `sale_out_reversed_or_deleted` — watches for a sale with a
+non-negative delta or a reversal pointer, and four test topics assert the
+absence of any UPDATE or DELETE against `ts_stock_movement` across the whole
+reverse path.

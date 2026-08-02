@@ -80,3 +80,18 @@ answers that obligation; it does not change what was owed. If payments were in
 the payload, the fingerprint of an agreed figure would move every time somebody
 paid part of it, and "has this changed since we agreed?" would become
 unanswerable (ADR-162).
+
+## Payments are never rewritten by a reversal (P13)
+
+A credit does not remove or alter a payment record, and does not change a
+statement's payment status.
+
+The reason is the same one that keeps payments out of the approved payload: the
+payment record says a specific figure was paid, and reducing that figure
+afterwards makes the record disagree with what it paid. Neither number could
+then be trusted, and the cooperative's arithmetic would stop matching TWIZA's.
+
+An approved credit against a paid statement leaves a credit due FROM the
+cooperative, directed at a future payable statement. V1 does not net it
+automatically — somebody chooses the statement, with their employee id on the
+choice.

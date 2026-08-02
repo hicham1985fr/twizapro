@@ -76,3 +76,11 @@ verification asserts exactly that.
 If only part of the allocated stock is available, consumption is **refused**,
 the reservation stays `confirmed`, and the failure is typed. There is no
 backorder fulfillment and no partial completion.
+
+## Consumption is never undone (P13)
+
+A consumed reservation is never moved back to confirmed or released.
+`CancellationExecutionService` refuses it by name with `reservation_consumed`,
+and refuses a post-consumption case outright with `post_consumption_needs_return`
+— goods that have left come back through a customer return, or they do not come
+back, and either way a status change is neither.

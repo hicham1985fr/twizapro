@@ -63,3 +63,13 @@ The price is fixed at **receiving**, not at conversion and not at settlement.
 A request approved at one price and received at another settles at what was
 received, because the batch is what records what was actually agreed for those
 units (ADR-156).
+
+## A customer return is not a supplier return (P13)
+
+P13 handles goods coming back FROM a customer. Sending goods back TO a
+cooperative is a different workflow with a different counterparty, and
+`supplier_return_out` remains a reserved movement type that the ledger refuses.
+
+A returned unit re-enters stock on a new batch carrying the original
+cooperative snapshot, so it is still that cooperative's stock — but nothing in
+P13 asks them to take it back or recovers money from them.

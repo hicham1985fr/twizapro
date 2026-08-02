@@ -60,3 +60,18 @@ still read "credit" to anyone scanning the table (ADR-163).
 - a source scan in the production diagnostics (`settlement_float_arithmetic`);
 - tests over seven files asserting no float cast and no float rounding;
 - a mutation replacing `bcmul` with float multiplication, which is caught.
+
+## Credit arithmetic (P13)
+
+A credit amount is `quantity × the original line's unit price`, computed by
+`SettlementPolicy::lineAmount` — the same bcmath path as the line itself, at
+scale 6.
+
+No float on the reverse path either: no `(float)`, no `floatval(`, no
+`round()` on an amount, across every file in `src/Domain/Reversal/`,
+`src/Application/Reversal/` and the reversal repository. A source scan in the
+production diagnostics (`reversal_float_arithmetic`) enforces it.
+
+`ROUND(quantity * unit_purchase_price, 6) <> ROUND(amount, 6)` is a diagnostic
+in its own right, so a credit that disagrees with its own arithmetic is found
+rather than paid.

@@ -124,3 +124,21 @@ it, and a line that could not be written without one would make the ledger the
 weaker record — which would invert the whole basis of P12.
 
 `fulfillmentUsage()` reports when a fulfillment is behind a settlement line.
+
+## Fulfillment after a cancellation or a return (P13)
+
+**Before `sale_out`.** An approved pre-consumption cancellation sets the
+fulfillment to `cancelled`, releases the confirmed reservation with the typed
+reason `cancellation_approved`, and KEEPS the allocations — they are the record
+of what was held for whom. No movement is created.
+
+**After `sale_out`.** The reservation stays `consumed` and is never moved back.
+The fulfillment stays completed. The return records describe what happened
+afterwards; a status change is not a reversal (ADR-172).
+
+The execution reads the consumed quantity from the **ledger**, not from the
+derived `consumed_quantity` column: if the case says pre-consumption and the
+movements say otherwise, the movements win.
+
+A fulfillment ALLOCATION is now undeletable while a return line names it — that
+allocation is the thread from returned stock back to the sale that released it.

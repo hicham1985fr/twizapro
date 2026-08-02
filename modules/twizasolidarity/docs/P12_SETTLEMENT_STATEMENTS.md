@@ -67,3 +67,19 @@ A stored hash that no longer matches the recomputed one is REPORTED as
 `approved_statement_payload_mismatch` and is **never rewritten**. Rewriting it
 would hide the change rather than report it, which is the opposite of what a
 fingerprint is for.
+
+## An approved statement when goods come back (P13)
+
+It stays exactly as it was — approved, paid, whatever it is. A credit does not
+reduce its gross, adjustments or net; does not change its payment status; and
+does not rewrite its payload hash.
+
+Verified live against a PAID statement: after a credit, the line was still
+3 × 10 = 30, the statement still 30, still marked paid, and its frozen hash
+unmoved.
+
+The credit is directed at a DIFFERENT statement — the next open period's, or a
+supplemental one. Directing it at the statement it reverses is refused as
+`same_statement`.
+
+See [P13_APPROVED_STATEMENT_BOUNDARY.md](P13_APPROVED_STATEMENT_BOUNDARY.md).

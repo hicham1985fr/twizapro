@@ -100,3 +100,18 @@ some (ADR-166).
 
 In every branch, on every path. It is called by an operator who has already
 noticed something is off, and it must not change what they are looking at.
+
+## Two reconciliation services, two questions (P13)
+
+`SettlementReconciliationService` (P12.5) answers what is wrong with the
+settlement of a sale. `CancellationReturnReconciliationService` (P13) answers
+what is wrong on the reverse path.
+
+They overlap in exactly one place and disagree with each other nowhere: a
+returned consignment unit with no credit is a P13 finding
+(`returned_consignment_without_financial_reversal`), because the evidence for it
+is a return movement, which P12.5 knows nothing about.
+
+Both report and neither guesses. P13's two safe actions recompute a derived
+status; creating a credit, posting a movement and reducing a paid statement are
+all refused (ADR-184).

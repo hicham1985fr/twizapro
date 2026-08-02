@@ -583,3 +583,22 @@ Schema is still **12**. The parity audit found zero differences between fresh
 install and live, so no version was manufactured.
 See [P12_5_SCHEMA_PARITY_AUDIT.md](P12_5_SCHEMA_PARITY_AUDIT.md) and
 [P12_5_OPERATIONAL_CLOSURE.md](P12_5_OPERATIONAL_CLOSURE.md).
+
+## P13 — the reverse path
+
+`AdminTsReturns` is the eleventh Back Office tab, and the reverse path is seven
+tables of its own: cancellation cases, return authorizations, customer returns
+and their lines, inspections and findings, and settlement reversals.
+
+Nothing in it writes to an original event. The domain layer
+(`src/Domain/Reversal/`) holds the eight cancellation categories, four status
+machines, the inspection decisions and finding codes, and `ReversalPolicy` —
+the quantity arithmetic and the rule that a credit follows a physical event.
+The application layer holds six services; the commit is the only one that
+touches the ledger, through `postReturnWithinTransaction`, which the generic
+posting path refuses (ADR-176).
+
+Schema is **13**. Version **1.3.0**.
+
+See [P13_CANCELLATION_CASES.md](P13_CANCELLATION_CASES.md) and
+[P13_FINANCIAL_REVERSALS.md](P13_FINANCIAL_REVERSALS.md).

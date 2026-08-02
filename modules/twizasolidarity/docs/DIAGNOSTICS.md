@@ -537,3 +537,21 @@ Two checks earned their keep during P12.5 verification:
 orders an interrupted run had abandoned. They were removed with
 `P85Harness::cleanupRun()`, which matches the run's exact marker and refuses to
 touch anything a real invoice or delivery points at.
+
+## P13 — sixty checks on the reverse path
+
+**567 checks / 0 problems** on a clean store, of which 60 are described in
+[P13_INTEGRITY_RULES.md](P13_INTEGRITY_RULES.md). Read-only like the rest: no
+`->execute(`, no `->insert(`, no `->update(`, no `->delete(`, no transaction.
+
+Five read SOURCE rather than rows. The refund scan had to be rewritten before it
+was worth having — its first version matched the word "refund" and fired on
+the policy text that says TWIZA executes none. A scan that flags the sentence
+denying the thing is a scan nobody will keep.
+
+The single most important check is `sale_out_reversed_or_deleted`: a sale with
+a non-negative delta, or one carrying a `reverses_movement_id`.
+
+`CancellationReturnReconciliationService` is separate and reached from the
+returns screen. It answers a per-entity question and carries expected and actual
+on every finding; the diagnostics answer a shop-wide one and carry a count.
