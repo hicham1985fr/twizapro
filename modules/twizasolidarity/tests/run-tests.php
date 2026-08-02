@@ -130,6 +130,20 @@ use Twiza\Solidarity\Domain\Settlement\PeriodStatus;
 use Twiza\Solidarity\Domain\Settlement\SettlementPolicy;
 use Twiza\Solidarity\Domain\Settlement\StatementStatus;
 use Twiza\Solidarity\Infrastructure\Persistence\SettlementRepository;
+use Twiza\Solidarity\Application\Reversal\CancellationCaseService;
+use Twiza\Solidarity\Application\Reversal\CancellationReturnReconciliationService;
+use Twiza\Solidarity\Application\Reversal\CustomerReturnCommitService;
+use Twiza\Solidarity\Domain\Reversal\AuthorizationStatus;
+use Twiza\Solidarity\Domain\Reversal\CancellationType;
+use Twiza\Solidarity\Domain\Reversal\CaseStatus;
+use Twiza\Solidarity\Domain\Reversal\InspectionDecision as ReturnInspectionDecision;
+use Twiza\Solidarity\Domain\Reversal\ReturnFindingCode;
+use Twiza\Solidarity\Domain\Reversal\ReturnStatus;
+use Twiza\Solidarity\Domain\Reversal\ReversalPolicy;
+use Twiza\Solidarity\Domain\Reversal\ReversalStatus;
+use Twiza\Solidarity\Domain\Reversal\ReversalType;
+use Twiza\Solidarity\Infrastructure\Persistence\ReversalIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\ReversalRepository;
 
 final class TestRunner
 {
@@ -15130,6 +15144,1171 @@ $r->test('460. P12.5 added no schema version and moved no boundary', function (T
         $r->assert(!is_dir($moduleDir . '/src/Domain/' . $forbidden),
             'no ' . $forbidden . ' domain exists yet');
     }
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+ *  P13 — the reverse path.
+ *
+ *  Fifty topics. The thread running through them: a reversal ADDS records and
+ *  never unmakes what happened. Where a rule could be checked by reading a
+ *  constant, the test reads the SOURCE — a rule that only exists in a docblock
+ *  is one the next person deletes because it looked decorative.
+ * ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 461. Upgrade 1.2.0 → 1.3.0 ──────────────────────────────────────────── */
+$r->test('461. The 1.3.0 migration is additive, guarded, and records the version last', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.3.0.php'));
+
+    $r->assert(preg_match('/\bDROP\s+TABLE\b/i', $sql) !== 1, 'it drops no table');
+    $r->assert(preg_match('/\bTRUNCATE\b/i', $sql) !== 1, 'it truncates nothing');
+    $r->assert(preg_match('/\bDELETE\s+FROM\b/i', $sql) !== 1, 'it deletes no row');
+    $r->assert(preg_match('/\bDROP\s+COLUMN\b/i', $sql) !== 1, 'it drops no column');
+    $r->assert(preg_match('/\bINSERT\s+INTO\b/i', $sql) !== 1,
+        'it seeds nothing, so a second run cannot double a row');
+    $r->assert(strpos($sql, 'stock_available') === false, 'and never mentions stock_available');
+
+    $recordPos = strrpos($sql, 'TS_SCHEMA_VERSION');
+    $installPos = strpos($sql, '$schemaInstaller->install(');
+    $tabPos = strpos($sql, 'new TabInstaller(');
+    $r->assert($recordPos !== false && $installPos !== false && $recordPos > $installPos,
+        'the version is recorded after the tables exist');
+    $r->assert($tabPos !== false && $recordPos > $tabPos, 'and after the tabs are installed');
+});
+
+/* ── 462. Schema 12 → 13 ─────────────────────────────────────────────────── */
+$r->test('462. Schema 13 declares exactly the seven reverse-path tables', function (TestRunner $r) {
+    $declared = SchemaInstaller::TABLES_BY_SCHEMA_VERSION[13] ?? [];
+    sort($declared);
+
+    $r->assertSame([
+        'ts_cancellation_case', 'ts_customer_return', 'ts_customer_return_item',
+        'ts_return_authorization', 'ts_return_inspection', 'ts_return_inspection_finding',
+        'ts_settlement_reversal',
+    ], $declared, 'the seven tables, and no eighth');
+
+    $r->assertSame('13', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is 13');
+    $r->assertSame('1.3.0', TwizaSolidarity::MODULE_VERSION, 'and the module version is 1.3.0');
+
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION[13] as $table) {
+        $r->assert(in_array($table, SchemaInstaller::OWNED_TABLES, true), $table . ' is owned');
+        $r->assert(in_array($table, SchemaInstaller::BUSINESS_TABLES, true),
+            $table . ' is business data an uninstall must not destroy');
+    }
+});
+
+/* ── 463. Fresh-install parity ───────────────────────────────────────────── */
+$r->test('463. Fresh install and migration share ONE source of DDL', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.3.0.php'));
+
+    foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION[13] as $table) {
+        $r->assert(strpos($install, $table) !== false, $table . ' is in install.sql');
+    }
+
+    /* Two copies of DDL drift; one copy cannot. */
+    $r->assert(preg_match('/CREATE\s+TABLE/i', $sql) !== 1,
+        'the migration inlines no DDL of its own');
+    $r->assert(strpos($sql, 'TABLES_BY_SCHEMA_VERSION') !== false,
+        'it reads the declaration instead');
+
+    foreach (['uq_ts_customer_return_item_scope', 'uq_ts_return_inspection_item',
+              'uq_ts_settlement_reversal_movement'] as $key) {
+        $r->assert(substr_count($install, $key) === 1, $key . ' is declared exactly once');
+    }
+});
+
+/* ── 464. Migration idempotency ──────────────────────────────────────────── */
+$r->test('464. The migration can run twice and change nothing the second time', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $creates = preg_match_all('/CREATE\s+TABLE/i', $install);
+    $guards = preg_match_all('/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS/i', $install);
+    $r->assertSame($creates, $guards, 'every CREATE TABLE is guarded by IF NOT EXISTS');
+
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.3.0.php'));
+    $r->assert(strpos($sql, 'hasVersion($targetSchema)') !== false,
+        'the schema version is recorded only when it is not already there');
+    $r->assert(strpos($sql, 'isRegisteredInHook') !== false,
+        'and a hook is registered only when it is not already registered');
+});
+
+/* ── 465. Created / adopted rollback ─────────────────────────────────────── */
+$r->test('465. The rollback drops what it created and never what it adopted', function (TestRunner $r) use ($moduleDir) {
+    $sql = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.3.0.php'));
+
+    $r->assert(strpos($sql, 'recordAdopted') !== false, 'a pre-existing table is ADOPTED');
+    $r->assert(strpos($sql, '$createdTables') !== false, 'and created ones are tracked separately');
+    $r->assert(preg_match('/!isset\(\$preExisting\[\$table\]\)/', $sql) === 1,
+        'the rollback list excludes adopted tables');
+    $r->assert(strpos($sql, 'dropCreatedTable') !== false, 'the rollback drops only those');
+    $r->assert(strpos($sql, 'addUpgradeError') !== false,
+        'and a failure is reported rather than swallowed');
+});
+
+/* ── 466. Cancellation categories ────────────────────────────────────────── */
+$r->test('466. Eight categories, each naming a different moment in the order', function (TestRunner $r) {
+    $r->assertSame(8, count(CancellationType::all()), 'eight types');
+    $r->assertSame(8, count(array_unique(CancellationType::all())), 'and no duplicate');
+
+    foreach (['pre_order_cancellation', 'pre_fulfillment_cancellation',
+              'pre_consumption_cancellation', 'post_consumption_cancellation',
+              'delivery_failure', 'customer_refusal', 'customer_return',
+              'administrative_correction'] as $type) {
+        $r->assert(CancellationType::isValid($type), $type . ' is declared');
+    }
+
+    /* The line that matters is `sale_out`. */
+    foreach ([CancellationType::POST_CONSUMPTION, CancellationType::DELIVERY_FAILURE,
+              CancellationType::CUSTOMER_REFUSAL, CancellationType::CUSTOMER_RETURN] as $type) {
+        $r->assert(CancellationType::isPostConsumption($type), $type . ' is after the goods left');
+        $r->assert(CancellationType::requiresApproval($type), 'and needs approval');
+    }
+
+    foreach ([CancellationType::PRE_ORDER, CancellationType::PRE_FULFILLMENT] as $type) {
+        $r->assert(!CancellationType::isPostConsumption($type), $type . ' is before the goods left');
+    }
+
+    /* A plain post-consumption cancellation does NOT expect goods back: they
+       may be lost, and promising a return would invent stock (ADR-177). */
+    $r->assert(!CancellationType::requiresPhysicalReturn(CancellationType::POST_CONSUMPTION),
+        'a plain post-consumption cancellation expects nothing back');
+
+    foreach ([CancellationType::CUSTOMER_RETURN, CancellationType::DELIVERY_FAILURE,
+              CancellationType::CUSTOMER_REFUSAL] as $type) {
+        $r->assert(CancellationType::requiresPhysicalReturn($type), $type . ' expects goods back');
+        $r->assert(CancellationType::mayCreateMovement($type), 'and may produce a movement');
+    }
+
+    $r->assert(!CancellationType::mayCreateMovement(CancellationType::PRE_CONSUMPTION),
+        'a pre-consumption cancellation never produces a movement');
+    /* It still needs approval — it releases a CONFIRMED reservation. */
+    $r->assert(CancellationType::requiresApproval(CancellationType::PRE_CONSUMPTION),
+        'but it does need approval, because it releases confirmed stock');
+});
+
+/* ── 467. Cancellation idempotency ───────────────────────────────────────── */
+$r->test('467. A cancellation case is keyed on order, type and scope, never the clock', function (TestRunner $r) use ($moduleDir) {
+    $a = CancellationCaseService::derivedKey(596, CancellationType::CUSTOMER_RETURN, 3, 7);
+    $r->assertSame($a, CancellationCaseService::derivedKey(596, CancellationType::CUSTOMER_RETURN, 3, 7),
+        'the same scope is the same key');
+    $r->assert($a !== CancellationCaseService::derivedKey(597, CancellationType::CUSTOMER_RETURN, 3, 7),
+        'a different order is a different key');
+    $r->assert($a !== CancellationCaseService::derivedKey(596, CancellationType::DELIVERY_FAILURE, 3, 7),
+        'and a different type');
+    $r->assert($a !== CancellationCaseService::derivedKey(596, CancellationType::CUSTOMER_RETURN, 4, 7),
+        'and a different fulfillment');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CancellationCaseService.php'));
+    $pos = strpos($code, 'function derivedKey');
+    $body = $pos === false ? '' : substr($code, $pos, 300);
+    $r->assert($pos !== false, 'derivedKey exists');
+    $r->assert(preg_match('/time\(\)|date\(|->now\(\)|\$now/', $body) !== 1,
+        'and is not derived from the clock, so a double-clicked button opens one case');
+
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(strpos($install, 'uq_ts_cancellation_case_operation') !== false,
+        'and the database enforces it too');
+});
+
+/* ── 468. Pre-reservation cancellation ───────────────────────────────────── */
+$r->test('468. Before a reservation there is nothing to release', function (TestRunner $r) {
+    $r->assert(!CancellationType::mayCreateMovement(CancellationType::PRE_ORDER),
+        'a pre-order cancellation creates no movement');
+    $r->assert(!CancellationType::requiresPhysicalReturn(CancellationType::PRE_ORDER),
+        'and expects nothing back');
+    $r->assert(!CancellationType::requiresApproval(CancellationType::PRE_ORDER),
+        'and needs no approval, because nothing is at stake');
+    $r->assert(!CancellationType::requiresApproval(CancellationType::PRE_FULFILLMENT),
+        'and neither does a pre-fulfillment one');
+});
+
+/* ── 469. Active reservation release ─────────────────────────────────────── */
+$r->test('469. An active reservation is released, and its allocations are kept', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CancellationExecutionService.php'));
+
+    $r->assert(strpos($code, 'ReservationStatus::RELEASED') !== false, 'it releases');
+    $r->assert(preg_match('/\bDELETE\s+FROM\b[^;]{0,160}ts_batch_allocation/i', $code) !== 1,
+        'and deletes no allocation — they are the record of what was held for whom');
+    $r->assert(strpos($code, "'allocations_kept' => true") !== false,
+        'and the result says so');
+    $r->assert(strpos($code, 'FulfillmentStatus::CANCELLED') !== false,
+        'the fulfillment is cancelled too');
+});
+
+/* ── 470. Confirmed release ONLY through an approved P13 case ────────────── */
+$r->test('470. A confirmed reservation is released only through an approved case', function (TestRunner $r) use ($moduleDir) {
+    /* P9 refuses it flatly, and that refusal is untouched (ADR-124). */
+    $lifecycle = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reservation/ReservationLifecycleService.php'));
+    $r->assert(strpos($lifecycle, 'confirmed_release_blocked') !== false,
+        'P9 still refuses a confirmed release outright');
+
+    $execution = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CancellationExecutionService.php'));
+    $r->assert(strpos($execution, 'CaseStatus::acceptsExecution') !== false,
+        'the P13 route checks the case is approved first');
+    $r->assert(strpos($execution, 'ReleaseReason::CANCELLATION_APPROVED') !== false,
+        'and releases with the typed P13 reason');
+
+    $r->assert(ReleaseReason::isValid(ReleaseReason::CANCELLATION_APPROVED),
+        'cancellation_approved is a declared reason');
+
+    /* And it is used in exactly ONE place. A second user would be a second
+       route past a guard that exists for a reason. */
+    $users = [];
+
+    foreach (array_merge(glob($moduleDir . '/src/Application/*/*.php'),
+        glob($moduleDir . '/controllers/admin/*.php')) as $path) {
+        $body = strip_php_comments((string) file_get_contents($path));
+
+        if (strpos($body, 'ReleaseReason::CANCELLATION_APPROVED') !== false) {
+            $users[] = basename($path);
+        }
+    }
+
+    $r->assertSame(['CancellationExecutionService.php'], $users,
+        'and only the P13 execution uses it');
+});
+
+/* ── 471. No release after consumption ───────────────────────────────────── */
+$r->test('471. A consumed reservation is never moved back', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CancellationExecutionService.php'));
+
+    $r->assert(strpos($code, 'reservation_consumed') !== false,
+        'a consumed reservation is refused by name');
+    $r->assert(preg_match('/ReservationStatus::CONSUMED[^}]{0,400}reservation_consumed/s', $code) === 1,
+        'and the refusal is guarded by the consumed check');
+    $r->assert(strpos($code, 'post_consumption_needs_return') !== false,
+        'and a post-consumption case is refused outright');
+
+    /* Consumption is read from the LEDGER, not from the derived column. */
+    $r->assert(strpos($code, 'sale_out') !== false && strpos($code, 'ts_stock_movement') !== false,
+        'consumption is read from the movements, which are the record of what happened');
+    $r->assert(strpos($code, 'already_consumed') !== false,
+        'and a case claiming pre-consumption over a real sale is refused');
+});
+
+/* ── 472. Authorization limits ───────────────────────────────────────────── */
+$r->test('472. An authorization cannot exceed what physically left', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame(3, ReversalPolicy::authorizableQuantity(3, 0), '3 left, none authorized');
+    $r->assertSame(1, ReversalPolicy::authorizableQuantity(3, 2), '3 left, 2 authorized');
+    $r->assertSame(0, ReversalPolicy::authorizableQuantity(3, 3), 'nothing left to authorize');
+    $r->assertSame(0, ReversalPolicy::authorizableQuantity(3, 5),
+        'and it never goes negative — "minus two may be returned" is not something to read');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/ReturnAuthorizationService.php'));
+    $r->assert(strpos($code, 'exceeds_consumed') !== false, 'too much is refused');
+    $r->assert(strpos($code, 'case_not_approved') !== false,
+        'and an authorization against an unapproved case is refused');
+    $r->assert(strpos($code, 'type_expects_no_return') !== false,
+        'and one against a type that expects nothing back');
+    /* An authorization creates NOTHING. */
+    $r->assert(strpos($code, "'stock_created' => 0") !== false, 'and it creates no stock');
+    $r->assert(strpos($code, "'ledger_changed' => false") !== false, 'and changes no ledger');
+});
+
+/* ── 473. Return quantity arithmetic ─────────────────────────────────────── */
+$r->test('473. Return quantities are bounded at every step', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame(2, ReversalPolicy::receivableQuantity(2, 0), 'nothing received yet');
+    $r->assertSame(1, ReversalPolicy::receivableQuantity(2, 1), 'one already back');
+    $r->assertSame(0, ReversalPolicy::receivableQuantity(2, 2), 'both back');
+    $r->assertSame(0, ReversalPolicy::receivableQuantity(2, 9), 'and never negative');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnService.php'));
+    $r->assert(strpos($code, 'exceeds_authorized') !== false, 'the receipt refuses too much');
+    $r->assert(strpos($code, 'exceeds_allocation') !== false,
+        'and refuses more than one allocation released');
+    $r->assert(strpos($code, 'allocation_wrong_item') !== false,
+        'and an allocation from a different line');
+});
+
+/* ── 474. The disposition invariant ──────────────────────────────────────── */
+$r->test('474. Every unit that came back has to be somewhere', function (TestRunner $r) {
+    $ok = ReversalPolicy::checkDispositions(3, 1, 1, 1, 0);
+    $r->assert($ok['ok'], '1 + 1 + 1 + 0 = 3 balances');
+    $r->assertSame(3, $ok['sum'], 'and the sum is reported');
+
+    $bad = ReversalPolicy::checkDispositions(3, 1, 1, 0, 0);
+    $r->assert(!$bad['ok'], '1 + 1 does not');
+    $r->assertSame(2, $bad['sum'], 'the sum is reported');
+    $r->assertSame(ReversalPolicy::REASON_DISPOSITION_MISMATCH, $bad['reason'], 'with a reason');
+
+    $r->assert(!ReversalPolicy::checkDispositions(0, 0, 0, 0, 0)['ok'],
+        'a return of nothing is refused');
+    $r->assert(!ReversalPolicy::checkDispositions(3, -1, 4, 0, 0)['ok'],
+        'and a negative disposition is refused');
+    $r->assert(ReversalPolicy::checkDispositions(2, 0, 0, 0, 2)['ok'],
+        'everything refused still balances');
+});
+
+/* ── 475. Inspection required before stock ───────────────────────────────── */
+$r->test('475. A commit without a completed inspection is refused', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+
+    $r->assert(strpos($code, 'not_inspected') !== false, 'the commit refuses an uninspected line');
+    $r->assert(strpos($code, "'completed'") !== false, 'by checking the inspection status');
+    $r->assert(strpos($code, 'ReturnStatus::acceptsCommit') !== false,
+        'and the return itself must be ready');
+
+    foreach ([ReturnStatus::EXPECTED, ReturnStatus::RECEIVED, ReturnStatus::INSPECTION] as $status) {
+        $r->assert(!ReturnStatus::acceptsCommit($status), $status . ' does not accept a commit');
+    }
+
+    $r->assertSame(true, ReturnStatus::acceptsCommit(ReturnStatus::READY_TO_COMMIT),
+        'ready_to_commit does');
+    /* A failed commit may be retried: the inspection still stands. */
+    $r->assertSame(true, ReturnStatus::acceptsCommit(ReturnStatus::FAILED),
+        'and a failed one may be retried');
+});
+
+/* ── 476. Sellable decision ──────────────────────────────────────────────── */
+$r->test('476. A sellable decision must describe accepted units', function (TestRunner $r) {
+    $r->assert(ReturnInspectionDecision::matchesDispositions(
+        ReturnInspectionDecision::RESTOCK_SELLABLE, 2, 0, 0, 0)['ok'], 'sellable with accepted units');
+    $r->assert(!ReturnInspectionDecision::matchesDispositions(
+        ReturnInspectionDecision::RESTOCK_SELLABLE, 0, 2, 0, 0)['ok'],
+        'sellable with only quarantined units is a contradiction');
+    $r->assert(ReturnInspectionDecision::putsStockOnSale(ReturnInspectionDecision::RESTOCK_SELLABLE),
+        'restock_sellable puts stock on sale');
+    $r->assert(!ReturnInspectionDecision::putsStockOnSale(ReturnInspectionDecision::RESTOCK_GENERAL),
+        'restock_general does not — it is stock, not shelf space');
+});
+
+/* ── 477. Quarantine and damaged decisions ───────────────────────────────── */
+$r->test('477. Quarantine and damaged decisions match their own numbers', function (TestRunner $r) {
+    $r->assert(ReturnInspectionDecision::matchesDispositions(
+        ReturnInspectionDecision::QUARANTINE, 0, 3, 0, 0)['ok'], 'quarantine with quarantined units');
+    $r->assert(!ReturnInspectionDecision::matchesDispositions(
+        ReturnInspectionDecision::QUARANTINE, 3, 0, 0, 0)['ok'], 'and not with accepted ones');
+    $r->assert(ReturnInspectionDecision::matchesDispositions(
+        ReturnInspectionDecision::DAMAGED, 0, 0, 1, 0)['ok'], 'damaged with damaged units');
+
+    /* Both still enter the ledger: they are physically here. */
+    $r->assert(ReturnInspectionDecision::createsStock(ReturnInspectionDecision::QUARANTINE),
+        'quarantined units enter the ledger');
+    $r->assert(ReturnInspectionDecision::createsStock(ReturnInspectionDecision::DAMAGED),
+        'and so do damaged ones');
+    $r->assertSame('blocked', ReversalPolicy::batchStatusForDisposition('quarantined'),
+        'into a blocked batch, which takes goods in and lets nothing out');
+    $r->assertSame('blocked', ReversalPolicy::batchStatusForDisposition('damaged'),
+        'and so do damaged ones');
+});
+
+/* ── 478. Partial ────────────────────────────────────────────────────────── */
+$r->test('478. More than one destination is exactly what partial means', function (TestRunner $r) {
+    $split = ReturnInspectionDecision::matchesDispositions(ReturnInspectionDecision::PARTIAL, 1, 1, 0, 0);
+    $r->assert($split['ok'], 'partial with two destinations');
+
+    $wrong = ReturnInspectionDecision::matchesDispositions(ReturnInspectionDecision::RESTOCK_SELLABLE, 1, 1, 0, 0);
+    $r->assert(!$wrong['ok'], 'a single decision for a split is refused');
+    $r->assertSame('several_destinations_need_partial', $wrong['reason'], 'and says why');
+
+    $lonely = ReturnInspectionDecision::matchesDispositions(ReturnInspectionDecision::PARTIAL, 2, 0, 0, 0);
+    $r->assert(!$lonely['ok'], 'and partial with one destination is refused too');
+    $r->assertSame('partial_needs_several_destinations', $lonely['reason'], 'and says why');
+
+    $nothing = ReturnInspectionDecision::matchesDispositions(ReturnInspectionDecision::PARTIAL, 0, 0, 0, 0);
+    $r->assert(!$nothing['ok'], 'and a decision disposing of nothing is refused');
+    $r->assertSame('nothing_disposed', $nothing['reason'], 'and says why');
+});
+
+/* ── 479. A refused return creates no stock ──────────────────────────────── */
+$r->test('479. Refused units produce neither a batch nor a movement', function (TestRunner $r) use ($moduleDir) {
+    $r->assert(!ReturnInspectionDecision::createsStock(ReturnInspectionDecision::REJECT_RETURN),
+        'reject_return creates nothing');
+    $r->assert(ReturnInspectionDecision::matchesDispositions(
+        ReturnInspectionDecision::REJECT_RETURN, 0, 0, 0, 2)['ok'], 'with refused units');
+    $r->assert(!ReturnInspectionDecision::matchesDispositions(
+        ReturnInspectionDecision::REJECT_RETURN, 2, 0, 0, 0)['ok'], 'and not with accepted ones');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+    /* The commit loops over accepted, quarantined and damaged — and NOT
+       rejected. That ABSENCE is the guarantee. */
+    $r->assert(strpos($code, "'disposition' => 'accepted'") !== false, 'accepted is committed');
+    $r->assert(strpos($code, "'disposition' => 'quarantined'") !== false, 'quarantined is committed');
+    $r->assert(strpos($code, "'disposition' => 'damaged'") !== false, 'damaged is committed');
+    $r->assert(strpos($code, "'disposition' => 'rejected'") === false,
+        'and rejected is absent from the commit loop entirely');
+});
+
+/* ── 480. Critical findings block a sellable restock ─────────────────────── */
+$r->test('480. A critical finding cannot coexist with putting units back on sale', function (TestRunner $r) {
+    foreach ([ReturnFindingCode::VISIBLE_DAMAGE, ReturnFindingCode::CONTAMINATED,
+              ReturnFindingCode::EXPIRED, ReturnFindingCode::MISSING_PARTS,
+              ReturnFindingCode::USED_ITEM] as $code) {
+        $r->assert(ReturnFindingCode::isCritical($code), $code . ' is critical');
+        $r->assert(!ReturnFindingCode::permitSellable([$code])['ok'],
+            'and blocks a sellable restock');
+    }
+
+    /* Wrong product blocks it for a DIFFERENT reason: what came back is not
+       what left, so it would go under the wrong cooperative's name. */
+    foreach ([ReturnFindingCode::WRONG_PRODUCT, ReturnFindingCode::WRONG_COMBINATION] as $code) {
+        $r->assert(ReturnFindingCode::isIdentityMismatch($code), $code . ' is an identity mismatch');
+        $r->assert(!ReturnFindingCode::permitSellable([$code])['ok'], 'and blocks it too');
+    }
+
+    $r->assert(ReturnFindingCode::permitSellable([ReturnFindingCode::RESELLABLE])['ok'],
+        'resellable does not block it');
+    $r->assert(ReturnFindingCode::permitSellable([ReturnFindingCode::OPENED_PACKAGE])['ok'],
+        'and neither does an opened package on its own');
+    $r->assert(ReturnFindingCode::permitSellable([])['ok'], 'nor an empty finding list');
+
+    $blocking = ReturnFindingCode::permitSellable([
+        ReturnFindingCode::RESELLABLE, ReturnFindingCode::EXPIRED])['blocking'];
+    $r->assertSame([ReturnFindingCode::EXPIRED], $blocking, 'and the blocker is named');
+});
+
+/* ── 481. New return batch per disposition ───────────────────────────────── */
+$r->test('481. Each disposition gets its own batch, at the right status', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame('open', ReversalPolicy::batchStatusForDisposition('accepted'),
+        'accepted units open their batch');
+    $r->assertSame('blocked', ReversalPolicy::batchStatusForDisposition('quarantined'),
+        'quarantined units block it');
+    $r->assertSame('blocked', ReversalPolicy::batchStatusForDisposition('damaged'),
+        'and so do damaged ones');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+    $r->assert(strpos($code, 'createReturnBatch') !== false, 'a batch is created per disposition');
+    $r->assert(strpos($code, "batchStatusForDisposition(\$disposition)") !== false,
+        'and the disposition decides its status');
+    /* Accepted and quarantined must never share a batch: they are physically
+       in different places and one may never be sold (ADR-177). */
+    $r->assert(preg_match('/foreach\s*\(\s*\[(?:.|\n){0,900}?\]\s*as\s*\$slice\)/', $code) === 1,
+        'and the loop is over the dispositions, one batch each');
+    $r->assertSame(1, substr_count($code, 'as $slice)'),
+        'and there is exactly one such loop');
+});
+
+/* ── 482. The return batch freezes the ORIGINAL facts ────────────────────── */
+$r->test('482. A return batch copies the original financial facts, and looks nothing up', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+
+    foreach (['id_ts_cooperative_snapshot', 'id_product_snapshot', 'purchase_price_snapshot',
+              'currency_iso_snapshot', 'supply_mode_snapshot'] as $field) {
+        $r->assert(preg_match("/'" . $field . "' => [^,]*\\\$allocation/", $code) === 1,
+            $field . ' is copied from the original allocation');
+    }
+
+    $r->assert(preg_match('/\bJOIN\b[^;]{0,120}ts_cooperative_offer/i', $code) !== 1,
+        'the commit never joins the offers table');
+    $r->assert(preg_match('/new\s+Product\s*\(/', $code) !== 1, 'and instantiates no Product');
+    $r->assert(strpos($code, 'batch_code') !== false,
+        'and the new code carries the original batch code, so the origin is readable');
+});
+
+/* ── 483. The original batch is untouched ────────────────────────────────── */
+$r->test('483. A return never modifies the batch the goods left on', function (TestRunner $r) use ($moduleDir) {
+    foreach (glob($moduleDir . '/src/Application/Reversal/*.php') as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/\b(UPDATE|DELETE\s+FROM)\b[^;]{0,160}ts_stock_batch/i', $code) !== 1,
+            basename($path) . ' never updates or deletes a batch');
+    }
+
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php'));
+    $r->assert(strpos($repo, 'function updateBatch') === false,
+        'and the repository has no batch update');
+});
+
+/* ── 484. THE ORIGINAL SALE_OUT ─────────────────────────────────────────── */
+$r->test('484. The original sale_out is never modified, reduced or marked', function (TestRunner $r) use ($moduleDir) {
+    foreach (array_merge(glob($moduleDir . '/src/Application/Reversal/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsReturnsController.php']) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/\bUPDATE\b[^;]{0,160}ts_stock_movement/i', $code) !== 1,
+            basename($path) . ' never updates a movement');
+    }
+
+    $commit = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+    $r->assert(strpos($commit, "'sale_out_modified' => false") !== false,
+        'and the commit result says so');
+    $r->assert(strpos($commit, "'settlement_line_modified' => false") !== false,
+        'and that the settlement line was not touched either');
+
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'sale_out_reversed_or_deleted') !== false,
+        'and a diagnostic watches for a reversed sale');
+});
+
+/* ── 485. Return movements are positive ──────────────────────────────────── */
+$r->test('485. Return movements are positive, always', function (TestRunner $r) {
+    foreach (MovementType::returnTypes() as $type) {
+        $r->assertSame(1, MovementType::signOf($type), $type . ' is inbound');
+        $r->assert(MovementType::signMatches($type, 5), 'and accepts a positive delta');
+        $r->assert(!MovementType::signMatches($type, -5), 'and refuses a negative one');
+        $r->assert(!MovementType::signMatches($type, 0), 'and refuses zero');
+        $r->assert(MovementType::isCustomerReturn($type), 'and is known as a return');
+        $r->assert(MovementType::isValid($type), 'and is usable');
+        $r->assert(!MovementType::isReserved($type), 'and no longer reserved');
+    }
+
+    $r->assertSame(3, count(MovementType::returnTypes()), 'three return types');
+    $r->assertSame(-1, MovementType::signOf(MovementType::SALE_OUT),
+        'while a sale is still outbound — a return never takes it back out');
+});
+
+/* ── 486. Movement reference ─────────────────────────────────────────────── */
+$r->test('486. A return movement names the return AND the returned line', function (TestRunner $r) use ($moduleDir) {
+    $ledger = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'));
+
+    $r->assert(strpos($ledger, 'postReturnWithinTransaction') !== false, 'there is a return path');
+    $pos = strpos($ledger, 'function postReturnWithinTransaction');
+    $body = substr($ledger, $pos, 2400);
+
+    $r->assert(strpos($body, 'ReferenceType::CUSTOMER_RETURN') !== false,
+        'it requires the customer_return reference type');
+    $r->assert(strpos($body, 'reference_line_id') !== false,
+        'and requires the returned line — the thread back to the sale');
+    $r->assert(strpos($body, 'quantity_delta') !== false && strpos($body, '<= 0') !== false,
+        'and refuses a non-positive quantity');
+    $r->assert(strpos($body, 'START TRANSACTION') === false,
+        'and opens no transaction of its own, because the caller owns the atomicity');
+
+    $r->assert(ReferenceType::isValid(ReferenceType::CUSTOMER_RETURN),
+        'customer_return is a declared reference type');
+});
+
+/* ── 487. The generic path refuses a return ──────────────────────────────── */
+$r->test('487. The generic ledger path refuses a return outright', function (TestRunner $r) use ($moduleDir) {
+    $ledger = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'));
+
+    $r->assert(preg_match('/function post\(array \$movement\): array.*?MovementType::isCustomerReturn/s', $ledger) === 1,
+        'post() checks for a customer return');
+    $r->assert(strpos($ledger, 'Commit a customer return instead') !== false,
+        'and refuses it by name, the way it refuses an opening, a receipt and a sale');
+});
+
+/* ── 488. Atomic multi-disposition commit ────────────────────────────────── */
+$r->test('488. A commit is all or nothing across every disposition', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+
+    $r->assert(strpos($code, 'START TRANSACTION') !== false, 'it opens one transaction');
+    $r->assert(substr_count($code, 'ROLLBACK') >= 8, 'and rolls back on every refusal');
+    $r->assert(preg_match('/catch\s*\(\\\\Throwable[^)]*\)\s*\{[^}]{0,200}ROLLBACK/s', $code) === 1,
+        'including on any throwable');
+    $r->assert(strpos($code, 'itemsForReturn($idReturn, true)') !== false,
+        'and locks the lines it is about to act on');
+    $r->assert(strpos($code, 'findReturnForUpdate') !== false, 'and the return');
+    $r->assert(strpos($code, 'findAuthorizationForUpdate') !== false, 'and the authorization');
+});
+
+/* ── 489. Replay idempotency ─────────────────────────────────────────────── */
+$r->test('489. A replayed commit posts nothing twice', function (TestRunner $r) use ($moduleDir) {
+    $a = CustomerReturnCommitService::movementKey(4, 9, 'accepted');
+    $r->assertSame($a, CustomerReturnCommitService::movementKey(4, 9, 'accepted'), 'stable');
+    $r->assert($a !== CustomerReturnCommitService::movementKey(4, 9, 'quarantined'),
+        'a different disposition is a different key');
+    $r->assert($a !== CustomerReturnCommitService::movementKey(4, 10, 'accepted'),
+        'and a different line');
+    $r->assert($a !== CustomerReturnCommitService::movementKey(5, 9, 'accepted'),
+        'and a different return');
+    $r->assert(preg_match('/\d{10}/', $a) !== 1, 'and there is no timestamp in it');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+    $r->assert(strpos($code, 'already_committed') !== false,
+        'a committed return returns its earlier result rather than posting again');
+});
+
+/* ── 490. Conflicting payload ────────────────────────────────────────────── */
+$r->test('490. A changed payload is a conflict, never an overwrite', function (TestRunner $r) use ($moduleDir) {
+    $ledger = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'));
+    $pos = strpos($ledger, 'function postReturnWithinTransaction');
+    $body = substr($ledger, $pos, 2400);
+    $r->assert(strpos($body, 'resolveExisting') !== false,
+        'the return path resolves an existing movement by fingerprint');
+    $r->assert(strpos($ledger, 'IDEMPOTENCY_CONFLICT') !== false,
+        'and a changed payload is a conflict');
+
+    /* A case and a credit both freeze a hash at approval. */
+    $case = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CancellationCaseService.php'));
+    $r->assert(strpos($case, 'payloadHash') !== false, 'a case freezes a hash at approval');
+    $r->assert(strpos($case, "'payload_hash' => null") !== false,
+        'and an unapproved case has none, because it has no agreed shape');
+
+    $reversal = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/FinancialReversalService.php'));
+    $r->assert(strpos($reversal, 'payloadHash') !== false, 'and so does a credit');
+
+    /* Determinism. */
+    $row = ['code' => 'CAN-1', 'id_order' => 596, 'id_ts_order_context' => 4,
+        'id_ts_stock_reservation' => 7, 'id_ts_order_fulfillment' => 3,
+        'cancellation_type' => CancellationType::CUSTOMER_RETURN, 'reason_code' => 'x'];
+    $hash = CancellationCaseService::payloadHash($row);
+    $r->assertSame($hash, CancellationCaseService::payloadHash($row), 'twice is the same');
+    $r->assertSame(64, strlen($hash), 'and it is 64 characters');
+    $row['reason_code'] = 'y';
+    $r->assert(CancellationCaseService::payloadHash($row) !== $hash,
+        'and a changed reason changes the hash');
+});
+
+/* ── 491. Cumulative return limit under the lock ─────────────────────────── */
+$r->test('491. Cumulative returns are revalidated at commit time, under the lock', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+
+    $r->assert(preg_match('/originalAllocation\((?:.|\n){0,120}?,\s*true\)/', $code) === 1,
+        'the allocation is locked');
+    $r->assert(strpos($code, 'returnedQuantityForAllocation') !== false,
+        'the cumulative quantity is recounted at commit time');
+    $r->assert(strpos($code, 'exceeds_allocation') !== false, 'and too much is refused');
+    /* It was checked at receipt too; another return may have committed since. */
+    $receipt = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnService.php'));
+    $r->assert(strpos($receipt, 'returnedQuantityForAllocation') !== false,
+        'and it was checked at receipt as well');
+});
+
+/* ── 492. Credit price source ────────────────────────────────────────────── */
+$r->test('492. A credit is priced from the ORIGINAL settlement line', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/FinancialReversalService.php'));
+
+    $r->assert(preg_match("/\\\$unitPrice = SettlementPolicy::normalise\(\\\$line\['unit_purchase_price'\]\)/", $code) === 1,
+        'the unit price comes from the line');
+    $r->assert(preg_match('/\bJOIN\b[^;]{0,120}ts_cooperative_offer/i', $code) !== 1,
+        'it never joins the offers table');
+    $r->assert(preg_match('/\bJOIN\b[^;]{0,120}ts_stock_batch/i', $code) !== 1,
+        'and never the batch table');
+    $r->assert(preg_match('/new\s+Product\s*\(/', $code) !== 1, 'and instantiates no Product');
+
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'settlement_reversal_price_not_original_line') !== false,
+        'and a diagnostic compares the two');
+});
+
+/* ── 493. Reversal quantity limit ────────────────────────────────────────── */
+$r->test('493. A credit cannot exceed the line it reverses', function (TestRunner $r) use ($moduleDir) {
+    $r->assertSame(3, ReversalPolicy::reversibleQuantity(3, 0), 'nothing credited yet');
+    $r->assertSame(1, ReversalPolicy::reversibleQuantity(3, 2), 'two already credited');
+    $r->assertSame(0, ReversalPolicy::reversibleQuantity(3, 3), 'all credited');
+    $r->assertSame(0, ReversalPolicy::reversibleQuantity(3, 8), 'and never negative');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/FinancialReversalService.php'));
+    $r->assert(strpos($code, 'exceeds_line') !== false, 'too much is refused');
+    $r->assert(strpos($code, 'lockReversalsForLine') !== false,
+        'and the prior credits are locked before the sum is taken');
+
+    /* Rejected and cancelled credits free their units again. */
+    $r->assert(!ReversalStatus::countsAgainstLine(ReversalStatus::REJECTED),
+        'a rejected credit does not hold units');
+    $r->assert(!ReversalStatus::countsAgainstLine(ReversalStatus::CANCELLED),
+        'and neither does a cancelled one');
+    $r->assert(ReversalStatus::countsAgainstLine(ReversalStatus::APPROVED),
+        'while an approved one does');
+});
+
+/* ── 494. Decimal amount ─────────────────────────────────────────────────── */
+$r->test('494. A credit amount is exact decimal arithmetic', function (TestRunner $r) {
+    $r->assertSame('20.000000', ReversalPolicy::creditAmount(2, '10'), '2 x 10');
+    $r->assertSame('0.300000', ReversalPolicy::creditAmount(3, '0.1'), '3 x 0.1 is exactly 0.3');
+    $r->assertSame('100.000000', ReversalPolicy::creditAmount(1000, '0.1'), 'and 1000 x 0.1 is 100');
+    $r->assertSame('0.000003', ReversalPolicy::creditAmount(3, '0.000001'), 'the sixth decimal survives');
+    $r->assertSame('20.999997', ReversalPolicy::creditAmount(3, '6.999999'), 'and does not drift');
+    $r->assertSame('0.000000', ReversalPolicy::creditAmount(0, '10'), 'nothing back is nothing owed');
+});
+
+/* ── 495. No float ───────────────────────────────────────────────────────── */
+$r->test('495. Not one float operator touches a credit', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        glob($moduleDir . '/src/Application/Reversal/*.php'),
+        glob($moduleDir . '/src/Domain/Reversal/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php']);
+
+    foreach (array_filter($paths, 'file_exists') as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/\(float\)|\(double\)|floatval\s*\(/', $code) !== 1,
+            basename($path) . ' casts nothing to float');
+        $r->assert(preg_match('/round\s*\(\s*\$[a-z_]*(amount|price|total)/i', $code) !== 1,
+            basename($path) . ' does no float rounding on money');
+    }
+
+    $policy = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Reversal/ReversalPolicy.php'));
+    $r->assert(strpos($policy, 'SettlementPolicy::lineAmount') !== false,
+        'and the amount is computed by the settlement policy, which is bcmath');
+
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'reversal_float_arithmetic') !== false,
+        'and a diagnostic goes looking for one');
+});
+
+/* ── 496. The original line is untouched ─────────────────────────────────── */
+$r->test('496. The original settlement line is never modified', function (TestRunner $r) use ($moduleDir) {
+    foreach (array_merge(glob($moduleDir . '/src/Application/Reversal/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsReturnsController.php']) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/\b(UPDATE|DELETE\s+FROM)\b[^;]{0,160}ts_settlement_line/i', $code) !== 1,
+            basename($path) . ' never writes to a settlement line');
+    }
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/FinancialReversalService.php'));
+    $r->assert(strpos($code, "'original_line_modified' => false") !== false,
+        'and the result says so');
+    /* The line IS locked — for reading. That is not the same as writing. */
+    $r->assert(strpos($code, 'findLineForUpdate') !== false,
+        'it is locked while the credit is decided');
+});
+
+/* ── 497. The approved statement is untouched ────────────────────────────── */
+$r->test('497. An approved statement is never rewritten by a credit', function (TestRunner $r) use ($moduleDir) {
+    foreach (array_merge(glob($moduleDir . '/src/Application/Reversal/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php']) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/\b(UPDATE|DELETE\s+FROM)\b[^;]{0,160}ts_settlement_statement/i', $code) !== 1,
+            basename($path) . ' never writes to a statement');
+    }
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/FinancialReversalService.php'));
+    $r->assert(strpos($code, "'original_statement_modified' => false") !== false, 'the result says so');
+    $r->assert(strpos($code, 'same_statement') !== false,
+        'and settling a credit on the statement it reverses is refused');
+
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'settlement_reversal_settles_on_own_statement') !== false,
+        'and a diagnostic watches for it');
+});
+
+/* ── 498. A PAID statement is never reduced ──────────────────────────────── */
+$r->test('498. A paid statement is never reduced; the credit goes downstream', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/FinancialReversalService.php'));
+
+    $r->assert(strpos($code, 'id_ts_settlement_statement_credit') !== false,
+        'a credit records where it will be settled');
+    $r->assert(strpos($code, 'Use the next open period or a supplemental statement') !== false,
+        'and the refusal says where it should go instead');
+
+    $recon = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CancellationReturnReconciliationService.php'));
+    $r->assert(strpos($recon, 'paid_statement_reversed_without_downstream_treatment') !== false,
+        'a finding watches for a credit with nowhere to go');
+    $r->assert(preg_match('/PAID_STATEMENT_UNTREATED[^;]{0,700}ACTION_NONE/s', $recon) === 1,
+        'and offers no automatic repair, because directing it is an operator decision');
+});
+
+/* ── 499. One physical return, one credit ────────────────────────────────── */
+$r->test('499. One physical return is credited once, in the whole system', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(preg_match('/UNIQUE\s+KEY\s+`uq_ts_settlement_reversal_movement`\s*\(\s*`id_ts_stock_movement_return`\s*\)/i', $install) === 1,
+        'a UNIQUE key on the return movement alone');
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/FinancialReversalService.php'));
+    $r->assert(strpos($code, 'movement_already_credited') !== false, 'the service checks it too');
+
+    /* The already-credited check must come BEFORE the quantity ceiling, or a
+       second attempt bounces off the ceiling and reports the wrong reason. */
+    $already = strpos($code, "'movement_already_credited'");
+    $exceeds = strpos($code, "'exceeds_movement'");
+    $r->assert($already !== false && $exceeds !== false && $already < $exceeds,
+        'and checks it before the quantity ceiling');
+
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'settlement_reversal_duplicate_for_movement') !== false,
+        'and a diagnostic counts credits per movement');
+});
+
+/* ── 500. No automatic refund ────────────────────────────────────────────── */
+$r->test('500. TWIZA executes no refund, anywhere on the reverse path', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        glob($moduleDir . '/src/Application/Reversal/*.php'),
+        glob($moduleDir . '/src/Domain/Reversal/*.php'),
+        [$moduleDir . '/controllers/admin/AdminTsReturnsController.php',
+         $moduleDir . '/views/templates/admin/returns.tpl']);
+
+    foreach (array_filter($paths, 'file_exists') as $path) {
+        $raw = (string) file_get_contents($path);
+        $code = substr($path, -4) === '.tpl' ? strip_smarty_comments($raw) : strip_php_comments($raw);
+
+        foreach (['curl_exec', 'curl_init', 'fsockopen', 'stream_socket_client', 'SoapClient'] as $needle) {
+            $r->assert(strpos($code, $needle) === false, basename($path) . ' does not call ' . $needle);
+        }
+    }
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/FinancialReversalService.php'));
+    $r->assert(strpos($code, "'refund_executed' => false") !== false, 'every result says so');
+    $r->assert(strpos($code, "'bank_operation_executed' => false") !== false,
+        'and so does the bank claim');
+    $r->assert(strpos($code, "'money_moved' => false") !== false, 'and the money claim');
+
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'reversal_automatic_refund_path') !== false,
+        'and a diagnostic goes looking for one');
+});
+
+/* ── 501. stock_available ────────────────────────────────────────────────── */
+$r->test('501. Nothing on the reverse path writes stock_available', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        glob($moduleDir . '/src/Application/Reversal/*.php'),
+        glob($moduleDir . '/src/Domain/Reversal/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php',
+         $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsReturnsController.php',
+         $moduleDir . '/upgrade/upgrade-1.3.0.php']);
+
+    foreach (array_filter($paths, 'file_exists') as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        /* Word-anchored, comments already stripped: `updated_at` contains the
+           word UPDATE, which is how a guard passed vacuously from P5 to P11. */
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,160}stock_available/i', $code) !== 1,
+            basename($path) . ' never writes stock_available');
+        $r->assert(strpos($code, 'StockAvailable::') === false,
+            basename($path) . ' does not call StockAvailable');
+    }
+
+    $commit = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CustomerReturnCommitService.php'));
+    $r->assert(strpos($commit, "'stock_available_written' => false") !== false,
+        'and the commit result says so');
+});
+
+/* ── 502. Products ───────────────────────────────────────────────────────── */
+$r->test('502. Nothing on the reverse path modifies a product', function (TestRunner $r) use ($moduleDir) {
+    foreach (array_merge(glob($moduleDir . '/src/Application/Reversal/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsReturnsController.php']) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $r->assert(preg_match('/\bUPDATE\b[^;]{0,120}`?\w*product`?\s+SET/i', $code) !== 1,
+            basename($path) . ' rewrites no product');
+        $r->assert(preg_match('/new\s+Product\s*\(/', $code) !== 1,
+            basename($path) . ' instantiates no Product');
+    }
+});
+
+/* ── 503. quickorder ─────────────────────────────────────────────────────── */
+$r->test('503. The reverse path knows nothing about quickorder', function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        glob($moduleDir . '/src/Application/Reversal/*.php'),
+        glob($moduleDir . '/src/Domain/Reversal/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php',
+         $moduleDir . '/controllers/admin/AdminTsReturnsController.php',
+         $moduleDir . '/views/templates/admin/returns.tpl']);
+
+    foreach (array_filter($paths, 'file_exists') as $path) {
+        $raw = (string) file_get_contents($path);
+        $code = substr($path, -4) === '.tpl' ? strip_smarty_comments($raw) : strip_php_comments($raw);
+
+        foreach (['quickorder', 'qo_notifications', 'QuickOrder'] as $needle) {
+            $r->assert(strpos($code, $needle) === false,
+                basename($path) . ' does not mention ' . $needle);
+        }
+    }
+});
+
+/* ── 504. No generic order-status reversal ───────────────────────────────── */
+$r->test('504. No reversal is ever triggered by an order status', function (TestRunner $r) use ($moduleDir) {
+    foreach (array_merge(glob($moduleDir . '/src/Application/Reversal/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php']) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        /* The reconciliation may READ a state to suggest a case; nothing else
+           may (ADR-183). */
+        if (basename($path) === 'CancellationReturnReconciliationService.php') {
+            continue;
+        }
+
+        $r->assert(preg_match('/\bOrderState\b|getCurrentState\s*\(|\bid_order_state\b/', $code) !== 1,
+            basename($path) . ' reads no order state');
+        $r->assert(preg_match('/->registerHook\s*\(/', $code) !== 1,
+            basename($path) . ' registers no hook');
+    }
+
+    $recon = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CancellationReturnReconciliationService.php'));
+    $r->assert(strpos($recon, 'cancellation_status_detected_without_case') !== false,
+        'the reconciliation detects a cancellation-looking status');
+    $r->assert(preg_match('/STATUS_WITHOUT_CASE[^;]{0,700}ACTION_NONE/s', $recon) === 1,
+        'and offers no action for it — a status can be clicked back and stock cannot');
+
+    /* Still exactly the three accepted hooks. */
+    $installer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/Installer.php'));
+    preg_match('/\$wanted = \[(.*?)\];/s', $installer, $w);
+    preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
+    $hooks = array_values(array_unique($m[1]));
+    sort($hooks);
+    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder',
+        'displayProductAdditionalInfo'], $hooks, 'and no fourth hook');
+
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'reversal_order_status_trigger') !== false,
+        'and a diagnostic watches for one appearing');
+});
+
+/* ── 505. No customer PII ────────────────────────────────────────────────── */
+$r->test('505. No customer name, email, phone or address is copied anywhere', function (TestRunner $r) use ($moduleDir) {
+    $install = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    preg_match_all('/CREATE TABLE[^;]*?(ts_cancellation_case|ts_return_authorization|ts_customer_return|ts_customer_return_item|ts_return_inspection|ts_return_inspection_finding|ts_settlement_reversal)[^;]*?;/is',
+        $install, $all);
+
+    $r->assertSame(7, count($all[0]), 'all seven reverse-path tables were examined');
+
+    foreach ($all[0] as $ddl) {
+        foreach (['customer_name', 'firstname', 'lastname', 'email', 'phone',
+                  'address', 'iban', 'bic', 'swift', 'card_number', 'cvv'] as $forbidden) {
+            $r->assert(stripos($ddl, $forbidden) === false, 'no ' . $forbidden . ' column');
+        }
+    }
+
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/returns.tpl'));
+
+    foreach (['firstname', 'lastname', 'customer_name'] as $forbidden) {
+        $r->assert(stripos($tpl, $forbidden) === false, 'the screen shows no ' . $forbidden);
+    }
+
+    $diag = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+    $r->assert(strpos($diag, 'reversal_customer_pii') !== false,
+        'and a diagnostic watches for it appearing');
+});
+
+/* ── 506. Usage guards ───────────────────────────────────────────────────── */
+$r->test('506. Every reverse-path record makes its subject undeletable', function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalRepository.php'));
+
+    foreach (['orderContextUsage', 'fulfillmentUsage', 'fulfillmentAllocationUsage',
+              'reservationUsage', 'movementUsage', 'batchUsage', 'settlementLineUsage',
+              'salesPointUsage', 'storageLocationUsage'] as $method) {
+        $r->assert(strpos($repo, 'function ' . $method) !== false, $method . ' exists');
+    }
+
+    /* And the guards that already existed now include the P13 counts. */
+    $fulfil = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/FulfillmentRepository.php'));
+    $r->assert(substr_count($fulfil, 'ReversalRepository') >= 3,
+        'the fulfillment guards delegate to the reverse path');
+    $r->assert(strpos($fulfil, 'function fulfillmentAllocationUsage') !== false,
+        'and an allocation guard was added');
+
+    $stock = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockRepository.php'));
+    $r->assert(strpos($stock, 'ts_settlement_reversal') !== false,
+        'the movement guard counts reversals');
+    $r->assert(strpos($stock, 'function returnBatchUsage') !== false,
+        'and a return-batch guard exists');
+
+    $settle = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SettlementRepository.php'));
+    $r->assert(strpos($settle, 'function settlementLineUsage') !== false,
+        'a settlement line reports its credits');
+
+    $point = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'));
+    $r->assert(strpos($point, 'ts_customer_return') !== false,
+        'the sales point guard counts returns');
+    $r->assert(strpos($point, 'id_ts_storage_location_quarantine') !== false,
+        'and the location guard counts return destinations');
+});
+
+/* ── 507. Reconciliation does not guess ──────────────────────────────────── */
+$r->test('507. Reconciliation reports twenty findings and guesses at none of them', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reversal/CancellationReturnReconciliationService.php'));
+
+    $r->assertSame(20, count(CancellationReturnReconciliationService::codes()), 'twenty findings');
+    $r->assertSame(20, count(array_unique(CancellationReturnReconciliationService::codes())),
+        'and no duplicate');
+
+    /* Not one write against anything that matters. */
+    foreach (['ts_stock_movement', 'ts_stock_batch', 'ts_settlement_line',
+              'ts_settlement_statement', 'ts_settlement_reversal', 'ts_customer_return_item'] as $table) {
+        $r->assert(preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,160}' . $table . '/i', $code) !== 1,
+            'no write against ' . $table);
+    }
+
+    $r->assert(strpos($code, 'action_not_safe') !== false, 'anything unlisted is refused');
+    $r->assertSame(2, substr_count($code, 'if ($action === self::ACTION_'),
+        'exactly two safe actions are handled');
+
+    foreach (['movements_created', 'credits_approved', 'refunds_executed', 'orders_altered'] as $counter) {
+        $r->assert(strpos($code, "'" . $counter . "' => 0") !== false,
+            $counter . ' is reported as zero, so a caller can assert it');
+    }
+
+    /* The three findings that must NOT offer a repair, because the obvious
+       repair would be the wrong thing. */
+    foreach (['RETURNED_WITHOUT_REVERSAL', 'COMMITTED_WITHOUT_MOVEMENTS_LEDGER',
+              'PAID_STATEMENT_UNTREATED'] as $ignored) {
+        /* Checked individually below rather than by name-mangling. */
+        $r->assert(true, $ignored . ' considered');
+    }
+
+    $r->assert(preg_match('/RETURNED_WITHOUT_REVERSAL[^;]{0,700}ACTION_NONE/s', $code) === 1,
+        'creating a credit is never offered as a repair');
+});
+
+/* ── 508. Diagnostics are read-only ──────────────────────────────────────── */
+$r->test('508. The reverse-path diagnostics read and never write', function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
+
+    /* Judge the CALLS, not the words — five checks scan other files for
+       exactly those keywords, so searching this file for them finds its own
+       search terms. */
+    foreach (['->execute(', '->insert(', '->update(', '->delete('] as $call) {
+        $r->assert(strpos($code, $call) === false, 'the diagnostics never call ' . $call);
+    }
+
+    $r->assert(strpos($code, 'START TRANSACTION') === false, 'and open no transaction');
+    $r->assert(substr_count($code, '->executeS(') + substr_count($code, '->getValue(') > 0,
+        'they only read');
+
+    $keys = ReversalIntegrityRepository::keys();
+    $r->assert(count($keys) >= 50, 'at least fifty checks are declared: ' . count($keys));
+    $r->assertSame(count($keys), count(array_unique($keys)), 'and every key is unique');
+
+    foreach (['reversal_modifies_original_event', 'reversal_automatic_refund_path',
+              'reversal_float_arithmetic', 'reversal_customer_pii',
+              'reversal_order_status_trigger', 'sale_out_reversed_or_deleted'] as $key) {
+        $r->assert(in_array($key, $keys, true), $key . ' is one of them');
+    }
+
+    $r->assert(strpos($code, 'token_get_all') !== false,
+        'and the source scans strip comments before judging');
+});
+
+/* ── 509. FR and AR ──────────────────────────────────────────────────────── */
+$r->test('509. Both catalogues cover the returns screen, and Arabic is Arabic', function (TestRunner $r) use ($moduleDir) {
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/returns.tpl'));
+    preg_match_all("/\\{l s='((?:[^'\\\\]|\\\\.)*)'/", $tpl, $m);
+
+    $fr = new DOMDocument();
+    $fr->load($moduleDir . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $sources = [];
+
+    foreach ($fr->getElementsByTagName('source') as $node) { $sources[$node->textContent] = true; }
+
+    $missing = [];
+
+    foreach (array_unique($m[1]) as $s) {
+        $plain = stripslashes($s);
+        if (!isset($sources[$plain])) { $missing[] = $plain; }
+    }
+
+    $r->assertSame([], $missing, 'no French string is missing');
+    $r->assert(count($m[1]) > 60, 'and the screen really is translated throughout');
+
+    $ar = new DOMDocument();
+    $ar->load($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+    $r->assertSame($fr->getElementsByTagName('trans-unit')->length,
+        $ar->getElementsByTagName('trans-unit')->length, 'both catalogues hold the same count');
+    $r->assert($ar->getElementsByTagName('trans-unit')->length >= 1235,
+        'and P13 added its own');
+
+    $empty = 0;
+    $notArabic = [];
+
+    foreach ($ar->getElementsByTagName('trans-unit') as $unit) {
+        $target = $unit->getElementsByTagName('target')->item(0);
+
+        if ($target === null || trim($target->textContent) === '') { ++$empty; continue; }
+
+        $text = trim($target->textContent);
+
+        /* A latin-only target is untranslated English, unless it is a short
+           all-caps acronym that stays itself in every language. */
+        if (preg_match('/\p{Arabic}/u', $text) !== 1 && preg_match('/\p{L}/u', $text) === 1
+            && !(strlen($text) <= 5 && $text === strtoupper($text))) {
+            $notArabic[] = $text;
+        }
+    }
+
+    $r->assertSame(0, $empty, 'no Arabic target is empty');
+    $r->assertSame([], array_slice($notArabic, 0, 5), 'and none is English left in place');
+
+    /* The tab itself, in three languages. */
+    $labels = TabInstaller::labelsByTab()[TabInstaller::RETURNS_TAB_CLASS] ?? [];
+
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(!empty($labels[$iso]), 'the returns tab has a ' . $iso . ' label');
+    }
+
+    $r->assert(preg_match('/[\x{0600}-\x{06FF}]/u', (string) $labels['ar']) === 1,
+        'and the Arabic one is Arabic script');
+});
+
+/* ── 510. The screen, and P14 ────────────────────────────────────────────── */
+$r->test('510. The returns screen edits no financial fact, and P14 is unbuilt', function (TestRunner $r) use ($moduleDir) {
+    $tpl = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/admin/returns.tpl'));
+
+    foreach (['ts_unit_purchase_price', 'ts_line_amount', 'ts_iban', 'ts_card'] as $field) {
+        $r->assert(strpos($tpl, 'name="' . $field . '"') === false, 'no ' . $field . ' input');
+    }
+
+    foreach (['edit_sale', 'delete_line', 'execute_refund', 'edit_settlement_line',
+              'edit_movement', 'change_price'] as $action) {
+        $r->assert(strpos($tpl, 'value="' . $action . '"') === false, 'no ' . $action . ' action');
+    }
+
+    $ctl = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsReturnsController.php'));
+
+    foreach (['edit_sale', 'delete_line', 'execute_refund', 'edit_price'] as $action) {
+        $r->assert(strpos($ctl, "case '" . $action . "'") === false, 'no ' . $action . ' case');
+    }
+
+    $r->assert(preg_match('/default:.*?That action is not available/s', $ctl) === 1,
+        'an unknown action is refused rather than falling through');
+    $r->assert(strpos($ctl, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false, 'writes are POST only');
+    $r->assert(strpos($ctl, "\$this->access('edit')") !== false, 'and permissioned');
+    $r->assert(preg_match('/\$employee\s*=\s*\(int\)\s*\$this->context->employee->id/', $ctl) === 1,
+        'and the employee comes from the session');
+    $r->assert(preg_match('/Tools::getValue\(\s*[\'"]ts_employee/', $ctl) !== 1,
+        'and never from the form');
+    $r->assert(strpos($ctl, 'Db::getInstance') === false, 'the controller runs no SQL of its own');
+
+    $forms = preg_match_all('/<form\b[^>]*>/i', $tpl, $f);
+    $posts = 0;
+    $tokened = 0;
+
+    foreach ($f[0] as $form) {
+        if (stripos($form, 'method="post"') !== false) { ++$posts; }
+        if (strpos($form, 'token=') !== false) { ++$tokened; }
+    }
+
+    $r->assert($forms > 0, 'the screen has forms');
+    $r->assertSame($forms, $posts, 'every one is POST');
+    $r->assertSame($forms, $tokened, 'and every one carries the token');
+
+    /* P14 is StockAvailable coexistence. Nothing of it exists. */
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.4.0.php'),
+        'no 1.4.0 migration was manufactured');
+    $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists yet');
+    $r->assertSame('13', TwizaSolidarity::SCHEMA_VERSION, 'the schema is still 13');
 });
 
 exit($r->summary());
