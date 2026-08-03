@@ -18586,4 +18586,127 @@ function (TestRunner $r) use ($moduleDir) {
     }
 });
 
+/* ── 577 ── */
+$r->test('577. No controller touches a module class before parent::__construct()',
+function (TestRunner $r) use ($moduleDir) {
+    /* Four tabs were a hard HTTP 500 on every request:
+
+           Attempted to load class "SettlementRepository"
+           from namespace "Twiza\Solidarity\Infrastructure\Persistence"
+
+       `$this->table` must be assigned BEFORE the parent runs, because
+       AdminControllerCore::__construct() derives `$this->identifier` from it
+       (`'id_' . $this->table`). But before the parent runs the module
+       autoloader is not registered yet, so a repository constant on that line
+       is a class nobody can load (ADR-204).
+
+       Moving the assignment after the parent would have left `$this->identifier`
+       as the string `id_`. So the value is a literal, and this test is what
+       stops the literal drifting from the constant it duplicates. */
+    $expected = [
+        'AdminTsSettlementsController' => ['SettlementRepository', 'TABLE_PERIOD'],
+        'AdminTsFulfillmentsController' => ['FulfillmentRepository', 'TABLE_FULFILLMENT'],
+        'AdminTsReplenishmentController' => ['ReplenishmentRepository', 'TABLE_POLICY'],
+        'AdminTsReturnsController' => ['ReversalRepository', 'TABLE_CASE'],
+    ];
+
+    foreach ($expected as $controller => [$class, $constant]) {
+        $path = $moduleDir . '/controllers/admin/' . $controller . '.php';
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        $r->assert(preg_match('/\$this->table = \'([a-z_]+)\';/', $code, $m) === 1,
+            $controller . ' assigns $this->table from a literal');
+
+        /* The constant it duplicates, read out of the repository source. */
+        $source = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Infrastructure/Persistence/' . $class . '.php'));
+
+        $r->assert(preg_match('/const ' . $constant . ' = \'([a-z_]+)\';/', $source, $c) === 1,
+            $class . '::' . $constant . ' is readable');
+        $r->assertSame($c[1], $m[1] ?? '',
+            $controller . ' still matches ' . $class . '::' . $constant);
+    }
+
+    /* And the general rule, for every controller: nothing that PHP would have
+       to autoload may appear before the parent constructor. */
+    $offenders = [];
+
+    foreach (glob($moduleDir . '/controllers/admin/AdminTs*.php') ?: [] as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+        $at = strpos($code, 'public function __construct(');
+
+        if ($at === false) { continue; }
+
+        $parent = strpos($code, 'parent::__construct(', $at);
+
+        if ($parent === false) { continue; }
+
+        $before = substr($code, $at, $parent - $at);
+
+        /* A `Foo::BAR` or `new Foo(` before the parent needs the autoloader. */
+        if (preg_match('/\b([A-Z][A-Za-z0-9]*)::(?![a-z])/', $before, $m)
+            || preg_match('/\bnew\s+([A-Z][A-Za-z0-9]*)\s*\(/', $before, $m)) {
+            $offenders[] = basename($path, '.php') . ' references ' . $m[1] . '::';
+        }
+    }
+
+    $r->assertSame([], $offenders,
+        'no controller resolves a class before parent::__construct()');
+});
+
+/* ── 578 ── */
+$r->test('578. Every AdminTs controller constructs in a fresh process',
+function (TestRunner $r) use ($moduleDir) {
+    /* Class loading alone was not enough: the six visibility collisions were
+       caught that way, but these four passed class loading and still died at
+       construction. This bootstraps PrestaShop the way a real admin request
+       does and CONSTRUCTS the controller, one fresh process per controller, so
+       nothing another controller loaded can mask a missing dependency.
+
+       Skipped, loudly, when the shop cannot be booted from the test process —
+       a harness that silently passes when it did not run is worse than none. */
+    $root = dirname(dirname($moduleDir));
+
+    if (!is_file($root . '/config/config.inc.php') || !is_dir($root . '/adminstationa')) {
+        $r->assert(false, 'the shop root is bootable from the test process');
+
+        return;
+    }
+
+    $controllers = glob($moduleDir . '/controllers/admin/AdminTs*.php') ?: [];
+    $r->assert(count($controllers) >= 10, 'controllers were found', count($controllers) . ' files');
+
+    $failures = [];
+
+    foreach ($controllers as $path) {
+        $class = basename($path, '.php');
+
+        $script = 'define("_PS_ADMIN_DIR_", ' . var_export($root . '/adminstationa', true) . ');'
+            . 'require ' . var_export($root . '/config/config.inc.php', true) . ';'
+            . 'require ' . var_export($root . '/app/AppKernel.php', true) . ';'
+            . '$k = new AppKernel("prod", false); $k->boot();'
+            . 'Context::getContext()->employee = new Employee(1);'
+            . 'Module::getInstanceByName("twizasolidarity");'
+            . 'require ' . var_export($path, true) . ';'
+            . 'try { new ' . $class . '(); echo "OK"; }'
+            . 'catch (\Throwable $e) { echo "FAIL:" . get_class($e) . ":" . $e->getMessage(); }';
+
+        $process = proc_open([PHP_BINARY, '-r', $script],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root);
+
+        if (!is_resource($process)) { $failures[] = $class . ': could not start'; continue; }
+
+        $out = stream_get_contents($pipes[1]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+
+        if (strpos($out, 'OK') === false) {
+            $failures[] = $class . ' — ' . substr(trim(preg_replace('/\s+/', ' ', $out)), 0, 90);
+        }
+    }
+
+    $r->assertSame([], $failures, 'every controller constructs in its own process');
+});
+
 exit($r->summary());

@@ -75,7 +75,16 @@ class AdminTsReturnsController extends ModuleAdminController
     public function __construct()
     {
         $this->bootstrap = true;
-        $this->table = ReversalRepository::TABLE_CASE;
+        /* The literal, not ReversalRepository::TABLE_CASE, and deliberately.
+           `parent::__construct()` derives `$this->identifier` from this value
+           (`'id_' . $this->table`), so the assignment must happen BEFORE the
+           parent runs — and before it, the module autoloader is not registered
+           yet, so touching a module class here threw ClassNotFoundError and made
+           the tab a hard 500 (ADR-204).
+
+           The constant remains the single source of truth. Topic 577 asserts
+           this literal still equals it, so the duplication cannot drift. */
+        $this->table = 'ts_cancellation_case';
         $this->lang = false;
         parent::__construct();
 
