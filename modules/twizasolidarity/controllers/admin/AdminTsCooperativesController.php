@@ -85,7 +85,7 @@ class AdminTsCooperativesController extends ModuleAdminController
         }
 
         if (Tools::isSubmit('submitTsCooperative')) {
-            $this->processSave();
+            $this->processTsCooperativeSave();
         } elseif (Tools::isSubmit('submitTsCooperativeToggle')) {
             $this->processToggle();
         } elseif (Tools::isSubmit('submitTsCooperativeArchive')) {
@@ -95,7 +95,7 @@ class AdminTsCooperativesController extends ModuleAdminController
         return parent::postProcess();
     }
 
-    private function processSave(): void
+    private function processTsCooperativeSave(): void
     {
         $id = (int) Tools::getValue('id_ts_cooperative');
 

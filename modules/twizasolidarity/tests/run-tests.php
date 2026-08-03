@@ -3311,10 +3311,12 @@ $r->test('81. Type presets are a form convenience and never touch the save path'
         $moduleDir . '/controllers/admin/AdminTsSalesPointsController.php'
     ));
 
-    /* processSave() builds capabilities from submitted values only. */
-    preg_match('/function processSave\(\).*?\n    \}/s', $controller, $m);
+    /* processTsSalesPointSave() builds capabilities from submitted values only.
+       Renamed from processSave(), which collided with the public core lifecycle
+       method and made the tab fatal on load. */
+    preg_match('/function processTsSalesPointSave\(\).*?\n    \}/s', $controller, $m);
     $save = $m[0] ?? '';
-    $r->assert($save !== '', 'processSave() is present');
+    $r->assert($save !== '', 'processTsSalesPointSave() is present');
     $r->assert(
         preg_match('/foreach \(Capabilities::all\(\) as \$capability\) \{\s*\$data\[\$capability\] = \(bool\) Tools::getValue\(\$capability\);/s', $save) === 1,
         'each capability is read from the submitted form field'
@@ -4998,9 +5000,9 @@ $r->test('129. Server-side validation stays authoritative', function (TestRunner
     $r->assert(strpos($context, 'productExists') !== false, 'the product is re-checked against the catalogue');
     $r->assert(strpos($context, 'combinationProductId') !== false, 'and the combination ownership is re-derived');
 
-    preg_match('/function processSave\(\).*?\n    \}/s', $controller, $s);
+    preg_match('/function processTsOfferSave\(\).*?\n    \}/s', $controller, $s);
     $save = $s[0] ?? '';
-    $r->assert(strpos($save, 'OfferValidator::validate($data, $this->buildContext(') !== false, 'processSave() validates against it');
+    $r->assert(strpos($save, 'OfferValidator::validate($data, $this->buildContext(') !== false, 'processTsOfferSave() validates against it');
 
     /* The form's product field is a plain submitted value, so removing the
        JavaScript cannot bypass anything. */
@@ -18469,6 +18471,119 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($decisions, '### ADR-201') !== false, 'and recorded as an ADR');
     $r->assert(strpos($decisions, '### ADR-190') !== false,
         'while ADR-190 is still there, unrewritten');
+});
+
+/* ── 576 ── */
+$r->test('576. No AdminTs controller collides with an inherited method',
+function (TestRunner $r) use ($moduleDir) {
+    /* A production-blocking compile error, found by opening a tab:
+
+           Access level to AdminTsCooperativesController::processSave()
+           must be public (as in class AdminControllerCore)
+
+       Four tabs were fatal on load — Cooperatives, Cooperative offers, Sales
+       points and Geography — because six internal helpers had reused names
+       that AdminControllerCore declares public: processSave, processStatus,
+       processDelete. PHP refuses to narrow visibility on override, and it
+       refuses at CLASS LOAD, so `php -l` passes and the tab dies (ADR-203).
+
+       This suite is deliberately dependency-free, so it cannot instantiate a
+       controller. It can do the next best thing and the thing that actually
+       catches this: read the parent hierarchy's method table from the shipped
+       PrestaShop source, and compare it against every method these files
+       declare.
+
+       The runtime companion to this is `pilot`-style loading in a booted
+       process; the point of having it here is that it fails in CI, before
+       anybody opens a tab. */
+    /* $moduleDir is …/modules/twizasolidarity, so two levels up is the shop
+       root. Three was one too many, and the test reported the parent source
+       unreadable rather than scanning it. */
+    $core = dirname(dirname($moduleDir)) . '/classes/controller/AdminController.php';
+
+    if (!is_file($core)) {
+        $r->assert(false, 'the PrestaShop AdminController source is readable');
+
+        return;
+    }
+
+    /* Every non-private method the parents declare, with its visibility. The
+       first declaration wins, which mirrors PHP's own resolution order. */
+    $parents = [$core];
+
+    foreach (['ModuleAdminController.php', 'Controller.php'] as $extra) {
+        $path = dirname($core) . '/' . $extra;
+
+        if (is_file($path)) { $parents[] = $path; }
+    }
+
+    $inherited = [];
+
+    foreach ($parents as $path) {
+        preg_match_all('/^\s*(public|protected)\s+(?:static\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)/m',
+            strip_php_comments((string) file_get_contents($path)), $found, PREG_SET_ORDER);
+
+        foreach ($found as $m) {
+            if (isset($inherited[$m[2]])) { continue; }
+
+            $args = trim($m[3]);
+            $required = 0;
+
+            foreach ($args === '' ? [] : explode(',', $args) as $arg) {
+                if (strpos($arg, '=') === false && trim($arg) !== '') { ++$required; }
+            }
+
+            $inherited[$m[2]] = ['visibility' => $m[1], 'required' => $required];
+        }
+    }
+
+    $r->assert(count($inherited) > 50, 'the parent method table was read',
+        count($inherited) . ' methods');
+    $r->assert(isset($inherited['processSave']), 'and it contains processSave, the one that broke');
+
+    $rank = ['private' => 0, 'protected' => 1, 'public' => 2];
+    $collisions = [];
+    $files = glob($moduleDir . '/controllers/admin/AdminTs*.php') ?: [];
+
+    foreach ($files as $path) {
+        preg_match_all('/^\s*(private|protected|public)\s+(?:static\s+)?function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)/m',
+            strip_php_comments((string) file_get_contents($path)), $found, PREG_SET_ORDER);
+
+        foreach ($found as $m) {
+            [, $visibility, $name, $args] = $m;
+
+            if (!isset($inherited[$name])) { continue; }
+
+            $parent = $inherited[$name];
+            $declared = trim($args) === '' ? 0 : count(array_filter(array_map('trim', explode(',', $args))));
+
+            /* Narrowing visibility is a fatal. So is dropping a required
+               parameter the parent promises. */
+            if ($rank[$visibility] < $rank[$parent['visibility']]) {
+                $collisions[] = basename($path) . '::' . $name . '() is ' . $visibility
+                    . ' but the parent declares it ' . $parent['visibility'];
+            } elseif ($declared < $parent['required']) {
+                $collisions[] = basename($path) . '::' . $name . '() takes ' . $declared
+                    . ' parameters but the parent requires ' . $parent['required'];
+            }
+        }
+    }
+
+    $r->assert(count($files) >= 10, 'every AdminTs controller was scanned', count($files) . ' files');
+    $r->assertSame([], $collisions, 'no controller narrows or breaks an inherited signature');
+
+    /* And the six that did are gone by name, so they cannot return by a
+       careless copy-paste from an older file. */
+    foreach ([
+        'AdminTsCooperativesController.php' => 'processTsCooperativeSave',
+        'AdminTsCooperativeOffersController.php' => 'processTsOfferSave',
+        'AdminTsSalesPointsController.php' => 'processTsSalesPointSave',
+        'AdminTsGeographyController.php' => 'processTsGeographyDelete',
+    ] as $file => $renamed) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . '/controllers/admin/' . $file));
+        $r->assert(strpos($code, 'function ' . $renamed . '(') !== false,
+            $file . ' declares ' . $renamed . '()');
+    }
 });
 
 exit($r->summary());

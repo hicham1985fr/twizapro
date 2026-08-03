@@ -113,7 +113,7 @@ class AdminTsGeographyController extends ModuleAdminController
         } elseif (Tools::isSubmit('submitTsToggle')) {
             $this->processToggle();
         } elseif ($isDelete) {
-            $this->processDelete();
+            $this->processTsGeographyDelete();
         }
 
         return parent::postProcess();
@@ -385,7 +385,7 @@ class AdminTsGeographyController extends ModuleAdminController
      * reports which of the four outcomes occurred. All this method does is
      * translate that outcome into a message.
      */
-    private function processDelete(): void
+    private function processTsGeographyDelete(): void
     {
         $kind = (string) Tools::getValue('kind');
         $id = (int) Tools::getValue('id');

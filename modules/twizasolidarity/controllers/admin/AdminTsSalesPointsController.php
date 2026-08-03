@@ -125,11 +125,11 @@ class AdminTsSalesPointsController extends ModuleAdminController
         }
 
         if (Tools::isSubmit('submitTsSalesPoint')) {
-            $this->processSave();
+            $this->processTsSalesPointSave();
         } elseif (Tools::isSubmit('submitTsSalesPointToggle')) {
             $this->processToggle();
         } elseif (Tools::isSubmit('submitTsSalesPointStatus')) {
-            $this->processStatus();
+            $this->processTsSalesPointStatus();
         } elseif (Tools::isSubmit('submitTsSalesPointArchive')) {
             $this->processArchive();
         } elseif (Tools::isSubmit('submitTsSalesPointHours')) {
@@ -147,7 +147,7 @@ class AdminTsSalesPointsController extends ModuleAdminController
         return parent::postProcess();
     }
 
-    private function processSave(): void
+    private function processTsSalesPointSave(): void
     {
         $id = (int) Tools::getValue('id_ts_sales_point');
 
@@ -285,7 +285,7 @@ class AdminTsSalesPointsController extends ModuleAdminController
             : $this->module->t('Sales point deactivated.');
     }
 
-    private function processStatus(): void
+    private function processTsSalesPointStatus(): void
     {
         $id = (int) Tools::getValue('id_ts_sales_point');
         $status = (string) Tools::getValue('status');
@@ -684,7 +684,7 @@ class AdminTsSalesPointsController extends ModuleAdminController
      *
      * This is the *only* place the module reads a point type alongside
      * capabilities, and it is a convenience for the operator filling the form.
-     * The value never reaches a decision: `processSave()` builds the capability
+     * The value never reaches a decision: `processTsSalesPointSave()` builds the capability
      * set from the submitted checkboxes via `Capabilities::fromArray($data)`,
      * and nothing re-consults the type afterwards (ADR-034, ADR-040).
      *

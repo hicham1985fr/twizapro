@@ -210,9 +210,9 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
         }
 
         if (Tools::isSubmit('submitTsOffer')) {
-            $this->processSave();
+            $this->processTsOfferSave();
         } elseif (Tools::isSubmit('submitTsOfferStatus')) {
-            $this->processStatus();
+            $this->processTsOfferStatus();
         } elseif (Tools::isSubmit('submitTsOfferToggle')) {
             $this->processToggle();
         } elseif (Tools::isSubmit('submitTsOfferEligibility')) {
@@ -224,7 +224,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
 
     /* ═══════════════════════════ Actions ═══════════════════════════ */
 
-    private function processSave(): void
+    private function processTsOfferSave(): void
     {
         $id = (int) Tools::getValue('id_ts_cooperative_product_offer');
 
@@ -280,7 +280,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
         $this->confirmations[] = $this->module->t('Offer saved.');
     }
 
-    private function processStatus(): void
+    private function processTsOfferStatus(): void
     {
         $id = (int) Tools::getValue('id_ts_cooperative_product_offer');
         $status = (string) Tools::getValue('new_status');
