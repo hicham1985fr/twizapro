@@ -467,6 +467,13 @@ html,body { margin-top:0 !important; padding-top:0 !important; }
 }
 #lp-logo-img { max-height:38px; width:auto; display:block; }
 .lp-hdr-spacer { width:44px; flex-shrink:0; }
+/* Cart affordance — the landing hides the site header, so without this the
+   cart a customer just filled is unreachable and add-to-cart gives no feedback.
+   Inner markup is the theme-skinned ps_shoppingcart widget (.tw-cart). */
+/* margin-inline-start:auto, not justify-content — the burger is display:none on
+   landings, so space-between would otherwise pin the cart to the start edge. */
+.lp-hdr-cart { flex-shrink:0; display:flex; align-items:center; margin-inline-start:auto; }
+.lp-hdr-cart .tw-cart { position:relative; }
 
 /* ── 4. Slide-in drawer ── */
 #lp-drawer {
@@ -918,6 +925,17 @@ html[lang^="ar"] .pcover-next {
                 'it' => 'Acquista ora',
                 'pt' => 'Comprar agora',
             );
+            // ── Cart widget for the mini header ──
+            // The landing hides the site header, so the cart has no entry point
+            // here. Rendering the real ps_shoppingcart widget (theme-skinned)
+            // also gives ps_shoppingcart.js the .blockcart[data-refresh-url] it
+            // needs, so add-to-cart refreshes the badge and opens its modal.
+            $cartWidget = '';
+            $cartModule = Module::getInstanceByName('ps_shoppingcart');
+            if ($cartModule && $cartModule->active && !Configuration::isCatalogMode()) {
+                $cartWidget = $cartModule->renderWidget('displayTop', array());
+            }
+
             $langIso     = strtolower(Language::getIsoById($idLang) ?: 'fr');
             $ctaLabel    = isset($ctaLabels[$langIso]) ? $ctaLabels[$langIso] : 'Acheter maintenant';
             $ctaLabelEsc = htmlspecialchars($ctaLabel, ENT_QUOTES, 'UTF-8');
@@ -964,7 +982,9 @@ html[lang^="ar"] .pcover-next {
     <a id="lp-logo-link" href="' . $homeUrl . '" aria-label="' . $shopName . '">
         <img id="lp-logo-img" src="' . $logoUrl . '" alt="' . $shopName . '">
     </a>
-    <div class="lp-hdr-spacer" aria-hidden="true"></div>
+    ' . ($cartWidget !== ''
+        ? '<div class="lp-hdr-cart"><div class="tw-cart">' . $cartWidget . '</div></div>'
+        : '<div class="lp-hdr-spacer" aria-hidden="true"></div>') . '
 </div>
 
 <!-- landingpagecod: navigation drawer -->
