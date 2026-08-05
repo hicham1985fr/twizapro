@@ -97,7 +97,6 @@
       ['t'=>'منتجات قابلة للتتبّع','d'=>'المصدر والحِرفي والمنطقة موثّقون لكل طلب.'],
       ['t'=>'توزيع عادل','d'=>'حصة عادلة تُمنح للحِرفيين، دون وسطاء غامضين.']
     ],
-    'impact_eyebrow'=>'أثرنا', 'impact_h2'=>'كل عملية شراءٍ تُحدث أثرًا ملموسًا',
     'impact_p'=>'خلف الأرقام، ورشاتٌ تشتغل ومداخيلُ تبقى في البلد.',
     'impact_l1'=>'تعاونيات مُواكَبة', 'impact_l2'=>'حِرفيون مشاركون', 'impact_l3'=>'مناطق ممثَّلة', 'impact_l4'=>'منتجات مُثمَّنة',
     'final_h2'=>'تسوّق بشكلٍ مختلف. ثمّن بشكلٍ مستدام.',
@@ -187,7 +186,6 @@
       ['t'=>'Produits traçables','d'=>'Origine, artisan et territoire documentés pour chaque commande.'],
       ['t'=>'Répartition équitable','d'=>'Une part juste reversée aux artisans, sans intermédiaires opaques.']
     ],
-    'impact_eyebrow'=>'Notre impact', 'impact_h2'=>'Chaque achat crée un impact concret',
     'impact_p'=>'Derrière les chiffres, des ateliers qui tournent et des revenus qui restent au pays.',
     'impact_l1'=>'Coopératives accompagnées', 'impact_l2'=>'Artisans impliqués', 'impact_l3'=>'Territoires représentés', 'impact_l4'=>'Produits valorisés',
     'final_h2'=>'Acheter autrement. Valoriser durablement.',
