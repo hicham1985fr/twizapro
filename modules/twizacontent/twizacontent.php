@@ -868,7 +868,12 @@ class Twizacontent extends Module
     private function universCategories($idLang)
     {
         $idShop = (int) $this->context->shop->id;
-        $sql = 'SELECT c.id_category, cl.name, cl.link_rewrite, cl.description
+        $sql = 'SELECT c.id_category, cl.name, cl.link_rewrite, cl.description,
+                    (SELECT COUNT(DISTINCT cp2.id_product)
+                     FROM ' . _DB_PREFIX_ . 'category_product cp2
+                     INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps2
+                        ON ps2.id_product = cp2.id_product AND ps2.id_shop = ' . $idShop . ' AND ps2.active = 1
+                     WHERE cp2.id_category = c.id_category) AS nb_products
                 FROM ' . _DB_PREFIX_ . 'category c
                 INNER JOIN ' . _DB_PREFIX_ . 'category_lang cl
                     ON cl.id_category = c.id_category AND cl.id_lang = ' . (int) $idLang . ' AND cl.id_shop = ' . $idShop . '
@@ -1949,8 +1954,11 @@ class Twizacontent extends Module
             'hub_b1', 'hub_b2', 'hub_b3',
             'vs_pill', 'vs_h2', 'vs_p1', 'vs_p2', 'vs_cta', 'vs_url', 'vs_note',
             'vs_sales_lbl', 'vs_info_h', 'vs_imp_h', 'vs_imp_p',
+            // uni1_*/uni2_* fed the two hand-wired univers cards, replaced by the
+            // live shop_cats rail; the keys stay so stored content is untouched.
             'uni_eyebrow', 'uni_h2', 'uni1_kick', 'uni1_title', 'uni1_sub',
             'uni2_kick', 'uni2_title', 'uni2_sub', 'uni_link',
+            'shop_eyebrow', 'shop_h2', 'shop_link', 'shop_count_lbl',
             'sel_eyebrow', 'sel_h2', 'sel_link', 'sel_cta',
             'story_eyebrow', 'story_h2', 'story_p', 'story_quote', 'story_by', 'story_role', 'story_cta',
             'coops_eyebrow', 'coops_h2', 'coops_link', 'coops_cta',
@@ -2077,20 +2085,16 @@ class Twizacontent extends Module
                 'images' => ['vsart0', 'vsart1', 'vsart2'],
             ],
             [
-                'title' => $this->l('4 · Univers'),
+                'title' => $this->l('4 · Acheter par univers'),
+                'note' => $this->l("Les univers affichés viennent du catalogue : chaque catégorie active de la Marketplace ayant au moins un produit actif. Photo et nom se modifient dans Catalogue ▸ Catégories."),
                 'scalars' => [
-                    ['uni_eyebrow', $this->l('Surtitre'), $text],
-                    ['uni_h2', $this->l('Titre'), $text],
-                    ['uni1_kick', $this->l('Univers 1 — catégorie'), $text],
-                    ['uni1_title', $this->l('Univers 1 — titre'), $text],
-                    ['uni1_sub', $this->l('Univers 1 — texte'), $area],
-                    ['uni2_kick', $this->l('Univers 2 — catégorie'), $text],
-                    ['uni2_title', $this->l('Univers 2 — titre'), $text],
-                    ['uni2_sub', $this->l('Univers 2 — texte'), $area],
-                    ['uni_link', $this->l('Libellé lien'), $text],
+                    ['shop_eyebrow', $this->l('Surtitre'), $text],
+                    ['shop_h2', $this->l('Titre'), $text],
+                    ['shop_count_lbl', $this->l('Libellé compteur (ex. « pièces »)'), $text],
+                    ['shop_link', $this->l('Libellé lien — tous les univers'), $text],
                 ],
                 'repeat' => [],
-                'images' => ['uni1', 'uni2'],
+                'images' => [],
             ],
             [
                 'title' => $this->l('5 · Sélection'),
@@ -2204,6 +2208,23 @@ class Twizacontent extends Module
         foreach (self::HOME_IMG_SLOTS as $slot => $default) {
             $data[$slot . '_img'] = $this->resolveImg('home', $slot, $default, $imgMap);
         }
+
+        // « Acheter par univers » — live, so the rail grows on its own as
+        // categories gain products. Same source as the Univers page.
+        $link = $this->context->link;
+        $cats = [];
+        foreach ($this->universCategories($idLang) as $c) {
+            $cats[] = [
+                'id'    => (int) $c['id_category'],
+                'name'  => $c['name'],
+                'url'   => $link->getCategoryLink((int) $c['id_category'], $c['link_rewrite'], $idLang),
+                'img'   => $this->universCatImage((int) $c['id_category'], $c['link_rewrite']),
+                'count' => isset($c['nb_products']) ? (int) $c['nb_products'] : 0,
+            ];
+        }
+        $data['shop_cats']       = $cats;
+        $data['marketplace_url'] = $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, $idLang);
+
         return $data;
     }
 
@@ -2356,6 +2377,8 @@ class Twizacontent extends Module
                 'vs_imp_h' => 'لشرائك أثر.',
                 'vs_imp_p' => 'فهو يدعم الحِرفيين والتعاونيات، ويساهم في توزيعٍ أكثر إنصافًا للفرص الاقتصادية.',
                 'uni_eyebrow' => 'استكشف حسب الصنف', 'uni_h2' => 'حِرفٌ فنية، ونفس مستوى الإتقان',
+                'shop_eyebrow' => 'تسوّق حسب الصنف', 'shop_h2' => 'اختر عالمك',
+                'shop_count_lbl' => 'قطعة', 'shop_link' => 'كل الأصناف',
                 'uni1_kick' => 'فن النسيج', 'uni1_title' => 'الزربية الزمّورية', 'uni1_sub' => 'زرابي معقودة يدويًا من الصوف المندوف، بزخارف عريقة من هضاب الخميسات.',
                 'uni2_kick' => 'فن المعادن', 'uni2_title' => 'منتجات نحاسية', 'uni2_sub' => 'أباريق وصواني ومصابيح مطروقة ومحفورة يدويًا على يد معلّمي النحاس.',
                 'uni_link' => 'استكشف الصنف',
@@ -2452,6 +2475,8 @@ class Twizacontent extends Module
             'vs_imp_h' => 'Votre achat a un impact.',
             'vs_imp_p' => "Il soutient les artisans et coopératives, et contribue à une répartition plus juste des opportunités économiques.",
             'uni_eyebrow' => 'Explorer par univers', 'uni_h2' => "Des métiers d'art, une même exigence",
+            'shop_eyebrow' => 'Acheter par univers', 'shop_h2' => 'Choisissez votre univers',
+            'shop_count_lbl' => 'pièces', 'shop_link' => 'Tous les univers',
             'uni1_kick' => 'Art Textile', 'uni1_title' => 'Zarbia Zemmouria', 'uni1_sub' => 'Tapis noués main en laine cardée, motifs ancestraux des plateaux de Khémisset.',
             'uni2_kick' => 'Art du Métal', 'uni2_title' => 'Produits en cuivre', 'uni2_sub' => 'Théières, plateaux et lampes martelés et gravés à la main par les maâlems du cuivre.',
             'uni_link' => "Explorer l'univers",

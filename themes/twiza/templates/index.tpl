@@ -442,35 +442,38 @@
 
   </section>
 
-  {* ============================ 3 · UNIVERS ============================ *}
+  {* ==================== 3 · ACHETER PAR UNIVERS ====================
+     Live from the catalogue: every active Marketplace category holding at
+     least one active product. Replaces the two hand-wired cards that
+     hardcoded category ids 133/134 — this grows on its own. *}
+  {if !empty($T.shop_cats)}
   <section class="section bg-cream" id="univers">
     <div class="wrap">
-      <div class="section-head" style="margin-bottom:36px">
-        <span class="eyebrow">{$T.uni_eyebrow}</span>
-        <h2>{$T.uni_h2}</h2>
+      <div class="sel__head">
+        <div class="section-head">
+          <span class="eyebrow">{$T.shop_eyebrow}</span>
+          <h2>{$T.shop_h2}</h2>
+        </div>
+        {if $T.shop_link}
+          <a class="tlink" href="{$T.marketplace_url}">{$T.shop_link}
+            <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+          </a>
+        {/if}
       </div>
-      <div class="uni-grid">
-        <a class="uni" href="{$link->getCategoryLink(134)}">
-          <img src="{$uniImg1}" alt="{$T.uni1_title}" loading="lazy">
-          <div class="uni__body">
-            <span class="uni__kick">{$T.uni1_kick}</span>
-            <h3 class="uni__title">{$T.uni1_title}</h3>
-            <p class="uni__sub">{$T.uni1_sub}</p>
-            <span class="uni__link">{$T.uni_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
-          </div>
-        </a>
-        <a class="uni" href="{$link->getCategoryLink(133)}">
-          <img src="{$uniImg2}" alt="{$T.uni2_title}" loading="lazy">
-          <div class="uni__body">
-            <span class="uni__kick">{$T.uni2_kick}</span>
-            <h3 class="uni__title">{$T.uni2_title}</h3>
-            <p class="uni__sub">{$T.uni2_sub}</p>
-            <span class="uni__link">{$T.uni_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
-          </div>
-        </a>
-      </div>
+      <ul class="tw-unicircles">
+        {foreach $T.shop_cats as $sc}
+          <li class="tw-unicircle">
+            <a href="{$sc.url}">
+              <span class="tw-unicircle__media"><img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy"></span>
+              <span class="tw-unicircle__name">{$sc.name}</span>
+              {if $sc.count > 0}<span class="tw-unicircle__count">{$sc.count} {$T.shop_count_lbl}</span>{/if}
+            </a>
+          </li>
+        {/foreach}
+      </ul>
     </div>
   </section>
+  {/if}
 
   {* ============================ 4 · SÉLECTION ============================ *}
   <section class="section bg-white" id="selection">
