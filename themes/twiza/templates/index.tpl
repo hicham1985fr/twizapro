@@ -243,6 +243,14 @@
 {assign var=hubL value=[0,2,4]}
 {assign var=hubR value=[1,3,5]}
 
+{* reassurance strip: fixed icons by position (paiement · livraison · authenticité),
+   the copy beside each is BO-editable. An item is skipped if its title is empty. *}
+{assign var=REASSURE value=[
+  ['t' => 're_t1', 'd' => 're_d1', 'ic' => '<rect x="2.5" y="6" width="19" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.6"></circle><path d="M6 10v4M18 10v4"></path>'],
+  ['t' => 're_t2', 'd' => 're_d2', 'ic' => '<path d="M2.5 7.5h10v9h-10z"></path><path d="M12.5 11h4l3 3v2.5h-7z"></path><circle cx="6.5" cy="18" r="1.7"></circle><circle cx="16.5" cy="18" r="1.7"></circle>'],
+  ['t' => 're_t3', 'd' => 're_d3', 'ic' => '<path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 8.5-4.1-.9-7-4.3-7-8.5V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path>']
+]}
+
 <section id="content" class="page-home twiza-home">
 
   {* ============================ 1 · HERO ============================ *}
@@ -252,9 +260,11 @@
         <span class="eyebrow">{$T.hero_eyebrow}</span>
         <h1>{$T.hero_h1 nofilter}</h1>
         <p class="hero__sub">{$T.hero_sub}</p>
+        {* The primary button sells: it goes to the marketplace, not down the page.
+           « Découvrir notre modèle » keeps its place as the secondary. *}
         <div class="hero__cta">
-          <a class="btn btn--solid" href="#modele">{$T.hero_cta1}</a>
-          <a class="btn btn--ghost" href="#selection">{$T.hero_cta2}</a>
+          <a class="btn btn--solid" href="{$link->getCategoryLink(2)}">{$T.hero_cta_shop}</a>
+          <a class="btn btn--ghost" href="{$link->getCMSLink(10)}">{$T.hero_cta1}</a>
         </div>
         <div class="hero__trust">
           <div class="t"><b>{$T.n_coops}+</b> {$T.trust1}</div>
@@ -282,6 +292,27 @@
       </div>
     </div>
   </section>
+
+  {* ==================== 1b · RÉASSURANCE ====================
+     The strongest "this is a shop" signal available in the first screen:
+     how you pay, how it ships, what you are buying. *}
+  <div class="section tw-reassure bg-white">
+    <div class="wrap">
+      <ul class="tw-reassure__grid">
+        {foreach $REASSURE as $re}
+          {if $T[$re.t]}
+            <li class="tw-reassure__item">
+              <span class="tw-reassure__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$re.ic nofilter}</svg></span>
+              <div class="tw-reassure__txt">
+                <b>{$T[$re.t]}</b>
+                {if $T[$re.d]}<span>{$T[$re.d]}</span>{/if}
+              </div>
+            </li>
+          {/if}
+        {/foreach}
+      </ul>
+    </div>
+  </div>
 
   {* ============================ 2 · MODÈLE ============================ *}
   <section class="section bg-white" id="modele">

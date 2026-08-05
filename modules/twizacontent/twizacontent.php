@@ -1938,7 +1938,10 @@ class Twizacontent extends Module
     private function homeScalarKeys()
     {
         return [
-            'hero_eyebrow', 'hero_h1', 'hero_sub', 'hero_cta1', 'hero_cta2',
+            // hero_cta2 is no longer rendered (the hero shows the shop CTA and
+            // hero_cta1); the key stays so older stored content is left alone.
+            'hero_eyebrow', 'hero_h1', 'hero_sub', 'hero_cta1', 'hero_cta2', 'hero_cta_shop',
+            're_t1', 're_d1', 're_t2', 're_d2', 're_t3', 're_d3',
             'n_coops', 'n_artisans', 'n_territoires', 'n_products',
             'trust1', 'trust2', 'trust3', 'badge_t', 'badge_d',
             'model_eyebrow', 'model_title', 'model_desc', 'model_link',
@@ -2000,11 +2003,24 @@ class Twizacontent extends Module
                     ['hero_eyebrow', $this->l('Surtitre'), $text],
                     ['hero_h1', $this->l('Titre principal (balise <em> autorisée)'), $area],
                     ['hero_sub', $this->l('Sous-titre'), $area],
-                    ['hero_cta1', $this->l('Bouton 1'), $text],
-                    ['hero_cta2', $this->l('Bouton 2'), $text],
+                    ['hero_cta_shop', $this->l('Bouton principal — achat'), $text],
+                    ['hero_cta1', $this->l('Bouton secondaire'), $text],
                 ],
                 'repeat' => [],
                 'images' => ['hero1', 'hero2', 'hero3'],
+            ],
+            [
+                'title' => $this->l('1b · Réassurance (bandeau sous le héro)'),
+                'scalars' => [
+                    ['re_t1', $this->l('Argument 1 — titre'), $text],
+                    ['re_d1', $this->l('Argument 1 — détail'), $text],
+                    ['re_t2', $this->l('Argument 2 — titre'), $text],
+                    ['re_d2', $this->l('Argument 2 — détail'), $text],
+                    ['re_t3', $this->l('Argument 3 — titre'), $text],
+                    ['re_d3', $this->l('Argument 3 — détail'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
             ],
             [
                 'title' => $this->l('2 · Chiffres clés (héro + impact) & badge'),
@@ -2312,6 +2328,10 @@ class Twizacontent extends Module
                 'hero_h1' => 'الصناعة التقليدية المغربية التي تخلق قيمةً أكبر <em>للمناطق</em>.',
                 'hero_sub' => 'تكشف «تويزا» غنى المناطق عبر تثمين المهارات الحِرفية، ومواكبة الحِرفيين والحِرفيات، وخلق مزيدٍ من الفرص الاقتصادية بفضل نموذجٍ مبتكر للتسويق والبيع التضامني.',
                 'hero_cta1' => 'اكتشف نموذجنا', 'hero_cta2' => 'استكشف منتجاتنا',
+                'hero_cta_shop' => 'تسوّق الآن',
+                're_t1' => 'الدفع عند الاستلام', 're_d1' => 'تؤدّي الثمن عند وصول طلبك.',
+                're_t2' => 'التوصيل إلى كل المغرب', 're_d2' => 'شحن سريع ومتابَع.',
+                're_t3' => 'صناعة يدوية أصيلة', 're_d3' => 'قطع موقّعة من تعاونياتنا.',
                 'n_coops' => '25', 'n_artisans' => '600', 'n_territoires' => '4', 'n_products' => '500',
                 'trust1' => 'تعاونية', 'trust2' => 'حِرفي', 'trust3' => 'مناطق',
                 'badge_t' => '100% تضامني', 'badge_d' => 'كل عملية شراءٍ تدعم تعاونية بشكل مباشر.',
@@ -2404,6 +2424,10 @@ class Twizacontent extends Module
             'hero_h1' => "L'artisanat marocain qui crée plus de valeur pour les <em>territoires</em>.",
             'hero_sub' => "TWIZA révèle les richesses des territoires en valorisant les savoir-faire artisanaux, en accompagnant les artisans et artisanes et en créant davantage d'opportunités économiques grâce à un modèle innovant de commercialisation et de vente solidaire.",
             'hero_cta1' => 'Découvrir notre modèle', 'hero_cta2' => 'Explorer nos produits',
+            'hero_cta_shop' => 'Acheter maintenant',
+            're_t1' => 'Paiement à la livraison', 're_d1' => 'Vous payez à réception de votre commande.',
+            're_t2' => 'Livraison partout au Maroc', 're_d2' => 'Expédition rapide et suivie.',
+            're_t3' => 'Artisanat authentique', 're_d3' => 'Des pièces signées par nos coopératives.',
             'n_coops' => '25', 'n_artisans' => '600', 'n_territoires' => '4', 'n_products' => '500',
             'trust1' => 'coopératives', 'trust2' => 'artisans', 'trust3' => 'territoires',
             'badge_t' => '100% solidaire', 'badge_d' => 'Chaque achat soutient directement une coopérative.',
