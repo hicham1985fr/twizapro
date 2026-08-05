@@ -373,6 +373,40 @@
       </div>
     </div>
 
+    {* ---- Band 4: « Explorer par territoire » — cartes régions (déplacé de l'ancienne §7) ---- *}
+    <div class="wrap tm-explore" id="territoires">
+      <div class="section-head" style="margin-bottom:36px">
+        <span class="eyebrow">{$T.terr_eyebrow}</span>
+        <h2>{$T.terr_h2}</h2>
+      </div>
+      <div class="terr">
+        <a class="tcard" href="{$link->getCMSLink(11)}">
+          <img src="{$terrImg1}" alt="{$T.terr1_name}" loading="lazy">
+          <div class="tcard__body">
+            <div class="reg">{$T.terr_region}</div>
+            <h3>{$T.terr1_name}</h3>
+            <p>{$T.terr1_sub}</p>
+          </div>
+        </a>
+        <a class="tcard" href="{$link->getCMSLink(12)}">
+          <img src="{$terrImg2}" alt="{$T.terr2_name}" loading="lazy">
+          <div class="tcard__body">
+            <div class="reg">{$T.terr_region}</div>
+            <h3>{$T.terr2_name}</h3>
+            <p>{$T.terr2_sub}</p>
+          </div>
+        </a>
+        <div class="tcard tcard--soon">
+          <div class="tcard__body">
+            <div class="pat"></div>
+            <h3>{$T.terr_soon}</h3>
+            <span class="soonlbl">{$T.terr_soon_lbl}</span>
+          </div>
+        </div>
+      </div>
+      <div class="terr__cta"><a class="btn btn--ghost" href="#territoires">{$T.terr_cta}</a></div>
+    </div>
+
   </section>
 
   {* ============================ 3 · UNIVERS ============================ *}
@@ -459,42 +493,6 @@
       </div>
       {* CooperativeMaker: route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
       <div class="coops__cta"><a class="btn btn--ghost" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.coops_cta}</a></div>
-    </div>
-  </section>
-
-  {* ============================ 7 · TERRITOIRES ============================ *}
-  <section class="section bg-cream" id="territoires">
-    <div class="wrap">
-      <div class="section-head" style="margin-bottom:36px">
-        <span class="eyebrow">{$T.terr_eyebrow}</span>
-        <h2>{$T.terr_h2}</h2>
-      </div>
-      <div class="terr">
-        <a class="tcard" href="{$link->getCMSLink(11)}">
-          <img src="{$terrImg1}" alt="{$T.terr1_name}" loading="lazy">
-          <div class="tcard__body">
-            <div class="reg">{$T.terr_region}</div>
-            <h3>{$T.terr1_name}</h3>
-            <p>{$T.terr1_sub}</p>
-          </div>
-        </a>
-        <a class="tcard" href="{$link->getCMSLink(12)}">
-          <img src="{$terrImg2}" alt="{$T.terr2_name}" loading="lazy">
-          <div class="tcard__body">
-            <div class="reg">{$T.terr_region}</div>
-            <h3>{$T.terr2_name}</h3>
-            <p>{$T.terr2_sub}</p>
-          </div>
-        </a>
-        <div class="tcard tcard--soon">
-          <div class="tcard__body">
-            <div class="pat"></div>
-            <h3>{$T.terr_soon}</h3>
-            <span class="soonlbl">{$T.terr_soon_lbl}</span>
-          </div>
-        </div>
-      </div>
-      <div class="terr__cta"><a class="btn btn--ghost" href="#territoires">{$T.terr_cta}</a></div>
     </div>
   </section>
 

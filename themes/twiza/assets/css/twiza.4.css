@@ -472,6 +472,9 @@
 /* ============================================================
    7 · TERRITOIRES
    ============================================================ */
+/* -- Band 4: « Explorer par territoire ». Lives inside #modele, so it needs the
+      same inter-band gap the other bands get, not a section of its own. -- */
+.twiza-home .tm-explore{ margin-top:clamp(54px,6.5vw,90px); }
 .twiza-home .terr{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px; }
 .twiza-home .tcard{ position:relative; overflow:hidden; border-radius:var(--radius-lg); min-height:300px; display:flex; align-items:flex-end; box-shadow:var(--shadow-sm); }
 .twiza-home .tcard img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform 1s var(--ease); }
