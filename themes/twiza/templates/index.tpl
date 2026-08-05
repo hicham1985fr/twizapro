@@ -20,6 +20,12 @@
     'hero_h1'=>'الصناعة التقليدية المغربية التي تخلق قيمةً أكبر <em>للمناطق</em>.',
     'hero_sub'=>'تكشف «تويزا» غنى المناطق عبر تثمين المهارات الحِرفية، ومواكبة الحِرفيين والحِرفيات، وخلق مزيدٍ من الفرص الاقتصادية بفضل نموذجٍ مبتكر للتسويق والبيع التضامني.',
     'hero_cta1'=>'اكتشف نموذجنا', 'hero_cta2'=>'استكشف منتجاتنا',
+    'hero_cta_shop'=>'تسوّق الآن',
+    're_t1'=>'الدفع عند الاستلام', 're_d1'=>'تؤدّي الثمن عند وصول طلبك.',
+    're_t2'=>'التوصيل إلى كل المغرب', 're_d2'=>'شحن سريع ومتابَع.',
+    're_t3'=>'صناعة يدوية أصيلة', 're_d3'=>'قطع موقّعة من تعاونياتنا.',
+    'shop_eyebrow'=>'تسوّق حسب الصنف', 'shop_h2'=>'اختر عالمك',
+    'shop_count_lbl'=>'قطعة', 'shop_link'=>'كل الأصناف',
     'trust1'=>'تعاونية', 'trust2'=>'حِرفي', 'trust3'=>'مناطق',
     'badge_t'=>'100% تضامني', 'badge_d'=>'كل عملية شراءٍ تدعم تعاونية بشكل مباشر.',
     'model_eyebrow'=>'نموذجنا', 'model_title'=>'شراؤك تضامني.<br>وطريقتنا في البيع كذلك.',
@@ -97,6 +103,12 @@
     'hero_h1'=>"L'artisanat marocain qui crée plus de valeur pour les <em>territoires</em>.",
     'hero_sub'=>"TWIZA révèle les richesses des territoires en valorisant les savoir-faire artisanaux, en accompagnant les artisans et artisanes et en créant davantage d'opportunités économiques grâce à un modèle innovant de commercialisation et de vente solidaire.",
     'hero_cta1'=>'Découvrir notre modèle', 'hero_cta2'=>'Explorer nos produits',
+    'hero_cta_shop'=>'Acheter maintenant',
+    're_t1'=>'Paiement à la livraison', 're_d1'=>'Vous payez à réception de votre commande.',
+    're_t2'=>'Livraison partout au Maroc', 're_d2'=>'Expédition rapide et suivie.',
+    're_t3'=>'Artisanat authentique', 're_d3'=>'Des pièces signées par nos coopératives.',
+    'shop_eyebrow'=>'Acheter par univers', 'shop_h2'=>'Choisissez votre univers',
+    'shop_count_lbl'=>'pièces', 'shop_link'=>'Tous les univers',
     'trust1'=>'coopératives', 'trust2'=>'artisans', 'trust3'=>'territoires',
     'badge_t'=>'100% solidaire', 'badge_d'=>'Chaque achat soutient directement une coopérative.',
     'model_eyebrow'=>'Notre modèle', 'model_title'=>"Votre achat est solidaire.<br>Notre façon de vendre l'est aussi.",
@@ -197,6 +209,12 @@
   {assign var=terrImg2 value=$T.terr2_img}
   {assign var=hubImg value=$T.hub_img}
   {assign var=vsartImg value=[$T.vsart0_img, $T.vsart1_img, $T.vsart2_img]}
+{/if}
+
+{* Only the module can resolve the marketplace URL; keep the shop CTAs working
+   when it is disabled. *}
+{if empty($T.marketplace_url)}
+  {assign var=T value=$T|array_merge:['marketplace_url' => $link->getCategoryLink(2)]}
 {/if}
 
 {* fixed value-chain step icons (language-independent) — 1 territoire · 2 accompagnement · 3 valorisation · 4 labellisation · 5 développement · 6 vente solidaire *}
@@ -313,6 +331,54 @@
       </ul>
     </div>
   </div>
+
+  {* ==================== 3 · ACHETER PAR UNIVERS ====================
+     Live from the catalogue: every active Marketplace category holding at
+     least one active product. Replaces the two hand-wired cards that
+     hardcoded category ids 133/134 — this grows on its own. *}
+  {if !empty($T.shop_cats)}
+  <section class="section bg-cream" id="univers">
+    <div class="wrap">
+      <div class="sel__head">
+        <div class="section-head">
+          <span class="eyebrow">{$T.shop_eyebrow}</span>
+          <h2>{$T.shop_h2}</h2>
+        </div>
+        {if $T.shop_link}
+          <a class="tlink" href="{$T.marketplace_url}">{$T.shop_link}
+            <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+          </a>
+        {/if}
+      </div>
+      <ul class="tw-unicircles">
+        {foreach $T.shop_cats as $sc}
+          <li class="tw-unicircle">
+            <a href="{$sc.url}">
+              <span class="tw-unicircle__media"><img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy"></span>
+              <span class="tw-unicircle__name">{$sc.name}</span>
+              {if $sc.count > 0}<span class="tw-unicircle__count">{$sc.count} {$T.shop_count_lbl}</span>{/if}
+            </a>
+          </li>
+        {/foreach}
+      </ul>
+    </div>
+  </section>
+  {/if}
+
+  {* ============================ 4 · SÉLECTION ============================
+     Both CTAs used to point at prices_drop (the promos page) rather than the
+     shop. They go to the Marketplace now. *}
+  {capture name='railSelection'}{widget name='ps_featuredproducts'}{/capture}
+  {include file='_partials/tw-rail.tpl'
+    rail_html=$smarty.capture.railSelection
+    rail_id='selection'
+    rail_bg='bg-white'
+    rail_eyebrow=$T.sel_eyebrow
+    rail_title=$T.sel_h2
+    rail_link_url=$T.marketplace_url
+    rail_link_label=$T.sel_link
+    rail_cta_url=$T.marketplace_url
+    rail_cta_label=$T.sel_cta}
 
   {* ============================ 2 · MODÈLE ============================ *}
   <section class="section bg-white" id="modele">
@@ -442,53 +508,6 @@
 
   </section>
 
-  {* ==================== 3 · ACHETER PAR UNIVERS ====================
-     Live from the catalogue: every active Marketplace category holding at
-     least one active product. Replaces the two hand-wired cards that
-     hardcoded category ids 133/134 — this grows on its own. *}
-  {if !empty($T.shop_cats)}
-  <section class="section bg-cream" id="univers">
-    <div class="wrap">
-      <div class="sel__head">
-        <div class="section-head">
-          <span class="eyebrow">{$T.shop_eyebrow}</span>
-          <h2>{$T.shop_h2}</h2>
-        </div>
-        {if $T.shop_link}
-          <a class="tlink" href="{$T.marketplace_url}">{$T.shop_link}
-            <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-          </a>
-        {/if}
-      </div>
-      <ul class="tw-unicircles">
-        {foreach $T.shop_cats as $sc}
-          <li class="tw-unicircle">
-            <a href="{$sc.url}">
-              <span class="tw-unicircle__media"><img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy"></span>
-              <span class="tw-unicircle__name">{$sc.name}</span>
-              {if $sc.count > 0}<span class="tw-unicircle__count">{$sc.count} {$T.shop_count_lbl}</span>{/if}
-            </a>
-          </li>
-        {/foreach}
-      </ul>
-    </div>
-  </section>
-  {/if}
-
-  {* ============================ 4 · SÉLECTION ============================ *}
-  <section class="section bg-white" id="selection">
-    <div class="wrap">
-      <div class="sel__head">
-        <div class="section-head">
-          <span class="eyebrow">{$T.sel_eyebrow}</span>
-          <h2>{$T.sel_h2}</h2>
-        </div>
-        <a class="tlink" href="{$urls.pages.prices_drop}">{$T.sel_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
-      </div>
-      {widget name='ps_featuredproducts'}
-      <div class="sel__cta"><a class="btn btn--ghost" href="{$urls.pages.prices_drop}">{$T.sel_cta}</a></div>
-    </div>
-  </section>
 
   {* ============================ 5 · HUMAN STORY ============================ *}
   <section class="section bg-cream">
