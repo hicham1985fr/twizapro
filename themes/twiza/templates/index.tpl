@@ -78,6 +78,7 @@
     'story_p'=>'نساءٌ ورجالٌ يحافظون على مهاراتٍ فريدة عبر جهات المغرب. رسالتنا تحويل هذه المهارات إلى فرصٍ مستدامة عبر المواكبة والهيكلة والولوج إلى السوق.',
     'story_quote'=>'ما تُتقنه يداي صار له اليوم قيمةٌ حقيقية.',
     'story_by'=>'خديجة وحِرفيات الخميسات', 'story_role'=>'تعاونية النسيج', 'story_cta'=>'اكتشف رسالتنا',
+    'makers_eyebrow'=>'تسوّق حسب الصانع', 'makers_h2'=>'تعاونيات وحِرفيون وراء كل قطعة', 'makers_link'=>'كل التعاونيات', 'makers_cta'=>'تصفّح كل التعاونيات',
     'coops_eyebrow'=>'التعاونيات', 'coops_h2'=>'التعاونيات التي تمنح الحياة لمنتجات «تويزا»', 'coops_link'=>'كل التعاونيات',
     'coops'=>[
       ['name'=>'تعاونية تيفاوين','terr'=>'الخميسات','spec'=>'الزربية الزمّورية','txt'=>'خمس عشرة نسّاجة يُحيين النسج التقليدي لصوف هضاب زمّور.','img'=>'market-woman.jpg'],
@@ -167,6 +168,7 @@
     'story_p'=>"Des femmes et des hommes perpétuent des savoir-faire uniques à travers les régions du Maroc. Notre mission est de transformer ces savoir-faire en opportunités durables grâce à l'accompagnement, la structuration et l'accès au marché.",
     'story_quote'=>"Ce que mes mains savent faire a aujourd'hui une vraie valeur.",
     'story_by'=>'Khadija & les artisanes de Khémisset', 'story_role'=>'Coopérative de tissage', 'story_cta'=>'Découvrir notre mission',
+    'makers_eyebrow'=>'Acheter par coopérative & artisans', 'makers_h2'=>'Les mains derrière chaque pièce', 'makers_link'=>'Toutes les coopératives', 'makers_cta'=>'Parcourir les coopératives',
     'coops_eyebrow'=>'Les coopératives', 'coops_h2'=>'Les coopératives qui donnent vie aux produits TWIZA', 'coops_link'=>'Toutes les coopératives',
     'coops'=>[
       ['name'=>'Coopérative Tifawine','terr'=>'Khémisset','spec'=>'Zarbia Zemmouria','txt'=>'Quinze tisseuses perpétuant le nouage traditionnel de la laine des plateaux Zemmour.','img'=>'market-woman.jpg'],
@@ -556,12 +558,15 @@
   <section class="section bg-white" id="cooperatives">
     <div class="wrap">
       <div class="coops__head">
+        {* Shop-by-maker entry point. It runs off the nine real cooperatives;
+           the wording already covers artisans so individual makers can join
+           the same grid later without restructuring the section. *}
         <div class="section-head">
-          <span class="eyebrow">{$T.coops_eyebrow}</span>
-          <h2>{$T.coops_h2}</h2>
+          <span class="eyebrow">{$T.makers_eyebrow}</span>
+          <h2>{$T.makers_h2}</h2>
         </div>
         {* CooperativeMaker: route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
-        <a class="tlink" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.coops_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <a class="tlink" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.makers_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
       </div>
       <div class="coops">
         {assign var=pin value='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10Z"></path><circle cx="12" cy="11" r="2.2"></circle></svg>'}
@@ -569,7 +574,7 @@
         {hook h='displayCooperativesHome' fallback=$T.coops fallback_img=$img pin=$pin}
       </div>
       {* CooperativeMaker: route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
-      <div class="coops__cta"><a class="btn btn--ghost" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.coops_cta}</a></div>
+      <div class="coops__cta"><a class="btn btn--ghost" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.makers_cta}</a></div>
     </div>
   </section>
 

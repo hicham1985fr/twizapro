@@ -188,9 +188,19 @@ class Cooperativemaker extends Module
 
     public function hookDisplayCooperativesHome($params)
     {
+        // The homepage section is a shop-by-maker entry point now, so it shows
+        // six (two rows of the 3-column grid) and puts cooperatives that
+        // actually have products first — several active ones hold none yet, and
+        // a "0 produit(s)" card invites a click onto an empty shelf. Ordering
+        // rather than filtering: if none had products the section would vanish,
+        // and the cooperatives are worth showing either way.
         $cooperatives = $this->prepareCooperatives(
-            Cooperative::getCooperatives((int) $this->context->language->id, true, 3)
+            Cooperative::getCooperatives((int) $this->context->language->id, true)
         );
+        usort($cooperatives, function ($a, $b) {
+            return (int) $b['products_count'] <=> (int) $a['products_count'];
+        });
+        $cooperatives = array_slice($cooperatives, 0, 6);
 
         $this->context->smarty->assign([
             'cooperatives' => $cooperatives,
