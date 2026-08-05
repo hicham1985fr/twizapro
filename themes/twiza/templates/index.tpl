@@ -497,7 +497,7 @@
   </section>
 
   {* ============================ 8 · POURQUOI TWIZA ============================ *}
-  <section class="section bg-white">
+  <section class="section bg-cream">
     <div class="wrap">
       <div class="section-head center" style="margin-bottom:50px">
         <span class="eyebrow center">{$T.why_eyebrow}</span>
@@ -512,7 +512,7 @@
   </section>
 
   {* ============================ 9 · IMPACT ============================ *}
-  <section class="section bg-cream impact">
+  <section class="section bg-white impact">
     <div class="wrap">
       <div class="impact__card">
         <div class="impact__head">
@@ -531,7 +531,7 @@
   </section>
 
   {* ============================ 10 · CTA FINAL ============================ *}
-  <section class="section bg-white">
+  <section class="section bg-cream">
     <div class="wrap">
       <div class="final__card">
         <h2>{$T.final_h2}</h2>
