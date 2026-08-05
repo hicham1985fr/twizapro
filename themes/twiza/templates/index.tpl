@@ -533,8 +533,13 @@
     rail_cta_url=$urls.pages.best_sales
     rail_cta_label=$T.best_cta}
 
-  {* ============================ 5 · HUMAN STORY ============================ *}
-  <section class="section bg-cream">
+  {* ============================ 5 · HUMAN STORY ============================
+     NOTE ON BANDING: the page alternates cream/white from the hero to the
+     footer. Two rails above are hidden for lack of data (meilleures ventes,
+     nouveautés); when either starts rendering it inserts a band and flips the
+     alternation from that point down, so the bg-* classes below it — and the
+     rail_bg of the rails themselves — need flipping too. *}
+  <section class="section bg-white">
     <div class="wrap story__grid">
       <div class="story__media">
         <img src="{$storyImg}" alt="{$T.story_eyebrow}" loading="lazy">
@@ -555,7 +560,7 @@
   </section>
 
   {* ============================ 6 · COOPÉRATIVES ============================ *}
-  <section class="section bg-white" id="cooperatives">
+  <section class="section bg-cream" id="cooperatives">
     <div class="wrap">
       <div class="coops__head">
         {* Shop-by-maker entry point. It runs off the nine real cooperatives;
