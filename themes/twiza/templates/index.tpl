@@ -594,8 +594,12 @@
     rail_cta_url=$urls.pages.new_products
     rail_cta_label=$T.new_cta}
 
-  {* ============================ 8 · POURQUOI TWIZA ============================ *}
-  <section class="section bg-cream">
+  {* ==================== 8 · POURQUOI + IMPACT ====================
+     One band. These were two full brand sections back to back — the four
+     promises, then the four counters — which is exactly the run of
+     storytelling the page is trying not to have. One eyebrow, so it reads
+     as one section; impact_p introduces the counters in its place. *}
+  <section class="section bg-white impact">
     <div class="wrap">
       <div class="section-head center" style="margin-bottom:50px">
         <span class="eyebrow center">{$T.why_eyebrow}</span>
@@ -606,18 +610,8 @@
         <div class="value"><div class="value__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">{$VALIC[$v@index] nofilter}</svg></div><h3>{$v.t}</h3><p>{$v.d}</p></div>
         {/foreach}
       </div>
-    </div>
-  </section>
-
-  {* ============================ 9 · IMPACT ============================ *}
-  <section class="section bg-white impact">
-    <div class="wrap">
-      <div class="impact__card">
-        <div class="impact__head">
-          <span class="eyebrow center">{$T.impact_eyebrow}</span>
-          <h2>{$T.impact_h2}</h2>
-          <p>{$T.impact_p}</p>
-        </div>
+      <div class="impact__card tw-impact-inline">
+        {if $T.impact_p}<p class="impact__lead">{$T.impact_p}</p>{/if}
         <div class="stats">
           <div class="stat"><div class="stat__n" data-count="{$T.n_coops}" data-suffix="+">{$T.n_coops}+</div><div class="stat__l">{$T.impact_l1}</div></div>
           <div class="stat"><div class="stat__n" data-count="{$T.n_artisans}" data-suffix="+">{$T.n_artisans}+</div><div class="stat__l">{$T.impact_l2}</div></div>

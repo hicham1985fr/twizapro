@@ -430,6 +430,11 @@
   .twiza-home .tw-reassure__grid{ grid-template-columns:1fr; gap:14px; padding:18px 0; }
 }
 
+/* the counters now sit inside the « pourquoi » band rather than in a section
+   of their own, so the card needs its own top separation. */
+.twiza-home .tw-impact-inline{ margin-top:56px; }
+.twiza-home .impact__lead{ text-align:center; color:var(--muted); font-size:16.5px; margin:0 auto 30px; max-width:60ch; }
+
 /* ============================================================
    BANNIÈRES COMMERCIALES — one wide, two stacked beside it
    ============================================================ */
