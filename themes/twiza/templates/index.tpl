@@ -341,7 +341,8 @@
     {* ---- Band 2: « Pour les territoires » — texte + schéma écosystème (image BO) ---- *}
     <div class="wrap tm-terr">
       <div class="tm-terr__text">
-        <span class="eyebrow">{$T.hub_eyebrow}</span>
+        {* sub-label, not an eyebrow: #modele carries one eyebrow only, on Band 1 *}
+        <span class="tm-pill tm-pill--lead">{$T.hub_eyebrow}</span>
         <h2 class="tm-terr__title">{$T.hub_h2}</h2>
         <div class="tm-terr__prose">
           {if $T.hub_p1}<p>{$T.hub_p1}</p>{/if}
@@ -376,7 +377,8 @@
     {* ---- Band 4: « Explorer par territoire » — cartes régions (déplacé de l'ancienne §7) ---- *}
     <div class="wrap tm-explore" id="territoires">
       <div class="section-head" style="margin-bottom:36px">
-        <span class="eyebrow">{$T.terr_eyebrow}</span>
+        {* sub-label, not an eyebrow: #modele carries one eyebrow only, on Band 1 *}
+        <span class="tm-pill tm-pill--lead">{$T.terr_eyebrow}</span>
         <h2>{$T.terr_h2}</h2>
       </div>
       <div class="terr">

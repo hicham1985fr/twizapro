@@ -306,6 +306,8 @@
 /* -- Band 1: « Vente solidaire » texte + schéma. First band in #modele, so no top margin. -- */
 .twiza-home .tm-vs{ display:grid; grid-template-columns:.86fr 1.14fr; gap:clamp(34px,4.4vw,64px); align-items:center; }
 .twiza-home .tm-pill{ display:inline-block; margin:14px 0 4px; padding:7px 16px; border:1px solid var(--accent); border-radius:100px; font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-deep); }
+/* pill that opens a band (no eyebrow above it to hang off) */
+.twiza-home .tm-pill--lead{ margin-top:0; }
 .twiza-home .tm-vs__title{ font-family:var(--font-head); font-size:clamp(27px,3vw,40px); line-height:1.1; margin:14px 0 20px; color:var(--ink); }
 .twiza-home .tm-vs__text p{ color:var(--muted); font-size:16.5px; line-height:1.7; margin:0 0 14px; }
 
