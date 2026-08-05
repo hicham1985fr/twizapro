@@ -412,7 +412,15 @@
 .twiza-home .product__media{ position:relative; aspect-ratio:4/3.4; overflow:hidden; background:var(--cream); }
 .twiza-home .product__media img{ width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
 .twiza-home .product:hover .product__media img{ transform:scale(1.06); }
-.twiza-home .product__tag{ position:absolute; top:12px; left:12px; z-index:2; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-deep); background:rgba(255,255,255,.94); padding:5px 11px; border-radius:100px; }
+/* maker info sits bottom-start (next to CooperativeMaker's own coop badge),
+   leaving the top-start corner to the commercial flags below. */
+.twiza-home .product__tag{ position:absolute; bottom:12px; inset-inline-start:12px; z-index:2; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-deep); background:rgba(255,255,255,.94); padding:5px 11px; border-radius:100px; }
+
+/* commercial flags — promo amount/percentage and « Nouveau » */
+.twiza-home .product__flags{ position:absolute; top:12px; inset-inline-start:12px; z-index:3; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+.twiza-home .product__flag{ font-size:11px; font-weight:700; letter-spacing:.03em; padding:4px 10px; border-radius:100px; color:#fff; white-space:nowrap; }
+.twiza-home .product__flag--sale{ background:var(--accent); }
+.twiza-home .product__flag--new{ background:var(--green); }
 .twiza-home .wish{
   position:absolute; top:11px; right:11px; z-index:3; width:38px; height:38px; border-radius:50%;
   background:rgba(255,255,255,.94); border:0; display:flex; align-items:center; justify-content:center; color:var(--ink);
@@ -426,17 +434,44 @@
 .twiza-home .product__name{ font-family:var(--font-head); font-size:20px; font-weight:600; line-height:1.2; }
 .twiza-home .product__name a{ color:inherit; }
 .twiza-home .product__desc{ font-size:13.5px; color:var(--muted); margin:6px 0 14px; }
-.twiza-home .product__foot{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.twiza-home .product__foot{ display:flex; flex-direction:column; align-items:stretch; gap:13px; }
 .twiza-home .product__price{ font-size:17px; font-weight:700; color:var(--ink); }
 .twiza-home .product__price span{ font-size:13px; font-weight:500; color:var(--muted); }
+
+/* dual CTA — real add-to-cart beside the cash-on-delivery order form.
+   display:contents on the form lets its button be a direct grid item, so both
+   buttons share one row and match heights. */
+/* flex-wrap with a flex-basis floor, not a viewport breakpoint: the two labels
+   stop fitting side by side when the CARD is narrow (3-col grid around
+   1024-1160px), which no media query on the viewport describes cleanly. Below
+   the floor they simply stack full-width. */
+.twiza-home .product__cta{ display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+/* the form is display:contents, so the flex items are the BUTTON inside it and
+   the order link — `> *` would only ever match the form box that isn't there.
+   Neither button may carry width:100%, which would force its own line. */
+.twiza-home .product__cta .product__add,
+.twiza-home .product__cta .product__order{ flex:1 1 142px; }
+.twiza-home .product__addform{ display:contents; }
 .twiza-home .product__add{
-  display:inline-flex; align-items:center; gap:7px; padding:9px 15px; border-radius:100px;
-  background:var(--accent-soft); color:var(--accent-deep); border:0; font-size:13px; font-weight:600;
-  transition:background .25s, color .25s;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  padding:10px 11px; border-radius:100px; text-align:center; font-family:inherit; cursor:pointer;
+  background:var(--accent-soft); color:var(--accent-deep); border:0; font-size:12.5px; font-weight:600;
+  line-height:1.25; transition:background .25s, color .25s;
 }
-.twiza-home .product__add svg{ width:16px; height:16px; }
+.twiza-home .product__add svg{ width:16px; height:16px; flex:none; }
 .twiza-home .product__add:hover{ background:var(--accent); color:#fff; }
 .twiza-home .product__add.added{ background:var(--green); color:#fff; }
+.twiza-home .product__add[disabled]{ opacity:.5; cursor:not-allowed; }
+.twiza-home .product__order{
+  display:inline-flex; align-items:center; justify-content:center;
+  padding:10px 11px; border-radius:100px; text-align:center;
+  background:var(--accent); color:#fff; font-size:12.5px; font-weight:700;
+  line-height:1.25; transition:background .25s;
+}
+.twiza-home .product__order:hover{ background:var(--accent-deep); color:#fff; }
+/* CooperativeMaker positions its badge with a physical `left`, which leaves it
+   on the wrong edge in Arabic. */
+body.lang-rtl .twiza-home .product__coop-badge{ left:auto; right:.75rem; }
 .twiza-home .sel__cta{ display:flex; justify-content:center; margin-top:46px; }
 
 /* ============================================================
@@ -1308,7 +1343,12 @@ a:hover{ color:var(--accent); }
 #main a.btn-primary:active,
 #main .twiza-territory .tp-btn:hover,
 #main .twiza-territory .tp-btn:focus,
-#main .twiza-territory .tp-btn:active{ color:#fff; }
+#main .twiza-territory .tp-btn:active,
+#main .twiza-home .product__order:hover,
+#main .twiza-home .product__order:focus,
+#main .twiza-home .product__order:active,
+#main .twiza-home a.product__add:hover,
+#main .twiza-home a.product__add:focus{ color:#fff; }
 
 /* ════════════════════════════════════════════════════════════════════════
    NOTRE MODÈLE  (CMS id 10)  ·  page components + Arabic webfont + RTL

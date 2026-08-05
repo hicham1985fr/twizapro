@@ -1,0 +1,113 @@
+{**
+ * TWIZA Clair — one product card, shared by every homepage rail
+ * (sélection, promos, nouveautés, meilleures ventes).
+ *
+ * Dual CTA:
+ *   « Ajouter au panier » — a real cart POST. The button lives inside a
+ *     <form action="{$urls.pages.cart}"> and carries
+ *     data-button-action="add-to-cart", which is the contract themes/core.js
+ *     binds: it serialises THIS form, appends &add=1&action=update, posts it
+ *     and emits updateCart, so ps_shoppingcart refreshes the header badge.
+ *     Do not rename the attribute or move the button out of the form.
+ *   « Commander » — the cash-on-delivery form (#qo-box) on the product page,
+ *     which is the funnel every order has gone through so far.
+ *
+ * add_to_cart_url is the presenter's own "can this be added straight from a
+ * listing" signal: it is null for products needing a combination choice or
+ * required customization (ProductListingLazyArray::getAddToCartUrl). Those
+ * fall back to a link to the product page instead of a broken button.
+ *
+ * Expects: $product (presented listing product).
+ *}
+{assign var=twcIsRTL value=false}
+{if $language.iso_code == 'ar'}{assign var=twcIsRTL value=true}{/if}
+
+{if $twcIsRTL}
+  {assign var=twcAdd   value='أضف إلى السلة'}
+  {assign var=twcOrder value='اطلب الآن'}
+  {assign var=twcPick  value='اختر'}
+  {assign var=twcNew   value='جديد'}
+{else}
+  {assign var=twcAdd   value='Ajouter au panier'}
+  {assign var=twcOrder value='Commander'}
+  {assign var=twcPick  value='Choisir'}
+  {assign var=twcNew   value='Nouveau'}
+{/if}
+
+{assign var=twcCanAdd value=false}
+{if !empty($product.add_to_cart_url)}
+  {if !isset($product.availability) || $product.availability != 'unavailable'}
+    {assign var=twcCanAdd value=true}
+  {/if}
+{/if}
+
+<article class="product" data-id-product="{$product.id_product}">
+  <div class="product__media">
+    {* CooperativeMaker: show a badge for each cooperative the product is assigned to. *}
+    {if !empty($product.cooperatives)}
+      {foreach from=$product.cooperatives item="coop"}
+        <a class="product__coop-badge" href="{$coop.url|escape:'html':'UTF-8'}">{$coop.name|escape:'html':'UTF-8'}</a>
+      {/foreach}
+    {elseif !empty($product.manufacturer_name)}
+      <span class="product__tag">{$product.manufacturer_name}</span>
+    {/if}
+
+    <div class="product__flags">
+      {if $product.has_discount}
+        <span class="product__flag product__flag--sale">
+          {if $product.discount_type == 'percentage'}{$product.discount_percentage}{else}{$product.discount_amount_to_display}{/if}
+        </span>
+      {/if}
+      {if !empty($product.new)}<span class="product__flag product__flag--new">{$twcNew}</span>{/if}
+    </div>
+
+    <button class="wish" type="button" data-wish aria-label="{l s='Add to wishlist' d='Shop.Theme.Actions'}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7-2.3c0 4.7-7 9.3-7 9.3Z"></path></svg>
+    </button>
+
+    <a href="{$product.url}" class="product__imglink">
+      {if $product.cover}
+        <img src="{$product.cover.bySize.home_default.url}" alt="{if !empty($product.cover.legend)}{$product.cover.legend}{else}{$product.name|escape:'html'}{/if}" loading="lazy">
+      {else}
+        <img src="{$urls.no_picture_image.bySize.home_default.url}" alt="{$product.name|escape:'html'}" loading="lazy">
+      {/if}
+    </a>
+  </div>
+
+  <div class="product__body">
+    <h3 class="product__name"><a href="{$product.url}">{$product.name|truncate:42:'…'}</a></h3>
+
+    <div class="product__foot">
+      {if $product.show_price}
+        <div class="product__price">
+          {if $product.has_discount}<del class="product__old">{$product.regular_price}</del> {/if}{$product.price}
+        </div>
+      {else}
+        <div class="product__price"></div>
+      {/if}
+
+      <div class="product__cta">
+        {if $twcCanAdd}
+          <form action="{$urls.pages.cart}" method="post" class="product__addform">
+            <input type="hidden" name="token" value="{$static_token}">
+            <input type="hidden" name="id_product" value="{$product.id_product|intval}">
+            <input type="hidden" name="id_product_attribute" value="{$product.id_product_attribute|intval}">
+            <input type="hidden" name="qty" value="1">
+            <button class="product__add" type="submit" data-button-action="add-to-cart">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 11H7L6 8Z"></path><path d="M9 8V6.5a3 3 0 0 1 6 0V8"></path></svg>
+              <span>{$twcAdd}</span>
+            </button>
+          </form>
+        {else}
+          <a class="product__add" href="{$product.url}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"></path></svg>
+            <span>{$twcPick}</span>
+          </a>
+        {/if}
+
+        {* The COD form is rendered by quickorder on the product page. *}
+        <a class="product__order" href="{$product.url}#qo-box">{$twcOrder}</a>
+      </div>
+    </div>
+  </div>
+</article>
