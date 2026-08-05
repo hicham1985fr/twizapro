@@ -1949,7 +1949,7 @@ class Twizacontent extends Module
             're_t1', 're_d1', 're_t2', 're_d2', 're_t3', 're_d3',
             'n_coops', 'n_artisans', 'n_territoires', 'n_products',
             'trust1', 'trust2', 'trust3', 'badge_t', 'badge_d',
-            'model_eyebrow', 'model_title', 'model_desc', 'model_link',
+            'model_eyebrow', 'model_title', 'model_desc', 'model_link', 'model_cta_shop',
             'hub_eyebrow', 'hub_h2', 'hub_p1', 'hub_p2', 'hub_p3', 'hub_cta', 'hub_note',
             'hub_b1', 'hub_b2', 'hub_b3',
             'vs_pill', 'vs_h2', 'vs_p1', 'vs_p2', 'vs_cta', 'vs_url', 'vs_note',
@@ -2047,42 +2047,24 @@ class Twizacontent extends Module
                 'images' => [],
             ],
             [
-                'title' => $this->l('3 · Modèle — Pour les territoires'),
-                'scalars' => [
-                    ['hub_eyebrow', $this->l('Surtitre'), $text],
-                    ['hub_h2', $this->l('Titre'), $area],
-                    ['hub_p1', $this->l('Paragraphe 1'), $area],
-                    ['hub_p2', $this->l('Paragraphe 2'), $area],
-                    ['hub_p3', $this->l('Phrase forte (en gras)'), $text],
-                    ['hub_cta', $this->l('Bouton'), $text],
-                    ['hub_note', $this->l('Note manuscrite'), $area],
-                ],
-                'repeat' => [
-                    ['grp' => 'steps', 'label' => $this->l('Étapes (6 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['s', $this->l('Sous-titre'), $text], ['d', $this->l('Description'), $area]]],
-                ],
-                'images' => ['hub'],
-            ],
-            [
-                'title' => $this->l('3b · Vente solidaire'),
+                // The homepage model section is now one band. The old « vente
+                // solidaire » and « écosystème » bands, and their fields
+                // (vs_*, hub_*, vsflow, vsart), are no longer rendered here —
+                // that story lives on the Notre-modèle page. Their stored
+                // values are left untouched in case the bands ever return.
+                'title' => $this->l('3 · Notre modèle'),
+                'note' => $this->l("Le récit complet est sur la page « Notre modèle » ; l'accueil n'en garde qu'un résumé et deux boutons."),
                 'scalars' => [
                     ['model_eyebrow', $this->l('Surtitre'), $text],
-                    ['vs_pill', $this->l('Étiquette'), $text],
-                    ['vs_h2', $this->l('Titre'), $area],
-                    ['vs_p1', $this->l('Paragraphe 1'), $area],
-                    ['vs_p2', $this->l('Paragraphe 2'), $area],
-                    ['vs_cta', $this->l('Bouton'), $text],
-                    ['vs_url', $this->l('Lien du bouton (vide → Art du Textile)'), $text],
-                    ['vs_note', $this->l('Note manuscrite'), $area],
-                    ['vs_info_h', $this->l('Schéma — titre'), $text],
-                    ['vs_sales_lbl', $this->l('Schéma — libellé « ventes réalisées »'), $text],
-                    ['vs_imp_h', $this->l('Schéma — bandeau impact (titre)'), $text],
-                    ['vs_imp_p', $this->l('Schéma — bandeau impact (texte)'), $area],
+                    ['model_title', $this->l('Titre (balise <br> autorisée)'), $area],
+                    ['model_desc', $this->l('Texte'), $area],
+                    ['model_cta_shop', $this->l('Bouton principal — achat'), $text],
+                    ['model_link', $this->l('Bouton secondaire — en savoir plus'), $text],
                 ],
                 'repeat' => [
-                    ['grp' => 'vsflow', 'label' => $this->l('Schéma — étapes (4 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Libellé'), $text]]],
-                    ['grp' => 'vsart', 'label' => $this->l('Schéma — cartes artisans (3 — la 2e est mise en avant)'), 'cols' => [['n', $this->l('Nom'), $text], ['c', $this->l('Nb de ventes'), $text], ['s', $this->l('Statut'), $text]]],
+                    ['grp' => 'steps', 'label' => $this->l('Étapes (6 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['s', $this->l('Sous-titre'), $text], ['d', $this->l('Description — non affichée sur l\'accueil'), $area]]],
                 ],
-                'images' => ['vsart0', 'vsart1', 'vsart2'],
+                'images' => [],
             ],
             [
                 'title' => $this->l('4 · Acheter par univers'),
@@ -2358,7 +2340,7 @@ class Twizacontent extends Module
                 'badge_t' => '100% تضامني', 'badge_d' => 'كل عملية شراءٍ تدعم تعاونية بشكل مباشر.',
                 'model_eyebrow' => 'نموذجنا', 'model_title' => 'شراؤك تضامني.<br>وطريقتنا في البيع كذلك.',
                 'model_desc' => 'تحديد غنى المنطقة، ومواكبة الحِرفيين المنتِجين، وتثمين مهاراتهم، وربطهم بشكلٍ مستدام بالأسواق لتوليد أثرٍ اقتصادي شامل.',
-                'model_link' => 'اعرف المزيد عن نموذجنا',
+                'model_link' => 'اعرف المزيد عن نموذجنا', 'model_cta_shop' => 'اكتشف إبداعاتنا',
                 'hub_eyebrow' => 'من أجل المناطق', 'hub_h2' => 'لِمنطقتكم حكاية. ونساعدها على خلق قيمةٍ أكبر.',
                 'hub_p1' => 'لديكم حِرفيون وتعاونيات ومهاراتٌ فريدة ومنتجاتٌ تحمل هوية منطقتكم. ما ينقص أحيانًا ليس الإمكانات.',
                 'hub_p2' => 'بل نموذجٌ قادرٌ على الكشف عن هذه الثروات وتثمينها وربطها بشكلٍ مستدام بالأسواق.',
@@ -2456,7 +2438,7 @@ class Twizacontent extends Module
             'badge_t' => '100% solidaire', 'badge_d' => 'Chaque achat soutient directement une coopérative.',
             'model_eyebrow' => 'Notre modèle', 'model_title' => "Votre achat est solidaire.<br>Notre façon de vendre l'est aussi.",
             'model_desc' => "Identifier les richesses d'un territoire, accompagner les artisans producteurs, valoriser leurs savoir-faire et les connecter durablement aux marchés pour générer un impact économique inclusif.",
-            'model_link' => 'En savoir plus sur notre modèle',
+            'model_link' => 'En savoir plus sur notre modèle', 'model_cta_shop' => 'Découvrir nos créations',
             'hub_eyebrow' => 'Pour les territoires', 'hub_h2' => "Votre territoire a une histoire. Nous l'aidons à créer plus de valeur.",
             'hub_p1' => "Vous avez des artisans, des coopératives, des savoir-faire uniques et des produits qui portent l'identité de votre région. Ce qui manque parfois, ce n'est pas le potentiel.",
             'hub_p2' => "C'est un modèle capable de révéler ces richesses, de les valoriser et de les connecter durablement aux marchés.",
