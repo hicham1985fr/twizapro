@@ -68,6 +68,9 @@
     'uni2_kick'=>'فن المعادن', 'uni2_title'=>'منتجات نحاسية', 'uni2_sub'=>'أباريق وصواني ومصابيح مطروقة ومحفورة يدويًا على يد معلّمي النحاس.',
     'uni_link'=>'استكشف الصنف',
     'sel_eyebrow'=>'مختارات تويزا', 'sel_h2'=>'قطعٌ موقّعة من تعاونياتنا', 'sel_link'=>'عرض كل المنتجات', 'sel_cta'=>'عرض كل المنتجات',
+    'ban1_t'=>'تشكيلة موقّعة', 'ban1_d'=>'قطعٌ أصيلة مختارة بعناية.', 'ban1_cta'=>'اكتشف التشكيلة', 'ban1_url'=>'',
+    'ban2_t'=>'الأكثر مبيعاً', 'ban2_d'=>'ما يفضّله زبناؤنا.', 'ban2_cta'=>'شاهد الأكثر مبيعاً', 'ban2_url'=>'',
+    'ban3_t'=>'وصل حديثاً', 'ban3_d'=>'آخر إبداعات حِرفيينا.', 'ban3_cta'=>'اكتشف الجديد', 'ban3_url'=>'',
     'promo_eyebrow'=>'عروض', 'promo_h2'=>'تخفيضات هذا الأسبوع', 'promo_link'=>'كل العروض', 'promo_cta'=>'شاهد كل العروض',
     'best_eyebrow'=>'الأكثر مبيعاً', 'best_h2'=>'القطع التي يفضّلها زبناؤنا', 'best_link'=>'كل الأكثر مبيعاً', 'best_cta'=>'شاهد الأكثر مبيعاً',
     'new_eyebrow'=>'وصل حديثاً', 'new_h2'=>'آخر إبداعات حِرفيينا', 'new_link'=>'كل الجديد', 'new_cta'=>'اكتشف الجديد',
@@ -154,6 +157,9 @@
     'uni2_kick'=>'Art du Métal', 'uni2_title'=>'Produits en cuivre', 'uni2_sub'=>'Théières, plateaux et lampes martelés et gravés à la main par les maâlems du cuivre.',
     'uni_link'=>"Explorer l'univers",
     'sel_eyebrow'=>'Sélection TWIZA', 'sel_h2'=>'Pièces signées par nos coopératives', 'sel_link'=>'Voir tous les produits', 'sel_cta'=>'Voir tous les produits',
+    'ban1_t'=>'Collection Signature', 'ban1_d'=>'Des créations authentiques sélectionnées avec soin.', 'ban1_cta'=>'Découvrir la collection', 'ban1_url'=>'',
+    'ban2_t'=>'Meilleures ventes', 'ban2_d'=>'Les pièces préférées de notre communauté.', 'ban2_cta'=>'Voir les best-sellers', 'ban2_url'=>'',
+    'ban3_t'=>'Nouveautés', 'ban3_d'=>'Les dernières créations de nos artisans.', 'ban3_cta'=>'Voir les nouveautés', 'ban3_url'=>'',
     'promo_eyebrow'=>'Offres', 'promo_h2'=>'Les promotions du moment', 'promo_link'=>'Toutes les offres', 'promo_cta'=>'Voir toutes les offres',
     'best_eyebrow'=>'Meilleures ventes', 'best_h2'=>'Les pièces préférées de nos clients', 'best_link'=>'Tout le classement', 'best_cta'=>'Voir les meilleures ventes',
     'new_eyebrow'=>'Nouveautés', 'new_h2'=>'Les dernières créations de nos artisans', 'new_link'=>'Toutes les nouveautés', 'new_cta'=>'Découvrir les nouveautés',
@@ -199,6 +205,9 @@
 {assign var=terrImg1 value="`$img`zarbia-wall.jpg"}
 {assign var=terrImg2 value="`$img`teapot-cards.jpg"}
 {assign var=hubImg value="`$img`notre-modele-ecosystem.jpg"}
+{assign var=ban1Img value="`$img`zarbia-shop.jpg"}
+{assign var=ban2Img value="`$img`teapot-tray.jpg"}
+{assign var=ban3Img value="`$img`lantern-gold.jpg"}
 {assign var=vsartImg value=["`$img`market-woman.jpg", "`$img`market-woman.jpg", "`$img`market-man.jpg"]}
 
 {* ---- swap in Back-Office content when the module provides it (index controller) ---- *}
@@ -214,6 +223,9 @@
   {assign var=terrImg1 value=$T.terr1_img}
   {assign var=terrImg2 value=$T.terr2_img}
   {assign var=hubImg value=$T.hub_img}
+  {assign var=ban1Img value=$T.ban1_img}
+  {assign var=ban2Img value=$T.ban2_img}
+  {assign var=ban3Img value=$T.ban3_img}
   {assign var=vsartImg value=[$T.vsart0_img, $T.vsart1_img, $T.vsart2_img]}
 {/if}
 
@@ -385,6 +397,38 @@
     rail_link_label=$T.sel_link
     rail_cta_url=$T.marketplace_url
     rail_cta_label=$T.sel_cta}
+
+  {* ==================== BANNIÈRES COMMERCIALES ====================
+     One wide banner and two stacked beside it. Each renders only if it has a
+     title, and an empty link falls back to the Marketplace. *}
+  {assign var=BANNERS value=[
+    ['t' => $T.ban1_t, 'd' => $T.ban1_d, 'cta' => $T.ban1_cta, 'url' => $T.ban1_url, 'img' => $ban1Img, 'cls' => 'tw-banner--wide'],
+    ['t' => $T.ban2_t, 'd' => $T.ban2_d, 'cta' => $T.ban2_cta, 'url' => $T.ban2_url, 'img' => $ban2Img, 'cls' => ''],
+    ['t' => $T.ban3_t, 'd' => $T.ban3_d, 'cta' => $T.ban3_cta, 'url' => $T.ban3_url, 'img' => $ban3Img, 'cls' => '']
+  ]}
+  {if $T.ban1_t || $T.ban2_t || $T.ban3_t}
+  <section class="section bg-cream">
+    <div class="wrap">
+      <div class="tw-banners">
+        {foreach $BANNERS as $bn}
+          {if $bn.t}
+            {assign var=bnUrl value=$bn.url}
+            {if $bnUrl == ''}{assign var=bnUrl value=$T.marketplace_url}{/if}
+            <a class="tw-banner {$bn.cls}" href="{$bnUrl}">
+              <img class="tw-banner__img" src="{$bn.img}" alt="{$bn.t|escape:'html':'UTF-8'}" loading="lazy">
+              <span class="tw-banner__scrim" aria-hidden="true"></span>
+              <span class="tw-banner__body">
+                <b class="tw-banner__t">{$bn.t}</b>
+                {if $bn.d}<span class="tw-banner__d">{$bn.d}</span>{/if}
+                {if $bn.cta}<span class="tw-banner__cta">{$bn.cta}</span>{/if}
+              </span>
+            </a>
+          {/if}
+        {/foreach}
+      </div>
+    </div>
+  </section>
+  {/if}
 
   {* ============================ 2 · MODÈLE ============================ *}
   <section class="section bg-white" id="modele">

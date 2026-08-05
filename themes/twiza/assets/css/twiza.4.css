@@ -431,6 +431,43 @@
 }
 
 /* ============================================================
+   BANNIÈRES COMMERCIALES — one wide, two stacked beside it
+   ============================================================ */
+.twiza-home .tw-banners{
+  display:grid; grid-template-columns:1.55fr 1fr; grid-template-rows:1fr 1fr;
+  gap:22px; min-height:420px;
+}
+.twiza-home .tw-banner--wide{ grid-row:1 / span 2; }
+.twiza-home .tw-banner{
+  position:relative; overflow:hidden; border-radius:var(--radius-lg);
+  display:flex; align-items:flex-end; min-height:190px; color:#fff;
+  transition:transform .3s var(--ease), box-shadow .3s;
+}
+.twiza-home .tw-banner:hover{ transform:translateY(-4px); box-shadow:var(--shadow-lift); }
+.twiza-home .tw-banner__img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
+.twiza-home .tw-banner:hover .tw-banner__img{ transform:scale(1.05); }
+/* the scrim is what keeps the white type readable over any photo the editor
+   uploads — it must not depend on the image being dark. */
+.twiza-home .tw-banner__scrim{
+  position:absolute; inset:0;
+  background:linear-gradient(0deg, rgba(22,15,9,.86) 0%, rgba(22,15,9,.55) 45%, rgba(22,15,9,.12) 100%);
+}
+.twiza-home .tw-banner__body{ position:relative; z-index:2; display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:26px 28px; }
+.twiza-home .tw-banner__t{ font-family:var(--font-head); font-size:clamp(21px,2.3vw,30px); font-weight:600; line-height:1.15; }
+.twiza-home .tw-banner__d{ font-size:14.5px; line-height:1.5; color:rgba(255,255,255,.92); max-width:42ch; }
+.twiza-home .tw-banner__cta{
+  margin-top:8px; display:inline-flex; align-items:center; padding:9px 18px; border-radius:100px;
+  background:var(--accent); color:#fff; font-size:13px; font-weight:700;
+  transition:background .25s;
+}
+.twiza-home .tw-banner:hover .tw-banner__cta{ background:var(--accent-deep); }
+@media (max-width:860px){
+  .twiza-home .tw-banners{ grid-template-columns:1fr; grid-template-rows:none; min-height:0; }
+  .twiza-home .tw-banner--wide{ grid-row:auto; }
+  .twiza-home .tw-banner{ min-height:210px; }
+}
+
+/* ============================================================
    2 · NOTRE MODÈLE — the six value-chain steps as one strip
    ============================================================ */
 .twiza-home .tm-lead{
