@@ -633,7 +633,7 @@
       <div class="final__card">
         <h2>{$T.final_h2}</h2>
         <p>{$T.final_p}</p>
-        <a class="btn btn--solid" href="{$urls.pages.prices_drop}">{$T.final_cta}</a>
+        <a class="btn btn--solid" href="{$T.marketplace_url}">{$T.final_cta}</a>
       </div>
     </div>
   </section>
