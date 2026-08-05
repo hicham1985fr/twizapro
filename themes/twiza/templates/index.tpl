@@ -68,6 +68,9 @@
     'uni2_kick'=>'فن المعادن', 'uni2_title'=>'منتجات نحاسية', 'uni2_sub'=>'أباريق وصواني ومصابيح مطروقة ومحفورة يدويًا على يد معلّمي النحاس.',
     'uni_link'=>'استكشف الصنف',
     'sel_eyebrow'=>'مختارات تويزا', 'sel_h2'=>'قطعٌ موقّعة من تعاونياتنا', 'sel_link'=>'عرض كل المنتجات', 'sel_cta'=>'عرض كل المنتجات',
+    'promo_eyebrow'=>'عروض', 'promo_h2'=>'تخفيضات هذا الأسبوع', 'promo_link'=>'كل العروض', 'promo_cta'=>'شاهد كل العروض',
+    'best_eyebrow'=>'الأكثر مبيعاً', 'best_h2'=>'القطع التي يفضّلها زبناؤنا', 'best_link'=>'كل الأكثر مبيعاً', 'best_cta'=>'شاهد الأكثر مبيعاً',
+    'new_eyebrow'=>'وصل حديثاً', 'new_h2'=>'آخر إبداعات حِرفيينا', 'new_link'=>'كل الجديد', 'new_cta'=>'اكتشف الجديد',
     'story_eyebrow'=>'مهارة حيّة', 'story_h2'=>'وراء كل إبداع، مهارةٌ حيّة.',
     'story_p'=>'نساءٌ ورجالٌ يحافظون على مهاراتٍ فريدة عبر جهات المغرب. رسالتنا تحويل هذه المهارات إلى فرصٍ مستدامة عبر المواكبة والهيكلة والولوج إلى السوق.',
     'story_quote'=>'ما تُتقنه يداي صار له اليوم قيمةٌ حقيقية.',
@@ -151,6 +154,9 @@
     'uni2_kick'=>'Art du Métal', 'uni2_title'=>'Produits en cuivre', 'uni2_sub'=>'Théières, plateaux et lampes martelés et gravés à la main par les maâlems du cuivre.',
     'uni_link'=>"Explorer l'univers",
     'sel_eyebrow'=>'Sélection TWIZA', 'sel_h2'=>'Pièces signées par nos coopératives', 'sel_link'=>'Voir tous les produits', 'sel_cta'=>'Voir tous les produits',
+    'promo_eyebrow'=>'Offres', 'promo_h2'=>'Les promotions du moment', 'promo_link'=>'Toutes les offres', 'promo_cta'=>'Voir toutes les offres',
+    'best_eyebrow'=>'Meilleures ventes', 'best_h2'=>'Les pièces préférées de nos clients', 'best_link'=>'Tout le classement', 'best_cta'=>'Voir les meilleures ventes',
+    'new_eyebrow'=>'Nouveautés', 'new_h2'=>'Les dernières créations de nos artisans', 'new_link'=>'Toutes les nouveautés', 'new_cta'=>'Découvrir les nouveautés',
     'story_eyebrow'=>'Savoir-faire vivant', 'story_h2'=>'Derrière chaque création, un savoir-faire vivant.',
     'story_p'=>"Des femmes et des hommes perpétuent des savoir-faire uniques à travers les régions du Maroc. Notre mission est de transformer ces savoir-faire en opportunités durables grâce à l'accompagnement, la structuration et l'accès au marché.",
     'story_quote'=>"Ce que mes mains savent faire a aujourd'hui une vraie valeur.",
@@ -450,6 +456,37 @@
   </section>
 
 
+  {* ============================ PROMOS ============================
+     ps_specials. Three discounted products today; the rail hides itself if
+     a promo ends and none are left. *}
+  {capture name='railPromo'}{widget name='ps_specials'}{/capture}
+  {include file='_partials/tw-rail.tpl'
+    rail_html=$smarty.capture.railPromo
+    rail_id='promos'
+    rail_bg='bg-cream'
+    rail_eyebrow=$T.promo_eyebrow
+    rail_title=$T.promo_h2
+    rail_link_url=$urls.pages.prices_drop
+    rail_link_label=$T.promo_link
+    rail_cta_url=$urls.pages.prices_drop
+    rail_cta_label=$T.promo_cta}
+
+  {* ======================= MEILLEURES VENTES =======================
+     ps_bestsellers. Renders nothing today: product_sale only holds rows for
+     the retired test catalogue, so no ACTIVE product has a sale against it.
+     It appears on its own once real orders exist. *}
+  {capture name='railBest'}{widget name='ps_bestsellers'}{/capture}
+  {include file='_partials/tw-rail.tpl'
+    rail_html=$smarty.capture.railBest
+    rail_id='meilleures-ventes'
+    rail_bg='bg-white'
+    rail_eyebrow=$T.best_eyebrow
+    rail_title=$T.best_h2
+    rail_link_url=$urls.pages.best_sales
+    rail_link_label=$T.best_link
+    rail_cta_url=$urls.pages.best_sales
+    rail_cta_label=$T.best_cta}
+
   {* ============================ 5 · HUMAN STORY ============================ *}
   <section class="section bg-cream">
     <div class="wrap story__grid">
@@ -491,6 +528,22 @@
       <div class="coops__cta"><a class="btn btn--ghost" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.coops_cta}</a></div>
     </div>
   </section>
+
+  {* ============================ NOUVEAUTÉS ============================
+     ps_newproducts. Empty at the current 20-day window (the newest products
+     are 20-30 days old), so it renders nothing until stock is added — or
+     until PS_NB_DAYS_NEW_PRODUCT is widened in the back office. *}
+  {capture name='railNew'}{widget name='ps_newproducts'}{/capture}
+  {include file='_partials/tw-rail.tpl'
+    rail_html=$smarty.capture.railNew
+    rail_id='nouveautes'
+    rail_bg='bg-white'
+    rail_eyebrow=$T.new_eyebrow
+    rail_title=$T.new_h2
+    rail_link_url=$urls.pages.new_products
+    rail_link_label=$T.new_link
+    rail_cta_url=$urls.pages.new_products
+    rail_cta_label=$T.new_cta}
 
   {* ============================ 8 · POURQUOI TWIZA ============================ *}
   <section class="section bg-cream">
