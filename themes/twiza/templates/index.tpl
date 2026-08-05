@@ -286,42 +286,7 @@
   {* ============================ 2 · MODÈLE ============================ *}
   <section class="section bg-white" id="modele">
 
-    {* ---- Band A: « Pour les territoires » — texte + schéma écosystème (image BO) ---- *}
-    <div class="wrap tm-terr">
-      <div class="tm-terr__text">
-        <span class="eyebrow">{$T.hub_eyebrow}</span>
-        <h2 class="tm-terr__title">{$T.hub_h2}</h2>
-        <div class="tm-terr__prose">
-          {if $T.hub_p1}<p>{$T.hub_p1}</p>{/if}
-          {if $T.hub_p2}<p>{$T.hub_p2}</p>{/if}
-          {if $T.hub_p3}<p class="tm-terr__strong">{$T.hub_p3}</p>{/if}
-        </div>
-        {if $T.hub_cta}<a class="btn btn--solid tm-cta" href="{$link->getCMSLink(10)}"><span>{$T.hub_cta}</span> <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$ARROWIC nofilter}</svg></a>{/if}
-        {if $T.hub_note}<p class="tm-note">{$T.hub_note}</p>{/if}
-      </div>
-      <div class="tm-terr__media">
-        <img src="{$hubImg}" alt="{$T.hub_h2}" loading="lazy">
-      </div>
-    </div>
-
-    {* ---- Band B: 6 étapes de la chaîne de valeur ---- *}
-    <div class="wrap">
-      <div class="tm-steps">
-        {foreach $T.steps as $s}
-        <article class="tm-step">
-          <div class="tm-step__head">
-            <span class="tm-step__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{if isset($STEPIC[$s@index])}{$STEPIC[$s@index] nofilter}{/if}</svg></span>
-            <span class="tm-step__n">{$s@iteration}</span>
-          </div>
-          <h3 class="tm-step__t">{$s.t}</h3>
-          {if $s.s}<span class="tm-step__s">{$s.s}</span>{/if}
-          <p class="tm-step__d">{$s.d}</p>
-        </article>
-        {/foreach}
-      </div>
-    </div>
-
-    {* ---- Band C: « Vente solidaire » — texte + schéma explicatif (HTML/CSS) ---- *}
+    {* ---- Band 1: « Vente solidaire » — texte + schéma explicatif (HTML/CSS). Opens the section. ---- *}
     <div class="wrap tm-vs">
       <div class="tm-vs__text">
         <span class="eyebrow">{$T.model_eyebrow}</span>
@@ -370,6 +335,41 @@
           <div class="tm-impact__txt">{if $T.vs_imp_h}<b>{$T.vs_imp_h}</b>{/if}{if $T.vs_imp_p}<p>{$T.vs_imp_p}</p>{/if}</div>
         </div>
         {/if}
+      </div>
+    </div>
+
+    {* ---- Band 2: « Pour les territoires » — texte + schéma écosystème (image BO) ---- *}
+    <div class="wrap tm-terr">
+      <div class="tm-terr__text">
+        <span class="eyebrow">{$T.hub_eyebrow}</span>
+        <h2 class="tm-terr__title">{$T.hub_h2}</h2>
+        <div class="tm-terr__prose">
+          {if $T.hub_p1}<p>{$T.hub_p1}</p>{/if}
+          {if $T.hub_p2}<p>{$T.hub_p2}</p>{/if}
+          {if $T.hub_p3}<p class="tm-terr__strong">{$T.hub_p3}</p>{/if}
+        </div>
+        {if $T.hub_cta}<a class="btn btn--solid tm-cta" href="{$link->getCMSLink(10)}"><span>{$T.hub_cta}</span> <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$ARROWIC nofilter}</svg></a>{/if}
+        {if $T.hub_note}<p class="tm-note">{$T.hub_note}</p>{/if}
+      </div>
+      <div class="tm-terr__media">
+        <img src="{$hubImg}" alt="{$T.hub_h2}" loading="lazy">
+      </div>
+    </div>
+
+    {* ---- Band 3: 6 étapes de la chaîne de valeur ---- *}
+    <div class="wrap">
+      <div class="tm-steps">
+        {foreach $T.steps as $s}
+        <article class="tm-step">
+          <div class="tm-step__head">
+            <span class="tm-step__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{if isset($STEPIC[$s@index])}{$STEPIC[$s@index] nofilter}{/if}</svg></span>
+            <span class="tm-step__n">{$s@iteration}</span>
+          </div>
+          <h3 class="tm-step__t">{$s.t}</h3>
+          {if $s.s}<span class="tm-step__s">{$s.s}</span>{/if}
+          <p class="tm-step__d">{$s.d}</p>
+        </article>
+        {/foreach}
       </div>
     </div>
 
