@@ -433,18 +433,95 @@
   {* ============================ 2 · MODÈLE ============================ *}
   <section class="section bg-white" id="modele">
 
-    {* ---- One band: eyebrow, message, the six value-chain steps as a strip,
-         and two ways out — buy, or read the whole model on its own page.
-         This replaced three full bands of prose (vente solidaire, écosystème,
-         and the six steps spelled out); #modele still carries exactly one
-         .eyebrow, which is what keeps it reading as a single section. ---- *}
+    {* ---- Band 1 opens the section: the message, then « vente solidaire »
+         explained — prose on one side, the flow diagram and the three artisan
+         cards on the other.
+
+         THE ONE-SECTION RULE: #modele carries exactly one .eyebrow, here on
+         the opening head. .eyebrow is the theme's section-opening marker (it
+         draws the accent dash), so every band below labels itself with a
+         .tm-pill instead. Three eyebrows in a row is what made these bands
+         read as separate sections before. Keep it at one. ---- *}
     <div class="wrap">
       <div class="section-head center">
         <span class="eyebrow center">{$T.model_eyebrow}</span>
         <h2>{$T.model_title nofilter}</h2>
       </div>
       {if $T.model_desc}<p class="tm-lead">{$T.model_desc}</p>{/if}
+    </div>
 
+    <div class="wrap tm-vs">
+      <div class="tm-vs__text">
+        {if $T.vs_pill}<span class="tm-pill">{$T.vs_pill}</span>{/if}
+        <h2 class="tm-vs__title">{$T.vs_h2}</h2>
+        {if $T.vs_p1}<p>{$T.vs_p1}</p>{/if}
+        {if $T.vs_p2}<p>{$T.vs_p2}</p>{/if}
+        {assign var=vsUrl value=$T.vs_url}
+        {if $vsUrl == ''}{assign var=vsUrl value=$T.marketplace_url}{/if}
+        {if $T.vs_cta}<a class="btn btn--solid tm-cta" href="{$vsUrl}"><span>{$T.vs_cta}</span> <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$ARROWIC nofilter}</svg></a>{/if}
+        {if $T.vs_note}<p class="tm-note tm-note--green">{$T.vs_note}</p>{/if}
+      </div>
+
+      <div class="tm-vs__info">
+        {if $T.vs_info_h}<h3 class="tm-info__title">{$T.vs_info_h}</h3>{/if}
+
+        <div class="tm-flow">
+          {foreach $T.vsflow as $f}
+          <div class="tm-flow__step">
+            <span class="tm-flow__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{if isset($VSFLOWIC[$f@index])}{$VSFLOWIC[$f@index] nofilter}{/if}</svg><span class="tm-flow__n">{$f@iteration}</span></span>
+            <span class="tm-flow__t">{$f.t}</span>
+          </div>
+          {if !$f@last}<span class="tm-flow__sep" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{$ARROWIC nofilter}</svg></span>{/if}
+          {/foreach}
+        </div>
+
+        <div class="tm-artists">
+          {foreach $T.vsart as $a}
+          <article class="tm-artist{if $a@index == 1} is-top{/if}">
+            {if $a@index == 1}<span class="tm-artist__crown" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">{$CROWNIC nofilter}</svg></span>{/if}
+            <div class="tm-artist__media">
+              <img src="{if isset($vsartImg[$a@index])}{$vsartImg[$a@index]}{/if}" alt="{$a.n}" loading="lazy">
+              <span class="tm-artist__count"><b>{$a.c}</b><i>{$T.vs_sales_lbl}</i></span>
+            </div>
+            <div class="tm-artist__foot">
+              <span class="tm-artist__name">{$a.n}</span>
+              {if $a.s}<span class="tm-artist__status">{$a.s}</span>{/if}
+            </div>
+          </article>
+          {/foreach}
+        </div>
+
+        {if $T.vs_imp_h || $T.vs_imp_p}
+        <div class="tm-impact">
+          <span class="tm-impact__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$HANDHEARTIC nofilter}</svg></span>
+          <div class="tm-impact__txt">{if $T.vs_imp_h}<b>{$T.vs_imp_h}</b>{/if}{if $T.vs_imp_p}<p>{$T.vs_imp_p}</p>{/if}</div>
+        </div>
+        {/if}
+      </div>
+    </div>
+
+    {* ---- Band 2: « Pour les territoires » — texte + schéma écosystème (image BO) ---- *}
+    <div class="wrap tm-terr">
+      <div class="tm-terr__text">
+        {* sub-label, not an eyebrow — see the one-section rule on Band 1 *}
+        <span class="tm-pill tm-pill--lead">{$T.hub_eyebrow}</span>
+        <h2 class="tm-terr__title">{$T.hub_h2}</h2>
+        <div class="tm-terr__prose">
+          {if $T.hub_p1}<p>{$T.hub_p1}</p>{/if}
+          {if $T.hub_p2}<p>{$T.hub_p2}</p>{/if}
+          {if $T.hub_p3}<p class="tm-terr__strong">{$T.hub_p3}</p>{/if}
+        </div>
+        {if $T.hub_cta}<a class="btn btn--solid tm-cta" href="{$link->getCMSLink(10)}"><span>{$T.hub_cta}</span> <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$ARROWIC nofilter}</svg></a>{/if}
+        {if $T.hub_note}<p class="tm-note">{$T.hub_note}</p>{/if}
+      </div>
+      <div class="tm-terr__media">
+        <img src="{$hubImg}" alt="{$T.hub_h2}" loading="lazy">
+      </div>
+    </div>
+
+    {* ---- Band 3: the six value-chain steps as a compact strip, then the two
+         ways out — buy, or read the whole model on its own page. ---- *}
+    <div class="wrap">
       <ul class="tm-strip">
         {foreach $T.steps as $s}
           <li class="tm-strip__item">
