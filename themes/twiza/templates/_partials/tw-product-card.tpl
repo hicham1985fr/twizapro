@@ -34,8 +34,29 @@
   {assign var=twcNew   value='Nouveau'}
 {/if}
 
+{* ⚠ 500 GUARD — do not remove. Reading `add_to_cart_url` runs core's
+   ProductListingLazyArray::shouldEnableAddToCartButton(), which does
+   `isset($product['attributes']) && count($product['attributes'])`. It assumes
+   `attributes` is always an array. On the ORDER-CONFIRMATION page it is not:
+   OrderLazyArray copies the value straight off the cart row
+   (`$orderProduct['attributes'] = $cartProduct['attributes']`), and the cart
+   carries it as the STRING summary « Couleur : Rouge » — empty string when the
+   product has no combination. Any product that is BOTH in the order AND in the
+   featured block below it then reaches `count('')` → uncaught TypeError →
+   blank 500 with no output and nothing in the logs.
+   It bites in Arabic and not in French because the cart row only has the key at
+   all in AR; in FR it is absent, so core's own `else` branch assigns `[]`.
+   Core cannot be overridden here (src/Adapter is outside the override system),
+   so the fix is to not ask the question when the answer would crash: a product
+   whose `attributes` is not an array simply falls back to the « Choisir » link
+   to its page, which is what an un-addable product renders anyway. *}
+{assign var=twcAttrsSafe value=true}
+{if isset($product.attributes) && !is_array($product.attributes)}
+  {assign var=twcAttrsSafe value=false}
+{/if}
+
 {assign var=twcCanAdd value=false}
-{if !empty($product.add_to_cart_url)}
+{if $twcAttrsSafe && !empty($product.add_to_cart_url)}
   {if !isset($product.availability) || $product.availability != 'unavailable'}
     {assign var=twcCanAdd value=true}
   {/if}
