@@ -75,7 +75,11 @@
   </div>
 
   <div class="product__body">
-    <h3 class="product__name"><a href="{$product.url}">{$product.name|truncate:42:'…'}</a></h3>
+    {* dir="auto" so a Latin product name inside the Arabic page is laid out as
+       its own LTR paragraph. Without it the truncation ellipsis is a neutral
+       character, takes the paragraph direction, and jumps to the FRONT of the
+       name — « …Mug en cuivre élégant » instead of « Mug en cuivre élégant… ». *}
+    <h3 class="product__name"><a href="{$product.url}" dir="auto">{$product.name|truncate:42:'…'}</a></h3>
 
     <div class="product__foot">
       {if $product.show_price}
