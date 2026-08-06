@@ -17,19 +17,22 @@
           <li>{include 'module:ps_shoppingcart/ps_shoppingcart-product-line.tpl' product=$product}</li>
         {/foreach}
       </ul>
+      {* `amount` is the raw float — 8000 — and `value` is the formatted price,
+         « 8 000,00 Dh ». The presenter also writes « gratuit » into the shipping
+         `value` when it costs nothing, which the number could never say. *}
       <div class="cart-subtotals">
         {foreach from=$cart.subtotals item="subtotal"}
-          {if isset($subtotal.type, $subtotal.label, $subtotal.amount)}
+          {if isset($subtotal.type, $subtotal.label, $subtotal.value)}
             <div class="{$subtotal.type}">
               <span class="label">{$subtotal.label}</span>
-              <span class="value">{$subtotal.amount}</span>
+              <span class="value">{$subtotal.value}</span>
             </div>
           {/if}
         {/foreach}
       </div>
       <div class="cart-total">
         <span class="label">{$cart.totals.total.label}</span>
-        <span class="value">{$cart.totals.total.amount}</span>
+        <span class="value">{$cart.totals.total.value}</span>
       </div>
     </div>
   </div>
