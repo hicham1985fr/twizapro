@@ -242,6 +242,9 @@ body#checkout section.checkout-step #login-form .form-control-label { text-align
 /* ── 5 · CART & CHECKOUT ────────────────────────────────────────────────────*/
 .cart-summary-line .value { float: left; }
 .card-block.cart-summary-totals .cart-summary-line span.sub { text-align: right; }
+/* « الاستمرار في التسوق » points back to the shop, and back is the other way
+   round here — the chevron is a direction cue, not an icon. */
+.cart-grid-body a.label > .material-icons { transform: scaleX(-1); }
 /* the tick that opens the dialog title carries `.rtl-no-flip`, i.e. its own
    `direction:ltr`, so no logical property can move its gap — flip it here. */
 #blockcart-modal .modal-title i.material-icons { margin-right: 0; margin-left: 8px; }

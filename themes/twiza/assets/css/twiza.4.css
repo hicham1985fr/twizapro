@@ -2333,6 +2333,95 @@ body.modal-open #lp-sticky-cta{ display:none !important; }
   #blockcart-modal .cart-content .cart-content-btn .btn{ width:100%; }
 }
 
+/* ---- 3 · the cart page ----
+   classic sizes the title from `.cart-grid-body .card-block h1`, which outranks
+   the theme's `.h1` rule — match the selector to win it back. */
+.cart-grid-body .card-block h1{ margin:0; font-family:var(--font-head);
+  font-size:clamp(26px,2.6vw,34px); color:var(--ink); }
+
+/* the line reads as one sentence — photo, name, quantity, price, bin — so the
+   parts line up on their middles instead of hanging from the top of the photo.
+   Dropping the float also lets `direction:rtl` mirror the row on its own. */
+@media (min-width:768px){
+  .cart-item .product-line-grid{ display:flex; align-items:center; }
+  .cart-item .product-line-grid > div{ float:none; }
+}
+
+/* « 199,00 Dh  -40,00 Dh » are two inline children of different heights, so the
+   moment they wrapped — always in Arabic, where the badge is the wider of the
+   two — the padded badge landed on top of the struck price. A flex row wraps
+   without overlapping and carries its own gap, so the physical margins go. */
+.cart-item .product-discount{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.cart-item .product-discount .regular-price,
+.cart-item .product-discount .discount{ margin:0; }
+.cart-item .product-discount .regular-price{ color:var(--muted); }
+.cart-item .product-discount .discount{ padding:4px 11px; background:var(--accent);
+  color:#fff; border-radius:100px; font-size:12px; font-weight:700; line-height:1.2; }
+.cart-item .current-price .price{ font-family:var(--font-head); font-size:17px;
+  font-weight:700; color:var(--accent-deep); }
+
+/* the quantity spinner is a float layout that only fits its desktop column: in
+   a 60px column on a phone the up/down buttons dropped under the field. One
+   flex box, one border, and it holds its shape at every width. */
+.cart-item .qty .bootstrap-touchspin{ display:flex; flex-wrap:nowrap; align-items:stretch;
+  width:auto; max-width:100%; background:#fff; border:1px solid var(--line);
+  border-radius:10px; overflow:hidden; }
+.cart-item .qty .bootstrap-touchspin > input.form-control{ float:none; flex:0 0 46px;
+  width:46px; height:38px; padding:0; text-align:center; background:transparent;
+  border:0; border-radius:0; box-shadow:none; }
+.cart-item .qty .bootstrap-touchspin .input-group-btn-vertical{ float:none; display:flex;
+  flex-direction:column; border-inline-start:1px solid var(--line); }
+.cart-item .qty .bootstrap-touchspin .btn-touchspin{ position:relative; display:flex;
+  align-items:center; justify-content:center; flex:1 1 50%;
+  width:26px; min-height:19px; padding:0; background:var(--cream);
+  border:0; border-radius:0; transition:background .2s,color .2s; }
+.cart-item .qty .bootstrap-touchspin .btn-touchspin + .btn-touchspin{ border-top:1px solid var(--line); }
+.cart-item .qty .bootstrap-touchspin .btn-touchspin:hover{ background:var(--accent-soft); color:var(--accent-deep); }
+/* classic pins the arrows with `position:absolute; left:.1875rem`, which rtl.css
+   then mirrors — inside a flex button they simply centre themselves. */
+.cart-item .qty .bootstrap-touchspin .btn-touchspin .material-icons{ position:static;
+  font-size:15px; line-height:1; }
+
+/* the bin gets a real target to aim at */
+.cart-item .cart-line-product-actions .remove-from-cart{ display:inline-flex;
+  align-items:center; justify-content:center; width:40px; height:40px;
+  border-radius:50%; color:var(--muted); transition:background .2s,color .2s; }
+.cart-item .cart-line-product-actions .remove-from-cart:hover{ background:var(--accent-soft); color:var(--accent-deep); }
+.cart-item .cart-line-product-actions .remove-from-cart .material-icons{ float:none !important; }
+
+/* Phone: the right-hand column is a three-level float grid whose percentages
+   were picked for a desktop — the price ended up in a 30px column and the
+   spinner in a 60px one. Flatten it to one flex row: quantity at the start,
+   price and bin at the end, and the empty column that reserves room for the
+   photo above is no longer needed. */
+@media (max-width:767px){
+  .cart-item .product-line-grid-right > .row{ display:flex; align-items:center; gap:12px; margin:0; }
+  .cart-item .product-line-grid-right > .row > div{ float:none; width:auto; padding:0; }
+  .cart-item .product-line-grid-right > .row > .hidden-md-up{ display:none !important; }
+  .cart-item .product-line-grid-right > .row > .col-md-10{ flex:1 1 auto; }
+  .cart-item .product-line-grid-right > .row > .col-md-10 > .row{ display:flex;
+    align-items:center; justify-content:space-between; gap:12px; margin:0; }
+  .cart-item .product-line-grid-right .qty,
+  .cart-item .product-line-grid-right .price{ float:none; width:auto; padding:0; }
+}
+
+/* Phone: classic zeroes EVERY `.card-block` padding below 768px. The cart card
+   has its own padding and survived, but the summary lost its inset, so the
+   totals, the promo link and the order button sat flush against the card
+   border — the one thing that made the column look broken next to the cart. */
+@media (max-width:767px){
+  .cart-summary .card-block{ padding:1rem 1rem .5rem; }
+  .cart-summary .card-block.cart-detailed-actions{ padding:0 1rem 1.5rem; }
+  .cart-summary .block-promo{ padding-inline:1rem; }
+}
+
+/* the promo link is the only centred line in a column of label/value rows */
+.cart-summary .block-promo .promo-code-button{ text-align:start; }
+
+/* the reassurance list hangs under the summary with nothing to sit on */
+.cart-grid-right .blockreassurance_product{ margin-top:4px; padding:14px 16px;
+  background:var(--cream); border:1px solid var(--line); border-radius:var(--radius); }
+
 /* ════════════════════════════════════════════════════════════════════════
    MOTION — smooth scroll · scroll-reveal · gentle entrances
    Loaded globally, but the .tw-reveal classes are injected by custom.js only
