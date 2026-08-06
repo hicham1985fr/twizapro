@@ -2058,17 +2058,57 @@ class Twizacontent extends Module
                 'images' => [],
             ],
             [
-                // The homepage model section is now one band. The old « vente
-                // solidaire » and « écosystème » bands, and their fields
-                // (vs_*, hub_*, vsflow, vsart), are no longer rendered here —
-                // that story lives on the Notre-modèle page. Their stored
-                // values are left untouched in case the bands ever return.
-                'title' => $this->l('3 · Notre modèle'),
-                'note' => $this->l("Le récit complet est sur la page « Notre modèle » ; l'accueil n'en garde qu'un résumé et deux boutons."),
+                // « Notre modèle » is ONE section made of four bands: this
+                // opening head, « vente solidaire », « pour les territoires »,
+                // then the six steps. Bands 1 and 2 were removed on 2026-08-05
+                // and restored the same day at the user's request.
+                'title' => $this->l('3 · Notre modèle — ouverture'),
                 'scalars' => [
                     ['model_eyebrow', $this->l('Surtitre'), $text],
                     ['model_title', $this->l('Titre (balise <br> autorisée)'), $area],
                     ['model_desc', $this->l('Texte'), $area],
+                ],
+                'repeat' => [],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('3a · Notre modèle — vente solidaire'),
+                'scalars' => [
+                    ['vs_pill', $this->l('Étiquette de bande'), $text],
+                    ['vs_h2', $this->l('Titre'), $area],
+                    ['vs_p1', $this->l('Paragraphe 1'), $area],
+                    ['vs_p2', $this->l('Paragraphe 2'), $area],
+                    ['vs_cta', $this->l('Bouton — libellé'), $text],
+                    ['vs_url', $this->l('Bouton — lien (vide = Marketplace)'), $text],
+                    ['vs_note', $this->l('Note sous le bouton'), $area],
+                    ['vs_info_h', $this->l('Schéma — titre'), $text],
+                    ['vs_sales_lbl', $this->l('Cartes artisans — libellé du compteur'), $text],
+                    ['vs_imp_h', $this->l('Encart impact — titre'), $text],
+                    ['vs_imp_p', $this->l('Encart impact — texte'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'vsflow', 'label' => $this->l('Schéma — étapes (4, icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text]]],
+                    ['grp' => 'vsart', 'label' => $this->l('Cartes artisans (3 — la 2e est mise en avant)'), 'cols' => [['n', $this->l('Nom'), $text], ['c', $this->l('Ventes'), $text], ['s', $this->l('Statut'), $text]]],
+                ],
+                'images' => ['vsart0', 'vsart1', 'vsart2'],
+            ],
+            [
+                'title' => $this->l('3b · Notre modèle — pour les territoires'),
+                'scalars' => [
+                    ['hub_eyebrow', $this->l('Étiquette de bande'), $text],
+                    ['hub_h2', $this->l('Titre'), $area],
+                    ['hub_p1', $this->l('Paragraphe 1'), $area],
+                    ['hub_p2', $this->l('Paragraphe 2'), $area],
+                    ['hub_p3', $this->l('Paragraphe 3 (mis en valeur)'), $area],
+                    ['hub_cta', $this->l('Bouton — libellé (vers la page « Notre modèle »)'), $text],
+                    ['hub_note', $this->l('Note sous le bouton'), $area],
+                ],
+                'repeat' => [],
+                'images' => ['hub'],
+            ],
+            [
+                'title' => $this->l('3c · Notre modèle — étapes & boutons'),
+                'scalars' => [
                     ['model_cta_shop', $this->l('Bouton principal — achat'), $text],
                     ['model_link', $this->l('Bouton secondaire — en savoir plus'), $text],
                 ],
