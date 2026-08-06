@@ -2639,6 +2639,55 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
 #js-checkout-summary > .card-block{ padding:16px 18px 8px; }
 #js-checkout-summary .cart-summary-top:empty{ display:none; }
 
+/* ---- 7 · the collapsible product list, checkout only ----
+   The cart page has no equivalent: this is the list behind « afficher les
+   détails ». classic leaves each line as three stacked rows — name, then
+   « x1 », then a price alone on the last — because `.product-price` carries
+   `.float-xs-right`. Each line is a grid here, so the price sits on the row it
+   belongs to. Grid tracks follow `direction`, so Arabic mirrors the thumbnail
+   and the price with no flip in `rtl.css`; the float is dropped at (1,2,0)
+   `!important`, which beats that file's `.float-xs-right`. */
+/* item count, then the disclosure that opens the list */
+#js-checkout-summary .cart-summary-products > p{ margin:0; font-size:14.5px; color:var(--muted); }
+#js-checkout-summary .cart-summary-products > p + p{ margin-top:5px; }
+#js-checkout-summary .js-show-details{ display:inline-flex; align-items:center; gap:3px;
+  font-size:13.5px; font-weight:600; color:var(--accent-deep); text-decoration:none; }
+#main #js-checkout-summary .js-show-details:hover,
+#main #js-checkout-summary .js-show-details:focus{ color:var(--accent-deep); text-decoration:underline; }
+#js-checkout-summary .js-show-details .material-icons{ font-size:18px; transition:transform .2s; }
+#js-checkout-summary .js-show-details[aria-expanded="true"] .material-icons{ transform:rotate(180deg); }
+
+/* one grid per product line: thumbnail | name over (quantity · price) */
+#js-checkout-summary #cart-summary-product-list.show,
+#js-checkout-summary #cart-summary-product-list.collapsing{ margin-top:12px; }
+#js-checkout-summary .media-list{ margin:0; padding:0; list-style:none; }
+#js-checkout-summary .media-list > li.media{ display:grid;
+  grid-template-columns:52px 1fr; column-gap:12px; align-items:start;
+  margin:0; padding:12px 0; border-top:1px solid var(--line-2); }
+#js-checkout-summary .media-list > li.media:first-child{ padding-top:0; border-top:0; }
+#js-checkout-summary .media-list .media-left{ grid-column:1; float:none; padding:0; }
+#js-checkout-summary .media-list .media-left img{ display:block; width:52px; height:auto;
+  border:1px solid var(--line-2); border-radius:8px; }
+/* ⚠ `width:auto` is the load-bearing declaration here. classic's media object is
+   Bootstrap 4 ALPHA's — a table-cell faked with `.media-body{ width:10000px }` —
+   and that width survives the switch to grid, so the body claimed a 10000px
+   track and `.media`'s own `overflow:hidden` swallowed the price. `min-width:0`
+   is the companion: a grid track's default `auto` minimum is its content's
+   width, so a long product name would widen the line rather than wrap. */
+#js-checkout-summary .media-list .media-body{ grid-column:2; width:auto; min-width:0;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px; row-gap:3px; }
+#js-checkout-summary .media-list .product-name{ grid-column:1 / -1; min-width:0;
+  font-family:var(--font-head); font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
+#js-checkout-summary .media-list .product-name a{ color:var(--ink); }
+#main #js-checkout-summary .media-list .product-name a:hover{ color:var(--accent-deep); }
+#js-checkout-summary .media-list .product-quantity{ grid-column:1; min-width:0; align-self:center;
+  font-size:13px; color:var(--muted); }
+#js-checkout-summary .media-list .product-price{ grid-column:2; align-self:center;
+  float:none !important; font-size:14px; font-weight:700; color:var(--accent-deep);
+  text-align:end; white-space:nowrap; }
+#js-checkout-summary .media-list .product-line-info{ grid-column:1 / -1; font-size:12.5px; }
+#js-checkout-summary .media-list .media-body br{ display:none; }
+
 @media (max-width:767px){
   .cart-summary .tw-sum__head,
   #js-checkout-summary .tw-sum__head{ padding:13px 1rem; }
