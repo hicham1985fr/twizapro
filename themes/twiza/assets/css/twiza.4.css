@@ -548,8 +548,10 @@
 .twiza-home .product__flag{ font-size:11px; font-weight:700; letter-spacing:.03em; padding:4px 10px; border-radius:100px; color:#fff; white-space:nowrap; }
 .twiza-home .product__flag--sale{ background:var(--accent); }
 .twiza-home .product__flag--new{ background:var(--green); }
+/* inset-inline-end, not `right`: the flags opposite take the inline start, so a
+   physical `right` puts both in the same corner in Arabic. */
 .twiza-home .wish{
-  position:absolute; top:11px; right:11px; z-index:3; width:38px; height:38px; border-radius:50%;
+  position:absolute; top:11px; inset-inline-end:11px; z-index:3; width:38px; height:38px; border-radius:50%;
   background:rgba(255,255,255,.94); border:0; display:flex; align-items:center; justify-content:center; color:var(--ink);
   box-shadow:0 4px 12px -5px rgba(43,37,30,.3); transition:transform .25s var(--ease), color .25s, background .25s;
 }
@@ -1149,11 +1151,10 @@ label,.form-control-label{ color:var(--ink); }
 
 /* Flags = consistent pills, stacked top-start. align-items:flex-start stops the
    auto-width `on-sale` ("Promo !") flag from stretching to a full-width bar. */
-#product .product-flags{ position:absolute; top:14px; left:14px; right:auto; z-index:3; display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin:0; padding:0; list-style:none; max-width:calc(100% - 28px); }
+#product .product-flags{ position:absolute; top:14px; inset-inline-start:14px; z-index:3; display:flex; flex-direction:column; align-items:flex-start; gap:6px; margin:0; padding:0; list-style:none; max-width:calc(100% - 28px); }
 #product .product-flag{ display:inline-flex; align-items:center; width:auto; max-width:100%; margin:0; padding:5px 12px; background:var(--accent); color:#fff; border-radius:100px; font-weight:600; font-size:12px; line-height:1.2; box-shadow:0 6px 16px -8px rgba(43,37,30,.55); white-space:nowrap; }
 #product .product-flag.new{ background:var(--green); }
 #product .product-flag.online-only,#product .product-flag.discount,#product .product-flag.on-sale{ background:var(--accent); }
-[dir=rtl] #product .product-flags,body.lang-rtl #product .product-flags{ left:auto; right:14px; align-items:flex-end; }
 
 #product .product-add-to-cart{ border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:22px 0; margin:22px 0; }
 #product .product-add-to-cart .add-to-cart{ padding:14px 32px; font-size:15px; border-radius:100px; }
@@ -1331,9 +1332,12 @@ nav.pagination .col-md-4{ color:var(--muted); font-size:14px; }
 /* category nav block heading */
 #left-column .block-categories .category-top-menu>li>a{ font-family:var(--font-body); font-weight:700; color:var(--ink); }
 
-/* --- LISTING: product flags as small pills top-left, themed colours --- */
+/* --- LISTING: product flags as small pills top-start, themed colours ---
+   inset-inline-start, so in Arabic they take the top-RIGHT corner. blockwishlist
+   already moves its heart to the left there; a physical `left` left both in the
+   same corner, one printed over the other. */
 .product-miniature .thumbnail-top{ position:relative; }
-.product-miniature .product-flags{ position:absolute; top:12px; left:12px; right:auto; z-index:3; margin:0; padding:0;
+.product-miniature .product-flags{ position:absolute; top:12px; inset-inline-start:12px; z-index:3; margin:0; padding:0;
   list-style:none; display:flex; flex-direction:column; align-items:flex-start; gap:6px; max-width:70%; }
 .product-miniature .product-flag{ display:inline-block; width:auto; margin:0; padding:5px 11px; font-size:11px; font-weight:700;
   letter-spacing:.03em; line-height:1.2; border-radius:100px; color:#fff; background:var(--accent); box-shadow:none; }
