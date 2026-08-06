@@ -355,7 +355,7 @@
      strip: the visitor is told what TWIZA is and how it works before being
      shown anything to buy. It used to sit sixth, below the univers, the
      sélection and the bannières. *}
-  <section class="section bg-white" id="modele">
+  <section class="section bg-cream" id="modele">
 
     {* ---- Band 1 opens the section: the message, then « vente solidaire »
          explained — prose on one side, the flow diagram and the three artisan
@@ -505,7 +505,7 @@
      least one active product. Replaces the two hand-wired cards that
      hardcoded category ids 133/134 — this grows on its own. *}
   {if !empty($T.shop_cats)}
-  <section class="section bg-cream" id="univers">
+  <section class="section bg-white" id="univers">
     <div class="wrap">
       <div class="sel__head">
         <div class="section-head">
@@ -540,7 +540,7 @@
   {include file='_partials/tw-rail.tpl'
     rail_html=$smarty.capture.railSelection
     rail_id='selection'
-    rail_bg='bg-white'
+    rail_bg='bg-cream'
     rail_eyebrow=$T.sel_eyebrow
     rail_title=$T.sel_h2
     rail_link_url=$T.marketplace_url
@@ -557,7 +557,7 @@
     ['t' => $T.ban3_t, 'd' => $T.ban3_d, 'cta' => $T.ban3_cta, 'url' => $T.ban3_url, 'img' => $ban3Img, 'cls' => '']
   ]}
   {if $T.ban1_t || $T.ban2_t || $T.ban3_t}
-  <section class="section bg-cream">
+  <section class="section bg-white">
     <div class="wrap">
       <div class="tw-banners">
         {foreach $BANNERS as $bn}
