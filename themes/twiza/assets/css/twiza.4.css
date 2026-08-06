@@ -2594,9 +2594,32 @@ body.modal-open #lp-sticky-cta{ display:none !important; }
 #main .cart-summary .card-block.checkout .btn-primary:hover,
 #main .cart-summary .card-block.checkout .btn-primary:focus{ color:#fff; }
 
-/* the reassurance list hangs under the summary with nothing to sit on */
-.cart-grid-right .blockreassurance_product{ margin-top:4px; padding:14px 16px;
-  background:var(--cream); border:1px solid var(--line); border-radius:var(--radius); }
+/* ---- 5 · réassurance, in the homepage's language ----
+   blockreassurance renders an icon and a title per row, with the icon colour
+   as a presentation attribute and the text colour inline from its BO setting
+   — a CSS `fill` outranks the former, the latter needs `!important`. The row
+   is a two-column grid rather than a flex line so that a block WITH a BO
+   description still stacks title over description beside one centred icon.
+   Chip, sizes and weights are `.tw-reassure`'s from the homepage. */
+.cart-grid-right .blockreassurance_product{ margin-top:14px; padding:4px 18px;
+  background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow-sm); }
+.cart-grid-right .blockreassurance_product > div{ display:grid;
+  grid-template-columns:42px 1fr; align-items:center; column-gap:13px;
+  margin:0; padding:13px 0; }
+.cart-grid-right .blockreassurance_product > div + div{ border-top:1px solid var(--line-2); }
+.cart-grid-right .blockreassurance_product > div > .item-product{ grid-column:1;
+  grid-row:1 / -1; align-self:center; float:none; display:flex; align-items:center;
+  justify-content:center; width:42px; height:42px; margin:0;
+  background:var(--accent-soft); border-radius:50%; }
+.cart-grid-right .blockreassurance_product > div > .item-product svg,
+.cart-grid-right .blockreassurance_product > div > .item-product img{ width:22px; height:22px; }
+.cart-grid-right .blockreassurance_product > div > .item-product svg *{ fill:var(--accent-deep); }
+.cart-grid-right .blockreassurance_product .block-title{ grid-column:2; margin:0;
+  font-size:14.5px; font-weight:700; line-height:1.3; color:var(--ink) !important; }
+.cart-grid-right .blockreassurance_product > div > p:not(.block-title){ grid-column:2;
+  margin:2px 0 0; font-size:13px; line-height:1.45; color:var(--muted) !important; }
+.cart-grid-right .blockreassurance_product > .clearfix{ display:none; }
 
 @media (max-width:767px){
   .cart-summary .tw-sum__head{ padding:13px 1rem; }
