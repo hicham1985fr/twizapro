@@ -142,6 +142,10 @@
   --shadow-lift:0 24px 50px -24px rgba(43,37,30,.26);
   --ease:cubic-bezier(.4,.16,.18,1);
 
+  /* the promo-code control's ticket glyph, painted through a mask so it takes
+     the button's own colour on hover */
+  --tw-tag-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20.6 13.4 13.4 20.6a2 2 0 0 1-2.83 0l-7.2-7.2A2 2 0 0 1 2.8 12V4.8a2 2 0 0 1 2-2H12a2 2 0 0 1 1.4.6l7.2 7.2a2 2 0 0 1 0 2.8Z'/%3E%3Ccircle cx='7.6' cy='7.6' r='1.3'/%3E%3C/svg%3E");
+
   --khatem:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23F0901C' stroke-width='1.1'%3E%3Crect x='20' y='20' width='24' height='24' rx='2'/%3E%3Crect x='20' y='20' width='24' height='24' rx='2' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E");
 }
 
@@ -2473,15 +2477,131 @@ body.modal-open #lp-sticky-cta{ display:none !important; }
 @media (max-width:767px){
   .cart-summary .card-block{ padding:1rem 1rem .5rem; }
   .cart-summary .card-block.cart-detailed-actions{ padding:0 1rem 1.5rem; }
-  .cart-summary .block-promo{ padding-inline:1rem; }
 }
 
-/* the promo link is the only centred line in a column of label/value rows */
-.cart-summary .block-promo .promo-code-button{ text-align:start; }
+/* ---- 4 · the summary card ----
+   classic leaves it a stack of undressed label/value rows: the totals carry
+   grey hairlines, the promo link sits OUTSIDE the padded `.card-block` and so
+   hangs flush against the card border, and the voucher form still wears the
+   turquoise button of the base theme. The card now opens with a header strip
+   like the « Panier » card beside it (added in the theme's own
+   `cart-detailed-totals.tpl`), and every row below reads as one rhythm.
+   Selectors repeat classic's `.card-block.cart-summary-totals …` shape — one
+   class short and the property is lost in silence. */
+/* Checkout carries the SAME parts under a different wrapper —
+   `section#js-checkout-summary.card.js-cart` instead of `.card.cart-summary` —
+   so every rule below names both. Skinning only the cart left the money screen
+   with a bare promo link and classic's grey hairlines. Only the header strip
+   is cart-only: checkout has no card of its own to title. */
+.cart-summary,
+#js-checkout-summary{ overflow:hidden; }
+.cart-summary .tw-sum__head{ padding:15px 18px; background:var(--cream);
+  border-bottom:1px solid var(--line); }
+.cart-summary .tw-sum__title{ font-family:var(--font-head); font-size:17px; color:var(--ink); }
+#js-checkout-summary .cart-summary-subtotals-container{ border-color:var(--line-2); }
+
+/* one flex row per line, so the value no longer floats and Arabic mirrors it
+   without a twin rule. The shipping line carries a third child (the carrier
+   detail hook) — it wraps onto its own line instead of joining the row. */
+.cart-summary .cart-summary-line,
+#js-checkout-summary .cart-summary-line{ display:flex; flex-wrap:wrap; align-items:baseline;
+  justify-content:space-between; gap:6px 14px; margin:0; padding:6px 0; }
+.cart-summary .cart-summary-line::after,
+#js-checkout-summary .cart-summary-line::after{ content:none; }
+.cart-summary .cart-summary-line > div,
+#js-checkout-summary .cart-summary-line > div{ flex:1 1 100%; }
+.cart-summary .cart-summary-line > div > small.value:empty,
+#js-checkout-summary .cart-summary-line > div > small.value:empty{ display:none; }
+.cart-summary .cart-summary-line .label,
+#js-checkout-summary .cart-summary-line .label{ padding:0; color:var(--muted);
+  font-size:14.5px; font-weight:500; }
+.cart-summary .cart-summary-line .value,
+#js-checkout-summary .cart-summary-line .value{ float:none; color:var(--ink);
+  font-size:15px; font-weight:600; white-space:nowrap; }
+
+/* the total is the one number that matters — it gets the cream band and the
+   accent, and classic's grey rule above it goes. */
+.cart-summary .card-block.cart-summary-totals,
+#js-checkout-summary .card-block.cart-summary-totals{ padding-top:.75rem; }
+.cart-summary .card-block.cart-detailed-subtotals{ border-bottom:1px solid var(--line-2); }
+.cart-summary .card-block.cart-detailed-subtotals + .cart-summary-totals .cart-summary-line.cart-total{ border-top:0; }
+.cart-summary .card-block.cart-summary-totals .cart-summary-line.cart-total,
+#js-checkout-summary .card-block.cart-summary-totals .cart-summary-line.cart-total{
+  margin:4px 0 2px; padding:11px 13px; background:var(--cream); border-radius:var(--radius-sm); }
+.cart-summary .card-block.cart-summary-totals .cart-summary-line.cart-total .label,
+#js-checkout-summary .card-block.cart-summary-totals .cart-summary-line.cart-total .label{
+  color:var(--ink); font-size:15px; font-weight:700; }
+.cart-summary .card-block.cart-summary-totals .cart-summary-line.cart-total .value,
+#js-checkout-summary .card-block.cart-summary-totals .cart-summary-line.cart-total .value{
+  font-family:var(--font-head); font-size:19px; font-weight:700; color:var(--accent-deep); }
+.cart-summary .card-block.cart-summary-totals .cart-summary-line .label.sub,
+.cart-summary .card-block.cart-summary-totals .cart-summary-line .value.sub,
+#js-checkout-summary .card-block.cart-summary-totals .cart-summary-line .label.sub,
+#js-checkout-summary .card-block.cart-summary-totals .cart-summary-line .value.sub{
+  font-size:12.5px; font-weight:500; color:var(--muted); }
+
+/* the promo link had no padding of its own — being outside the `.card-block`,
+   it started at the card border while every row above it was inset by 1rem.
+   It is a real control now: a soft dashed pill that fills on hover. */
+.cart-summary .block-promo,
+#js-checkout-summary .block-promo{ margin:0; padding:2px 18px 16px; }
+.cart-summary .block-promo .promo-code-button,
+#js-checkout-summary .block-promo .promo-code-button{ display:block; padding:0; margin:0; text-align:start; }
+.cart-summary .block-promo .promo-code-button .collapse-button,
+#js-checkout-summary .block-promo .promo-code-button .collapse-button{
+  display:inline-flex; align-items:center; gap:9px; padding:9px 16px;
+  background:var(--accent-soft); border:1px dashed var(--accent); border-radius:100px;
+  color:var(--accent-deep); font-size:14px; font-weight:600; text-decoration:none;
+  transition:background .22s var(--ease), color .22s var(--ease), border-color .22s var(--ease); }
+.cart-summary .block-promo .promo-code-button .collapse-button::before,
+#js-checkout-summary .block-promo .promo-code-button .collapse-button::before{
+  content:""; flex:none; width:16px; height:16px; background:currentColor;
+  -webkit-mask:var(--tw-tag-ic) center/contain no-repeat; mask:var(--tw-tag-ic) center/contain no-repeat; }
+/* `#main a:hover{color:var(--accent-deep)}` is an ID rule and beats any number
+   of classes — without the prefix the label turns the same deep orange as the
+   fill it sits on and reads as an empty pill. */
+#main .cart-summary .block-promo .promo-code-button .collapse-button:hover,
+#main .cart-summary .block-promo .promo-code-button .collapse-button:focus,
+#main #js-checkout-summary .block-promo .promo-code-button .collapse-button:hover,
+#main #js-checkout-summary .block-promo .promo-code-button .collapse-button:focus{
+  background:var(--accent); border-style:solid; color:#fff; }
+.cart-summary .block-promo .promo-code,
+#js-checkout-summary .block-promo .promo-code{ padding:14px; margin-top:12px;
+  background:var(--cream); border:1px solid var(--line); border-radius:var(--radius-sm); }
+.cart-summary .block-promo .promo-code form,
+#js-checkout-summary .block-promo .promo-code form{ display:flex; flex-wrap:wrap; gap:8px; text-align:start; }
+.cart-summary .block-promo .promo-input,
+#js-checkout-summary .block-promo .promo-input{ flex:1 1 130px; width:auto; min-width:0; height:42px;
+  margin:0; padding:0 15px; text-indent:0; background:#fff; border:1px solid var(--line);
+  border-radius:100px; color:var(--ink); font-size:14px; }
+.cart-summary .block-promo .promo-input:focus,
+#js-checkout-summary .block-promo .promo-input:focus{ outline:0; border-color:var(--accent); }
+/* classic paints this button turquoise, and at 2px */
+.cart-summary .block-promo .promo-input + button,
+#js-checkout-summary .block-promo .promo-input + button{ flex:0 0 auto; height:42px; margin:0;
+  padding:0 22px; border:0; border-radius:100px; text-transform:none; font-weight:600; }
+.cart-summary .block-promo .promo-code-button.cancel-promo,
+#js-checkout-summary .block-promo .promo-code-button.cancel-promo{ margin-top:12px;
+  color:var(--muted); font-size:13.5px; }
+.cart-summary .block-promo .promo-code-button.cancel-promo:hover,
+#js-checkout-summary .block-promo .promo-code-button.cancel-promo:hover{ color:var(--accent-deep); }
+
+/* the order button is the end of the page — full width, pill, and its label
+   stays white on hover (classic's `#main a:hover` otherwise tints it the same
+   deep orange as its own background and the text disappears into it). */
+.cart-summary .card-block.checkout .btn-primary{ padding:13px 22px; border-radius:100px;
+  font-weight:700; letter-spacing:.02em; box-shadow:0 10px 22px -12px rgba(217,121,15,.9); }
+#main .cart-summary .card-block.checkout .btn-primary:hover,
+#main .cart-summary .card-block.checkout .btn-primary:focus{ color:#fff; }
 
 /* the reassurance list hangs under the summary with nothing to sit on */
 .cart-grid-right .blockreassurance_product{ margin-top:4px; padding:14px 16px;
   background:var(--cream); border:1px solid var(--line); border-radius:var(--radius); }
+
+@media (max-width:767px){
+  .cart-summary .tw-sum__head{ padding:13px 1rem; }
+  .cart-summary .block-promo{ padding:2px 1rem 14px; }
+}
 
 /* ════════════════════════════════════════════════════════════════════════
    MOTION — smooth scroll · scroll-reveal · gentle entrances
