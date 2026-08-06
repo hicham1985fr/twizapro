@@ -2784,6 +2784,19 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
 #order-details li:first-child{ border-top:0; }
 #order-details li em{ color:var(--muted); font-size:13px; }
 
+/* ---- « Vous aimerez aussi » ----
+   The featured block, wrapped by the theme's own order-confirmation.tpl in the
+   `.twiza-home` scope so it reuses the homepage card. Only the grid width and
+   the heading are page-specific; four across, like « Sélection TWIZA ». */
+.tw-ocsug{ margin-top:34px; }
+.tw-ocsug__head{ margin-bottom:18px; }
+.tw-ocsug__head h2{ font-family:var(--font-head); font-size:clamp(21px,2.2vw,27px);
+  color:var(--ink); margin:0; }
+.twiza-home.tw-ocsug .products{ grid-template-columns:repeat(4,1fr); gap:26px 22px; }
+@media (max-width:1240px){ .twiza-home.tw-ocsug .products{ grid-template-columns:repeat(3,1fr); } }
+@media (max-width:1080px){ .twiza-home.tw-ocsug .products{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:640px){  .twiza-home.tw-ocsug .products{ grid-template-columns:1fr; } }
+
 @media (max-width:767px){
   .page-order-confirmation .card-block{ padding:16px 1rem; }
   /* The three money cells drop to their own row under the name. classic hides
