@@ -557,7 +557,15 @@
 .twiza-home .wish:hover{ transform:scale(1.1); color:var(--accent-deep); }
 .twiza-home .wish.active{ background:var(--accent); color:#fff; }
 .twiza-home .wish.active svg{ fill:currentColor; }
-.twiza-home .product__body{ padding:18px 20px 22px; }
+/* Cards in a row are equal height (grid stretch), but their contents were not:
+   a title wrapping to two lines pushed that card's price and buttons ~24px
+   below its neighbours'. Making the card a flex column and letting the foot
+   take the slack pins price + buttons to the same line across the row,
+   whatever the title does. */
+.twiza-home .product{ display:flex; flex-direction:column; }
+.twiza-home .product__media{ flex:none; }
+.twiza-home .product__body{ padding:18px 20px 22px; display:flex; flex-direction:column; flex:1 1 auto; }
+.twiza-home .product__foot{ margin-top:auto; }
 .twiza-home .product__name{ font-family:var(--font-head); font-size:20px; font-weight:600; line-height:1.2; }
 .twiza-home .product__name a{ color:inherit; }
 .twiza-home .product__desc{ font-size:13.5px; color:var(--muted); margin:6px 0 14px; }
