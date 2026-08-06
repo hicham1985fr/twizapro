@@ -659,6 +659,10 @@ body.lang-rtl .twiza-home .product__coop-badge{ left:auto; right:.75rem; }
 .twiza-home .tcard__body h3{ color:#fff; font-size:24px; margin:8px 0 4px; }
 .twiza-home .tcard__body p{ font-size:14px; color:rgba(255,255,255,.86); }
 .twiza-home .tcard--soon{ background:var(--cream); border:1.5px dashed var(--line); box-shadow:none; align-items:center; justify-content:center; text-align:center; }
+/* The « bientôt » ghost card is a soft fill one step off the section behind it.
+   #modele is cream now, so on a cream band it fills white instead — same
+   relationship, rather than a card that vanishes into its own background. */
+.twiza-home .bg-cream .tcard--soon{ background:var(--white); }
 .twiza-home .tcard--soon::after{ display:none; }
 .twiza-home .tcard--soon .tcard__body{ color:var(--muted); padding:30px; }
 .twiza-home .tcard--soon .pat{ width:64px; height:64px; margin:0 auto 16px; background-image:var(--khatem); background-size:32px; opacity:.6; }
