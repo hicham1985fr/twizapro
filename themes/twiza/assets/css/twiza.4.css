@@ -361,7 +361,11 @@
 @media (max-width:900px){
   .twiza-home .tm-terr,
   .twiza-home .tm-vs{ grid-template-columns:1fr; gap:34px; }
-  .twiza-home .tm-vs__info{ order:-1; }
+  /* The info panel used to be pulled above the text (order:-1) back when the
+     text column opened the section and carried the eyebrow. The section head
+     is its own band now, so hoisting the panel put a four-step diagram and
+     three "Artisan A/B/C" cards on screen before the « vente solidaire »
+     label that explains them. Text first, illustration after. */
 }
 @media (max-width:680px){
   .twiza-home .tm-steps{ grid-template-columns:repeat(2,1fr); }
