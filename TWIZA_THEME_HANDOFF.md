@@ -6,7 +6,101 @@
 ---
 
 ## 0. TL;DR
-We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish **dev** PrestaShop **8.2.0** site (twiza.pro), reproducing a hi-fi design ("TWIZA Clair" — Moroccan artisan/coop marketplace, cream/orange/green, Playfair Display + Inter). Homepage, header/footer, real products, menu, inner-page brand skin, self-hosted fonts, and two module-compat fixes are **done**. **RTL/Arabic** is the main remaining milestone. The live active theme is twiza (we activated it during testing — site is a dev server).
+We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish **dev** PrestaShop **8.2.0** site (twiza.pro), reproducing a hi-fi design ("TWIZA Clair" — Moroccan artisan/coop marketplace, cream/orange/green, Playfair Display + Inter). Homepage, header/footer, real products, menu, inner-page brand skin, self-hosted fonts, and two module-compat fixes are **done**. **RTL/Arabic** is done at the layout level too (2026-08-06 — see the RTL entry below; what remains there is translation of BO content, not layout). The live active theme is twiza (we activated it during testing — site is a dev server).
+
+---
+
+## ▶ PANIER — the add-to-cart dialog + the cart page + the order page (2026-08-06)
+The three screens between « ajouter au panier » and payment were still pure classic underneath the brand skin. All are fixed in `twiza.4.css` (marker **`PANIER — the « ajouté au panier » dialog and the cart page`**, sub-sections 1–7) plus three lines in `rtl.css`. Commits `dc952a6d` (dialog) · `a45e8233` (cart page) · `cd150d51` (cart summary) · `ddfa4355` (réassurance) · `587a0847` + `d232e839` (order page).
+
+- **The dialog opened UNDER the landing chrome.** A Bootstrap dialog tops out at `z-index:1050`; `landingpagecod` pins its mini header at 9999 and its floating order button at 9998, so on a landing product the confirmation was sliced in half. Now `.modal-backdrop:10040` / `.modal:10050`, and `body.modal-open #lp-sticky-cta{display:none}` — a dialog owns the screen while it is up.
+- **It also fell past the fold on a phone**: the dialog is now a flex column that caps at the viewport and scrolls its own body, the photo is capped at 150px, and the two buttons stack with « commander » on top (`column-reverse`).
+- **⚠ THE GOTCHA OF THIS ROUND — classic's dialog rules are written `#blockcart-modal .cart-content …`, and the buttons and the tick go down to the element** (`… .cart-content-btn button`, `.modal-title i.material-icons`). A selector one class short of that **silently loses the property**: the button row stayed `inline-flex; justify-content:space-between` and the totals band kept classic's grey, even though the theme rule was in the file, served, and matching. Every rule in the block now repeats classic's own shape and wins on source order. Diagnostic that cracked it: **`probe-cascade.mjs <lang> <width> "<selector>"`** (project root) — it walks every loaded stylesheet and prints each rule that matches the live element, so the winner is visible instead of guessed. **Reuse it whenever a theme rule "should" apply and doesn't.**
+- **`.rtl-no-flip` defeats logical properties.** The tick before the dialog title carries that class, which pins the glyph to `direction:ltr` — so `margin-inline-end` on it resolves to `margin-right` *even on an Arabic page*. Its gap is therefore physical in `twiza.4.css` and flipped in `rtl.css`. Worth remembering: **a logical property on an element with its own `direction` does not follow the page.**
+- **Cart page:** the product line is classic's float grid sized for a desktop — on a phone the price landed in a 30px column and the spinner's arrows dropped under their field; `199,00 Dh` + the `-40,00 Dh` badge overlapped whenever they wrapped (always in Arabic, where the badge is wider). Each is a flex row now, so it wraps without overlapping and mirrors on its own. classic **zeroes every `.card-block` padding below 768px** — the cart card has its own and survived, the summary did not, which is what made the column look broken.
+- **Order page (`/commande`), 2026-08-06.** It reuses the *same parts* as the cart summary under a different wrapper — `section#js-checkout-summary.card.js-cart` instead of `.card.cart-summary` — so §4's rules name both. Two things were still checkout-only:
+  - **The card was not a card.** `body#checkout .cart-grid-right .card{ border:0; box-shadow:none }` is **(1,2,1)** and outranks *both* `.cart-grid-right .card` and `#checkout .card`. Same silent-loss trap as the dialog, one level up. The theme rule now repeats classic's shape; that specificity also carries it past the blanket `@media (max-width:767px){ .card{ border:0 } }`, so **no mobile media query is needed** for it.
+  - **The header strip** came from the theme's `cart-detailed-totals.tpl`, which checkout does not include — hence the new **`themes/twiza/templates/checkout/_partials/cart-summary.tpl`** override (classic's file + the strip, bilingual inline like the rest).
+- **⚠ SECOND GOTCHA — `.media-body{ width:10000px }`.** classic's media object is **Bootstrap 4 *alpha*'s**, which fakes a table cell with a 10000px width. That width **survives a switch to `display:grid`**: the body claimed a 10000px track and `.media`'s own `overflow:hidden` swallowed the price completely, so the line looked merely cramped while the price sat off past the card edge. `width:auto` is the load-bearing fix; `min-width:0` on the grid items is the companion (a track's default `auto` minimum is its content's width, so a long product name widens the line instead of wrapping). **Suspect this on any classic `.media` you convert.**
+- **Grid mirrors for free.** The checkout product line is a grid, and grid tracks follow `direction` — Arabic got the mirrored layout with **nothing added to `rtl.css`**. The `.float-xs-right` on the price is dropped at (1,2,0) `!important`, which beats `rtl.css`'s own `.float-xs-right{ float:left !important }` on specificity despite that file loading last.
+- **Probes (project root, run from there):** `probe-cartmodal.mjs` (dialog vs the fixed chrome, writes a shot), `probe-cartmodal2.mjs` (computed styles of the parts classic contests), `probe-cartbtn.mjs` (the button row), `probe-cartbits.mjs` (cart-page geometry), `shot-cart.mjs` (adds one product to a throwaway guest cart and shoots the page + reports overflow/JS errors). **Checkout:** `shot-checkout.mjs <lang> <width> [open]` (guest cart → `/commande`, shoots the whole page *and* the summary column, dumps geometry; `open` expands the product list), `probe-cocascade.mjs <lang> <width> "<sel>" [prop]` (**`probe-cascade.mjs` for the checkout page** — use this, the original never leaves the product page), `probe-coline.mjs` (product-line DOM + geometry), `probe-checkoutsum.mjs` (column outline). Verified FR+AR × 390/1440: 0 overflow, 0 console errors, and `rtl-audit.mjs` still clean on all 17 pages.
+- **Not a bug:** the focus ring around « afficher les détails » in headless screenshots. `:focus-visible` is `false` after a mouse click, so real users never see it — headless Chromium just paints the UA `:focus` outline anyway. Confirmed with `probe-cofocus.mjs`.
+
+---
+
+## ▶ RTL / ARABIC — the grid now mirrors (2026-08-06)
+The Arabic site had been styled component by component (`body.lang-rtl` flips in `twiza.4.css`) on top of a page skeleton that never mirrored at all. **Root cause: classic's grid is the FLOAT-based Bootstrap 4 alpha grid — every `.col-*` is `float:left`, and `direction:rtl` does not mirror a float.** So Arabic kept the French column order everywhere it mattered: the contact sidebar stayed left, the cart summary stayed right, the category facets stayed left, and every form label sat to the LEFT of its field. Diagnosed by probing `.row` on the AR contact page and finding `display:block` + `float:left`, not flex.
+
+**The fix lives in a NEW file: `themes/twiza/assets/css/rtl.css`.** PrestaShop already registers `/assets/css/rtl.css` itself, **only when the language is RTL** (`FrontController::setMedia`, priority 900) — the theme simply never had the file. It therefore loads last and can never reach the French pages, so nothing in it needs a `body.lang-rtl` prefix and nothing in it can regress FR. Verified: present in the AR `<head>`, absent in FR.
+
+- **What it flips:** the grid floats per breakpoint (mirroring how classic declares them — a blanket `float:right` would float columns at widths where classic leaves them block), the `.offset-*` margins, the `.float-*`/`.text-*` utilities, label alignment, checkbox/radio markers (`position:absolute; left:0` + the label padding that reserves their width), input groups and the quantity spinner, the `<select>` chevron background, pagination/breadcrumb/tabs, product thumbnails, `#subcategories`, the contact-block icon, cart summary values, blockreassurance, productcomments and landingpagecod's sticky button.
+- **Two deliberate non-mirrors.** (1) The faceted **price slider stays LTR** — jQuery UI writes a physical `left:%` on its handles from JS, which no stylesheet can mirror, and a numeric range reads low→high left→right in Arabic too. (2) `tel:`/`mailto:` links and mixed-language field hints get **bidi isolation** instead: `+212 666-706674` is three weak/neutral runs with no strong character, so the paragraph direction was reordering it into `666-706674 212+`.
+- **The theme's own CSS was converted to logical properties instead** (`inset-inline-start/end`, `margin-inline-end`, `padding-inline-start`) — one declaration that is correct in both directions, rather than a rule plus a `body.lang-rtl` twin. That retired the `[dir=rtl] #product .product-flags` override.
+- **The two bugs the user reported** were both this class of thing: the promo pill was printed *under* the wishlist heart (flags logical + heart physical → same corner), and the cart dropdown was anchored `right:0` on a button that sits at the LEFT edge of the Arabic header, so the 320px panel fell off screen.
+- **Arabic header strings**: `Rechercher…` and the English aria-labels are gone — inline FR/AR dict, same pattern as the footer. `dir="auto"` on card titles stops the truncation « … » jumping to the front of a Latin product name.
+
+**Audit harness (project root, untracked, run from the root so playwright resolves):**
+- `rtl-audit.mjs` — the main one. Keys every absolutely-positioned element by DOM path and compares its distance from the **inline-start** edge of its offset parent in FR vs AR; flags only when NEITHER edge held (Arabic changes box widths, so a one-edge delta is a re-flow, not a bug). Also reports off-canvas boxes and overlapping positioned pairs. **17 pages, currently all clean.**
+- `rtl-hover.mjs` — hover panels, the mobile drawer, 390/768/1440. `rtl-strings.mjs` — Latin text left in the AR chrome. `rtl-rules.mjs` — reads every loaded stylesheet, keeps rules with a physical property, and reports only those whose selector MATCHES the live AR DOM (this is what produced the work list). `rtl-checkout.mjs` — adds one product to a throwaway guest cart so checkout can be reviewed at all; it never submits an order.
+- ⚠ `rtl-audit.mjs` deliberately excludes `.ui-slider` descendants — see the LTR exception above; without that it reports two permanent false positives on every category page.
+
+**Known, NOT theme bugs** (BO data or third-party modules): category names and product names are untranslated in AR; `landingpagecod`'s own aria-labels (`Menu`, `Previous`, `Next`) and contactform's `your@email.com` placeholder are English; the checkout footer prints the shop name as « Station A ».
+
+---
+
+## ▶ HOMEPAGE — « Notre modèle » is now ONE section (2026-08-05)
+`#modele` used to be three bands, and « Explorer par territoire » was a separate `<section>` five sections lower. They are now a single section of four bands, in this order:
+
+| Band | Content | Label element |
+|---|---|---|
+| 1 | « Vente solidaire » — texte + schéma (`.wrap.tm-vs`) | `.eyebrow` **« Notre modèle »** + `.tm-pill` « Vente solidaire » |
+| 2 | « Pour les territoires » — texte + schéma écosystème (`.wrap.tm-terr`) | `.tm-pill.tm-pill--lead` |
+| 3 | 6 étapes de la chaîne de valeur (`.tm-steps`) | — |
+| 4 | « Explorer par territoire » — cartes régions (`.wrap.tm-explore#territoires`) | `.tm-pill.tm-pill--lead` |
+
+**The rule that makes it read as one section:** `#modele` carries **exactly one `.eyebrow`** (Band 1). `.eyebrow` is the theme's *section-opening* marker — it draws the accent dash — so any band that needs a label uses `.tm-pill` instead. Three eyebrows in a row was the whole reason the bands looked like separate sections. Keep it at one if you add a band.
+
+- **`id="territoires"` moved** from the deleted `<section>` onto the Band 4 wrapper, so `footer.tpl:69` and any bookmark still resolve. **Don't drop it.**
+- **Section banding was re-flipped below the gap:** pourquoi `white→cream`, impact `cream→white`, CTA final `white→cream`. The page alternates cream/white cleanly hero→footer again. The final section now meets the cream footer — separated by `.tw-footer`'s own `border-top`, which is enough, but worth knowing.
+- ~~**Pre-existing, untouched:** Band 4's CTA « Explorer tous les territoires » is `href="#territoires"` — it links to the band it sits in, so it does nothing.~~ **Fixed** in `9e5b54b`: it goes to `$T.marketplace_url`.
+- Commits: `4b2f2fc` reorder · `e9fe569` territoires move · `42a24f3` re-band · `2405269` one-section styling.
+- **2026-08-06 — the whole section moved to the TOP of the page**, straight after the hero + réassurance strip and before « Acheter par univers ». All four bands travelled together and nothing inside changed, so `#modele` and `#territoires` still resolve (`footer.tpl:69` depends on the latter). It is `bg-cream` now, not `bg-white`. Commits: `0a10190d` move · `ba1be926` re-band · `4067e7ba` ghost-card fill.
+
+---
+
+## ▶ HOMEPAGE — « pourquoi » + « impact » merged, banding closed out (2026-08-05)
+Last band-level edit of the commercialisation sprint. « Pourquoi TWIZA » (four promises) and « Notre impact » (four counters) were two full brand sections back to back — the exact run of storytelling the sprint set out to break. They are now **one section**: `<section class="section bg-white impact">` holding the promises head, `.why` cards, then the counters as `.impact__card.tw-impact-inline` introduced by `impact_p` in place of its own eyebrow + `<h2>`. Same one-eyebrow-per-section rule as `#modele` above.
+
+- **Banding is now verified, not eyeballed.** `probe-bands.mjs` (project root) walks `.twiza-home > section.section` and prints each band's computed `background-color` + heading, plus the final CTA href, overflow at 360/768/1440 and console errors, for FR and AR. Current state: **9 bands, perfect cream/white alternation, both languages, 0 overflow, 0 errors.** Re-run it after any band add/remove.
+- **⚠ The alternation is fragile by construction:** the `meilleures ventes` and `nouveautés` rails render *nothing* today (no sale rows for the live catalogue; newest products fall outside the 20-day window). When either starts rendering it **inserts a band and flips every `bg-*` below it**, including the other rails' `rail_bg`. There is a comment saying so above §5 in `index.tpl`. Run the probe when stock or orders change.
+- **Closing CTA** was `href="{$urls.pages.prices_drop}"` — the promotions page, empty whenever nothing is discounted. Now `$T.marketplace_url` (cat 2) like every other shop CTA.
+- **`impact_eyebrow` / `impact_h2` deleted everywhere** — template dicts, `homeScalarKeys`, `homeDefaults` FR+AR, and the BO form. They were still editable in the back office after the merge, so staff could have written copy that never renders. BO group **« 10 · Impact » is gone**; its remaining fields moved into **« 9 · Pourquoi TWIZA & chiffres »**, and CTA final renumbered 11 → 10. *(Stored blobs from before still contain the two dead keys — harmless, nothing reads them.)*
+- Commits: `01985f7` merge · `7dd8fcd` re-band · `fbd6c35` CTA · `f8d55e6` dead keys. `twizacontent.php` edits are **uncommitted by policy** (shop-specific — see memory `commit-granularity`).
+
+---
+
+## ▶ PORTABILITY — NOT PORTABLE YET (audited 2026-08-05) · DEFERRED BY DECISION
+`themes/twiza` is coupled to **this shop's database**. Cloning it onto a stock PrestaShop 8.2 yields a *working theme* (homepage, header/footer, brand skin, fonts all render) but **not a faithful site**. Audited 2026-08-05; user decision: **make it portable later, not now.**
+
+**Works standalone ✅**
+- `parent: classic` + `use_parent_assets: true` — classic ships with PS8, resolves anywhere.
+- Assets fully self-contained: **35 images / 18 fonts / 10 templates = 73 files**, and disk count == git count (nothing missing from the repo).
+- **`twizacontent` is OPTIONAL, not a hard dependency.** Every template guards it — `{if isset($twiza_content.home) && $twiza_content.home}` — and falls back to its inline FR/AR copy. Without the module the pages still render; you lose only BO editing.
+
+**Breaks on another shop ❌ — hardcoded DB ids**
+```
+templates/cms/page.tpl:17-23            cms.id == 10 / 11 / 12 / 13      ← page routing
+templates/index.tpl:299,473,481         getCMSLink(10), (11), (12)
+templates/index.tpl:333,386,395         getCategoryLink(134), (133)
+templates/cms/_pages/territoire.tpl:272,451   getCategoryLink(134)
+templates/_partials/breadcrumb.tpl:18   getCategoryLink(2)
+assets/css/twiza.4.css:1315-1812        body.cms-id-10/11/12/13/14
+```
+On a fresh install those ids are absent or point at unrelated records, so: the **5 custom pages never route** (`cms/page.tpl` falls through → blank stock CMS page), homepage CTAs hit dead links, and the breadcrumb-hide CSS targets whatever page happens to hold that id.
+
+**Not in the theme at all — lives in the DB** (see `§5`, `§6`, `§9`): CMS pages 10–14, menu rows `LNK6`–`LNK11`, the `landingpagecod` + `quickorder` re-hooks, catalog and logo. None of it travels with a clone.
+
+**To make it portable (future Milestone H):** lift the ids into theme settings or `twizacontent` config, and ship an installer that creates the CMS pages + menu entries. Only worth doing if the theme is to be reused or sold — twiza.pro alone does not need it.
 
 ---
 
@@ -73,10 +167,14 @@ Rebuilt the homepage `#modele` section (`index.tpl` §2) to match the user's `sh
 - **REUSABLE:** any new homepage field MUST be added to `homeDefaults` (fr+ar) because when BO content exists the template does `{assign var=T value=$twiza_content.home}` (full replace) — a template-only key would render blank live. Repeatable subtitles survive over old stored rows because `array_replace_recursive` merges by index and keeps default-only sub-keys.
 
 ## ▶ START HERE (what to do the moment this session opens)
-**Current milestone = F (RTL/Arabic) — but DEFERRED/BLOCKED:** the user will provide a **JSON file of all page strings to translate** (via github/repo). **Do NOT start the F translation conversion until that file arrives.** Everything before F is done: C-visual ✅, Milestone E (full module re-hook audit) ✅, real catalog loaded ✅ (see `§9`), Rounds 3–5 polish ✅ (hero slider, header/hero hover fixes, homepage copy/photos, JS cache fix — see memory `twiza-theme-build.md`). Steps:
+**Most recent work (2026-08-06) = the cart round, now complete through checkout** — the « ajouté au panier » dialog, the cart page, and the order page's summary column, see the `▶ PANIER` entry at the top. **The buy path is skinned end to end as far as payment**; the order-confirmation page has NOT been reviewed. Before that, « Notre modèle » moved to the top of the homepage:
+
+**« Notre modèle » moved to the top of the homepage (2026-08-06).** The order is now: hero shop CTA + reassurance strip → **« Notre modèle » (one section, four bands)** → univers → sélection → commercial banners → promos / meilleures ventes / nouveautés rails → savoir-faire → coopératives & artisans → pourquoi + chiffres → CTA final. The visitor is told what TWIZA is before being shown anything to buy. Moving one band up shifted every band below it, so four sections swapped colour (modèle white→cream, univers cream→white, sélection white→cream, bannières cream→white); everything from the promos rail down was already on the right foot. All nine bands alternate cream/white, FR and AR, verified by `node probe-bands.mjs`. One knock-on: `.tcard--soon` (the « bientôt d'autres territoires » ghost card) had a hardcoded cream fill chosen when `#modele` was white, so it now fills white inside a `.bg-cream` section. See the two `▶ HOMEPAGE` entries above. **Ask the user what's next before starting anything below** — the milestone list is older than this sprint.
+
+**Standing milestone = F (RTL/Arabic) — DEFERRED/BLOCKED:** the user will provide a **JSON file of all page strings to translate** (via github/repo). **Do NOT start the F translation conversion until that file arrives.** Everything before F is done: C-visual ✅, Milestone E (full module re-hook audit) ✅, real catalog loaded ✅ (see `§9`), Rounds 3–5 polish ✅ (hero slider, header/hero hover fixes, homepage copy/photos, JS cache fix — see memory `twiza-theme-build.md`). Steps:
 1. Read `§2 GOTCHAS` and `§3 file map` first, then smoke-test (`§10`) so you know the live state.
 2. **If the user's translation JSON has arrived → start Milestone F** (`§8 F`): convert `index.tpl` + header/footer FR literals to `{l s='...' d='Shop.Theme.Twiza'}`, provide AR translations, add `dir="rtl"` for RTL langs, add RTL CSS, self-host an Arabic webfont. Nothing F-related started yet: `index.tpl` has 0 `{l s=}`, no `dir="rtl"`, no `head.tpl` override, 0 RTL CSS, no Arabic webfont, no `translations/` dir.
-3. **If F is still blocked / user has new feedback → do that instead.** Any new CSS goes in **`themes/twiza/assets/css/twiza.3.css`**; any new JS in **`themes/twiza/assets/js/custom.3.js`** (NOT `custom.js` — must stay absent, see `§2.1`). Reference design in `/tmp/twiza-theme-src/.../design/` (re-clone if missing — `§1`).
+3. **If F is still blocked / user has new feedback → do that instead.** Any new CSS goes in **`themes/twiza/assets/css/twiza.4.css`**; any new JS in **`themes/twiza/assets/js/custom.4.js`** (NOT `custom.js` — must stay absent, see `§2.1`). Reference design in `/tmp/twiza-theme-src/.../design/` (**gone as of 2026-08-05 — see `§1` for how to recover it**).
 4. Then **Milestone G — production prep** (last).
 5. **You CAN see pages now** via Playwright (installed). Capture readable tiles and Read them:
    `node shotseg.mjs "https://twiza.pro/fr/<page>" shots/x 1700 1440` → reads `shots/x-00.png`, `x-01.png`… Also verify over HTTP (`§10`). (Headless Chromium lacks an Arabic font → Arabic text shows as □□□ tofu in shots only — cosmetic, fixed by the Arabic webfont in Milestone F.)
@@ -94,12 +192,18 @@ Rebuilt the homepage `#modele` section (`index.tpl` §2) to match the user's `sh
   $pre=$p["database_prefix"]; /* ... */'
   ```
 - **Parent theme:** `themes/classic` (read its templates/CSS to find classes to override).
-- **Source design (reference, NOT shipped):** cloned at `/tmp/twiza-theme-src` (repo `github.com/Abouhtak/Prestashop-Twiza-Theme`, folder `design_handoff_prestashop_theme/`). Has README + `design/styles-bright.css` + `interactions-bright.js` + `Twiza Homepage Clair.html` + `images/` + `twiza-logo.webp`. If gone, re-clone.
+- **Source design (reference, NOT shipped):** was cloned at `/tmp/twiza-theme-src` (repo `github.com/Abouhtak/Prestashop-Twiza-Theme`, folder `design_handoff_prestashop_theme/`). Has README + `design/styles-bright.css` + `interactions-bright.js` + `Twiza Homepage Clair.html` + `images/` + `twiza-logo.webp`.
+  - **⚠ 2026-08-05 — the clone is gone AND a plain re-clone no longer contains it.** When the theme was published to that repo, commit 1 (`chore: remove design-handoff mockup`) **deleted** `design_handoff_prestashop_theme/` from `main`. To recover the reference design, check out the **root commit** (the original handoff commit, `69c096e`, dated 2026-06-08 — the only commit that still carries the folder):
+    ```bash
+    git clone https://github.com/Abouhtak/Prestashop-Twiza-Theme.git /tmp/twiza-theme-src
+    git -C /tmp/twiza-theme-src checkout 69c096e -- design_handoff_prestashop_theme/
+    ```
+    The repo is private, so this needs a GitHub token. Every `/tmp/twiza-theme-src/...` path quoted elsewhere in this file (e.g. `§4`) depends on doing this first.
 
 ---
 
 ## 2. CRITICAL GOTCHAS (read before editing)
-1. **The active CSS file on disk is `themes/twiza/assets/css/twiza.3.css`** (NOT `twiza.css`). `config/theme.yml` declares the path as `assets/css/twiza.css?v=3` — but PrestaShop serves the file matching the path; the real edited file is **`twiza.3.css`**. Always edit `twiza.3.css`. (The `?v=3` was a cache-buster; the file is literally named with `.3.` from earlier mv/cp steps.) Confirm with `grep` before editing.
+1. **The active CSS file on disk is `themes/twiza/assets/css/twiza.4.css`** (NOT `twiza.css`, and no longer `twiza.3.css`). `config/theme.yml` declares `path: assets/css/twiza.4.css` and `path: assets/js/custom.4.js`, and **those are the only files present** — the `.3.` generation was renamed away. The numeric suffix is a cache-buster carried in the filename itself, so it increments on each cache-busting rename. **Always `ls assets/css/ assets/js/` and read `config/theme.yml` before editing** — never trust a version number quoted in this document, including this line. Editing a `.3.` file writes to a file PrestaShop never serves. *(Corrected 2026-08-05: this section said `.3.` long after the rename.)* The dated **"Files touched"** entries in the `▶` history blocks above still say `twiza.3.css` — that was the filename **at the time of those changes**; it is the same file, since renamed. They are left as written so the record stays honest.
 2. **Caching:** the host has a proxy + 7-day static cache. We fixed it with **`themes/twiza/assets/.htaccess`** (sets `Cache-Control: no-cache` for css/js). Changes now load on a **plain reload** — no rename needed. For production we should switch to proper cache headers + versioned filenames (pending).
 3. **Child-theme asset URLs:** because `use_parent_assets: true`, `{$urls.theme_assets}` points to the **PARENT** (classic). Use **`{$urls.child_theme_assets}`** for twiza's own files (images live in `assets/img/twiza/`). `index.tpl` already does this with a fallback.
 4. **Theme activation UNHOOKS third-party modules** not listed in `theme.yml`'s `modules_to_hook`. Two were already re-registered (see §5). If a module "doesn't work," check `hook_module` vs the module's `install()` `registerHook(...)` and re-insert the missing row.
@@ -117,13 +221,13 @@ Rebuilt the homepage `#modele` section (`index.tpl` §2) to match the user's `sh
 
 ## 3. Theme file map (`themes/twiza/`)
 ```
-config/theme.yml          parent: classic; use_parent_assets; loads twiza.css?v=3 + custom.js?v=3;
+config/theme.yml          parent: classic; use_parent_assets; loads twiza.4.css + custom.4.js (verify — see §2.1);
                           required image_types + full classic modules_to_hook; layouts.
 preview.png               (copied from classic — replace with a real screenshot before packaging)
 assets/
   .htaccess               no-cache for css/js (dev cache-buster)
-  css/twiza.3.css         <-- THE stylesheet (fonts @font-face + homepage + header/footer + inner skin + UI fixes)
-  js/custom.3.js          <-- THE script (count-up, sticky header, mobile menu, hero slider). NOT custom.js —
+  css/twiza.4.css         <-- THE stylesheet (fonts @font-face + homepage + header/footer + inner skin + UI fixes)
+  js/custom.4.js          <-- THE script (count-up, sticky header, mobile menu, hero slider). NOT custom.js —
                           that file MUST stay absent or PS core re-adds a stale duplicate tag (see memory §Round 5).
   img/twiza/*.jpg|webp    18 design photos + twiza-logo.webp
   fonts/twiza/*.woff2     self-hosted Inter (300-700) + Playfair (400/500/600/700 + italics), latin subset
@@ -174,13 +278,14 @@ Theme activation unhooked third-party modules. Re-registered via `INSERT INTO qb
 | **E** | **Module re-hook audit** — full audit of every active module's `install()` registerHook vs DB `hook_module` | ✅ **done** (hooks restored; theme.yml made self-healing — see memory `twiza-theme-build.md`) |
 | **F** | **RTL / Arabic** (translatable text + AR + dir=rtl + RTL CSS + Arabic webfont) | 🔄 **CURRENT — DEFERRED: waiting on user's JSON of page strings. Don't start conversion until it arrives.** |
 | G | Production prep: real cache headers + versioned assets, replace `preview.png` with real screenshot, remove dev `.htaccess` no-cache | ⏳ last |
+| H | **Portability** — de-hardcode shop ids (CMS 10–14, cats 133/134/2) + installer for CMS pages & menu | ⏳ **deferred by decision 2026-08-05** — audit in `▶ PORTABILITY` |
 
 ---
 
 ## 8. NEXT MILESTONES (do strictly in this order)
 
 ### (current) C-visual — screenshot-driven inner-page polish
-Driven by user screenshots. Backlog + URLs in `▶ START HERE`. Fix in `twiza.3.css`. Sign off each page with the user before moving on.
+Driven by user screenshots. Backlog + URLs in `▶ START HERE`. Fix in `twiza.4.css`. Sign off each page with the user before moving on.
 
 ### (E) Module re-hook audit — **NEXT milestone after C-visual**
 **Why:** activating the twiza theme silently dropped some third-party modules' hook registrations (confirmed: `landingpagecod`→displayFooterProduct, `quickorder`→displayProductAdditionalInfo — both already re-added). A plain "modules with zero hooks" scan only caught fully-unhooked ones (those were just admin utils). We need to catch **partial** unhooks.
@@ -199,7 +304,10 @@ Steps:
 2. Provide Arabic translations (theme `.xlf` in `themes/twiza/translations/ar-SA/` OR via BO Translations). Draft AR, user reviews.
 3. Add `dir="rtl"` for RTL langs (override `_partials/head.tpl` or layout) so text/flex flow RTL.
 4. Add RTL CSS overrides for `.tw-*` / `.twiza-home` components under `.lang-rtl` / `[dir=rtl]` (flip margins, text-align, the hero gradient, badges, nav underline, full-bleed unaffected). **Needs visual iteration with the user.**
-5. Arabic webfont (Inter/Playfair are latin-only; Arabic falls back to system) — consider self-hosting an Arabic font (e.g., Cairo/Tajawal) for `.lang-rtl`.
+5. Arabic webfont (Inter/Playfair are latin-only; Arabic falls back to system) — consider self-hosting an Arabic font (e.g., Cairo/Tajawal) for `.lang-rtl`. ✅ **DONE** — Cairo is self-hosted in 4 weights (`assets/fonts/twiza/cairo-400|500|600|700-normal.woff2`). Steps 1–4 remain open.
+
+### (H) Portability — deferred (2026-08-05)
+Not started by decision. Scope and the full id audit are in `▶ PORTABILITY` near the top of this file. Do it only if the theme is to be reused beyond twiza.pro.
 
 ---
 
@@ -223,7 +331,7 @@ for u in "fr/" "fr/133-art-du-métal" "fr/product/bracelet-en-cuivre-1242.html" 
   echo "$code errs=$(grep -ciE 'Fatal error|Uncaught|syntax error' /tmp/x.html)  /$u"
 done
 # CSS deployed fresh?
-curl -s "https://twiza.pro/themes/twiza/assets/css/twiza.3.css?cb=$(date +%s)" | grep -c "SOME_MARKER"
+curl -s "https://twiza.pro/themes/twiza/assets/css/twiza.4.css?cb=$(date +%s)" | grep -c "SOME_MARKER"
 ```
 Rollback theme to commercial: BO → Design → Theme & Logo → use **PRS01001** (the previous active theme) → clear cache.
 
@@ -231,8 +339,8 @@ Rollback theme to commercial: BO → Design → Theme & Logo → use **PRS01001*
 
 ## 11. First things to do in the new session
 1. Read `▶ START HERE`, `§2 GOTCHAS`, `§3 file map`.
-2. `grep -n "UI CORRECTIONS\|GLOBAL TWIZA BRAND SKIN\|@font-face" themes/twiza/assets/css/twiza.3.css` to orient; smoke-test (`§10`).
-3. **Take the user's screenshots and do C-visual** (category, multi-page pagination, landing product, standard product, cart) — fix in `twiza.3.css`, verify over HTTP, sign off each.
+2. `grep -n "UI CORRECTIONS\|GLOBAL TWIZA BRAND SKIN\|@font-face" themes/twiza/assets/css/twiza.4.css` to orient; smoke-test (`§10`).
+3. **Take the user's screenshots and do C-visual** (category, multi-page pagination, landing product, standard product, cart) — fix in `twiza.4.css`, verify over HTTP, sign off each.
 4. Then **Milestone E — Module re-hook audit** (`§8 E`).
 5. Then **Milestone F — RTL/Arabic** (`§8 F`) — begin with translatable-string conversion of `index.tpl`.
 6. Then **Milestone G — production prep**.
