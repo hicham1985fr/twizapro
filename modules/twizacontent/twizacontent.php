@@ -1976,7 +1976,7 @@ class Twizacontent extends Module
             'terr_eyebrow', 'terr_h2', 'terr_region', 'terr1_name', 'terr1_sub', 'terr2_name', 'terr2_sub',
             'terr_soon', 'terr_soon_lbl', 'terr_cta', 'terr_cta_shop',
             'why_eyebrow', 'why_h2',
-            'impact_eyebrow', 'impact_h2', 'impact_p', 'impact_l1', 'impact_l2', 'impact_l3', 'impact_l4',
+            'impact_p', 'impact_l1', 'impact_l2', 'impact_l3', 'impact_l4',
             'final_h2', 'final_p', 'final_cta',
         ];
     }
@@ -2224,10 +2224,15 @@ class Twizacontent extends Module
                 'images' => ['terr1', 'terr2'],
             ],
             [
-                'title' => $this->l('9 · Pourquoi TWIZA'),
+                'title' => $this->l('9 · Pourquoi TWIZA & chiffres'),
                 'scalars' => [
                     ['why_eyebrow', $this->l('Surtitre'), $text],
                     ['why_h2', $this->l('Titre'), $text],
+                    ['impact_p', $this->l('Chiffres — texte d\'introduction'), $area],
+                    ['impact_l1', $this->l('Stat 1 — libellé'), $text],
+                    ['impact_l2', $this->l('Stat 2 — libellé'), $text],
+                    ['impact_l3', $this->l('Stat 3 — libellé'), $text],
+                    ['impact_l4', $this->l('Stat 4 — libellé'), $text],
                 ],
                 'repeat' => [
                     ['grp' => 'values', 'label' => $this->l('Valeurs'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $area]]],
@@ -2235,21 +2240,7 @@ class Twizacontent extends Module
                 'images' => [],
             ],
             [
-                'title' => $this->l('10 · Impact'),
-                'scalars' => [
-                    ['impact_eyebrow', $this->l('Surtitre'), $text],
-                    ['impact_h2', $this->l('Titre'), $text],
-                    ['impact_p', $this->l('Texte'), $area],
-                    ['impact_l1', $this->l('Stat 1 — libellé'), $text],
-                    ['impact_l2', $this->l('Stat 2 — libellé'), $text],
-                    ['impact_l3', $this->l('Stat 3 — libellé'), $text],
-                    ['impact_l4', $this->l('Stat 4 — libellé'), $text],
-                ],
-                'repeat' => [],
-                'images' => [],
-            ],
-            [
-                'title' => $this->l('11 · CTA final'),
+                'title' => $this->l('10 · CTA final'),
                 'scalars' => [
                     ['final_h2', $this->l('Titre'), $area],
                     ['final_p', $this->l('Texte'), $area],
@@ -2479,7 +2470,6 @@ class Twizacontent extends Module
                 'terr2_name' => 'بجعد', 'terr2_sub' => 'صناعة النحاس المطروق',
                 'terr_soon' => 'مناطق أخرى قريبًا', 'terr_soon_lbl' => 'قيد المواكبة', 'terr_cta' => 'استكشف كل المناطق', 'terr_cta_shop' => 'تسوّق منتجات المناطق',
                 'why_eyebrow' => 'لماذا تختار «تويزا»', 'why_h2' => 'تجارةٌ تفي بوعودها',
-                'impact_eyebrow' => 'أثرنا', 'impact_h2' => 'كل عملية شراءٍ تُحدث أثرًا ملموسًا',
                 'impact_p' => 'خلف الأرقام، ورشاتٌ تشتغل ومداخيلُ تبقى في البلد.',
                 'impact_l1' => 'تعاونيات مُواكَبة', 'impact_l2' => 'حِرفيون مشاركون', 'impact_l3' => 'مناطق ممثَّلة', 'impact_l4' => 'منتجات مُثمَّنة',
                 'final_h2' => 'تسوّق بشكلٍ مختلف. ثمّن بشكلٍ مستدام.',
@@ -2588,7 +2578,6 @@ class Twizacontent extends Module
             'terr2_name' => 'Bejaâd', 'terr2_sub' => 'Artisanat du cuivre martelé',
             'terr_soon' => "Bientôt d'autres territoires", 'terr_soon_lbl' => "En cours d'accompagnement", 'terr_cta' => 'Explorer tous les territoires', 'terr_cta_shop' => 'Acheter les produits des territoires',
             'why_eyebrow' => 'Pourquoi choisir TWIZA', 'why_h2' => 'Un commerce qui tient ses promesses',
-            'impact_eyebrow' => 'Notre impact', 'impact_h2' => 'Chaque achat crée un impact concret',
             'impact_p' => 'Derrière les chiffres, des ateliers qui tournent et des revenus qui restent au pays.',
             'impact_l1' => 'Coopératives accompagnées', 'impact_l2' => 'Artisans impliqués', 'impact_l3' => 'Territoires représentés', 'impact_l4' => 'Produits valorisés',
             'final_h2' => 'Acheter autrement. Valoriser durablement.',
