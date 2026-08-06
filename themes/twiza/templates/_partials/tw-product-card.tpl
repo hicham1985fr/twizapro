@@ -61,7 +61,7 @@
       {if !empty($product.new)}<span class="product__flag product__flag--new">{$twcNew}</span>{/if}
     </div>
 
-    <button class="wish" type="button" data-wish aria-label="{l s='Add to wishlist' d='Shop.Theme.Actions'}">
+    <button class="wish" type="button" data-wish aria-label="{if $twcIsRTL}أضف إلى قائمة الرغبات{else}{l s='Add to wishlist' d='Shop.Theme.Actions'}{/if}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7-2.3c0 4.7-7 9.3-7 9.3Z"></path></svg>
     </button>
 
