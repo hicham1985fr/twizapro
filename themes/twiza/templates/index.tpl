@@ -350,87 +350,11 @@
     </div>
   </div>
 
-  {* ==================== 3 · ACHETER PAR UNIVERS ====================
-     Live from the catalogue: every active Marketplace category holding at
-     least one active product. Replaces the two hand-wired cards that
-     hardcoded category ids 133/134 — this grows on its own. *}
-  {if !empty($T.shop_cats)}
-  <section class="section bg-cream" id="univers">
-    <div class="wrap">
-      <div class="sel__head">
-        <div class="section-head">
-          <span class="eyebrow">{$T.shop_eyebrow}</span>
-          <h2>{$T.shop_h2}</h2>
-        </div>
-        {if $T.shop_link}
-          <a class="tlink" href="{$T.marketplace_url}">{$T.shop_link}
-            <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
-          </a>
-        {/if}
-      </div>
-      <ul class="tw-unicircles">
-        {foreach $T.shop_cats as $sc}
-          <li class="tw-unicircle">
-            <a href="{$sc.url}">
-              <span class="tw-unicircle__media"><img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy"></span>
-              <span class="tw-unicircle__name">{$sc.name}</span>
-              {if $sc.count > 0}<span class="tw-unicircle__count">{$sc.count} {$T.shop_count_lbl}</span>{/if}
-            </a>
-          </li>
-        {/foreach}
-      </ul>
-    </div>
-  </section>
-  {/if}
-
-  {* ============================ 4 · SÉLECTION ============================
-     Both CTAs used to point at prices_drop (the promos page) rather than the
-     shop. They go to the Marketplace now. *}
-  {capture name='railSelection'}{widget name='ps_featuredproducts'}{/capture}
-  {include file='_partials/tw-rail.tpl'
-    rail_html=$smarty.capture.railSelection
-    rail_id='selection'
-    rail_bg='bg-white'
-    rail_eyebrow=$T.sel_eyebrow
-    rail_title=$T.sel_h2
-    rail_link_url=$T.marketplace_url
-    rail_link_label=$T.sel_link
-    rail_cta_url=$T.marketplace_url
-    rail_cta_label=$T.sel_cta}
-
-  {* ==================== BANNIÈRES COMMERCIALES ====================
-     One wide banner and two stacked beside it. Each renders only if it has a
-     title, and an empty link falls back to the Marketplace. *}
-  {assign var=BANNERS value=[
-    ['t' => $T.ban1_t, 'd' => $T.ban1_d, 'cta' => $T.ban1_cta, 'url' => $T.ban1_url, 'img' => $ban1Img, 'cls' => 'tw-banner--wide'],
-    ['t' => $T.ban2_t, 'd' => $T.ban2_d, 'cta' => $T.ban2_cta, 'url' => $T.ban2_url, 'img' => $ban2Img, 'cls' => ''],
-    ['t' => $T.ban3_t, 'd' => $T.ban3_d, 'cta' => $T.ban3_cta, 'url' => $T.ban3_url, 'img' => $ban3Img, 'cls' => '']
-  ]}
-  {if $T.ban1_t || $T.ban2_t || $T.ban3_t}
-  <section class="section bg-cream">
-    <div class="wrap">
-      <div class="tw-banners">
-        {foreach $BANNERS as $bn}
-          {if $bn.t}
-            {assign var=bnUrl value=$bn.url}
-            {if $bnUrl == ''}{assign var=bnUrl value=$T.marketplace_url}{/if}
-            <a class="tw-banner {$bn.cls}" href="{$bnUrl}">
-              <img class="tw-banner__img" src="{$bn.img}" alt="{$bn.t|escape:'html':'UTF-8'}" loading="lazy">
-              <span class="tw-banner__scrim" aria-hidden="true"></span>
-              <span class="tw-banner__body">
-                <b class="tw-banner__t">{$bn.t}</b>
-                {if $bn.d}<span class="tw-banner__d">{$bn.d}</span>{/if}
-                {if $bn.cta}<span class="tw-banner__cta">{$bn.cta}</span>{/if}
-              </span>
-            </a>
-          {/if}
-        {/foreach}
-      </div>
-    </div>
-  </section>
-  {/if}
-
-  {* ============================ 2 · MODÈLE ============================ *}
+  {* ============================ 2 · MODÈLE ============================
+     This section opens the page, straight after the hero and its réassurance
+     strip: the visitor is told what TWIZA is and how it works before being
+     shown anything to buy. It used to sit sixth, below the univers, the
+     sélection and the bannières. *}
   <section class="section bg-white" id="modele">
 
     {* ---- Band 1 opens the section: the message, then « vente solidaire »
@@ -576,6 +500,85 @@
 
   </section>
 
+  {* ==================== 3 · ACHETER PAR UNIVERS ====================
+     Live from the catalogue: every active Marketplace category holding at
+     least one active product. Replaces the two hand-wired cards that
+     hardcoded category ids 133/134 — this grows on its own. *}
+  {if !empty($T.shop_cats)}
+  <section class="section bg-cream" id="univers">
+    <div class="wrap">
+      <div class="sel__head">
+        <div class="section-head">
+          <span class="eyebrow">{$T.shop_eyebrow}</span>
+          <h2>{$T.shop_h2}</h2>
+        </div>
+        {if $T.shop_link}
+          <a class="tlink" href="{$T.marketplace_url}">{$T.shop_link}
+            <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+          </a>
+        {/if}
+      </div>
+      <ul class="tw-unicircles">
+        {foreach $T.shop_cats as $sc}
+          <li class="tw-unicircle">
+            <a href="{$sc.url}">
+              <span class="tw-unicircle__media"><img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy"></span>
+              <span class="tw-unicircle__name">{$sc.name}</span>
+              {if $sc.count > 0}<span class="tw-unicircle__count">{$sc.count} {$T.shop_count_lbl}</span>{/if}
+            </a>
+          </li>
+        {/foreach}
+      </ul>
+    </div>
+  </section>
+  {/if}
+
+  {* ============================ 4 · SÉLECTION ============================
+     Both CTAs used to point at prices_drop (the promos page) rather than the
+     shop. They go to the Marketplace now. *}
+  {capture name='railSelection'}{widget name='ps_featuredproducts'}{/capture}
+  {include file='_partials/tw-rail.tpl'
+    rail_html=$smarty.capture.railSelection
+    rail_id='selection'
+    rail_bg='bg-white'
+    rail_eyebrow=$T.sel_eyebrow
+    rail_title=$T.sel_h2
+    rail_link_url=$T.marketplace_url
+    rail_link_label=$T.sel_link
+    rail_cta_url=$T.marketplace_url
+    rail_cta_label=$T.sel_cta}
+
+  {* ==================== BANNIÈRES COMMERCIALES ====================
+     One wide banner and two stacked beside it. Each renders only if it has a
+     title, and an empty link falls back to the Marketplace. *}
+  {assign var=BANNERS value=[
+    ['t' => $T.ban1_t, 'd' => $T.ban1_d, 'cta' => $T.ban1_cta, 'url' => $T.ban1_url, 'img' => $ban1Img, 'cls' => 'tw-banner--wide'],
+    ['t' => $T.ban2_t, 'd' => $T.ban2_d, 'cta' => $T.ban2_cta, 'url' => $T.ban2_url, 'img' => $ban2Img, 'cls' => ''],
+    ['t' => $T.ban3_t, 'd' => $T.ban3_d, 'cta' => $T.ban3_cta, 'url' => $T.ban3_url, 'img' => $ban3Img, 'cls' => '']
+  ]}
+  {if $T.ban1_t || $T.ban2_t || $T.ban3_t}
+  <section class="section bg-cream">
+    <div class="wrap">
+      <div class="tw-banners">
+        {foreach $BANNERS as $bn}
+          {if $bn.t}
+            {assign var=bnUrl value=$bn.url}
+            {if $bnUrl == ''}{assign var=bnUrl value=$T.marketplace_url}{/if}
+            <a class="tw-banner {$bn.cls}" href="{$bnUrl}">
+              <img class="tw-banner__img" src="{$bn.img}" alt="{$bn.t|escape:'html':'UTF-8'}" loading="lazy">
+              <span class="tw-banner__scrim" aria-hidden="true"></span>
+              <span class="tw-banner__body">
+                <b class="tw-banner__t">{$bn.t}</b>
+                {if $bn.d}<span class="tw-banner__d">{$bn.d}</span>{/if}
+                {if $bn.cta}<span class="tw-banner__cta">{$bn.cta}</span>{/if}
+              </span>
+            </a>
+          {/if}
+        {/foreach}
+      </div>
+    </div>
+  </section>
+  {/if}
 
   {* ============================ PROMOS ============================
      ps_specials. Three discounted products today; the rail hides itself if
