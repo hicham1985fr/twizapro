@@ -2233,6 +2233,107 @@ body.lang-rtl .twiza-univers .usel__all:hover .ar{ transform:scaleX(-1) translat
 body.lang-rtl .twiza-univers .uflow__step:not(:last-child)::after{ background:repeating-linear-gradient(270deg,var(--accent) 0 6px,transparent 6px 12px); }
 
 /* ════════════════════════════════════════════════════════════════════════
+   PANIER — the « ajouté au panier » dialog and the cart page
+   Everything below is layout classic left us: a Bootstrap modal that assumes
+   nothing on the page is pinned higher than it, a float-based product line
+   sized for a desktop, and a `.card-block` whose padding classic deletes
+   outright on phones. Logical properties throughout, so Arabic mirrors with
+   the rest of the page.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ---- 1 · the dialog belongs above the chrome ----------------------------
+   A Bootstrap dialog tops out at z-index 1050, but landingpagecod pins its
+   mini header at 9999 and its floating order button at 9998. On a landing
+   product the confirmation therefore opened UNDERNEATH the bar, with its
+   title and close button sliced in half. A dialog owns the screen while it
+   is up: it goes over every piece of chrome, and the floating button steps
+   out rather than glowing through the backdrop. */
+.modal-backdrop{ z-index:10040; }
+.modal{ z-index:10050; }
+body.modal-open #lp-sticky-cta{ display:none !important; }
+
+/* ---- 2 · the dialog, in the theme's voice ----
+   The dialog keeps itself inside the viewport and scrolls its own body, so the
+   two buttons at the end of it stay reachable on a phone — they used to fall
+   past the fold behind a full-width product photo. */
+#blockcart-modal .modal-dialog{ display:flex; flex-direction:column;
+  max-width:900px; margin:clamp(16px,4vh,48px) auto;
+  max-height:calc(100vh - 2 * clamp(16px,4vh,48px)); }
+#blockcart-modal .modal-content{ max-height:100%; overflow:hidden;
+  border:0; border-radius:var(--radius);
+  box-shadow:0 30px 70px -20px rgba(43,37,30,.45); }
+#blockcart-modal .modal-header{ position:relative; flex:0 0 auto; padding:16px 60px;
+  background:var(--cream); border-bottom:1px solid var(--line);
+  border-radius:var(--radius) var(--radius) 0 0; }
+#blockcart-modal .modal-title{ margin:0; font-family:var(--font-body);
+  font-size:16px; font-weight:600; color:var(--ink); }
+/* classic writes this one down to the element too (`i.material-icons`), so a
+   class-only selector loses it. The gap stays physical here on purpose: the
+   glyph carries `.rtl-no-flip`, which pins it to `direction:ltr`, so its own
+   inline-end is the wrong side in Arabic — rtl.css flips it. */
+#blockcart-modal .modal-title i.material-icons{ color:var(--green); vertical-align:-5px;
+  margin-right:8px; }
+/* the close glyph is a Material Icons ligature, and the landing pages do not
+   load that font — it came out as a stray chevron. Draw the cross in CSS so
+   the button reads the same wherever the dialog opens. */
+#blockcart-modal .modal-header .close{ position:absolute; top:50%; inset-inline-end:14px; transform:translateY(-50%);
+  display:flex; align-items:center; justify-content:center; float:none;
+  width:36px; height:36px; margin:0; padding:0; opacity:1;
+  background:#fff; border:1px solid var(--line); border-radius:50%;
+  font-size:0; line-height:0; color:var(--muted); transition:color .2s,border-color .2s; }
+#blockcart-modal .modal-header .close > span{ display:none; }
+#blockcart-modal .modal-header .close::before{ content:"×"; font-size:26px; line-height:1; }
+#blockcart-modal .modal-header .close:hover{ color:var(--accent-deep); border-color:var(--accent); }
+
+#blockcart-modal .modal-body{ flex:1 1 auto; overflow-y:auto; padding:26px 28px 28px; }
+/* classic's divider is a physical border-right, so in Arabic it stayed on the
+   wrong side of the product; border-inline-end follows the page. */
+#blockcart-modal .divide-right{ border-right:0; border-inline-end:1px solid var(--line); }
+#blockcart-modal .product-image{ border-radius:var(--radius-sm); }
+/* classic splits the photo and the name down the middle, which at this width
+   left the name in a 145px gutter and four lines tall. */
+@media (min-width:768px){
+  #blockcart-modal .divide-right > .row{ display:flex; align-items:center; }
+  #blockcart-modal .divide-right > .row > div{ float:none; }
+  #blockcart-modal .divide-right > .row > div:first-child{ flex:0 0 42%; width:42%; }
+  #blockcart-modal .divide-right > .row > div:last-child{ flex:1 1 auto; width:auto; }
+}
+#blockcart-modal .product-name{ margin:0 0 10px; font-family:var(--font-head);
+  font-size:17px; line-height:1.35; color:var(--ink); }
+#blockcart-modal .product-price{ margin:0 0 8px; font-family:var(--font-head);
+  font-size:18px; font-weight:700; color:var(--accent-deep); }
+#blockcart-modal .product-quantity{ color:var(--muted); font-size:14.5px; }
+#blockcart-modal .cart-products-count{ margin-bottom:14px; font-family:var(--font-head);
+  font-size:16px; color:var(--ink); }
+/* ⚠ classic writes these rules as `#blockcart-modal .cart-content …` and, for the
+   buttons, down to the element (`… .cart-content-btn button`). A selector one
+   class short of that loses the property outright, so every rule below repeats
+   classic's own shape and wins on source order instead. */
+#blockcart-modal .cart-content{ font-size:15px; }
+#blockcart-modal .cart-content p.product-total{ background:var(--cream); border-radius:var(--radius-sm); padding:8px 12px; }
+#blockcart-modal .cart-content p.product-total .value{ color:var(--accent-deep); font-weight:700; }
+/* classic spaces the two buttons with a physical margin-right, which in Arabic
+   pushed them apart on the wrong side; a flex row with a gap has no side. */
+#blockcart-modal .cart-content .cart-content-btn{ display:flex; flex-wrap:wrap; gap:12px;
+  justify-content:flex-end; margin-top:18px; }
+#blockcart-modal .cart-content .cart-content-btn .btn,
+#blockcart-modal .cart-content .cart-content-btn button.btn{ flex:1 1 auto; margin:0;
+  border-radius:100px; font-weight:600; }
+
+@media (max-width:767px){
+  #blockcart-modal .modal-dialog{ margin:12px; max-height:calc(100vh - 24px); }
+  #blockcart-modal .modal-header{ padding:14px 52px; }
+  #blockcart-modal .modal-body{ padding:18px 16px 20px; }
+  #blockcart-modal .divide-right{ border:0; border-bottom:1px solid var(--line);
+    padding-bottom:16px; margin-bottom:16px; }
+  /* the photo is decoration here — the confirmation is what the shopper reads */
+  #blockcart-modal .product-image{ display:block; width:auto; max-height:150px; margin:0 auto 14px; }
+  /* column-reverse: « commander » is the primary action, so it leads on a phone */
+  #blockcart-modal .cart-content .cart-content-btn{ flex-direction:column-reverse; }
+  #blockcart-modal .cart-content .cart-content-btn .btn{ width:100%; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
    MOTION — smooth scroll · scroll-reveal · gentle entrances
    Loaded globally, but the .tw-reveal classes are injected by custom.js only
    on .twiza-home pages (home + custom CMS pages + the coopératives landing),

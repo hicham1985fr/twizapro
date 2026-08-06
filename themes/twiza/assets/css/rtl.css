@@ -242,6 +242,15 @@ body#checkout section.checkout-step #login-form .form-control-label { text-align
 /* ── 5 · CART & CHECKOUT ────────────────────────────────────────────────────*/
 .cart-summary-line .value { float: left; }
 .card-block.cart-summary-totals .cart-summary-line span.sub { text-align: right; }
+/* the tick that opens the dialog title carries `.rtl-no-flip`, i.e. its own
+   `direction:ltr`, so no logical property can move its gap — flip it here. */
+#blockcart-modal .modal-title i.material-icons { margin-right: 0; margin-left: 8px; }
+/* the « ajouté au panier » dialog: classic insets the totals column away from
+   the divider with padding-left, so in Arabic the gutter opened on the outer
+   edge and the totals sat against the rule. */
+@media (min-width: 768px) {
+  #blockcart-modal .cart-content { padding-left: 0; padding-right: 2.5rem; }
+}
 
 /* ── 6 · MODULES ────────────────────────────────────────────────────────────*/
 /* contact block — the icon leads the line, so it belongs on the right */
