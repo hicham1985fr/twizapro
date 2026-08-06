@@ -2491,13 +2491,16 @@ body.modal-open #lp-sticky-cta{ display:none !important; }
 /* Checkout carries the SAME parts under a different wrapper —
    `section#js-checkout-summary.card.js-cart` instead of `.card.cart-summary` —
    so every rule below names both. Skinning only the cart left the money screen
-   with a bare promo link and classic's grey hairlines. Only the header strip
-   is cart-only: checkout has no card of its own to title. */
+   with a bare promo link and classic's grey hairlines. Both cards now open on
+   the same header strip — checkout's comes from the theme's own
+   `checkout/_partials/cart-summary.tpl`. */
 .cart-summary,
 #js-checkout-summary{ overflow:hidden; }
-.cart-summary .tw-sum__head{ padding:15px 18px; background:var(--cream);
+.cart-summary .tw-sum__head,
+#js-checkout-summary .tw-sum__head{ padding:15px 18px; background:var(--cream);
   border-bottom:1px solid var(--line); }
-.cart-summary .tw-sum__title{ font-family:var(--font-head); font-size:17px; color:var(--ink); }
+.cart-summary .tw-sum__title,
+#js-checkout-summary .tw-sum__title{ font-family:var(--font-head); font-size:17px; color:var(--ink); }
 #js-checkout-summary .cart-summary-subtotals-container{ border-color:var(--line-2); }
 
 /* one flex row per line, so the value no longer floats and Arabic mirrors it
@@ -2621,9 +2624,27 @@ body.modal-open #lp-sticky-cta{ display:none !important; }
   margin:2px 0 0; font-size:13px; line-height:1.45; color:var(--muted) !important; }
 .cart-grid-right .blockreassurance_product > .clearfix{ display:none; }
 
+/* ---- 6 · the same summary, on the order page ----
+   classic un-cards its own card here: `body#checkout .cart-grid-right .card
+   { border:0; box-shadow:none }` is (1,2,1) and outranks BOTH `.cart-grid-right
+   .card` and `#checkout .card` from §1191, so the money column was a bare white
+   block sitting beside a bordered réassurance card. The rule below repeats
+   classic's own shape to win it back — the same one-class-short trap as the
+   dialog, one level up. It also has to survive classic's blanket
+   `@media (max-width:767px){ .card{ background:inherit; border:0; box-shadow:none } }`,
+   which it does on specificity alone, no media query of its own needed. */
+body#checkout .cart-grid-right .card{ border:1px solid var(--line);
+  border-radius:var(--radius); box-shadow:var(--shadow-sm); }
+/* the header strip draws the top edge now, so the block below it starts tighter */
+#js-checkout-summary > .card-block{ padding:16px 18px 8px; }
+#js-checkout-summary .cart-summary-top:empty{ display:none; }
+
 @media (max-width:767px){
-  .cart-summary .tw-sum__head{ padding:13px 1rem; }
-  .cart-summary .block-promo{ padding:2px 1rem 14px; }
+  .cart-summary .tw-sum__head,
+  #js-checkout-summary .tw-sum__head{ padding:13px 1rem; }
+  .cart-summary .block-promo,
+  #js-checkout-summary .block-promo{ padding:2px 1rem 14px; }
+  #js-checkout-summary > .card-block{ padding:14px 1rem 8px; }
 }
 
 /* ════════════════════════════════════════════════════════════════════════
