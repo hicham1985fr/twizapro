@@ -2697,6 +2697,114 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
 }
 
 /* ════════════════════════════════════════════════════════════════════════
+   CONFIRMATION — the page after payment
+   The last screen of the buy path, and the one still closest to stock classic:
+   a float grid for the ordered lines, a bare <table> for the money, an <hr>
+   between them and an unstyled <ul> of order details. It is rebuilt here in the
+   same language as the cart and checkout summaries — one grid per line, the
+   total on an accent band, hairlines instead of rules.
+
+   The line grid deliberately repeats classic's own column split so the values
+   stay under the headings that name them: classic gives the heading row
+   `col-md-6` + three `col-md-2`, i.e. 50% then 3×16.666%. Both rows are grids
+   with those tracks, which also means they mirror in Arabic for free.
+   ════════════════════════════════════════════════════════════════════════ */
+.page-order-confirmation .card-block{ padding:20px 22px; }
+#content-hook_order_confirmation .card-block{ padding:16px 22px; }
+/* §1275 boxes `.order-confirmation-table` — a border inside the card it already
+   sits in. The card is the only box this page needs. */
+.page-order-confirmation .order-confirmation-table{ border:0; border-radius:0; }
+
+/* heading row: one section title, three quiet column labels */
+#order-items > .row{ display:grid; grid-template-columns:minmax(0,1fr) 16.666% 16.666% 16.666%;
+  align-items:end; gap:0 8px; margin:0 0 10px; padding-bottom:10px;
+  border-bottom:1px solid var(--line); }
+#order-items > .row > .card-title{ float:none; width:auto; max-width:none; padding:0; margin:0; }
+#order-items > .row > .card-title:first-child{ font-family:var(--font-head); font-size:19px;
+  color:var(--ink); text-transform:none; letter-spacing:0; }
+#order-items > .row > ._desktop-title{ font-family:var(--font-body); font-size:11.5px; font-weight:700;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--muted); text-align:center; }
+
+/* one grid per ordered line — thumbnail, name, then the three money columns */
+.order-confirmation-table .order-line{ display:grid;
+  grid-template-columns:84px minmax(0,1fr) 16.666% 16.666% 16.666%;
+  align-items:center; gap:0 12px; margin:0; padding:14px 0;
+  border-bottom:1px solid var(--line-2); }
+.order-confirmation-table .order-line > div{ float:none; width:auto; max-width:none; padding:0; }
+.order-confirmation-table .order-line .image{ display:block; }
+.order-confirmation-table .order-line .image img{ display:block; width:84px; height:auto;
+  border:1px solid var(--line-2); border-radius:10px; }
+.order-confirmation-table .order-line .details{ min-width:0; font-size:14.5px;
+  line-height:1.4; color:var(--ink); overflow-wrap:anywhere; }
+/* classic nests the three money cells in their own `.row` inside `.qty`; that
+   wrapper is dissolved so the cells become items of the LINE grid, which is
+   what keeps them under their headings. */
+.order-confirmation-table .order-line .qty{ display:contents; }
+.order-confirmation-table .order-line .qty > .row{ display:contents; }
+.order-confirmation-table .order-line .qty > .row > div{ float:none; width:auto; max-width:none;
+  padding:0; text-align:center; font-size:14.5px; color:var(--ink); }
+.order-confirmation-table .order-line .qty > .row > div.bold{ font-weight:700; color:var(--accent-deep); }
+
+.order-confirmation-table hr{ display:none; }
+
+/* the money table, in the summary card's rhythm */
+.order-confirmation-table table{ width:100%; margin-top:4px; border-collapse:collapse; }
+.order-confirmation-table table td{ padding:9px 0; font-size:14.5px; color:var(--muted);
+  border:0; vertical-align:middle; }
+.order-confirmation-table table td:last-child{ text-align:end; color:var(--ink); font-weight:600;
+  white-space:nowrap; }
+.order-confirmation-table table tr.total-value td{ background:var(--accent-soft);
+  font-family:var(--font-head); color:var(--ink); font-size:16px; }
+.order-confirmation-table table tr.total-value td:first-child{ padding-inline-start:12px;
+  border-start-start-radius:8px; border-end-start-radius:8px; }
+.order-confirmation-table table tr.total-value td:last-child{ padding-inline-end:12px;
+  color:var(--accent-deep); font-size:17px;
+  border-start-end-radius:8px; border-end-end-radius:8px; }
+/* the taxes line is a footnote — classic wraps its two halves in their own
+   spans, which is where the colour has to land or the label stays ink-dark. */
+.order-confirmation-table table tr.sub.taxes td{ padding-top:9px; font-size:12.5px; font-weight:400; }
+.order-confirmation-table table tr.sub.taxes td .label,
+.order-confirmation-table table tr.sub.taxes td .value{ color:var(--muted); font-weight:400; }
+
+/* order details — a list of facts, not a bulleted list */
+/* The card's outer row stacks its two blocks instead of floating them. Leaving
+   `#order-items` floated while `#order-details` is not put the latter's BOX at
+   the top of the row — only its text was pushed down by the float — so its
+   border-top drew as a stray hairline under the card's top edge. */
+.page-order-confirmation .card-block > .row{ display:flex; flex-direction:column; }
+/* keeps classic's 15px column padding — zeroing it would hang this block
+   15px to the left of `#order-items`, which keeps its own. */
+#order-details{ float:none; width:auto; max-width:none; margin-top:26px; padding-top:20px;
+  border-top:1px solid var(--line); }
+#order-details .card-title{ font-family:var(--font-head); font-size:17px; color:var(--ink);
+  margin:0 0 10px; text-transform:none; }
+#order-details ul{ margin:0; padding:0; list-style:none; }
+#order-details li{ padding:7px 0; font-size:14.5px; color:var(--muted);
+  border-top:1px solid var(--line-2); }
+#order-details li:first-child{ border-top:0; }
+#order-details li em{ color:var(--muted); font-size:13px; }
+
+@media (max-width:767px){
+  .page-order-confirmation .card-block{ padding:16px 1rem; }
+  /* The three money cells drop to their own row under the name. classic hides
+     the headings that named them below md, so the quantity — the only one of
+     the three that is not obviously money — gets a « × » marker; it reads the
+     same in French and Arabic, which a translated label would not. */
+  #order-items > .row{ grid-template-columns:1fr; border-bottom:0; padding-bottom:0; }
+  #order-items > .row > ._desktop-title{ display:none; }
+  .order-confirmation-table .order-line{ grid-template-columns:64px minmax(0,1fr); gap:4px 12px; }
+  .order-confirmation-table .order-line .image img{ width:64px; }
+  .order-confirmation-table .order-line .details{ align-self:end; }
+  .order-confirmation-table .order-line .qty{ display:block; grid-column:2; }
+  .order-confirmation-table .order-line .qty > .row{ display:flex; justify-content:space-between;
+    gap:10px; margin:0; }
+  .order-confirmation-table .order-line .qty > .row > div{ text-align:start; font-size:13.5px; }
+  .order-confirmation-table .order-line .qty > .row > div:nth-child(2)::before{
+    content:"\00d7\00a0"; color:var(--muted); }
+  .order-confirmation-table .order-line .qty > .row > div:last-child{ text-align:end; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
    MOTION — smooth scroll · scroll-reveal · gentle entrances
    Loaded globally, but the .tw-reveal classes are injected by custom.js only
    on .twiza-home pages (home + custom CMS pages + the coopératives landing),
