@@ -897,14 +897,95 @@ class Twizacontent extends Module
         return is_array($rows) ? $rows : [];
     }
 
+    /** Widest edge of the generated cover, in px. 16:9, ~1.5× the widest card. */
+    const COVER_W = 900;
+    const COVER_H = 506;
+
     /** Category image URL if a real image exists, else a themed fallback. */
     private function universCatImage($idCategory, $linkRewrite)
     {
         $file = _PS_CAT_IMG_DIR_ . (int) $idCategory . '.jpg';
-        if (file_exists($file)) {
-            return $this->context->link->getCatImageLink($linkRewrite, (int) $idCategory, 'category_default');
+        if (!file_exists($file)) {
+            return $this->themeImgUrl() . 'univers-cuivre.jpg';
         }
-        return $this->themeImgUrl() . 'univers-cuivre.jpg';
+
+        $wide = $this->coverCrop((int) $idCategory, $file);
+        if ($wide) {
+            return $wide;
+        }
+
+        return $this->context->link->getCatImageLink($linkRewrite, (int) $idCategory, 'category_default');
+    }
+
+    /**
+     * A cover-cropped category image, generated once and cached beside the
+     * original. PrestaShop's own category formats cannot be used here: the
+     * largest is `category_default` at 141×180, and with the default
+     * PS_IMAGE_GENERATION_METHOD every format is *fitted* into its box and
+     * padded with white — so a landscape category photo comes back as a small
+     * portrait thumbnail with white bands baked in. Fine behind a round tile that
+     * crops them away, wrong under `object-fit:cover` on a 600px-wide card,
+     * where the bands show and the photo is upscaled four times over.
+     *
+     * The suffix is ours, not a registered image type, so BO » regenerate
+     * thumbnails neither maintains nor destroys it; the mtime check below
+     * re-cuts the file whenever the merchant uploads a new category image.
+     *
+     * @return string|false URL, or false to fall back to the core format
+     */
+    private function coverCrop($idCategory, $sourceFile)
+    {
+        $name = $idCategory . '-twizacover.jpg';
+        $dest = _PS_CAT_IMG_DIR_ . $name;
+        $url = _PS_BASE_URL_ . __PS_BASE_URI__ . 'img/c/' . $name;
+
+        if (file_exists($dest) && filemtime($dest) >= filemtime($sourceFile)) {
+            return $url;
+        }
+        if (!function_exists('imagecreatetruecolor') || !is_writable(_PS_CAT_IMG_DIR_)) {
+            return false;
+        }
+        // A 6000px original would blow the memory limit before we ever resized it.
+        if (!ImageManager::checkImageMemoryLimit($sourceFile)) {
+            return false;
+        }
+
+        $info = @getimagesize($sourceFile);
+        if (!$info || $info[0] < 1 || $info[1] < 1) {
+            return false;
+        }
+        $src = @imagecreatefromjpeg($sourceFile);
+        if (!$src) {
+            return false;
+        }
+
+        // Centre-crop the source to 16:9, then scale that crop to COVER_W/H —
+        // the same geometry `object-fit:cover` would apply, done once at full
+        // resolution instead of on an already-shrunken thumbnail.
+        list($sw, $sh) = [$info[0], $info[1]];
+        $target = self::COVER_W / self::COVER_H;
+        if ($sw / $sh > $target) {
+            $cw = (int) round($sh * $target);
+            $ch = $sh;
+        } else {
+            $cw = $sw;
+            $ch = (int) round($sw / $target);
+        }
+        $cx = (int) round(($sw - $cw) / 2);
+        $cy = (int) round(($sh - $ch) / 2);
+
+        // Never upscale past the source: a small original stays small and sharp
+        // rather than being blown up to 900px of mush.
+        $dw = min(self::COVER_W, $cw);
+        $dh = (int) round($dw / $target);
+
+        $dst = imagecreatetruecolor($dw, $dh);
+        imagecopyresampled($dst, $src, 0, 0, $cx, $cy, $dw, $dh, $cw, $ch);
+        $ok = imagejpeg($dst, $dest, 90);
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        return $ok ? $url : false;
     }
 
     /** Top best-seller products in a category (fallback: newest). */
