@@ -23,7 +23,9 @@
   {foreach $tw_groups as $g}
   <div class="panel">
     <h3>{$g.title}</h3>
-    {if isset($g.note) && $g.note}<p class="text-muted" style="margin:-6px 0 14px"><i class="icon icon-info-circle"></i> {$g.note}</p>{/if}
+    {* escaped: notes are prose, and some of them name HTML tags (« les balises <br>… »)
+       which would otherwise be swallowed by the browser instead of read by the merchant *}
+    {if isset($g.note) && $g.note}<p class="text-muted" style="margin:-6px 0 14px"><i class="icon icon-info-circle"></i> {$g.note|escape:'html':'UTF-8'}</p>{/if}
 
     {* ---- scalar fields ---- *}
     {foreach $g.scalars as $f}
@@ -45,7 +47,9 @@
       </div>
     {/foreach}
 
-    {* ---- repeatable rows (cards / steps / profiles / partners) ---- *}
+    {* ---- repeatable rows: the row COUNT comes from the page's defaults and is
+           fixed here; there is no add/remove control. Columns not listed by the
+           page's schema are never rendered and never saved. ---- *}
     {foreach $g.repeat as $rep}
       <hr>
       <h4 style="margin-left:15px">{$rep.label}</h4>
