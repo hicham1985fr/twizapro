@@ -1786,7 +1786,10 @@ body.cms-id-14 #wrapper{ padding-top:0; }
 .twiza-model .mpanel__row > div{ min-width:0; }
 .twiza-model .mpanel__row strong{ display:block; font-family:var(--font-head); font-size:23px;
   font-weight:600; color:var(--accent); line-height:1.1; }
-.twiza-model .mpanel__row span{ display:block; margin-top:2px; font-size:12px; line-height:1.45; opacity:.92; }
+/* name the label, not "any span in the row": a bare `span` here is one component
+   more specific than `.mpanel__ic`, so it stole the icon's display:flex and the
+   glyph fell to the top-left of its ring instead of centring in it. */
+.twiza-model .mpanel__row > div span{ display:block; margin-top:2px; font-size:12px; line-height:1.45; opacity:.92; }
 
 /* ---- 3 · LA VENTE SOLIDAIRE ---- */
 .twiza-model .msolid__grid{ display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
