@@ -617,6 +617,17 @@
 /* CooperativeMaker positions its badge with a physical `left`, which leaves it
    on the wrong edge in Arabic. */
 body.lang-rtl .twiza-home .product__coop-badge{ left:auto; right:.75rem; }
+/* The badge is an <a>, and `.twiza-home a{color:inherit}` (0,1,1) outranks the
+   module's own `.product__coop-badge{color:#fff}` (0,1,0) — so it inherited the
+   card's dark ink and printed near-black on its green pill. Restore white, and
+   hold it through hover/focus. Not scoped to .twiza-home: the same badge rides
+   product cards on the category and coopérative pages. */
+.twiza-home .product__coop-badge,
+.product-miniature .product__coop-badge,
+.product__coop-badge,
+.product__coop-badge:hover,
+.product__coop-badge:focus,
+.cooperativemaker-territoire{ color:#fff; }
 .twiza-home .sel__cta{ display:flex; justify-content:center; margin-top:46px; }
 
 /* ============================================================
