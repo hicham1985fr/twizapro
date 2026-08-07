@@ -2025,11 +2025,20 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   .twiza-model .mcols--4{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 0; }
   .twiza-model .mtraits{ grid-template-columns:repeat(2,minmax(0,1fr)); }
   .twiza-model .mfigures{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 0; }
-  .twiza-model .mchange__grid li,
-  .twiza-model .mcols li,
-  .twiza-model .mfigures li,
-  .twiza-model .mpaths li{ border-inline-start:0; padding-inline-start:clamp(12px,1.4vw,18px); }
-  .twiza-model .mcols li:first-child{ padding-inline-start:clamp(12px,1.4vw,18px); }
+  /* The rule between cells is a COLUMN divider, drawn by `li + li`. Once these
+     grids restack it lands at the start of a row instead — and on one column it
+     indents every item but the first. It has to be killed in the same `li + li`
+     shape: a selector one component shorter loses and does nothing, which is
+     what happened here (the `gap:…px 0` above says the dividers were meant to
+     be gone, since nothing else separates the columns). */
+  .twiza-model .mchange__grid li, .twiza-model .mchange__grid li + li,
+  .twiza-model .mcols li,         .twiza-model .mcols li + li,
+  .twiza-model .mfigures li,      .twiza-model .mfigures li + li,
+  .twiza-model .mpaths li,        .twiza-model .mpaths li + li{
+    border-inline-start:0; padding-inline-start:clamp(12px,1.4vw,18px); }
+  /* :first-child outranks the reset above, so both lists that zero it need naming */
+  .twiza-model .mcols li:first-child,
+  .twiza-model .mchange__grid li:first-child{ padding-inline-start:clamp(12px,1.4vw,18px); }
 
   /* the stats panel stops floating over the photo and becomes its own block */
   .twiza-model .mpanel{ position:static; width:auto; margin-top:14px; border-radius:var(--radius); }
