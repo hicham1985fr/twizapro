@@ -1886,11 +1886,13 @@ body.cms-id-14 #wrapper{ padding-top:0; }
 .twiza-model .mtraits li{ display:grid; grid-template-columns:52px minmax(0,1fr); gap:16px; align-items:start; }
 .twiza-model .mtraits__ic{ width:52px; height:52px; border-radius:14px; color:#fff;
   display:flex; align-items:center; justify-content:center; }
-/* the four accents are the mockup's own — green, orange, olive, violet */
+/* The mockup tinted these four olive and violet, which belong to no other part
+   of the site. They take the house palette instead — the two greens and the two
+   oranges, alternated so no two neighbours read as the same colour. */
 .twiza-model .mtraits__ic--1{ background:var(--mgreen); }
 .twiza-model .mtraits__ic--2{ background:var(--accent); }
-.twiza-model .mtraits__ic--3{ background:#8A7B2E; }
-.twiza-model .mtraits__ic--4{ background:#6C5A8E; }
+.twiza-model .mtraits__ic--3{ background:var(--green); }
+.twiza-model .mtraits__ic--4{ background:var(--accent-deep); }
 .twiza-model .mtraits__ic svg{ width:26px; height:26px; }
 .twiza-model .mtraits h3{ font-family:var(--font-body); font-size:12px; font-weight:700;
   letter-spacing:.1em; text-transform:uppercase; color:var(--ink); }
