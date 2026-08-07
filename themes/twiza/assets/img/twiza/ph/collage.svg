@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1050" width="900" height="1050">
+  <defs>
+    <pattern id="k" width="64" height="64" patternUnits="userSpaceOnUse"><g fill="none" stroke="#F0901C" stroke-width="1.792">
+      <rect x="19.84" y="19.84" width="24.32" height="24.32" rx="1.92"/>
+      <rect x="19.84" y="19.84" width="24.32" height="24.32" rx="1.92" transform="rotate(45 32 32)"/>
+    </g></pattern>
+  </defs>
+  <rect width="900" height="1050" rx="18" fill="#FBF7F0"/>
+  <rect width="900" height="1050" rx="18" fill="url(#k)" opacity=".16"/>
+  <rect x="8" y="8" width="884" height="1034" rx="12" fill="none"
+        stroke="#E2D4BC" stroke-width="2" stroke-dasharray="10 8"/>
+  <g transform="translate(270 345)" opacity=".5"><g fill="none" stroke="#D9790F" stroke-width="18">
+      <rect x="111.6" y="111.6" width="136.8" height="136.8" rx="10.799999999999999"/>
+      <rect x="111.6" y="111.6" width="136.8" height="136.8" rx="10.799999999999999" transform="rotate(45 180 180)"/>
+    </g></g>
+</svg>
