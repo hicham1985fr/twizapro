@@ -346,10 +346,17 @@
   ]}
 {/if}
 
-{* The twizacontent override that used to sit here has been REMOVED on purpose.
-   Its BO fields describe the old seven-section shape; assigning them over $T
-   would drop every key this template now reads and blank the page. Re-wire the
-   module against these keys before restoring an override. *}
+{* ---- BO override (twizacontent, CMS id 10) ----
+   MERGE, never replace. `$T|array_merge:` lets the module's keys win where it
+   has them and leaves every other key standing, so a template-only key added
+   here still renders on a shop that has saved BO content. The previous editor
+   assigned over $T wholesale, which is what blanked the page when this template
+   was rebuilt with a different key set.
+   The module mirrors this dictionary in modelDefaults(); if you add a key here,
+   add it there too or the BO form will not offer it. *}
+{if isset($twiza_content.model) && $twiza_content.model}
+  {assign var=T value=$T|array_merge:$twiza_content.model}
+{/if}
 
 <section id="content" class="page-cms page-cms-10 twiza-home twiza-model"{if $isRTL} dir="rtl"{/if}>
 
