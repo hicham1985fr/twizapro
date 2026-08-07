@@ -518,17 +518,40 @@
           </a>
         {/if}
       </div>
-      <ul class="tw-unicircles">
-        {foreach $T.shop_cats as $sc}
-          <li class="tw-unicircle">
-            <a href="{$sc.url}">
-              <span class="tw-unicircle__media"><img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy"></span>
-              <span class="tw-unicircle__name">{$sc.name}</span>
-              {if $sc.count > 0}<span class="tw-unicircle__count">{$sc.count} {$T.shop_count_lbl}</span>{/if}
+      {* Two layouts off the same live list, because the round tiles only read
+         as a shelf once there are several of them: with the two univers the
+         catalogue has today they huddle at the start of the row and leave the
+         rest of it blank. Up to two categories → the editorial 2-up cards
+         (the old « Explorer par univers » block, kept in CSS as .uni-grid).
+         Three or more → the tiles, which is what they were built for. This
+         flips on its own as categories are added; nothing to undo. *}
+      {if $T.shop_cats|@count <= 2}
+        <div class="uni-grid">
+          {foreach $T.shop_cats as $sc}
+            <a class="uni" href="{$sc.url}">
+              <img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy">
+              <div class="uni__body">
+                {if $sc.count > 0}<span class="uni__kick">{$sc.count} {$T.shop_count_lbl}</span>{/if}
+                <h3 class="uni__title">{$sc.name}</h3>
+                {if $sc.desc}<p class="uni__sub">{$sc.desc}</p>{/if}
+                <span class="uni__link">{$T.uni_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
+              </div>
             </a>
-          </li>
-        {/foreach}
-      </ul>
+          {/foreach}
+        </div>
+      {else}
+        <ul class="tw-unicircles">
+          {foreach $T.shop_cats as $sc}
+            <li class="tw-unicircle">
+              <a href="{$sc.url}">
+                <span class="tw-unicircle__media"><img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy"></span>
+                <span class="tw-unicircle__name">{$sc.name}</span>
+                {if $sc.count > 0}<span class="tw-unicircle__count">{$sc.count} {$T.shop_count_lbl}</span>{/if}
+              </a>
+            </li>
+          {/foreach}
+        </ul>
+      {/if}
     </div>
   </section>
   {/if}

@@ -389,13 +389,24 @@
 }
 
 /* ============================================================
-   3 · UNIVERS
+   3 · UNIVERS — editorial cards (the ≤2-category layout of §3;
+   the round tiles that take over at 3+ are further down)
    ============================================================ */
-.twiza-home .uni-grid{ display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+/* auto-fit, not a hard `1fr 1fr`: a single category should own the full row
+   rather than sit in a half-width card beside a hole. The margin matches
+   .tw-unicircles so the head sits the same distance above either layout. */
+.twiza-home .uni-grid{
+  display:grid; gap:24px; margin-top:38px;
+  grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
 .twiza-home .uni{ position:relative; overflow:hidden; border-radius:var(--radius-lg); min-height:330px; display:flex; align-items:flex-end; box-shadow:var(--shadow-sm); }
 .twiza-home .uni img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform 1s var(--ease); }
 .twiza-home .uni:hover img{ transform:scale(1.05); }
-.twiza-home .uni::after{ content:""; position:absolute; inset:0; background:linear-gradient(0deg, rgba(20,15,8,.78) 0%, rgba(20,15,8,.18) 55%, rgba(20,15,8,0) 100%); }
+/* Scrim reaches higher and holds more density in the middle than it did for
+   the old hand-picked art: the covers are now whatever photo the category
+   carries, and the bright ones (raw wool, polished copper) left the caption
+   line sitting on a near-white patch. */
+.twiza-home .uni::after{ content:""; position:absolute; inset:0; background:linear-gradient(0deg, rgba(20,15,8,.86) 0%, rgba(20,15,8,.62) 34%, rgba(20,15,8,.20) 68%, rgba(20,15,8,0) 100%); }
 .twiza-home .uni__body{ position:relative; z-index:2; padding:clamp(26px,3vw,40px); color:#fff; }
 .twiza-home .uni__kick{ font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; color:#fff; background:var(--accent); display:inline-block; padding:5px 11px; border-radius:100px; }
 .twiza-home .uni__title{ font-size:clamp(24px,2.4vw,32px); margin:14px 0 6px; color:#fff; }

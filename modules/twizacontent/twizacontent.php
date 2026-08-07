@@ -2366,6 +2366,9 @@ class Twizacontent extends Module
                 'url'   => $link->getCategoryLink((int) $c['id_category'], $c['link_rewrite'], $idLang),
                 'img'   => $this->universCatImage((int) $c['id_category'], $c['link_rewrite']),
                 'count' => isset($c['nb_products']) ? (int) $c['nb_products'] : 0,
+                // Only the editorial 2-up card layout prints this (see the
+                // §3 comment in index.tpl); the round tiles ignore it.
+                'desc'  => $this->plainExcerpt(isset($c['description']) ? $c['description'] : '', 90),
             ];
         }
         $data['shop_cats']       = $cats;
