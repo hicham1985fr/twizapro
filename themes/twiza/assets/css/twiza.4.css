@@ -132,7 +132,11 @@
   --maxw:1400px;
   --content:1240px;
   --gutter:clamp(20px, 4vw, 56px);
-  --section-y:clamp(72px, 8vw, 120px);
+  /* Vertical rhythm between homepage bands. Two adjacent sections each
+     contribute this, so the visible gap is DOUBLE the value: at 8vw/120px it
+     read as ~230px of empty band at 1440 and the shorter sections looked
+     adrift inside it. ~150px reads as one page, not a stack of posters. */
+  --section-y:clamp(52px, 5.2vw, 84px);
   --radius:18px;
   --radius-sm:12px;
   --radius-lg:26px;
