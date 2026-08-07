@@ -366,6 +366,14 @@ class Twizacontent extends Module
             'tw_panel_title' => $this->l('Notre modèle'),
             'tw_submit_name' => 'submitTwizaModel',
             'tw_terr' => '',
+            // The page was rebuilt on 2026-08-07 from nine design mockups and no
+            // longer reads this content: the theme template dropped the override
+            // because these fields describe the previous seven-section shape and
+            // would blank the page if assigned over it. The editor still saves
+            // normally, so nothing is lost — it simply has no effect until the
+            // schema below is re-cut against the new sections. Say so here
+            // rather than let a merchant edit into the void.
+            'tw_stale' => $this->l('Cette page a été refondue et ne lit plus ces champs pour le moment. Vos modifications sont enregistrées, mais elles ne s’afficheront pas sur le site tant que l’éditeur n’aura pas été remis en correspondance avec les nouvelles sections.'),
         ]);
 
         return $this->display(__FILE__, 'views/templates/admin/configure.tpl');

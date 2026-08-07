@@ -8,6 +8,13 @@
     {l s='Modifiez les textes et les photos de la page, puis enregistrez. Les champs vides reprennent le texte par défaut du thème.' mod='twizacontent'}
     {if $tw_page_url}&nbsp;<a href="{$tw_page_url}" target="_blank" rel="noopener">{l s='Voir la page' mod='twizacontent'} <i class="icon icon-external-link"></i></a>{/if}
   </p>
+  {* Set only while a page's template has moved on from this editor's schema.
+     Without it the form looks like it works and silently changes nothing. *}
+  {if isset($tw_stale) && $tw_stale}
+    <div class="alert alert-warning" style="margin:0">
+      <i class="icon icon-warning"></i> {$tw_stale|escape:'html':'UTF-8'}
+    </div>
+  {/if}
 </div>
 
 <form id="twiza-content-form" class="defaultForm form-horizontal" action="{$tw_action}" method="post" enctype="multipart/form-data">
