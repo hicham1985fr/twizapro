@@ -129,8 +129,8 @@
     'terr_quote'=>'رسالتنا: أن نجعل من كل منطقة <b>فاعلًا اقتصاديًا</b> قويًا ومستدامًا.',
     'terr_stats'=>[
       ['ic'=>'pin','n'=>'+12','l'=>'جهات مغطّاة'],
-      ['ic'=>'users','n'=>'+1000','l'=>'مجتمعات مواكَبة'],
-      ['ic'=>'handshake','n'=>'+10000','l'=>'حرفيّون وتعاونيات مُعبَّؤون'],
+      ['ic'=>'users','n'=>'+1 000','l'=>'مجتمعات مواكَبة'],
+      ['ic'=>'handshake','n'=>'+10 000','l'=>'حرفيّون وتعاونيات مُعبَّؤون'],
       ['ic'=>'globe','n'=>'1','l'=>'هدفٌ واحد — تنمية المناطق عبر الاقتصاد المحلي']
     ],
     'terr_bridge'=>'«تويزا»، الجسر بين المناطق والعالم.',
@@ -265,8 +265,8 @@
     'terr_quote'=>'Notre mission : faire de chaque territoire <b>un acteur économique</b> fort et durable.',
     'terr_stats'=>[
       ['ic'=>'pin','n'=>'12+','l'=>'régions couvertes'],
-      ['ic'=>'users','n'=>'1000+','l'=>'communautés accompagnées'],
-      ['ic'=>'handshake','n'=>'10000+','l'=>'artisans et coopératives mobilisés'],
+      ['ic'=>'users','n'=>'1 000+','l'=>'communautés accompagnées'],
+      ['ic'=>'handshake','n'=>'10 000+','l'=>'artisans et coopératives mobilisés'],
       ['ic'=>'globe','n'=>'1','l'=>"objectif — développer les territoires par l’économie locale"]
     ],
     'terr_bridge'=>'<b>TWIZA</b>, le pont entre les territoires et le monde.',
