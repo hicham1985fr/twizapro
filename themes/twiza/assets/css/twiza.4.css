@@ -1624,131 +1624,454 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   src:url(../fonts/twiza/elmessiri-700-normal.woff2) format('woff2');
   unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC; }
 
-/* ---- 1 · HERO (institutional split) — full-bleed cream band ---- */
-.twiza-model .mhero{ background:var(--cream); overflow:hidden; position:relative;
-  margin-left:calc(50% - 50vw); margin-right:calc(50% - 50vw); }
-.twiza-model .mhero__grid{ width:min(var(--maxw), 100% - var(--gutter)*2); margin-inline:auto;
-  display:grid; grid-template-columns:0.92fr 1.18fr; gap:0; align-items:center; min-height:clamp(520px,72vh,680px); }
-.twiza-model .mhero__text{ display:flex; flex-direction:column; justify-content:center;
-  padding:clamp(40px,5vw,80px) clamp(28px,4vw,64px) clamp(40px,5vw,80px) 0; }
-.twiza-model .mhero__text h1{ font-size:clamp(34px,4.4vw,60px); line-height:1.06; margin:20px 0 0; letter-spacing:-.02em; text-wrap:balance; }
-.twiza-model .mhero__text h1 em{ font-style:italic; color:var(--accent-deep); }
-.twiza-model .mhero__sub{ margin:22px 0 0; font-size:18.5px; color:var(--muted); max-width:540px; }
-.twiza-model .mhero__by{ display:inline-flex; align-items:center; gap:9px; margin-top:26px; font-size:14px; color:var(--muted); }
-.twiza-model .mhero__by .chip{ display:inline-flex; align-items:center; gap:7px; background:#fff; border:1px solid var(--line); border-radius:100px; padding:6px 13px; font-weight:600; color:var(--ink); }
-.twiza-model .mhero__by .chip i{ width:8px; height:8px; border-radius:50%; background:var(--green); }
-.twiza-model .mhero__cta{ display:flex; flex-wrap:wrap; gap:14px; margin-top:34px; }
-.twiza-model .mhero__media{ position:relative; aspect-ratio:5/4; border-radius:14px; overflow:hidden; margin:clamp(24px,4vw,56px) 0; }
-.twiza-model .mhero__media img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:14px; }
-.twiza-model .mhero__media::after{ content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
-  background:linear-gradient(90deg, var(--cream) 0%, rgba(251,247,240,.3) 14%, rgba(251,247,240,0) 40%); }
+/* ────────────────────────────────────────────────────────────────────────
+   Page components. Rebuilt 2026-08-07 against the nine mockups
+   (shots/notre-modele-section-*). The previous set (.mhero__grid / .why4 /
+   .timeline / .profiles / .partners / .vision) is gone with the seven-section
+   template it dressed.
 
-/* ---- 2 · WHY (4 cards) ---- */
-.twiza-model .why4{ display:grid; grid-template-columns:repeat(4,1fr); gap:24px; }
-.twiza-model .wcard{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:30px 26px; position:relative; transition:transform .3s var(--ease), box-shadow .3s; }
-.twiza-model .wcard:hover{ transform:translateY(-5px); box-shadow:var(--shadow); }
-.twiza-model .wcard__num{ font-family:var(--font-head); font-size:15px; font-weight:600; color:var(--accent-deep); }
-.twiza-model .wcard__ic{ width:52px; height:52px; border-radius:14px; background:var(--accent-soft); color:var(--accent-deep); display:flex; align-items:center; justify-content:center; margin:14px 0 18px; }
-.twiza-model .wcard:nth-child(even) .wcard__ic{ background:var(--green-soft); color:var(--green-deep); }
-.twiza-model .wcard__ic svg{ width:27px; height:27px; }
-.twiza-model .wcard h3{ font-size:20px; margin-bottom:10px; }
-.twiza-model .wcard p{ font-size:14px; color:var(--muted); line-height:1.65; }
+   House rules that apply throughout:
+   · every band is a .section, so it is full-bleed and pays --section-y;
+   · two-column bands are grids with minmax(0,…) tracks — an auto track's
+     minimum is its content's width, and a long Arabic word would otherwise
+     widen the band instead of wrapping;
+   · rules between cells use border-inline-start so they mirror in Arabic,
+     and every max-width query drops them (an inline border on a wrapped
+     grid draws in the middle of a row).
+   ──────────────────────────────────────────────────────────────────────── */
 
-/* ---- 3 · 6-STEP TIMELINE ---- */
-.twiza-model .timeline{ position:relative; max-width:880px; margin:0 auto; }
-.twiza-model .timeline::before{ content:""; position:absolute; left:31px; top:24px; bottom:24px; width:2px; background:linear-gradient(var(--accent), var(--green)); opacity:.35; }
-.twiza-model .tstep{ position:relative; display:grid; grid-template-columns:64px 1fr; gap:26px; padding:18px 0; align-items:flex-start; }
-.twiza-model .tstep__dot{ position:relative; z-index:1; width:64px; height:64px; border-radius:50%; background:#fff; border:2px solid var(--accent-soft); display:flex; align-items:center; justify-content:center; color:var(--accent-deep); box-shadow:var(--shadow-sm); }
-.twiza-model .tstep:nth-child(even) .tstep__dot{ border-color:var(--green-soft); color:var(--green-deep); }
-.twiza-model .tstep__dot svg{ width:28px; height:28px; }
-.twiza-model .tstep__n{ position:absolute; top:-6px; right:-6px; width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff; font-family:var(--font-head); font-size:12px; font-weight:600; display:flex; align-items:center; justify-content:center; }
-.twiza-model .tstep:nth-child(even) .tstep__n{ background:var(--green); }
-.twiza-model .tstep__body{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:22px 26px; transition:transform .3s var(--ease), box-shadow .3s, border-color .3s; }
-.twiza-model .tstep:hover .tstep__body{ transform:translateX(4px); box-shadow:var(--shadow); border-color:var(--accent-soft); }
-.twiza-model .tstep__body h3{ font-size:21px; }
-.twiza-model .tstep__body p{ font-size:14.5px; color:var(--muted); margin-top:8px; line-height:1.6; }
-
-/* ---- 4 · TEAM ---- */
-.twiza-model .team__grid{ display:grid; grid-template-columns:1fr 1.05fr; gap:clamp(36px,5vw,72px); align-items:center; }
-.twiza-model .team__media{ position:relative; }
-.twiza-model .team__media img{ width:100%; height:100%; min-height:420px; max-height:520px; object-fit:cover; border-radius:var(--radius-lg); box-shadow:var(--shadow); display:block; }
-.twiza-model .team__media .pat{ position:absolute; inset:auto -18px -18px auto; width:120px; height:120px; background-image:var(--khatem); background-size:42px; opacity:.5; z-index:-1; border-radius:var(--radius); }
-.twiza-model .team__stats{ display:flex; gap:14px; margin:28px 0; flex-wrap:wrap; }
-.twiza-model .tstat{ flex:1; min-width:120px; background:var(--cream); border:1px solid var(--line); border-radius:var(--radius); padding:20px; }
-.twiza-model .tstat__n{ font-family:var(--font-head); font-size:34px; font-weight:600; color:var(--accent-deep); line-height:1; }
-.twiza-model .tstat:nth-child(2) .tstat__n{ color:var(--green-deep); }
-.twiza-model .tstat__l{ font-size:13px; color:var(--muted); margin-top:8px; }
-
-/* ---- 5 · RESPONSABLES (profile cards) ---- */
-.twiza-model .profiles{ display:grid; grid-template-columns:repeat(4,1fr); gap:26px; }
-.twiza-model .profile{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; transition:transform .3s var(--ease), box-shadow .3s; }
-.twiza-model .profile:hover{ transform:translateY(-5px); box-shadow:var(--shadow-lift); }
-.twiza-model .profile__media{ position:relative; aspect-ratio:1/1; overflow:hidden; background:var(--cream); }
-.twiza-model .profile__media img{ width:100%; height:100%; object-fit:cover; display:block; }
-.twiza-model .profile__body{ padding:20px 22px 24px; }
-.twiza-model .profile__name{ font-family:var(--font-head); font-size:19px; font-weight:600; }
-.twiza-model .profile__role{ font-size:13px; font-weight:600; color:var(--accent-deep); margin-top:4px; }
-.twiza-model .profile__spec{ display:inline-flex; align-items:center; gap:7px; margin-top:14px; font-size:12.5px; color:var(--muted); background:var(--cream); border:1px solid var(--line); padding:5px 11px; border-radius:100px; }
-.twiza-model .profile__spec svg{ width:13px; height:13px; color:var(--green-deep); }
-
-/* ---- 6 · PARTNERS (wordmark strip) ---- */
-.twiza-model .partners{ display:grid; grid-template-columns:repeat(6,1fr); gap:18px; }
-.twiza-model .plogo{ display:flex; align-items:center; justify-content:center; background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:30px 16px; min-height:104px; text-align:center; transition:transform .25s var(--ease), box-shadow .25s, border-color .25s; }
-.twiza-model .plogo:hover{ transform:translateY(-3px); box-shadow:var(--shadow-sm); border-color:var(--accent-soft); }
-.twiza-model .plogo__img{ max-width:100%; max-height:60px; width:auto; height:auto; object-fit:contain; }
-.twiza-model .plogo__name{ font-family:var(--font-head); font-size:19px; font-weight:600; color:var(--ink); letter-spacing:.01em; }
-.twiza-model .plogo:nth-child(3n+1) .plogo__name{ color:var(--green-deep); }
-.twiza-model .plogo:nth-child(3n+2) .plogo__name{ color:var(--accent-deep); }
-.twiza-model .plogo__name small{ display:block; font-family:var(--font-body); font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-top:4px; }
-
-/* ---- 7 · FINAL VISION BANNER (light) ---- */
-.twiza-model .vision{ position:relative; overflow:hidden; border-radius:var(--radius-lg); min-height:440px; display:flex; align-items:center; }
-.twiza-model .vision img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-.twiza-model .vision::after{ content:""; position:absolute; inset:0; }
-.twiza-model .vision--light{ background:var(--cream-2); }
-.twiza-model .vision--light::after{ background:linear-gradient(100deg, var(--cream) 0%, rgba(251,247,240,.88) 40%, rgba(251,247,240,.30) 72%, rgba(251,247,240,.05) 100%); }
-.twiza-model .vision__body{ position:relative; z-index:2; padding:clamp(36px,5vw,72px); max-width:720px; color:var(--ink); }
-.twiza-model .vision__body .eyebrow{ color:var(--accent-deep); }
-.twiza-model .vision__body h2{ color:var(--ink); font-size:clamp(28px,3.6vw,48px); line-height:1.1; margin-top:16px; }
-.twiza-model .vision__body p{ color:var(--muted); font-size:17px; margin:20px 0 30px; }
-
-/* ---- RESPONSIVE ---- */
-@media (max-width:1080px){
-  .twiza-model .mhero__grid{ grid-template-columns:1fr; min-height:0; }
-  .twiza-model .mhero__text{ padding:36px 0; }
-  .twiza-model .mhero__media{ min-height:360px; border-radius:var(--radius-lg); overflow:hidden; }
-  .twiza-model .mhero__media::after{ background:linear-gradient(0deg, var(--cream), rgba(251,247,240,0) 40%); }
-  .twiza-model .why4{ grid-template-columns:repeat(2,1fr); }
-  .twiza-model .team__grid{ grid-template-columns:1fr; gap:40px; }
-  .twiza-model .profiles{ grid-template-columns:repeat(2,1fr); }
-  .twiza-model .partners{ grid-template-columns:repeat(3,1fr); }
-}
-@media (max-width:640px){
-  .twiza-model .why4{ grid-template-columns:1fr; }
-  .twiza-model .profiles{ grid-template-columns:1fr 1fr; }
-  .twiza-model .partners{ grid-template-columns:repeat(2,1fr); }
-  .twiza-model .timeline::before{ left:23px; }
-  .twiza-model .tstep{ grid-template-columns:48px 1fr; gap:16px; }
-  .twiza-model .tstep__dot{ width:48px; height:48px; }
-  .twiza-model .tstep__dot svg{ width:22px; height:22px; }
+.twiza-model{
+  /* the mockups' panels are far darker than --green, which is a UI green */
+  --mgreen:#22432F;
+  /* h2s across the nine sections read dark-green rather than the warm --ink */
+  --mhead:#1F3B2B;
 }
 
-/* ════════ RTL / Arabic layer for Notre modèle ════════ */
-.twiza-model[dir="rtl"]{ --font-head:'El Messiri','Playfair Display',serif; --font-body:'Cairo','Inter',system-ui,sans-serif; }
-.twiza-model[dir="rtl"] h1,.twiza-model[dir="rtl"] h2,.twiza-model[dir="rtl"] h3,.twiza-model[dir="rtl"] h4{ letter-spacing:0; line-height:1.5; }
-.twiza-model[dir="rtl"] .eyebrow{ letter-spacing:.08em; }
-.twiza-model[dir="rtl"] em{ font-style:normal; color:var(--accent-deep); }
-.twiza-model[dir="rtl"] .mhero__text{ padding:clamp(40px,5vw,80px) 0 clamp(40px,5vw,80px) clamp(28px,4vw,64px); }
-.twiza-model[dir="rtl"] .mhero__sub{ font-size:17px; line-height:1.85; }
-.twiza-model[dir="rtl"] .mhero__media::after{ background:linear-gradient(-90deg, var(--cream) 0%, rgba(251,247,240,.3) 14%, rgba(251,247,240,0) 40%); }
-.twiza-model[dir="rtl"] .timeline::before{ left:auto; right:31px; }
-.twiza-model[dir="rtl"] .tstep:hover .tstep__body{ transform:translateX(-4px); }
-.twiza-model[dir="rtl"] .tstep__n{ right:auto; left:-6px; }
-.twiza-model[dir="rtl"] .team__media .pat{ inset:auto auto -18px -18px; }
-.twiza-model[dir="rtl"] .vision--light::after{ background:linear-gradient(260deg, var(--cream) 0%, rgba(251,247,240,.88) 40%, rgba(251,247,240,.30) 72%, rgba(251,247,240,.05) 100%); }
-.twiza-model[dir="rtl"] .wcard p,.twiza-model[dir="rtl"] .tstep__body p,.twiza-model[dir="rtl"] .vision__body p{ line-height:1.85; }
+/* ---- shared type + ornaments ---- */
+.twiza-model h2{ color:var(--mhead); }
+.twiza-model h1 em,.twiza-model h2 em{ font-style:normal; color:var(--accent); }
+.twiza-model .mlead{ margin-top:22px; font-size:17.5px; line-height:1.85; }
+.twiza-model .mbody{ margin-top:18px; color:var(--muted); font-size:16px; line-height:1.75; }
+.twiza-model .mbody b,.twiza-model .mlead b{ color:var(--ink); font-weight:600; }
+.twiza-model .mcap{ margin-top:12px; font-size:13px; color:var(--muted); }
+.twiza-model .mcta{ margin-top:30px; }
+
+/* line · two-tone diamond · line — the divider under most headings */
+.twiza-model .orn{ display:flex; align-items:center; gap:10px; margin-top:20px; }
+.twiza-model .orn::before,.twiza-model .orn::after{ content:""; width:34px; height:2px; border-radius:2px; }
+.twiza-model .orn::before{ background:var(--green); }
+.twiza-model .orn::after{ background:var(--accent); }
+.twiza-model .orn > span{ width:11px; height:11px; border-radius:2px; transform:rotate(45deg);
+  background:linear-gradient(135deg, var(--green) 0 50%, var(--accent) 50% 100%); }
+
+/* eyebrow variants. These land AFTER .twiza-home .eyebrow::before at the same
+   specificity (0,2,1), so they win on source order — do not move them above it. */
+.twiza-model .eyebrow--dia::before{ width:11px; height:11px; border-radius:2px; transform:rotate(45deg);
+  background:linear-gradient(135deg, var(--green) 0 50%, var(--accent) 50% 100%); }
+.twiza-model .eyebrow--stack{ display:block; }
+.twiza-model .eyebrow--stack::before{ display:none; }
+/* A stalk fading downward. The mockup hangs a small diamond off its end; that
+   needs a rotated box, and both pseudo-elements are already spoken for here
+   (::before is the eyebrow's own rule, hidden above), so the stalk carries the
+   ornament alone rather than degrading into a smudge. */
+.twiza-model .eyebrow--stack::after{ content:""; display:block; width:2px; height:30px;
+  margin-top:10px; margin-inline-start:5px; border-radius:2px;
+  background:linear-gradient(var(--accent), rgba(240,144,28,.1)); }
+
+/* figures: the five placeholder slots and the photographs share this base */
+.twiza-model .mfig{ margin:0; min-width:0; }
+.twiza-model .mfig img{ width:100%; height:auto; border-radius:var(--radius); }
+
+/* ---- 1 · HERO ---- */
+.twiza-model .mhero__grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+  gap:clamp(30px,4vw,64px); align-items:center; }
+.twiza-model .mhero__text h1{ font-size:clamp(36px,4.5vw,62px); line-height:1.05; margin-top:20px;
+  letter-spacing:-.02em; text-wrap:balance; color:var(--ink); }
+
+.twiza-model .mstats{ margin-top:clamp(34px,4vw,56px); display:grid; grid-template-columns:repeat(4,1fr);
+  background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow-sm); overflow:hidden; }
+.twiza-model .mstat{ display:flex; align-items:center; gap:16px; padding:22px clamp(16px,1.8vw,24px); min-width:0; }
+.twiza-model .mstat + .mstat{ border-inline-start:1px solid var(--line); }
+.twiza-model .mstat__ph{ width:56px; height:56px; flex:none; border-radius:50%; overflow:hidden; background:var(--cream); }
+.twiza-model .mstat__ph img{ width:100%; height:100%; object-fit:cover; }
+.twiza-model .mstat__body{ min-width:0; }
+.twiza-model .mstat__n{ font-family:var(--font-head); font-size:clamp(24px,2.2vw,30px); font-weight:600; line-height:1; }
+.twiza-model .mstat__l{ font-size:13.5px; font-weight:600; margin-top:6px; }
+.twiza-model .mstat__s{ font-size:12px; color:var(--muted); margin-top:3px; line-height:1.45; }
+
+/* ---- 2 · L'ESPRIT DE TWIZA ---- */
+.twiza-model .msoul__grid{ display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);
+  gap:clamp(30px,5vw,72px); align-items:center; }
+.twiza-model .msoul__media{ position:relative; margin:0; border-radius:var(--radius); overflow:hidden; aspect-ratio:4/5; }
+.twiza-model .msoul__media img{ width:100%; height:100%; object-fit:cover; }
+.twiza-model .msoul__mark{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:clamp(104px,15vw,186px); height:auto; opacity:.94;
+  filter:drop-shadow(0 2px 14px rgba(0,0,0,.3)); }
+.twiza-model .msoul__text{ min-width:0; }
+.twiza-model .msoul__text h2{ font-size:clamp(28px,3.4vw,46px); margin-top:16px; line-height:1.12; }
+
+.twiza-model .mrows{ list-style:none; padding:0; margin:26px 0 0; }
+.twiza-model .mrows li{ display:grid; grid-template-columns:48px minmax(0,1fr); gap:18px;
+  align-items:start; padding:18px 0; }
+.twiza-model .mrows li + li{ border-top:1px solid var(--line); }
+.twiza-model .mrows__ic{ width:48px; height:48px; border-radius:50%; background:var(--cream);
+  border:1px solid var(--line); display:flex; align-items:center; justify-content:center; color:var(--ink); }
+.twiza-model .mrows__ic svg{ width:23px; height:23px; }
+.twiza-model .mrows p{ font-size:15px; color:var(--muted); line-height:1.7; }
+.twiza-model .mrows p b{ color:var(--ink); font-weight:600; }
+
+.twiza-model .mquote{ margin:26px 0 0; padding-inline-start:22px; border-inline-start:3px solid var(--accent); }
+.twiza-model .mquote::before{ content:"\201C"; display:block; font-family:var(--font-head);
+  font-size:46px; line-height:.7; color:var(--accent); }
+.twiza-model .mquote p{ margin-top:10px; font-family:var(--font-head); font-style:italic;
+  font-size:19px; line-height:1.5; color:var(--mhead); }
+.twiza-model .mquote cite{ display:block; margin-top:12px; font-style:normal; font-size:11px; font-weight:700;
+  letter-spacing:.14em; text-transform:uppercase; color:var(--accent-deep); }
+
+/* ---- shared: highlight cards (§3 §4 §5 §6) ---- */
+.twiza-model .mhl{ display:flex; gap:14px; align-items:flex-start; margin:0;
+  border-radius:var(--radius); padding:22px clamp(18px,2vw,24px); }
+.twiza-model .mhl p{ font-size:14.5px; line-height:1.65; color:var(--muted); }
+.twiza-model .mhl p b{ color:var(--ink); font-weight:600; }
+.twiza-model .mhl--soft{ background:var(--orange-tint); border:1px solid var(--accent-soft); }
+.twiza-model .mhl--green{ background:var(--mgreen); }
+.twiza-model .mhl--green p,.twiza-model .mhl--green p b{ color:#fff; }
+.twiza-model .mhl__ic{ width:44px; height:44px; flex:none; border-radius:12px; background:#fff;
+  border:1px solid var(--accent-soft); color:var(--accent-deep);
+  display:flex; align-items:center; justify-content:center; }
+.twiza-model .mhl__ic svg{ width:22px; height:22px; }
+.twiza-model .mhl--green .mhl__ic{ background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.24); color:#fff; }
+/* the icon slot as the brand mark rather than a glyph. A rotated inner box —
+   --khatem is a hairline outline and reads as a dot at this size. */
+.twiza-model .mhl__ic--dia{ position:relative; }
+.twiza-model .mhl__ic--dia::before{ content:""; position:absolute; top:50%; left:50%;
+  width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:2px; transform:rotate(45deg);
+  background:linear-gradient(135deg, var(--green) 0 50%, var(--accent) 50% 100%); }
+/* the icon-less variant: a quote box (§4) */
+.twiza-model .mhl--quote{ position:relative; padding-inline-start:56px; }
+.twiza-model .mhl--quote::before{ content:"\201C"; position:absolute; inset-inline-start:22px; top:16px;
+  font-family:var(--font-head); font-size:40px; line-height:1; color:var(--accent); }
+
+/* ---- shared: divided icon columns (§4 three-up, §7 four-up) ---- */
+.twiza-model .mcols{ list-style:none; margin:30px 0 0; padding:0; display:grid; }
+.twiza-model .mcols--3{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+.twiza-model .mcols--4{ grid-template-columns:repeat(4,minmax(0,1fr)); }
+.twiza-model .mcols li{ padding:4px clamp(12px,1.4vw,18px); min-width:0; }
+.twiza-model .mcols li:first-child{ padding-inline-start:0; }
+.twiza-model .mcols li + li{ border-inline-start:1px solid var(--line); }
+.twiza-model .mcols__ic{ display:flex; width:40px; height:40px; align-items:center;
+  justify-content:center; color:var(--green-deep); }
+.twiza-model .mcols li:nth-child(even) .mcols__ic{ color:var(--accent-deep); }
+.twiza-model .mcols__ic svg{ width:32px; height:32px; }
+.twiza-model .mcols h3{ font-family:var(--font-body); font-size:12px; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase; margin:12px 0 8px; color:var(--ink); }
+.twiza-model .mcols p{ font-size:12.5px; color:var(--muted); line-height:1.6; }
+
+/* ---- shared: the dark-green panel laid over a photograph (§4 §7) ---- */
+.twiza-model .mpanel{ position:absolute; inset-inline-end:0; bottom:8%; width:min(74%,346px);
+  background:var(--mgreen); color:#fff; padding:16px clamp(16px,1.8vw,22px);
+  border-start-start-radius:var(--radius); border-end-start-radius:var(--radius); }
+.twiza-model .mpanel__row{ display:flex; align-items:center; gap:14px; padding:11px 0; }
+.twiza-model .mpanel__row + .mpanel__row{ border-top:1px solid rgba(255,255,255,.16); }
+.twiza-model .mpanel__ic{ width:40px; height:40px; flex:none; border-radius:50%;
+  border:1px solid rgba(255,255,255,.3); display:flex; align-items:center; justify-content:center; }
+.twiza-model .mpanel__ic svg{ width:20px; height:20px; }
+.twiza-model .mpanel__row > div{ min-width:0; }
+.twiza-model .mpanel__row strong{ display:block; font-family:var(--font-head); font-size:23px;
+  font-weight:600; color:var(--accent); line-height:1.1; }
+.twiza-model .mpanel__row span{ display:block; margin-top:2px; font-size:12px; line-height:1.45; opacity:.92; }
+
+/* ---- 3 · LA VENTE SOLIDAIRE ---- */
+.twiza-model .msolid__grid{ display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  gap:clamp(28px,4vw,56px); align-items:center; }
+.twiza-model .msolid__text{ min-width:0; }
+.twiza-model .msolid__text h2{ font-size:clamp(29px,3.6vw,48px); margin-top:14px; line-height:1.1; }
+/* the mockup sets this line in a script face; the house has none, so it takes
+   the brand serif in italic — the most expressive voice the theme owns */
+.twiza-model .mscript{ margin-top:18px; font-family:var(--font-head); font-style:italic;
+  font-size:clamp(18px,1.9vw,25px); line-height:1.45; color:var(--ink); }
+.twiza-model .mscript em{ font-style:italic; color:var(--accent); }
+
+.twiza-model .msolid__after{ margin-top:clamp(32px,4vw,52px); display:grid;
+  grid-template-columns:minmax(0,.36fr) minmax(0,1fr); gap:22px; align-items:start; }
+.twiza-model .mchange{ background:#fff; border:1px solid var(--line); border-radius:var(--radius);
+  padding:24px clamp(16px,2vw,28px) 28px; }
+.twiza-model .mchange__h{ display:flex; align-items:center; justify-content:center; gap:14px;
+  font-family:var(--font-head); font-size:14.5px; font-weight:700; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--mhead); }
+.twiza-model .mchange__h::before,.twiza-model .mchange__h::after{ content:""; width:26px; height:1px;
+  background:var(--accent); opacity:.65; }
+.twiza-model .mchange__grid{ list-style:none; margin:24px 0 0; padding:0;
+  display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+.twiza-model .mchange__grid li{ padding:4px clamp(10px,1.2vw,18px); min-width:0; }
+.twiza-model .mchange__grid li:first-child{ padding-inline-start:0; }
+.twiza-model .mchange__grid li + li{ border-inline-start:1px solid var(--line); }
+.twiza-model .mchange__ic{ display:flex; width:38px; height:38px; align-items:center;
+  justify-content:center; color:var(--accent-deep); }
+.twiza-model .mchange__ic svg{ width:30px; height:30px; }
+.twiza-model .mchange h4{ font-family:var(--font-body); font-size:12px; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase; margin:12px 0 8px; color:var(--ink); }
+.twiza-model .mchange p{ font-size:12.5px; color:var(--muted); line-height:1.6; }
+
+/* ---- shared: full-width bars (§3 accent CTA, §7 soft quote) ---- */
+.twiza-model .mbar{ display:grid; align-items:center; border-radius:var(--radius);
+  margin-top:clamp(26px,3vw,40px); }
+.twiza-model .mbar--accent{ grid-template-columns:auto minmax(0,1fr) auto auto; gap:clamp(14px,1.8vw,22px);
+  background:var(--accent); color:#fff; padding:22px clamp(20px,2.6vw,34px);
+  box-shadow:0 16px 34px -20px var(--accent); transition:background .25s var(--ease); }
+.twiza-model .mbar--accent:hover{ background:var(--accent-deep); }
+.twiza-model .mbar__ic{ width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; }
+.twiza-model .mbar__ic svg{ width:32px; height:32px; }
+.twiza-model .mbar__t{ font-family:var(--font-head); font-size:clamp(18px,2.1vw,26px);
+  font-weight:600; line-height:1.3; }
+.twiza-model .mbar__arr{ width:22px; height:22px; flex:none; }
+.twiza-model .mbar__s{ max-width:280px; padding-inline-start:clamp(16px,2vw,24px);
+  border-inline-start:1px solid rgba(255,255,255,.36); font-size:13px; line-height:1.5; opacity:.94; }
+
+.twiza-model .mbar--soft{ grid-template-columns:auto minmax(0,1fr) auto; gap:clamp(16px,2.4vw,34px);
+  background:var(--cream-2); padding:24px clamp(20px,2.6vw,34px); }
+.twiza-model .mbar__q{ width:58px; height:58px; flex:none; border-radius:50%; background:var(--accent-soft);
+  color:var(--accent); display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-head); font-size:44px; line-height:1; padding-top:20px; }
+.twiza-model .mbar--soft .mbar__t{ color:var(--mhead); font-size:clamp(17px,2vw,24px); line-height:1.4; }
+.twiza-model .mbar--soft .mbar__t b{ color:var(--accent-deep); font-weight:600; }
+.twiza-model .mbar__end{ text-align:center; padding-inline-start:clamp(16px,2.4vw,34px);
+  border-inline-start:1px solid var(--line); }
+
+/* ---- 4 · POURQUOI TWIZA ---- */
+.twiza-model .mterr__grid{ display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  gap:clamp(28px,4vw,60px); align-items:center; }
+.twiza-model .mterr__text{ min-width:0; }
+.twiza-model .mterr__text h2{ font-size:clamp(29px,3.6vw,48px); margin-top:14px; line-height:1.1; }
+.twiza-model .mterr__text .mhl--quote{ margin-top:28px; }
+.twiza-model .mterr__media{ position:relative; margin:0; border-radius:var(--radius);
+  overflow:hidden; aspect-ratio:4/5; }
+.twiza-model .mterr__media img{ width:100%; height:100%; object-fit:cover; }
+
+.twiza-model .mbridge{ margin-top:clamp(24px,3vw,38px); display:flex; align-items:center;
+  gap:18px; flex-wrap:wrap; background:#fff; border:1px solid var(--line);
+  border-radius:var(--radius); box-shadow:var(--shadow-sm); padding:20px clamp(20px,2.4vw,32px); }
+.twiza-model .mbridge__dia{ width:11px; height:11px; flex:none; border-radius:2px;
+  transform:rotate(45deg);
+  background:linear-gradient(135deg, var(--green) 0 50%, var(--accent) 50% 100%); }
+.twiza-model .mbridge p{ flex:1 1 320px; font-family:var(--font-head);
+  font-size:clamp(17px,2vw,23px); color:var(--mhead); }
+.twiza-model .mbridge p b{ color:var(--accent-deep); font-weight:600; }
+
+/* ---- 5 · UN MODÈLE INTÉGRÉ ---- */
+.twiza-model .mloop__grid{ display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  gap:clamp(28px,4vw,56px); align-items:center; }
+.twiza-model .mloop__text{ min-width:0; }
+.twiza-model .mloop__text h2{ font-size:clamp(29px,3.6vw,48px); margin-top:14px; line-height:1.1; }
+.twiza-model .mloop__text .mhl{ margin-top:26px; }
+.twiza-model .mtraits{ list-style:none; margin:clamp(28px,3.4vw,44px) 0 0;
+  padding:24px clamp(16px,2.2vw,28px); display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(16px,2vw,30px); background:#fff; border:1px solid var(--line); border-radius:var(--radius); }
+.twiza-model .mtraits li{ display:grid; grid-template-columns:52px minmax(0,1fr); gap:16px; align-items:start; }
+.twiza-model .mtraits__ic{ width:52px; height:52px; border-radius:14px; color:#fff;
+  display:flex; align-items:center; justify-content:center; }
+/* the four accents are the mockup's own — green, orange, olive, violet */
+.twiza-model .mtraits__ic--1{ background:var(--mgreen); }
+.twiza-model .mtraits__ic--2{ background:var(--accent); }
+.twiza-model .mtraits__ic--3{ background:#8A7B2E; }
+.twiza-model .mtraits__ic--4{ background:#6C5A8E; }
+.twiza-model .mtraits__ic svg{ width:26px; height:26px; }
+.twiza-model .mtraits h3{ font-family:var(--font-body); font-size:12px; font-weight:700;
+  letter-spacing:.1em; text-transform:uppercase; color:var(--ink); }
+.twiza-model .mtraits p{ margin-top:8px; font-size:12.5px; color:var(--muted); line-height:1.6; }
+
+/* ---- 6 · NOS UNIVERS ---- */
+.twiza-model .muniv__grid{ display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+  gap:clamp(30px,5vw,72px); align-items:center; }
+.twiza-model .muniv__text{ min-width:0; }
+.twiza-model .muniv__text h2{ font-size:clamp(29px,3.6vw,48px); margin-top:16px; line-height:1.12; }
+.twiza-model .muniv__text .mhl{ margin-top:26px; }
+
+/* ---- 7 · NOS PARTENAIRES ---- */
+.twiza-model .mpart__grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(28px,4vw,56px); align-items:center; }
+.twiza-model .mpart__text{ min-width:0; }
+.twiza-model .mpart__text h2{ font-size:clamp(28px,3.4vw,46px); margin-top:16px; line-height:1.12; }
+.twiza-model .mpart__media{ position:relative; margin:0; border-radius:var(--radius);
+  overflow:hidden; aspect-ratio:1/1; }
+.twiza-model .mpart__media img{ width:100%; height:100%; object-fit:cover; }
+/* the quote panel is inset on both sides, unlike the stats panel it inherits from */
+.twiza-model .mpanel--quote{ inset-inline:5%; bottom:5%; width:auto;
+  border-radius:var(--radius); padding:22px clamp(18px,2vw,26px); }
+.twiza-model .mpanel--quote::before{ content:"\201C"; display:block; font-family:var(--font-head);
+  font-size:40px; line-height:.7; color:var(--accent); }
+.twiza-model .mpanel--quote p{ margin-top:10px; font-family:var(--font-head);
+  font-size:clamp(15px,1.6vw,20px); line-height:1.5; }
+.twiza-model .mpanel--quote p b{ color:var(--accent); font-weight:600; }
+
+.twiza-model .mlogos{ margin-top:clamp(26px,3vw,42px); }
+.twiza-model .mlogos__h{ display:flex; align-items:center; gap:16px; font-family:var(--font-body);
+  font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+.twiza-model .mlogos__h::before,.twiza-model .mlogos__h::after{ content:""; flex:1; height:1px; background:var(--line); }
+.twiza-model .mlogos img{ width:100%; height:auto; margin-top:18px; }
+
+/* ---- 8 · NOTRE IMPACT ---- */
+.twiza-model .mimpact__grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:clamp(28px,4vw,56px); align-items:center; }
+.twiza-model .mimpact__text{ min-width:0; }
+.twiza-model .mimpact__text h2{ font-size:clamp(30px,3.8vw,50px); margin-top:16px; line-height:1.1; }
+.twiza-model .mimpact__media{ margin:0; min-width:0; }
+/* the mockup's organic mask, approximated with an asymmetric radius */
+.twiza-model .mimpact__media img{ width:100%; aspect-ratio:16/10; object-fit:cover;
+  border-radius:56% 44% 48% 52% / 62% 58% 42% 38%; }
+
+.twiza-model .mfigures{ list-style:none; margin:clamp(28px,3.4vw,46px) 0 0; padding:0;
+  display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
+.twiza-model .mfigures li{ text-align:center; padding:8px clamp(8px,1.2vw,16px); min-width:0; }
+.twiza-model .mfigures li + li{ border-inline-start:1px solid var(--line); }
+.twiza-model .mfigures__ic{ display:flex; justify-content:center; color:var(--accent); }
+.twiza-model .mfigures__ic svg{ width:34px; height:34px; }
+.twiza-model .mfigures__n{ font-family:var(--font-head); font-size:clamp(22px,2.4vw,32px);
+  font-weight:600; margin-top:12px; line-height:1.1; color:var(--mhead); }
+.twiza-model .mfigures li:nth-child(even) .mfigures__n{ color:var(--accent); }
+.twiza-model .mfigures__n span{ font-size:.6em; }
+.twiza-model .mfigures__l{ margin-top:8px; font-size:12.5px; color:var(--muted); line-height:1.5; }
+
+.twiza-model .mmore{ display:inline-flex; align-items:center; gap:20px; margin-top:clamp(24px,3vw,40px); }
+.twiza-model .mmore__ic{ width:56px; height:56px; flex:none; border-radius:50%;
+  border:1.5px solid var(--accent); color:var(--accent); display:flex; align-items:center;
+  justify-content:center; transition:background .25s var(--ease), color .25s; }
+.twiza-model .mmore:hover .mmore__ic{ background:var(--accent); color:#fff; }
+.twiza-model .mmore__ic .arr{ width:22px; height:22px; }
+.twiza-model .mmore__body strong{ display:block; font-family:var(--font-head); font-size:18px;
+  font-weight:600; color:var(--mhead); }
+.twiza-model .mmore__body small{ display:block; margin-top:6px; font-size:12.5px;
+  color:var(--muted); line-height:1.55; max-width:420px; }
+
+/* ---- 9 · ENSEMBLE ---- */
+/* Full-bleed on its own (it is not a .section — it pays no --section-y, the
+   photograph sets the height). isolation:isolate keeps the z-index:-1 scrim
+   from escaping behind the page background. */
+.twiza-model .mtogether{ position:relative; overflow:hidden; isolation:isolate; display:flex;
+  align-items:center; min-height:clamp(500px,56vw,700px);
+  margin-left:calc(50% - 50vw); margin-right:calc(50% - 50vw); background:var(--cream); }
+.twiza-model .mtogether__bg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2; }
+.twiza-model .mtogether::before{ content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(to right, var(--cream) 0%, rgba(251,247,240,.94) 34%,
+    rgba(251,247,240,.56) 56%, rgba(251,247,240,0) 82%); }
+.twiza-model .mtogether__inner{ padding-block:clamp(48px,6vw,86px); }
+.twiza-model .mtogether h2{ font-size:clamp(30px,4.2vw,58px); line-height:1.08; margin-top:14px; }
+.twiza-model .mtogether__rule{ display:block; width:56px; height:2px; margin-top:26px;
+  background:var(--accent); border-radius:2px; }
+.twiza-model .mtogether .mbody{ max-width:430px; }
+.twiza-model .mtogether .mbody em{ font-style:normal; font-weight:600; color:var(--accent-deep); }
+
+.twiza-model .mpaths{ list-style:none; margin:clamp(32px,4vw,54px) 0 0; padding:0;
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); max-width:690px; }
+.twiza-model .mpaths li + li{ border-inline-start:1px solid rgba(43,37,30,.14); }
+.twiza-model .mpaths a{ display:flex; flex-direction:column; align-items:center; gap:4px;
+  padding:8px 10px; text-align:center; }
+.twiza-model .mpaths__ic{ width:62px; height:62px; border-radius:50%; border:1.5px solid var(--accent);
+  color:var(--accent); background:rgba(255,255,255,.5); display:flex; align-items:center;
+  justify-content:center; transition:background .25s var(--ease), color .25s; }
+.twiza-model .mpaths a:hover .mpaths__ic{ background:var(--accent); color:#fff; }
+.twiza-model .mpaths__ic svg{ width:28px; height:28px; }
+.twiza-model .mpaths__t{ font-family:var(--font-head); font-size:18px; font-weight:600;
+  margin-top:8px; color:var(--mhead); }
+.twiza-model .mpaths__s{ font-size:11px; font-weight:700; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--accent-deep); }
+.twiza-model .mpaths__arr{ width:18px; height:18px; margin-top:4px; color:var(--ink); opacity:.5; }
+
+/* ════════ RESPONSIVE ════════
+   Every inline rule between grid cells is dropped here: once a track count
+   drops, `li + li` draws a border in the middle of a row instead of between
+   columns. Cards get their own outline back where they need one. */
 @media (max-width:1080px){
-  .twiza-model[dir="rtl"] .mhero__text{ padding:36px 0; }
+  .twiza-model .mhero__grid,
+  .twiza-model .msoul__grid,
+  .twiza-model .msolid__grid,
+  .twiza-model .mterr__grid,
+  .twiza-model .mloop__grid,
+  .twiza-model .muniv__grid,
+  .twiza-model .mpart__grid,
+  .twiza-model .mimpact__grid{ grid-template-columns:minmax(0,1fr); }
+  /* the photograph leads on a narrow screen everywhere it led on a wide one */
+  .twiza-model .msoul__media,
+  .twiza-model .mterr__media,
+  .twiza-model .mpart__media{ aspect-ratio:16/11; }
+
+  .twiza-model .mstats{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px;
+    background:transparent; border:0; box-shadow:none; overflow:visible; }
+  .twiza-model .mstat{ background:#fff; border:1px solid var(--line); border-radius:var(--radius-sm); }
+
+  .twiza-model .msolid__after{ grid-template-columns:minmax(0,1fr); }
+  .twiza-model .mchange__grid{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 0; }
+  .twiza-model .mcols--4{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 0; }
+  .twiza-model .mtraits{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .twiza-model .mfigures{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px 0; }
+  .twiza-model .mchange__grid li,
+  .twiza-model .mcols li,
+  .twiza-model .mfigures li,
+  .twiza-model .mpaths li{ border-inline-start:0; padding-inline-start:clamp(12px,1.4vw,18px); }
+  .twiza-model .mcols li:first-child{ padding-inline-start:clamp(12px,1.4vw,18px); }
+
+  /* the stats panel stops floating over the photo and becomes its own block */
+  .twiza-model .mpanel{ position:static; width:auto; margin-top:14px; border-radius:var(--radius); }
+  .twiza-model .mpanel--quote{ margin-top:14px; }
+  .twiza-model .mterr__media,
+  .twiza-model .mpart__media{ overflow:visible; border-radius:0; }
+  .twiza-model .mterr__media img,
+  .twiza-model .mpart__media img{ border-radius:var(--radius); }
+
+  .twiza-model .mbar--accent{ grid-template-columns:auto minmax(0,1fr) auto; row-gap:14px; }
+  .twiza-model .mbar__s{ grid-column:1/-1; max-width:none; padding-inline-start:0;
+    border-inline-start:0; padding-top:14px; border-top:1px solid rgba(255,255,255,.36); }
+  .twiza-model .mbar--soft{ grid-template-columns:auto minmax(0,1fr); row-gap:18px; }
+  .twiza-model .mbar__end{ grid-column:1/-1; text-align:start; padding-inline-start:0;
+    border-inline-start:0; padding-top:18px; border-top:1px solid var(--line); }
+
+  .twiza-model .mtogether{ min-height:0; }
+  .twiza-model .mtogether::before{ background:linear-gradient(to bottom,
+    rgba(251,247,240,.96) 0%, rgba(251,247,240,.9) 46%, rgba(251,247,240,.72) 100%); }
+  .twiza-model .mpaths{ max-width:none; }
+}
+
+@media (max-width:620px){
+  .twiza-model .mstats,
+  .twiza-model .mchange__grid,
+  .twiza-model .mcols--3,
+  .twiza-model .mcols--4,
+  .twiza-model .mtraits{ grid-template-columns:minmax(0,1fr); }
+  .twiza-model .mfigures,
+  .twiza-model .mpaths{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 0; }
+  .twiza-model .mbar--accent{ grid-template-columns:auto minmax(0,1fr); }
+  .twiza-model .mbar__arr{ display:none; }
+  .twiza-model .mmore{ gap:14px; }
+  .twiza-model .mrows li{ grid-template-columns:40px minmax(0,1fr); gap:14px; }
+  .twiza-model .mrows__ic{ width:40px; height:40px; }
+  .twiza-model .mrows__ic svg{ width:20px; height:20px; }
+}
+
+/* ════════ RTL / ARABIC ════════
+   The grids mirror on their own (tracks follow `direction`) and every rule
+   between cells is already logical. What is left is the handful of things
+   direction cannot reach: glyphs that point, and painted gradients. */
+.twiza-model[dir="rtl"] .arr{ transform:scaleX(-1); }
+.twiza-model[dir="rtl"] .tlink:hover .arr{ transform:scaleX(-1) translateX(4px); }
+.twiza-model[dir="rtl"] .mtogether::before{ background:linear-gradient(to left,
+  var(--cream) 0%, rgba(251,247,240,.94) 34%, rgba(251,247,240,.56) 56%, rgba(251,247,240,0) 82%); }
+.twiza-model[dir="rtl"] .mimpact__media img{ border-radius:44% 56% 52% 48% / 58% 62% 38% 42%; }
+/* Cairo/El Messiri have no italic — the quote and the script line take weight
+   and colour instead, and Arabic needs the extra leading */
+.twiza-model[dir="rtl"] .mquote p,
+.twiza-model[dir="rtl"] .mscript{ font-style:normal; }
+.twiza-model[dir="rtl"] .mbody,
+.twiza-model[dir="rtl"] .mlead,
+.twiza-model[dir="rtl"] .mrows p,
+.twiza-model[dir="rtl"] .mcols p,
+.twiza-model[dir="rtl"] .mchange p,
+.twiza-model[dir="rtl"] .mtraits p,
+.twiza-model[dir="rtl"] .mhl p{ line-height:1.9; }
+.twiza-model[dir="rtl"] .eyebrow--stack::after{ background-position:right 0, right 32px; }
+@media (max-width:1080px){
+  .twiza-model[dir="rtl"] .mtogether::before{ background:linear-gradient(to bottom,
+    rgba(251,247,240,.96) 0%, rgba(251,247,240,.9) 46%, rgba(251,247,240,.72) 100%); }
 }
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -2110,14 +2433,9 @@ body.cms-id-12 #content.twiza-territory{ margin-top:calc(-1 * var(--gutter, 24px
   .tw-footer__news .tw-news-field button[type="submit"]{ flex:1 1 100%; width:100%; padding:13px 22px; }
 }
 
-/* --- 2) NOTRE MODÈLE hero media: aspect-ratio 5/4 + min-height:360 derived a
-   450px min-width on narrow screens → overflow. Use an explicit fluid height
-   (no ratio) below 1080 and let the grid cell shrink. */
-.twiza-model .mhero__grid > *{ min-width:0; }
-@media (max-width:1080px){
-  .twiza-model .mhero__media{ aspect-ratio:auto; width:100%; min-width:0;
-    height:clamp(300px,62vw,420px); min-height:0; }
-}
+/* --- 2) (was: a NOTRE MODÈLE hero-media overflow fix. Dropped 2026-08-07 with
+   the seven-section page it patched — .mhero__media no longer exists, and the
+   rebuilt hero carries minmax(0,…) tracks so the cell can shrink on its own.) */
 
 /* --- 3) PRODUCT image thumbnails: the 111px thumb-strip overflowed at ≤360px.
    Allow the thumbs to wrap and keep the gallery within the viewport. */

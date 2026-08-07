@@ -1,18 +1,38 @@
 {**
  * TWIZA Clair — "Notre modèle" experience page (CMS id 10)
  *
+ * Rebuilt 2026-08-07 from the nine design mockups (shots/notre-modele-section-*).
+ * The previous seven-section version (hero / pourquoi / 6 étapes / équipe /
+ * responsables / partenaires / vision) is gone: the mockups carry no équipe or
+ * responsables band, and that was a content decision, not an oversight.
+ *
+ * Sections: 1 hero · 2 l'esprit de Twiza · 3 la vente solidaire ·
+ *           4 pourquoi Twiza · 5 le modèle intégré · 6 nos univers ·
+ *           7 nos partenaires · 8 notre impact · 9 ensemble.
+ * Bands alternate cream/white so the page keeps the homepage's rhythm.
+ *
  * Fully self-contained & bilingual (FR / AR). All copy lives in the $T
  * dictionary below, keyed by the active shop language, so the same markup
- * renders correctly on /fr/ and /ar/ (with RTL). Names of partners / people
- * are proper nouns and stay identical across languages.
+ * renders on /fr/ and /ar/ (with RTL). Proper nouns stay identical.
  *
  * Design system: reuses the homepage primitives by wrapping content in
  * `.twiza-home` (typography, .section full-bleed, .wrap, .bg-*, .eyebrow,
- * .section-head, .btn--*). Page-specific components (.mhero, .why4, .timeline,
- * .profiles, .partners, .vision) + RTL live under `.twiza-model` in twiza.3.css.
+ * .btn--*). Page-specific components live under `.twiza-model` in twiza.4.css.
  *
- * To translate via the Back Office instead, the strings can later be migrated
- * to {l s='…' d='Shop.Theme.Twiza'} — kept inline here for reliability.
+ * ⚠ FIVE IMAGE SLOTS ARE PLACEHOLDERS (assets/img/twiza/ph/*.svg) — the three
+ *   diagrams, the univers collage and the partner logo strip. They were kept as
+ *   flat art by decision. Because their labels are baked into the artwork, each
+ *   one carries a FULL descriptive alt string in both languages: that is all an
+ *   Arabic reader, a screen reader or a crawler will ever get from them. Keep
+ *   those alts accurate when the real art lands.
+ *
+ * ⚠ THE PHOTOGRAPHS ARE PLACEHOLDERS TOO — borrowed from the existing theme
+ *   library so the layout holds. Every slot is listed in the handoff; swap the
+ *   *_img values as the real photography arrives.
+ *
+ * ⚠ EVERY FIGURE IS A PLACEHOLDER taken from the mockups, and the mockups
+ *   disagree with each other (30+ vs 12+ territoires, 5 000+ vs 10 000+
+ *   artisans). Do not treat these as published numbers until confirmed.
  *}
 
 {* ---- asset base (child theme) ---- *}
@@ -21,272 +41,615 @@
 {else}
   {assign var=img value="`$urls.theme_assets`img/twiza/"}
 {/if}
+{assign var=ph value="`$img`ph/"}
 {assign var=isRTL value=($language.iso_code == 'ar')}
 
-{* ---- icon paths (language-independent) ---- *}
-{assign var=WIC value=[
-  '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
-  '<path d="M3 18v-3a9 9 0 0 1 18 0v3"/><path d="M3 18h4v-4M21 18h-4v-4M12 6V3"/>',
-  '<path d="M12 21s-7-4.6-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7-2.3c0 4.7-7 9.3-7 9.3Z"/>',
-  '<path d="M3 21h18"/><path d="M7 21V11M12 21V7M17 21v-6"/><path d="M5 11l4-4 3 3 6-6"/>'
+{* ---- destinations (see §links in the handoff) ---- *}
+{assign var=uShop value=$link->getCategoryLink(2)}
+{assign var=uUnivers value=$link->getCMSLink(13)}
+{assign var=uContact value=$urls.pages.contact}
+{assign var=uTerr value="`$urls.base_url`#territoires"}
+
+{* ---- icon set (language-independent, 24×24 stroked) ---- *}
+{assign var=IC value=[
+  'users'=>'<path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="9.5" cy="8" r="3.2"/><path d="M17.2 14.3a3.5 3.5 0 0 1 2.8 3.2V19"/><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6"/>',
+  'home'=>'<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-8.5Z"/><path d="M9.5 20v-5.5h5V20"/>',
+  'heart'=>'<path d="M12 20.3 4.8 13a4.4 4.4 0 1 1 7.2-4.9A4.4 4.4 0 1 1 19.2 13L12 20.3Z"/>',
+  'chart'=>'<path d="M4 20h16"/><path d="M7.5 20v-5M12 20V9.5M16.5 20v-8"/><path d="m5 10 4-4 3.5 3.5L19 3"/>',
+  'pin'=>'<path d="M12 21s-6.5-5.4-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.4"/>',
+  'shield'=>'<path d="m12 3 7 3v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6l7-3Z"/><path d="m9 12 2 2 4-4"/>',
+  'mountain'=>'<path d="M3 19h18"/><path d="m3 19 5.5-8 3.5 5 2.5-3.5L21 19"/><circle cx="17" cy="6" r="1.9"/>',
+  'network'=>'<circle cx="12" cy="12" r="8.4"/><path d="M12 3.6c2.5 2.3 2.5 14.5 0 16.8M12 3.6c-2.5 2.3-2.5 14.5 0 16.8"/><path d="M4.2 9.4h15.6M4.2 14.6h15.6"/>',
+  'handshake'=>'<path d="M3 10.5 6.5 7a2 2 0 0 1 2.8 0L12 9.7 14.7 7a2 2 0 0 1 2.8 0L21 10.5"/><path d="M21 10.5v3.2l-3.4 3.4a1.7 1.7 0 0 1-2.4 0L12 13.9l-3.2 3.2a1.7 1.7 0 0 1-2.4 0L3 13.7v-3.2"/>',
+  'globe'=>'<circle cx="12" cy="12" r="8.4"/><path d="M3.6 12h16.8"/><path d="M12 3.6c2.4 2.4 2.4 14.4 0 16.8M12 3.6c-2.4 2.4-2.4 14.4 0 16.8"/>',
+  'target'=>'<circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/>',
+  'briefcase'=>'<rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5"/><path d="M3 12.5h18"/>',
+  'expert'=>'<circle cx="9.5" cy="8" r="3.4"/><path d="M3.5 19.5v-1a4 4 0 0 1 4-4h4"/><path d="m17.5 12.5 1.3 2.5 2.7.4-2 1.9.5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-1.9 2.7-.4 1.3-2.5Z"/>',
+  'coins'=>'<ellipse cx="12" cy="6" rx="7.4" ry="2.9"/><path d="M4.6 6v12c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9V6"/><path d="M4.6 12c0 1.6 3.3 2.9 7.4 2.9s7.4-1.3 7.4-2.9"/>',
+  'bag'=>'<path d="M5.5 8h13l1 12.5h-15L5.5 8Z"/><path d="M9 8V6.2a3 3 0 0 1 6 0V8"/>',
+  'basket'=>'<path d="M4 9.5h16l-1.4 9a2 2 0 0 1-2 1.7H7.4a2 2 0 0 1-2-1.7L4 9.5Z"/><path d="m8.5 9.5 2.2-5M15.5 9.5l-2.2-5"/><path d="M9.5 13.5v3M14.5 13.5v3"/>',
+  'arrow'=>'<path d="M5 12h14M13 6l6 6-6 6"/>'
 ]}
-{assign var=SIC value=[
-  '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-  '<path d="M3 8l9-4 9 4-9 4-9-4Z"/><path d="M7 10.5V15c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5v-4.5"/><path d="M21 8v5"/>',
-  '<path d="M12 3l2.4 1.6 2.9-.2.9 2.7 2.4 1.6-1 2.7 1 2.7-2.4 1.6-.9 2.7-2.9-.2L12 21l-2.4-1.5-2.9.2-.9-2.7L2.5 14l1-2.7-1-2.7 2.4-1.6.9-2.7 2.9.2L12 3Z"/><path d="m9 12 2 2 4-4"/>',
-  '<path d="M12 2l2.5 5 5.5.8-4 3.9.9 5.5L12 14.5 7.1 17.2 8 11.7l-4-3.9L9.5 7 12 2Z"/>',
-  '<path d="M5 8h14l-1 11H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
-  '<circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="M8 11l8-4M8 13l8 4"/>'
-]}
-{assign var=PIN value='<path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10Z"/><circle cx="12" cy="11" r="2.2"/>'}
 
 {* ---- copy dictionary ---- *}
 {if $isRTL}
   {assign var=T value=[
     'hero_eyebrow'=>'نموذجنا',
-    'hero_h1'=>'نموذجٌ في خدمة <em>المناطق</em> والنساء.',
-    'hero_sub'=>'تُحوِّل «تويزا»، التي طوّرتها Station A، المهارات المحلية إلى فرصٍ اقتصادية مستدامة عبر سلاسل قيمةٍ شاملة ومسؤولة.',
-    'hero_init'=>'مبادرة من', 'hero_cta1'=>'اكتشف منتجاتنا', 'hero_cta2'=>'تعرّف على نموذجنا',
-    'why_eyebrow'=>'غايتنا', 'why_h2'=>'لماذا وُجدت «تويزا»',
-    'why_p'=>'نموذجٌ صُمِّم لإطلاق الإمكانات الاقتصادية للمناطق ومواهبها.',
-    'steps_eyebrow'=>'كيف نعمل', 'steps_h2'=>'نموذجنا في 6 مراحل',
-    'steps_p'=>'نواكب التعاونيات بشكلٍ متكامل لبناء سلاسل قيمةٍ مستدامة وتنافسية.',
-    'team_eyebrow'=>'فريق تويزا', 'team_h2'=>'فريقٌ متعدد التخصصات في خدمة الأثر',
-    'team_p'=>'خبراءُ في التنمية المجالية والتجارة الإلكترونية والتسويق والجودة واللوجستيك ومواكبة التعاونيات، نعمل كل يومٍ لتعظيم الأثر الاقتصادي والاجتماعي لـ«تويزا».',
-    'team_s1l'=>'خبيرًا ملتزمًا', 'team_s2l'=>'أقطاب كفاءات', 'team_s3l'=>'رسالة مشتركة',
-    'team_cta'=>'تعرّف على الفريق',
-    'resp_eyebrow'=>'مسؤولو المشاريع', 'resp_h2'=>'مسؤولون مخصّصون لكل سلسلة قيمة',
-    'resp_p'=>'يتابع كلَّ مشروعٍ مسؤولٌ مخصّص يعمل مباشرة مع التعاونيات والشركاء المحليين لضمان الجودة والأداء والأثر.',
-    'part_eyebrow'=>'شركاؤنا', 'part_h2'=>'يرافقوننا لنذهب أبعد',
-    'vision_eyebrow'=>'رؤيتنا', 'vision_h2'=>'معًا، لنصنع مزيدًا من الفرص في المناطق.',
-    'vision_p'=>'نؤمن بأن تثمين المهارات ومواكبة التعاونيات وتيسير الولوج إلى الأسواق يتيح بناء اقتصادٍ أكثر شمولًا وأكثر خلقًا للقيمة للنساء والشابات والمناطق المغربية.',
-    'vision_cta'=>'انضمّ إلينا',
-    'hero_img'=>"`$img`notre-modele-hero.jpg",'team_img'=>"`$img`zarbia-store.jpg",'vision_img'=>"`$img`teaset-sun.jpg",
-    'cards'=>[
-      ['t'=>'لماذا تويزا؟','d'=>'تزخر العديد من المناطق بالمهارات والمواهب لكنها لا تزال تفتقر إلى الفرص الاقتصادية، خصوصًا للنساء القرويات والشابات الحاصلات على شهادات.'],
-      ['t'=>'رسالتنا','d'=>'بناء جسورٍ بين التعاونيات والمنتِجين والأسواق لتوليد مزيدٍ من الدخل والفرص المستدامة.'],
-      ['t'=>'التزامنا','d'=>'نموذجٌ تضامني وشفّاف يضع الإنسان والإنصاف والجودة في صميم كل مرحلة من سلسلة القيمة.'],
-      ['t'=>'أثرنا','d'=>'مزيدٌ من فرص العمل والدخل والآفاق للنساء والتعاونيات في المناطق المغربية.']
+    'hero_h1'=>'ليس المنتج هو ابتكارنا.<br><em>بل النموذج.</em>',
+    'hero_p1'=>'الصناعة التقليدية تملك المهارة أصلًا.<br>والمناطق تزخر بالثروات أصلًا.<br>والأسواق قائمة أصلًا.',
+    'hero_p2'=>'ابتكار «تويزا» هو ربط هذه الأبعاد الثلاثة داخل <b>نموذجٍ فريد</b> يحوّل المهارات الحرفية إلى <b>فرصٍ اقتصادية مستدامة</b>.',
+    'hero_cta'=>'استكشف السوق',
+    'hero_dia_alt'=>'رسمٌ توضيحي: الحرفيّون والمناطق والأسواق يجمعها نموذج «تويزا»، ومعها روافع النموذج الخمس — المواكبة، والتثمين، والتسويق، والبيع التضامني، والأثر.',
+    'stats'=>[
+      ['n'=>'+30','l'=>'مناطق مثمَّنة','s'=>'في كل أنحاء المغرب','img'=>"`$img`hero-souk.jpg"],
+      ['n'=>'+5 000','l'=>'حرفيّون مواكَبون','s'=>'بشغفٍ والتزام','img'=>"`$img`market-woman.jpg"],
+      ['n'=>'+800','l'=>'تعاونيات شريكة','s'=>'نساءٌ ورجالٌ ملتزمون','img'=>"`$img`zarbia-hall.jpg"],
+      ['n'=>'+20 000','l'=>'منتجات مُدرَجة','s'=>'أصيلة وذات جودة','img'=>"`$img`ceramic.jpg"]
     ],
-    'steps'=>[
-      ['t'=>'التعريف','d'=>'نحدّد الشُّعب والمهارات ذات الإمكانات العالية.'],
-      ['t'=>'المواكبة','d'=>'نواكب التعاونيات عبر التكوين وتعزيز القدرات.'],
-      ['t'=>'الهيكلة والجودة','d'=>'نساعد على تحسين معايير الإنتاج والجودة.'],
-      ['t'=>'التثمين','d'=>'نبتكر عوالم علاماتٍ تجارية ونُبرِز المنتجات وحكايات المنتِجين.'],
-      ['t'=>'التسويق','d'=>'نسوّق المنتجات تحت علامة «تويزا» عبر منصتنا للتجارة الإلكترونية وشركائنا.'],
-      ['t'=>'التوزيع العادل','d'=>'تُوزَّع الفرص بين التعاونيات وفق معايير واضحة للجودة والإنصاف.']
+
+    'soul_eyebrow'=>'روح تويزا',
+    'soul_h2'=>'قبل الإنترنت بزمن،<br>كانت «تويزا» توصل<br>المجتمعات ببعضها.',
+    'soul_img'=>"`$img`loom-zarbia.jpg",
+    'soul_rows'=>[
+      ['ic'=>'users','t'=>'في الثقافة الأمازيغية، تدلّ «تويزا» على تقليدٍ عريق قائم على <b>التعاون والتآزر</b>.'],
+      ['ic'=>'home','t'=>'كان أفراد المجتمع <b>يوحّدون جهودهم</b> لبناء منزل أو حصاد الحقول أو إعانة أسرة.'],
+      ['ic'=>'heart','t'=>'لم يكن أحدٌ ينجح وحده. كان الجميع يتقدّم <b>معًا</b>.']
     ],
-    'profiles'=>[
-      ['name'=>'Badre Said','img'=>"`$img`resp-badre-said.jpg",'role'=>'مسؤول','spec'=>'الصناعة التقليدية والعافية'],
-      ['name'=>'Oumaima Yahyai','img'=>"`$img`resp-oumaima-yahyai.jpg",'role'=>'مسؤولة','spec'=>'منتجات الأرض'],
-      ['name'=>'Redouane Agoudal','img'=>"`$img`resp-redouane-agoudal.jpg",'role'=>'مسؤول','spec'=>'التنمية المجالية'],
-      ['name'=>'Siham Bouklata','img'=>"`$img`resp-siham-bouklata.jpg",'role'=>'مسؤولة','spec'=>'الجودة والإنتاج']
+    'soul_quote'=>'روح «تويزا» هي الإيمان بأن القيمة تولد حين تتساند المواهب.',
+    'soul_cap'=>'قيمٌ أمازيغية، بالأمس واليوم',
+
+    'sol_eyebrow'=>'البيع التضامني',
+    'sol_h2'=>'وماذا لو لم يتوقف التضامن<br><em>عند الشراء؟</em>',
+    'sol_script'=>'في «تويزا»، نتقاسم أيضًا <em>فرص البيع</em>.',
+    'sol_p1'=>'في المنصات التجارية التقليدية، تذهب المبيعات غالبًا إلى البائعين الأكثر ظهورًا.',
+    'sol_p2'=>'<b>في «تويزا»، تُوزَّع كل طلبية بإنصاف بفضل خوارزمية البيع التضامني.</b> تمنح الأولوية لمن استفادوا أقل، ليتمكّن كلٌّ من النمو والعيش من مهارته وإشعاع منطقته.',
+    'sol_dia_alt'=>'رسمٌ توضيحي: طلبيةٌ ترد، ثم تحليل نشاط كل حرفي، ثم توزيعٌ تضامني يمنح الأولوية لمن استفادوا أقل من المبيعات.',
+    'sol_hl'=>'أكثر من مجرّد منصة تجارية، <b>«تويزا» محرّكُ فرصٍ</b> في خدمة <b>تجارةٍ أكثر عدلًا وإنسانية</b>.',
+    'sol_change_h'=>'ما الذي يتغيّر',
+    'sol_change'=>[
+      ['ic'=>'users','t'=>'مزيد من الإنصاف','d'=>'لكلٍّ فرصته في البيع والتقدّم.'],
+      ['ic'=>'chart','t'=>'مزيد من الدخل','d'=>'مزيدٌ من الحرفيين والتعاونيات يعيشون من نشاطهم.'],
+      ['ic'=>'pin','t'=>'مزيد من المناطق','d'=>'تبقى القيمة وتُخلق في الجهات الأكثر حاجةً إليها.'],
+      ['ic'=>'heart','t'=>'مزيد من المعنى','d'=>'يصبح كل شراءٍ فعلًا تضامنيًا ومسؤولًا.'],
+      ['ic'=>'shield','t'=>'مزيد من الثقة','d'=>'نظامٌ شفّاف وعادل ومسؤول.']
     ],
-    'partners'=>[
-      ['n'=>'Station A','s'=>'حاضنة وابتكار'],
-      ['n'=>'ONSSA','s'=>'شريك مؤسساتي'],
-      ['n'=>'Maroc PME','s'=>'شريك مؤسساتي'],
-      ['n'=>'ANAPEC','s'=>'شريك التشغيل'],
-      ['n'=>'Enabel','s'=>'التعاون البلجيكي'],
-      ['n'=>'USAID','s'=>'شريك التنمية']
+    'sol_cta'=>'اجعل من مشترياتك المقبلة فرصة',
+    'sol_cta_sub'=>'اكتشف المنتجات التي تمنح المناطق قيمةً أكبر.',
+
+    'terr_eyebrow'=>'لماذا تويزا',
+    'terr_h2'=>'لكل منطقة <em>حكاية.</em>',
+    'terr_p1'=>'من جبال الأطلس إلى واحات الجنوب، ومن المدن العتيقة إلى أبعد القرى، تزخر كل منطقة مغربية بمهاراتٍ ومواهب وموارد فريدة.',
+    'terr_p2'=>'وُجدت «تويزا» لتكشف هذه الثروة وتثمّنها وتفتح لها أبواب الأسواق.',
+    'terr_img'=>"`$img`souk-ceramics.jpg",
+    'terr_cols'=>[
+      ['ic'=>'mountain','t'=>'ثروة محلية','d'=>'مهاراتٌ أصيلة وموارد فريدة.'],
+      ['ic'=>'users','t'=>'مواهب محلية','d'=>'نساءٌ ورجالٌ شغوفون يُحيون منطقتهم.'],
+      ['ic'=>'network','t'=>'ربطٌ بالأسواق','d'=>'نربط المناطق بفرص اليوم والغد.']
+    ],
+    'terr_quote'=>'رسالتنا: أن نجعل من كل منطقة <b>فاعلًا اقتصاديًا</b> قويًا ومستدامًا.',
+    'terr_stats'=>[
+      ['ic'=>'pin','n'=>'+12','l'=>'جهات مغطّاة'],
+      ['ic'=>'users','n'=>'+1000','l'=>'مجتمعات مواكَبة'],
+      ['ic'=>'handshake','n'=>'+10000','l'=>'حرفيّون وتعاونيات مُعبَّؤون'],
+      ['ic'=>'globe','n'=>'1','l'=>'هدفٌ واحد — تنمية المناطق عبر الاقتصاد المحلي']
+    ],
+    'terr_bridge'=>'«تويزا»، الجسر بين المناطق والعالم.',
+    'terr_bridge_cta'=>'استكشف السوق',
+
+    'loop_eyebrow'=>'نموذجنا',
+    'loop_h2'=>'نموذجٌ متكامل<br>لخلق <em>قيمةٍ أكبر.</em>',
+    'loop_p1'=>'تربط «تويزا» الحرفيين والتعاونيات والمناطق والأسواق عبر نموذجٍ متكامل يحوّل كل حلقة من سلسلة القيمة.',
+    'loop_p2'=>'من المواكبة إلى التسويق، نبني منظومةً فعّالة وشاملة ومستدامة.',
+    'loop_hl'=>'<b>قوتنا: مقاربة 360°</b> تخلق القيمة في كل مرحلة.',
+    'loop_dia_alt'=>'رسمٌ توضيحي: مراحل نموذج «تويزا» الست — المواكبة، والتثمين، والتسويق، والبيع التضامني، والتطوير، وتوليد الأثر — في دورةٍ متصلة.',
+    'loop_traits'=>[
+      ['ic'=>'target','t'=>'متكامل','d'=>'منظومةٌ كاملة تغطي سلسلة القيمة بأكملها.'],
+      ['ic'=>'network','t'=>'قابل للتوسّع','d'=>'نموذجٌ قابل للتكرار في كل المناطق والشُّعب.'],
+      ['ic'=>'shield','t'=>'مستدام','d'=>'حلولٌ دائمة تُحدث أثرًا حقيقيًا وقابلًا للقياس.'],
+      ['ic'=>'users','t'=>'شامل','d'=>'نموذجٌ يضع الإنسان والإنصاف والتضامن في صميم النمو.']
+    ],
+
+    'univ_eyebrow'=>'عوالمنا',
+    'univ_h2'=>'عوالمنا، مرآةُ<br>مناطقنا<br><em>ومواهبنا.</em>',
+    'univ_p1'=>'كل عالمٍ في «تويزا» مُنتقًى بعناية ليمثّل جوهر تراثنا وغنى مهاراتنا وحاجات اليوم.',
+    'univ_p2'=>'هذه العوالم هي أعمدتنا. تحكي من نحن وما ندافع عنه.',
+    'univ_card'=>'الأصالة والجودة والأثر والاعتزاز المحلي: تلك هي <b>القيم</b> التي توجّه كل عالمٍ من عوالمنا.',
+    'univ_cta'=>'اكتشف عوالمنا',
+    'univ_cap'=>'اغمر نفسك في تنوّع شُعبنا المميّزة.',
+    'univ_dia_alt'=>'تركيبةٌ مصوّرة لعوالمنا الحرفية — الخزف والنسيج ومستحضرات التجميل الطبيعية — والمناطق التي تأتي منها. وخلف كل عالمٍ نساءٌ ورجالٌ وحكاياتٌ ومناطق، ومستقبلٌ يُبنى.',
+
+    'part_eyebrow'=>'شركاؤنا',
+    'part_h2'=>'معًا، <em>نذهب أبعد</em><br>ونصنع أثرًا أكبر.',
+    'part_p'=>'تعتمد «تويزا» على منظومة <b>شركاء ملتزمين</b> إلى جانبنا لدعم المقاولين و<b>تثمين المناطق</b> وبناء اقتصادٍ أكثر <b>إنسانية</b> و<b>استدامة</b>.',
+    'part_img'=>"`$img`market-man.jpg",
+    'part_cols'=>[
+      ['ic'=>'users','t'=>'مؤسسات','d'=>'هيئاتٌ عمومية تؤمن بالمقاولة وبتنمية المناطق.'],
+      ['ic'=>'handshake','t'=>'منظمات','d'=>'جمعياتٌ ومؤسسات ملتزمة بالإدماج والتكوين والأثر الاجتماعي.'],
+      ['ic'=>'briefcase','t'=>'شركات','d'=>'مقاولاتٌ مسؤولة تدعم الابتكار والصنع في المغرب والتشغيل.'],
+      ['ic'=>'expert','t'=>'خبراء وشبكة','d'=>'خبراءُ ومرشدون يتقاسمون تجربتهم ويفتحون فرصًا جديدة.']
+    ],
+    'part_quote'=>'شبكةُ ثقةٍ في خدمة رسالةٍ مشتركة:<br><b>تثمين الإنسان وبناء غدٍ أفضل.</b>',
+    'part_bar'=>'لا قيمة لنموذجٍ ما لم يجمع<br><b>من يؤمنون به.</b>',
+    'part_cta'=>'اكتشف شركاءنا',
+    'part_cap'=>'اطّلع على جميع شركائنا والتزاماتهم',
+    'part_logos_h'=>'يمنحوننا ثقتهم',
+    'part_logos_alt'=>'بندٌ يضم شعارات شركائنا المؤسساتيين.',
+
+    'imp_eyebrow'=>'أثرنا',
+    'imp_h2'=>'آثارٌ ملموسة،<br>وحياةٌ <em>تتغيّر.</em>',
+    'imp_p'=>'كل فعلٍ على «تويزا» يولّد أثرًا إيجابيًا على الإنسان والمناطق والاقتصاد المحلي. وكل يومٍ يكبر هذا الأثر.',
+    'imp_img'=>"`$img`woman-street.jpg",
+    'imp_stats'=>[
+      ['ic'=>'users','n'=>'+12 000','u'=>'','l'=>'أشخاص مواكَبون'],
+      ['ic'=>'briefcase','n'=>'+2 000','u'=>'','l'=>'مقاولون مموَّلون'],
+      ['ic'=>'chart','n'=>'+3 000','u'=>'','l'=>'مناصب شغل مُحدَثة'],
+      ['ic'=>'coins','n'=>'+150','u'=>'مليون درهم','l'=>'أغلفة مالية مُعبَّأة'],
+      ['ic'=>'heart','n'=>'+200','u'=>'مليون درهم','l'=>'رقم معاملات حقّقه مجتمعنا'],
+      ['ic'=>'pin','n'=>'+12','u'=>'','l'=>'أقاليم مشمولة']
+    ],
+    'imp_more'=>'اطّلع على أثرنا بالتفصيل',
+    'imp_more_sub'=>'استكشف نتائجنا وحكاياتنا والتغييرات التي نبنيها معًا.',
+
+    'tog_eyebrow'=>'معًا',
+    'tog_h2'=>'نؤمن بأن أجمل<br>الثروات هي تلك<br><em>التي تُتقاسَم.</em>',
+    'tog_p'=>'وماذا لو كانت الحكاية القادمة التي نرويها هي حكاية <em>منطقتك</em>؟',
+    'tog_img'=>"`$img`teaset-sun.jpg",
+    'tog_paths'=>[
+      ['ic'=>'bag','t'=>'استكشف','s'=>'السوق','u'=>$uShop],
+      ['ic'=>'mountain','t'=>'اكتشف','s'=>'المناطق','u'=>$uTerr],
+      ['ic'=>'handshake','t'=>'كن','s'=>'شريكًا','u'=>$uContact],
+      ['ic'=>'basket','t'=>'انضمّ إلى','s'=>'تويزا','u'=>$uContact]
     ]
   ]}
 {else}
   {assign var=T value=[
     'hero_eyebrow'=>'Notre modèle',
-    'hero_h1'=>'Un modèle au service des <em>territoires</em> et des femmes.',
-    'hero_sub'=>'TWIZA, développée par Station A, transforme les savoir-faire locaux en opportunités économiques durables à travers des chaînes de valeur inclusives et responsables.',
-    'hero_init'=>'Une initiative', 'hero_cta1'=>'Découvrir nos produits', 'hero_cta2'=>'Voir notre modèle',
-    'why_eyebrow'=>"Notre raison d'être", 'why_h2'=>'Pourquoi TWIZA existe',
-    'why_p'=>'Un modèle pensé pour révéler le potentiel économique des territoires et de leurs talents.',
-    'steps_eyebrow'=>'Comment nous opérons', 'steps_h2'=>'Notre modèle en 6 étapes',
-    'steps_p'=>'Nous accompagnons les coopératives de manière complète afin de construire des chaînes de valeur durables et compétitives.',
-    'team_eyebrow'=>"L'équipe TWIZA", 'team_h2'=>"Une équipe pluridisciplinaire au service de l'impact",
-    'team_p'=>"Experts en développement territorial, e-commerce, marketing, qualité, logistique et accompagnement des coopératives, nous travaillons chaque jour pour maximiser l'impact économique et social de TWIZA.",
-    'team_s1l'=>'experts engagés', 'team_s2l'=>'pôles de compétences', 'team_s3l'=>'mission commune',
-    'team_cta'=>"Découvrir l'équipe",
-    'resp_eyebrow'=>'Responsables de projets', 'resp_h2'=>'Des responsables dédiés à chaque chaîne de valeur',
-    'resp_p'=>"Chaque projet est suivi par un responsable dédié qui travaille directement avec les coopératives et les partenaires locaux afin de garantir la qualité, la performance et l'impact.",
-    'part_eyebrow'=>'Nos partenaires', 'part_h2'=>'Ils nous accompagnent pour aller plus loin',
-    'vision_eyebrow'=>'Notre vision', 'vision_h2'=>"Ensemble, créons plus d'opportunités dans les territoires.",
-    'vision_p'=>"Nous croyons qu'en valorisant les savoir-faire, en accompagnant les coopératives et en facilitant l'accès aux marchés, il est possible de construire une économie plus inclusive et plus créatrice de valeur pour les femmes, les jeunes femmes et les territoires marocains.",
-    'vision_cta'=>'Nous rejoindre',
-    'hero_img'=>"`$img`notre-modele-hero.jpg",'team_img'=>"`$img`zarbia-store.jpg",'vision_img'=>"`$img`teaset-sun.jpg",
-    'cards'=>[
-      ['t'=>'Pourquoi TWIZA ?','d'=>"De nombreux territoires regorgent de savoir-faire et de talents mais manquent encore d'opportunités économiques, particulièrement pour les femmes rurales et les jeunes femmes diplômées."],
-      ['t'=>'Notre mission','d'=>"Créer des ponts entre les coopératives, les producteurs et les marchés afin de générer plus de revenus et d'opportunités durables."],
-      ['t'=>'Notre engagement','d'=>"Un modèle solidaire et transparent qui place l'humain, l'équité et la qualité au cœur de chaque étape de la chaîne de valeur."],
-      ['t'=>'Notre impact','d'=>"Plus d'emplois, plus de revenus et plus d'opportunités pour les femmes et les coopératives dans les territoires marocains."]
+    'hero_h1'=>"Le produit n’est pas notre innovation.<br><em>Le modèle l’est.</em>",
+    'hero_p1'=>"L’artisanat possède déjà le talent.<br>Les territoires possèdent déjà les richesses.<br>Les marchés existent déjà.",
+    'hero_p2'=>"L’innovation de TWIZA est de connecter ces trois dimensions au sein d’un <b>modèle unique</b> qui transforme les savoir-faire artisanaux en <b>opportunités économiques durables</b>.",
+    'hero_cta'=>'Explorer la marketplace',
+    'hero_dia_alt'=>"Schéma : les artisans, les territoires et les marchés reliés par le modèle TWIZA, et les cinq leviers du modèle — accompagnement, valorisation, commercialisation, vente solidaire, impact.",
+    'stats'=>[
+      ['n'=>'30+','l'=>'Territoires valorisés','s'=>'Partout au Maroc','img'=>"`$img`hero-souk.jpg"],
+      ['n'=>'5 000+','l'=>'Artisans accompagnés','s'=>'Avec passion et engagement','img'=>"`$img`market-woman.jpg"],
+      ['n'=>'800+','l'=>'Coopératives partenaires','s'=>'Des femmes et des hommes engagés','img'=>"`$img`zarbia-hall.jpg"],
+      ['n'=>'20 000+','l'=>'Produits référencés','s'=>'Authentiques et de qualité','img'=>"`$img`ceramic.jpg"]
     ],
-    'steps'=>[
-      ['t'=>'Identification','d'=>'Nous identifions les filières et savoir-faire à fort potentiel.'],
-      ['t'=>'Accompagnement','d'=>'Nous accompagnons les coopératives à travers la formation et le renforcement des capacités.'],
-      ['t'=>'Structuration & Qualité','d'=>'Nous aidons à améliorer les standards de production et la qualité.'],
-      ['t'=>'Valorisation','d'=>'Nous créons des univers de marque et mettons en valeur les produits et les histoires des producteurs.'],
-      ['t'=>'Commercialisation','d'=>'Nous commercialisons les produits sous la marque TWIZA via notre plateforme e-commerce et nos partenaires.'],
-      ['t'=>'Répartition équitable','d'=>"Les opportunités sont réparties entre les coopératives selon des critères clairs de qualité et d'équité."]
+
+    'soul_eyebrow'=>"L’esprit de TWIZA",
+    'soul_h2'=>'Bien avant Internet,<br>TWIZA connectait<br>déjà les communautés.',
+    'soul_img'=>"`$img`loom-zarbia.jpg",
+    'soul_rows'=>[
+      ['ic'=>'users','t'=>"Dans la culture amazighe, Twiza désigne une tradition ancestrale fondée sur <b>l’entraide et la coopération</b>."],
+      ['ic'=>'home','t'=>"Les membres d’une communauté <b>unissaient leurs forces</b> pour construire une maison, récolter les champs ou soutenir une famille."],
+      ['ic'=>'heart','t'=>'Personne ne réussissait seul. Tout le monde avançait <b>ensemble</b>.']
     ],
-    'profiles'=>[
-      ['name'=>'Badre Said','img'=>"`$img`resp-badre-said.jpg",'role'=>'Responsable','spec'=>'Artisanat & Bien-être'],
-      ['name'=>'Oumaima Yahyai','img'=>"`$img`resp-oumaima-yahyai.jpg",'role'=>'Responsable','spec'=>'Produits du terroir'],
-      ['name'=>'Redouane Agoudal','img'=>"`$img`resp-redouane-agoudal.jpg",'role'=>'Responsable','spec'=>'Développement territorial'],
-      ['name'=>'Siham Bouklata','img'=>"`$img`resp-siham-bouklata.jpg",'role'=>'Responsable','spec'=>'Qualité & Production']
+    'soul_quote'=>"L’esprit de Twiza, c’est croire que la valeur naît quand les talents se soutiennent.",
+    'soul_cap'=>"Valeurs amazighes, hier comme aujourd’hui",
+
+    'sol_eyebrow'=>'La vente solidaire',
+    'sol_h2'=>"Et si la solidarité ne s’arrêtait plus<br><em>à l’achat ?</em>",
+    'sol_script'=>'Chez TWIZA, nous partageons aussi <em>les opportunités de vente</em>.',
+    'sol_p1'=>'Dans les marketplaces traditionnelles, les ventes profitent souvent aux vendeurs les plus visibles.',
+    'sol_p2'=>"<b>Chez TWIZA, chaque commande est répartie équitablement grâce à notre algorithme de vente solidaire.</b> Il donne la priorité à ceux qui en ont le moins bénéficié, pour que chacun puisse grandir, vivre de son savoir-faire et faire rayonner son territoire.",
+    'sol_dia_alt'=>"Schéma : une commande reçue, puis l’analyse de l’activité de chaque artisan, puis une répartition solidaire qui donne la priorité à ceux qui ont le moins vendu.",
+    'sol_hl'=>"Plus qu’une marketplace, <b>TWIZA est un moteur d’opportunités</b> au service <b>d’un commerce plus juste et plus humain</b>.",
+    'sol_change_h'=>'Ce que cela change',
+    'sol_change'=>[
+      ['ic'=>'users','t'=>"Plus d’équité",'d'=>'Chacun a sa chance de vendre et de progresser.'],
+      ['ic'=>'chart','t'=>'Plus de revenus','d'=>"Plus d’artisans et de coopératives peuvent vivre de leur activité."],
+      ['ic'=>'pin','t'=>'Plus de territoires','d'=>'La valeur reste et se crée dans les régions qui en ont le plus besoin.'],
+      ['ic'=>'heart','t'=>'Plus de sens','d'=>'Chaque achat devient un acte solidaire et responsable.'],
+      ['ic'=>'shield','t'=>'Plus de confiance','d'=>'Un système transparent, juste et responsable.']
     ],
-    'partners'=>[
-      ['n'=>'Station A','s'=>'Incubateur & Innovation'],
-      ['n'=>'ONSSA','s'=>'Partenaire institutionnel'],
-      ['n'=>'Maroc PME','s'=>'Partenaire institutionnel'],
-      ['n'=>'ANAPEC','s'=>'Partenaire emploi'],
-      ['n'=>'Enabel','s'=>'Coopération belge'],
-      ['n'=>'USAID','s'=>'Partenaire développement']
+    'sol_cta'=>'Faire de mon prochain achat une opportunité',
+    'sol_cta_sub'=>'Découvrez les produits qui donnent plus de valeur aux territoires.',
+
+    'terr_eyebrow'=>'Pourquoi TWIZA',
+    'terr_h2'=>'Chaque territoire possède <em>une histoire.</em>',
+    'terr_p1'=>"Des montagnes de l’Atlas aux oasis du Sud, des médinas aux villages les plus reculés, chaque territoire marocain regorge de savoir-faire, de talents et de ressources uniques.",
+    'terr_p2'=>'TWIZA existe pour révéler cette richesse, la valoriser et lui ouvrir les portes des marchés.',
+    'terr_img'=>"`$img`souk-ceramics.jpg",
+    'terr_cols'=>[
+      ['ic'=>'mountain','t'=>'Richesse locale','d'=>'Des savoir-faire authentiques et des ressources uniques.'],
+      ['ic'=>'users','t'=>'Talents locaux','d'=>'Des femmes et des hommes passionnés qui font vivre leur territoire.'],
+      ['ic'=>'network','t'=>'Connexion aux marchés','d'=>"Nous connectons les territoires aux opportunités d’aujourd’hui et de demain."]
+    ],
+    'terr_quote'=>'Notre mission : faire de chaque territoire <b>un acteur économique</b> fort et durable.',
+    'terr_stats'=>[
+      ['ic'=>'pin','n'=>'12+','l'=>'régions couvertes'],
+      ['ic'=>'users','n'=>'1000+','l'=>'communautés accompagnées'],
+      ['ic'=>'handshake','n'=>'10000+','l'=>'artisans et coopératives mobilisés'],
+      ['ic'=>'globe','n'=>'1','l'=>"objectif — développer les territoires par l’économie locale"]
+    ],
+    'terr_bridge'=>'<b>TWIZA</b>, le pont entre les territoires et le monde.',
+    'terr_bridge_cta'=>'Explorer la marketplace',
+
+    'loop_eyebrow'=>'Notre modèle',
+    'loop_h2'=>'Un modèle intégré<br>pour créer<br><em>plus de valeur.</em>',
+    'loop_p1'=>'TWIZA connecte les artisans, les coopératives, les territoires et les marchés à travers un modèle intégré qui transforme chaque maillon de la chaîne de valeur.',
+    'loop_p2'=>"De l’accompagnement à la commercialisation, nous construisons un écosystème performant, inclusif et durable.",
+    'loop_hl'=>'<b>Notre force : une approche 360°</b> qui crée de la valeur à chaque étape.',
+    'loop_dia_alt'=>"Schéma : les six étapes du modèle TWIZA — accompagner, valoriser, commercialiser, vendre solidaire, développer, générer l’impact — en boucle continue.",
+    'loop_traits'=>[
+      ['ic'=>'target','t'=>'Intégré','d'=>'Un écosystème complet qui couvre toute la chaîne de valeur.'],
+      ['ic'=>'network','t'=>'Scalable','d'=>'Un modèle réplicable sur tous les territoires et filières.'],
+      ['ic'=>'shield','t'=>'Durable','d'=>'Des solutions pérennes qui créent un impact réel et mesurable.'],
+      ['ic'=>'users','t'=>'Inclusif','d'=>"Un modèle qui place l’humain, l’équité et la solidarité au cœur de la croissance."]
+    ],
+
+    'univ_eyebrow'=>'Nos univers',
+    'univ_h2'=>'Nos univers,<br>reflets de nos territoires<br><em>et de nos talents.</em>',
+    'univ_p1'=>"Chaque univers TWIZA est soigneusement choisi pour représenter l’essence de notre patrimoine, la richesse de nos savoir-faire et les besoins d’aujourd’hui.",
+    'univ_p2'=>'Ces univers sont nos piliers. Ils racontent qui nous sommes et ce que nous défendons.',
+    'univ_card'=>'Authenticité, qualité, impact et fierté locale : voilà les <b>valeurs</b> qui guident chacun de nos univers.',
+    'univ_cta'=>'Découvrir nos univers',
+    'univ_cap'=>'Plongez dans la diversité de nos filières emblématiques.',
+    'univ_dia_alt'=>"Composition photographique de nos univers artisanaux — poterie, tissage, cosmétique naturelle — et des territoires dont ils viennent. Derrière chaque univers, il y a des femmes et des hommes, des histoires, des territoires. Et un avenir à construire.",
+
+    'part_eyebrow'=>'Nos partenaires',
+    'part_h2'=>'Ensemble, <em>nous allons plus loin</em><br>et créons plus d’impact.',
+    'part_p'=>"TWIZA s’appuie sur un écosystème de <b>partenaires engagés</b> à nos côtés pour soutenir les entrepreneurs, <b>valoriser les territoires</b> et bâtir une économie plus <b>humaine</b> et <b>durable</b>.",
+    'part_img'=>"`$img`market-man.jpg",
+    'part_cols'=>[
+      ['ic'=>'users','t'=>'Institutions','d'=>"Des organismes publics qui croient en l’entrepreneuriat et au développement des territoires."],
+      ['ic'=>'handshake','t'=>'Organisations','d'=>"Des ONG et fondations engagées pour l’inclusion, la formation et l’impact social."],
+      ['ic'=>'briefcase','t'=>'Entreprises','d'=>"Des entreprises responsables qui soutiennent l’innovation, le Made in Morocco et l’emploi."],
+      ['ic'=>'expert','t'=>'Experts & réseau','d'=>'Des experts et mentors qui partagent leur expérience et ouvrent de nouvelles opportunités.']
+    ],
+    'part_quote'=>"Un réseau de confiance au service d’une mission commune :<br><b>valoriser l’humain et construire un avenir meilleur.</b>",
+    'part_bar'=>"Un modèle n’a de valeur que lorsqu’il rassemble<br><b>celles et ceux qui croient en lui.</b>",
+    'part_cta'=>'Découvrir nos partenaires',
+    'part_cap'=>'Voir tous nos partenaires et leurs engagements',
+    'part_logos_h'=>'Ils nous font confiance',
+    'part_logos_alt'=>'Bandeau des logos de nos partenaires institutionnels.',
+
+    'imp_eyebrow'=>'Notre impact',
+    'imp_h2'=>'Des impacts concrets,<br>des vies <em>transformées.</em>',
+    'imp_p'=>"Chaque action sur TWIZA génère un impact positif sur l’humain, les territoires et l’économie locale. Et chaque jour, ces impacts grandissent.",
+    'imp_img'=>"`$img`woman-street.jpg",
+    'imp_stats'=>[
+      ['ic'=>'users','n'=>'12 000+','u'=>'','l'=>'Personnes accompagnées'],
+      ['ic'=>'briefcase','n'=>'2 000+','u'=>'','l'=>'Entrepreneurs financés'],
+      ['ic'=>'chart','n'=>'3 000+','u'=>'','l'=>'Emplois créés'],
+      ['ic'=>'coins','n'=>'150','u'=>'MDH+','l'=>'Enveloppes mobilisées'],
+      ['ic'=>'heart','n'=>'200','u'=>'MDH+','l'=>'CA généré par notre communauté'],
+      ['ic'=>'pin','n'=>'12+','u'=>'','l'=>'Provinces impactées']
+    ],
+    'imp_more'=>'Voir notre impact en détail',
+    'imp_more_sub'=>'Explorez nos résultats, nos histoires et les changements que nous construisons ensemble.',
+
+    'tog_eyebrow'=>'Ensemble',
+    'tog_h2'=>'Nous croyons que<br>les plus belles richesses<br>sont celles qui<br><em>se partagent.</em>',
+    'tog_p'=>'Et si la prochaine histoire que nous racontions était celle de <em>votre territoire</em> ?',
+    'tog_img'=>"`$img`teaset-sun.jpg",
+    'tog_paths'=>[
+      ['ic'=>'bag','t'=>'Explorer','s'=>'la marketplace','u'=>$uShop],
+      ['ic'=>'mountain','t'=>'Découvrir','s'=>'les territoires','u'=>$uTerr],
+      ['ic'=>'handshake','t'=>'Devenir','s'=>'partenaire','u'=>$uContact],
+      ['ic'=>'basket','t'=>'Rejoindre','s'=>'TWIZA','u'=>$uContact]
     ]
   ]}
 {/if}
 
-{* If the "Twiza Content" module is active, its BO-editable content (same shape,
-   already merged with these defaults + resolved photo URLs) overrides $T. *}
-{if isset($twiza_content.model) && $twiza_content.model}
-  {assign var=T value=$twiza_content.model}
-{/if}
+{* The twizacontent override that used to sit here has been REMOVED on purpose.
+   Its BO fields describe the old seven-section shape; assigning them over $T
+   would drop every key this template now reads and blank the page. Re-wire the
+   module against these keys before restoring an override. *}
 
 <section id="content" class="page-cms page-cms-10 twiza-home twiza-model"{if $isRTL} dir="rtl"{/if}>
 
   {* ============================ 1 · HERO ============================ *}
-  <section class="mhero">
-    <div class="mhero__grid">
-      <div class="mhero__text">
-        <span class="eyebrow">{$T.hero_eyebrow}</span>
-        <h1>{$T.hero_h1 nofilter}</h1>
-        <p class="mhero__sub">{$T.hero_sub}</p>
-        <div class="mhero__by"><span>{$T.hero_init}</span> <span class="chip"><i></i>Station A</span></div>
-        <div class="mhero__cta">
-          <a class="btn btn--solid" href="{$urls.base_url}#selection">{$T.hero_cta1}</a>
-          <a class="btn btn--ghost" href="#modele">{$T.hero_cta2}</a>
+  <section class="section bg-cream mhero">
+    <div class="wrap-wide">
+      <div class="mhero__grid">
+        <div class="mhero__text">
+          <span class="eyebrow">{$T.hero_eyebrow}</span>
+          <h1>{$T.hero_h1 nofilter}</h1>
+          <span class="orn" aria-hidden="true"><span></span></span>
+          <p class="mlead">{$T.hero_p1 nofilter}</p>
+          <p class="mbody">{$T.hero_p2 nofilter}</p>
+          <a class="btn btn--solid mcta" href="{$uShop}">
+            <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg>
+            <span>{$T.hero_cta}</span>
+          </a>
         </div>
+        <figure class="mfig mfig--eco">
+          <img src="{$ph}ecosystem.svg" alt="{$T.hero_dia_alt}" width="1120" height="1000" loading="eager">
+        </figure>
       </div>
-      <div class="mhero__media">
-        <img src="{$T.hero_img}" alt="{$T.hero_eyebrow}" loading="eager">
-      </div>
-    </div>
-  </section>
 
-  {* ============================ 2 · POURQUOI TWIZA ============================ *}
-  <section class="section bg-white">
-    <div class="wrap">
-      <div class="section-head center" style="margin-bottom:48px">
-        <span class="eyebrow center">{$T.why_eyebrow}</span>
-        <h2>{$T.why_h2}</h2>
-        <p>{$T.why_p}</p>
-      </div>
-      <div class="why4">
-        {foreach $T.cards as $c}
-          <article class="wcard">
-            <div class="wcard__num">0{$c@iteration}</div>
-            <div class="wcard__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{$WIC[$c@index] nofilter}</svg></div>
-            <h3>{$c.t}</h3>
-            <p>{$c.d}</p>
-          </article>
-        {/foreach}
-      </div>
-    </div>
-  </section>
-
-  {* ============================ 3 · 6 ÉTAPES ============================ *}
-  <section class="section bg-cream" id="modele">
-    <div class="wrap">
-      <div class="section-head center" style="margin-bottom:52px">
-        <span class="eyebrow center">{$T.steps_eyebrow}</span>
-        <h2>{$T.steps_h2}</h2>
-        <p>{$T.steps_p}</p>
-      </div>
-      <div class="timeline">
-        {foreach $T.steps as $s}
-          <div class="tstep">
-            <div class="tstep__dot"><span class="tstep__n">{$s@iteration}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{$SIC[$s@index] nofilter}</svg></div>
-            <div class="tstep__body"><h3>{$s.t}</h3><p>{$s.d}</p></div>
-          </div>
-        {/foreach}
-      </div>
-    </div>
-  </section>
-
-  {* ============================ 4 · ÉQUIPE ============================ *}
-  <section class="section bg-white">
-    <div class="wrap team__grid">
-      <div>
-        <span class="eyebrow">{$T.team_eyebrow}</span>
-        <h2 style="font-size:clamp(28px,3.2vw,42px);margin-top:16px">{$T.team_h2}</h2>
-        <p style="color:var(--muted);margin-top:18px;font-size:17.5px">{$T.team_p}</p>
-        <div class="team__stats">
-          <div class="tstat"><div class="tstat__n">60+</div><div class="tstat__l">{$T.team_s1l}</div></div>
-          <div class="tstat"><div class="tstat__n">5</div><div class="tstat__l">{$T.team_s2l}</div></div>
-          <div class="tstat"><div class="tstat__n">1</div><div class="tstat__l">{$T.team_s3l}</div></div>
-        </div>
-        <a class="btn btn--green" href="#responsables">{$T.team_cta}</a>
-      </div>
-      <div class="team__media">
-        <img src="{$T.team_img}" alt="{$T.team_eyebrow}" loading="lazy">
-        <div class="pat"></div>
-      </div>
-    </div>
-  </section>
-
-  {* ============================ 5 · RESPONSABLES ============================ *}
-  <section class="section bg-cream" id="responsables">
-    <div class="wrap">
-      <div class="section-head" style="margin-bottom:44px">
-        <span class="eyebrow">{$T.resp_eyebrow}</span>
-        <h2>{$T.resp_h2}</h2>
-        <p>{$T.resp_p}</p>
-      </div>
-      <div class="profiles">
-        {foreach $T.profiles as $p}
-          <article class="profile">
-            <div class="profile__media"><img src="{$p.img}" alt="{$p.name}" loading="lazy"></div>
-            <div class="profile__body">
-              <div class="profile__name">{$p.name}</div>
-              <div class="profile__role">{$p.role}</div>
-              <div class="profile__spec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{$PIN nofilter}</svg>{$p.spec}</div>
+      <div class="mstats">
+        {foreach $T.stats as $s}
+          <div class="mstat">
+            <span class="mstat__ph"><img src="{$s.img}" alt="" loading="lazy"></span>
+            <div class="mstat__body">
+              <div class="mstat__n">{$s.n}</div>
+              <div class="mstat__l">{$s.l}</div>
+              <div class="mstat__s">{$s.s}</div>
             </div>
-          </article>
-        {/foreach}
-      </div>
-    </div>
-  </section>
-
-  {* ============================ 6 · PARTENAIRES ============================ *}
-  <section class="section bg-white">
-    <div class="wrap">
-      <div class="section-head center" style="margin-bottom:44px">
-        <span class="eyebrow center">{$T.part_eyebrow}</span>
-        <h2>{$T.part_h2}</h2>
-      </div>
-      <div class="partners">
-        {foreach $T.partners as $p}
-          <div class="plogo">
-            {if $p.img}
-              <img class="plogo__img" src="{$p.img}" alt="{$p.n}" loading="lazy">
-            {else}
-              <div class="plogo__name">{$p.n}<small>{$p.s}</small></div>
-            {/if}
           </div>
         {/foreach}
       </div>
     </div>
   </section>
 
-  {* ============================ 7 · VISION ============================ *}
-  <section class="section bg-cream">
-    <div class="wrap">
-      <div class="vision vision--light">
-        <img src="{$T.vision_img}" alt="{$T.vision_eyebrow}" loading="lazy">
-        <div class="vision__body">
-          <span class="eyebrow">{$T.vision_eyebrow}</span>
-          <h2>{$T.vision_h2}</h2>
-          <p>{$T.vision_p}</p>
-          <a class="btn btn--green" href="{$urls.pages.contact}">{$T.vision_cta}</a>
+  {* ============================ 2 · L'ESPRIT DE TWIZA ============================ *}
+  <section class="section bg-white msoul">
+    <div class="wrap-wide msoul__grid">
+      <figure class="msoul__media">
+        <img src="{$T.soul_img}" alt="" loading="lazy">
+        {* the TWIZA mark, drawn over the photograph as in the mockup *}
+        <svg class="msoul__mark" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true">
+          <rect x="26" y="26" width="48" height="48" rx="3" transform="rotate(45 50 50)"/>
+          <rect x="38" y="38" width="24" height="24" rx="2" transform="rotate(45 50 50)" fill="#fff"/>
+        </svg>
+      </figure>
+      <div class="msoul__text">
+        <span class="eyebrow">{$T.soul_eyebrow}</span>
+        <h2>{$T.soul_h2 nofilter}</h2>
+        <span class="orn" aria-hidden="true"><span></span></span>
+        <ul class="mrows">
+          {foreach $T.soul_rows as $r}
+            <li>
+              <span class="mrows__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC[$r.ic] nofilter}</svg></span>
+              <p>{$r.t nofilter}</p>
+            </li>
+          {/foreach}
+        </ul>
+        <blockquote class="mquote">
+          <p>{$T.soul_quote}</p>
+          <cite>{$T.soul_cap}</cite>
+        </blockquote>
+      </div>
+    </div>
+  </section>
+
+  {* ============================ 3 · LA VENTE SOLIDAIRE ============================ *}
+  <section class="section bg-cream msolid">
+    <div class="wrap-wide">
+      <div class="msolid__grid">
+        <div class="msolid__text">
+          <span class="eyebrow eyebrow--dia">{$T.sol_eyebrow}</span>
+          <h2>{$T.sol_h2 nofilter}</h2>
+          <p class="mscript">{$T.sol_script nofilter}</p>
+          <p class="mbody">{$T.sol_p1 nofilter}</p>
+          <p class="mbody">{$T.sol_p2 nofilter}</p>
+        </div>
+        <figure class="mfig mfig--engine">
+          <img src="{$ph}share-engine.svg" alt="{$T.sol_dia_alt}" width="1400" height="760" loading="lazy">
+        </figure>
+      </div>
+
+      <div class="msolid__after">
+        <aside class="mhl mhl--soft">
+          <span class="mhl__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.heart nofilter}</svg></span>
+          <p>{$T.sol_hl nofilter}</p>
+        </aside>
+        <div class="mchange">
+          <h3 class="mchange__h">{$T.sol_change_h}</h3>
+          <ul class="mchange__grid">
+            {foreach $T.sol_change as $c}
+              <li>
+                <span class="mchange__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC[$c.ic] nofilter}</svg></span>
+                <h4>{$c.t}</h4>
+                <p>{$c.d}</p>
+              </li>
+            {/foreach}
+          </ul>
         </div>
       </div>
+
+      <a class="mbar mbar--accent" href="{$uShop}">
+        <span class="mbar__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.bag nofilter}</svg></span>
+        <span class="mbar__t">{$T.sol_cta}</span>
+        <svg class="arr mbar__arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg>
+        <span class="mbar__s">{$T.sol_cta_sub}</span>
+      </a>
+    </div>
+  </section>
+
+  {* ============================ 4 · POURQUOI TWIZA ============================ *}
+  <section class="section bg-white mterr">
+    <div class="wrap-wide">
+      <div class="mterr__grid">
+        <div class="mterr__text">
+          <span class="eyebrow">{$T.terr_eyebrow}</span>
+          <h2>{$T.terr_h2 nofilter}</h2>
+          <p class="mbody">{$T.terr_p1 nofilter}</p>
+          <p class="mbody">{$T.terr_p2 nofilter}</p>
+          <ul class="mcols mcols--3">
+            {foreach $T.terr_cols as $c}
+              <li>
+                <span class="mcols__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC[$c.ic] nofilter}</svg></span>
+                <h3>{$c.t}</h3>
+                <p>{$c.d}</p>
+              </li>
+            {/foreach}
+          </ul>
+          <aside class="mhl mhl--soft mhl--quote">
+            <p>{$T.terr_quote nofilter}</p>
+          </aside>
+        </div>
+        <figure class="mterr__media">
+          <img src="{$T.terr_img}" alt="" loading="lazy">
+          <div class="mpanel">
+            {foreach $T.terr_stats as $s}
+              <div class="mpanel__row">
+                <span class="mpanel__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC[$s.ic] nofilter}</svg></span>
+                <div><strong>{$s.n}</strong><span>{$s.l}</span></div>
+              </div>
+            {/foreach}
+          </div>
+        </figure>
+      </div>
+
+      <div class="mbridge">
+        <span class="mbridge__dia" aria-hidden="true"></span>
+        <p>{$T.terr_bridge nofilter}</p>
+        <a class="tlink" href="{$uShop}">{$T.terr_bridge_cta}
+          <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg></a>
+      </div>
+    </div>
+  </section>
+
+  {* ============================ 5 · UN MODÈLE INTÉGRÉ ============================ *}
+  <section class="section bg-cream mloop">
+    <div class="wrap-wide">
+      <div class="mloop__grid">
+        <div class="mloop__text">
+          <span class="eyebrow">{$T.loop_eyebrow}</span>
+          <h2>{$T.loop_h2 nofilter}</h2>
+          <p class="mbody">{$T.loop_p1 nofilter}</p>
+          <p class="mbody">{$T.loop_p2 nofilter}</p>
+          <span class="orn" aria-hidden="true"><span></span></span>
+          <aside class="mhl mhl--green">
+            <span class="mhl__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.chart nofilter}</svg></span>
+            <p>{$T.loop_hl nofilter}</p>
+          </aside>
+        </div>
+        <figure class="mfig mfig--wheel">
+          <img src="{$ph}wheel.svg" alt="{$T.loop_dia_alt}" width="1040" height="1000" loading="lazy">
+        </figure>
+      </div>
+
+      <ul class="mtraits">
+        {foreach $T.loop_traits as $t}
+          <li>
+            <span class="mtraits__ic mtraits__ic--{$t@iteration}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC[$t.ic] nofilter}</svg></span>
+            <div><h3>{$t.t}</h3><p>{$t.d}</p></div>
+          </li>
+        {/foreach}
+      </ul>
+    </div>
+  </section>
+
+  {* ============================ 6 · NOS UNIVERS ============================ *}
+  <section class="section bg-white muniv">
+    <div class="wrap-wide muniv__grid">
+      <div class="muniv__text">
+        <span class="eyebrow eyebrow--dia">{$T.univ_eyebrow}</span>
+        <h2>{$T.univ_h2 nofilter}</h2>
+        <span class="orn" aria-hidden="true"><span></span></span>
+        <p class="mbody">{$T.univ_p1 nofilter}</p>
+        <p class="mbody">{$T.univ_p2 nofilter}</p>
+        <aside class="mhl mhl--soft">
+          <span class="mhl__ic mhl__ic--dia" aria-hidden="true"></span>
+          <p>{$T.univ_card nofilter}</p>
+        </aside>
+        <a class="btn btn--solid mcta" href="{$uUnivers}">
+          <span>{$T.univ_cta}</span>
+          <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg>
+        </a>
+        <p class="mcap">{$T.univ_cap}</p>
+      </div>
+      <figure class="mfig mfig--collage">
+        <img src="{$ph}collage.svg" alt="{$T.univ_dia_alt}" width="900" height="1050" loading="lazy">
+      </figure>
+    </div>
+  </section>
+
+  {* ============================ 7 · NOS PARTENAIRES ============================ *}
+  <section class="section bg-cream mpart">
+    <div class="wrap-wide">
+      <div class="mpart__grid">
+        <div class="mpart__text">
+          <span class="eyebrow eyebrow--dia">{$T.part_eyebrow}</span>
+          <h2>{$T.part_h2 nofilter}</h2>
+          <span class="orn" aria-hidden="true"><span></span></span>
+          <p class="mbody">{$T.part_p nofilter}</p>
+          <ul class="mcols mcols--4">
+            {foreach $T.part_cols as $c}
+              <li>
+                <span class="mcols__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC[$c.ic] nofilter}</svg></span>
+                <h3>{$c.t}</h3>
+                <p>{$c.d}</p>
+              </li>
+            {/foreach}
+          </ul>
+        </div>
+        <figure class="mpart__media">
+          <img src="{$T.part_img}" alt="" loading="lazy">
+          <blockquote class="mpanel mpanel--quote">
+            <p>{$T.part_quote nofilter}</p>
+          </blockquote>
+        </figure>
+      </div>
+
+      <div class="mbar mbar--soft">
+        <span class="mbar__q" aria-hidden="true">&ldquo;</span>
+        <p class="mbar__t">{$T.part_bar nofilter}</p>
+        <div class="mbar__end">
+          <a class="btn btn--solid" href="{$uContact}">
+            <span>{$T.part_cta}</span>
+            <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg>
+          </a>
+          <p class="mcap">{$T.part_cap}</p>
+        </div>
+      </div>
+
+      <div class="mlogos">
+        <h3 class="mlogos__h">{$T.part_logos_h}</h3>
+        <img src="{$ph}logos.svg" alt="{$T.part_logos_alt}" width="1720" height="100" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+  {* ============================ 8 · NOTRE IMPACT ============================ *}
+  <section class="section bg-white mimpact">
+    <div class="wrap-wide">
+      <div class="mimpact__grid">
+        <div class="mimpact__text">
+          <span class="eyebrow eyebrow--dia">{$T.imp_eyebrow}</span>
+          <h2>{$T.imp_h2 nofilter}</h2>
+          <span class="orn" aria-hidden="true"><span></span></span>
+          <p class="mbody">{$T.imp_p nofilter}</p>
+        </div>
+        <figure class="mimpact__media">
+          <img src="{$T.imp_img}" alt="" loading="lazy">
+        </figure>
+      </div>
+
+      <ul class="mfigures">
+        {foreach $T.imp_stats as $s}
+          <li>
+            <span class="mfigures__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC[$s.ic] nofilter}</svg></span>
+            <div class="mfigures__n">{$s.n}{if $s.u} <span>{$s.u}</span>{/if}</div>
+            <div class="mfigures__l">{$s.l}</div>
+          </li>
+        {/foreach}
+      </ul>
+
+      <a class="mmore" href="{$uContact}">
+        <span class="mmore__ic"><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg></span>
+        <span class="mmore__body">
+          <strong>{$T.imp_more}</strong>
+          <small>{$T.imp_more_sub}</small>
+        </span>
+      </a>
+    </div>
+  </section>
+
+  {* ============================ 9 · ENSEMBLE ============================ *}
+  <section class="mtogether">
+    <img class="mtogether__bg" src="{$T.tog_img}" alt="" loading="lazy">
+    <div class="mtogether__inner wrap-wide">
+      <span class="eyebrow eyebrow--stack">{$T.tog_eyebrow}</span>
+      <h2>{$T.tog_h2 nofilter}</h2>
+      <span class="mtogether__rule" aria-hidden="true"></span>
+      <p class="mbody">{$T.tog_p nofilter}</p>
+      <ul class="mpaths">
+        {foreach $T.tog_paths as $p}
+          <li>
+            <a href="{$p.u}">
+              <span class="mpaths__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC[$p.ic] nofilter}</svg></span>
+              <span class="mpaths__t">{$p.t}</span>
+              <span class="mpaths__s">{$p.s}</span>
+              <svg class="arr mpaths__arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg>
+            </a>
+          </li>
+        {/foreach}
+      </ul>
     </div>
   </section>
 
