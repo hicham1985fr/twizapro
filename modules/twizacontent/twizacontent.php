@@ -19,15 +19,28 @@ require_once __DIR__ . '/classes/TwizaBuilder.php';
 
 class Twizacontent extends Module
 {
-    /** Image slots for the model page → default theme filename (in themes/twiza/assets/img/twiza/). */
+    /**
+     * Image slots for the model page → default theme filename (in
+     * themes/twiza/assets/img/twiza/). These must match the *_img values and the
+     * stats[].img values in notre-modele.tpl, which is where the page falls back
+     * to when this module is off.
+     *
+     * ⚠ Every photograph below is a PLACEHOLDER borrowed from the existing theme
+     * library so the layout holds — the real photography for this page has not
+     * been supplied. That is exactly why they are upload slots.
+     */
     const MODEL_IMG_SLOTS = [
-        'hero'     => 'notre-modele-hero.jpg',
-        'team'     => 'zarbia-store.jpg',
-        'vision'   => 'teaset-sun.jpg',
-        'profile0' => 'resp-badre-said.jpg',
-        'profile1' => 'resp-oumaima-yahyai.jpg',
-        'profile2' => 'resp-redouane-agoudal.jpg',
-        'profile3' => 'resp-siham-bouklata.jpg',
+        // §1 hero medallions, in row order
+        'stat0'    => 'hero-souk.jpg',
+        'stat1'    => 'market-woman.jpg',
+        'stat2'    => 'zarbia-hall.jpg',
+        'stat3'    => 'ceramic.jpg',
+        // one photograph per illustrated band
+        'soul'     => 'loom-zarbia.jpg',
+        'terr'     => 'souk-ceramics.jpg',
+        'part'     => 'market-man.jpg',
+        'imp'      => 'woman-street.jpg',
+        'tog'      => 'teaset-sun.jpg',
         // Partner logos — no theme default; card falls back to the text name until a logo is uploaded.
         'partner0' => '',
         'partner1' => '',
@@ -36,6 +49,29 @@ class Twizacontent extends Module
         'partner4' => '',
         'partner5' => '',
     ];
+
+    /**
+     * §9's four cards point at fixed destinations; only their labels are editable.
+     * The token is stored per row in modelDefaults() and resolved in
+     * getModelContent(), because only PrestaShop's Link can build the URL.
+     */
+    const MODEL_DESTS = ['shop', 'terr', 'contact', 'univers'];
+
+    /**
+     * Schema generation of the saved "Notre modèle" record.
+     *
+     * 1 = the original seven-section page (hero / pourquoi / 6 étapes / équipe /
+     *     responsables / partenaires / vision). Records from it carry no stamp.
+     * 2 = the nine-section rebuild of 2026-08-07.
+     *
+     * A record whose stamp is not the current one is IGNORED — the page falls
+     * back to modelDefaults() and the tab says so. This exists because the two
+     * schemas share key NAMES while meaning different things: a v1 record's
+     * `hero_h1` is the old hero title, and silently merging it would put the
+     * previous page's headline on the rebuilt one. Nothing is deleted; the old
+     * record stays in configuration_lang and is simply not read.
+     */
+    const MODEL_SCHEMA_V = 2;
 
     /** Territoire pages → CMS id. (11 = Khémisset, 12 = Bejaâd — see cms/page.tpl router.) */
     const TERR_CMS = ['khemisset' => 11, 'bejaad' => 12];
@@ -282,14 +318,18 @@ class Twizacontent extends Module
                     $rec[$grp][] = $r;
                 }
             }
+            // Stamp the schema generation this record was written against, so a
+            // later rebuild of the page can tell it apart from its own (see
+            // MODEL_SCHEMA_V).
+            $rec['_v'] = self::MODEL_SCHEMA_V;
             // base64 so PrestaShop's SQL/HTML escaping (and HTMLPurifier) never
             // mangles the JSON — some fields legitimately contain HTML (<em>).
             $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
         }
         Configuration::updateValue('TWIZA_MODEL', $values);
 
-        // images
-        $imgMap = json_decode(Configuration::get('TWIZA_MODEL_IMG'), true) ?: [];
+        // images — read through the stamp so a save never re-adopts a stale map
+        $imgMap = $this->modelImgMap();
         $errors = [];
         $this->ensureUploadDir();
         $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/model/';
@@ -322,6 +362,7 @@ class Twizacontent extends Module
                 unset($imgMap[$slot]);
             }
         }
+        $imgMap['_v'] = self::MODEL_SCHEMA_V;
         Configuration::updateValue('TWIZA_MODEL_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
 
         if ($errors) {
@@ -335,9 +376,12 @@ class Twizacontent extends Module
         $langs = Language::getLanguages(true);
         // resolved current values per language (defaults overlaid with stored)
         $perLang = [];
+        $legacy = false;
         foreach ($langs as $l) {
             $perLang[(int) $l['id_lang']] = $this->getModelContent((int) $l['id_lang']);
+            $legacy = $legacy || $this->modelStoredIsLegacy((int) $l['id_lang']);
         }
+        $legacy = $legacy || $this->modelImgIsLegacy();
 
         $groups = $this->modelFormGroups(); // structured field metadata
         $imgMeta = $this->modelImageMeta();
@@ -366,14 +410,14 @@ class Twizacontent extends Module
             'tw_panel_title' => $this->l('Notre modèle'),
             'tw_submit_name' => 'submitTwizaModel',
             'tw_terr' => '',
-            // The page was rebuilt on 2026-08-07 from nine design mockups and no
-            // longer reads this content: the theme template dropped the override
-            // because these fields describe the previous seven-section shape and
-            // would blank the page if assigned over it. The editor still saves
-            // normally, so nothing is lost — it simply has no effect until the
-            // schema below is re-cut against the new sections. Say so here
-            // rather than let a merchant edit into the void.
-            'tw_stale' => $this->l('Cette page a été refondue et ne lit plus ces champs pour le moment. Vos modifications sont enregistrées, mais elles ne s’afficheront pas sur le site tant que l’éditeur n’aura pas été remis en correspondance avec les nouvelles sections.'),
+            // Shown only while content written by the previous seven-section
+            // editor is still on file. It is not read (see MODEL_SCHEMA_V) and
+            // not deleted; the first save from this form replaces it. Until then
+            // the merchant would otherwise see the default copy in the fields
+            // with no idea their old text and logos still exist.
+            'tw_stale' => $legacy
+                ? $this->l('Cette page a été refondue en neuf sections. Les textes et les logos saisis dans l’ancien éditeur sont conservés en base mais ne sont plus lus : les champs ci-dessous affichent le contenu par défaut du thème. Les logos de partenaires étaient associés à l’ancienne liste et ne correspondent plus aux noms actuels — redéposez-les en vérifiant chaque carte. Enregistrez pour adopter la nouvelle version.')
+                : '',
         ]);
 
         return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
@@ -382,11 +426,13 @@ class Twizacontent extends Module
     /** Map an image slot to the resolved url key used in the content array. */
     private function slotKey($slot)
     {
-        if (strpos($slot, 'profile') === 0) {
-            return 'profimg' . substr($slot, 7); // profimg0..3 (helper key, see below)
-        }
+        // Slots that live inside a repeatable row get a flat helper key so the BO
+        // form can show a thumbnail without walking the rows (see getModelContent).
         if (strpos($slot, 'partner') === 0) {
-            return 'partimg' . substr($slot, 7); // partimg0..5 (helper key, see getModelContent)
+            return 'partimg' . substr($slot, 7); // partimg0..5
+        }
+        if (strpos($slot, 'stat') === 0) {
+            return 'statimg' . substr($slot, 4); // statimg0..3
         }
         return $slot . '_img';
     }
@@ -1062,19 +1108,18 @@ class Twizacontent extends Module
         $iso = $this->isoOf($idLang);
         $data = $this->modelDefaults($iso);
 
-        $raw = Configuration::get('TWIZA_MODEL', (int) $idLang);
-        if ($raw) {
-            $decoded = base64_decode($raw, true);
-            $stored = $decoded ? json_decode($decoded, true) : null;
-            if (is_array($stored)) {
-                // drop empty strings so blank fields fall back to the default copy
-                $stored = $this->pruneEmpty($stored);
-                $data = array_replace_recursive($data, $stored);
-            }
+        $stored = $this->modelStored($idLang);
+        if ($stored !== null) {
+            // drop empty strings so blank fields fall back to the default copy
+            $stored = $this->pruneEmpty($stored);
+            // and drop anything the current schema does not declare, so a key
+            // left over from an older editor can never reach the page
+            $stored = $this->filterModelSchema($stored);
+            $data = array_replace_recursive($data, $stored);
         }
 
         // images
-        $imgMap = json_decode(Configuration::get('TWIZA_MODEL_IMG'), true) ?: [];
+        $imgMap = $this->modelImgMap();
         $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/model/';
         $uplUrl = $this->moduleUploadsUrl();
         $themeImg = $this->themeImgUrl();
@@ -1086,23 +1131,25 @@ class Twizacontent extends Module
             return $themeImg . $default;
         };
 
-        $data['hero_img'] = $resolve('hero', self::MODEL_IMG_SLOTS['hero']);
-        $data['team_img'] = $resolve('team', self::MODEL_IMG_SLOTS['team']);
-        $data['vision_img'] = $resolve('vision', self::MODEL_IMG_SLOTS['vision']);
+        // One photograph per illustrated band.
+        foreach (['soul', 'terr', 'part', 'imp', 'tog'] as $slot) {
+            $data[$slot . '_img'] = $resolve($slot, self::MODEL_IMG_SLOTS[$slot]);
+        }
 
-        if (!empty($data['profiles']) && is_array($data['profiles'])) {
-            foreach (array_values($data['profiles']) as $i => $p) {
-                $slot = 'profile' . $i;
+        // §1 hero medallions: an image per stats row.
+        if (!empty($data['stats']) && is_array($data['stats'])) {
+            foreach (array_keys($data['stats']) as $i) {
+                $slot = 'stat' . $i;
                 $default = isset(self::MODEL_IMG_SLOTS[$slot]) ? self::MODEL_IMG_SLOTS[$slot] : '';
-                $data['profiles'][$i]['img'] = $resolve($slot, $default);
+                $data['stats'][$i]['img'] = $resolve($slot, $default);
                 // helper key for BO preview lookup
-                $data['profimg' . $i] = $data['profiles'][$i]['img'];
+                $data['statimg' . $i] = $data['stats'][$i]['img'];
             }
         }
 
         // Partner logos have no theme default: resolve to the uploaded file or '' (card falls back to text).
         if (!empty($data['partners']) && is_array($data['partners'])) {
-            foreach (array_values($data['partners']) as $i => $p) {
+            foreach (array_keys($data['partners']) as $i) {
                 $slot = 'partner' . $i;
                 $url = (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) ? $uplUrl . $imgMap[$slot] : '';
                 $data['partners'][$i]['img'] = $url;
@@ -1111,7 +1158,136 @@ class Twizacontent extends Module
             }
         }
 
+        // §9's destinations. The template can build these from Smarty, the module
+        // cannot — so the stored row carries a token and we turn it into a URL
+        // here. Resolving it late also means a merchant renaming a card can never
+        // break where it points.
+        if (!empty($data['tog_paths']) && is_array($data['tog_paths'])) {
+            $link = $this->context->link;
+            $urls = [
+                'shop' => $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, (int) $idLang),
+                'univers' => $link->getCMSLink(self::UNIVERS_CMS, null, null, (int) $idLang),
+                'contact' => $link->getPageLink('contact', true, (int) $idLang),
+                'terr' => $this->context->shop->getBaseURL(true) . '#territoires',
+            ];
+            foreach ($data['tog_paths'] as $i => $row) {
+                $dest = isset($row['dest']) ? $row['dest'] : 'contact';
+                $data['tog_paths'][$i]['u'] = isset($urls[$dest]) ? $urls[$dest] : $urls['contact'];
+            }
+        }
+
         return $data;
+    }
+
+    /**
+     * The saved record for one language, or null when there is none to trust.
+     *
+     * Returns null both when nothing is saved and when what is saved was written
+     * by an older schema generation (see MODEL_SCHEMA_V) — the caller then serves
+     * modelDefaults() untouched.
+     */
+    private function modelStored($idLang)
+    {
+        $raw = Configuration::get('TWIZA_MODEL', (int) $idLang);
+        if (!$raw) {
+            return null;
+        }
+        $decoded = base64_decode($raw, true);
+        $stored = $decoded ? json_decode($decoded, true) : null;
+        if (!is_array($stored)) {
+            return null;
+        }
+        $v = isset($stored['_v']) ? (int) $stored['_v'] : 1;
+        unset($stored['_v']);
+
+        return $v === self::MODEL_SCHEMA_V ? $stored : null;
+    }
+
+    /**
+     * The uploaded-image map, or [] when it belongs to a previous schema.
+     *
+     * Uploads are bound to their slot by POSITION — `partner3` is whatever the
+     * fourth partner row happens to be. When the section list is re-cut, those
+     * positions stop meaning what they meant, and the page then shows one
+     * organisation's logo under another's name, with the wrong name in its `alt`.
+     * That is worse than showing no logo, so an unstamped map is not read. The
+     * files are left on disk and the slots simply wait to be re-uploaded.
+     */
+    private function modelImgMap()
+    {
+        $map = json_decode(Configuration::get('TWIZA_MODEL_IMG'), true) ?: [];
+        $v = isset($map['_v']) ? (int) $map['_v'] : 1;
+        unset($map['_v']);
+
+        return $v === self::MODEL_SCHEMA_V ? $map : [];
+    }
+
+    /** True when a text record exists but belongs to a previous schema generation. */
+    private function modelStoredIsLegacy($idLang)
+    {
+        $raw = Configuration::get('TWIZA_MODEL', (int) $idLang);
+        if (!$raw) {
+            return false;
+        }
+        $decoded = base64_decode($raw, true);
+        $stored = $decoded ? json_decode($decoded, true) : null;
+
+        return is_array($stored) && (int) (isset($stored['_v']) ? $stored['_v'] : 1) !== self::MODEL_SCHEMA_V;
+    }
+
+    /** True when uploads exist but were made against a previous schema generation. */
+    private function modelImgIsLegacy()
+    {
+        $map = json_decode(Configuration::get('TWIZA_MODEL_IMG'), true) ?: [];
+        if (!$map) {
+            return false;
+        }
+
+        return (int) (isset($map['_v']) ? $map['_v'] : 1) !== self::MODEL_SCHEMA_V;
+    }
+
+    /**
+     * Keep only what the current schema declares: known scalars, and known
+     * columns of known repeatables. Anything else is dropped.
+     *
+     * This is the guard that was missing when the page was rebuilt. A stored key
+     * the template no longer reads is harmless, but one the template DOES read
+     * under a new meaning is not — and neither is visible until someone notices
+     * the page is wrong.
+     */
+    private function filterModelSchema(array $stored)
+    {
+        $scalars = array_flip($this->modelScalarKeys());
+        $repeatables = $this->modelRepeatables();
+        $out = [];
+
+        foreach ($stored as $k => $v) {
+            if (!is_array($v)) {
+                if (isset($scalars[$k])) {
+                    $out[$k] = $v;
+                }
+                continue;
+            }
+            if (!isset($repeatables[$k])) {
+                continue;
+            }
+            $cols = array_flip($repeatables[$k]);
+            $rows = [];
+            foreach ($v as $i => $row) {
+                if (!is_array($row)) {
+                    continue;
+                }
+                $kept = array_intersect_key($row, $cols);
+                if ($kept) {
+                    $rows[$i] = $kept;
+                }
+            }
+            if ($rows) {
+                $out[$k] = $rows;
+            }
+        }
+
+        return $out;
     }
 
     /** Recursively drop empty strings / empty arrays so blanks fall back to defaults. */
@@ -1151,39 +1327,70 @@ class Twizacontent extends Module
     /* =====================================================================
        SCHEMA + DEFAULTS
        ===================================================================== */
+    /**
+     * Every text field the BO exposes for the model page.
+     *
+     * Kept in section order so it reads against modelFormGroups(). Anything
+     * listed here is saved per language; anything NOT listed is either an upload
+     * slot (see modelImageMeta) or a structural value the merchant must not edit
+     * (see the note on `ic` and `dest` in modelDefaults).
+     */
     private function modelScalarKeys()
     {
         return [
-            'hero_eyebrow', 'hero_h1', 'hero_sub', 'hero_init', 'hero_cta1', 'hero_cta2',
-            'why_eyebrow', 'why_h2', 'why_p',
-            'steps_eyebrow', 'steps_h2', 'steps_p',
-            'team_eyebrow', 'team_h2', 'team_p', 'team_s1l', 'team_s2l', 'team_s3l', 'team_cta',
-            'resp_eyebrow', 'resp_h2', 'resp_p',
-            'part_eyebrow', 'part_h2',
-            'vision_eyebrow', 'vision_h2', 'vision_p', 'vision_cta',
+            'hero_eyebrow', 'hero_h1', 'hero_p1', 'hero_p2', 'hero_cta', 'hero_dia_alt',
+            'soul_eyebrow', 'soul_h2', 'soul_quote', 'soul_cap',
+            'sol_eyebrow', 'sol_h2', 'sol_script', 'sol_p1', 'sol_p2', 'sol_dia_alt',
+            'sol_hl', 'sol_change_h', 'sol_cta', 'sol_cta_sub',
+            'terr_eyebrow', 'terr_h2', 'terr_p1', 'terr_p2', 'terr_quote',
+            'terr_bridge', 'terr_bridge_cta',
+            'loop_eyebrow', 'loop_h2', 'loop_p1', 'loop_p2', 'loop_hl', 'loop_dia_alt',
+            'univ_eyebrow', 'univ_h2', 'univ_p1', 'univ_p2', 'univ_card',
+            'univ_cta', 'univ_cap', 'univ_dia_alt',
+            'part_eyebrow', 'part_h2', 'part_p', 'part_quote', 'part_bar',
+            'part_cta', 'part_cap', 'part_logos_h',
+            'imp_eyebrow', 'imp_h2', 'imp_p', 'imp_more', 'imp_more_sub',
+            'tog_eyebrow', 'tog_h2', 'tog_p',
         ];
     }
 
+    /**
+     * Repeatable rows → the columns the BO may edit.
+     *
+     * The row COUNT is fixed by modelDefaults(): the form renders one block per
+     * default row and there is no add/remove control, which is what lets the
+     * hidden per-row keys (`ic`, `dest`) survive a save — array_replace_recursive
+     * merges by index, so a stored row missing them keeps the default's.
+     * Adding a row here means adding it to modelDefaults() in BOTH languages.
+     */
     private function modelRepeatables()
     {
         return [
-            'cards' => ['t', 'd'],
-            'steps' => ['t', 'd'],
-            'profiles' => ['name', 'role', 'spec'],
-            'partners' => ['n', 's'],
+            'stats'       => ['n', 'l', 's'],
+            'soul_rows'   => ['t'],
+            'sol_change'  => ['t', 'd'],
+            'terr_cols'   => ['t', 'd'],
+            'terr_stats'  => ['n', 'l'],
+            'loop_traits' => ['t', 'd'],
+            'part_cols'   => ['t', 'd'],
+            'partners'    => ['n', 's'],
+            'imp_stats'   => ['n', 'u', 'l'],
+            'tog_paths'   => ['t', 's'],
         ];
     }
 
     private function modelImageMeta()
     {
         return [
-            'hero' => $this->l('Photo — Héro'),
-            'team' => $this->l('Photo — Équipe'),
-            'vision' => $this->l('Photo — Vision'),
-            'profile0' => $this->l('Photo — Responsable 1'),
-            'profile1' => $this->l('Photo — Responsable 2'),
-            'profile2' => $this->l('Photo — Responsable 3'),
-            'profile3' => $this->l('Photo — Responsable 4'),
+            'stat0'    => $this->l('Médaillon 1 — Territoires'),
+            'stat1'    => $this->l('Médaillon 2 — Artisans'),
+            'stat2'    => $this->l('Médaillon 3 — Coopératives'),
+            'stat3'    => $this->l('Médaillon 4 — Produits'),
+            'soul'     => $this->l('Photo — L’esprit de TWIZA'),
+            'terr'     => $this->l('Photo — Pourquoi TWIZA'),
+            'part'     => $this->l('Photo — Nos partenaires'),
+            'imp'      => $this->l('Photo — Notre impact'),
+            'tog'      => $this->l('Photo — Ensemble'),
             'partner0' => $this->l('Logo — Partenaire 1'),
             'partner1' => $this->l('Logo — Partenaire 2'),
             'partner2' => $this->l('Logo — Partenaire 3'),
@@ -1196,141 +1403,303 @@ class Twizacontent extends Module
     /** Field metadata used to render the BO form (grouped, labelled, typed). */
     private function modelFormGroups()
     {
-        $t = [
-            'text' => 'text', 'area' => 'textarea',
-        ];
+        $t = ['text' => 'text', 'area' => 'textarea'];
+        $htmlNote = $this->l('Les balises <br>, <b> et <em> sont autorisées dans les titres et les paragraphes.');
+        $altNote = $this->l('Ce visuel est un schéma : son texte n’existe qu’en image. Le texte alternatif est donc la seule version lisible par un lecteur d’écran, un moteur de recherche et la version arabe — gardez-le fidèle au dessin.');
+        $figNote = $this->l('⚠ Les chiffres repris des maquettes ne sont pas des données publiées et se contredisent d’une section à l’autre. À confirmer avant diffusion.');
+
         return [
             [
                 'title' => $this->l('1 · Héro'),
+                'note' => $htmlNote . ' ' . $figNote,
                 'scalars' => [
                     ['hero_eyebrow', $this->l('Surtitre'), $t['text']],
-                    ['hero_h1', $this->l('Titre principal (balise <em> autorisée)'), $t['area']],
-                    ['hero_sub', $this->l('Sous-titre'), $t['area']],
-                    ['hero_init', $this->l('Label « Une initiative »'), $t['text']],
-                    ['hero_cta1', $this->l('Bouton 1'), $t['text']],
-                    ['hero_cta2', $this->l('Bouton 2'), $t['text']],
-                ],
-                'repeat' => [],
-                'images' => ['hero'],
-            ],
-            [
-                'title' => $this->l('2 · Pourquoi TWIZA'),
-                'scalars' => [
-                    ['why_eyebrow', $this->l('Surtitre'), $t['text']],
-                    ['why_h2', $this->l('Titre'), $t['text']],
-                    ['why_p', $this->l('Texte'), $t['area']],
+                    ['hero_h1', $this->l('Titre principal'), $t['area']],
+                    ['hero_p1', $this->l('Paragraphe 1'), $t['area']],
+                    ['hero_p2', $this->l('Paragraphe 2'), $t['area']],
+                    ['hero_cta', $this->l('Bouton'), $t['text']],
+                    ['hero_dia_alt', $this->l('Schéma — texte alternatif'), $t['area']],
                 ],
                 'repeat' => [
-                    ['grp' => 'cards', 'label' => $this->l('Cartes'), 'cols' => [['t', $this->l('Titre'), $t['text']], ['d', $this->l('Description'), $t['area']]]],
+                    ['grp' => 'stats', 'label' => $this->l('Médaillons (chiffres clés)'), 'cols' => [
+                        ['n', $this->l('Chiffre'), $t['text']],
+                        ['l', $this->l('Libellé'), $t['text']],
+                        ['s', $this->l('Sous-titre'), $t['text']],
+                    ]],
+                ],
+                'images' => ['stat0', 'stat1', 'stat2', 'stat3'],
+            ],
+            [
+                'title' => $this->l('2 · L’esprit de TWIZA'),
+                'scalars' => [
+                    ['soul_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['soul_h2', $this->l('Titre'), $t['area']],
+                    ['soul_quote', $this->l('Citation'), $t['area']],
+                    ['soul_cap', $this->l('Légende de la photo'), $t['text']],
+                ],
+                'repeat' => [
+                    ['grp' => 'soul_rows', 'label' => $this->l('Lignes'), 'cols' => [
+                        ['t', $this->l('Texte'), $t['area']],
+                    ]],
+                ],
+                'images' => ['soul'],
+            ],
+            [
+                'title' => $this->l('3 · La vente solidaire'),
+                'note' => $altNote,
+                'scalars' => [
+                    ['sol_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['sol_h2', $this->l('Titre'), $t['area']],
+                    ['sol_script', $this->l('Ligne en italique'), $t['area']],
+                    ['sol_p1', $this->l('Paragraphe 1'), $t['area']],
+                    ['sol_p2', $this->l('Paragraphe 2'), $t['area']],
+                    ['sol_dia_alt', $this->l('Schéma — texte alternatif'), $t['area']],
+                    ['sol_hl', $this->l('Encadré'), $t['area']],
+                    ['sol_change_h', $this->l('Titre « Ce que cela change »'), $t['text']],
+                    ['sol_cta', $this->l('Bouton'), $t['text']],
+                    ['sol_cta_sub', $this->l('Sous-titre du bouton'), $t['area']],
+                ],
+                'repeat' => [
+                    ['grp' => 'sol_change', 'label' => $this->l('Ce que cela change'), 'cols' => [
+                        ['t', $this->l('Titre'), $t['text']],
+                        ['d', $this->l('Description'), $t['area']],
+                    ]],
                 ],
                 'images' => [],
             ],
             [
-                'title' => $this->l('3 · Les 6 étapes'),
+                'title' => $this->l('4 · Pourquoi TWIZA'),
+                'note' => $figNote,
                 'scalars' => [
-                    ['steps_eyebrow', $this->l('Surtitre'), $t['text']],
-                    ['steps_h2', $this->l('Titre'), $t['text']],
-                    ['steps_p', $this->l('Texte'), $t['area']],
+                    ['terr_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['terr_h2', $this->l('Titre'), $t['area']],
+                    ['terr_p1', $this->l('Paragraphe 1'), $t['area']],
+                    ['terr_p2', $this->l('Paragraphe 2'), $t['area']],
+                    ['terr_quote', $this->l('Citation'), $t['area']],
+                    ['terr_bridge', $this->l('Bandeau « le pont »'), $t['area']],
+                    ['terr_bridge_cta', $this->l('Bandeau — lien'), $t['text']],
                 ],
                 'repeat' => [
-                    ['grp' => 'steps', 'label' => $this->l('Étapes'), 'cols' => [['t', $this->l('Titre'), $t['text']], ['d', $this->l('Description'), $t['area']]]],
+                    ['grp' => 'terr_cols', 'label' => $this->l('Colonnes'), 'cols' => [
+                        ['t', $this->l('Titre'), $t['text']],
+                        ['d', $this->l('Description'), $t['area']],
+                    ]],
+                    ['grp' => 'terr_stats', 'label' => $this->l('Panneau chiffré (sur la photo)'), 'cols' => [
+                        ['n', $this->l('Chiffre'), $t['text']],
+                        ['l', $this->l('Libellé'), $t['text']],
+                    ]],
+                ],
+                'images' => ['terr'],
+            ],
+            [
+                'title' => $this->l('5 · Le modèle intégré'),
+                'note' => $altNote,
+                'scalars' => [
+                    ['loop_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['loop_h2', $this->l('Titre'), $t['area']],
+                    ['loop_p1', $this->l('Paragraphe 1'), $t['area']],
+                    ['loop_p2', $this->l('Paragraphe 2'), $t['area']],
+                    ['loop_hl', $this->l('Encadré'), $t['area']],
+                    ['loop_dia_alt', $this->l('Roue — texte alternatif'), $t['area']],
+                ],
+                'repeat' => [
+                    ['grp' => 'loop_traits', 'label' => $this->l('Caractéristiques'), 'cols' => [
+                        ['t', $this->l('Titre'), $t['text']],
+                        ['d', $this->l('Description'), $t['area']],
+                    ]],
                 ],
                 'images' => [],
             ],
             [
-                'title' => $this->l('4 · Équipe'),
+                'title' => $this->l('6 · Nos univers'),
+                'note' => $altNote,
                 'scalars' => [
-                    ['team_eyebrow', $this->l('Surtitre'), $t['text']],
-                    ['team_h2', $this->l('Titre'), $t['area']],
-                    ['team_p', $this->l('Texte'), $t['area']],
-                    ['team_s1l', $this->l('Stat 1 — label'), $t['text']],
-                    ['team_s2l', $this->l('Stat 2 — label'), $t['text']],
-                    ['team_s3l', $this->l('Stat 3 — label'), $t['text']],
-                    ['team_cta', $this->l('Bouton'), $t['text']],
+                    ['univ_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['univ_h2', $this->l('Titre'), $t['area']],
+                    ['univ_p1', $this->l('Paragraphe 1'), $t['area']],
+                    ['univ_p2', $this->l('Paragraphe 2'), $t['area']],
+                    ['univ_card', $this->l('Encadré « valeurs »'), $t['area']],
+                    ['univ_cta', $this->l('Bouton'), $t['text']],
+                    ['univ_cap', $this->l('Légende'), $t['text']],
+                    ['univ_dia_alt', $this->l('Collage — texte alternatif'), $t['area']],
                 ],
                 'repeat' => [],
-                'images' => ['team'],
+                'images' => [],
             ],
             [
-                'title' => $this->l('5 · Responsables'),
-                'scalars' => [
-                    ['resp_eyebrow', $this->l('Surtitre'), $t['text']],
-                    ['resp_h2', $this->l('Titre'), $t['text']],
-                    ['resp_p', $this->l('Texte'), $t['area']],
-                ],
-                'repeat' => [
-                    ['grp' => 'profiles', 'label' => $this->l('Profils'), 'cols' => [['name', $this->l('Nom'), $t['text']], ['role', $this->l('Rôle'), $t['text']], ['spec', $this->l('Spécialité'), $t['text']]]],
-                ],
-                'images' => ['profile0', 'profile1', 'profile2', 'profile3'],
-            ],
-            [
-                'title' => $this->l('6 · Partenaires'),
+                'title' => $this->l('7 · Nos partenaires'),
+                'note' => $this->l('Chaque partenaire s’affiche sous forme de carte nommée. Déposez un logo pour remplacer le nom par l’image ; sans logo, le nom reste affiché — c’est le comportement voulu.'),
                 'scalars' => [
                     ['part_eyebrow', $this->l('Surtitre'), $t['text']],
-                    ['part_h2', $this->l('Titre'), $t['text']],
+                    ['part_h2', $this->l('Titre'), $t['area']],
+                    ['part_p', $this->l('Texte'), $t['area']],
+                    ['part_quote', $this->l('Citation'), $t['area']],
+                    ['part_bar', $this->l('Bandeau'), $t['area']],
+                    ['part_cta', $this->l('Bouton'), $t['text']],
+                    ['part_cap', $this->l('Légende sous le bouton'), $t['text']],
+                    ['part_logos_h', $this->l('Titre de la liste des partenaires'), $t['text']],
                 ],
                 'repeat' => [
-                    ['grp' => 'partners', 'label' => $this->l('Partenaires'), 'cols' => [['n', $this->l('Nom'), $t['text']], ['s', $this->l('Sous-titre'), $t['text']]]],
+                    ['grp' => 'part_cols', 'label' => $this->l('Types de partenaires'), 'cols' => [
+                        ['t', $this->l('Titre'), $t['text']],
+                        ['d', $this->l('Description'), $t['area']],
+                    ]],
+                    ['grp' => 'partners', 'label' => $this->l('Partenaires'), 'cols' => [
+                        ['n', $this->l('Nom'), $t['text']],
+                        ['s', $this->l('Rôle'), $t['text']],
+                    ]],
                 ],
-                'images' => ['partner0', 'partner1', 'partner2', 'partner3', 'partner4', 'partner5'],
+                'images' => ['part', 'partner0', 'partner1', 'partner2', 'partner3', 'partner4', 'partner5'],
             ],
             [
-                'title' => $this->l('7 · Vision'),
+                'title' => $this->l('8 · Notre impact'),
+                'note' => $figNote,
                 'scalars' => [
-                    ['vision_eyebrow', $this->l('Surtitre'), $t['text']],
-                    ['vision_h2', $this->l('Titre'), $t['text']],
-                    ['vision_p', $this->l('Texte'), $t['area']],
-                    ['vision_cta', $this->l('Bouton'), $t['text']],
+                    ['imp_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['imp_h2', $this->l('Titre'), $t['area']],
+                    ['imp_p', $this->l('Texte'), $t['area']],
+                    ['imp_more', $this->l('Bouton'), $t['text']],
+                    ['imp_more_sub', $this->l('Sous-titre du bouton'), $t['area']],
                 ],
-                'repeat' => [],
-                'images' => ['vision'],
+                'repeat' => [
+                    ['grp' => 'imp_stats', 'label' => $this->l('Chiffres'), 'cols' => [
+                        ['n', $this->l('Chiffre'), $t['text']],
+                        ['u', $this->l('Unité (ex. MDH+)'), $t['text']],
+                        ['l', $this->l('Libellé'), $t['text']],
+                    ]],
+                ],
+                'images' => ['imp'],
+            ],
+            [
+                'title' => $this->l('9 · Ensemble'),
+                'note' => $this->l('Les destinations des quatre cartes sont fixes (marketplace, territoires, contact) ; seuls les libellés sont modifiables.'),
+                'scalars' => [
+                    ['tog_eyebrow', $this->l('Surtitre'), $t['text']],
+                    ['tog_h2', $this->l('Titre'), $t['area']],
+                    ['tog_p', $this->l('Texte'), $t['area']],
+                ],
+                'repeat' => [
+                    ['grp' => 'tog_paths', 'label' => $this->l('Cartes de fin'), 'cols' => [
+                        ['t', $this->l('Verbe'), $t['text']],
+                        ['s', $this->l('Complément'), $t['text']],
+                    ]],
+                ],
+                'images' => ['tog'],
             ],
         ];
     }
 
-    /** The theme's original copy — used as fallback + form prefill. */
+    /**
+     * The theme's original copy — used as the fallback layer and as the form
+     * prefill. It MIRRORS the $T dictionary in
+     * themes/twiza/templates/cms/_pages/notre-modele.tpl, which stays in place so
+     * the page still renders with the module disabled. The two must agree: this
+     * array was generated from that template, not retyped.
+     *
+     * NOT here, on purpose:
+     *   - `ic` per row IS here but is never exposed in the BO form — the icons are
+     *     looked up in the template's $IC map, so a free-text value would render an
+     *     empty <svg>. They ride along so array_replace_recursive keeps them when a
+     *     merchant saves a row.
+     *   - the photographs (`soul_img`, `stats[].img`, …) are upload slots instead,
+     *     resolved in getModelContent().
+     *   - `tog_paths[].u` is stored as a `dest` token and resolved to a real URL in
+     *     getModelContent(), because only PrestaShop's Link can build it.
+     */
     public function modelDefaults($iso)
     {
         if ($iso === 'ar') {
             return [
                 'hero_eyebrow' => 'نموذجنا',
-                'hero_h1' => 'نموذجٌ في خدمة <em>المناطق</em> والنساء.',
-                'hero_sub' => 'تُحوِّل «تويزا»، التي طوّرتها Station A، المهارات المحلية إلى فرصٍ اقتصادية مستدامة عبر سلاسل قيمةٍ شاملة ومسؤولة.',
-                'hero_init' => 'مبادرة من', 'hero_cta1' => 'اكتشف منتجاتنا', 'hero_cta2' => 'تعرّف على نموذجنا',
-                'why_eyebrow' => 'غايتنا', 'why_h2' => 'لماذا وُجدت «تويزا»',
-                'why_p' => 'نموذجٌ صُمِّم لإطلاق الإمكانات الاقتصادية للمناطق ومواهبها.',
-                'steps_eyebrow' => 'كيف نعمل', 'steps_h2' => 'نموذجنا في 6 مراحل',
-                'steps_p' => 'نواكب التعاونيات بشكلٍ متكامل لبناء سلاسل قيمةٍ مستدامة وتنافسية.',
-                'team_eyebrow' => 'فريق تويزا', 'team_h2' => 'فريقٌ متعدد التخصصات في خدمة الأثر',
-                'team_p' => 'خبراءُ في التنمية المجالية والتجارة الإلكترونية والتسويق والجودة واللوجستيك ومواكبة التعاونيات، نعمل كل يومٍ لتعظيم الأثر الاقتصادي والاجتماعي لـ«تويزا».',
-                'team_s1l' => 'خبيرًا ملتزمًا', 'team_s2l' => 'أقطاب كفاءات', 'team_s3l' => 'رسالة مشتركة',
-                'team_cta' => 'تعرّف على الفريق',
-                'resp_eyebrow' => 'مسؤولو المشاريع', 'resp_h2' => 'مسؤولون مخصّصون لكل سلسلة قيمة',
-                'resp_p' => 'يتابع كلَّ مشروعٍ مسؤولٌ مخصّص يعمل مباشرة مع التعاونيات والشركاء المحليين لضمان الجودة والأداء والأثر.',
-                'part_eyebrow' => 'شركاؤنا', 'part_h2' => 'يرافقوننا لنذهب أبعد',
-                'vision_eyebrow' => 'رؤيتنا', 'vision_h2' => 'معًا، لنصنع مزيدًا من الفرص في المناطق.',
-                'vision_p' => 'نؤمن بأن تثمين المهارات ومواكبة التعاونيات وتيسير الولوج إلى الأسواق يتيح بناء اقتصادٍ أكثر شمولًا وأكثر خلقًا للقيمة للنساء والشابات والمناطق المغربية.',
-                'vision_cta' => 'انضمّ إلينا',
-                'cards' => [
-                    ['t' => 'لماذا تويزا؟', 'd' => 'تزخر العديد من المناطق بالمهارات والمواهب لكنها لا تزال تفتقر إلى الفرص الاقتصادية، خصوصًا للنساء القرويات والشابات الحاصلات على شهادات.'],
-                    ['t' => 'رسالتنا', 'd' => 'بناء جسورٍ بين التعاونيات والمنتِجين والأسواق لتوليد مزيدٍ من الدخل والفرص المستدامة.'],
-                    ['t' => 'التزامنا', 'd' => 'نموذجٌ تضامني وشفّاف يضع الإنسان والإنصاف والجودة في صميم كل مرحلة من سلسلة القيمة.'],
-                    ['t' => 'أثرنا', 'd' => 'مزيدٌ من فرص العمل والدخل والآفاق للنساء والتعاونيات في المناطق المغربية.'],
+                'hero_h1' => 'ليس المنتج هو ابتكارنا.<br><em>بل النموذج.</em>',
+                'hero_p1' => 'الصناعة التقليدية تملك المهارة أصلًا.<br>والمناطق تزخر بالثروات أصلًا.<br>والأسواق قائمة أصلًا.',
+                'hero_p2' => 'ابتكار «تويزا» هو ربط هذه الأبعاد الثلاثة داخل <b>نموذجٍ فريد</b> يحوّل المهارات الحرفية إلى <b>فرصٍ اقتصادية مستدامة</b>.',
+                'hero_cta' => 'استكشف السوق',
+                'hero_dia_alt' => 'رسمٌ توضيحي: الحرفيّون والمناطق والأسواق يجمعها نموذج «تويزا»، ومعها روافع النموذج الخمس — المواكبة، والتثمين، والتسويق، والبيع التضامني، والأثر.',
+                'stats' => [
+                    ['n' => '+30', 'l' => 'مناطق مثمَّنة', 's' => 'في كل أنحاء المغرب'],
+                    ['n' => '+5 000', 'l' => 'حرفيّون مواكَبون', 's' => 'بشغفٍ والتزام'],
+                    ['n' => '+800', 'l' => 'تعاونيات شريكة', 's' => 'نساءٌ ورجالٌ ملتزمون'],
+                    ['n' => '+20 000', 'l' => 'منتجات مُدرَجة', 's' => 'أصيلة وذات جودة'],
                 ],
-                'steps' => [
-                    ['t' => 'التعريف', 'd' => 'نحدّد الشُّعب والمهارات ذات الإمكانات العالية.'],
-                    ['t' => 'المواكبة', 'd' => 'نواكب التعاونيات عبر التكوين وتعزيز القدرات.'],
-                    ['t' => 'الهيكلة والجودة', 'd' => 'نساعد على تحسين معايير الإنتاج والجودة.'],
-                    ['t' => 'التثمين', 'd' => 'نبتكر عوالم علاماتٍ تجارية ونُبرِز المنتجات وحكايات المنتِجين.'],
-                    ['t' => 'التسويق', 'd' => 'نسوّق المنتجات تحت علامة «تويزا» عبر منصتنا للتجارة الإلكترونية وشركائنا.'],
-                    ['t' => 'التوزيع العادل', 'd' => 'تُوزَّع الفرص بين التعاونيات وفق معايير واضحة للجودة والإنصاف.'],
+                'soul_eyebrow' => 'روح تويزا',
+                'soul_h2' => 'قبل الإنترنت بزمن،<br>كانت «تويزا» توصل<br>المجتمعات ببعضها.',
+                'soul_rows' => [
+                    ['ic' => 'users', 't' => 'في الثقافة الأمازيغية، تدلّ «تويزا» على تقليدٍ عريق قائم على <b>التعاون والتآزر</b>.'],
+                    ['ic' => 'home', 't' => 'كان أفراد المجتمع <b>يوحّدون جهودهم</b> لبناء منزل أو حصاد الحقول أو إعانة أسرة.'],
+                    ['ic' => 'heart', 't' => 'لم يكن أحدٌ ينجح وحده. كان الجميع يتقدّم <b>معًا</b>.'],
                 ],
-                'profiles' => [
-                    ['name' => 'Badre Said', 'role' => 'مسؤول', 'spec' => 'الصناعة التقليدية والعافية'],
-                    ['name' => 'Oumaima Yahyai', 'role' => 'مسؤولة', 'spec' => 'منتجات الأرض'],
-                    ['name' => 'Redouane Agoudal', 'role' => 'مسؤول', 'spec' => 'التنمية المجالية'],
-                    ['name' => 'Siham Bouklata', 'role' => 'مسؤولة', 'spec' => 'الجودة والإنتاج'],
+                'soul_quote' => 'روح «تويزا» هي الإيمان بأن القيمة تولد حين تتساند المواهب.',
+                'soul_cap' => 'قيمٌ أمازيغية، بالأمس واليوم',
+                'sol_eyebrow' => 'البيع التضامني',
+                'sol_h2' => 'وماذا لو لم يتوقف التضامن<br><em>عند الشراء؟</em>',
+                'sol_script' => 'في «تويزا»، نتقاسم أيضًا <em>فرص البيع</em>.',
+                'sol_p1' => 'في المنصات التجارية التقليدية، تذهب المبيعات غالبًا إلى البائعين الأكثر ظهورًا.',
+                'sol_p2' => '<b>في «تويزا»، تُوزَّع كل طلبية بإنصاف بفضل خوارزمية البيع التضامني.</b> تمنح الأولوية لمن استفادوا أقل، ليتمكّن كلٌّ من النمو والعيش من مهارته وإشعاع منطقته.',
+                'sol_dia_alt' => 'رسمٌ توضيحي: طلبيةٌ ترد، ثم تحليل نشاط كل حرفي، ثم توزيعٌ تضامني يمنح الأولوية لمن استفادوا أقل من المبيعات.',
+                'sol_hl' => 'أكثر من مجرّد منصة تجارية، <b>«تويزا» محرّكُ فرصٍ</b> في خدمة <b>تجارةٍ أكثر عدلًا وإنسانية</b>.',
+                'sol_change_h' => 'ما الذي يتغيّر',
+                'sol_change' => [
+                    ['ic' => 'users', 't' => 'مزيد من الإنصاف', 'd' => 'لكلٍّ فرصته في البيع والتقدّم.'],
+                    ['ic' => 'chart', 't' => 'مزيد من الدخل', 'd' => 'مزيدٌ من الحرفيين والتعاونيات يعيشون من نشاطهم.'],
+                    ['ic' => 'pin', 't' => 'مزيد من المناطق', 'd' => 'تبقى القيمة وتُخلق في الجهات الأكثر حاجةً إليها.'],
+                    ['ic' => 'heart', 't' => 'مزيد من المعنى', 'd' => 'يصبح كل شراءٍ فعلًا تضامنيًا ومسؤولًا.'],
+                    ['ic' => 'shield', 't' => 'مزيد من الثقة', 'd' => 'نظامٌ شفّاف وعادل ومسؤول.'],
                 ],
+                'sol_cta' => 'اجعل من مشترياتك المقبلة فرصة',
+                'sol_cta_sub' => 'اكتشف المنتجات التي تمنح المناطق قيمةً أكبر.',
+                'terr_eyebrow' => 'لماذا تويزا',
+                'terr_h2' => 'لكل منطقة <em>حكاية.</em>',
+                'terr_p1' => 'من جبال الأطلس إلى واحات الجنوب، ومن المدن العتيقة إلى أبعد القرى، تزخر كل منطقة مغربية بمهاراتٍ ومواهب وموارد فريدة.',
+                'terr_p2' => 'وُجدت «تويزا» لتكشف هذه الثروة وتثمّنها وتفتح لها أبواب الأسواق.',
+                'terr_cols' => [
+                    ['ic' => 'mountain', 't' => 'ثروة محلية', 'd' => 'مهاراتٌ أصيلة وموارد فريدة.'],
+                    ['ic' => 'users', 't' => 'مواهب محلية', 'd' => 'نساءٌ ورجالٌ شغوفون يُحيون منطقتهم.'],
+                    ['ic' => 'network', 't' => 'ربطٌ بالأسواق', 'd' => 'نربط المناطق بفرص اليوم والغد.'],
+                ],
+                'terr_quote' => 'رسالتنا: أن نجعل من كل منطقة <b>فاعلًا اقتصاديًا</b> قويًا ومستدامًا.',
+                'terr_stats' => [
+                    ['ic' => 'pin', 'n' => '+12', 'l' => 'جهات مغطّاة'],
+                    ['ic' => 'users', 'n' => '+1 000', 'l' => 'مجتمعات مواكَبة'],
+                    ['ic' => 'handshake', 'n' => '+10 000', 'l' => 'حرفيّون وتعاونيات مُعبَّؤون'],
+                    ['ic' => 'globe', 'n' => '1', 'l' => 'هدفٌ واحد — تنمية المناطق عبر الاقتصاد المحلي'],
+                ],
+                'terr_bridge' => '«تويزا»، الجسر بين المناطق والعالم.',
+                'terr_bridge_cta' => 'استكشف السوق',
+                'loop_eyebrow' => 'نموذجنا',
+                'loop_h2' => 'نموذجٌ متكامل<br>لخلق <em>قيمةٍ أكبر.</em>',
+                'loop_p1' => 'تربط «تويزا» الحرفيين والتعاونيات والمناطق والأسواق عبر نموذجٍ متكامل يحوّل كل حلقة من سلسلة القيمة.',
+                'loop_p2' => 'من المواكبة إلى التسويق، نبني منظومةً فعّالة وشاملة ومستدامة.',
+                'loop_hl' => '<b>قوتنا: مقاربة 360°</b> تخلق القيمة في كل مرحلة.',
+                'loop_dia_alt' => 'رسمٌ توضيحي: مراحل نموذج «تويزا» الست — المواكبة، والتثمين، والتسويق، والبيع التضامني، والتطوير، وتوليد الأثر — في دورةٍ متصلة.',
+                'loop_traits' => [
+                    ['ic' => 'target', 't' => 'متكامل', 'd' => 'منظومةٌ كاملة تغطي سلسلة القيمة بأكملها.'],
+                    ['ic' => 'network', 't' => 'قابل للتوسّع', 'd' => 'نموذجٌ قابل للتكرار في كل المناطق والشُّعب.'],
+                    ['ic' => 'shield', 't' => 'مستدام', 'd' => 'حلولٌ دائمة تُحدث أثرًا حقيقيًا وقابلًا للقياس.'],
+                    ['ic' => 'users', 't' => 'شامل', 'd' => 'نموذجٌ يضع الإنسان والإنصاف والتضامن في صميم النمو.'],
+                ],
+                'univ_eyebrow' => 'عوالمنا',
+                'univ_h2' => 'عوالمنا، مرآةُ<br>مناطقنا<br><em>ومواهبنا.</em>',
+                'univ_p1' => 'كل عالمٍ في «تويزا» مُنتقًى بعناية ليمثّل جوهر تراثنا وغنى مهاراتنا وحاجات اليوم.',
+                'univ_p2' => 'هذه العوالم هي أعمدتنا. تحكي من نحن وما ندافع عنه.',
+                'univ_card' => 'الأصالة والجودة والأثر والاعتزاز المحلي: تلك هي <b>القيم</b> التي توجّه كل عالمٍ من عوالمنا.',
+                'univ_cta' => 'اكتشف عوالمنا',
+                'univ_cap' => 'اغمر نفسك في تنوّع شُعبنا المميّزة.',
+                'univ_dia_alt' => 'تركيبةٌ مصوّرة لعوالمنا الحرفية — الخزف والنسيج ومستحضرات التجميل الطبيعية — والمناطق التي تأتي منها. وخلف كل عالمٍ نساءٌ ورجالٌ وحكاياتٌ ومناطق، ومستقبلٌ يُبنى.',
+                'part_eyebrow' => 'شركاؤنا',
+                'part_h2' => 'معًا، <em>نذهب أبعد</em><br>ونصنع أثرًا أكبر.',
+                'part_p' => 'تعتمد «تويزا» على منظومة <b>شركاء ملتزمين</b> إلى جانبنا لدعم المقاولين و<b>تثمين المناطق</b> وبناء اقتصادٍ أكثر <b>إنسانية</b> و<b>استدامة</b>.',
+                'part_cols' => [
+                    ['ic' => 'users', 't' => 'مؤسسات', 'd' => 'هيئاتٌ عمومية تؤمن بالمقاولة وبتنمية المناطق.'],
+                    ['ic' => 'handshake', 't' => 'منظمات', 'd' => 'جمعياتٌ ومؤسسات ملتزمة بالإدماج والتكوين والأثر الاجتماعي.'],
+                    ['ic' => 'briefcase', 't' => 'شركات', 'd' => 'مقاولاتٌ مسؤولة تدعم الابتكار والصنع في المغرب والتشغيل.'],
+                    ['ic' => 'expert', 't' => 'خبراء وشبكة', 'd' => 'خبراءُ ومرشدون يتقاسمون تجربتهم ويفتحون فرصًا جديدة.'],
+                ],
+                'part_quote' => 'شبكةُ ثقةٍ في خدمة رسالةٍ مشتركة:<br><b>تثمين الإنسان وبناء غدٍ أفضل.</b>',
+                'part_bar' => 'لا قيمة لنموذجٍ ما لم يجمع<br><b>من يؤمنون به.</b>',
+                'part_cta' => 'اكتشف شركاءنا',
+                'part_cap' => 'اطّلع على جميع شركائنا والتزاماتهم',
+                'part_logos_h' => 'يمنحوننا ثقتهم',
                 'partners' => [
                     ['n' => 'Station A', 's' => 'حاضنة وابتكار'],
                     ['n' => 'ONSSA', 's' => 'شريك مؤسساتي'],
@@ -1339,57 +1708,152 @@ class Twizacontent extends Module
                     ['n' => 'Enabel', 's' => 'التعاون البلجيكي'],
                     ['n' => 'USAID', 's' => 'شريك التنمية'],
                 ],
+                'imp_eyebrow' => 'أثرنا',
+                'imp_h2' => 'آثارٌ ملموسة،<br>وحياةٌ <em>تتغيّر.</em>',
+                'imp_p' => 'كل فعلٍ على «تويزا» يولّد أثرًا إيجابيًا على الإنسان والمناطق والاقتصاد المحلي. وكل يومٍ يكبر هذا الأثر.',
+                'imp_stats' => [
+                    ['ic' => 'users', 'n' => '+12 000', 'u' => '', 'l' => 'أشخاص مواكَبون'],
+                    ['ic' => 'briefcase', 'n' => '+2 000', 'u' => '', 'l' => 'مقاولون مموَّلون'],
+                    ['ic' => 'chart', 'n' => '+3 000', 'u' => '', 'l' => 'مناصب شغل مُحدَثة'],
+                    ['ic' => 'coins', 'n' => '+150', 'u' => 'مليون درهم', 'l' => 'أغلفة مالية مُعبَّأة'],
+                    ['ic' => 'heart', 'n' => '+200', 'u' => 'مليون درهم', 'l' => 'رقم معاملات حقّقه مجتمعنا'],
+                    ['ic' => 'pin', 'n' => '+12', 'u' => '', 'l' => 'أقاليم مشمولة'],
+                ],
+                'imp_more' => 'اطّلع على أثرنا بالتفصيل',
+                'imp_more_sub' => 'استكشف نتائجنا وحكاياتنا والتغييرات التي نبنيها معًا.',
+                'tog_eyebrow' => 'معًا',
+                'tog_h2' => 'نؤمن بأن أجمل<br>الثروات هي تلك<br><em>التي تُتقاسَم.</em>',
+                'tog_p' => 'وماذا لو كانت الحكاية القادمة التي نرويها هي حكاية <em>منطقتك</em>؟',
+                'tog_paths' => [
+                    ['ic' => 'bag', 't' => 'استكشف', 's' => 'السوق', 'dest' => 'shop'],
+                    ['ic' => 'mountain', 't' => 'اكتشف', 's' => 'المناطق', 'dest' => 'terr'],
+                    ['ic' => 'handshake', 't' => 'كن', 's' => 'شريكًا', 'dest' => 'contact'],
+                    ['ic' => 'basket', 't' => 'انضمّ إلى', 's' => 'تويزا', 'dest' => 'contact'],
+                ],
             ];
         }
 
-        // FR (default fallback)
         return [
-            'hero_eyebrow' => 'Notre modèle',
-            'hero_h1' => 'Un modèle au service des <em>territoires</em> et des femmes.',
-            'hero_sub' => "TWIZA, développée par Station A, transforme les savoir-faire locaux en opportunités économiques durables à travers des chaînes de valeur inclusives et responsables.",
-            'hero_init' => 'Une initiative', 'hero_cta1' => 'Découvrir nos produits', 'hero_cta2' => 'Voir notre modèle',
-            'why_eyebrow' => "Notre raison d'être", 'why_h2' => 'Pourquoi TWIZA existe',
-            'why_p' => 'Un modèle pensé pour révéler le potentiel économique des territoires et de leurs talents.',
-            'steps_eyebrow' => 'Comment nous opérons', 'steps_h2' => 'Notre modèle en 6 étapes',
-            'steps_p' => 'Nous accompagnons les coopératives de manière complète afin de construire des chaînes de valeur durables et compétitives.',
-            'team_eyebrow' => "L'équipe TWIZA", 'team_h2' => "Une équipe pluridisciplinaire au service de l'impact",
-            'team_p' => "Experts en développement territorial, e-commerce, marketing, qualité, logistique et accompagnement des coopératives, nous travaillons chaque jour pour maximiser l'impact économique et social de TWIZA.",
-            'team_s1l' => 'experts engagés', 'team_s2l' => 'pôles de compétences', 'team_s3l' => 'mission commune',
-            'team_cta' => "Découvrir l'équipe",
-            'resp_eyebrow' => 'Responsables de projets', 'resp_h2' => 'Des responsables dédiés à chaque chaîne de valeur',
-            'resp_p' => "Chaque projet est suivi par un responsable dédié qui travaille directement avec les coopératives et les partenaires locaux afin de garantir la qualité, la performance et l'impact.",
-            'part_eyebrow' => 'Nos partenaires', 'part_h2' => 'Ils nous accompagnent pour aller plus loin',
-            'vision_eyebrow' => 'Notre vision', 'vision_h2' => "Ensemble, créons plus d'opportunités dans les territoires.",
-            'vision_p' => "Nous croyons qu'en valorisant les savoir-faire, en accompagnant les coopératives et en facilitant l'accès aux marchés, il est possible de construire une économie plus inclusive et plus créatrice de valeur pour les femmes, les jeunes femmes et les territoires marocains.",
-            'vision_cta' => 'Nous rejoindre',
-            'cards' => [
-                ['t' => 'Pourquoi TWIZA ?', 'd' => "De nombreux territoires regorgent de savoir-faire et de talents mais manquent encore d'opportunités économiques, particulièrement pour les femmes rurales et les jeunes femmes diplômées."],
-                ['t' => 'Notre mission', 'd' => "Créer des ponts entre les coopératives, les producteurs et les marchés afin de générer plus de revenus et d'opportunités durables."],
-                ['t' => 'Notre engagement', 'd' => "Un modèle solidaire et transparent qui place l'humain, l'équité et la qualité au cœur de chaque étape de la chaîne de valeur."],
-                ['t' => 'Notre impact', 'd' => "Plus d'emplois, plus de revenus et plus d'opportunités pour les femmes et les coopératives dans les territoires marocains."],
-            ],
-            'steps' => [
-                ['t' => 'Identification', 'd' => 'Nous identifions les filières et savoir-faire à fort potentiel.'],
-                ['t' => 'Accompagnement', 'd' => 'Nous accompagnons les coopératives à travers la formation et le renforcement des capacités.'],
-                ['t' => 'Structuration & Qualité', 'd' => 'Nous aidons à améliorer les standards de production et la qualité.'],
-                ['t' => 'Valorisation', 'd' => 'Nous créons des univers de marque et mettons en valeur les produits et les histoires des producteurs.'],
-                ['t' => 'Commercialisation', 'd' => 'Nous commercialisons les produits sous la marque TWIZA via notre plateforme e-commerce et nos partenaires.'],
-                ['t' => 'Répartition équitable', 'd' => "Les opportunités sont réparties entre les coopératives selon des critères clairs de qualité et d'équité."],
-            ],
-            'profiles' => [
-                ['name' => 'Badre Said', 'role' => 'Responsable', 'spec' => 'Artisanat & Bien-être'],
-                ['name' => 'Oumaima Yahyai', 'role' => 'Responsable', 'spec' => 'Produits du terroir'],
-                ['name' => 'Redouane Agoudal', 'role' => 'Responsable', 'spec' => 'Développement territorial'],
-                ['name' => 'Siham Bouklata', 'role' => 'Responsable', 'spec' => 'Qualité & Production'],
-            ],
-            'partners' => [
-                ['n' => 'Station A', 's' => 'Incubateur & Innovation'],
-                ['n' => 'ONSSA', 's' => 'Partenaire institutionnel'],
-                ['n' => 'Maroc PME', 's' => 'Partenaire institutionnel'],
-                ['n' => 'ANAPEC', 's' => 'Partenaire emploi'],
-                ['n' => 'Enabel', 's' => 'Coopération belge'],
-                ['n' => 'USAID', 's' => 'Partenaire développement'],
-            ],
+                'hero_eyebrow' => 'Notre modèle',
+                'hero_h1' => 'Le produit n’est pas notre innovation.<br><em>Le modèle l’est.</em>',
+                'hero_p1' => 'L’artisanat possède déjà le talent.<br>Les territoires possèdent déjà les richesses.<br>Les marchés existent déjà.',
+                'hero_p2' => 'L’innovation de TWIZA est de connecter ces trois dimensions au sein d’un <b>modèle unique</b> qui transforme les savoir-faire artisanaux en <b>opportunités économiques durables</b>.',
+                'hero_cta' => 'Explorer la marketplace',
+                'hero_dia_alt' => 'Schéma : les artisans, les territoires et les marchés reliés par le modèle TWIZA, et les cinq leviers du modèle — accompagnement, valorisation, commercialisation, vente solidaire, impact.',
+                'stats' => [
+                    ['n' => '30+', 'l' => 'Territoires valorisés', 's' => 'Partout au Maroc'],
+                    ['n' => '5 000+', 'l' => 'Artisans accompagnés', 's' => 'Avec passion et engagement'],
+                    ['n' => '800+', 'l' => 'Coopératives partenaires', 's' => 'Des femmes et des hommes engagés'],
+                    ['n' => '20 000+', 'l' => 'Produits référencés', 's' => 'Authentiques et de qualité'],
+                ],
+                'soul_eyebrow' => 'L’esprit de TWIZA',
+                'soul_h2' => 'Bien avant Internet,<br>TWIZA connectait<br>déjà les communautés.',
+                'soul_rows' => [
+                    ['ic' => 'users', 't' => 'Dans la culture amazighe, Twiza désigne une tradition ancestrale fondée sur <b>l’entraide et la coopération</b>.'],
+                    ['ic' => 'home', 't' => 'Les membres d’une communauté <b>unissaient leurs forces</b> pour construire une maison, récolter les champs ou soutenir une famille.'],
+                    ['ic' => 'heart', 't' => 'Personne ne réussissait seul. Tout le monde avançait <b>ensemble</b>.'],
+                ],
+                'soul_quote' => 'L’esprit de Twiza, c’est croire que la valeur naît quand les talents se soutiennent.',
+                'soul_cap' => 'Valeurs amazighes, hier comme aujourd’hui',
+                'sol_eyebrow' => 'La vente solidaire',
+                'sol_h2' => 'Et si la solidarité ne s’arrêtait plus<br><em>à l’achat ?</em>',
+                'sol_script' => 'Chez TWIZA, nous partageons aussi <em>les opportunités de vente</em>.',
+                'sol_p1' => 'Dans les marketplaces traditionnelles, les ventes profitent souvent aux vendeurs les plus visibles.',
+                'sol_p2' => '<b>Chez TWIZA, chaque commande est répartie équitablement grâce à notre algorithme de vente solidaire.</b> Il donne la priorité à ceux qui en ont le moins bénéficié, pour que chacun puisse grandir, vivre de son savoir-faire et faire rayonner son territoire.',
+                'sol_dia_alt' => 'Schéma : une commande reçue, puis l’analyse de l’activité de chaque artisan, puis une répartition solidaire qui donne la priorité à ceux qui ont le moins vendu.',
+                'sol_hl' => 'Plus qu’une marketplace, <b>TWIZA est un moteur d’opportunités</b> au service <b>d’un commerce plus juste et plus humain</b>.',
+                'sol_change_h' => 'Ce que cela change',
+                'sol_change' => [
+                    ['ic' => 'users', 't' => 'Plus d’équité', 'd' => 'Chacun a sa chance de vendre et de progresser.'],
+                    ['ic' => 'chart', 't' => 'Plus de revenus', 'd' => 'Plus d’artisans et de coopératives peuvent vivre de leur activité.'],
+                    ['ic' => 'pin', 't' => 'Plus de territoires', 'd' => 'La valeur reste et se crée dans les régions qui en ont le plus besoin.'],
+                    ['ic' => 'heart', 't' => 'Plus de sens', 'd' => 'Chaque achat devient un acte solidaire et responsable.'],
+                    ['ic' => 'shield', 't' => 'Plus de confiance', 'd' => 'Un système transparent, juste et responsable.'],
+                ],
+                'sol_cta' => 'Faire de mon prochain achat une opportunité',
+                'sol_cta_sub' => 'Découvrez les produits qui donnent plus de valeur aux territoires.',
+                'terr_eyebrow' => 'Pourquoi TWIZA',
+                'terr_h2' => 'Chaque territoire possède <em>une histoire.</em>',
+                'terr_p1' => 'Des montagnes de l’Atlas aux oasis du Sud, des médinas aux villages les plus reculés, chaque territoire marocain regorge de savoir-faire, de talents et de ressources uniques.',
+                'terr_p2' => 'TWIZA existe pour révéler cette richesse, la valoriser et lui ouvrir les portes des marchés.',
+                'terr_cols' => [
+                    ['ic' => 'mountain', 't' => 'Richesse locale', 'd' => 'Des savoir-faire authentiques et des ressources uniques.'],
+                    ['ic' => 'users', 't' => 'Talents locaux', 'd' => 'Des femmes et des hommes passionnés qui font vivre leur territoire.'],
+                    ['ic' => 'network', 't' => 'Connexion aux marchés', 'd' => 'Nous connectons les territoires aux opportunités d’aujourd’hui et de demain.'],
+                ],
+                'terr_quote' => 'Notre mission : faire de chaque territoire <b>un acteur économique</b> fort et durable.',
+                'terr_stats' => [
+                    ['ic' => 'pin', 'n' => '12+', 'l' => 'régions couvertes'],
+                    ['ic' => 'users', 'n' => '1 000+', 'l' => 'communautés accompagnées'],
+                    ['ic' => 'handshake', 'n' => '10 000+', 'l' => 'artisans et coopératives mobilisés'],
+                    ['ic' => 'globe', 'n' => '1', 'l' => 'objectif — développer les territoires par l’économie locale'],
+                ],
+                'terr_bridge' => '<b>TWIZA</b>, le pont entre les territoires et le monde.',
+                'terr_bridge_cta' => 'Explorer la marketplace',
+                'loop_eyebrow' => 'Notre modèle',
+                'loop_h2' => 'Un modèle intégré<br>pour créer<br><em>plus de valeur.</em>',
+                'loop_p1' => 'TWIZA connecte les artisans, les coopératives, les territoires et les marchés à travers un modèle intégré qui transforme chaque maillon de la chaîne de valeur.',
+                'loop_p2' => 'De l’accompagnement à la commercialisation, nous construisons un écosystème performant, inclusif et durable.',
+                'loop_hl' => '<b>Notre force : une approche 360°</b> qui crée de la valeur à chaque étape.',
+                'loop_dia_alt' => 'Schéma : les six étapes du modèle TWIZA — accompagner, valoriser, commercialiser, vendre solidaire, développer, générer l’impact — en boucle continue.',
+                'loop_traits' => [
+                    ['ic' => 'target', 't' => 'Intégré', 'd' => 'Un écosystème complet qui couvre toute la chaîne de valeur.'],
+                    ['ic' => 'network', 't' => 'Scalable', 'd' => 'Un modèle réplicable sur tous les territoires et filières.'],
+                    ['ic' => 'shield', 't' => 'Durable', 'd' => 'Des solutions pérennes qui créent un impact réel et mesurable.'],
+                    ['ic' => 'users', 't' => 'Inclusif', 'd' => 'Un modèle qui place l’humain, l’équité et la solidarité au cœur de la croissance.'],
+                ],
+                'univ_eyebrow' => 'Nos univers',
+                'univ_h2' => 'Nos univers,<br>reflets de nos territoires<br><em>et de nos talents.</em>',
+                'univ_p1' => 'Chaque univers TWIZA est soigneusement choisi pour représenter l’essence de notre patrimoine, la richesse de nos savoir-faire et les besoins d’aujourd’hui.',
+                'univ_p2' => 'Ces univers sont nos piliers. Ils racontent qui nous sommes et ce que nous défendons.',
+                'univ_card' => 'Authenticité, qualité, impact et fierté locale : voilà les <b>valeurs</b> qui guident chacun de nos univers.',
+                'univ_cta' => 'Découvrir nos univers',
+                'univ_cap' => 'Plongez dans la diversité de nos filières emblématiques.',
+                'univ_dia_alt' => 'Composition photographique de nos univers artisanaux — poterie, tissage, cosmétique naturelle — et des territoires dont ils viennent. Derrière chaque univers, il y a des femmes et des hommes, des histoires, des territoires. Et un avenir à construire.',
+                'part_eyebrow' => 'Nos partenaires',
+                'part_h2' => 'Ensemble, <em>nous allons plus loin</em><br>et créons plus d’impact.',
+                'part_p' => 'TWIZA s’appuie sur un écosystème de <b>partenaires engagés</b> à nos côtés pour soutenir les entrepreneurs, <b>valoriser les territoires</b> et bâtir une économie plus <b>humaine</b> et <b>durable</b>.',
+                'part_cols' => [
+                    ['ic' => 'users', 't' => 'Institutions', 'd' => 'Des organismes publics qui croient en l’entrepreneuriat et au développement des territoires.'],
+                    ['ic' => 'handshake', 't' => 'Organisations', 'd' => 'Des ONG et fondations engagées pour l’inclusion, la formation et l’impact social.'],
+                    ['ic' => 'briefcase', 't' => 'Entreprises', 'd' => 'Des entreprises responsables qui soutiennent l’innovation, le Made in Morocco et l’emploi.'],
+                    ['ic' => 'expert', 't' => 'Experts & réseau', 'd' => 'Des experts et mentors qui partagent leur expérience et ouvrent de nouvelles opportunités.'],
+                ],
+                'part_quote' => 'Un réseau de confiance au service d’une mission commune :<br><b>valoriser l’humain et construire un avenir meilleur.</b>',
+                'part_bar' => 'Un modèle n’a de valeur que lorsqu’il rassemble<br><b>celles et ceux qui croient en lui.</b>',
+                'part_cta' => 'Découvrir nos partenaires',
+                'part_cap' => 'Voir tous nos partenaires et leurs engagements',
+                'part_logos_h' => 'Ils nous font confiance',
+                'partners' => [
+                    ['n' => 'Station A', 's' => 'Incubateur & Innovation'],
+                    ['n' => 'ONSSA', 's' => 'Partenaire institutionnel'],
+                    ['n' => 'Maroc PME', 's' => 'Partenaire institutionnel'],
+                    ['n' => 'ANAPEC', 's' => 'Partenaire emploi'],
+                    ['n' => 'Enabel', 's' => 'Coopération belge'],
+                    ['n' => 'USAID', 's' => 'Partenaire développement'],
+                ],
+                'imp_eyebrow' => 'Notre impact',
+                'imp_h2' => 'Des impacts concrets,<br>des vies <em>transformées.</em>',
+                'imp_p' => 'Chaque action sur TWIZA génère un impact positif sur l’humain, les territoires et l’économie locale. Et chaque jour, ces impacts grandissent.',
+                'imp_stats' => [
+                    ['ic' => 'users', 'n' => '12 000+', 'u' => '', 'l' => 'Personnes accompagnées'],
+                    ['ic' => 'briefcase', 'n' => '2 000+', 'u' => '', 'l' => 'Entrepreneurs financés'],
+                    ['ic' => 'chart', 'n' => '3 000+', 'u' => '', 'l' => 'Emplois créés'],
+                    ['ic' => 'coins', 'n' => '150', 'u' => 'MDH+', 'l' => 'Enveloppes mobilisées'],
+                    ['ic' => 'heart', 'n' => '200', 'u' => 'MDH+', 'l' => 'CA généré par notre communauté'],
+                    ['ic' => 'pin', 'n' => '12+', 'u' => '', 'l' => 'Provinces impactées'],
+                ],
+                'imp_more' => 'Voir notre impact en détail',
+                'imp_more_sub' => 'Explorez nos résultats, nos histoires et les changements que nous construisons ensemble.',
+                'tog_eyebrow' => 'Ensemble',
+                'tog_h2' => 'Nous croyons que<br>les plus belles richesses<br>sont celles qui<br><em>se partagent.</em>',
+                'tog_p' => 'Et si la prochaine histoire que nous racontions était celle de <em>votre territoire</em> ?',
+                'tog_paths' => [
+                    ['ic' => 'bag', 't' => 'Explorer', 's' => 'la marketplace', 'dest' => 'shop'],
+                    ['ic' => 'mountain', 't' => 'Découvrir', 's' => 'les territoires', 'dest' => 'terr'],
+                    ['ic' => 'handshake', 't' => 'Devenir', 's' => 'partenaire', 'dest' => 'contact'],
+                    ['ic' => 'basket', 't' => 'Rejoindre', 's' => 'TWIZA', 'dest' => 'contact'],
+                ],
         ];
     }
 
