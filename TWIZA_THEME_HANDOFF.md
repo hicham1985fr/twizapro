@@ -10,6 +10,30 @@ We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish
 
 ---
 
+## ▶ NOTRE MODÈLE — rebuilt as nine sections (2026-08-07) · ⚠ WAITING ON THE USER
+CMS id 10. The seven-section page written before the design existed is gone, replaced by the nine mockups in `shots/notre-modele-section-{hero,2..9}.PNG`. Commits `29b6b0c9` (placeholder art) · `7f635e4b` (the page) · `e7bb6d79` (the BO warning). Files: `templates/cms/_pages/notre-modele.tpl` (rewritten), `.twiza-model` in `twiza.4.css` (replaced wholesale), `assets/img/twiza/ph/*.svg` (new).
+
+**Sections:** hero · l'esprit de Twiza · la vente solidaire · pourquoi Twiza · le modèle intégré · nos univers · nos partenaires · notre impact · ensemble. Bands alternate cream/white. **« équipe » and « responsables » were dropped by decision** — the mockups carry neither. The four `resp-*.jpg` portraits and their copy are still in the repo and in git history if they need a home later.
+
+**⚠ THE PAGE IS NOT FINISHED — three things are placeholders and the user owes us all three.**
+- **Photographs** (borrowed from the existing library so the layout holds; swap the `*_img` values):
+  `soul_img` loom-zarbia · `terr_img` souk-ceramics · `part_img` market-man · `imp_img` woman-street · `tog_img` teaset-sun · the four hero medallions hero-souk / market-woman / zarbia-hall / ceramic.
+- **Figures.** Every number is the mockups' own, **and the mockups contradict each other** — the hero says *30+ territoires · 5 000+ artisans*, §4 says *12+ régions · 10 000+ artisans et coopératives*, §8 says *12+ provinces*. Nothing here is a published figure. They live in `stats`, `terr_stats`, `imp_stats`.
+- **The five flat slots** in `ph/`: `ecosystem` (hero) · `share-engine` (§3) · `wheel` (§5) · `collage` (§6) · `logos` (§7). Kept as flat art by decision. Each is a cream card at the mockup's aspect ratio so replacing it moves nothing around it.
+
+**⚠ A LABEL BAKED INTO ARTWORK IS INVISIBLE TO ARABIC, TO SCREEN READERS AND TO CRAWLERS.** The wheel's six steps, the share engine's flow and the collage's caption exist only as pixels. That is why every placeholder `<img>` carries a long descriptive `alt` in both languages — **it is the only text those slots will ever contribute. Keep the alts accurate when the real art lands.**
+
+**⚠ THE TWIZACONTENT OVERRIDE IS DELETED, NOT MISSING.** Its BO fields describe the old seven-section shape; assigning them over `$T` would drop every key the new markup reads and blank the page. The tab now shows a warning (`tw_stale`, set in `renderModelForm()`, rendered by the shared `configure.tpl`) saying edits are saved but do not reach the site. **Re-wiring the module against the new keys is a separate, still-pending job.**
+
+**Open, needs the user:** the partner list is unresolved — the mockup's logo strip shows INDH, ANAPEC, giz, CFYE, OCP, UM6P, CRI, OFPPT, SMIT, AFD, Fondation Ezdihar, while the old page listed Station A, ONSSA, Maroc PME, ANAPEC, Enabel, USAID. Two CTAs have no real destination and currently point at `contact`: « Découvrir nos partenaires » (§7) and « Voir notre impact en détail » (§8). And §3 describes the vente-solidaire algorithm in the present tense, while `twizasolidarity` is at P3 and explicitly does not implement allocation yet.
+
+**Two deliberate departures from the mockups:** the script face on §3 has no house equivalent, so that line takes Playfair italic; and `--khatem` is a hairline that turns to mush below ~20px, so the small marks (§9 stalk, univers card, bridge bar) use the two-tone diamond instead.
+
+**Verified:** FR+AR × 390/1440, 0 horizontal overflow, 0 console errors, `rtl-audit.mjs` clean on all 17 pages, and the full smoke-test green. RTL needed almost nothing — the grids follow `direction` and every rule between cells is an inline-start border, so the RTL block only covers arrows, the §9 scrim and the §8 blob mask.
+**Probe:** `node shot-modele.mjs <fr|ar> <width> [n]` shoots each section separately and reports overflow + console errors. It sends `Cache-Control: no-cache` — **assets are served `max-age=604800`, so without that a re-shoot keeps painting the previous image** (this cost a while: edited SVGs looked unchanged).
+
+---
+
 ## ▶ CONFIRMATION — the page after payment (2026-08-06)
 The last screen of the buy path. CSS marker **`CONFIRMATION — the page after payment`** in `twiza.4.css`, plus two template overrides. Commits `cc8bb530` (the 500) · `d5d8ad41` (recap) · `f8b6abdb` (suggestions).
 
