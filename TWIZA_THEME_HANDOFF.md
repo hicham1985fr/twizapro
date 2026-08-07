@@ -10,6 +10,21 @@ We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish
 
 ---
 
+## ▶ HOVER + MOBILE PASS (2026-08-07)
+Commits `91497996` (the CTA) · `4a549b0d` (the restacked rules) · `e2425e76` (the banner titles).
+
+**⚠ `#main a:hover{color:var(--accent-deep)}` HAS NOW BITTEN FIVE TIMES.** Classic sets it at specificity (1,1,1); every `.tw-*`/`.twiza-*` colour is two classes and loses. **Any element that is itself an `<a>` and paints its own background or holds white type needs an `#main`-prefixed hover rule**, or the label turns deep-orange — which, on a band whose hover background IS deep-orange, means the text vanishes into the fill. Casualties so far: the hero button, the promo pill, the cart promo, §3's « Faire de mon prochain achat une opportunité », and the homepage banner titles. Write the rule when you write the component; do not wait to notice it.
+
+**⚠ A DIVIDER DRAWN WITH `li + li` FOLLOWS THE GRID WHEN IT RESTACKS.** The `.mchange__grid`/`.mcols`/`.mfigures`/`.mpaths` column hairlines fell to the start of a row on two columns, and on one column indented every item but the first. The reset in the ≤1080 block had been there all along and had never worked: it named `li` where the rule is drawn on `li + li`, one component short, so it lost silently — present, served, matching, doing nothing. **Reset a divider in the same selector shape that drew it.** `:first-child` outranks a bare `li` reset too, so lists that zero their first inset must be named again.
+
+**Probes added** (project root, untracked): `probe-modelhover.mjs <lang> <width> [path] [scope]` hovers every link/button and compares label against fill — **it reads background *colour* only, so anything over a photograph reads white-on-white and flags falsely; confirm those with a screenshot.** `probe-li.mjs <width> [lang]` reports each row's inset and divider and flags one that has fallen to a row start. `probe-ph.mjs <lang>` checks every image actually loaded.
+
+**⚠ TWO SCREENSHOT ARTEFACTS THAT LOOK LIKE BUGS AND ARE NOT.** A lazy `<img>` that has not loaded paints its `alt`, and on this server the fallback generic sans-serif is a Type 1 face headless Chromium cannot rasterise — so a section shot fired too early shows **tofu boxes inside the placeholder cards**. Nothing is wrong; the real browser paints the art. And a scroll loop bounded by `document.body.scrollHeight` stops short of the document's own, so the **last sections' images never load and report broken** — bound it with `documentElement.scrollHeight`.
+
+**Verified:** FR+AR × 390/768/1440 — 0 flagged hovers, 0 overflow, 0 console errors, every image loading, `rtl-audit.mjs` clean on all 17 pages and `probe-bands.mjs` green on the homepage.
+
+---
+
 ## ▶ NOTRE MODÈLE — rebuilt as nine sections (2026-08-07) · ⚠ WAITING ON THE USER
 CMS id 10. The seven-section page written before the design existed is gone, replaced by the nine mockups in `shots/notre-modele-section-{hero,2..9}.PNG`. Commits `29b6b0c9` (placeholder art) · `7f635e4b` (the page) · `e7bb6d79` (the BO warning). Files: `templates/cms/_pages/notre-modele.tpl` (rewritten), `.twiza-model` in `twiza.4.css` (replaced wholesale), `assets/img/twiza/ph/*.svg` (new).
 
