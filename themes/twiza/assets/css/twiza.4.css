@@ -1821,6 +1821,12 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   background:var(--accent); color:#fff; padding:22px clamp(20px,2.6vw,34px);
   box-shadow:0 16px 34px -20px var(--accent); transition:background .25s var(--ease); }
 .twiza-model .mbar--accent:hover{ background:var(--accent-deep); }
+/* The whole band is one <a>, so classic's `#main a:hover{color:var(--accent-deep)}`
+   (1,1,1) beats the band's own `color:#fff` (0,2,0) and paints the label the exact
+   colour the background moves to — the text vanishes into the fill. Needs the #main
+   prefix to win. Fourth time this rule has bitten; see the handoff. */
+#main .twiza-model .mbar--accent:hover,
+#main .twiza-model .mbar--accent:focus{ color:#fff; }
 .twiza-model .mbar__ic{ width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; }
 .twiza-model .mbar__ic svg{ width:32px; height:32px; }
 .twiza-model .mbar__t{ font-family:var(--font-head); font-size:clamp(18px,2.1vw,26px);
