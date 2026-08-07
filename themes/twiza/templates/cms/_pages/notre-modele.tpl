@@ -173,7 +173,14 @@
     'part_cta'=>'اكتشف شركاءنا',
     'part_cap'=>'اطّلع على جميع شركائنا والتزاماتهم',
     'part_logos_h'=>'يمنحوننا ثقتهم',
-    'part_logos_alt'=>'بندٌ يضم شعارات شركائنا المؤسساتيين.',
+    'partners'=>[
+      ['n'=>'Station A','s'=>'حاضنة وابتكار'],
+      ['n'=>'ONSSA','s'=>'شريك مؤسساتي'],
+      ['n'=>'Maroc PME','s'=>'شريك مؤسساتي'],
+      ['n'=>'ANAPEC','s'=>'شريك التشغيل'],
+      ['n'=>'Enabel','s'=>'التعاون البلجيكي'],
+      ['n'=>'USAID','s'=>'شريك التنمية']
+    ],
 
     'imp_eyebrow'=>'أثرنا',
     'imp_h2'=>'آثارٌ ملموسة،<br>وحياةٌ <em>تتغيّر.</em>',
@@ -302,7 +309,14 @@
     'part_cta'=>'Découvrir nos partenaires',
     'part_cap'=>'Voir tous nos partenaires et leurs engagements',
     'part_logos_h'=>'Ils nous font confiance',
-    'part_logos_alt'=>'Bandeau des logos de nos partenaires institutionnels.',
+    'partners'=>[
+      ['n'=>'Station A','s'=>'Incubateur & Innovation'],
+      ['n'=>'ONSSA','s'=>'Partenaire institutionnel'],
+      ['n'=>'Maroc PME','s'=>'Partenaire institutionnel'],
+      ['n'=>'ANAPEC','s'=>'Partenaire emploi'],
+      ['n'=>'Enabel','s'=>'Coopération belge'],
+      ['n'=>'USAID','s'=>'Partenaire développement']
+    ],
 
     'imp_eyebrow'=>'Notre impact',
     'imp_h2'=>'Des impacts concrets,<br>des vies <em>transformées.</em>',
@@ -588,9 +602,22 @@
         </div>
       </div>
 
+      {* The mockup draws a strip of real logos we do not have. Until they land this
+         keeps the named cards the previous page carried — readable, translatable,
+         and honest about being names rather than pretending to be artwork. *}
       <div class="mlogos">
         <h3 class="mlogos__h">{$T.part_logos_h}</h3>
-        <img src="{$ph}logos.svg" alt="{$T.part_logos_alt}" width="1720" height="100" loading="lazy">
+        <div class="partners">
+          {foreach $T.partners as $p}
+            <div class="plogo">
+              {if isset($p.img) && $p.img}
+                <img class="plogo__img" src="{$p.img}" alt="{$p.n}" loading="lazy">
+              {else}
+                <div class="plogo__name">{$p.n}<small>{$p.s}</small></div>
+              {/if}
+            </div>
+          {/foreach}
+        </div>
       </div>
     </div>
   </section>

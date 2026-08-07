@@ -1909,7 +1909,21 @@ body.cms-id-14 #wrapper{ padding-top:0; }
 .twiza-model .mlogos__h{ display:flex; align-items:center; gap:16px; font-family:var(--font-body);
   font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
 .twiza-model .mlogos__h::before,.twiza-model .mlogos__h::after{ content:""; flex:1; height:1px; background:var(--line); }
-.twiza-model .mlogos img{ width:100%; height:auto; margin-top:18px; }
+/* named cards, not a logo strip — the partners' artwork does not exist yet */
+.twiza-model .partners{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:18px; margin-top:18px; }
+.twiza-model .plogo{ display:flex; align-items:center; justify-content:center; background:#fff;
+  border:1px solid var(--line); border-radius:var(--radius); padding:30px 16px; min-height:104px;
+  text-align:center; transition:transform .25s var(--ease), box-shadow .25s, border-color .25s; }
+.twiza-model .plogo:hover{ transform:translateY(-3px); box-shadow:var(--shadow-sm);
+  border-color:var(--accent-soft); }
+.twiza-model .plogo__img{ max-width:100%; max-height:60px; width:auto; height:auto; object-fit:contain; }
+.twiza-model .plogo__name{ font-family:var(--font-head); font-size:19px; font-weight:600;
+  color:var(--ink); letter-spacing:.01em; }
+.twiza-model .plogo:nth-child(3n+1) .plogo__name{ color:var(--green-deep); }
+.twiza-model .plogo:nth-child(3n+2) .plogo__name{ color:var(--accent-deep); }
+.twiza-model .plogo__name small{ display:block; font-family:var(--font-body); font-size:10.5px;
+  font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-top:4px; }
 
 /* ---- 8 · NOTRE IMPACT ---- */
 .twiza-model .mimpact__grid{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
@@ -2026,6 +2040,8 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   .twiza-model .mbar__end{ grid-column:1/-1; text-align:start; padding-inline-start:0;
     border-inline-start:0; padding-top:18px; border-top:1px solid var(--line); }
 
+  .twiza-model .partners{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+
   .twiza-model .mtogether{ min-height:0; }
   .twiza-model .mtogether::before{ background:linear-gradient(to bottom,
     rgba(251,247,240,.96) 0%, rgba(251,247,240,.9) 46%, rgba(251,247,240,.72) 100%); }
@@ -2040,6 +2056,9 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   .twiza-model .mtraits{ grid-template-columns:minmax(0,1fr); }
   .twiza-model .mfigures,
   .twiza-model .mpaths{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 0; }
+  /* cards keep their column gap where the borderless lists drop theirs */
+  .twiza-model .partners{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+  .twiza-model .plogo{ padding:22px 12px; min-height:88px; }
   .twiza-model .mbar--accent{ grid-template-columns:auto minmax(0,1fr); }
   .twiza-model .mbar__arr{ display:none; }
   .twiza-model .mmore{ gap:14px; }
