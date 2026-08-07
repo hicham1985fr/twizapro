@@ -481,6 +481,12 @@
   transition:transform .3s var(--ease), box-shadow .3s;
 }
 .twiza-home .tw-banner:hover{ transform:translateY(-4px); box-shadow:var(--shadow-lift); }
+/* The card is one <a> and the title takes its colour by inheritance, so classic's
+   `#main a:hover` (1,1,1) tinted the heading orange on hover while the description
+   — which sets its own white — stayed white. The lift, the zoom and the CTA are
+   the intended hover; the tint was not. Needs the #main prefix to win. */
+#main .twiza-home .tw-banner:hover,
+#main .twiza-home .tw-banner:focus{ color:#fff; }
 .twiza-home .tw-banner__img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
 .twiza-home .tw-banner:hover .tw-banner__img{ transform:scale(1.05); }
 /* the scrim is what keeps the white type readable over any photo the editor
