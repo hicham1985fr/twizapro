@@ -84,18 +84,40 @@
     var header = document.getElementById('tw-header');
     var burger = document.getElementById('tw-burger');
     if (!header || !burger) return;
+
+    /* The drawer scrolls internally (max-height + overflow:auto), but the page
+       behind it scrolled too — so a swipe over the open menu moved the site
+       under it. `tw-menu-lock` on <html> is what stops that; it is set here
+       rather than in CSS because the open state is a class on the header and
+       `overflow` has to be applied to the scrolling element itself.
+       Every path that changes menu-open goes through sync(), so the lock can
+       never be left on with the drawer shut. */
+    function sync() {
+      var open = header.classList.contains('menu-open');
+      burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.documentElement.classList.toggle('tw-menu-lock', open);
+    }
+
     burger.addEventListener('click', function (e) {
       e.preventDefault();
       header.classList.toggle('menu-open');
-      burger.setAttribute('aria-expanded', header.classList.contains('menu-open') ? 'true' : 'false');
+      sync();
     });
     // Close the menu when a link inside it is tapped.
     var nav = header.querySelector('.tw-nav');
     if (nav) {
       nav.addEventListener('click', function (e) {
-        if (e.target.closest('a')) { header.classList.remove('menu-open'); }
+        if (e.target.closest('a')) { header.classList.remove('menu-open'); sync(); }
       });
     }
+    /* Widening past the breakpoint hides the burger and shows the nav inline,
+       so a lock left over from a narrow window would freeze a desktop page. */
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 1080 && header.classList.contains('menu-open')) {
+        header.classList.remove('menu-open');
+        sync();
+      }
+    });
   }
 
   /* ---------- Hero slider (3 crossfading photos, auto + dots) ---------- */

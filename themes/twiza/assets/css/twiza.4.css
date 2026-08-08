@@ -1080,6 +1080,11 @@ body#index #wrapper{ padding-top:0; background:transparent; }
     max-height:0; overflow:hidden; transition:max-height .35s var(--ease);
   }
   .tw-header.menu-open .tw-nav{ max-height:calc(100vh - var(--tw-header-h)); overflow:auto; }
+  /* Paired with tw-menu-lock in custom.4.js mobileMenu(). The drawer has its own
+     scroll above; this stops the PAGE scrolling behind it. Both elements need it
+     — html alone leaves body scrollable in this layout. */
+  html.tw-menu-lock,
+  html.tw-menu-lock body{ overflow:hidden; }
   /* ps_mainmenu only emits #_desktop_top_menu, which carries classic's Bootstrap
      `hidden-sm-down` → display:none!important on phones. That collapsed the open
      drawer to 1px (menu invisible). Force it visible inside our mobile drawer. */
