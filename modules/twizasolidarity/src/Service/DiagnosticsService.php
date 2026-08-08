@@ -31,6 +31,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\ParityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReversalIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SettlementIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\AccessIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -661,6 +662,15 @@ class DiagnosticsService
             'parity_snapshot_untracked_marked_divergent' => 'An untracked product counted as a divergence',
             'parity_snapshot_duplicate_row_in_run' => 'The same product measured twice in one run',
             'parity_snapshot_negative_shop_quantity' => 'PrestaShop publishing a negative quantity',
+            /* SSP-1 — cooperative identity and tenant authorization. */
+            'access_customer_missing' => 'Cooperative memberships whose PrestaShop customer is gone',
+            'access_cooperative_missing' => 'Cooperative memberships whose cooperative no longer exists',
+            'access_invalid_role' => 'Cooperative memberships carrying a role this version does not know',
+            'access_customer_multiple_active_memberships' => 'Customers holding more than one active cooperative membership',
+            'access_active_membership_ineligible_cooperative' => 'Active memberships to a cooperative that is not approved, verified and active',
+            'access_revocation_state_inconsistent' => 'Memberships whose active flag and revocation date disagree',
+            'access_grant_without_employee' => 'Cooperative memberships with no employee behind the grant',
+            'access_audit_unknown_action' => 'SSP audit events carrying an action this version does not know',
             'coexistence_oversell_risk_rows' => 'Rows where the shop publishes more than TWIZA can supply',
             'coexistence_undersell_risk_rows' => 'Rows where TWIZA holds sellable stock the shop is not offering',
             'coexistence_ledger_negative_rows' => 'Rows where the TWIZA ledger nets below zero',
@@ -1007,6 +1017,14 @@ class DiagnosticsService
         /* P5.75 checks. These watch the module's own version state — the one
            thing no other check was looking at, which is how the module row sat
            at 0.4.0 for two phases without anyone noticing (ADR-070). */
+        /* SSP-1 checks. The access model holds no business data of its own, so
+           these are about coherence: a membership pointing at nothing, a role
+           nobody knows, and above all a customer with two active memberships —
+           who currently gets no context at all, because the resolver refuses
+           ambiguity rather than guessing (ADR-210). */
+        $accessChecks = new AccessIntegrityRepository();
+        $checks = array_merge($checks, $accessChecks->runAll());
+
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
             \TwizaSolidarity::MODULE_VERSION,
