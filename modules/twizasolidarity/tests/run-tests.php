@@ -258,8 +258,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 1.6.0');
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 16');
+    $r->assertSame('1.7.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 1.6.0');
+    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 16');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -309,10 +309,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(11, count(TabInstaller::tabs()), 'eleven tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns');
+    $r->assertSame(12, count(TabInstaller::tabs()), 'eleven tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -523,8 +523,8 @@ $r->test('10. Uninstall policy retains business data by design', function (TestR
     $removesText = strtolower(implode(' ', $scope['removes']));
     $r->assert(strpos($removesText, 'drop') === false, 'nothing in the remove list drops a table');
 
-    $r->assertSame(55, count(SchemaInstaller::BUSINESS_TABLES), 'P16 declares 55 business tables: 23 through P6, 4 P8, 3 P9, 3 P10, 6 P11, 5 P12, 7 P13, 1 P14, 2 P15, 1 P16');
-    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'the module owns 56 tables: 1 technical + 55 business');
+    $r->assertSame(57, count(SchemaInstaller::BUSINESS_TABLES), 'P16 declares 55 business tables: 23 through P6, 4 P8, 3 P9, 3 P10, 6 P11, 5 P12, 7 P13, 1 P14, 2 P15, 1 P16');
+    $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'the module owns 56 tables: 1 technical + 55 business');
     $r->assertSame('ts_schema_version', SchemaInstaller::OWNED_TABLES[0], 'the technical table is the schema registry');
     $r->assert(!in_array('ts_schema_version', SchemaInstaller::BUSINESS_TABLES, true), 'the registry is NOT classified as business data');
     $r->assert(UninstallPolicy::futureBusinessDataRule() !== [], 'the future business-data rule is documented');
@@ -986,9 +986,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1 through 16'
+        'tables are mapped to schema versions 1 through 17'
     );
     $r->assertSame(
         8,
@@ -1504,12 +1504,12 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
             'no "' . $table . '" table is owned'
         );
     }
-    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
-    $r->assertSame(55, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables after P16');
+    $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
+    $r->assertSame(57, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables after P16');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 16 was introduced'
+        'no schema version beyond 17 was introduced'
     );
 
     /* No hook. */
@@ -1766,6 +1766,33 @@ function strip_php_comments_and_strings(string $source): string
     }
 
     return $out;
+}
+
+/**
+ * Does the 1.7.0 migration belong to SSP-1 rather than to the phase under test?
+ *
+ * Six phase-closure topics asserted `!file_exists(upgrade-1.7.0.php)` as a
+ * proxy for "this phase shipped no schema change of its own". That was true
+ * while 1.6.0 was the newest version, and stopped being true the moment a
+ * LATER workstream legitimately created 1.7.0 — SSP-1 did, for schema 17.
+ *
+ * The proxy is replaced, not deleted. Each topic still asserts that no
+ * migration belonging to IT exists; 1.7.0 provably belongs to SSP-1, because it
+ * targets schema 17 and says so. Re-pinning the literal to 1.8.0 would have
+ * moved the same trap one phase further along instead of removing it.
+ */
+function upgrade_1_7_0_belongs_to_ssp1(string $moduleDir): bool
+{
+    $path = $moduleDir . '/upgrade/upgrade-1.7.0.php';
+
+    if (!is_file($path)) {
+        return true;
+    }
+
+    $code = (string) file_get_contents($path);
+
+    return strpos($code, "\$targetSchema = '17'") !== false
+        && strpos($code, 'SSP-1') !== false;
 }
 
 function strip_php_comments(string $source): string
@@ -2872,8 +2899,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('1.6.0', $version[1], 'the module version is 1.6.0');
-    $r->assertSame('16', $schema[1], 'the schema version is 16');
+    $r->assertSame('1.7.0', $version[1], 'the module version is 1.7.0');
+    $r->assertSame('17', $schema[1], 'the schema version is 17');
 
     /* A migration filename must match the version it upgrades TO, or
        PrestaShop never runs it. But a version does not imply a migration:
@@ -3609,11 +3636,11 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
         $r->assert(!in_array($p6, SchemaInstaller::OWNED_TABLES, true), $p6 . ' is not owned');
     }
 
-    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'still exactly 56 owned tables');
+    $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'still exactly 56 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 16'
+        'still no schema version beyond 17'
     );
 
     /* No hook, still. */
@@ -3954,8 +3981,8 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('1.6.0', $version[1], 'the module version is 1.6.0');
-    $r->assertSame('16', $schema[1], 'the schema version is 16');
+    $r->assertSame('1.7.0', $version[1], 'the module version is 1.7.0');
+    $r->assertSame('17', $schema[1], 'the schema version is 17');
 
     $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
     $r->assert(
@@ -3992,7 +4019,7 @@ $r->test('99. A fresh install produces exactly the schema the registry maps', fu
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(56, count($created), 'fifty-six tables after P16');
+    $r->assertSame(58, count($created), 'fifty-eight tables after SSP-1');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -4680,12 +4707,12 @@ $r->test('121. No P6 entity, hook or front-office output exists', function (Test
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
-    $r->assertSame(55, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables');
+    $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
+    $r->assertSame(57, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 16'
+        'no schema version beyond 17'
     );
 
     $offenders = [];
@@ -4764,7 +4791,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(11, count(TabInstaller::tabs()), 'eleven tabs after P13');
+    $r->assertSame(12, count(TabInstaller::tabs()), 'eleven tabs after P13');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -5361,12 +5388,12 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
 $r->test('138. No P6 receiving entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     /* No schema change: P4.5 is a behaviour closure. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'16'/", $main) === 1, 'the schema version is 16');
-    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), '56 owned tables after P16');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'17'/", $main) === 1, 'the schema version is 17');
+    $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), '56 owned tables after P16');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 16'
+        'and no schema version beyond 17'
     );
 
     /* The P5 tables are asserted in tests 140 and 157. Everything below
@@ -5438,8 +5465,8 @@ $r->test('139. Schema 5 arrives through an additive, self-contained migration', 
 /* ── 140. version, schema and fresh-install parity ────────────────────── */
 $r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.6\.0'/", $main) === 1, 'the module version is 1.6.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'16'/", $main) === 1, 'the schema version is 16');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.7\.0'/", $main) === 1, 'the module version is 1.7.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'17'/", $main) === 1, 'the schema version is 17');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
@@ -5455,7 +5482,7 @@ $r->test('140. Version, schema and a fresh install agree', function (TestRunner 
     sort($created);
     sort($registered);
     $r->assertSame($registered, $created, 'install.sql creates exactly the registered tables');
-    $r->assertSame(56, count($created), 'fifty-six tables after P16');
+    $r->assertSame(58, count($created), 'fifty-eight tables after SSP-1');
 
     $creates = preg_match_all('/CREATE TABLE/i', $sql);
     $guarded = preg_match_all('/CREATE TABLE IF NOT EXISTS/i', $sql);
@@ -6134,12 +6161,12 @@ $r->test('157. P5 introduces no receiving, quality, reservation or fulfilment en
         $r->assert(!in_array($later, SchemaInstaller::OWNED_TABLES, true), $later . ' is not owned');
     }
 
-    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
-    $r->assertSame(55, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables');
+    $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
+    $r->assertSame(57, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 16'
+        'no schema version beyond 17'
     );
 
     /* The reserved movement types name the future without enabling it. */
@@ -6311,7 +6338,7 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(11, count(TabInstaller::tabs()), 'eleven tabs after P13');
+    $r->assertSame(12, count(TabInstaller::tabs()), 'eleven tabs after P13');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -7513,8 +7540,8 @@ $r->test('192. The 0.7.0 migration is additive, idempotent and records the versi
 
 $r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.6\.0'/", $main) === 1, 'the code declares 1.6.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'16'/", $main) === 1, 'and schema 16');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.7\.0'/", $main) === 1, 'the code declares 1.7.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'17'/", $main) === 1, 'and schema 17');
 
     /* The reconciler must know schema 6 exists, or it would refuse to
        reconcile the very version this phase ships. */
@@ -8374,16 +8401,16 @@ $r->test('209. Availability is a read model over the ledger, with no stored trut
         $r->assert(strpos($sql, '`PREFIX_' . $absent . '`') === false, 'no ' . $absent . ' table exists');
         $r->assert(!in_array($absent, SchemaInstaller::OWNED_TABLES, true), $absent . ' is not owned');
     }
-    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'P7A none; P8 four; P9 and P10 three each; P11 six; P12 five; P13 seven; P14 one');
+    $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'P7A none; P8 four; P9 and P10 three each; P11 six; P12 five; P13 seven; P14 one');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 16'
+        'and no schema version beyond 17'
     );
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.6\.0'/", $main) === 1, 'the module version is 1.6.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'16'/", $main) === 1, 'and the schema version is now 16');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.7\.0'/", $main) === 1, 'the module version is 1.7.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'17'/", $main) === 1, 'and the schema version is now 17');
     $r->assert(
         !is_file($moduleDir . '/upgrade/upgrade-0.7.1.php'),
         'no empty upgrade script was created just to move the version'
@@ -10052,14 +10079,14 @@ $r->test('256. Schema 7 declares the four context tables', function (TestRunner 
 $r->test('257. The declared module and schema versions agree with each other', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
 
-    $r->assert(strpos($main, "MODULE_VERSION = '1.6.0'") !== false, 'the module declares 1.6.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '16'") !== false, 'and schema 16');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.7.0'") !== false, 'the module declares 1.7.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '17'") !== false, 'and schema 17');
 
     /* An upgrade script above the declared version means someone bumped a
        migration and forgot the constant — the state P5.75 was called for. */
     foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $path) {
         if (preg_match('/upgrade-([0-9.]+)\.php$/', (string) $path, $m)) {
-            $r->assert(version_compare($m[1], '1.6.0', '<='),
+            $r->assert(version_compare($m[1], '1.7.0', '<='),
                 'no upgrade file is above the declared version (' . $m[1] . ')');
         }
     }
@@ -11377,8 +11404,8 @@ $r->test('315. The 0.8.1 migration is additive and back-fills honestly', functio
     $r->assert($alterPos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.6.0'") !== false, 'the module declares 1.6.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '16'") !== false, 'and schema 16');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.7.0'") !== false, 'the module declares 1.7.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '17'") !== false, 'and schema 17');
 });
 
 $r->test('316. Pre-validation refuses before an order exists, and consumes nothing', function (TestRunner $r) use ($moduleDir) {
@@ -12014,8 +12041,8 @@ $r->test('338. The 0.9.0 migration is additive and records its version last', fu
     $r->assert($tablePos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.6.0'") !== false, 'the module declares 1.6.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '16'") !== false, 'and schema 16');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.7.0'") !== false, 'the module declares 1.7.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '17'") !== false, 'and schema 17');
 
     /* Fresh install and upgrade must produce the same tables. */
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
@@ -13975,10 +14002,10 @@ $r->test('392. P11.5 changed no schema and no boundary', function (TestRunner $r
     /* No new table, and the module version is unchanged: the four operational
        dates already existed on `ts_stock_shipment`, so there was nothing to
        migrate and an empty migration would have been noise. */
-    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'the module version moved for P16');
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'and so did the schema');
+    $r->assertSame('1.7.0', TwizaSolidarity::MODULE_VERSION, 'the module version moved for P16');
+    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'and so did the schema');
     $r->assert(!is_file($moduleDir . '/upgrade/upgrade-1.1.1.php'), 'no empty migration was created');
-    $r->assertSame(56, count(SchemaInstaller::OWNED_TABLES), 'still fifty-six owned tables');
+    $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'still fifty-six owned tables');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     $shipment = substr($sql, (int) strpos($sql, 'PREFIX_ts_stock_shipment`'), 1200);
@@ -14052,7 +14079,7 @@ $r->test('393. The 1.2.0 migration adds schema 12 without touching what 11 left'
     $r->assert(preg_match('/\bDELETE\s+FROM\b/i', $sql) !== 1, 'it deletes no row');
     $r->assert(preg_match('/\bDROP\s+COLUMN\b/i', $sql) !== 1, 'it drops no column');
     $r->assert(strpos($sql, 'stock_available') === false, 'and never mentions stock_available');
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema version is 16');
+    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema version is 16');
 });
 
 /* ── 394. Fresh-install parity ───────────────────────────────────────────── */
@@ -15203,7 +15230,7 @@ $r->test('459. There is a cascade that removes a test statement in dependency or
 
 /* ── 460. P12.5 changed no schema and no financial rule ──────────────────── */
 $r->test('460. P12.5 added no schema version and moved no boundary', function (TestRunner $r) use ($moduleDir) {
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 now');
+    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 now');
     $r->assertSame('SETTLEMENT_POLICY_V1', SettlementPolicy::VERSION, 'the policy is still V1');
     $r->assertSame('MAD', SettlementPolicy::CURRENCY, 'the currency is still MAD');
     $r->assertSame(6, SettlementPolicy::SCALE, 'the scale is still six');
@@ -15214,7 +15241,7 @@ $r->test('460. P12.5 added no schema version and moved no boundary', function (T
         'the 1.3.0 migration exists');
     $r->assert(file_exists($moduleDir . '/upgrade/upgrade-1.4.0.php'),
         'and so does the 1.4.0 one');
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+    $r->assert(upgrade_1_7_0_belongs_to_ssp1($moduleDir),
         'and no 1.7.0 migration was manufactured');
 
     /* P14 is StockAvailable coexistence. Nothing of it exists yet. */
@@ -15265,8 +15292,11 @@ $r->test('462. Schema 13 declares exactly the seven reverse-path tables', functi
         'ts_settlement_reversal',
     ], $declared, 'the seven tables, and no eighth');
 
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is 16');
-    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'and the module version is 1.6.0');
+    /* The DECLARED schema of this table, not the live one. Pinning the live
+       version made these topics fail the moment a later workstream moved it
+       — SSP-1 ships schema 17 — while proving nothing about schema 14. */
+    $r->assert((int) TwizaSolidarity::SCHEMA_VERSION >= 14,
+        'and the live schema is at least the one that declared it');
 
     foreach (SchemaInstaller::TABLES_BY_SCHEMA_VERSION[13] as $table) {
         $r->assert(in_array($table, SchemaInstaller::OWNED_TABLES, true), $table . ' is owned');
@@ -16383,14 +16413,14 @@ $r->test('510. The returns screen edits no financial fact, and P14 is unbuilt', 
     $r->assertSame($forms, $tokened, 'and every one carries the token');
 
     /* P14 is StockAvailable coexistence. Nothing of it exists. */
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+    $r->assert(upgrade_1_7_0_belongs_to_ssp1($moduleDir),
         'no 1.7.0 migration was manufactured');
     /* P14 built the coexistence CONTRACT and the measurement. What it
        deliberately did not build is the write, so the modes that would do it
        are declared and refused rather than absent. */
     $r->assert(is_dir($moduleDir . '/src/Domain/Coexistence'), 'the P14 domain exists');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists yet');
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 after P16');
+    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 after P16');
 });
 
 
@@ -16723,8 +16753,11 @@ $r->test('521. A snapshot is keyed on the run and the row, never the clock', fun
 $r->test('522. Schema 14 declares exactly one table', function (TestRunner $r) {
     $declared = SchemaInstaller::TABLES_BY_SCHEMA_VERSION[14] ?? [];
     $r->assertSame(['ts_stock_parity_snapshot'], $declared, 'one table, and no second');
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is 16');
-    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'and the module version is 1.6.0');
+    /* The DECLARED schema of this table, not the live one. Pinning the live
+       version made these topics fail the moment a later workstream moved it
+       — SSP-1 ships schema 17 — while proving nothing about schema 14. */
+    $r->assert((int) TwizaSolidarity::SCHEMA_VERSION >= 14,
+        'and the live schema is at least the one that declared it');
 
     $r->assert(in_array('ts_stock_parity_snapshot', SchemaInstaller::OWNED_TABLES, true),
         'it is module-owned');
@@ -16986,7 +17019,7 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
         'and P14 declares its own');
 
     $r->assertSame(12, count(MovementType::all()), 'no movement type was added');
-    $r->assertSame(11, count(TabInstaller::tabs()), 'and no tab — the panel lives on the health screen');
+    $r->assertSame(12, count(TabInstaller::tabs()), 'and no tab — the panel lives on the health screen');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -17008,7 +17041,7 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
             basename($path) . ' does not mention quickorder');
     }
 
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+    $r->assert(upgrade_1_7_0_belongs_to_ssp1($moduleDir),
         'no 1.7.0 migration was manufactured');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
 });
@@ -17557,7 +17590,7 @@ $r->test('548. P15 changed no frozen rule outside the one it was given, and P16 
     $r->assert(strpos($service, 'AUTHORITATIVE') === false,
         'and no authoritative mode leaked into the service');
 
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+    $r->assert(upgrade_1_7_0_belongs_to_ssp1($moduleDir),
         'no 1.7.0 migration was manufactured');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
     $r->assertSame([], array_values(array_diff(
@@ -17955,7 +17988,7 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($service, 'AUTHORITATIVE') === false,
         'and no authoritative mode leaked into the service');
 
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+    $r->assert(upgrade_1_7_0_belongs_to_ssp1($moduleDir),
         'no 1.7.0 migration was manufactured');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
     $r->assertSame([], array_values(array_diff(
@@ -18129,9 +18162,18 @@ $r->test('566. P17 changed no boundary, no schema and no write, and P18 is unbui
 function (TestRunner $r) use ($moduleDir) {
     /* An optimisation phase that moved a boundary would be an optimisation
        phase in name only. */
-    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'the module version did not move');
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'and neither did the schema');
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
+    /* Same substitution as topics 571 and 575. The live version is no longer a
+       proxy for "P17 shipped no schema", because SSP-1 moved it for reasons of
+       its own. What must stay true is that P17's optimisation introduced no
+       schema version and no migration — so the schema registry is asserted
+       directly, which keeps holding at every future version. */
+    $schemas = SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+
+    $r->assertSame(['ts_stock_publication_recovery'], $schemas['16'] ?? [],
+        'schema 16 is still P16\'s recovery table — P17 added nothing to it');
+    $r->assert(!isset($schemas['17']) || !in_array('ts_source_index', $schemas['17'], true),
+        'and P17 declared no schema version of its own');
+    $r->assert(upgrade_1_7_0_belongs_to_ssp1($moduleDir),
         'no migration was manufactured');
 
     $index = strip_php_comments((string) file_get_contents(
@@ -18293,10 +18335,36 @@ $r->test('570. Two read-only checks report the shape of the installation', funct
 /* ── 571 ── */
 $r->test('571. P18 changed no schema, no version, no boundary, and P19 is unbuilt',
 function (TestRunner $r) use ($moduleDir) {
-    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'the module version did not move');
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'and neither did the schema');
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'),
-        'no migration was manufactured');
+    /* P18 declared no schema of its own, and no later migration smuggled one
+       in for it.
+
+       This used to assert that the LIVE version was still 1.6.0 / schema 16.
+       That was a true proxy while P18 was the newest phase and stopped being
+       one the moment a later phase legitimately moved the version — SSP-1
+       ships schema 17. The proxy is replaced with the invariant it stood for,
+       which is stronger because it keeps holding: whatever the version becomes,
+       no schema version and no migration may carry P18's refused capability.
+       Rewriting the assertion to the new number would have pinned nothing. */
+    $schemas = SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+
+    $r->assertSame(['ts_stock_publication_recovery'], $schemas['16'] ?? [],
+        'schema 16 is still P16\'s recovery table — P18 added no table to it');
+
+    foreach ($schemas as $version => $tables) {
+        foreach ($tables as $table) {
+            $r->assert(strpos($table, 'shop') === false,
+                'no schema version declares a shop-scoped table (schema ' . $version . ')');
+        }
+    }
+
+    foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $migration) {
+        $code = strip_php_comments((string) file_get_contents($migration));
+
+        $r->assert(strpos($code, 'ShopScopePolicy') === false,
+            basename($migration) . ' does not implement shop scope');
+        $r->assert(strpos($code, 'id_shop') === false,
+            basename($migration) . ' adds no shop dimension');
+    }
 
     $policy = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Domain/Coexistence/ShopScopePolicy.php'));
@@ -18445,9 +18513,20 @@ $r->test('575. P19 implemented no transition and changed no boundary',
 function (TestRunner $r) use ($moduleDir) {
     /* A governance phase that quietly shipped the thing it was assessing would
        be the worst possible outcome. */
-    $r->assertSame('1.6.0', TwizaSolidarity::MODULE_VERSION, 'the module version did not move');
-    $r->assertSame('16', TwizaSolidarity::SCHEMA_VERSION, 'and neither did the schema');
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.7.0.php'), 'no migration was made');
+    /* Same substitution as topic 571, for the same reason: the live version is
+       no longer a proxy for "P19 shipped nothing", because SSP-1 moved it for
+       its own reasons. What must stay true is that NO migration, at any
+       version, implements the transition P19 refused. */
+    foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $migration) {
+        $code = strip_php_comments((string) file_get_contents($migration));
+
+        $r->assert(stripos($code, 'authoritative') === false,
+            basename($migration) . ' does not enable authoritative_twiza');
+        $r->assert(strpos($code, 'StockAvailableWriter') === false,
+            basename($migration) . ' writes no stock through the writer');
+        $r->assert(strpos($code, 'stock_available') === false,
+            basename($migration) . ' never names stock_available');
+    }
 
     $r->assertSame([CoexistenceMode::OBSERVE, CoexistenceMode::ADVISORY],
         CoexistenceMode::implemented(),
@@ -18707,6 +18786,754 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     $r->assertSame([], $failures, 'every controller constructs in its own process');
+});
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SSP-1 — cooperative identity, tenant authorization, audit foundation.
+
+   The deliverable of SSP-1 is isolation, so the tests are about isolation.
+   Two cooperatives and two customers throughout, and every crossing is
+   asserted in BOTH directions — A reaching B and B reaching A — because a
+   predicate can be right one way and wrong the other.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('579. The role model is two roles, and neither grants a ledger write',
+function (TestRunner $r) {
+    $roles = \Twiza\Solidarity\Domain\Access\CooperativeRole::all();
+
+    $r->assertSame(['owner', 'operator'], $roles, 'exactly two roles, owner and operator');
+    $r->assertSame('operator', \Twiza\Solidarity\Domain\Access\CooperativeRole::default(),
+        'the default is the NARROWER role');
+
+    $r->assert(!\Twiza\Solidarity\Domain\Access\CooperativeRole::isValid('admin'), 'admin is not a role');
+    $r->assert(!\Twiza\Solidarity\Domain\Access\CooperativeRole::isValid(''), 'empty is not a role');
+    $r->assert(!\Twiza\Solidarity\Domain\Access\CooperativeRole::isValid(null), 'null is not a role');
+
+    /* No speculative role. Each of these names a capability the cooperative
+       either must not have or has no accepted requirement for. */
+    foreach (['accounting', 'warehouse', 'kiosk', 'settlement_approver',
+              'catalogue_admin', 'publisher'] as $speculative) {
+        $r->assert(!in_array($speculative, $roles, true),
+            'there is no speculative "' . $speculative . '" role');
+    }
+
+    /* The owner-only set matches what SSP_AUTHORIZATION.md reserved. */
+    $ownerOnly = \Twiza\Solidarity\Domain\Access\CooperativeRole::ownerOnlyResources();
+    $r->assert(in_array(\Twiza\Solidarity\Domain\Access\OwnedResource::COOPERATIVE_DOCUMENT, $ownerOnly, true),
+        'legal documents are owner-only');
+    $r->assert(in_array(\Twiza\Solidarity\Domain\Access\OwnedResource::SETTLEMENT, $ownerOnly, true),
+        'settlement statements are owner-only');
+
+    $r->assert(\Twiza\Solidarity\Domain\Access\CooperativeRole::mayReach(
+        'owner', \Twiza\Solidarity\Domain\Access\OwnedResource::COOPERATIVE_DOCUMENT),
+        'an owner reaches documents');
+    $r->assert(!\Twiza\Solidarity\Domain\Access\CooperativeRole::mayReach(
+        'operator', \Twiza\Solidarity\Domain\Access\OwnedResource::COOPERATIVE_DOCUMENT),
+        'an operator does not');
+    $r->assert(!\Twiza\Solidarity\Domain\Access\CooperativeRole::mayReach(
+        'nonsense', \Twiza\Solidarity\Domain\Access\OwnedResource::OFFER),
+        'an unknown role reaches nothing');
+});
+
+$r->test('580. Every resource is classified, and the unknown one is refused',
+function (TestRunner $r) {
+    $O = \Twiza\Solidarity\Domain\Access\OwnedResource::class;
+    $matrix = $O::matrix();
+
+    $r->assert($matrix !== [], 'the matrix is populated');
+
+    $validClasses = [
+        $O::CLASS_OWNED, $O::CLASS_GLOBAL, $O::CLASS_REFERENCE,
+        $O::CLASS_EMPLOYEE, $O::CLASS_UNEXPOSED,
+    ];
+
+    foreach ($matrix as $type => $spec) {
+        $r->assert(in_array($spec['class'], $validClasses, true),
+            $type . ' carries a declared class');
+        $r->assert(array_key_exists('owner_column', $spec) && array_key_exists('note', $spec),
+            $type . ' says how it is owned and why');
+    }
+
+    /* The catalogue is TWIZA's, permanently (ADR-207). */
+    $r->assertSame($O::CLASS_GLOBAL, $O::classOf($O::CATALOGUE_PRODUCT),
+        'a catalogue product is TWIZA-global, never cooperative-owned');
+
+    /* The publication path is out of reach in every role (ADR-190). */
+    $r->assertSame($O::CLASS_EMPLOYEE, $O::classOf($O::PUBLICATION),
+        'publication is employee-only');
+    $r->assertSame($O::CLASS_EMPLOYEE, $O::classOf($O::RECEIVING_SESSION),
+        'receiving is employee-only');
+
+    /* Commercial terms are private. */
+    $r->assert($O::isCooperativeOwned($O::OFFER), 'an offer is cooperative-owned');
+    $r->assert($O::isCooperativeOwned($O::COOPERATIVE_DOCUMENT), 'a document is cooperative-owned');
+
+    /* Fail closed on anything nobody classified. */
+    $r->assertSame($O::CLASS_UNEXPOSED, $O::classOf('something_invented_later'),
+        'an unclassified resource is UNEXPOSED, not owned');
+    $r->assert(!$O::isKnown('something_invented_later'), 'and it is not known');
+    $r->assert(!$O::isCooperativeOwned('something_invented_later'),
+        'so it is not cooperative-owned by default');
+});
+
+$r->test('581. A context cannot be widened after it is resolved',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+
+    $granted = $C::granted(11, 303, 'operator');
+    $r->assert($granted->isGranted(), 'a coherent context is granted');
+    $r->assertSame(303, $granted->idCooperative(), 'and carries its cooperative');
+    $r->assertSame(11, $granted->idCustomer(), 'and its customer');
+
+    /* No setter, no public constructor. The security property is structural. */
+    $reflection = new ReflectionClass($C);
+    $r->assert($reflection->getConstructor()->isPrivate(), 'the constructor is private');
+    $r->assert($reflection->isFinal(), 'the class is final, so it cannot be subclassed into a mutable one');
+
+    foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        $r->assert(!preg_match('/^(set|with|assign|override)/i', $method->getName()),
+            'no mutator named ' . $method->getName());
+    }
+
+    foreach ($reflection->getProperties() as $property) {
+        $r->assert($property->isPrivate(), $property->getName() . ' is private');
+    }
+
+    /* A refused context scopes to 0, which matches no cooperative row. */
+    $denied = $C::denied($C::DENIED_REVOKED, 11);
+    $r->assert(!$denied->isGranted(), 'a refused context is not granted');
+    $r->assertSame(0, $denied->idCooperative(), 'and scopes to 0, not to a cooperative');
+    $r->assertSame('', $denied->role(), 'and carries no role');
+    $r->assertSame($C::DENIED_REVOKED, $denied->reason(), 'and keeps the reason');
+
+    /* Incoherent input is downgraded rather than trusted. */
+    $r->assert(!$C::granted(11, 0, 'operator')->isGranted(), 'no cooperative means no grant');
+    $r->assert(!$C::granted(0, 303, 'operator')->isGranted(), 'no customer means no grant');
+    $r->assert(!$C::granted(11, 303, 'sysadmin')->isGranted(), 'an unknown role means no grant');
+
+    /* The audit form carries no personal data (ADR-109). */
+    $audit = $granted->toAuditArray();
+    foreach (['name', 'email', 'phone', 'address', 'ip', 'firstname', 'lastname'] as $forbidden) {
+        $r->assert(!array_key_exists($forbidden, $audit),
+            'the audit form carries no ' . $forbidden);
+    }
+});
+
+$r->test('582. Resolution refuses every case it cannot answer, and says which',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Access\MembershipResolution::class;
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+
+    $live = static function (int $customer, int $coop, string $role = 'operator'): array {
+        return [
+            'id_customer' => $customer,
+            'id_ts_cooperative' => $coop,
+            'role' => $role,
+            'active' => 1,
+            'revoked_at' => null,
+            'cooperative_active' => 1,
+            'cooperative_status' => 'approved',
+            'cooperative_verification' => 'verified',
+        ];
+    };
+
+    /* 1. Anonymous. */
+    $r->assertSame($C::DENIED_ANONYMOUS, $M::decide(0, [])->reason(), 'no customer ⇒ anonymous');
+
+    /* 2. Authenticated, no mapping. */
+    $r->assertSame($C::DENIED_NO_MEMBERSHIP, $M::decide(11, [])->reason(),
+        'a customer with no membership gets no context');
+
+    /* 3. Revoked — and told apart from "never had one". */
+    $revoked = $live(11, 303);
+    $revoked['active'] = 0;
+    $revoked['revoked_at'] = '2026-08-08 10:00:00';
+    $r->assertSame($C::DENIED_REVOKED, $M::decide(11, [$revoked])->reason(),
+        'a revoked membership is refused AS revoked');
+
+    /* The two halves of the revocation state are checked SEPARATELY, because a
+       row can carry either one alone and both shapes must fail closed. A
+       mutation that dropped the `active` guard survived the first version of
+       this topic, because every revoked fixture happened to set both fields. */
+    $halfRevoked = $live(11, 303);
+    $halfRevoked['revoked_at'] = '2026-08-08 10:00:00';
+    $r->assert(!$M::decide(11, [$halfRevoked])->isGranted(),
+        'active=1 WITH a revocation date does not resolve');
+
+    $inactiveOnly = $live(11, 303);
+    $inactiveOnly['active'] = 0;
+    $r->assert(!$M::decide(11, [$inactiveOnly])->isGranted(),
+        'active=0 WITHOUT a revocation date does not resolve either');
+    $r->assertSame($C::DENIED_REVOKED, $M::decide(11, [$inactiveOnly])->reason(),
+        'and it is reported as revoked, not as absent');
+
+    /* 4. Granted. */
+    $ok = $M::decide(11, [$live(11, 303)]);
+    $r->assert($ok->isGranted(), 'one live membership resolves');
+    $r->assertSame(303, $ok->idCooperative(), 'to its own cooperative');
+    $r->assertSame('operator', $ok->role(), 'with its own role');
+
+    /* 5. The cooperative's own three conditions, each on its own. */
+    foreach ([
+        ['cooperative_active', 0],
+        ['cooperative_status', 'suspended'],
+        ['cooperative_verification', 'pending'],
+    ] as [$field, $value]) {
+        $row = $live(11, 303);
+        $row[$field] = $value;
+        $r->assertSame($C::DENIED_COOPERATIVE_NOT_ELIGIBLE, $M::decide(11, [$row])->reason(),
+            $field . ' = ' . $value . ' refuses the context');
+    }
+
+    /* 6. Unknown role. */
+    $r->assertSame($C::DENIED_INVALID_ROLE, $M::decide(11, [$live(11, 303, 'superuser')])->reason(),
+        'an unknown role refuses the context');
+
+    /* 7. AMBIGUOUS — refused, never guessed (ADR-210). */
+    $two = $M::decide(11, [$live(11, 303), $live(11, 404)]);
+    $r->assert(!$two->isGranted(), 'two active memberships do not resolve');
+    $r->assertSame($C::DENIED_AMBIGUOUS, $two->reason(), 'and the reason names the ambiguity');
+    $r->assertSame(0, $two->idCooperative(), 'and no cooperative is chosen for them');
+
+    /* 8. A row belonging to a different customer is never used, even if the
+          caller hands it over. The resolver does not trust its input to have
+          been filtered. */
+    $r->assert(!$M::decide(11, [$live(99, 303)])->isGranted(),
+        'another customer\'s membership does not resolve this customer');
+});
+
+$r->test('583. Cooperative A cannot reach Cooperative B, in either direction',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy::class;
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+    $O = \Twiza\Solidarity\Domain\Access\OwnedResource::class;
+
+    /* Cooperative A / Customer A, Cooperative B / Customer B. */
+    $a = $C::granted(11, 303, 'owner');
+    $b = $C::granted(22, 404, 'owner');
+
+    $ownedTypes = [$O::OFFER, $O::PRODUCT_PROPOSAL, $O::COOPERATIVE, $O::COOPERATIVE_DOCUMENT];
+
+    foreach ($ownedTypes as $type) {
+        /* Its own row: allowed. */
+        $r->assert($P::mayRead($a, $type, 303)['allowed'], 'A reads its own ' . $type);
+        $r->assert($P::mayRead($b, $type, 404)['allowed'], 'B reads its own ' . $type);
+
+        /* The other's row: refused, both ways, with the same reason. */
+        $aToB = $P::mayRead($a, $type, 404);
+        $bToA = $P::mayRead($b, $type, 303);
+
+        $r->assert(!$aToB['allowed'], 'A cannot read B\'s ' . $type);
+        $r->assert(!$bToA['allowed'], 'B cannot read A\'s ' . $type);
+        $r->assertSame($P::REFUSED_FOREIGN_TENANT, $aToB['reason'], 'A→B refused as a foreign tenant');
+        $r->assertSame($P::REFUSED_FOREIGN_TENANT, $bToA['reason'], 'B→A refused as a foreign tenant');
+    }
+
+    /* Writing across the tenant boundary, both ways. */
+    $r->assert(!$P::mayWrite($a, $O::OFFER, 404)['allowed'], 'A cannot write B\'s offer');
+    $r->assert(!$P::mayWrite($b, $O::OFFER, 303)['allowed'], 'B cannot write A\'s offer');
+    $r->assert($P::mayWrite($a, $O::OFFER, 303)['allowed'], 'A can write its own offer');
+
+    /* A forged identifier names a row; it never establishes a context. The
+       context is 303 and stays 303 whatever id the caller passes. */
+    foreach ([404, 1, 0, -1, PHP_INT_MAX] as $forged) {
+        $decision = $P::mayRead($a, $O::OFFER, $forged);
+        $r->assert($forged === 303 || !$decision['allowed'],
+            'a forged owner id of ' . $forged . ' does not grant A access');
+    }
+
+    /* A row with no owner is refused rather than treated as public. */
+    $r->assertSame($P::REFUSED_UNOWNED_ROW, $P::mayRead($a, $O::OFFER, 0)['reason'],
+        'an unowned row is refused');
+
+    /* No context: nothing at all, whatever the row says. */
+    $none = $C::denied($C::DENIED_NO_MEMBERSHIP, 11);
+    $r->assertSame(0, $P::scopeValue($none), 'a refused context scopes to 0');
+    foreach ($ownedTypes as $type) {
+        $r->assert(!$P::mayRead($none, $type, 303)['allowed'], 'no context reads no ' . $type);
+        $r->assert(!$P::mayList($none, $type)['allowed'], 'no context lists no ' . $type);
+    }
+
+    /* An anonymous visitor, explicitly. */
+    $r->assert(!$P::mayRead($C::anonymous(), $O::OFFER, 303)['allowed'], 'anonymous reads nothing');
+
+    /* A revoked membership, explicitly. */
+    $r->assert(!$P::mayRead($C::denied($C::DENIED_REVOKED, 11), $O::OFFER, 303)['allowed'],
+        'a revoked user reads nothing');
+
+    /* Role narrowing applies within one's own tenant. */
+    $operator = $C::granted(11, 303, 'operator');
+    $r->assert(!$P::mayRead($operator, $O::COOPERATIVE_DOCUMENT, 303)['allowed'],
+        'an operator cannot read its own cooperative\'s legal documents');
+    $r->assertSame($P::REFUSED_ROLE, $P::mayRead($operator, $O::COOPERATIVE_DOCUMENT, 303)['reason'],
+        'and the reason names the role');
+});
+
+$r->test('584. SSP can never write the ledger, the catalogue or a publication',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy::class;
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+    $O = \Twiza\Solidarity\Domain\Access\OwnedResource::class;
+
+    /* The strongest possible actor: an owner, on its own cooperative's rows. */
+    $owner = $C::granted(11, 303, 'owner');
+
+    $forbidden = [
+        $O::STOCK_BATCH, $O::STOCK_MOVEMENT, $O::RESERVATION, $O::FULFILLMENT,
+        $O::SETTLEMENT, $O::RETURN_CASE, $O::PUBLICATION, $O::PARITY_SNAPSHOT,
+        $O::CATALOGUE_PRODUCT, $O::RECEIVING_SESSION, $O::REPLENISHMENT,
+        $O::OFFER_PRICE_HISTORY, $O::COOPERATIVE_USER, $O::SSP_AUDIT_EVENT,
+    ];
+
+    foreach ($forbidden as $type) {
+        $decision = $P::mayWrite($owner, $type, 303);
+        $r->assert(!$decision['allowed'], 'an OWNER cannot write ' . $type);
+        $r->assertSame($P::REFUSED_READ_ONLY, $decision['reason'],
+            'and it is refused as read-only, not as a role problem: ' . $type);
+    }
+
+    /* The writable list is exactly two, and both are SSP's own. */
+    $r->assertSame(
+        [$O::OFFER, $O::PRODUCT_PROPOSAL],
+        $P::writableResources(),
+        'exactly two writable resources, both SSP\'s own'
+    );
+
+    /* The two lists never overlap. */
+    $overlap = array_intersect($P::writableResources(), $P::neverWritableResources());
+    $r->assertSame([], $overlap, 'nothing is both writable and never-writable');
+
+    /* An unclassified resource cannot be written into existence. */
+    $r->assert(!$P::mayWrite($owner, 'invented_resource', 303)['allowed'],
+        'an unclassified resource is not writable');
+});
+
+$r->test('585. The context service takes its customer from the session only',
+function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Application/Access/CooperativeContextService.php';
+    $r->assert(is_file($path), 'the context service exists');
+
+    $code = (string) file_get_contents($path);
+
+    /* Strip comments so a rule stated in prose is not read as a violation. */
+    $stripped = '';
+    foreach (token_get_all($code) as $token) {
+        if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+            continue;
+        }
+        $stripped .= is_array($token) ? $token[1] : $token;
+    }
+
+    foreach (['Tools::getValue', '$_GET', '$_POST', '$_REQUEST', '$_COOKIE'] as $forbidden) {
+        $r->assert(strpos($stripped, $forbidden) === false,
+            'the context service never reads ' . $forbidden);
+    }
+
+    /* The public entry takes no arguments — nothing to forge. */
+    $reflection = new ReflectionMethod(
+        'Twiza\Solidarity\Application\Access\CooperativeContextService', 'resolve');
+    $r->assertSame(0, $reflection->getNumberOfParameters(),
+        'resolve() takes no arguments at all');
+
+    /* It reads PrestaShop's session and checks isLogged(), not merely an id. */
+    $r->assert(strpos($stripped, 'Context::getContext') !== false,
+        'it reads the PrestaShop context');
+    $r->assert(strpos($stripped, 'isLogged') !== false,
+        'and requires a logged-in customer, not merely a customer id');
+});
+
+$r->test('586. No SSP path calls an unscoped reader, and none reaches the ledger',
+function (TestRunner $r) use ($moduleDir) {
+    /* Every file in the SSP application and domain namespaces. */
+    $paths = [];
+    foreach ([$moduleDir . '/src/Application/Access', $moduleDir . '/src/Domain/Access'] as $dir) {
+        foreach ((array) glob($dir . '/*.php') as $file) {
+            $paths[] = $file;
+        }
+    }
+
+    $r->assert(count($paths) >= 6, 'the SSP namespaces are populated');
+
+    /* The two deliberately unscoped readers. Named for the back office, and
+       the SSP namespaces must not call either. */
+    $unscoped = ['listForAdministration', 'countAll'];
+
+    /* Tables SSP may never write. `resolveForCustomer` is excluded from the
+       forbidden list because it is the back-office inspection entry — topic
+       585 pins where the front-office one gets its customer. */
+    $ledgerTables = [
+        'ts_stock_movement', 'ts_stock_batch', 'ts_stock_reservation',
+        'ts_order_fulfillment', 'ts_settlement_statement', 'ts_settlement_line',
+        'ts_stock_publication', 'ts_stock_parity_snapshot', 'ts_receiving_session',
+        'ts_customer_return', 'stock_available',
+    ];
+
+    foreach ($paths as $path) {
+        $code = (string) file_get_contents($path);
+
+        $stripped = '';
+        foreach (token_get_all($code) as $token) {
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $stripped .= is_array($token) ? $token[1] : $token;
+        }
+
+        $name = basename($path);
+
+        foreach ($unscoped as $method) {
+            $r->assert(strpos($stripped, '->' . $method . '(') === false,
+                $name . ' does not call the unscoped ' . $method . '()');
+        }
+
+        foreach ($ledgerTables as $table) {
+            $r->assert(strpos($stripped, $table) === false,
+                $name . ' never names ' . $table);
+        }
+
+        foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM'] as $write) {
+            $r->assert(stripos($stripped, $write) === false,
+                $name . ' writes no raw SQL (' . $write . ')');
+        }
+    }
+});
+
+$r->test('587. The SSP audit trail is append-only, in code as well as in prose',
+function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Infrastructure/Persistence/SspAuditRepository.php';
+    $r->assert(is_file($path), 'the audit repository exists');
+
+    $code = (string) file_get_contents($path);
+
+    $stripped = '';
+    foreach (token_get_all($code) as $token) {
+        if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+            continue;
+        }
+        $stripped .= is_array($token) ? $token[1] : $token;
+    }
+
+    /* No update path at all. */
+    $r->assert(strpos($stripped, '->update(') === false, 'the audit repository never updates');
+    $r->assert(stripos($stripped, 'UPDATE `') === false, 'and issues no UPDATE statement');
+
+    /* Exactly one delete, and it can only address fixture rows. */
+    $reflection = new ReflectionClass(
+        'Twiza\Solidarity\Infrastructure\Persistence\SspAuditRepository');
+
+    foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        if (strpos(strtolower($method->getName()), 'delete') !== false) {
+            $r->assert(strpos($method->getName(), 'Fixture') !== false,
+                'the only delete method is a fixture one: ' . $method->getName());
+        }
+    }
+
+    /* The fixture delete refuses a prefix that is not a fixture prefix. */
+    $r->assert(strpos($stripped, "'TEST-'") !== false || strpos($stripped, '"TEST-"') !== false,
+        'the fixture delete is gated on the TEST- prefix');
+
+    /* Idempotency: a replayed event is stored once. */
+    $r->assert(strpos($stripped, 'existsByOperationKey') !== false,
+        'append() checks the operation key before inserting');
+
+    /* The audit service records refusals, not only grants. */
+    $service = (string) file_get_contents($moduleDir . '/src/Application/Access/SspAuditService.php');
+    $r->assert(strpos($service, 'CONTEXT_DENIED') !== false, 'refused contexts are recorded');
+    $r->assert(strpos($service, 'ACCESS_DENIED') !== false, 'refused rows are recorded');
+
+    /* And it stores no personal data. */
+    foreach (['firstname', 'lastname', '->email', 'REMOTE_ADDR'] as $forbidden) {
+        $r->assert(strpos($service, $forbidden) === false,
+            'the audit service stores no ' . $forbidden);
+    }
+});
+
+$r->test('588. A membership cannot be created without an employee, or inferred',
+function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/src/Application/Access/CooperativeMembershipService.php';
+    $r->assert(is_file($path), 'the membership service exists');
+
+    $reflection = new ReflectionClass(
+        'Twiza\Solidarity\Application\Access\CooperativeMembershipService');
+
+    /* Every mutating entry requires an employee id, and none of them defaults
+       it — a default would be a way to write a membership with nobody's name
+       on it. */
+    foreach (['grant', 'revoke', 'changeRole'] as $methodName) {
+        $method = $reflection->getMethod($methodName);
+        $found = false;
+
+        foreach ($method->getParameters() as $parameter) {
+            if ($parameter->getName() === 'idEmployee') {
+                $found = true;
+                $r->assert(!$parameter->isDefaultValueAvailable(),
+                    $methodName . '() does not default the employee id');
+            }
+        }
+
+        $r->assert($found, $methodName . '() requires an employee id');
+    }
+
+    $code = (string) file_get_contents($path);
+
+    $stripped = '';
+    foreach (token_get_all($code) as $token) {
+        if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT, T_CONSTANT_ENCAPSED_STRING], true)) {
+            continue;
+        }
+        $stripped .= is_array($token) ? $token[1] : $token;
+    }
+
+    /* Mapping is explicit. No heuristic may exist in this file. */
+    foreach (['email', 'firstname', 'lastname', 'phone', 'LIKE'] as $heuristic) {
+        $r->assert(stripos($stripped, $heuristic) === false,
+            'the membership service never matches on ' . $heuristic);
+    }
+
+    /* No entry point that infers a mapping. */
+    foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        $r->assert(!preg_match('/^(infer|guess|autoLink|linkBy|import|sync)/i', $method->getName()),
+            'no inferring entry point named ' . $method->getName());
+    }
+
+    /* The upgrade creates no membership. */
+    $upgrade = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.7.0.php');
+    $r->assert(stripos($upgrade, 'INSERT INTO') === false,
+        'the 1.7.0 upgrade inserts no row');
+    $r->assert(strpos($upgrade, 'ts_cooperative_user`') === false
+        || stripos($upgrade, 'INSERT') === false,
+        'and creates no membership');
+});
+
+$r->test('589. Schema 17 is declared, migrated and additive',
+function (TestRunner $r) use ($moduleDir) {
+    $tables = \Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+
+    $r->assert(isset($tables['17']), 'schema 17 is declared');
+    $r->assertSame(['ts_cooperative_user', 'ts_ssp_audit_event'], $tables['17'],
+        'and declares exactly the two SSP tables');
+
+    /* Version and schema move together and match the declaration. */
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.7.0'") !== false, 'the module version is 1.7.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '17'") !== false, 'the schema version is 17');
+
+    /* The upgrade exists and is named for the version. */
+    $upgrade = $moduleDir . '/upgrade/upgrade-1.7.0.php';
+    $r->assert(is_file($upgrade), 'upgrade-1.7.0.php exists');
+
+    $code = (string) file_get_contents($upgrade);
+    $r->assert(strpos($code, 'function upgrade_module_1_7_0') !== false,
+        'and declares the function PrestaShop will call');
+
+    /* Additive only: nothing dropped, nothing deleted, no business row moved. */
+    foreach (['DROP TABLE', 'TRUNCATE', 'DELETE FROM'] as $destructive) {
+        $r->assert(stripos($code, $destructive) === false,
+            'the upgrade contains no ' . $destructive);
+    }
+
+    /* It must not move the coexistence mode or touch stock (ADR-190). */
+    $r->assert(strpos($code, 'stock_available') === false,
+        'the upgrade never names stock_available');
+    $r->assert(strpos($code, 'CONFIG_MODE') === false,
+        'the upgrade does not touch the coexistence mode');
+
+    /* The SQL declares both tables, and neither carries id_shop (ADR-200). */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    foreach ($tables['17'] as $table) {
+        $r->assert(strpos($sql, 'PREFIX_' . $table . '`') !== false,
+            $table . ' is declared in install.sql');
+    }
+
+    $sspSection = substr($sql, (int) strpos($sql, 'PREFIX_ts_cooperative_user`'));
+    $r->assert(strpos($sspSection, 'id_shop') === false,
+        'neither SSP table carries id_shop (ADR-200)');
+
+    /* No credential of any kind is stored (D2). */
+    foreach (['passwd', 'password', 'hash', 'salt', 'secret'] as $credential) {
+        $r->assert(stripos($sspSection, $credential) === false,
+            'the SSP schema stores no ' . $credential);
+    }
+
+    /* The pair is unique, so one grant cannot be duplicated. */
+    $r->assert(strpos($sspSection, 'uq_ts_cooperative_user_pair') !== false,
+        'the (customer, cooperative) pair is unique');
+
+    /* The audit key is unique, so a replayed event is stored once. */
+    $r->assert(strpos($sspSection, 'uq_ts_ssp_audit_event_operation') !== false,
+        'the audit operation key is unique');
+});
+
+$r->test('590. SSP-1 ships no front-office surface',
+function (TestRunner $r) use ($moduleDir) {
+    /* The purpose of SSP-1 is to make later screens safe to build, not to
+       build one. A front controller now would be an entry point with no
+       reviewed screen behind it. */
+    $front = (array) glob($moduleDir . '/controllers/front/*.php');
+    $real = [];
+
+    foreach ($front as $file) {
+        if (basename($file) !== 'index.php') {
+            $real[] = basename($file);
+        }
+    }
+
+    $r->assertSame([], $real, 'there is no SSP front controller yet');
+
+    /* No cooperative-facing template either. */
+    $templates = (array) glob($moduleDir . '/views/templates/front/*');
+    $r->assertSame([], array_filter($templates, static function (string $p): bool {
+        return basename($p) !== 'index.php';
+    }), 'there is no front-office template yet');
+
+    /* The module registers no new hook in this phase. */
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $main, $matches);
+    sort($matches[1]);
+    $r->assertSame(
+        ['ActionQuickOrderBeforeValidateOrder', 'ActionValidateOrder', 'DisplayProductAdditionalInfo'],
+        $matches[1],
+        'the same three hooks as before SSP-1, and no more'
+    );
+
+    /* The admin tab exists, and it is an employee screen. */
+    $controller = $moduleDir . '/controllers/admin/AdminTsCooperativeUsersController.php';
+    $r->assert(is_file($controller), 'the back-office membership screen exists');
+
+    $code = (string) file_get_contents($controller);
+    $r->assert(strpos($code, 'extends ModuleAdminController') !== false,
+        'and it is an admin controller');
+    $r->assert(strpos($code, '$this->context->employee') !== false,
+        'and it takes the employee from the admin context');
+    $r->assert(!preg_match('/Tools::getValue\(\s*[\'"]id_employee/', $code),
+        'and never from the request');
+});
+
+/* ── Three defects found by running SSP-1 against real rows ──────────────
+   None of these was visible by reading the code. Each is pinned here so it
+   cannot come back quietly. */
+
+$r->test('591. The resolver is shown revoked memberships, not filtered from them',
+function (TestRunner $r) use ($moduleDir) {
+    /* THE DEFECT. The repository filtered `active = 1 AND revoked_at IS NULL`
+       in SQL, so a revoked row never reached MembershipResolution — which
+       therefore could never answer "revoked" and always answered "no
+       membership". A user deliberately cut off and a user who was never a
+       member produced the same message, and that is the distinction every
+       support call turns on. */
+    $code = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CooperativeUserRepository.php');
+
+    $stripped = strip_php_comments($code);
+
+    /* The reader the resolver uses must not decide activity in SQL. */
+    $start = strpos($stripped, 'function membershipsForCustomer');
+    $r->assert($start !== false, 'the resolver\'s reader is membershipsForCustomer()');
+
+    $end = strpos($stripped, 'function findForCustomerAndCooperative');
+    $body = substr($stripped, $start, ($end !== false ? $end - $start : 2000));
+
+    $r->assert(strpos($body, 'id_customer') !== false,
+        'and it is still scoped to one customer in SQL');
+    $r->assert(strpos($body, 'revoked_at` IS NULL') === false,
+        'but it does NOT filter revoked rows out in SQL');
+    $r->assert(strpos($body, '`active` = 1') === false,
+        'and does NOT filter inactive rows out in SQL either');
+
+    /* The old name must be gone, so no caller keeps the old semantics. */
+    $r->assert(strpos($stripped, 'activeMembershipsForCustomer') === false,
+        'the pre-filtered reader no longer exists');
+
+    /* The domain tells the two apart. */
+    $M = \Twiza\Solidarity\Domain\Access\MembershipResolution::class;
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+
+    $revoked = [
+        'id_customer' => 11, 'id_ts_cooperative' => 303, 'role' => 'owner',
+        'active' => 0, 'revoked_at' => '2026-08-08 10:00:00',
+        'cooperative_active' => 1, 'cooperative_status' => 'approved',
+        'cooperative_verification' => 'verified',
+    ];
+
+    $r->assertSame($C::DENIED_REVOKED, $M::decide(11, [$revoked])->reason(),
+        'a revoked row resolves to DENIED_REVOKED');
+    $r->assertSame($C::DENIED_NO_MEMBERSHIP, $M::decide(11, [])->reason(),
+        'and no row at all resolves to DENIED_NO_MEMBERSHIP');
+});
+
+$r->test('592. A restored membership writes NULL, not the zero date',
+function (TestRunner $r) use ($moduleDir) {
+    /* THE DEFECT. `Db::update()` defaults `$null_values` to false, so a null
+       became '' and '' in a DATETIME column became 0000-00-00 00:00:00 — which
+       is not NULL. Restoring a revoked membership left `revoked_at` at the zero
+       date, `revoked_at IS NULL` never matched, and the restored member stayed
+       locked out while the grant reported success.
+
+       Reproduced against the live database:
+         after restore (null_values=false): revoked_at = "0000-00-00 00:00:00"
+         after restore (null_values=true):  revoked_at = null
+
+       The same class P4.5 recorded for production_capacity_quantity. */
+    $reflection = new ReflectionMethod(
+        'Twiza\Solidarity\Infrastructure\Persistence\CooperativeUserRepository', 'update');
+
+    $file = (string) file_get_contents($reflection->getFileName());
+    $lines = preg_split('/\R/', $file) ?: [];
+    $body = implode("\n", array_slice($lines, $reflection->getStartLine() - 1,
+        $reflection->getEndLine() - $reflection->getStartLine() + 1));
+
+    $r->assert(preg_match('/->update\(\s*self::TABLE.*?,\s*0\s*,\s*true\s*\)/s', $body) === 1,
+        'update() passes $null_values = true, so a null is stored as NULL');
+
+    /* And the restore path really does clear the field. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Access/CooperativeMembershipService.php'));
+
+    $r->assert(strpos($service, "'revoked_at' => null") !== false,
+        'the restore path sets revoked_at back to null');
+
+    /* The diagnostic catches the shape if it ever returns: a row that is active
+       while still carrying a revocation date. */
+    $checks = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AccessIntegrityRepository.php'));
+
+    $r->assert(strpos($checks, 'access_revocation_state_inconsistent') !== false,
+        'and a diagnostic reports the inconsistent shape');
+    $r->assert(strpos($checks, '`active` = 1 AND `revoked_at` IS NOT NULL') !== false,
+        'which is exactly active-with-a-revocation-date');
+});
+
+$r->test('593. Auditing a resolution is not optional',
+function (TestRunner $r) use ($moduleDir) {
+    /* THE DEFECT. The audit service was an injected dependency defaulting to
+       null, and the null branch simply skipped the write. Anybody constructing
+       the context service the ordinary way — with no argument — audited
+       nothing at all, and the trail existed only when somebody remembered to
+       wire it. */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Access/CooperativeContextService.php'));
+
+    $r->assert(strpos($code, 'if ($this->audit !== null)') === false,
+        'there is no branch that skips the audit when nothing was injected');
+    $r->assert(preg_match('/private function audit\(\)\s*:\s*SspAuditService/', $code) === 1,
+        'the audit service is obtained through an accessor that always returns one');
+    $r->assert(strpos($code, 'new SspAuditService()') !== false,
+        'and constructs a real one when none was injected');
+
+    /* Lazily, so constructing the class touches no database — the suite is
+       deliberately dependency-free. */
+    $constructor = new ReflectionMethod(
+        'Twiza\Solidarity\Application\Access\CooperativeContextService', '__construct');
+
+    foreach ($constructor->getParameters() as $parameter) {
+        $r->assert($parameter->isDefaultValueAvailable(),
+            'every constructor argument is optional: ' . $parameter->getName());
+    }
+
+    $r->assert(strpos($code, 'function resolveForCustomer') !== false
+        && strpos($code, '$this->audit()->recordResolution(') !== false,
+        'and every resolution records itself');
 });
 
 exit($r->summary());
