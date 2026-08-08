@@ -1,0 +1,257 @@
+<?php
+/**
+ * TWIZA Solidarity — the one place that answers "may this actor touch this row".
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  PURE. NO DATABASE, NO SESSION, NO SUPERGLOBAL, NO PRESTASHOP CLASS.   │
+ * │  EVERY DECISION IS A FUNCTION OF ITS ARGUMENTS, SO EVERY DECISION CAN  │
+ * │  BE TESTED WITHOUT A STORE.                                            │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * THE ORDER OF THE QUESTIONS IS THE DESIGN
+ *
+ *   1. Is there a context at all?          — no  ⇒ refuse, and stop
+ *   2. Is the resource type classified?    — no  ⇒ refuse, and stop
+ *   3. Is it cooperative-owned?            — no  ⇒ refuse or defer, per class
+ *   4. Does the row's owner match?         — no  ⇒ refuse
+ *   5. Does the role reach it?             — no  ⇒ refuse
+ *
+ * Nothing short-circuits to a grant. Every path that returns `true` has passed
+ * all five, and the only argument that can make step 4 pass is the owner id
+ * *read from the row*, never one supplied by a caller.
+ *
+ * WHY THE ROW'S OWNER IS AN ARGUMENT
+ *
+ * Because the alternative is worse. If this class fetched the row itself it
+ * would need a database, and a policy with a database is a policy nobody tests
+ * exhaustively. Passing the owner in makes the repository responsible for
+ * reading it and this class responsible for judging it — and makes the wrong
+ * call impossible to write by accident, because there is no overload that omits
+ * the owner.
+ *
+ * WHAT THIS CLASS DELIBERATELY CANNOT DO
+ *
+ * It cannot grant a write to a ledger, receiving, reservation, fulfilment,
+ * settlement, return or publication row, because `mayWrite()` consults
+ * `writableResources()` — a list of two entries, both of them SSP's own — and
+ * refuses everything else regardless of role (ADR-204).
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Domain\Access;
+
+final class CooperativeAccessPolicy
+{
+    public const VERSION = 'SSP_ACCESS_POLICY_V1';
+
+    /* ── Refusal codes, returned so a caller can branch and an auditor read ── */
+
+    public const REFUSED_NO_CONTEXT = 'no_context';
+    public const REFUSED_UNKNOWN_RESOURCE = 'unknown_resource_type';
+    public const REFUSED_NOT_COOPERATIVE_SCOPED = 'not_cooperative_scoped';
+    public const REFUSED_EMPLOYEE_ONLY = 'employee_only';
+    public const REFUSED_NOT_YET_EXPOSED = 'not_yet_exposed';
+    public const REFUSED_FOREIGN_TENANT = 'foreign_tenant';
+    public const REFUSED_ROLE = 'insufficient_role';
+    public const REFUSED_READ_ONLY = 'read_only_from_ssp';
+    public const REFUSED_UNOWNED_ROW = 'row_has_no_owner';
+
+    /**
+     * The only resources a cooperative may ever write from the SSP surface.
+     *
+     * Two entries. Both are SSP's own, neither is in the ledger, and neither
+     * exists yet — the offer draft arrives in SSP-3 and the proposal in SSP-5.
+     * The list is here now so that "what may SSP write" has one answer from the
+     * first line of the first phase (ADR-204).
+     *
+     * @return string[]
+     */
+    public static function writableResources(): array
+    {
+        return [
+            OwnedResource::OFFER,
+            OwnedResource::PRODUCT_PROPOSAL,
+        ];
+    }
+
+    /**
+     * Resources SSP may never write, whatever a future phase decides.
+     *
+     * Stated positively as well as by omission, because "not in the allow list"
+     * and "explicitly forbidden" read the same in code and very differently in
+     * a review.
+     *
+     * @return string[]
+     */
+    public static function neverWritableResources(): array
+    {
+        return [
+            OwnedResource::STOCK_BATCH,
+            OwnedResource::STOCK_MOVEMENT,
+            OwnedResource::RESERVATION,
+            OwnedResource::FULFILLMENT,
+            OwnedResource::SETTLEMENT,
+            OwnedResource::RETURN_CASE,
+            OwnedResource::PUBLICATION,
+            OwnedResource::PARITY_SNAPSHOT,
+            OwnedResource::CATALOGUE_PRODUCT,
+            OwnedResource::RECEIVING_SESSION,
+            OwnedResource::REPLENISHMENT,
+            OwnedResource::OFFER_PRICE_HISTORY,
+            OwnedResource::COOPERATIVE_USER,
+            OwnedResource::SSP_AUDIT_EVENT,
+        ];
+    }
+
+    /**
+     * May this context READ this row?
+     *
+     * `$rowOwnerId` is the cooperative found ON THE ROW. Pass 0 when the row
+     * genuinely has no owner; do not pass the context's own id to "make it
+     * work", which is the one mistake this signature exists to make visible.
+     *
+     * @return array{allowed: bool, reason: string}
+     */
+    public static function mayRead(CooperativeContext $context, string $resourceType, int $rowOwnerId): array
+    {
+        $gate = self::gate($context, $resourceType);
+
+        if ($gate !== null) {
+            return $gate;
+        }
+
+        if ($rowOwnerId < 1) {
+            return self::no(self::REFUSED_UNOWNED_ROW);
+        }
+
+        if ($rowOwnerId !== $context->idCooperative()) {
+            return self::no(self::REFUSED_FOREIGN_TENANT);
+        }
+
+        if (!CooperativeRole::mayReach($context->role(), $resourceType)) {
+            return self::no(self::REFUSED_ROLE);
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * May this context WRITE this row?
+     *
+     * Everything `mayRead()` requires, plus membership of the two-entry
+     * writable list. A role never widens this: an owner is refused a ledger
+     * write for exactly the same reason an operator is.
+     *
+     * @return array{allowed: bool, reason: string}
+     */
+    public static function mayWrite(CooperativeContext $context, string $resourceType, int $rowOwnerId): array
+    {
+        if (in_array($resourceType, self::neverWritableResources(), true)
+            || !in_array($resourceType, self::writableResources(), true)) {
+            /* Checked BEFORE the read gate, so the refusal reason names the
+               real objection. Telling somebody their role is insufficient to
+               write a stock movement would imply a bigger role would do. */
+            return self::no(self::REFUSED_READ_ONLY);
+        }
+
+        return self::mayRead($context, $resourceType, $rowOwnerId);
+    }
+
+    /**
+     * May this context list rows of this type at all?
+     *
+     * Answered before any query is built, so a refused listing never becomes a
+     * SELECT that somebody later forgets to scope.
+     *
+     * @return array{allowed: bool, reason: string}
+     */
+    public static function mayList(CooperativeContext $context, string $resourceType): array
+    {
+        $gate = self::gate($context, $resourceType);
+
+        if ($gate !== null) {
+            return $gate;
+        }
+
+        if (!CooperativeRole::mayReach($context->role(), $resourceType)) {
+            return self::no(self::REFUSED_ROLE);
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * The scoping value a repository must put in its WHERE clause.
+     *
+     * Returns 0 for a refused context, and 0 is not a cooperative id — so a
+     * repository that uses this without checking produces an empty result set
+     * rather than an unscoped one. Failing closed is the default even when the
+     * caller is careless.
+     */
+    public static function scopeValue(CooperativeContext $context): int
+    {
+        return $context->isGranted() ? $context->idCooperative() : 0;
+    }
+
+    /**
+     * Steps 1 to 3, shared by read, write and list.
+     *
+     * Returns null when the gate is passed, which is the one case where the
+     * caller continues. Returning a refusal or null rather than a bool keeps
+     * the reason attached to the decision that produced it.
+     *
+     * @return array{allowed: bool, reason: string}|null
+     */
+    private static function gate(CooperativeContext $context, string $resourceType): ?array
+    {
+        if (!$context->isGranted()) {
+            return self::no(self::REFUSED_NO_CONTEXT);
+        }
+
+        if (!OwnedResource::isKnown($resourceType)) {
+            return self::no(self::REFUSED_UNKNOWN_RESOURCE);
+        }
+
+        $class = OwnedResource::classOf($resourceType);
+
+        if ($class === OwnedResource::CLASS_EMPLOYEE) {
+            return self::no(self::REFUSED_EMPLOYEE_ONLY);
+        }
+
+        if ($class === OwnedResource::CLASS_UNEXPOSED) {
+            return self::no(self::REFUSED_NOT_YET_EXPOSED);
+        }
+
+        if ($class !== OwnedResource::CLASS_OWNED) {
+            /* Global and reference data are not refused because they are
+               secret — they are refused *by this policy*, which only answers
+               tenant questions. Whatever shows a catalogue product to the
+               public shows it here too, through its own rules. */
+            return self::no(self::REFUSED_NOT_COOPERATIVE_SCOPED);
+        }
+
+        return null;
+    }
+
+    /** @return array{allowed: bool, reason: string} */
+    private static function no(string $reason): array
+    {
+        return ['allowed' => false, 'reason' => $reason];
+    }
+
+    /** @return array<string, string> */
+    public static function describe(): array
+    {
+        return [
+            'version' => self::VERSION,
+            'grants' => 'Reading a cooperative-owned row whose owner equals the resolved context, when the role reaches it.',
+            'writes' => 'Only ' . implode(' and ', self::writableResources()) . ', and neither exists before SSP-3.',
+            'never' => 'Ledger, receiving, reservation, fulfilment, settlement, return, publication, parity, catalogue product.',
+            'fails_closed' => 'An unknown resource type, an unowned row and a refused context all deny.',
+            'not_authorization' => 'A client-supplied identifier may name a row. It can never establish the context that judges it.',
+        ];
+    }
+}

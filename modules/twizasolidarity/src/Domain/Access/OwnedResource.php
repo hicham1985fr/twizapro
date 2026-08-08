@@ -1,0 +1,258 @@
+<?php
+/**
+ * TWIZA Solidarity — the ownership matrix, as code rather than as prose.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  EVERY RESOURCE THE SSP SURFACE COULD EVER NAME IS CLASSIFIED HERE,    │
+ * │  AND ANYTHING NOT CLASSIFIED IS REFUSED.                               │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * WHY A CLOSED LIST AND NOT A CONVENTION
+ *
+ * The tempting design is "if the table has an `id_ts_cooperative` column, scope
+ * by it". That rule is right today and becomes wrong the first time somebody
+ * adds such a column to a table that is not cooperative-private — and it fails
+ * silently, by granting access, which is the wrong direction to fail in.
+ *
+ * A closed list fails the other way: a resource nobody classified is
+ * unreachable until somebody classifies it, and the person adding the resource
+ * is the person best placed to say what it is.
+ *
+ * THE FIVE CLASSES
+ *
+ *   OWNED      the cooperative's own private data — scoped, always
+ *   GLOBAL     TWIZA's, readable by anyone the shop already shows it to
+ *   REFERENCE  shared read-only vocabulary (geography, currencies)
+ *   EMPLOYEE   back-office only; no cooperative reaches it in any role
+ *   UNEXPOSED  exists in the domain, deliberately not reachable from SSP yet
+ *
+ * SSP-1 EXPOSES NOTHING
+ *
+ * This file is a specification, not a door. SSP-1 ships no cooperative-facing
+ * page at all, so nothing here is reachable yet. It exists so that the phases
+ * that do open doors cannot open one by accident — the classification is
+ * written and tested before the first screen, not after it.
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Domain\Access;
+
+final class OwnedResource
+{
+    /* ── Classes ────────────────────────────────────────────────────── */
+
+    public const CLASS_OWNED = 'cooperative_owned';
+    public const CLASS_GLOBAL = 'twiza_global';
+    public const CLASS_REFERENCE = 'shared_reference';
+    public const CLASS_EMPLOYEE = 'employee_only';
+    public const CLASS_UNEXPOSED = 'not_yet_exposed';
+
+    /* ── Resource types ─────────────────────────────────────────────── */
+
+    public const COOPERATIVE = 'cooperative';
+    public const COOPERATIVE_USER = 'cooperative_user';
+    public const COOPERATIVE_DOCUMENT = 'cooperative_document';
+    public const OFFER = 'cooperative_product_offer';
+    public const OFFER_PRICE_HISTORY = 'offer_price_history';
+    public const PRODUCT_PROPOSAL = 'product_proposal';
+    public const SALES_POINT = 'sales_point';
+    public const STORAGE_LOCATION = 'storage_location';
+    public const STOCK_BATCH = 'stock_batch';
+    public const STOCK_MOVEMENT = 'stock_movement';
+    public const RESERVATION = 'stock_reservation';
+    public const FULFILLMENT = 'order_fulfillment';
+    public const SETTLEMENT = 'settlement_statement';
+    public const RETURN_CASE = 'customer_return';
+    public const CATALOGUE_PRODUCT = 'catalogue_product';
+    public const GEOGRAPHY = 'geography';
+    public const RECEIVING_SESSION = 'receiving_session';
+    public const REPLENISHMENT = 'replenishment_request';
+    public const PUBLICATION = 'stock_publication';
+    public const PARITY_SNAPSHOT = 'stock_parity_snapshot';
+    public const SSP_AUDIT_EVENT = 'ssp_audit_event';
+
+    /**
+     * The matrix.
+     *
+     * `owner_column` is the column that carries the cooperative on that
+     * resource's own row, or '' when reaching the cooperative needs a join —
+     * in which case the repository owning that resource is responsible for the
+     * join, and `requiresJoin()` says so out loud.
+     *
+     * @return array<string, array{class: string, owner_column: string, note: string}>
+     */
+    public static function matrix(): array
+    {
+        return [
+            /* ── Cooperative-owned: scoped on every read, without exception ── */
+            self::COOPERATIVE => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'Its own record. Readable; editable only in the fields SSP allows, never status or verification_status.',
+            ],
+            self::COOPERATIVE_USER => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'Readable within the cooperative. Granting and revoking is an employee act (ADR-210).',
+            ],
+            self::COOPERATIVE_DOCUMENT => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'Owner role only. Delivered through a controller that re-checks ownership, never by direct URL (ADR-206).',
+            ],
+            self::OFFER => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'The commercial terms. Another cooperative must never read them.',
+            ],
+            self::OFFER_PRICE_HISTORY => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => '',
+                'note' => 'Reached through the offer. Immutable evidence; never writable from SSP.',
+            ],
+            self::PRODUCT_PROPOSAL => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'SSP-5. Classified now so it cannot arrive unclassified.',
+            ],
+            self::STOCK_BATCH => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => '',
+                'note' => 'Read-only, reached through the offer. SSP never writes a batch (ADR-204).',
+            ],
+            self::STOCK_MOVEMENT => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => '',
+                'note' => 'Read-only, reached through batch then offer. SSP never writes a movement (ADR-204).',
+            ],
+            self::RESERVATION => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => '',
+                'note' => 'SSP-6. Read-only when it arrives.',
+            ],
+            self::FULFILLMENT => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => '',
+                'note' => 'SSP-6. Read-only when it arrives.',
+            ],
+            self::SETTLEMENT => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => 'id_ts_cooperative_snapshot',
+                'note' => 'SSP-7, owner role, and gated on the tax configuration (ADR-209).',
+            ],
+            self::RETURN_CASE => [
+                'class' => self::CLASS_OWNED,
+                'owner_column' => '',
+                'note' => 'SSP-6 at the earliest. Read-only.',
+            ],
+
+            /* ── TWIZA's, not the cooperative's ──────────────────────────── */
+            self::CATALOGUE_PRODUCT => [
+                'class' => self::CLASS_GLOBAL,
+                'owner_column' => '',
+                'note' => 'TWIZA owns the catalogue. A cooperative may browse and select; it may never create, price or publish (ADR-207).',
+            ],
+            self::SALES_POINT => [
+                'class' => self::CLASS_GLOBAL,
+                'owner_column' => '',
+                'note' => 'A sales point is TWIZA operational geography, not a cooperative storefront (ADR-002).',
+            ],
+            self::STORAGE_LOCATION => [
+                'class' => self::CLASS_GLOBAL,
+                'owner_column' => '',
+                'note' => 'Belongs to a sales point, therefore to TWIZA.',
+            ],
+
+            /* ── Shared vocabulary ───────────────────────────────────────── */
+            self::GEOGRAPHY => [
+                'class' => self::CLASS_REFERENCE,
+                'owner_column' => '',
+                'note' => 'Regions, provinces, cities. Read-only reference for everyone.',
+            ],
+
+            /* ── Employee only, in every role, permanently ───────────────── */
+            self::RECEIVING_SESSION => [
+                'class' => self::CLASS_EMPLOYEE,
+                'owner_column' => '',
+                'note' => 'Receiving is an employee act; it writes the ledger.',
+            ],
+            self::REPLENISHMENT => [
+                'class' => self::CLASS_EMPLOYEE,
+                'owner_column' => '',
+                'note' => 'TWIZA decides what it asks for.',
+            ],
+            self::PUBLICATION => [
+                'class' => self::CLASS_EMPLOYEE,
+                'owner_column' => '',
+                'note' => 'plan/approve/apply/revert, by a named employee (ADR-190, ADR-192).',
+            ],
+            self::PARITY_SNAPSHOT => [
+                'class' => self::CLASS_EMPLOYEE,
+                'owner_column' => '',
+                'note' => 'A measurement of the whole shop, not of one cooperative.',
+            ],
+            self::SSP_AUDIT_EVENT => [
+                'class' => self::CLASS_EMPLOYEE,
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'Carries a cooperative for investigation, but is read in the back office. A subject does not audit its own audit trail.',
+            ],
+        ];
+    }
+
+    public static function isKnown(string $resourceType): bool
+    {
+        return isset(self::matrix()[$resourceType]);
+    }
+
+    /**
+     * The class of a resource, or CLASS_UNEXPOSED when nobody classified it.
+     *
+     * Unknown resolves to the class that grants nothing. That is the whole
+     * point of a closed list.
+     */
+    public static function classOf(string $resourceType): string
+    {
+        $matrix = self::matrix();
+
+        return isset($matrix[$resourceType]) ? $matrix[$resourceType]['class'] : self::CLASS_UNEXPOSED;
+    }
+
+    public static function isCooperativeOwned(string $resourceType): bool
+    {
+        return self::classOf($resourceType) === self::CLASS_OWNED;
+    }
+
+    /** Owned, but the cooperative is not on the row — the repository must join. */
+    public static function requiresJoin(string $resourceType): bool
+    {
+        $matrix = self::matrix();
+
+        return isset($matrix[$resourceType])
+            && $matrix[$resourceType]['class'] === self::CLASS_OWNED
+            && $matrix[$resourceType]['owner_column'] === '';
+    }
+
+    public static function ownerColumn(string $resourceType): string
+    {
+        $matrix = self::matrix();
+
+        return isset($matrix[$resourceType]) ? $matrix[$resourceType]['owner_column'] : '';
+    }
+
+    /** @return string[] */
+    public static function ofClass(string $class): array
+    {
+        $out = [];
+
+        foreach (self::matrix() as $type => $spec) {
+            if ($spec['class'] === $class) {
+                $out[] = $type;
+            }
+        }
+
+        return $out;
+    }
+}
