@@ -644,3 +644,38 @@ Consequences that are load-bearing elsewhere:
 
 The ledger's accounting invariants are **independent of who acts**, and are
 therefore portable if the actor model is ever widened.
+
+---
+
+## Actor model — extended by ADR-204 (SSP-0)
+
+The paragraph above stays true: every safety guarantee in EXEC-P15 … EXEC-P19 is
+phrased as "a named employee", and under self-service that phrase would stop
+meaning the same thing if a cooperative could perform those acts.
+
+**ADR-204 keeps it meaning the same thing** by making the cooperative-facing
+world a bounded context that **reads and requests, and never writes** a ledger,
+receiving, reservation, fulfilment, settlement, return or publication row.
+
+The measurement that makes this cheap:
+
+| | Measured in SSP-0 |
+| --- | --- |
+| Tables using `ActorType` | **3** — `ts_stock_movement`, `ts_stock_reservation`, `ts_order_fulfillment` |
+| `*_by_employee` approval columns | **29** across **20** tables |
+| Rows a self-service path may write in either group | **0** |
+
+So `ActorType` is **not widened**, in SSP-1 or any phase after it. The approver
+is still an employee, and every sentence proved about the publication path
+remains literally true rather than true-looking.
+
+**The new boundary, stated as a testable invariant:** no SQL written for the
+self-service surface may `INSERT`, `UPDATE` or `DELETE` in a ledger or
+accounting table.
+
+**One defect recorded, not fixed.** `AvailabilityRepository::supplyOffers()`
+does not join `ps_product`, and `AvailabilityEligibilityPolicy` requires
+`product_found` but never `product.active` — so a deactivated product still
+yields supply options and still classifies its stock as eligible. ADR-208 makes
+this a **derived** ineligibility rather than a state mutation, and gates it in
+front of SSP-3.

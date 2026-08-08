@@ -146,3 +146,29 @@ approval to bilateral agreement.
 
 **Phase numbering:** use `PRODUCT-Px` and `EXEC-Px` — see
 `P19_5_ROADMAP_NAMESPACE.md`.
+
+---
+
+## The product model, extended (SSP-0, ADR-203)
+
+ADR-202 stands. TWIZA remains the marketplace authority — it owns the canonical
+catalogue, the retail price, the tax configuration and the publication path, and
+every approval remains an employee decision.
+
+What SSP-0 adds is a **bounded** self-service surface for approved
+cooperatives: proposing candidate products, and managing their own supply
+offers. Nothing else. No Back Office access, no `Employee` accounts, no stock
+writes, no publication, no settlement participation.
+
+**A correction to the cost recorded above.** The note that reversing the V1
+limit would require "`ActorType` widened across 24 tables" was measured in
+SSP-0 and is higher than the evidence supports: `ActorType` appears in **three**
+tables — `ts_stock_movement`, `ts_stock_reservation`, `ts_order_fulfillment` —
+all of them ledger tables whose actor semantics must stay as they are. The
+remaining 29 human-identity columns across 20 tables record who *approved*,
+which is still an employee. Under ADR-204 the self-service context writes none
+of them, so **`ActorType` is not widened at all**. The sentence above is left
+as written because history is not rewritten; this paragraph is the correction.
+
+**Phase numbering:** `PRODUCT-Px`, `EXEC-Px` and now `SSP-x`. See
+`P19_5_ROADMAP_NAMESPACE.md` and `SSP_BOUNDARIES.md`.

@@ -1139,3 +1139,57 @@ preconditions recorded for whoever reconsiders.
 deciding — remains declared, refused and unbuilt. It differs from what P15 built
 in exactly one respect, and that respect is a governance decision again, not
 more code.
+
+---
+
+# SSP — Cooperative Self-Service (a third namespace)
+
+`SSP-*` runs beside `PRODUCT-*` and `EXEC-*`. **No historical phase is
+renumbered and no report is renamed.** Governance: ADR-203 … ADR-209 and
+`SSP_BOUNDARIES.md`.
+
+## SSP-0 — Governance and domain decisions — **done** (2026-08-08)
+
+**No code.** Documentation and governance only. No schema change, no version
+bump, no controller, no hook, no configuration change, no business-data change.
+
+Eight product-owner decisions recorded (`SSP_PRODUCT_DECISIONS.md`), seven ADRs
+appended, four SSP documents written. ADR-202 is **extended, not superseded**:
+TWIZA stays the catalogue and governance authority while approved cooperatives
+gain a bounded surface for proposing products and managing their own offers.
+
+The audit that preceded it found the requested business model already largely
+implemented — the eligibility predicate exists as six conjunct SQL conditions,
+`SupplyMode::MADE_TO_ORDER` and `SupplyOptionType` already separate production
+from stock, and the purchase-price settlement basis is exactly what ADR-020 and
+ADR-155 describe. What is missing is the **surface**, not the model.
+
+It also corrected a cost estimate: ADR-202 priced cooperative identity at
+"`ActorType` widened across 24 tables". `ActorType` is used in **three**
+tables, all of them ledger tables whose actor semantics must not change — so
+under ADR-204 the migration is **not required at all**.
+
+One defect was found and recorded rather than fixed: the availability read never
+checks `product.active`, so a deactivated product still yields supply options
+(ADR-208, gate on SSP-3).
+
+## SSP-1 — Identity, tenant authorization and audit foundation — **not started**
+
+Frozen scope. The three ship **together**, because the module has zero
+row-level tenant scoping today and adding identity without it would expose every
+cooperative's commercial terms to every other one. See `SSP_AUTHORIZATION.md`.
+
+## SSP-2 … SSP-7 — **not started**
+
+`SSP-2` authenticated read-only area and onboarding · `SSP-3` Flow A, draft
+offers on existing products · `SSP-4` TWIZA offer review · `SSP-5` Flow B,
+product proposals and manual materialization · `SSP-6` assigned-order
+visibility · `SSP-7` financial visibility.
+
+**Gates:** `product.active` before SSP-3 (ADR-208) · `quickorder` contract proof
+and a real downstream order-chain proof before SSP-6 · correct tax configuration
+and explicit settlement governance before SSP-7 (ADR-209).
+
+**Unchanged by all of the above:** `PRODUCT-P13` … `PRODUCT-P15` (kiosk),
+`PRODUCT-P17` (fair allocation, explicitly out of SSP scope), ADR-200,
+ADR-201, the attended publication path, and `quickorder`.

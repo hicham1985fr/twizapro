@@ -2682,3 +2682,57 @@ this pilot computes no money. If the scope ever grows to include settlement it
 becomes a hard blocker.
 
 **No pilot data was created.**
+
+---
+
+## SSP-0 — Cooperative self-service: governance and domain decisions (2026-08-08)
+
+**No code.** Documentation and governance only.
+
+**The audit came first, and it changed the plan.** The requested business model
+turned out to be largely built already. The order-eligibility predicate the
+brief described in prose exists as six conjunct SQL conditions in
+`AvailabilityRepository::supplyOffers()`. `SupplyMode::MADE_TO_ORDER` and
+`SupplyOptionType` already separate "producible" from "in stock", and ADR-091
+already forbids projecting capacity into a quantity. The purchase-price
+settlement basis is exactly ADR-020 and ADR-155, with several cooperatives at
+different prices supported natively through batch snapshots. **What was missing
+was the surface, not the model** — no `id_customer` in any of the 56 tables, no
+front controller, and no row-level scoping anywhere.
+
+**ADR-202 is extended, not superseded.** It deferred self-service explicitly
+rather than forbidding it, and said doing it would need its own governance
+phase. This was that phase. Seven ADRs appended, 203 through 209, none of them
+modifying a historical decision — 214 lines added, zero removed, and the first
+275 001 bytes of `DECISIONS.md` hash identically to the version at HEAD.
+
+**A cost estimate corrected.** ADR-202 priced cooperative identity at
+"`ActorType` widened across 24 tables". Measured: `ActorType` is used in
+**three** tables, all ledger, all of which must keep their actor semantics. The
+other 29 human-identity columns record who approved, which stays an employee.
+Under ADR-204 the self-service context writes none of them, so the migration is
+not required. ADR-202's conclusion was right and its estimate was high — worth
+recording, because a cost nobody rechecks becomes a reason nobody revisits.
+
+**Eight product-owner decisions recorded.** Manual catalogue materialization
+(D1); `Customer` + relation as cooperative identity (D2); proposal data seeding
+a *draft* offer that still faces independent review (D3); TWIZA-only retail
+price (D4); one offer per cooperative × product × combination (D5); derived
+rather than mutated ineligibility for inactive products (D6); business-entity
+data as a class distinct from buyer privacy (D7); and a tax-quality gate in
+front of any financial visibility (D8).
+
+**One defect found and deliberately not fixed.** The availability read never
+checks `product.active`, so a product TWIZA has deactivated still yields supply
+options and still counts its stock as eligible, with no diagnostic reporting it.
+Fixing it inside a governance phase would have been a silent change to accepted
+P4 semantics. It is recorded as ADR-208 and gates SSP-3.
+
+**SSP-1 is frozen and not started:** identity, tenant authorization and audit
+foundation, shipping **together**. Splitting them would produce a release with
+cooperative identity and no scoping — on a system that has zero row-level
+scoping today, that is the most dangerous intermediate state available.
+
+**Nothing was executed.** No schema change, no migration, no version bump, no
+controller, no template, no hook, no configuration change, no database write.
+Pilot 1's records and `stock_available` are untouched.
