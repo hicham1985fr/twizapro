@@ -139,7 +139,7 @@ class Twizacontent extends Module
     {
         $this->name = 'twizacontent';
         $this->tab = 'front_office_features';
-        $this->version = '1.1.0';
+        $this->version = '1.2.0';
         $this->author = 'Twiza';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => _PS_VERSION_];
@@ -148,7 +148,7 @@ class Twizacontent extends Module
         parent::__construct();
 
         $this->displayName = $this->l('Twiza — Contenu des pages');
-        $this->description = $this->l('Modifier les textes (FR/AR) et les photos des pages Twiza (Notre modèle) depuis le Back Office.');
+        $this->description = $this->l('Modifier les textes (FR/AR) et les photos des pages Twiza — accueil, Notre modèle, Nos univers, territoires, pied de page — depuis le Back Office.');
         $this->confirmUninstall = $this->l('Désinstaller ce module ? Les textes et photos personnalisés seront conservés en base.');
     }
 
@@ -229,9 +229,12 @@ class Twizacontent extends Module
         if (Tools::isSubmit('submitTwizaUnivers')) {
             $output .= $this->saveUnivers();
         }
+        if (Tools::isSubmit('submitTwizaFooter')) {
+            $output .= $this->saveFooter();
+        }
 
         $page = Tools::getValue('tw_page');
-        if (!in_array($page, ['home', 'model', 'univers', 'terr_khemisset', 'terr_bejaad', 'dyn'], true)) {
+        if (!in_array($page, ['home', 'model', 'univers', 'terr_khemisset', 'terr_bejaad', 'footer', 'dyn'], true)) {
             $page = 'home';
         }
 
@@ -253,6 +256,8 @@ class Twizacontent extends Module
             $output .= $this->renderModelForm();
         } elseif ($page === 'univers') {
             $output .= $this->renderUniversForm();
+        } elseif ($page === 'footer') {
+            $output .= $this->renderFooterForm();
         } else {
             $output .= $this->renderHomeForm();
         }
@@ -276,6 +281,7 @@ class Twizacontent extends Module
             'univers' => $this->l('Nos univers'),
             'terr_khemisset' => $this->l('Territoire · Khémisset'),
             'terr_bejaad' => $this->l('Territoire · Bejaâd'),
+            'footer' => $this->l('Pied de page'),
             'dyn' => $this->l('Pages dynamiques'),
         ];
         $html = '<ul class="nav nav-tabs" style="margin-bottom:16px">';
@@ -446,41 +452,35 @@ class Twizacontent extends Module
         $self = ($controller && isset($controller->php_self)) ? $controller->php_self : '';
         $idLang = (int) $this->context->language->id;
 
+        // The footer is chrome: it renders on every controller, so it is built
+        // here unconditionally and the page-specific keys are added to it. The
+        // per-page branches below used to `return` after assigning, which is why
+        // this is a single assign at the end instead of one per branch.
+        $data = ['footer' => $this->getFooterContent($idLang)];
+
         // Homepage (not a CMS page): keyed on the index controller.
         if ($self === 'index') {
-            $this->context->smarty->assign('twiza_content', [
-                'home' => $this->getHomeContent($idLang),
-            ]);
-            return;
+            $data['home'] = $this->getHomeContent($idLang);
+        } elseif ($self === 'cms') {
+            $idCms = (int) Tools::getValue('id_cms');
+            if (!$idCms && isset($controller->cms) && isset($controller->cms->id)) {
+                $idCms = (int) $controller->cms->id;
+            }
+
+            if ($idCms === 10) {
+                $data['model'] = $this->getModelContent($idLang);
+            } elseif ($idCms === self::UNIVERS_CMS) {
+                $data['univers'] = $this->getUniversContent($idLang);
+            } else {
+                // Territoire pages: id 11 = Khémisset, id 12 = Bejaâd.
+                $terr = array_search($idCms, self::TERR_CMS, true);
+                if ($terr !== false) {
+                    $data['territoire'] = $this->getTerritoireContent($idLang, $terr);
+                }
+            }
         }
 
-        if ($self !== 'cms') {
-            return;
-        }
-        $idCms = (int) Tools::getValue('id_cms');
-        if (!$idCms && isset($controller->cms) && isset($controller->cms->id)) {
-            $idCms = (int) $controller->cms->id;
-        }
-
-        if ($idCms === 10) {
-            $this->context->smarty->assign('twiza_content', [
-                'model' => $this->getModelContent($idLang),
-            ]);
-            return;
-        }
-        if ($idCms === self::UNIVERS_CMS) {
-            $this->context->smarty->assign('twiza_content', [
-                'univers' => $this->getUniversContent($idLang),
-            ]);
-            return;
-        }
-        // Territoire pages: id 11 = Khémisset, id 12 = Bejaâd.
-        $terr = array_search($idCms, self::TERR_CMS, true);
-        if ($terr !== false) {
-            $this->context->smarty->assign('twiza_content', [
-                'territoire' => $this->getTerritoireContent($idLang, $terr),
-            ]);
-        }
+        $this->context->smarty->assign('twiza_content', $data);
     }
 
     /* =====================================================================
@@ -3178,6 +3178,232 @@ class Twizacontent extends Module
                 ['name' => 'Coopérative Seffarine', 'terr' => 'Fès', 'spec' => 'Dinanderie', 'txt' => 'Un atelier historique de la médina, gardien du geste de la dinanderie fassie.', 'img' => 'portrait-man.jpg'],
             ],
         ];
+    }
+
+    /* =====================================================================
+       FOOTER — schema + BO form + save
+
+       The footer is chrome, not a page: it renders on EVERY front controller,
+       so getFooterContent() is assigned unconditionally in the hook rather than
+       behind a page test. It has no images and no repeatables — eighteen flat
+       strings per language, which makes it the simplest schema here.
+
+       LABELS ONLY. Every destination in footer.tpl is a resolved link
+       ($link->getCMSLink(2), getModuleLink('cooperativemaker','list'), the
+       #anchors) and stays in the template on purpose: a CMS id typed into a
+       text field is a 404 nobody notices. If a destination has to move, it
+       moves in the template.
+       ===================================================================== */
+
+    /** Bumped when the key set is re-cut; an older record is ignored, not merged. */
+    const FOOTER_SCHEMA_V = 1;
+
+    private function footerScalarKeys()
+    {
+        return [
+            'tagline',
+            'discover', 'marketplace', 'univers', 'selection', 'regions',
+            'coops', 'modele', 'our_coops', 'partner', 'label',
+            'newsletter', 'news_desc',
+            'rights', 'legal_1', 'legal_2', 'legal_3', 'legal_4',
+        ];
+    }
+
+    private function footerFormGroups()
+    {
+        $text = 'text';
+        $area = 'textarea';
+        return [
+            [
+                'title' => $this->l('1 · Marque'),
+                'scalars' => [
+                    ['tagline', $this->l('Accroche sous le logo'), $area],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Le logo et les réseaux sociaux viennent des modules ps_socialfollow et des préférences de la boutique, pas d\'ici.'),
+            ],
+            [
+                'title' => $this->l('2 · Colonne « Découvrir »'),
+                'scalars' => [
+                    ['discover', $this->l('Titre de la colonne'), $text],
+                    ['marketplace', $this->l('Lien 1 — marketplace'), $text],
+                    ['univers', $this->l('Lien 2 — univers'), $text],
+                    ['selection', $this->l('Lien 3 — sélection'), $text],
+                    ['regions', $this->l('Lien 4 — régions'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Libellés seulement — les destinations sont résolues par le thème et ne se modifient pas ici.'),
+            ],
+            [
+                'title' => $this->l('3 · Colonne « Coopératives »'),
+                'scalars' => [
+                    ['coops', $this->l('Titre de la colonne'), $text],
+                    ['modele', $this->l('Lien 1 — notre modèle'), $text],
+                    ['our_coops', $this->l('Lien 2 — nos coopératives'), $text],
+                    ['partner', $this->l('Lien 3 — devenir partenaire'), $text],
+                    ['label', $this->l('Lien 4 — labellisation'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('4 · Newsletter'),
+                'scalars' => [
+                    ['newsletter', $this->l('Titre'), $text],
+                    ['news_desc', $this->l('Texte d\'accompagnement'), $area],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Le champ e-mail et son bouton appartiennent au module ps_emailsubscription.'),
+            ],
+            [
+                'title' => $this->l('5 · Bas de page'),
+                'scalars' => [
+                    ['rights', $this->l('Mention de droits (précédée de « © année boutique »)'), $text],
+                    ['legal_1', $this->l('Lien légal 1 — mentions légales'), $text],
+                    ['legal_2', $this->l('Lien légal 2 — confidentialité'), $text],
+                    ['legal_3', $this->l('Lien légal 3 — CGV'), $text],
+                    ['legal_4', $this->l('Lien légal 4 — retours'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+            ],
+        ];
+    }
+
+    /**
+     * The theme's own footer copy (FR + AR), GENERATED from the $F dicts in
+     * _partials/footer.tpl rather than retyped — the two drifting apart is what
+     * breaks these editors (see the Notre-modèle round). Key order matches the
+     * template's, and both languages carry the same key shape.
+     */
+    public function footerDefaults($iso)
+    {
+        if ($iso === 'ar') {
+            return [
+                'tagline'     => 'المتجر التضامني الذي يهيكل ويواكب ويسوّق منتجات تعاونيات الصناعة التقليدية المغربية.',
+                'discover'    => 'اكتشف',
+                'marketplace' => 'السوق',
+                'univers'     => 'العوالم',
+                'selection'   => 'مختارات تويزا',
+                'regions'     => 'المناطق',
+                'coops'       => 'التعاونيات',
+                'modele'      => 'نموذجنا',
+                'our_coops'   => 'تعاونياتنا',
+                'partner'     => 'كن شريكًا',
+                'label'       => 'علامة تويزا',
+                'newsletter'  => 'النشرة البريدية',
+                'news_desc'   => 'مجموعات جديدة، صور من حياة الحرفيين وكواليس التعاونيات — مرة واحدة في الشهر.',
+                'rights'      => 'جميع الحقوق محفوظة.',
+                'legal_1'     => 'الإشعارات القانونية',
+                'legal_2'     => 'سياسة الخصوصية',
+                'legal_3'     => 'الشروط العامة',
+                'legal_4'     => 'سياسة الإرجاع',
+            ];
+        }
+
+        return [
+            'tagline'     => 'La marketplace solidaire qui structure, accompagne et commercialise l\'artisanat des coopératives marocaines.',
+            'discover'    => 'Découvrir',
+            'marketplace' => 'Marketplace',
+            'univers'     => 'Univers',
+            'selection'   => 'Sélection TWIZA',
+            'regions'     => 'Régions',
+            'coops'       => 'Coopératives',
+            'modele'      => 'Notre modèle',
+            'our_coops'   => 'Nos coopératives',
+            'partner'     => 'Devenir partenaire',
+            'label'       => 'Labellisation TWIZA',
+            'newsletter'  => 'Newsletter',
+            'news_desc'   => 'Nouvelles collections, portraits d\'artisans et coulisses des coopératives — une fois par mois.',
+            'rights'      => 'Tous droits réservés.',
+            'legal_1'     => 'Mentions légales',
+            'legal_2'     => 'Politique de confidentialité',
+            'legal_3'     => 'Conditions générales',
+            'legal_4'     => 'Politique de retour',
+        ];
+    }
+
+    /**
+     * Stored record for a language, or null when there is none or it belongs to
+     * an older generation. Null means "serve the template's own dictionary".
+     */
+    private function footerStored($idLang)
+    {
+        $raw = Configuration::get('TWIZA_FOOTER', (int) $idLang);
+        if (!$raw) {
+            return null;
+        }
+        $decoded = base64_decode($raw, true);
+        $stored = $decoded ? json_decode($decoded, true) : null;
+        if (!is_array($stored)) {
+            return null;
+        }
+        $v = isset($stored['_v']) ? (int) $stored['_v'] : 1;
+        unset($stored['_v']);
+
+        return $v === self::FOOTER_SCHEMA_V ? $stored : null;
+    }
+
+    /** Defaults ⊕ stored, for a language — used by the front and by the BO form. */
+    public function getFooterContent($idLang)
+    {
+        $data = $this->footerDefaults($this->isoOf($idLang));
+        $stored = $this->footerStored($idLang);
+        if (is_array($stored)) {
+            $data = array_replace($data, $this->pruneEmpty($stored));
+        }
+        // Unknown keys from a hand-edited record must not reach the template.
+        return array_intersect_key($data, array_flip($this->footerScalarKeys()));
+    }
+
+    private function renderFooterForm()
+    {
+        $langs = Language::getLanguages(true);
+        $perLang = [];
+        foreach ($langs as $l) {
+            $perLang[(int) $l['id_lang']] = $this->getFooterContent((int) $l['id_lang']);
+        }
+
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=footer',
+            'tw_langs' => $langs,
+            'tw_ref_lang' => (int) $langs[0]['id_lang'],
+            'tw_groups' => $this->footerFormGroups(),
+            'tw_values' => $perLang,
+            'tw_page_url' => '',
+            'tw_panel_title' => $this->l('Pied de page'),
+            'tw_submit_name' => 'submitTwizaFooter',
+            'tw_terr' => '',
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
+    }
+
+    private function saveFooter()
+    {
+        $langs = Language::getLanguages(true);
+        $post = Tools::getValue('m');
+        if (!is_array($post)) {
+            $post = [];
+        }
+        $scalarKeys = $this->footerScalarKeys();
+
+        $values = [];
+        foreach ($langs as $l) {
+            $id = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($scalarKeys as $k) {
+                $rec[$k] = isset($post[$k][$id]) ? trim($post[$k][$id]) : '';
+            }
+            $rec['_v'] = self::FOOTER_SCHEMA_V;
+            $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
+        }
+        Configuration::updateValue('TWIZA_FOOTER', $values);
+
+        return $this->displayConfirmation($this->l('Contenu du pied de page enregistré.'));
     }
 
     /* =====================================================================
