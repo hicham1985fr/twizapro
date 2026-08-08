@@ -10,6 +10,23 @@ We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish
 
 ---
 
+## ▶ NOS UNIVERS — the « sélection » rails lost their scrollbar (2026-08-08)
+Commits `941a2d69` (the flow steps) · `56b78a3e` (the rail buttons). Files: `templates/cms/_pages/notre-univers.tpl`, `.twiza-univers .usel__*` / `.uflow__step` in `twiza.4.css`, `selRails()` in `custom.4.js`.
+
+The two product rails on CMS 13 were **the only horizontal scrollbars left on the site** — `probe-scrollers.mjs` sweeps twelve pages at two widths and found nothing else. A bar under a row of cards reads as a rendering fault rather than an invitation, so the track hides it (`scrollbar-width:none` + the `::-webkit-scrollbar` twin) and two round chevron buttons hanging off the rail edges take its place. Points worth keeping:
+
+- **The step is measured, not a constant.** Each click advances by *whole cards* — `floor(clientWidth / (cardWidth + gap))`, at least one — so it always lands on a card edge and agrees with the rail's own `scroll-snap-type:x mandatory`. A fixed pixel step fights the snap and the rail visibly jerks back.
+- **⚠ `scrollLeft` COUNTS DOWN INTO NEGATIVE NUMBERS UNDER `direction:rtl`.** Chrome, Firefox and Safari all agree on this now, but it means `pos <= 1` never fires on the Arabic page if you read the raw value. The end-detection reads `Math.abs(scrollLeft)` and the step is signed by the computed direction. The chevrons flip with `scaleX(-1)` under `body.lang-rtl` so they point along the reading order, which puts « suivant » at the LEFT edge in Arabic — that is correct, not a mirror bug.
+- **The buttons are painted only once the script has wired them** (`.usel__rail.is-ready`), and `sync()` removes the class again if the rail turns out not to overflow. Nothing dead is ever on screen. They are `<button>`s, so `#main a:hover` cannot reach them — no `#main` rule needed for once.
+- **The rail keeps its own `tabindex="0"` + `role="group"`**, so hiding the bar costs no keyboard access.
+- **⚠ Re-sync on image load.** The cards carry lazy `<img>`s, so `scrollWidth` grows *after* first paint; without the per-image `load` listener the next button starts out disabled on a rail that is in fact scrollable.
+- Below 1080 the buttons move **inside** the rail (`inset-inline-start:6px`) — hanging off the edge, they would clip on a 390 viewport.
+- Same round: `.uflow__step` became a four-row grid so the four « un territoire → un univers » photographs start on the same line whatever the length of the copy above them.
+
+**Probes added** (project root, untracked): `probe-usel.mjs <fr|ar> [width]` clicks each rail end to end and back and asserts the disabled states, the absent bar and the document width; `probe-scrollers.mjs <lang> [w1,w2]` lists every element on the site rendering its own horizontal scrollbar. **Verified FR+AR × 1440/390:** both rails travel and return, buttons disable correctly, `scrollbar=0px`, no page scrolls sideways, 0 console errors.
+
+---
+
 ## ▶ HOVER + MOBILE PASS (2026-08-07)
 Commits `91497996` (the CTA) · `4a549b0d` (the restacked rules) · `e2425e76` (the banner titles).
 
