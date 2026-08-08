@@ -4732,3 +4732,217 @@ CLI only, and its own approval.
   operator work. Saturation of operators — not a failure of the system — is the
   signal that would justify revisiting this decision.
 - **No historical ADR is modified by this one.**
+
+---
+
+### ADR-203 — Controlled cooperative self-service extends ADR-202; it does not replace it
+
+- **Date.** 2026-08-08 (SSP-0). **Status.** **accepted**.
+- **Relationship to ADR-202.** **Extends it. ADR-202 is not superseded, not
+  rewritten and not weakened.** ADR-202 named the product model and deferred
+  self-service *explicitly rather than forbidding it*. SSP-0 is the governance
+  phase ADR-202 said would be required.
+- **Decision.** TWIZA remains the marketplace authority. It owns the canonical
+  customer-facing catalogue, the retail price, the tax configuration and the
+  publication path. Approved cooperatives gain a **bounded** self-service
+  surface limited to two things: **proposing candidate products**, and
+  **managing their own supply offers**.
+- **What ADR-202 said that stays true.** Every approval remains an employee
+  decision. No cooperative verifies itself, approves its own settlement, or
+  publishes stock. The Back Office remains TWIZA's administrative surface, and
+  no cooperative receives an `Employee` account.
+- **Why this is an extension and not a reversal.** ADR-202 rests on four
+  measured facts. Three are untouched by this decision: every approval column
+  is still `*_by_employee`, the settlement statement still has no counterparty
+  acceptance column, and the publication path is still plan/approve/apply by a
+  named person. Only the fourth changes — *zero queries scope by the user's
+  cooperative* — and changing it is precisely what a tenant boundary is
+  (ADR-204).
+- **The V1 limit ADR-202 identified was staffing.** That remains the reason
+  this is worth doing: each cooperative added manual operator work, and the
+  surface defined here removes the data-entry half of that work without moving
+  a single approval.
+- **What remains refused.** `authoritative_twiza` (ADR-201). Multi-shop
+  (ADR-200). Bilateral settlement (ADR-155). Cooperative-set retail prices
+  (ADR-207). Automatic catalogue creation (ADR-207).
+
+---
+
+### ADR-204 — Self-service is a bounded context that does not write ledger or accounting internals
+
+- **Date.** 2026-08-08 (SSP-0). **Status.** **accepted**.
+- **Decision.** The cooperative-facing world **reads** from the existing model
+  and **requests** into it. It never writes a row in a ledger, receiving,
+  reservation, fulfilment, settlement, return or publication table, and it
+  never writes `stock_available`.
+- **Therefore `ActorType` is not widened.** No new value is added, in SSP-1 or
+  in any phase that follows within this workstream. An act performed by a
+  cooperative produces a *request*; the act that touches the ledger is still
+  performed by an employee or by the system, and is still recorded as such.
+- **This corrects a cost estimate, not a decision.** ADR-202 stated that
+  cooperative identity "would need `ActorType` widened across 24 tables". The
+  SSP-0 audit measured it: **`ActorType` is used in exactly three tables** —
+  `ts_stock_movement`, `ts_stock_reservation`, `ts_order_fulfillment` — and all
+  three are ledger tables whose actor semantics must not change. The remaining
+  human-identity columns are **29 `*_by_employee` approval columns across 20
+  tables**, and those describe who *approved*, which under this decision is
+  still an employee. **The migration ADR-202 priced is not required.**
+  ADR-202's *conclusion* was right; its *estimate* was high, and that is worth
+  recording because a cost nobody rechecks becomes a reason nobody revisits.
+- **Why a bounded context rather than new actor values.** Widening `ActorType`
+  would make every existing accounting guarantee ambiguous: "a named employee
+  approved this" would still parse but would no longer mean what EXEC-P15 …
+  EXEC-P19 proved it meant. Keeping the cooperative outside those tables keeps
+  every one of those guarantees literally true.
+- **The invariant that makes this checkable.** No SQL written for the
+  self-service surface may `INSERT`, `UPDATE` or `DELETE` in a ledger or
+  accounting table. This is a static property and is intended to be tested as
+  one.
+
+---
+
+### ADR-205 — Three approvals, and none of them implies another
+
+- **Date.** 2026-08-08 (SSP-0). **Status.** **accepted**. **Freezes the model.**
+- **Decision.** Three independent governance decisions, each with its own
+  record, reviewer, timestamp and reason. They are never collapsed, however
+  convenient a single screen would be.
+
+| | Question | Owner |
+| --- | --- | --- |
+| **A. Cooperative approval** | May this organisation participate in TWIZA? | `ts_cooperative.status` + `verification_status` |
+| **B. Product proposal approval** | Does TWIZA want this candidate product in its canonical catalogue? | `ts_product_proposal.status` (future) |
+| **C. Offer approval** | May this cooperative supply this canonical product on these terms? | `ts_cooperative_product_offer.status` + `eligibility_status` |
+
+- **Non-implication, stated explicitly.** A implies neither B nor C. B implies
+  neither A nor C. **An approved product proposal never produces an approved
+  offer** — it may produce a `draft` one (ADR-207), which then passes the
+  ordinary review.
+- **This is not a preference; the code already depends on it.**
+  `AvailabilityRepository::supplyOffers()` gates supply on **six conjunct
+  conditions** — `offer.active`, `offer.status = approved`,
+  `offer.eligibility_status = eligible`, `cooperative.active`,
+  `cooperative.status = approved`, `cooperative.verification_status =
+  verified`. Collapsing A into C would make three of the six redundant and
+  would silently retire the three diagnostics written to catch exactly that
+  confusion: `offer_active_cooperative_unapproved`,
+  `offer_active_cooperative_unverified`, `offer_active_not_approved`.
+- **One offer per cooperative per product per combination.** The existing
+  unique index `uq_ts_offer_coop_product_attr` stands. Representing several
+  supply modes by several concurrent offers is **not** introduced; if
+  operations ever need it, that is a separate governance decision.
+
+---
+
+### ADR-206 — Cooperative business-entity data is a distinct class from buyer personal data
+
+- **Date.** 2026-08-08 (SSP-0). **Status.** **accepted**. **Extends ADR-109;
+  does not modify it.**
+- **What ADR-109 protects.** Buyer personal data. TWIZA's context tables store
+  no customer name, phone, email, postal address or IP, because PrestaShop
+  already holds all of it and PrestaShop is where an erasure request is
+  honoured. **That rule is unchanged and unweakened.**
+- **Decision.** Cooperative legal and business identity is a **different data
+  class**, and storing it does not breach ADR-109. It includes: legal name,
+  ICE, registration number, tax identifier, legal address, cooperative
+  documents, and representative contact details where legitimately required.
+- **Distinct does not mean public.** Every item is governed by: least
+  privilege; tenant isolation; TWIZA-reviewer access only where required;
+  secure storage outside the web root for documents; auditability of every
+  read that matters; **no exposure to another cooperative**; and no public
+  exposure unless deliberately intended.
+- **Why the distinction has to be written rather than assumed.** A rule that
+  says "store no personal data" and a system that must store a
+  representative's phone number will be reconciled by somebody — and if the
+  reconciliation is not on record, it will be improvised differently each time.
+- **A cooperative representative is a natural person.** Their contact details
+  are collected because a business relationship requires a reachable
+  counterparty, retained only while the relationship is live, and never shown
+  to another cooperative.
+
+---
+
+### ADR-207 — An approved proposal does not create a product; an employee does
+
+- **Date.** 2026-08-08 (SSP-0). **Status.** **accepted**.
+- **Decision.** When TWIZA approves a cooperative's product proposal, the
+  module **does not `INSERT` into `ps_product`**. A TWIZA employee creates or
+  selects the canonical catalogue product by hand, links `resulting_id_product`
+  on the proposal, and only then is the proposal `materialized`.
+- **Then, and only then**, the accepted proposal terms may seed a
+  `CooperativeProductOffer` with status **`draft`**. It is not approved. It
+  passes the ordinary independent review (ADR-205 C).
+- **Retail price.** TWIZA alone sets the customer-facing price, manually, when
+  the canonical product is created or reviewed. The cooperative's figure is a
+  **requested purchase price** and never becomes a selling price. **No
+  seller-specific public prices** are introduced.
+- **Why manual, when automation is obviously possible.** Three measured
+  reasons. **(1)** The module has never written to `ps_product` — zero
+  `INSERT`, `UPDATE` or `DELETE` against it in 236 files; `ProductCatalogue`
+  is read-only with twelve public methods and no writer. Crossing that boundary
+  is a decision, not an implementation detail. **(2)** The store is live: 69
+  products, 596 orders, 1072 customers. **(3)** **All 16 active products sit on
+  a US-DC 6% tax rules group.** A product created by code would inherit
+  whatever default is in place and would produce arithmetically wrong
+  settlements the moment it sold. A person creating a product sees the tax
+  field; a script does not.
+- **Traceability is mandatory.** proposal → `resulting_id_product` → draft
+  offer must be reconstructable in both directions, permanently. Proposals are
+  never deleted, including rejected ones — a rejection is evidence of a
+  decision.
+- **Not permanent.** Automated materialization is deferred, not refused. It
+  becomes reconsiderable when the catalogue tax configuration is corrected and
+  a materialization has been performed by hand enough times for the rules to be
+  known rather than guessed.
+
+---
+
+### ADR-208 — A product's inactivity is derived, not a state written onto the offer
+
+- **Date.** 2026-08-08 (SSP-0). **Status.** **accepted**. **Constrains SSP-3;
+  changes nothing today.**
+- **The gap, measured.** `AvailabilityRepository::supplyOffers()` **does not
+  join `ps_product` at all**, and `AvailabilityEligibilityPolicy` requires
+  `product_found` — existence — but never `product.active`. A product TWIZA
+  has deactivated therefore still yields supply options and still classifies
+  its stock as eligible. No diagnostic reports it.
+- **Decision.** `product.active` becomes part of operational eligibility, and
+  it is **derived at read time** — not cascaded into `OfferStatus`, and not
+  written into `eligibility_status`.
+- **Why derived rather than mutated.** A deactivation is frequently temporary
+  and is performed in PrestaShop, outside this module's transaction. Mutating
+  `OfferStatus` on an event the module does not own would (a) destroy the
+  cooperative's real commercial state, which nothing then restores when the
+  product is switched back on, (b) require a listener on a core action the
+  module deliberately does not hook, and (c) silently rewrite P4 semantics —
+  which SSP-0 is forbidden to do. Deriving it costs one join and one condition,
+  and is reversible by definition.
+- **`CooperativeStateCascade` is not a precedent for the other choice.** It
+  mutates offers when a *cooperative* changes state, because that state is
+  owned by this module and the change is an act of governance. Product
+  activity is owned by PrestaShop and is an act of merchandising. Different
+  owner, different mechanism.
+- **Required before SSP-3 ships.** The eligibility read is corrected and a
+  diagnostic reports active offers whose product is inactive. Neither is
+  implemented in SSP-0.
+
+---
+
+### ADR-209 — No financial visibility while the catalogue's tax configuration is known unreliable
+
+- **Date.** 2026-08-08 (SSP-0). **Status.** **accepted**. **A gate, not a fix.**
+- **Evidence.** **16 of 16 active products use the `US-DC Rate (6%)` tax rules
+  group** on a Moroccan store. Recorded since P12 and unresolved.
+- **Decision.** Financial visibility for cooperatives — earnings, statements,
+  entitlements, any participation in the settlement workflow — **must not be
+  enabled** while that remains true. This blocks **SSP-7** at minimum.
+- **What it does not block.** Identity, tenant authorization, audit, catalogue
+  browsing, draft offers, offer submission and review, product proposals, and
+  non-financial onboarding. Those compute no money and are unaffected.
+- **Why a gate rather than a correction.** Tax configuration is business data
+  on a live store with 596 orders. Correcting it changes what customers are
+  charged. It is the owner's decision, and this module does not correct
+  business data automatically (ADR-127).
+- **How the gate clears.** The active catalogue carries a correct Moroccan tax
+  rules group, and `offer_product_tax_quality_warning` returns zero for every
+  offer that would appear in a cooperative-visible statement.
