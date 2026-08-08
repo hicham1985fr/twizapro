@@ -10,6 +10,38 @@ We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish
 
 ---
 
+## ▶ FULL AUDIT — FR/AR × desktop/mobile (2026-08-08)
+**Coverage:** 8 pages (home · category · product · notre-modèle · khémisset · bejaâd · nos-univers · panier) × FR/AR × 1440/390 = **32 page loads**, plus an interaction pass over hovers and every overlay, plus 22 screenshots in `shots/audit/`. Harnesses: `audit-pages.mjs`, `audit-interact.mjs`, `audit-interact2.mjs`, `audit-verify.mjs`, `audit-shots.mjs` (untracked, root).
+
+**Clean — measured, not eyeballed**
+- **0** console errors, **0** JS page errors, **0** failed requests across all 32 loads. All HTTP 200.
+- **0** broken images anywhere (35 on home, 26 product, 23 khémisset, 22 univers, 21 modèle, 14 bejaâd, 13 category, 2 panier).
+- **No horizontal scroll on any page** (`window.scrollTo(400,0)` leaves `scrollX` at 0 everywhere). The 8px `body.scrollWidth − body.clientWidth` on home + the 4 CMS pages is the **intended full-bleed breakout**, not drift.
+- RTL: `direction:rtl` + `.lang-rtl` on every AR page, Cairo loads for AR / Inter for FR, header and footer both fully mirrored (logo right, nav RTL, actions left, search icon flipped, newsletter button at the RTL-correct end).
+- Logo present and loading on every page (85×36 in `.tw-brand`).
+- Language switcher FR/AR in both viewports with correct hrefs. EN is `active=0` in the DB, so its absence is correct.
+- Mobile drawer opens (375×525, 96% of viewport, 8 links) and closes on the second tap, both languages.
+- Quickview modal styled, on-screen and direction-correct at **both** 1440 and 390 — the `1d381fa8` stylesheet fix holds on mobile too.
+- Add-to-cart dialog: opens, totals right, badge increments, and the stack is correct — header `z:1000`, backdrop `z:10040`, backdrop covers the header.
+- Card hover scales the image 1.056 **inside** the card; the root box does not move, so no layout shift.
+
+**Findings — 3, all minor, none blocking**
+1. **Cart preview clips off the left edge at narrow widths, FR only.** The panel is a fixed 320px; at a 390px viewport it lands at `left:-11`. AR is fine (`left:66 → right:386`). `shots/audit/cartpreview-fr-mobile.png`. Hover-only, so a real touch phone never opens it — this bites a narrow desktop window.
+2. **The mobile drawer does not lock body scroll** — `body{overflow}` stays `visible`, so the page scrolls behind the open menu. Both languages.
+3. **Two drawer links are under 32px tall**, below the 44px tap-target guideline.
+
+**Cosmetic:** the empty-cart preview renders a « Livraison » label with no value beside it (`shots/audit/cartpreview-fr-desktop.png`).
+
+**Investigated and CLEARED — do not re-file these**
+- `.uprod` cards reported ~600px of overflow on `nos-univers`: they sit inside `.usel__track`, an `overflow-x:auto` rail (`scrollW 1712 / clientW 998`). Working as designed.
+- Product pages have **no `<header>` element at all**: `landingpagecod` (active) hides site chrome on `php_self === 'product'` and injects its own `#lp-mini-header`. Deliberate, not a missing logo.
+- Tofu boxes in product copy in the screenshots: **the headless browser has no emoji font**. The user's own screenshots render the same glyphs correctly. Never file this from a probe shot.
+- The header looking undimmed behind the add-to-cart modal: that bright strip is the modal's own panel, measured, not an undimmed header.
+
+**⚠ NOT verifiable headless:** the `--sbw` first-paint path from `5cd8de31` cannot be exercised here — headless Chromium uses overlay scrollbars, so `window.innerWidth − clientWidth` is **always 0** and `--sbw` stays `0px`; `--disable-features=OverlayScrollbars` does not change it. The arithmetic was verified by **injecting** values instead: at `--sbw:15px` the hero becomes exactly 1425px wide at `left:0`, at `17px` it becomes 1423px. Correct. Confirmation under a real desktop scrollbar is still owed.
+
+---
+
 ## ▶ BO COVERAGE, MEASURED — and the footer becomes editable (2026-08-08)
 Commits `79dcd13c` (the module) · `0c868713` (the theme override). **The field counts below were measured by reflection against the live install, not read off an older note** — an earlier audit was interrupted before it was written up and the numbers that survived it had the labels shifted by one row (a territoire's 44/5 was sitting on the Notre-modèle line). Treat any count in this document that is not in this table as unverified.
 
