@@ -2564,7 +2564,12 @@ body.lang-rtl .twiza-home .tm-cta:hover .arr{ transform:scaleX(-1) translateX(4p
 .twiza-univers .uvis__head h2{ font-size:clamp(30px,3.6vw,48px); }
 .twiza-univers .uvis__head p b{ color:var(--accent-deep); }
 .twiza-univers .uflow{ display:grid; grid-template-columns:repeat(4,1fr); gap:clamp(16px,2vw,28px); margin-top:clamp(36px,4vw,56px); }
-.twiza-univers .uflow__step{ position:relative; text-align:center; }
+/* The steps are equal-height grid items, but their descriptions run to two or
+   three lines, so the photographs used to start wherever the copy happened to
+   end. Giving the copy the one flexible row pins every photograph to the same
+   line — and keeps doing it when the grid restacks to two columns or one. */
+.twiza-univers .uflow__step{ position:relative; text-align:center;
+  display:grid; grid-template-rows:auto auto 1fr auto; }
 .twiza-univers .uflow__step:not(:last-child)::after{ content:""; position:absolute; top:38px; inset-inline-end:-14%; width:28%; height:2px; background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 12px); }
 .twiza-univers .uflow__ic{ position:relative; width:78px; height:78px; margin:0 auto; border-radius:50%; background:var(--orange-tint); color:var(--accent-deep); display:flex; align-items:center; justify-content:center; }
 .twiza-univers .uflow__step:nth-child(4) .uflow__ic{ background:var(--green-soft); color:var(--green-deep); }
