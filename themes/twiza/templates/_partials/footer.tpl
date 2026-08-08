@@ -48,6 +48,13 @@
     'legal_4'    => 'Politique de retour'
   ]}
 {/if}
+{* BO overlay (Twiza — Contenu ▸ Pied de page). MERGE, never assign: a wholesale
+   {assign var=F value=$twiza_content.footer} blanks any key added here but not
+   yet in the module's schema — the failure that took out « Notre modèle ». The
+   dict above stays the fallback, so the footer survives the module being off. *}
+{if isset($twiza_content.footer)}
+  {assign var=F value=$F|array_merge:$twiza_content.footer}
+{/if}
 <div class="tw-footer"{if $isRTL} dir="rtl"{/if}>
   <div class="tw-footer__wrap">
     <div class="tw-footer__grid">
