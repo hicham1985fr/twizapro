@@ -448,8 +448,27 @@ Steps:
 4. Add RTL CSS overrides for `.tw-*` / `.twiza-home` components under `.lang-rtl` / `[dir=rtl]` (flip margins, text-align, the hero gradient, badges, nav underline, full-bleed unaffected). **Needs visual iteration with the user.**
 5. Arabic webfont (Inter/Playfair are latin-only; Arabic falls back to system) — consider self-hosting an Arabic font (e.g., Cairo/Tajawal) for `.lang-rtl`. ✅ **DONE** — Cairo is self-hosted in 4 weights (`assets/fonts/twiza/cairo-400|500|600|700-normal.woff2`). Steps 1–4 remain open.
 
-### (H) Portability — deferred (2026-08-05)
-Not started by decision. Scope and the full id audit are in `▶ PORTABILITY` near the top of this file. Do it only if the theme is to be reused beyond twiza.pro.
+### (H) Portability — deferred (2026-08-05) · implementation plan drawn 2026-08-08, still not started
+Not started by decision. The full id inventory is in `▶ PORTABILITY` near the top of this file. Do it only if the theme is to be reused beyond twiza.pro. The plan below is settled — pick up at Phase 1.
+
+**⛔ The obvious approach does not work.** Routing on `link_rewrite` instead of raw ids looks like the clean fix. It is not: the slugs are **not language-stable**. From the DB, 2026-08-08:
+```
+10 fr notre-modele    11 fr khemisset    1 fr Livraison
+10 ar notre-modele    11 ar khemisset    1 en delivery
+10 en our-model       11 en khemisset    1 ar politique-de-livraison
+```
+Route on the slug and the brand pages silently stop routing on `/en/`. The anchor must be language-independent.
+
+**⚠ The id map exists in TWO places.** `twizacontent.php:471-478` carries its own copy — a bare literal `10`, plus `TERR_CMS = ['khemisset' => 11, 'bejaad' => 12]` (line 77) and `UNIVERS_CMS = 13` (line 80). Move both or they drift, and the module then serves content for a page the theme routes elsewhere.
+
+| Phase | What | Effort |
+|---|---|---|
+| **1** | Remove the 12 `body.cms-id-*` selectors. All three brand templates already emit `twiza-model` / `twiza-territory` / `twiza-univers` on their root `<section id="content">`, so `body:has(.twiza-model) .breadcrumb` replaces `body.cms-id-10 .breadcrumb` and ids leave the CSS entirely. Pure CSS, no module, no DB, cannot affect twiza.pro (same elements targeted). | small |
+| **2** | The mapping layer. BO tab in `twizacontent` to pick which CMS page is Notre modèle / the two territoires / Nos univers, which category is the marketplace, which four CMS pages are the footer legal links. Store in `Configuration`, expose as `$twiza_map` from the **same** `hookActionFrontControllerSetMedia` that already assigns `$twiza_content` (`twizacontent.php:483` — one extra assign), consume at all 19 call sites as `{$twiza_map.modele\|default:10}` so the theme still works with the module absent. Collapse the module's duplicate copy in the same pass. | medium |
+| **3** | An installer that *creates* the CMS pages + menu entries on a fresh shop, so a clone is faithful rather than merely unbroken. | medium-large |
+| **4** | The ~2,300 lines of hardcoded FR/AR copy → translations or BO fields. See `(F)` above, which is the same work from the i18n side. | large |
+
+Phases 1 and 2 together are the honest definition of portable for this theme: *installs anywhere without landing content on the wrong pages*. Phase 4 is the one to push back on — the copy is not incidental coupling, it is the brand, and lifting it out only pays off if someone other than TWIZA runs the theme.
 
 ---
 
