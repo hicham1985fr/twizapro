@@ -335,7 +335,33 @@
     });
   }
 
+  /* ---------- --sbw: how much width the vertical scrollbar takes ----------
+     The full-bleed sections break out of their container with
+     `calc(50% - 50vw + var(--sbw)/2)`; without the last term they overhang by
+     half a scrollbar and the whole page scrolls sideways. See the note on the
+     `.twiza-home .section` rule in twiza.4.css.
+
+     `scrollbar-gutter:stable` (also in that file) keeps the gutter reserved
+     whether or not the page is long enough to need it, so this measurement is
+     a constant per zoom level rather than something that flips mid-page.
+     The same function runs from an inline <head> script (_partials/head.tpl)
+     so the value is right at FIRST PAINT — running it only from here, at the
+     bottom of <body>, would show the scrollbar and then take it away. */
+  function sbw() {
+    var d = document.documentElement;
+    var w = window.innerWidth - d.clientWidth;
+    // Guard against nonsense while the layout is mid-flight, and against the
+    // page having its own scroll container: a scrollbar is never 40px.
+    d.style.setProperty('--sbw', (w > 0 && w < 40 ? w : 0) + 'px');
+  }
+
+  sbw();
+  // zooming changes the CSS-px width of the scrollbar, and resize is how that
+  // reaches us
+  window.addEventListener('resize', sbw, { passive: true });
+
   ready(function () {
+    sbw();
     counters();
     cosmeticActions();
     stickyHeader();
