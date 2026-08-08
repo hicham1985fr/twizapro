@@ -1063,7 +1063,14 @@ body#index #wrapper{ padding-top:0; background:transparent; }
   .tw-actions .tw-lang{ display:none; }
   .tw-nav__lang{ display:flex; justify-content:center; padding:18px var(--gutter) 22px;
     border-top:1px solid var(--line-2); background:var(--cream); }
-  .tw-nav__lang .tw-langsw{ margin:0; }
+  .tw-nav__lang .tw-langsw{ margin:0; padding:4px; }
+  /* The two switcher buttons were the only tap targets in the drawer under the
+     44px floor — 35x26 and 37x26, against 375x53 for every nav link beside them.
+     Scoped to .tw-nav__lang so the desktop pill in .tw-actions keeps its size. */
+  .tw-nav__lang .tw-langsw__btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-height:44px; min-width:56px; font-size:14px;
+  }
 
   /* --- the slide-down drawer --- */
   .tw-nav{
