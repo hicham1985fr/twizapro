@@ -1193,3 +1193,34 @@ and explicit settlement governance before SSP-7 (ADR-209).
 **Unchanged by all of the above:** `PRODUCT-P13` … `PRODUCT-P15` (kiosk),
 `PRODUCT-P17` (fair allocation, explicitly out of SSP scope), ADR-200,
 ADR-201, the attended publication path, and `quickorder`.
+
+## SSP-1 — Identity, tenant authorization and audit foundation — **done** (2026-08-08)
+
+Module 1.7.0 · schema 17. Two tables, one back-office tab, zero front
+controllers, zero hooks added, zero business rows written.
+
+The three capabilities shipped **together**, as SSP-0 required, because the
+module had **no row-level tenant scoping at all** and adding identity without it
+would have exposed every cooperative's commercial terms to every other one.
+
+`ActorType` was **not** widened — ADR-204 holds, and the SSP context reads and
+requests without writing a ledger row. `CooperativeAccessPolicy` refuses an
+*owner*, on its *own* rows, every ledger, catalogue and publication write.
+
+**Cardinality is deferred, visibly.** A customer holding two active memberships
+resolves to **nothing** rather than to a guess (ADR-210), and a diagnostic
+reports every affected customer as an error. Whether one person may act for
+several cooperatives remains a product-owner decision.
+
+**Three defects were found by running it against real rows**, none visible by
+reading: the "revoked" reason was unreachable because the SQL filtered revoked
+rows before the domain saw them; a restored membership was written with the zero
+date instead of NULL and never resolved again; and the audit service defaulted
+to null, so the ordinary construction audited nothing. All three are fixed and
+pinned by topics 591–593.
+
+9 813 assertions / 0 failures · 610 diagnostics / 3 known warnings · 11 of 11
+mutations caught · 50 live isolation checks passed with zero residue · Pilot 1
+and `stock_available` byte-identical.
+
+**SSP-2 not started.**

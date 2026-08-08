@@ -4946,3 +4946,42 @@ CLI only, and its own approval.
 - **How the gate clears.** The active catalogue carries a correct Moroccan tax
   rules group, and `offer_product_tax_quality_warning` returns zero for every
   offer that would appear in a cooperative-visible statement.
+
+---
+
+### ADR-210 — One active membership per customer; more than one is refused, not resolved
+
+- **Date.** 2026-08-08 (SSP-1). **Status.** **accepted, and it defers a decision
+  rather than taking one.**
+- **The question SSP-0 did not answer.** D2 fixed the *shape* of cooperative
+  identity — `Customer` ↔ `ts_cooperative_user` ↔ `ts_cooperative` — and said
+  nothing about its *cardinality*. May one person act for two cooperatives?
+- **Decision.** The storage permits the pair to exist more than once per
+  customer; the **resolver refuses to resolve** a customer holding more than one
+  active membership, returning `ambiguous_membership`. It does not pick the
+  first, the newest, or the higher role.
+- **Why refuse rather than choose.** Choosing here would answer a product
+  question with an implementation detail, and the answer would be invisible —
+  nobody reads a resolver to discover a governance decision. Refusing makes the
+  open question visible at the exact moment it starts to matter.
+- **Precedent, and the closest one in the module.** `ShopScopePolicy` meets an
+  installation with two shops and refuses to publish rather than guessing which
+  shop a quantity belongs to (ADR-200). Same shape, same answer.
+- **What the schema deliberately does NOT do.** `uq_ts_cooperative_user_pair`
+  is on (customer, cooperative) and not on customer alone. A unique index on
+  the customer would *decide* the question in DDL, and reversing a DDL decision
+  costs a migration. The index that would settle it is the one not written.
+- **It is visible, not silent.** `access_customer_multiple_active_memberships`
+  reports every affected customer as an **error**, because those people are
+  locked out right now — not merely inconsistent.
+- **What would resolve it.** Either "a person acts for exactly one cooperative"
+  — in which case add the unique index on `id_customer` and delete the
+  ambiguous branch — or "a person may act for several" — in which case SSP-2
+  needs a cooperative *selector*, and that selector needs its own rule, because
+  a selection arriving from the browser must be validated against membership
+  and can never establish a context by itself.
+- **Until then, the operable model is one active membership per customer**, and
+  the back office cannot create a second by accident: a grant to a second
+  cooperative succeeds at the storage layer and immediately shows up as an
+  error in diagnostics.
+- **No historical ADR is modified by this one.**

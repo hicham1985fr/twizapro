@@ -2736,3 +2736,63 @@ scoping today, that is the most dangerous intermediate state available.
 **Nothing was executed.** No schema change, no migration, no version bump, no
 controller, no template, no hook, no configuration change, no database write.
 Pilot 1's records and `stock_available` are untouched.
+
+---
+
+## SSP-1 — Cooperative identity, tenant authorization and audit foundation (2026-08-08)
+
+Module 1.6.0 → 1.7.0, schema 16 → 17. Two tables, one tab, no front controller,
+no new hook, no business row written.
+
+**The three parts shipped together on purpose.** The measurement that decided it:
+the module had **zero** queries scoping by a cooperative derived from a session.
+The single cooperative filter that existed was an optional report filter chosen
+by an employee. Adding identity without scoping would have been the most
+dangerous intermediate state available, so identity, authorization and audit are
+one release.
+
+**ADR-202's migration was not needed, as SSP-0 predicted.** `ActorType` is
+untouched. The cooperative-facing world reads and requests; it writes nothing in
+a ledger, receiving, reservation, fulfilment, settlement, return or publication
+table, and `mayWrite()` refuses an *owner* on its *own* rows every one of them.
+
+**The cardinality question is refused rather than answered** (ADR-210). A
+customer with two active memberships resolves to nothing, and the diagnostic
+reports it as an error because those people are locked out, not merely
+inconsistent. The unique index that would settle the question — on `id_customer`
+alone — is the one deliberately not written.
+
+**Three defects, all found by running it, none by reading it.**
+
+The repository filtered `active = 1 AND revoked_at IS NULL` in SQL, so a revoked
+row never reached the resolver and the reason `membership_revoked` was
+unreachable — a user deliberately cut off and one who was never a member got the
+same message. `Db::update()` defaults `$null_values` to false, so restoring a
+membership wrote `0000-00-00 00:00:00` into `revoked_at` and the restored user
+stayed locked out while the grant reported success; the same class P4.5 recorded
+for `production_capacity_quantity`, paid for a second time. And the audit service
+defaulted to null with a branch that skipped the write, so the ordinary
+construction audited nothing at all — surfaced by the live run reporting
+"refusals recorded (0)".
+
+**A fourth, in the harness rather than the module.** The verification script hit
+ADR-118: `getValue()` appends `LIMIT 1`, so a query already ending in `LIMIT 1`
+produced SQL 1064 and a silent fatal inside PrestaShop's output buffer. The
+module's own SSP-1 code has zero such calls. The trap is eight phases old and
+still live.
+
+**Mutation 3 survived the first pass.** Removing the `active` guard from
+resolution changed nothing, because every revoked fixture set both `active = 0`
+and `revoked_at`. A row carrying only one was never tested. Topic 582 now checks
+the halves separately and the mutant dies. Eleven of eleven now caught.
+
+**Six existing topics were restated, not weakened.** They asserted
+`!file_exists(upgrade-1.7.0.php)` as a proxy for "this phase shipped no schema
+change" — true while 1.6.0 was newest, false the moment a later workstream
+legitimately created 1.7.0. The proxy became a helper that proves 1.7.0 belongs
+to SSP-1, which keeps holding at every future version instead of moving the trap
+one phase along.
+
+9 813 assertions / 0 failures. 610 diagnostics / 3 known warnings, no new one.
+50 live isolation checks, zero residue. Pilot 1, `stock_available`, orders,
+customers, employees and products all identical.
