@@ -10,6 +10,34 @@ We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish
 
 ---
 
+## ▶ BO COVERAGE, MEASURED — and the footer becomes editable (2026-08-08)
+Commits `79dcd13c` (the module) · `0c868713` (the theme override). **The field counts below were measured by reflection against the live install, not read off an older note** — an earlier audit was interrupted before it was written up and the numbers that survived it had the labels shifted by one row (a territoire's 44/5 was sitting on the Notre-modèle line). Treat any count in this document that is not in this table as unverified.
+
+| Tab (`BO ▸ Apparence ▸ Twiza — Contenu`) | scalars | repeatables | image slots | stored FR / AR |
+|---|---|---|---|---|
+| Accueil | 124 | 5 | 16 | 8.8 kB / 10.0 kB |
+| Notre modèle (CMS 10) | 57 | 10 | 15 | 5.6 kB / 6.2 kB — **ignored, see below** |
+| Nos univers (CMS 13) | 37 | 4 | 6 | 5.0 kB / 5.7 kB |
+| Territoire · Khémisset (CMS 11) | 44 | 5 | 21 | 5.5 kB / 6.3 kB |
+| Territoire · Bejaâd (CMS 12) | 44 | 5 | 18 | 7.8 kB / 9.1 kB |
+| **Pied de page** (new) | 18 | 0 | 0 | none yet |
+
+**⚠ « NOTRE MODÈLE » IS WIRED BUT DISCONNECTED.** `modelStored()` returns `null` for FR *and* AR and `modelImgMap()` returns `[]` — neither stored record carries a `_v`, so the stamp reads them as generation 1 against `MODEL_SCHEMA_V = 2` and ignores them. That is the guard working: it is what stops the old seven-section copy landing on the nine-section page. But the consequence is that the most heavily wired page on the site serves **pure template defaults**, and all 15 uploaded images — including the six mismatched partner logos — are suppressed. **It stays that way until someone opens the tab and saves once per language.** Nothing is lost; the old record still sits in `configuration_lang`.
+
+**The footer is now the sixth surface.** Eighteen strings per language, five groups, no images and no repeatables. Three things worth copying to the next one:
+- **`footerDefaults()` is GENERATED from the template's `$F` dicts, never retyped**, and the generator asserted both languages equal key-for-key and value-for-value before shipping. The two drifting apart is what broke the model editor the first time.
+- **`FOOTER_SCHEMA_V` ships in v1** rather than being bolted on after a painful re-cut, and `getFooterContent()` drops unknown keys so a hand-edited record cannot reach the template.
+- **⚠ `hookActionFrontControllerSetMedia` NO LONGER RETURNS after assigning a page.** It used to `return` in each branch, which made anything global unreachable — the footer renders on *every* controller. It now builds `['footer' => …]` first and adds the page keys to it. **Anything site-wide added later goes in that base array, not in a branch.**
+- **LABELS ONLY.** Every footer destination stays in the template (`getCMSLink(2)`, the cooperativemaker link, the `#anchors`) — a CMS id typed into a text field is a 404 nobody notices.
+
+**Two traps that cost time here, both about verifying rather than writing:**
+- **`Configuration::get()` does not see its own write in the same process.** The round-trip check reported the save had failed and the stamp was missing; both were stale cache reads. A second process showed `_v=1` and the marker live. **Verify a config write from a fresh process or you will "fix" a bug that is not there.**
+- **`getUniversContent()` throws `ContainerNotFoundException` under PHP CLI** (it needs the kernel), and an uncaught throw dies *silently* inside PrestaShop's output buffer. Two diagnostic scripts printed nothing at all before this was spotted. Wrap CLI probes in try/catch and `ob_end_clean()` first.
+
+**Still not editable, by decision:** the nine legal CMS pages (already editable in PrestaShop's own CMS editor — a second editor would just go stale) · catalog / product / cart / checkout / search copy (PrestaShop *translations*, not content) · the header, which needs nothing: its only strings are four `{l s=}` calls and the nav comes from `{widget name='ps_mainmenu'}`, already BO-editable. **The dynamic builder is installed with zero pages** — unused.
+
+---
+
 ## ▶ NOS UNIVERS — the « sélection » rails lost their scrollbar (2026-08-08)
 Commits `941a2d69` (the flow steps) · `56b78a3e` (the rail buttons). Files: `templates/cms/_pages/notre-univers.tpl`, `.twiza-univers .usel__*` / `.uflow__step` in `twiza.4.css`, `selRails()` in `custom.4.js`.
 
@@ -155,7 +183,7 @@ Last band-level edit of the commercialisation sprint. « Pourquoi TWIZA » (four
 - **⚠ The alternation is fragile by construction:** the `meilleures ventes` and `nouveautés` rails render *nothing* today (no sale rows for the live catalogue; newest products fall outside the 20-day window). When either starts rendering it **inserts a band and flips every `bg-*` below it**, including the other rails' `rail_bg`. There is a comment saying so above §5 in `index.tpl`. Run the probe when stock or orders change.
 - **Closing CTA** was `href="{$urls.pages.prices_drop}"` — the promotions page, empty whenever nothing is discounted. Now `$T.marketplace_url` (cat 2) like every other shop CTA.
 - **`impact_eyebrow` / `impact_h2` deleted everywhere** — template dicts, `homeScalarKeys`, `homeDefaults` FR+AR, and the BO form. They were still editable in the back office after the merge, so staff could have written copy that never renders. BO group **« 10 · Impact » is gone**; its remaining fields moved into **« 9 · Pourquoi TWIZA & chiffres »**, and CTA final renumbered 11 → 10. *(Stored blobs from before still contain the two dead keys — harmless, nothing reads them.)*
-- Commits: `01985f7` merge · `7dd8fcd` re-band · `fbd6c35` CTA · `f8d55e6` dead keys. `twizacontent.php` edits are **uncommitted by policy** (shop-specific — see memory `commit-granularity`).
+- Commits: `01985f7` merge · `7dd8fcd` re-band · `fbd6c35` CTA · `f8d55e6` dead keys. ~~`twizacontent.php` edits are **uncommitted by policy** (shop-specific).~~ *(Corrected 2026-08-08: not true, and not true then either — `twizacontent.php` has been tracked since the `820ba63e` baseline and committed repeatedly since, e.g. `85bd3ef8`, `e7bb6d79`, `79dcd13c`. Commit module edits with the theme change they serve.)*
 
 ---
 
@@ -220,7 +248,9 @@ Two **Bejaâd-only** additions to `territoire.tpl` (CMS id 12), both BO-editable
   - Verified: FR+AR front 200/0 err (full editable path exercised live), `universDefaults` = 41 keys / correct repeatable counts / `trust` wrapped, no visual regression.
   - **⏳ Remaining non-editable page:** Nos artisans (CMS 14) — still the scaffold; build its editor after the design shots land (same porting recipe).
 
-## ▶ Univers breadcrumb hide + NEW "Artisans" page scaffold (added 2026-07-13) — DONE
+## ▶ Univers breadcrumb hide + NEW "Artisans" page scaffold (added 2026-07-13) — ⚠ THE ARTISANS HALF WAS RETIRED
+> **Correction, 2026-08-08 — everything below about « Nos artisans » describes a page that no longer exists.** Verified against the live DB and the working tree: **there is no CMS 14** (the `cms` table stops at 13), `artisans.tpl` is not on disk and has **no git history at all** — it was never committed — and `cms/page.tpl` no longer routes id 14. It was superseded by the **cooperativemaker landing**, and menu link `linksmenutop` id 9 « Artisans » now points at `/{iso}/module/cooperativemaker/list` in all three languages, so **nothing 404s**. The only residue is three dead `cms-id-14` rules in `twiza.4.css` (harmless; the `.twiza-artisans` block is already gone). The univers-breadcrumb half of this entry is still accurate. If a real Artisans page is ever wanted, it starts from scratch, not from this entry.
+
 - **Univers (CMS id 13) breadcrumb hide:** the "Accueil / Nos univers" breadcrumb + default `.page-header` above the own hero are now hidden via CSS (same pattern as id-10). Added `body.cms-id-13 .breadcrumb, body.cms-id-13 .page-header{display:none!important}` (and id-14 preemptively) to the existing "suppress default breadcrumb" rule in `twiza.3.css` (~line 1306). **Do NOT** override the `breadcrumb` block in `cms/page.tpl` — infinite-recursion fatal (see the id-10 gotcha above).
   - **⚠ GAP FIX (follow-up):** hiding the breadcrumb alone left a ~25px gap above the hero because classic `#wrapper{padding-top:1.563rem}` remains on CMS pages (homepage kills it via `body#index #wrapper{padding-top:0}`; territoire pages use a `-gutter` negative margin instead). Fixed for these pages with `body.cms-id-13 #wrapper, body.cms-id-14 #wrapper{ padding-top:0; }` right after the breadcrumb-hide rule — hero now butts under the fixed header (its white→cream gradient flows from the header; the remaining space is the hero's own `padding-block` top, intentional). **NOTE:** id-10 (Notre modèle) was NOT given this fix — untouched; apply the same rule if it shows the same gap.
 - **NEW page "Nos artisans" (CMS id 14)** — the old menu link labelled "Artisans" (linksmenutop **id 9**) still pointed at the dead `/fr/#cooperatives` anchor (renamed label, un-renamed link → redirect failed). Fixed end-to-end:
