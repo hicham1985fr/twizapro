@@ -2106,3 +2106,119 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_stock_publication_recovery` (
   KEY `idx_ts_stock_publication_recovery_code` (`code`),
   KEY `idx_ts_stock_publication_recovery_started` (`started_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SSP-1 — WHO MAY ACT FOR A COOPERATIVE, AND WHAT HAPPENED WHEN THEY TRIED.
+
+   Two tables, and between them they are the whole of SSP-1. Neither holds
+   business data: one is a membership, the other is evidence.
+
+   `ts_cooperative_user` maps an existing PrestaShop customer to a cooperative.
+   It stores no credential of any kind — no password, no hash, no salt, no
+   token. PrestaShop remains the authentication authority and this table only
+   answers what PrestaShop cannot: *which cooperative is this person allowed to
+   act for* (ADR-203, D2).
+
+   `ts_ssp_audit_event` is append-only. Nothing in the module updates or
+   deletes a row in it, and the uninstall policy keeps it for the same reason
+   it keeps the ledger: an access-control record whose absence cannot be
+   distinguished from an access that never happened is not a record.
+
+   Neither table carries `id_shop`. The ledger has no shop dimension (ADR-200)
+   and a membership that did would be the first place a second shop could
+   arrive by accident.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_user` (
+  `id_ts_cooperative_user` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* The two sides of the relation. `id_customer` is a PrestaShop id and is
+     deliberately NOT a foreign key: the module holds snapshots and ids across
+     that boundary everywhere else, and a real FK would make a GDPR erasure in
+     PrestaShop fail rather than cascade — which is the opposite of what
+     ADR-109 wants. `access_customer_missing` reports a dangling id instead. */
+  `id_customer` INT UNSIGNED NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+
+  /* `owner` or `operator`. Validated in the domain, stored as text so a role
+     added later does not need a migration to be readable. */
+  `role` VARCHAR(24) NOT NULL,
+
+  /* Two fields, not one, and they answer different questions. `active` is
+     "may this resolve today"; `revoked_at` is "when did it stop, and did it
+     ever". A revocation that only flipped a flag would leave no evidence of
+     when access was withdrawn, which is the first thing an investigation
+     asks. */
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `revoked_at` DATETIME NULL DEFAULT NULL,
+  `revoked_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `revoke_reason` VARCHAR(255) NOT NULL DEFAULT '',
+
+  /* Who let them in. Always an employee — there is no code path that grants a
+     membership from a customer session, and `access_grant_without_employee`
+     asserts it (ADR-210). */
+  `granted_by_employee` INT UNSIGNED NOT NULL,
+  `granted_at` DATETIME NOT NULL,
+  `note` VARCHAR(255) NOT NULL DEFAULT '',
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_cooperative_user`),
+
+  /* One row per (customer, cooperative). This permits a customer to be
+     related to more than one cooperative and deliberately does not decide
+     whether they may — the resolver refuses an ambiguous customer rather than
+     choosing for them, and the cardinality question is open (ADR-210). The
+     index that would settle it is the one NOT written here. */
+  UNIQUE KEY `uq_ts_cooperative_user_pair` (`id_customer`, `id_ts_cooperative`),
+
+  KEY `idx_ts_cooperative_user_customer` (`id_customer`, `active`),
+  KEY `idx_ts_cooperative_user_coop` (`id_ts_cooperative`, `active`),
+  KEY `idx_ts_cooperative_user_granted` (`granted_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_ssp_audit_event` (
+  `id_ts_ssp_audit_event` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* Derived, and UNIQUE, so a replayed request records one event rather than
+     two — the same idempotency shape the publication path uses. */
+  `operation_key` VARCHAR(64) NOT NULL,
+
+  `action` VARCHAR(48) NOT NULL,
+
+  /* The actor. A customer id and a cooperative id, and nothing else about the
+     person: no name, no email, no address, no IP. PrestaShop holds all of
+     that and is where an erasure is honoured (ADR-109, ADR-206). */
+  `id_customer` INT UNSIGNED NOT NULL DEFAULT 0,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL DEFAULT 0,
+  `role` VARCHAR(24) NOT NULL DEFAULT '',
+
+  /* Set when an employee did it, 0 when a visitor triggered it. Both cases
+     are real and telling them apart is most of the value of the table. */
+  `id_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* What was aimed at. `resource_type` comes from OwnedResource, so an event
+     naming something unclassified is itself a finding. */
+  `resource_type` VARCHAR(48) NOT NULL DEFAULT '',
+  `resource_id` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* Granted or refused, and why. The refusal reason is the field an incident
+     is actually read through. */
+  `outcome` VARCHAR(16) NOT NULL,
+  `reason` VARCHAR(64) NOT NULL DEFAULT '',
+
+  /* The policy that decided, so a rule change does not silently reinterpret
+     old evidence. */
+  `policy_version` VARCHAR(32) NOT NULL DEFAULT '',
+
+  `occurred_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_ssp_audit_event`),
+  UNIQUE KEY `uq_ts_ssp_audit_event_operation` (`operation_key`),
+  KEY `idx_ts_ssp_audit_event_actor` (`id_customer`, `occurred_at`),
+  KEY `idx_ts_ssp_audit_event_coop` (`id_ts_cooperative`, `occurred_at`),
+  KEY `idx_ts_ssp_audit_event_resource` (`resource_type`, `resource_id`),
+  KEY `idx_ts_ssp_audit_event_when` (`occurred_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

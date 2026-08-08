@@ -32,6 +32,10 @@ class TabInstaller
     public const SETTLEMENTS_TAB_CLASS = 'AdminTsSettlements';
     public const RETURNS_TAB_CLASS = 'AdminTsReturns';
 
+    /* SSP-1. The only back-office surface the phase adds: an employee grants
+       and revokes cooperative memberships here, and nowhere else. */
+    public const COOPERATIVE_USERS_TAB_CLASS = 'AdminTsCooperativeUsers';
+
     /** @var string */
     private $moduleName;
 
@@ -68,6 +72,7 @@ class TabInstaller
             ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'autorenew'],
             ['class' => self::SETTLEMENTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'account_balance_wallet'],
             ['class' => self::RETURNS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'assignment_return'],
+            ['class' => self::COOPERATIVE_USERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'badge'],
         ];
     }
 
@@ -145,6 +150,11 @@ class TabInstaller
                 'fr' => 'Annulations et retours',
                 'ar' => 'الإلغاءات والمرتجعات',
                 'en' => 'Cancellations and returns',
+            ],
+            self::COOPERATIVE_USERS_TAB_CLASS => [
+                'fr' => 'Comptes coopératives',
+                'ar' => 'حسابات التعاونيات',
+                'en' => 'Cooperative accounts',
             ],
         ];
     }

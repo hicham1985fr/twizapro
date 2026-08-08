@@ -115,6 +115,14 @@ class SchemaInstaller
         /* schema 16 — what was done to finish a publication that stopped.
            Evidence that a stranded quantity was put right, and by whom. */
         'ts_stock_publication_recovery',
+        /* schema 17 — who was allowed to act for a cooperative, and what was
+           refused. A membership records that access existed between two dates,
+           and the audit trail records what was turned away. Deleting either
+           would make "there is no record" indistinguishable from "it never
+           happened", which is the one thing an access-control record exists to
+           prevent (SSP-1). */
+        'ts_cooperative_user',
+        'ts_ssp_audit_event',
     ];
 
     /**
@@ -202,6 +210,14 @@ class SchemaInstaller
         /* schema 16 — what was done to finish a publication that stopped.
            Evidence that a stranded quantity was put right, and by whom. */
         'ts_stock_publication_recovery',
+        /* schema 17 — who was allowed to act for a cooperative, and what was
+           refused. A membership records that access existed between two dates,
+           and the audit trail records what was turned away. Deleting either
+           would make "there is no record" indistinguishable from "it never
+           happened", which is the one thing an access-control record exists to
+           prevent (SSP-1). */
+        'ts_cooperative_user',
+        'ts_ssp_audit_event',
     ];
 
     /**
@@ -299,6 +315,10 @@ class SchemaInstaller
         ],
         '16' => [
             'ts_stock_publication_recovery',
+        ],
+        '17' => [
+            'ts_cooperative_user',
+            'ts_ssp_audit_event',
         ],
     ];
 
