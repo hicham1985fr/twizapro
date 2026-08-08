@@ -1,0 +1,253 @@
+<?php
+/**
+ * TWIZA Solidarity — the only place a cooperative membership is created.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  AN EMPLOYEE SCREEN. NOTHING A COOPERATIVE CAN REACH.                   │
+ * │                                                                         │
+ * │  SSP-1 ships no cooperative-facing page at all. This tab exists so      │
+ * │  that when one arrives there is already a governed way to say who may   │
+ * │  open it — and, more importantly, a governed way to take that away.     │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * WHAT THIS CONTROLLER DELIBERATELY DOES NOT DO
+ *
+ * It does not search customers by email, suggest matches, or offer to link a
+ * cooperative to "the customer that looks right". Mapping is explicit: an
+ * employee types a customer id, and the service refuses if it does not exist.
+ * Every convenience here would be a heuristic, and a heuristic that grants
+ * access to the wrong person is indistinguishable from a breach.
+ *
+ * `$this->table` IS A LITERAL, AND ASSIGNED BEFORE THE PARENT
+ *
+ * `AdminControllerCore::__construct()` derives `$this->identifier` from it, so
+ * the assignment must happen first — and before the parent runs, the module
+ * autoloader is not registered, so naming a module class on that line throws
+ * `ClassNotFoundError` and turns the tab into a hard 500 (ADR-204). The value
+ * is `configuration` because this screen renders a view rather than a core
+ * list, exactly as `AdminTsCooperatives` does.
+ *
+ * @license Proprietary
+ */
+
+use Twiza\Solidarity\Application\Access\CooperativeMembershipService;
+use Twiza\Solidarity\Domain\Access\CooperativeRole;
+use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\CooperativeUserRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\SspAuditRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class AdminTsCooperativeUsersController extends ModuleAdminController
+{
+    /** @var CooperativeUserRepository|null */
+    private $users;
+
+    /** @var CooperativeRepository|null */
+    private $cooperatives;
+
+    /** @var SspAuditRepository|null */
+    private $audit;
+
+    public function __construct()
+    {
+        $this->bootstrap = true;
+        $this->display = 'view';
+
+        /* See the header. A literal, before the parent, deliberately. */
+        $this->table = 'configuration';
+        $this->lang = false;
+
+        parent::__construct();
+
+        $this->users = new CooperativeUserRepository();
+        $this->cooperatives = new CooperativeRepository();
+        $this->audit = new SspAuditRepository();
+        $this->meta_title = $this->module->t('Cooperative accounts');
+    }
+
+    public function initPageHeaderToolbar()
+    {
+        $this->page_header_toolbar_btn = [];
+        parent::initPageHeaderToolbar();
+    }
+
+    public function initToolbar()
+    {
+        $this->toolbar_btn = [];
+    }
+
+    /* ═══════════════════════════ Actions ═══════════════════════════ */
+
+    public function postProcess()
+    {
+        $isWrite = Tools::isSubmit('submitTsMembershipGrant')
+            || Tools::isSubmit('submitTsMembershipRevoke')
+            || Tools::isSubmit('submitTsMembershipRole');
+
+        if ($isWrite) {
+            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+                $this->errors[] = $this->module->t('You do not have permission to edit this.');
+
+                return parent::postProcess();
+            }
+
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->errors[] = $this->module->t('This action requires a POST request.');
+
+                return parent::postProcess();
+            }
+
+            /* The signed-in employee, from the admin context. Never from the
+               form — a request-supplied employee id would make the one
+               attribution this whole table depends on forgeable. */
+            if ($this->employeeId() < 1) {
+                $this->errors[] = $this->module->t('No signed-in employee. Sign in again.');
+
+                return parent::postProcess();
+            }
+        }
+
+        if (Tools::isSubmit('submitTsMembershipGrant')) {
+            $this->processTsMembershipGrant();
+        } elseif (Tools::isSubmit('submitTsMembershipRevoke')) {
+            $this->processTsMembershipRevoke();
+        } elseif (Tools::isSubmit('submitTsMembershipRole')) {
+            $this->processTsMembershipRole();
+        }
+
+        return parent::postProcess();
+    }
+
+    private function processTsMembershipGrant(): void
+    {
+        $service = new CooperativeMembershipService();
+
+        $result = $service->grant(
+            (int) Tools::getValue('id_customer'),
+            (int) Tools::getValue('id_ts_cooperative'),
+            (string) Tools::getValue('role', CooperativeRole::default()),
+            $this->employeeId(),
+            (string) Tools::getValue('note', '')
+        );
+
+        if (!$result['ok']) {
+            $this->errors[] = $result['error'];
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Access granted.');
+    }
+
+    private function processTsMembershipRevoke(): void
+    {
+        $service = new CooperativeMembershipService();
+
+        $result = $service->revoke(
+            (int) Tools::getValue('id_customer'),
+            (int) Tools::getValue('id_ts_cooperative'),
+            $this->employeeId(),
+            (string) Tools::getValue('revoke_reason', '')
+        );
+
+        if (!$result['ok']) {
+            $this->errors[] = $result['error'];
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Access revoked.');
+    }
+
+    private function processTsMembershipRole(): void
+    {
+        $service = new CooperativeMembershipService();
+
+        $result = $service->changeRole(
+            (int) Tools::getValue('id_customer'),
+            (int) Tools::getValue('id_ts_cooperative'),
+            (string) Tools::getValue('role', ''),
+            $this->employeeId()
+        );
+
+        if (!$result['ok']) {
+            $this->errors[] = $result['error'];
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Role changed.');
+    }
+
+    /* ═══════════════════════════ View ═══════════════════════════ */
+
+    public function renderView()
+    {
+        $memberships = $this->users->listForAdministration();
+        $roleLabels = CooperativeRole::labels();
+
+        $rows = [];
+
+        foreach ($memberships as $row) {
+            $rows[] = [
+                'id' => (int) $row['id_ts_cooperative_user'],
+                'id_customer' => (int) $row['id_customer'],
+                'id_cooperative' => (int) $row['id_ts_cooperative'],
+                'cooperative_code' => (string) ($row['cooperative_code'] ?? ''),
+                'cooperative_name' => (string) ($row['cooperative_name'] ?? ''),
+                'role' => (string) $row['role'],
+                'role_label' => $this->module->t($roleLabels[(string) $row['role']] ?? 'Unknown'),
+                'active' => (int) $row['active'] === 1 && $row['revoked_at'] === null,
+                'granted_at' => (string) $row['granted_at'],
+                'granted_by' => (int) $row['granted_by_employee'],
+                'revoked_at' => (string) ($row['revoked_at'] ?? ''),
+                'revoke_reason' => (string) ($row['revoke_reason'] ?? ''),
+                /* Why this membership would not resolve today, if it would not.
+                   The support question is always "they say they cannot get in",
+                   and the answer is nearly always one of these three. */
+                'resolves' => (int) $row['active'] === 1
+                    && $row['revoked_at'] === null
+                    && (int) ($row['cooperative_active'] ?? 0) === 1
+                    && (string) ($row['cooperative_status'] ?? '') === 'approved'
+                    && (string) ($row['cooperative_verification'] ?? '') === 'verified',
+            ];
+        }
+
+        $this->context->smarty->assign([
+            'ts_memberships' => $rows,
+            'ts_cooperatives' => $this->cooperatives->search(
+                (int) Configuration::get('PS_LANG_DEFAULT'), ['status' => 'approved']),
+            'ts_roles' => array_map(function (string $label): string {
+                return $this->module->t($label);
+            }, $roleLabels),
+            'ts_default_role' => CooperativeRole::default(),
+            'ts_audit_events' => $this->audit->listForAdministration(25),
+            'ts_audit_total' => $this->audit->count(),
+            'ts_audit_denied' => $this->audit->countDenied(),
+            'ts_active_count' => $this->users->countActive(),
+            'ts_total_count' => $this->users->countAll(),
+            'ts_can_edit' => (bool) $this->tabAccess['edit'],
+            'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
+        ]);
+
+        return $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/cooperativeusers.tpl');
+    }
+
+    /**
+     * The signed-in employee.
+     *
+     * From the admin context and nowhere else.
+     */
+    private function employeeId(): int
+    {
+        if (!isset($this->context->employee) || !is_object($this->context->employee)) {
+            return 0;
+        }
+
+        return (int) ($this->context->employee->id ?? 0);
+    }
+}
