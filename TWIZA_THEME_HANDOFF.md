@@ -25,10 +25,12 @@ We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish
 - Add-to-cart dialog: opens, totals right, badge increments, and the stack is correct — header `z:1000`, backdrop `z:10040`, backdrop covers the header.
 - Card hover scales the image 1.056 **inside** the card; the root box does not move, so no layout shift.
 
-**Findings — 3, all minor, none blocking**
-1. **Cart preview clips off the left edge at narrow widths, FR only.** The panel is a fixed 320px; at a 390px viewport it lands at `left:-11`. AR is fine (`left:66 → right:386`). `shots/audit/cartpreview-fr-mobile.png`. Hover-only, so a real touch phone never opens it — this bites a narrow desktop window.
-2. **The mobile drawer does not lock body scroll** — `body{overflow}` stays `visible`, so the page scrolls behind the open menu. Both languages.
-3. **Two drawer links are under 32px tall**, below the 44px tap-target guideline.
+**Findings — 3, all minor · ALL THREE FIXED 2026-08-08**
+1. ~~**Cart preview clips off the left edge at narrow widths, FR only.**~~ The panel is a fixed 320px; at a 390px viewport it landed at `left:-11`. AR escaped it because its button sits at the other end (`left:66 → right:386`) — which is why the RTL pass never caught it. **Fixed in `ccc19005`:** below 480px the panel anchors to the viewport (`position:fixed; inset-inline:12px`) instead of the button. `fixed` rather than making `.tw-cart` static, because `.tw-cart-badge` is positioned against `.tw-cart` and needs its containing block; the `::after` hover bridge follows the panel. Verified at 320/360/390/414/479/480/560 in both languages: every width fits, no horizontal scroll, ≥480px untouched, hover survives the icon→panel travel.
+2. ~~**The mobile drawer does not lock body scroll.**~~ **Fixed in `61b36bc5`:** `mobileMenu()` mirrors the open state onto `<html>` as `tw-menu-lock` and the CSS sets `overflow:hidden` on **html AND body** — html alone leaves body scrollable in this layout. All three paths that change `menu-open` route through one `sync()`, including a new resize guard that releases the lock past 1080px, where the burger disappears and a stale lock would freeze a desktop page.
+3. ~~**Two drawer links under 32px tall.**~~ They were the language buttons, 35×26 and 37×26, beneath nav links of 375×53. **Fixed in `31f0c5e5`:** now 56×44, scoped to `.tw-nav__lang` so the desktop pill in `.tw-actions` keeps its 42×29 mouse target.
+
+**Regression pass after the three fixes:** `audit-pages.mjs` re-run and diffed field-by-field against the pre-fix baseline — **0 changed fields** across all 32 rows, still 0 console errors and 0 broken images. Screenshots recaptured.
 
 **Cosmetic:** the empty-cart preview renders a « Livraison » label with no value beside it (`shots/audit/cartpreview-fr-desktop.png`).
 
