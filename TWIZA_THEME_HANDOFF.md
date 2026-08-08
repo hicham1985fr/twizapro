@@ -194,17 +194,48 @@ Last band-level edit of the commercialisation sprint. « Pourquoi TWIZA » (four
 - `parent: classic` + `use_parent_assets: true` — classic ships with PS8, resolves anywhere.
 - Assets fully self-contained: **35 images / 18 fonts / 10 templates = 73 files**, and disk count == git count (nothing missing from the repo).
 - **`twizacontent` is OPTIONAL, not a hard dependency.** Every template guards it — `{if isset($twiza_content.home) && $twiza_content.home}` — and falls back to its inline FR/AR copy. Without the module the pages still render; you lose only BO editing.
+- The product card degrades the same way: the coopérative badge sits behind `{if !empty($product.cooperatives)}` (`tw-product-card.tpl:68`), and `{hook h='displayCooperativesHome'}` on a shop without `cooperativemaker` finds no registered module, returns null and renders nothing — no fatal.
 
-**Breaks on another shop ❌ — hardcoded DB ids**
+**⚠ Two override styles, and only one is resilient** (checked 2026-08-08). The four surfaces do NOT merge alike:
 ```
-templates/cms/page.tpl:17-23            cms.id == 10 / 11 / 12 / 13      ← page routing
-templates/index.tpl:299,473,481         getCMSLink(10), (11), (12)
-templates/index.tpl:333,386,395         getCategoryLink(134), (133)
+index.tpl:215                 {assign var=T value=$twiza_content.home}                ← REPLACES
+cms/_pages/territoire.tpl:258 {assign var=T value=$twiza_content.territoire}          ← REPLACES
+cms/_pages/notre-modele.tpl:358 {assign var=T value=$T|array_merge:$twiza_content.model}   ← merges
+cms/_pages/notre-univers.tpl:157 {assign var=T value=$T|array_merge:$twiza_content.univers} ← merges
+```
+The two REPLACE sites discard the template's own dictionary wholesale, so they are only safe while `homeDefaults()` / `terrDefaultsInternal()` mirror the template key-for-key. **Add a key to `index.tpl` or `territoire.tpl` and forget the module and it renders blank** — whereas the same slip on the two merge sites falls back harmlessly. `footer.tpl:52` documents exactly this hazard and the footer chose `array_merge` because of it. Making the two REPLACE sites merge would remove the whole failure mode; it is not a live bug today, just an unpaid one.
+
+**Breaks on another shop ❌ — hardcoded DB ids** · *re-audited 2026-08-08, and the surface had GROWN*
+```
+templates/cms/page.tpl:17,19,21,23      cms.id == 10 / 11 / 12 / 13      ← page routing
+templates/index.tpl:303,438,461         getCMSLink(10)
+templates/index.tpl:472,480             getCMSLink(11), (12)
+templates/index.tpl:235,302             getCategoryLink(2)
+templates/_partials/footer.tpl:89       getCMSLink(10)                   ← NEW since the audit
+templates/_partials/footer.tpl:104-107  getCMSLink(2), (6), (7), (9)     ← NEW since the audit
+templates/_partials/footer.tpl:73       getCategoryLink(2)               ← NEW since the audit
+templates/cms/_pages/notre-modele.tpl:48,49   getCategoryLink(2), getCMSLink(13)  ← NEW
 templates/cms/_pages/territoire.tpl:272,451   getCategoryLink(134)
 templates/_partials/breadcrumb.tpl:18   getCategoryLink(2)
-assets/css/twiza.4.css:1315-1812        body.cms-id-10/11/12/13/14
+assets/css/twiza.4.css:1629-1638        body.cms-id-10/13/14
+assets/css/twiza.4.css:2489-2492        body.cms-id-11/12
 ```
+**19 call sites across 5 templates + 12 CSS selectors**, ids `{2,6,7,9,10,11,12,13}` (CMS) and `{2,134}` (category).
+
 On a fresh install those ids are absent or point at unrelated records, so: the **5 custom pages never route** (`cms/page.tpl` falls through → blank stock CMS page), homepage CTAs hit dead links, and the breadcrumb-hide CSS targets whatever page happens to hold that id.
+
+**What the 2026-08-05 audit got wrong by 2026-08-08** — every line number in it had drifted, and two entries were substantively stale:
+- `index.tpl:333,386,395 getCategoryLink(134), (133)` — **gone.** Neither 133 nor 134 appears in `index.tpl` any more; the univers cards now build their links from the category loop. The only ids left in that file are CMS 10/11/12 and category 2.
+- The CSS range `1315-1812` is now **two separate blocks** (1629-1638 and 2489-2492), the second well outside the audited span.
+- Three files gained id call sites *after* the audit and were never listed: `footer.tpl` (6, from `0c868713`), `notre-modele.tpl` (2, from the 2026-08-07 rebuild).
+- ⚠ The footer's `getCMSLink(2), (6), (7), (9)` are **this shop's legal pages** (Mentions légales / CGV / …). Low ids like these are the ones most likely to *exist* on another shop while meaning something else entirely — so the footer legal links would not 404, they would silently point at the wrong documents. That is worse than a dead link.
+
+**Lesson:** this section is a snapshot, and the id surface grows every time a template gains a link. Re-run the inventory before trusting it:
+```bash
+grep -rn "getCMSLink\|getCategoryLink" themes/twiza/templates
+grep -n  "cms.id ==" themes/twiza/templates/cms/page.tpl
+grep -n  "cms-id-[0-9]" themes/twiza/assets/css/*.css
+```
 
 **Not in the theme at all — lives in the DB** (see `§5`, `§6`, `§9`): CMS pages 10–14, menu rows `LNK6`–`LNK11`, the `landingpagecod` + `quickorder` re-hooks, catalog and logo. None of it travels with a clone.
 
