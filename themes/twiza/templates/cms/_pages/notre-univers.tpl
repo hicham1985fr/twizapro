@@ -78,6 +78,7 @@
     'sel_h2'=>'المنتجات <em>الأكثر تقديرًا</em>.',
     'sel_p'=>'اكتشف الإبداعات الحرفية المفضّلة لدى مجتمعنا، حسب كل عالَم.',
     'sel_all'=>'شاهد كل العالَم', 'sel_by'=>'',
+    'sel_prev'=>'المنتجات السابقة', 'sel_next'=>'المنتجات التالية', 'sel_rail'=>'قائمة المنتجات، قابلة للتمرير أفقيًا',
     'sel_cta_h'=>'ترغبُ في استكشاف كل عوالمنا؟', 'sel_cta_p'=>'آلاف الإبداعات الحرفية بانتظارك على «تويزا».',
     'rej_eyebrow'=>'انضمّ إلى مغامرة تويزا',
     'rej_h1'=>'معًا، لنمنحَ الحياةَ <em>للحكايات</em> وللمناطق.',
@@ -128,6 +129,7 @@
     'sel_h2'=>'Les produits <em>les plus appréciés</em>.',
     'sel_p'=>'Découvrez les créations artisanales préférées de notre communauté, par univers.',
     'sel_all'=>"Voir tout l'univers", 'sel_by'=>'Par',
+    'sel_prev'=>'Produits précédents', 'sel_next'=>'Produits suivants', 'sel_rail'=>'Liste de produits, défilement horizontal',
     'sel_cta_h'=>"Envie d'explorer tous nos univers ?", 'sel_cta_p'=>'Des milliers de créations artisanales vous attendent sur TWIZA.',
     'rej_eyebrow'=>"Rejoignez l'aventure TWIZA",
     'rej_h1'=>'Ensemble, donnons vie aux <em>histoires</em> et aux territoires.',
@@ -278,17 +280,29 @@
               {if $u.desc}<p class="usel__desc">{$u.desc}</p>{/if}
               <a class="usel__all" href="{$u.url}">{$T.sel_all} <span class="ar">&rarr;</span></a>
             </div>
-            <div class="usel__track">
-              {foreach $u.products as $p}
-                <a class="uprod" href="{$p.url}">
-                  <span class="uprod__media"><img src="{$p.img}" alt="{$p.name}" loading="lazy"></span>
-                  <span class="uprod__body">
-                    <span class="uprod__name">{$p.name}</span>
-                    {if $p.brand}<span class="uprod__brand">{$T.sel_by} {$p.brand}</span>{/if}
-                    <span class="uprod__price">{$p.price nofilter}</span>
-                  </span>
-                </a>
-              {/foreach}
+            {* The rail hides its scrollbar and is driven by the two buttons; it stays
+               focusable and keyboard-scrollable so hiding the bar costs no access, and
+               the buttons only appear once custom.4.js has wired them (.is-ready), so
+               they are never dead controls. *}
+            <div class="usel__rail">
+              <div class="usel__track" tabindex="0" role="group" aria-label="{$u.name|escape:'html':'UTF-8'} — {$T.sel_rail}">
+                {foreach $u.products as $p}
+                  <a class="uprod" href="{$p.url}">
+                    <span class="uprod__media"><img src="{$p.img}" alt="{$p.name}" loading="lazy"></span>
+                    <span class="uprod__body">
+                      <span class="uprod__name">{$p.name}</span>
+                      {if $p.brand}<span class="uprod__brand">{$T.sel_by} {$p.brand}</span>{/if}
+                      <span class="uprod__price">{$p.price nofilter}</span>
+                    </span>
+                  </a>
+                {/foreach}
+              </div>
+              <button class="usel__nav usel__nav--prev" type="button" data-usel-dir="-1" aria-label="{$T.sel_prev}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+              </button>
+              <button class="usel__nav usel__nav--next" type="button" data-usel-dir="1" aria-label="{$T.sel_next}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+              </button>
             </div>
           </div>
         {/foreach}

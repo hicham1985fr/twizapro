@@ -267,6 +267,74 @@
     });
   }
 
+  /* ---------- « Sélection d'exception » product rails ----------
+     The rails hide their scrollbar, so they need visible controls. Each button
+     advances by whole cards rather than a fixed pixel step, so a click always
+     lands on a card edge and agrees with the rail's scroll-snap.
+
+     RTL: scrollLeft counts DOWN from 0 into negative numbers when direction is
+     rtl (Chrome, Firefox, Safari all agree on this now), so the arithmetic uses
+     the distance from the start rather than the raw value, and the step is
+     signed by the direction.                                                  */
+  function selRails() {
+    var rails = [].slice.call(document.querySelectorAll('.twiza-univers .usel__rail'));
+    if (!rails.length) return;
+
+    rails.forEach(function (rail) {
+      var track = rail.querySelector('.usel__track');
+      var navs = [].slice.call(rail.querySelectorAll('.usel__nav'));
+      if (!track || !navs.length) return;
+
+      var sign = getComputedStyle(track).direction === 'rtl' ? -1 : 1;
+
+      function step() {
+        var card = track.querySelector('.uprod');
+        if (!card) return track.clientWidth;
+        var gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 0;
+        var one = card.getBoundingClientRect().width + gap;
+        // as many whole cards as the rail can show, at least one
+        return Math.max(1, Math.floor(track.clientWidth / one)) * one;
+      }
+
+      function sync() {
+        var max = track.scrollWidth - track.clientWidth;
+        // scrollable at all? if not, the rail needs no controls
+        if (max <= 1) {
+          navs.forEach(function (b) { b.disabled = true; });
+          rail.classList.remove('is-ready');
+          return;
+        }
+        rail.classList.add('is-ready');
+        var pos = Math.abs(track.scrollLeft);
+        navs.forEach(function (b) {
+          var dir = parseInt(b.getAttribute('data-usel-dir'), 10);
+          b.disabled = dir < 0 ? pos <= 1 : pos >= max - 1;
+        });
+      }
+
+      navs.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var dir = parseInt(b.getAttribute('data-usel-dir'), 10);
+          track.scrollBy({ left: dir * sign * step(), behavior: 'smooth' });
+        });
+      });
+
+      var tick;
+      track.addEventListener('scroll', function () {
+        // scroll fires in bursts; settle before reading the ends
+        clearTimeout(tick);
+        tick = setTimeout(sync, 80);
+      }, { passive: true });
+
+      window.addEventListener('resize', function () { clearTimeout(tick); tick = setTimeout(sync, 120); });
+      // the cards carry lazy images, so the rail's width grows as they land
+      [].slice.call(track.querySelectorAll('img')).forEach(function (img) {
+        if (!img.complete) img.addEventListener('load', sync, { once: true });
+      });
+      sync();
+    });
+  }
+
   ready(function () {
     counters();
     cosmeticActions();
@@ -276,5 +344,6 @@
     smoothAnchors();
     scrollReveal();
     coverFrames();
+    selRails();
   });
 })();

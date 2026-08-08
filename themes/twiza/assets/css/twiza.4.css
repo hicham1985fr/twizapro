@@ -2619,7 +2619,29 @@ body.lang-rtl .twiza-home .tm-cta:hover .arr{ transform:scaleX(-1) translateX(4p
 .twiza-univers .usel__desc{ color:var(--muted); font-size:13.5px; line-height:1.6; margin:12px 0 0; }
 .twiza-univers .usel__all{ display:inline-flex; align-items:center; gap:7px; margin-top:14px; font-size:13.5px; font-weight:600; color:var(--accent-deep); }
 .twiza-univers .usel__all:hover .ar{ transform:translateX(3px); }
-.twiza-univers .usel__track{ display:flex; gap:16px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x mandatory; scrollbar-width:thin; }
+.twiza-univers .usel__rail{ position:relative; min-width:0; }
+/* The rail still scrolls — by swipe, trackpad, keyboard and the two buttons —
+   it just does not draw a scrollbar. This is the only horizontal scrollbar the
+   site had; the buttons replace it. */
+.twiza-univers .usel__track{ display:flex; gap:16px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x mandatory;
+  scrollbar-width:none; -ms-overflow-style:none; scroll-behavior:smooth; }
+.twiza-univers .usel__track::-webkit-scrollbar{ width:0; height:0; display:none; }
+.twiza-univers .usel__track:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:12px; }
+
+/* Buttons appear only once the script has wired them, so they are never dead. */
+.twiza-univers .usel__nav{ position:absolute; top:calc(50% - 40px); z-index:2; width:44px; height:44px; padding:0;
+  display:none; align-items:center; justify-content:center;
+  border:1px solid var(--line); border-radius:50%; background:#fff; color:var(--accent-deep);
+  box-shadow:var(--shadow-sm); cursor:pointer; transition:background .25s,color .25s,border-color .25s,opacity .25s; }
+.twiza-univers .usel__rail.is-ready .usel__nav{ display:flex; }
+.twiza-univers .usel__nav svg{ width:20px; height:20px; }
+.twiza-univers .usel__nav--prev{ inset-inline-start:-14px; }
+.twiza-univers .usel__nav--next{ inset-inline-end:-14px; }
+/* a <button>, so classic's `#main a:hover` does not reach it — no #main rule needed */
+.twiza-univers .usel__nav:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; }
+.twiza-univers .usel__nav[disabled]{ opacity:0; pointer-events:none; }
+/* the chevrons point along the reading direction */
+body.lang-rtl .twiza-univers .usel__nav svg{ transform:scaleX(-1); }
 .twiza-univers .uprod{ flex:0 0 200px; scroll-snap-align:start; background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; transition:transform .3s var(--ease),box-shadow .3s,border-color .3s; }
 .twiza-univers .uprod:hover{ transform:translateY(-5px); box-shadow:var(--shadow); border-color:transparent; }
 .twiza-univers .uprod__media{ aspect-ratio:1; overflow:hidden; background:var(--cream); }
@@ -2675,6 +2697,10 @@ body.lang-rtl .twiza-home .tm-cta:hover .arr{ transform:scaleX(-1) translateX(4p
   .twiza-univers .usig{ flex-wrap:wrap; }
   .twiza-univers .usig__x{ border-inline-start:0; padding-inline-start:0; }
   .twiza-univers .usel__row{ grid-template-columns:1fr; }
+  /* full-width rail: the buttons sit inside it rather than hanging off the
+     edges, where the narrowest viewports would clip them */
+  .twiza-univers .usel__nav--prev{ inset-inline-start:6px; }
+  .twiza-univers .usel__nav--next{ inset-inline-end:6px; }
   .twiza-univers .ufinal{ grid-template-columns:1fr; }
 }
 @media (max-width:560px){
