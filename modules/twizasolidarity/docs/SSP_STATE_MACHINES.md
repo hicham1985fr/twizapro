@@ -1,0 +1,131 @@
+# SSP-0 — State machines
+
+Module `twizasolidarity` 1.6.0 · schema 16 · 2026-08-08
+
+Two lifecycles matter to the self-service workstream. **One already exists and
+is not changed. One does not exist and is specified here.** Nothing below is
+implemented.
+
+---
+
+## 1. Three machines already exist and are reused unchanged
+
+The SSP-0 audit found working, tested state machines for three of the concepts
+a seller platform normally has to invent. They are reused **as they are**.
+
+| Concept | Owner | States |
+| --- | --- | --- |
+| Cooperative account | `CooperativeStatus` | `draft` `pending_review` `approved` `suspended` `archived` |
+| Cooperative verification | `VerificationStatus` | `unverified` `pending` `verified` `rejected` `expired` |
+| Cooperative product offer | `OfferStatus` | `draft` `pending_review` `approved` `suspended` `archived` |
+
+Inventing parallel vocabularies for these — `active`/`blocked`/`closed`, or a
+nine-state product lifecycle — was considered and rejected. Each would have
+duplicated a tested transition table, and duplication is how two systems come
+to disagree about the same fact.
+
+---
+
+## 2. `CooperativeProductOffer` — unchanged, stated explicitly
+
+```
+draft  ⇄  pending_review  →  approved  ⇄  suspended  →  archived  →  draft
+```
+
+Transitions, exactly as `OfferStatus::transitions()` already returns them:
+
+| From | To |
+| --- | --- |
+| `draft` | `pending_review`, `archived` |
+| `pending_review` | `draft`, `approved`, `archived` |
+| `approved` | `suspended`, `archived` |
+| `suspended` | `approved`, `archived` |
+| `archived` | `draft` |
+
+### Who may do what
+
+| Actor | May |
+| --- | --- |
+| **Cooperative** | edit its own offer while `draft`; `draft → pending_review` |
+| **TWIZA employee** | `pending_review → approved`; `pending_review → draft` (changes requested); `approved ⇄ suspended`; anything `→ archived`; `archived → draft` |
+| **System** | nothing — no transition is automatic |
+
+**Every transition except `draft → pending_review` requires an employee.**
+
+### Answers to the questions SSP-0 was asked
+
+- **Irreversible transitions:** none. `archived → draft` exists deliberately, so
+  an archival is never a trap.
+- **May an approved offer be suspended?** Yes — `approved → suspended` is in the
+  table today, and `CooperativeStateCascade` already exercises the same idea
+  when a cooperative is suspended.
+- **"Changes requested" is not a sixth state.** It is `pending_review → draft`
+  carrying a stored reason. Adding a state would have rewritten accepted P4
+  semantics to express something the existing transition already expresses.
+- **What happens when the underlying catalogue product goes inactive?** Today,
+  **nothing** — the eligibility read never checks `product.active`. Under D6 /
+  ADR-208 the offer becomes **operationally ineligible by derivation**, and
+  `OfferStatus` is left alone. The cooperative's commercial state survives a
+  merchandising decision it did not make.
+
+**Two additive fields are proposed and not implemented:** `review_reason` and
+`submitted_at`. No existing column changes meaning.
+
+---
+
+## 3. `ts_product_proposal` — the one new machine
+
+Nothing in the repository can represent a product that does not yet exist. Every
+existing entity keys on an `id_product` that is already there. That is why this
+machine is new, and it is kept as small as the operation allows.
+
+```
+draft ──→ submitted ──→ under_review ──┬──→ approved ──→ materialized
+  ↑                          │         │
+  │                          ├──→ changes_requested ──┐
+  │                          │                        │
+  │                          └──→ rejected            │
+  └──────────────────────────────────────────────────┘
+                    withdrawn  ←── draft | submitted
+```
+
+| Transition | Actor | Irreversible |
+| --- | --- | --- |
+| `draft → submitted` | cooperative | no |
+| `draft → withdrawn` · `submitted → withdrawn` | cooperative | yes |
+| `submitted → under_review` | **employee** | no |
+| `under_review → changes_requested` | **employee** | no |
+| `changes_requested → submitted` | cooperative | no |
+| `under_review → approved` | **employee** | **yes** |
+| `under_review → rejected` | **employee** | **yes** |
+| `approved → materialized` | **employee** | **yes** |
+
+### Why each state earns its place
+
+- **`changes_requested`** — a proposal carries prose and media. Asking for a
+  correction is the ordinary case, not the exception, and folding it into
+  `draft` would lose the fact that TWIZA had already looked.
+- **`approved` and `materialized` are separate** because a human act in a
+  different system stands between them (D1 / ADR-207). Collapsing them would
+  record that a catalogue product exists at a moment when it does not.
+- **`rejected` is terminal** because it is evidence of a decision. A rejected
+  proposal is never deleted.
+- **`withdrawn` is terminal** and is the cooperative's only exit.
+
+### What `materialized` requires
+
+`resulting_id_product` is set, non-null, and names a product that exists. Only
+then may an accepted proposal seed a `CooperativeProductOffer(status = draft)`
+— which is then subject to §2 in full, with no shortcut (ADR-205).
+
+---
+
+## 4. What is deliberately absent
+
+- **No seller-account machine.** `CooperativeStatus` is it.
+- **No store machine.** `SalesPointStatus` is it; "incomplete" is computed from
+  a completeness rule, never stored.
+- **No withdrawal machine.** There is no balance and no commission in this
+  model, so there is nothing to withdraw (ADR-155, D8).
+- **No publication machine.** `StockPublicationStatus` exists, is governed by
+  EXEC-P15 … EXEC-P19, and no self-service path reaches it.

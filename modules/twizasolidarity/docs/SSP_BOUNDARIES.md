@@ -1,0 +1,138 @@
+# SSP-0 — Boundaries
+
+Module `twizasolidarity` 1.6.0 · schema 16 · 2026-08-08
+
+What the self-service workstream may touch, what it may not, and why each line
+is where it is. Nothing here is implemented.
+
+---
+
+## 1. The shape of the boundary
+
+> The cooperative-facing world **reads** from the existing model and **requests**
+> into it. It never writes a ledger, receiving, reservation, fulfilment,
+> settlement, return or publication row, and it never writes `stock_available`.
+
+Everything else in this document follows from that one sentence (ADR-204).
+
+**Why it holds.** Every safety guarantee proved in EXEC-P15 … EXEC-P19 is
+phrased as *"a named employee"*. Keeping the cooperative outside those tables
+keeps every one of those sentences literally true, rather than true-looking.
+
+---
+
+## 2. Supply model — frozen
+
+| Rule | Status |
+| --- | --- |
+| Stock and production capacity are different things | already enforced |
+| Production capacity is **planning information** | ADR-091 |
+| Preparation time is **not a delivery promise** | ADR-092b |
+| `made_to_order` is **not physical stock** | `SupplyOptionType` — only `in_stock_candidate` carries a quantity |
+| Physical stock stays ledger-backed | ADR-005, ADR-155 |
+| **No capacity value may be projected into `stock_available`** | ADR-091 |
+| **No self-service path may create stock** | ADR-204 |
+| **No self-service path may publish stock** | ADR-190, ADR-204 |
+
+An approved offer makes a cooperative a **candidate supply source**. It does not
+guarantee an allocation.
+
+**Fair allocation is outside SSP entirely** and remains `PRODUCT-P17`. SSP may
+record what information a future allocation engine would need; it may not invent
+fairness criteria, which the roadmap has recorded since P17 as political rather
+than technical.
+
+---
+
+## 3. Financial model — frozen
+
+```
+purchase_price → frozen on StockBatch → sale_out → settlement entitlement
+```
+
+- **No commission model.** There is no commission column in any of the 56 owned
+  tables, and none is introduced.
+- **No seller balance.** A mutable balance field would contradict an
+  append-only ledger; the entitlement is derived, not stored.
+- **No withdrawal workflow.**
+- **No cooperative ability to rewrite a historical purchase price.** The price
+  is snapshotted onto the batch (ADR-020) and re-verified against it by
+  `SettlementReconciliationService`.
+- **ADR-020 and ADR-155 are unchanged.**
+- **Seller acknowledgement and bilateral settlement acceptance remain
+  deferred** — the statement has `reviewed_by_employee` and
+  `approved_by_employee` and no counterparty column, and that stays true in V1.
+
+Several cooperatives supplying the same product at different purchase prices is
+**already supported** and needs nothing new: each batch carries its own
+snapshot, and each settlement line carries its own cooperative and unit price.
+
+---
+
+## 4. Catalogue boundary
+
+- TWIZA owns the canonical catalogue and the retail price (D4).
+- The module writes nothing to `ps_product` (D1, ADR-207).
+- A cooperative may **select** an existing product, or **propose** a candidate.
+  It may never publish one.
+- A proposal is invisible to customers, generates no orders, and permits no
+  stock, at every state before `materialized`.
+
+---
+
+## 5. Boundaries inherited unchanged
+
+| Boundary | Source | Effect on SSP |
+| --- | --- | --- |
+| Multi-shop refused | ADR-200, `ShopScopePolicy` | no `id_shop` in any SSP table; Multistore is not tenant identity |
+| `authoritative_twiza` refused | ADR-201 | untouched; SSP does not publish at all |
+| Publication is attended | ADR-190, ADR-192, ADR-193 | untouched |
+| `quickorder` unchanged | standing constraint | untouched; its contract proof gates SSP-6 |
+| Buyer privacy | ADR-109 | untouched; extended by ADR-206, not weakened |
+| Core, theme, third-party modules | standing constraint | untouched |
+| Zero overrides | ADR-001 lineage | SSP adds none; hooks and front controllers only |
+
+---
+
+## 6. Phase gates
+
+| Phase | Gate that must clear first |
+| --- | --- |
+| SSP-1 | SSP-0 accepted |
+| SSP-2 | SSP-1 shipped and its isolation tests passing |
+| **SSP-3** | **the `product.active` eligibility gap resolved** (D6, ADR-208) |
+| SSP-4 | SSP-3 |
+| SSP-5 | SSP-4; manual materialization procedure written (ADR-207) |
+| **SSP-6** | **`quickorder` contract proof, and a real downstream order-chain proof** — the reservation, fulfilment, settlement and return tables hold **zero rows** today, and `TS_CONTRACT_ENTRY_POINT` does not exist |
+| **SSP-7** | **correct tax configuration** (D8, ADR-209) **and** explicit governance authorising cooperative participation in settlement |
+
+---
+
+## 7. Relation to the existing roadmap
+
+`SSP-*` is a **third namespace**, beside `PRODUCT-*` and `EXEC-*`. No historical
+phase is renumbered, no report renamed, no ADR reference rewritten.
+
+| Existing work | Relation |
+| --- | --- |
+| `PRODUCT-P13` / `P14` / `P15` — kiosk | **separate.** SSP neither enables nor blocks them |
+| `PRODUCT-P17` — fair allocation | **separate and explicitly out of scope** |
+| `PRODUCT-P18` — hardening | **cross-cutting.** SSP adds the module's first front-office surface, which widens what P18 must cover |
+| `EXEC-P15` … `EXEC-P19` — publication | **untouched** |
+| `EXEC-P19.5` — product model | **extended** by ADR-203 |
+
+---
+
+## 8. Stop conditions
+
+Work stops and returns for a decision if an implementation is found to require:
+weakening ledger immutability · a cooperative approving itself, its own product
+or its own offer · Back Office access for cooperatives · one cooperative's
+commercial data reaching another · production capacity treated as stock ·
+a historical settlement value changing · bypassing publication governance ·
+enabling `authoritative_twiza` · changing `quickorder` · modifying core, theme
+or third-party modules · rewriting an accepted ADR · invalidating Pilot 1's
+records · deciding made-to-order semantics silently · deciding allocation
+fairness silently.
+
+**None of these was triggered by SSP-0.**
