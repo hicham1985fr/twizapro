@@ -671,6 +671,10 @@ class DiagnosticsService
             'access_revocation_state_inconsistent' => 'Memberships whose active flag and revocation date disagree',
             'access_grant_without_employee' => 'Cooperative memberships with no employee behind the grant',
             'access_audit_unknown_action' => 'SSP audit events carrying an action this version does not know',
+            /* SSP-2 — the cooperative-facing surface. */
+            'access_cardinality_guard_missing' => 'The database guard that allows one active cooperative membership per customer is missing',
+            'access_space_trusts_request_cooperative' => 'SSP code reading a cooperative identifier from the request',
+            'access_space_write_action_present' => 'A write control on the read-only cooperative area',
             'coexistence_oversell_risk_rows' => 'Rows where the shop publishes more than TWIZA can supply',
             'coexistence_undersell_risk_rows' => 'Rows where TWIZA holds sellable stock the shop is not offering',
             'coexistence_ledger_negative_rows' => 'Rows where the TWIZA ledger nets below zero',

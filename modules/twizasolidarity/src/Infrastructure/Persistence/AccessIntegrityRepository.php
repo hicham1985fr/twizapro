@@ -64,7 +64,181 @@ final class AccessIntegrityRepository
             $this->revokedButStillActive(),
             $this->grantWithoutEmployee(),
             $this->auditEventsWithUnknownAction(),
+            /* ── SSP-2 ── */
+            $this->cardinalityGuardMissing(),
+            $this->spaceControllerTrustsRequest(),
+            $this->spaceSurfaceHasWriteAction(),
         ];
+    }
+
+    /* ═══════════════════════ SSP-2 checks ═══════════════════════ */
+
+    /**
+     * Is the cardinality rule still enforced by the database?
+     *
+     * The generated column and its unique index are what make "one live
+     * membership per customer" true rather than merely intended (ADR-211). An
+     * operator restoring a table from an older dump, or a hosting migration
+     * that drops generated columns, would leave the application rule in place
+     * and the guarantee gone — and nothing would look wrong until two
+     * memberships existed and somebody was locked out.
+     *
+     * So the invariant checks for its own enforcement, not only for its
+     * violations.
+     */
+    private function cardinalityGuardMissing(): array
+    {
+        $missing = 0;
+        $sample = [];
+
+        $columns = $this->db->executeS(
+            'SHOW COLUMNS FROM `' . _DB_PREFIX_ . CooperativeUserRepository::TABLE . '`
+             LIKE \'active_customer_key\'');
+
+        if (!is_array($columns) || $columns === []) {
+            ++$missing;
+            $sample[] = 'active_customer_key';
+        }
+
+        $indexes = $this->db->executeS(
+            'SHOW INDEX FROM `' . _DB_PREFIX_ . CooperativeUserRepository::TABLE . '`
+             WHERE `Key_name` = \'uq_ts_cooperative_user_active\'');
+
+        if (!is_array($indexes) || $indexes === []) {
+            ++$missing;
+            $sample[] = 'uq_ts_cooperative_user_active';
+        } elseif ((int) $indexes[0]['Non_unique'] !== 0) {
+            ++$missing;
+            $sample[] = 'uq_ts_cooperative_user_active (not unique)';
+        }
+
+        return [
+            'key' => 'access_cardinality_guard_missing',
+            'severity' => self::SEVERITY_ERROR,
+            'count' => $missing,
+            'sample' => implode(', ', $sample),
+            'target' => 'AdminTsCooperativeUsers',
+        ];
+    }
+
+    /**
+     * Does the cooperative-facing controller take a cooperative from the
+     * request?
+     *
+     * The whole tenant boundary rests on the answer being no. A source check
+     * rather than a data check, because this is the kind of defect that gets
+     * introduced by a well-meaning edit and produces no bad row until somebody
+     * exploits it.
+     */
+    private function spaceControllerTrustsRequest(): array
+    {
+        $offenders = [];
+
+        foreach (self::sspSourceFiles() as $path) {
+            if (!is_file($path)) {
+                continue;
+            }
+
+            $code = self::stripComments((string) file_get_contents($path));
+
+            if (preg_match('/Tools::getValue\s*\(\s*[\'"][^\'"]*cooperative/i', $code)
+                || preg_match('/\$_(GET|POST|REQUEST|COOKIE)\s*\[\s*[\'"][^\'"]*cooperative/i', $code)) {
+                $offenders[] = basename($path);
+            }
+        }
+
+        return [
+            'key' => 'access_space_trusts_request_cooperative',
+            'severity' => self::SEVERITY_ERROR,
+            'count' => count($offenders),
+            'sample' => implode(', ', $offenders),
+            'target' => 'AdminTsCooperativeUsers',
+        ];
+    }
+
+    /**
+     * Has a write control appeared on the read-only surface?
+     *
+     * SSP-2 ships a window. A form or a submit button on it would be the first
+     * sign that somebody started writing through it before the phase that
+     * governs writing arrived.
+     */
+    private function spaceSurfaceHasWriteAction(): array
+    {
+        $offenders = [];
+
+        $template = self::moduleBase() . '/views/templates/front/cooperativespace.tpl';
+
+        if (is_file($template)) {
+            /* Smarty comments stripped FIRST.
+
+               Without this the check reports itself: the template's own header
+               says "there is no <form>", and a scanner looking for `<form>`
+               finds it there and calls the file an offender. Measured, not
+               imagined — it fired on the first run.
+
+               This is the fifth time this module has paid for the same defect
+               class. Settlement, P14 refunds, P15 publication policy and P17's
+               walker check each scanned their own prose before somebody
+               stripped the comments (ADR-165). */
+            $markup = preg_replace('/\{\*.*?\*\}/s', '', (string) file_get_contents($template));
+
+            if (preg_match('/<form\b/i', (string) $markup)
+                || preg_match('/type\s*=\s*[\'"]submit/i', (string) $markup)) {
+                $offenders[] = 'cooperativespace.tpl';
+            }
+        }
+
+        $controller = self::moduleBase() . '/controllers/front/cooperativespace.php';
+
+        if (is_file($controller)) {
+            $code = self::stripComments((string) file_get_contents($controller));
+
+            if (preg_match('/\b(INSERT\s+INTO|UPDATE\s+`|DELETE\s+FROM)\b/i', $code)
+                || strpos($code, '->insert(') !== false
+                || strpos($code, '->update(') !== false) {
+                $offenders[] = 'cooperativespace.php';
+            }
+        }
+
+        return [
+            'key' => 'access_space_write_action_present',
+            'severity' => self::SEVERITY_ERROR,
+            'count' => count($offenders),
+            'sample' => implode(', ', $offenders),
+            'target' => 'AdminTsCooperativeUsers',
+        ];
+    }
+
+    /** @return string[] */
+    private static function sspSourceFiles(): array
+    {
+        $base = self::moduleBase();
+
+        return array_merge(
+            (array) glob($base . '/controllers/front/*.php'),
+            (array) glob($base . '/src/Application/Access/*.php')
+        );
+    }
+
+    private static function moduleBase(): string
+    {
+        return dirname(__DIR__, 3);
+    }
+
+    private static function stripComments(string $source): string
+    {
+        $out = '';
+
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token) && in_array($token[0], [T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+
+            $out .= is_array($token) ? $token[1] : $token;
+        }
+
+        return $out;
     }
 
     /* ═══════════════════════ The checks ═══════════════════════ */

@@ -122,7 +122,12 @@ class Installer
                    orders are created; one asks to be told when one is, and
                    the other renders a block that is OFF by default. */
                 $wanted = ['actionValidateOrder', 'displayProductAdditionalInfo',
-                    'actionQuickOrderBeforeValidateOrder'];
+                    'actionQuickOrderBeforeValidateOrder',
+                    /* SSP-2. A display hook on the customer account page. It
+                       renders a link for a customer who holds an active
+                       cooperative membership and an empty string for everybody
+                       else — which is the whole of its behaviour. */
+                    'displayCustomerAccount'];
                 $registered = [];
 
                 foreach ($wanted as $hook) {

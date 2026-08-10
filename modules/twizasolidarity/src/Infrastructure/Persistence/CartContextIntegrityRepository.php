@@ -634,7 +634,16 @@ final class CartContextIntegrityRepository
      */
     private function unexpectedFrontOfficeFiles(): array
     {
-        $allowed = ['contract.tpl'];
+        /* The contract block was the one thing P8.5 authorised on the
+           storefront. SSP-2 authorised two more, under its own governance: the
+           cooperative area itself, and the link to it that appears on the
+           customer account page for the handful of people who have one.
+
+           The list is widened rather than the check weakened. A fourth
+           template still fires this, which is the point — the storefront is
+           the surface where an unreviewed page does the most damage
+           (ADR-114, ADR-203). */
+        $allowed = ['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl'];
         $unexpected = [];
 
         foreach ([_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/front',
