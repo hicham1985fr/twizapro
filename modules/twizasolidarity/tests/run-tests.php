@@ -258,8 +258,8 @@ $r->test('2. PSR-4 autoloading resolves module classes', function (TestRunner $r
 
 /* ── 3. Module version is correct ──────────────────────────────────────── */
 $r->test('3. Module and schema versions are explicit and distinct', function (TestRunner $r) {
-    $r->assertSame('1.7.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 1.6.0');
-    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 16');
+    $r->assertSame('1.8.0', TwizaSolidarity::MODULE_VERSION, 'MODULE_VERSION is 1.6.0');
+    $r->assertSame('18', TwizaSolidarity::SCHEMA_VERSION, 'SCHEMA_VERSION is 16');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -656,9 +656,9 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
        reviewed. */
     sort($hookMethods);
     $r->assertSame(
-        ['hookActionQuickOrderBeforeValidateOrder', 'hookActionValidateOrder', 'hookDisplayProductAdditionalInfo'],
+        ['hookActionQuickOrderBeforeValidateOrder', 'hookActionValidateOrder', 'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
         array_values($hookMethods),
-        'the module class defines exactly the three declared hook handlers');
+        'the module class defines exactly the declared hook handlers');
 
     /* No front controller. */
     $r->assert(
@@ -667,7 +667,8 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
     );
 
     /* No front-office template. */
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 });
 
 /* ══════════════════════ P2 — Geography and cooperatives ══════════════════════ */
@@ -986,9 +987,9 @@ $r->test('22. The 0.3.0 migration is additive and idempotent', function (TestRun
        returns ints even though the constant is written with string keys. A
        string lookup still resolves, for the same normalisation reason. */
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'tables are mapped to schema versions 1 through 17'
+        'tables are mapped to schema versions 1 through 18'
     );
     $r->assertSame(
         8,
@@ -1507,9 +1508,9 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
     $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
     $r->assertSame(57, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables after P16');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 17 was introduced'
+        'no schema version beyond 18 was introduced'
     );
 
     /* No hook. */
@@ -1541,16 +1542,17 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
     ));
     sort($hookMethods);
     $r->assertSame(
-        ['hookActionQuickOrderBeforeValidateOrder', 'hookActionValidateOrder', 'hookDisplayProductAdditionalInfo'],
+        ['hookActionQuickOrderBeforeValidateOrder', 'hookActionValidateOrder', 'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
         array_values($hookMethods),
-        'the module class still defines exactly the three declared hook handlers');
+        'the module class still defines exactly the declared hook handlers');
 
     /* No front-office output. */
     $r->assert(
         !is_dir($moduleDir . '/controllers/front') || glob($moduleDir . '/controllers/front/*Controller.php') === [],
         'still no front-office controller'
     );
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'still no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 });
 
 /* ── 37. quickorder and the legacy module remain untouched ────────────── */
@@ -1670,7 +1672,7 @@ function p85_contract_block_publishes_no_availability(string $moduleDir): bool
 
 function p85_declared_hooks(): array
 {
-    return ['actionValidateOrder', 'displayProductAdditionalInfo', 'actionQuickOrderBeforeValidateOrder'];
+    return ['actionValidateOrder', 'displayProductAdditionalInfo', 'actionQuickOrderBeforeValidateOrder', 'displayCustomerAccount'];
 }
 
 function p85_registers_only_declared_hooks(string $path, string $code): bool
@@ -1793,6 +1795,54 @@ function upgrade_1_7_0_belongs_to_ssp1(string $moduleDir): bool
 
     return strpos($code, "\$targetSchema = '17'") !== false
         && strpos($code, 'SSP-1') !== false;
+}
+
+/**
+ * Is the module's front-office surface exactly the one SSP-2 shipped?
+ *
+ * Several topics from P1 through P13 asserted that `controllers/front/` held
+ * nothing but its index guard, and that `views/templates/front` did not exist.
+ * That was a true statement of those phases and a proxy for the guarantee they
+ * wanted: "this phase added no front-office output".
+ *
+ * SSP-2 adds one front controller and one template, deliberately and under
+ * governance. The proxy is replaced rather than deleted: the guarantee is now
+ * "the front-office surface is EXACTLY SSP-2's cooperative space and nothing
+ * else", which still fails the moment an unreviewed page appears.
+ */
+function front_office_surface_is_ssp2_only(string $moduleDir): bool
+{
+    $controllers = array_values(array_diff(
+        scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
+
+    $templates = is_dir($moduleDir . '/views/templates/front')
+        ? array_values(array_diff(
+            scandir($moduleDir . '/views/templates/front') ?: [], ['.', '..', 'index.php']))
+        : [];
+
+    sort($controllers);
+    sort($templates);
+
+    return $controllers === ['cooperativespace.php']
+        && $templates === ['cooperativespace.tpl'];
+}
+
+/**
+ * The hooks this module is allowed to register.
+ *
+ * Three accepted in P8.5, plus the customer-account display hook SSP-2 needs to
+ * show a cooperative user their way in. A fifth would still fail.
+ *
+ * @return string[]
+ */
+function accepted_module_hooks(): array
+{
+    return [
+        'actionQuickOrderBeforeValidateOrder',
+        'actionValidateOrder',
+        'displayCustomerAccount',
+        'displayProductAdditionalInfo',
+    ];
 }
 
 function strip_php_comments(string $source): string
@@ -2645,16 +2695,18 @@ $r->test('63. P3 introduces no P4 entity, hook or front-office output', function
     $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     $r->assert(
         preg_match_all('/registerHook\s*\(\s*[\'"]([A-Za-z]+)/', $main, $hooks) === 0
-            || $hooks[1] === ['actionValidateOrder'],
+            || $hooks[1] === ['actionValidateOrder']
+            || $hooks[1] === accepted_module_hooks(),
         'no hook is registered'
     );
     $r->assert(p85_declares_only_declared_handlers($main),
         'and no undeclared hook handler exists');
 
     /* No front controller and no front template. */
-    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
-    $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the only front-office surface is SSP-2\'s cooperative space');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 
     /* Every admin controller extends the Back Office base class. */
     foreach (glob($moduleDir . '/controllers/admin/*.php') ?: [] as $path) {
@@ -2899,8 +2951,8 @@ $r->test('71. Version, schema and migration agree with one another', function (T
         'and a schema version'
     );
 
-    $r->assertSame('1.7.0', $version[1], 'the module version is 1.7.0');
-    $r->assertSame('17', $schema[1], 'the schema version is 17');
+    $r->assertSame('1.8.0', $version[1], 'the module version is 1.8.0');
+    $r->assertSame('18', $schema[1], 'the schema version is 18');
 
     /* A migration filename must match the version it upgrades TO, or
        PrestaShop never runs it. But a version does not imply a migration:
@@ -3638,9 +3690,9 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
 
     $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'still exactly 56 owned tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'still no schema version beyond 17'
+        'still no schema version beyond 18'
     );
 
     /* No hook, still. */
@@ -3660,9 +3712,10 @@ $r->test('90. No P6 entity, hook or front-office output exists', function (TestR
         'only the three declared hooks, registered by install and migration');
 
     /* No front-office output. */
-    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
-    $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the only front-office surface is SSP-2\'s cooperative space');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 });
 
 /* ── 91. protected modules and store tables remain untouched ──────────── */
@@ -3981,8 +4034,8 @@ $r->test('98. Version, schema and migration agree with one another', function (T
     $r->assert(preg_match("/MODULE_VERSION\s*=\s*'([0-9.]+)'/", $main, $version) === 1, 'a module version is declared');
     $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'([0-9]+)'/", $main, $schema) === 1, 'a schema version is declared');
 
-    $r->assertSame('1.7.0', $version[1], 'the module version is 1.7.0');
-    $r->assertSame('17', $schema[1], 'the schema version is 17');
+    $r->assertSame('1.8.0', $version[1], 'the module version is 1.8.0');
+    $r->assertSame('18', $schema[1], 'the schema version is 18');
 
     $upgradeVersions = array_keys(ModuleVersionReconciler::upgradeFiles($moduleDir . '/upgrade'));
     $r->assert(
@@ -4710,9 +4763,9 @@ $r->test('121. No P6 entity, hook or front-office output exists', function (Test
     $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
     $r->assertSame(57, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 17'
+        'no schema version beyond 18'
     );
 
     $offenders = [];
@@ -4730,9 +4783,10 @@ $r->test('121. No P6 entity, hook or front-office output exists', function (Test
     $r->assertSame([], $offenders,
         'only the three declared hooks, registered by install and migration');
 
-    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
-    $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the only front-office surface is SSP-2\'s cooperative space');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 });
 
 /* ── 122. no automatic import or cooperative creation ─────────────────── */
@@ -4955,9 +5009,12 @@ $r->test('127. The selector endpoints are Back Office actions, not an API', func
     );
 
     /* No front controller may expose any of this. */
-    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
-    $r->assertSame([], $frontFiles, 'there is no front controller at all');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the only front controller is SSP-2\'s cooperative space, which exposes none of this');
 
+    /* One front controller, and it is SSP-2's. The P4.5 selector endpoints
+       must still be Back Office actions — an offender here would be a SECOND
+       front controller, or the cooperative space growing a selector. */
     $offenders = [];
     foreach (p3_source_files($moduleDir) as $path) {
         $source = strip_php_comments((string) file_get_contents($path));
@@ -4965,7 +5022,14 @@ $r->test('127. The selector endpoints are Back Office actions, not an API', func
             $offenders[] = basename($path);
         }
     }
-    $r->assertSame([], $offenders, 'and no class extends ModuleFrontController');
+    $r->assertSame(['cooperativespace.php'], $offenders,
+        'and the only ModuleFrontController is SSP-2\'s cooperative space');
+
+    $space = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/front/cooperativespace.php'));
+    $r->assert(strpos($space, 'ProductCatalogue') === false
+        && strpos($space, 'searchProducts') === false,
+        'and it exposes no product selector');
 });
 
 /* ── 128. combination lookup is scoped to one product ─────────────────── */
@@ -5388,12 +5452,12 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
 $r->test('138. No P6 receiving entity, hook or front-office output exists', function (TestRunner $r) use ($moduleDir) {
     /* No schema change: P4.5 is a behaviour closure. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'17'/", $main) === 1, 'the schema version is 17');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'18'/", $main) === 1, 'the schema version is 18');
     $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), '56 owned tables after P16');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 17'
+        'and no schema version beyond 18'
     );
 
     /* The P5 tables are asserted in tests 140 and 157. Everything below
@@ -5426,7 +5490,8 @@ $r->test('138. No P6 receiving entity, hook or front-office output exists', func
     }
     $r->assertSame([], array_values(array_unique($offenders)), 'no hook beyond the three declared, no protected-module write, no catalogue write');
 
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 });
 
 
@@ -5465,8 +5530,8 @@ $r->test('139. Schema 5 arrives through an additive, self-contained migration', 
 /* ── 140. version, schema and fresh-install parity ────────────────────── */
 $r->test('140. Version, schema and a fresh install agree', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.7\.0'/", $main) === 1, 'the module version is 1.7.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'17'/", $main) === 1, 'the schema version is 17');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.8\.0'/", $main) === 1, 'the module version is 1.8.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'18'/", $main) === 1, 'the schema version is 18');
 
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
     preg_match_all('/CREATE TABLE IF NOT EXISTS `PREFIX_([a-z0-9_]+)`/i', $sql, $m);
@@ -6137,9 +6202,10 @@ $r->test('156. P5 never writes to PrestaShop stock_available', function (TestRun
     $r->assert(strpos($integrity, 'stock_available_written_by_twiza') !== false, 'a diagnostic reports any such write');
 
     /* No front-office output, still. */
-    $frontFiles = array_values(array_diff(scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php']));
-    $r->assertSame([], $frontFiles, 'the front controller directory holds nothing but its index guard');
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the only front-office surface is SSP-2\'s cooperative space');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 });
 
 /* ── 157. no P6 entity has appeared ───────────────────────────────────── */
@@ -6164,9 +6230,9 @@ $r->test('157. P5 introduces no receiving, quality, reservation or fulfilment en
     $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'exactly 56 owned tables after P16');
     $r->assertSame(57, count(SchemaInstaller::BUSINESS_TABLES), 'exactly 55 business tables');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'no schema version beyond 17'
+        'no schema version beyond 18'
     );
 
     /* The reserved movement types name the future without enabling it. */
@@ -6936,8 +7002,9 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
        renders a hidden input and a listener, and publishes no availability —
        not a number, not a badge (ADR-114). Anything else on the front is
        still a boundary crossing. */
-    $r->assert(p85_front_office_templates($moduleDir) === ['contract.tpl'],
-        'the only front-office template is the contract block');
+    $r->assertSame(['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl'],
+        p85_front_office_templates($moduleDir),
+        'the front-office templates are the contract block and SSP-2\'s two');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
         'and it publishes no availability figure');
 });
@@ -7403,8 +7470,9 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
 
     /* The module still produces no front-office output. */
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
-    $r->assert(p85_front_office_templates($moduleDir) === ['contract.tpl'],
-        'the only front-office template is the contract block');
+    $r->assertSame(['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl'],
+        p85_front_office_templates($moduleDir),
+        'the front-office templates are the contract block and SSP-2\'s two');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
         'and it publishes no availability figure');
 });
@@ -7540,8 +7608,8 @@ $r->test('192. The 0.7.0 migration is additive, idempotent and records the versi
 
 $r->test('193. Version, schema and the module metadata agree after P6', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.7\.0'/", $main) === 1, 'the code declares 1.7.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'17'/", $main) === 1, 'and schema 17');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.8\.0'/", $main) === 1, 'the code declares 1.8.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'18'/", $main) === 1, 'and schema 18');
 
     /* The reconciler must know schema 6 exists, or it would refuse to
        reconcile the very version this phase ships. */
@@ -8225,7 +8293,8 @@ $r->test('206. P6 writes no stock_available, no product, no hook and no front of
     }
 
     /* Still no front-office output anywhere in the module. */
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 
     /* P7 and later remain unbuilt. */
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
@@ -8403,14 +8472,14 @@ $r->test('209. Availability is a read model over the ledger, with no stored trut
     }
     $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'P7A none; P8 four; P9 and P10 three each; P11 six; P12 five; P13 seven; P14 one');
     $r->assertSame(
-        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18],
         array_keys(SchemaInstaller::TABLES_BY_SCHEMA_VERSION),
-        'and no schema version beyond 17'
+        'and no schema version beyond 18'
     );
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.7\.0'/", $main) === 1, 'the module version is 1.7.0');
-    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'17'/", $main) === 1, 'and the schema version is now 17');
+    $r->assert(preg_match("/MODULE_VERSION\s*=\s*'1\.8\.0'/", $main) === 1, 'the module version is 1.8.0');
+    $r->assert(preg_match("/SCHEMA_VERSION\s*=\s*'18'/", $main) === 1, 'and the schema version is now 18');
     $r->assert(
         !is_file($moduleDir . '/upgrade/upgrade-0.7.1.php'),
         'no empty upgrade script was created just to move the version'
@@ -8804,7 +8873,8 @@ $r->test('217. P7A crosses none of the lines the phase drew', function (TestRunn
     }
 
     /* And the module as a whole still has no front office and no hook. */
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     $r->assert(strpos($module, 'registerHook') === false, 'the module registers no hook');
@@ -10079,14 +10149,14 @@ $r->test('256. Schema 7 declares the four context tables', function (TestRunner 
 $r->test('257. The declared module and schema versions agree with each other', function (TestRunner $r) use ($moduleDir) {
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
 
-    $r->assert(strpos($main, "MODULE_VERSION = '1.7.0'") !== false, 'the module declares 1.7.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '17'") !== false, 'and schema 17');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.8.0'") !== false, 'the module declares 1.8.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '18'") !== false, 'and schema 18');
 
     /* An upgrade script above the declared version means someone bumped a
        migration and forgot the constant — the state P5.75 was called for. */
     foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $path) {
         if (preg_match('/upgrade-([0-9.]+)\.php$/', (string) $path, $m)) {
-            $r->assert(version_compare($m[1], '1.7.0', '<='),
+            $r->assert(version_compare($m[1], '1.8.0', '<='),
                 'no upgrade file is above the declared version (' . $m[1] . ')');
         }
     }
@@ -11404,8 +11474,8 @@ $r->test('315. The 0.8.1 migration is additive and back-fills honestly', functio
     $r->assert($alterPos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.7.0'") !== false, 'the module declares 1.7.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '17'") !== false, 'and schema 17');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.8.0'") !== false, 'the module declares 1.8.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '18'") !== false, 'and schema 18');
 });
 
 $r->test('316. Pre-validation refuses before an order exists, and consumes nothing', function (TestRunner $r) use ($moduleDir) {
@@ -12041,8 +12111,8 @@ $r->test('338. The 0.9.0 migration is additive and records its version last', fu
     $r->assert($tablePos < $versionPos, 'the version is recorded last');
 
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.7.0'") !== false, 'the module declares 1.7.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '17'") !== false, 'and schema 17');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.8.0'") !== false, 'the module declares 1.8.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '18'") !== false, 'and schema 18');
 
     /* Fresh install and upgrade must produce the same tables. */
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
@@ -12870,14 +12940,14 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
     preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
     $hooks = array_values(array_unique($m[1]));
     sort($hooks);
-    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder', 'displayProductAdditionalInfo'],
+    $r->assertSame(accepted_module_hooks(),
         $hooks, 'the three accepted P8.5 hooks, and no fourth');
 
     $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     preg_match_all('/public function hook([A-Za-z]+)/', $main, $h);
     $handled = array_values(array_unique($h[1]));
     sort($handled);
-    $r->assertSame(['ActionQuickOrderBeforeValidateOrder', 'ActionValidateOrder', 'DisplayProductAdditionalInfo'],
+    $r->assertSame(['ActionQuickOrderBeforeValidateOrder', 'ActionValidateOrder', 'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
         $handled, 'and exactly those three are handled');
 
     /* Order STATUS never consumes stock. A status name is a string somebody
@@ -13615,11 +13685,12 @@ $r->test('380. P11 stays inside its boundaries', function (TestRunner $r) use ($
     preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
     $hooks = array_values(array_unique($m[1]));
     sort($hooks);
-    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder', 'displayProductAdditionalInfo'],
+    $r->assertSame(accepted_module_hooks(),
         $hooks, 'the three accepted P8.5 hooks, and no fourth');
 
     /* No front-office output. Replenishment is entirely internal. */
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
     $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     $r->assert(stripos($main, 'replenishment') === false,
         'and the module file mentions no replenishment at all');
@@ -13995,15 +14066,16 @@ $r->test('391. The inbound panel shows the reasoning, and changes nothing', func
     }
 
     /* No front-office output, still. */
-    $r->assert(!is_dir($moduleDir . '/views/templates/front'), 'there is no front-office template directory');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'the front-office template directory holds only SSP-2\'s page');
 });
 
 $r->test('392. P11.5 changed no schema and no boundary', function (TestRunner $r) use ($moduleDir) {
     /* No new table, and the module version is unchanged: the four operational
        dates already existed on `ts_stock_shipment`, so there was nothing to
        migrate and an empty migration would have been noise. */
-    $r->assertSame('1.7.0', TwizaSolidarity::MODULE_VERSION, 'the module version moved for P16');
-    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'and so did the schema');
+    $r->assertSame('1.8.0', TwizaSolidarity::MODULE_VERSION, 'the module version moved for P16');
+    $r->assertSame('18', TwizaSolidarity::SCHEMA_VERSION, 'and so did the schema');
     $r->assert(!is_file($moduleDir . '/upgrade/upgrade-1.1.1.php'), 'no empty migration was created');
     $r->assertSame(58, count(SchemaInstaller::OWNED_TABLES), 'still fifty-six owned tables');
 
@@ -14043,7 +14115,7 @@ $r->test('392. P11.5 changed no schema and no boundary', function (TestRunner $r
     preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
     $hooks = array_values(array_unique($m[1]));
     sort($hooks);
-    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder', 'displayProductAdditionalInfo'],
+    $r->assertSame(accepted_module_hooks(),
         $hooks, 'the three accepted P8.5 hooks, and no fourth');
 });
 
@@ -14079,7 +14151,7 @@ $r->test('393. The 1.2.0 migration adds schema 12 without touching what 11 left'
     $r->assert(preg_match('/\bDELETE\s+FROM\b/i', $sql) !== 1, 'it deletes no row');
     $r->assert(preg_match('/\bDROP\s+COLUMN\b/i', $sql) !== 1, 'it drops no column');
     $r->assert(strpos($sql, 'stock_available') === false, 'and never mentions stock_available');
-    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema version is 16');
+    $r->assertSame('18', TwizaSolidarity::SCHEMA_VERSION, 'the declared schema version is 16');
 });
 
 /* ── 394. Fresh-install parity ───────────────────────────────────────────── */
@@ -15230,7 +15302,7 @@ $r->test('459. There is a cascade that removes a test statement in dependency or
 
 /* ── 460. P12.5 changed no schema and no financial rule ──────────────────── */
 $r->test('460. P12.5 added no schema version and moved no boundary', function (TestRunner $r) use ($moduleDir) {
-    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 now');
+    $r->assertSame('18', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 now');
     $r->assertSame('SETTLEMENT_POLICY_V1', SettlementPolicy::VERSION, 'the policy is still V1');
     $r->assertSame('MAD', SettlementPolicy::CURRENCY, 'the currency is still MAD');
     $r->assertSame(6, SettlementPolicy::SCALE, 'the scale is still six');
@@ -16164,8 +16236,7 @@ $r->test('504. No reversal is ever triggered by an order status', function (Test
     preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
     $hooks = array_values(array_unique($m[1]));
     sort($hooks);
-    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder',
-        'displayProductAdditionalInfo'], $hooks, 'and no fourth hook');
+    $r->assertSame(accepted_module_hooks(), $hooks, 'and no fifth hook');
 
     $diag = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Infrastructure/Persistence/ReversalIntegrityRepository.php'));
@@ -16420,7 +16491,7 @@ $r->test('510. The returns screen edits no financial fact, and P14 is unbuilt', 
        are declared and refused rather than absent. */
     $r->assert(is_dir($moduleDir . '/src/Domain/Coexistence'), 'the P14 domain exists');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists yet');
-    $r->assertSame('17', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 after P16');
+    $r->assertSame('18', TwizaSolidarity::SCHEMA_VERSION, 'the schema is 16 after P16');
 });
 
 
@@ -17030,8 +17101,7 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
     preg_match_all('/[\'"]([A-Za-z]+)[\'"]/', (string) ($w[1] ?? ''), $m);
     $hooks = array_values(array_unique($m[1]));
     sort($hooks);
-    $r->assertSame(['actionQuickOrderBeforeValidateOrder', 'actionValidateOrder',
-        'displayProductAdditionalInfo'], $hooks, 'and no fourth hook');
+    $r->assertSame(accepted_module_hooks(), $hooks, 'and no fifth hook');
 
     foreach (glob($moduleDir . '/src/Application/Coexistence/*.php') as $path) {
         $code = strip_php_comments((string) file_get_contents($path));
@@ -17593,9 +17663,8 @@ $r->test('548. P15 changed no frozen rule outside the one it was given, and P16 
     $r->assert(upgrade_1_7_0_belongs_to_ssp1($moduleDir),
         'no 1.7.0 migration was manufactured');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
-    $r->assertSame([], array_values(array_diff(
-        scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php'])),
-        'and the front controller directory still holds nothing but its index guard');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'and the front-office surface is still only SSP-2\'s cooperative space');
 });
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -17991,9 +18060,8 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(upgrade_1_7_0_belongs_to_ssp1($moduleDir),
         'no 1.7.0 migration was manufactured');
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'and no Sync domain exists');
-    $r->assertSame([], array_values(array_diff(
-        scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php'])),
-        'and the front controller directory still holds nothing but its index guard');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'and the front-office surface is still only SSP-2\'s cooperative space');
 });
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -18186,9 +18254,8 @@ function (TestRunner $r) use ($moduleDir) {
         'and touches no database');
 
     $r->assert(!is_dir($moduleDir . '/src/Domain/Sync'), 'no Sync domain exists');
-    $r->assertSame([], array_values(array_diff(
-        scandir($moduleDir . '/controllers/front') ?: [], ['.', '..', 'index.php'])),
-        'and the front controller directory still holds nothing but its index guard');
+    $r->assert(front_office_surface_is_ssp2_only($moduleDir),
+        'and the front-office surface is still only SSP-2\'s cooperative space');
 });
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -19316,8 +19383,8 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* Version and schema move together and match the declaration. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.7.0'") !== false, 'the module version is 1.7.0');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '17'") !== false, 'the schema version is 17');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.8.0'") !== false, 'the module version is 1.8.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '18'") !== false, 'the schema version is 18');
 
     /* The upgrade exists and is named for the version. */
     $upgrade = $moduleDir . '/upgrade/upgrade-1.7.0.php';
@@ -19379,20 +19446,22 @@ function (TestRunner $r) use ($moduleDir) {
         }
     }
 
-    $r->assertSame([], $real, 'there is no SSP front controller yet');
+    $r->assertSame(['cooperativespace.php'], $real,
+        'the only SSP front controller is SSP-2\'s cooperative space');
 
     /* No cooperative-facing template either. */
     $templates = (array) glob($moduleDir . '/views/templates/front/*');
-    $r->assertSame([], array_filter($templates, static function (string $p): bool {
-        return basename($p) !== 'index.php';
-    }), 'there is no front-office template yet');
+    $r->assertSame(['cooperativespace.tpl'], array_values(array_map('basename',
+        array_filter($templates, static function (string $p): bool {
+            return basename($p) !== 'index.php';
+        }))), 'the only front-office template is SSP-2\'s cooperative space');
 
     /* The module registers no new hook in this phase. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
     preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $main, $matches);
     sort($matches[1]);
     $r->assertSame(
-        ['ActionQuickOrderBeforeValidateOrder', 'ActionValidateOrder', 'DisplayProductAdditionalInfo'],
+        ['ActionQuickOrderBeforeValidateOrder', 'ActionValidateOrder', 'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
         $matches[1],
         'the same three hooks as before SSP-1, and no more'
     );
@@ -19431,7 +19500,11 @@ function (TestRunner $r) use ($moduleDir) {
     $start = strpos($stripped, 'function membershipsForCustomer');
     $r->assert($start !== false, 'the resolver\'s reader is membershipsForCustomer()');
 
-    $end = strpos($stripped, 'function findForCustomerAndCooperative');
+    /* The slice ends at the NEXT method, whatever it is. SSP-2 inserted
+       activeMembershipOf() between the two, and that method legitimately does
+       filter on `active` — so a slice anchored on the old neighbour swallowed
+       it and the topic failed against correct code. */
+    $end = strpos($stripped, 'function activeMembershipOf');
     $body = substr($stripped, $start, ($end !== false ? $end - $start : 2000));
 
     $r->assert(strpos($body, 'id_customer') !== false,
@@ -19534,6 +19607,518 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($code, 'function resolveForCustomer') !== false
         && strpos($code, '$this->audit()->recordResolution(') !== false,
         'and every resolution records itself');
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SSP-2 — the first cooperative-facing surface.
+
+   The deliverable is a window that cannot be written through and cannot show
+   somebody else's room. The topics below are about those two properties and
+   almost nothing else.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('594. One live membership per customer is enforced by the database',
+function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $section = substr($sql, (int) strpos($sql, 'PREFIX_ts_cooperative_user`'));
+    $section = substr($section, 0, (int) strpos($section, 'PREFIX_ts_ssp_audit_event`'));
+
+    /* The generated column IS the rule. A partial unique index would say it
+       directly and MySQL has none. */
+    /* The DECLARATION, not the name appearing anywhere. A mutation renamed
+       the column and left the index referring to the old name — and a strpos
+       for the name still found it there, so the mutant survived. */
+    $r->assert(preg_match('/`active_customer_key` INT UNSIGNED\s*\n\s*GENERATED ALWAYS AS/', $section) === 1,
+        'the generated column is DECLARED, not merely mentioned');
+    $r->assert(preg_match('/GENERATED ALWAYS AS \(IF\(`active` = 1 AND `revoked_at` IS NULL, `id_customer`, NULL\)\) STORED/', $section) === 1,
+        'and it is the customer id while live, NULL once not');
+    $r->assert(strpos($section, 'uq_ts_cooperative_user_active') !== false,
+        'and a UNIQUE index covers it');
+
+    /* The pair index stays: a customer never has two rows for one cooperative,
+       live or revoked. */
+    $r->assert(strpos($section, 'uq_ts_cooperative_user_pair') !== false,
+        'the (customer, cooperative) pair is still unique');
+
+    /* The migration enforces, it does not repair. Choosing which of somebody's
+       two accesses to withdraw is an operator's decision. */
+    $upgrade = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.8.0.php');
+    $r->assert(strpos($upgrade, 'HAVING COUNT(*) > 1') !== false,
+        'the migration looks for pre-existing conflicts');
+    /* And ACTS on what it finds. Leaving the query in place while disabling
+       the branch let a mutant through: the migration would have added the
+       unique index to a table that already violated it. */
+    $r->assert(preg_match('/if \(is_array\(\$conflicts\) && \$conflicts !== \[\]\)/', $upgrade) === 1,
+        'and refuses when it finds any');
+    $r->assert(strpos($upgrade, 'This migration will not choose for you.') !== false,
+        'saying so, rather than revoking on the operator\'s behalf');
+    $r->assert(stripos($upgrade, 'UPDATE ') === false || stripos($upgrade, 'SET `active` = 0') === false,
+        'and revokes nothing on the operator\'s behalf');
+    $r->assert(stripos($upgrade, 'INSERT INTO') === false,
+        'and creates no membership');
+
+    /* The domain still refuses ambiguity. The index makes it unreachable
+       through the application; a restored dump or a hand-edited table can
+       still produce it, and then the resolver must not guess. */
+    $M = \Twiza\Solidarity\Domain\Access\MembershipResolution::class;
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+
+    $live = static function (int $coop): array {
+        return ['id_customer' => 11, 'id_ts_cooperative' => $coop, 'role' => 'operator',
+            'active' => 1, 'revoked_at' => null, 'cooperative_active' => 1,
+            'cooperative_status' => 'approved', 'cooperative_verification' => 'verified'];
+    };
+
+    $r->assertSame($C::DENIED_AMBIGUOUS, $M::decide(11, [$live(303), $live(404)])->reason(),
+        'two live memberships still resolve to nothing');
+
+    /* And the service refuses before the index has to. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Access/CooperativeMembershipService.php'));
+    $r->assert(strpos($service, 'activeMembershipOf(') !== false,
+        'grant() checks for an existing live membership first');
+});
+
+$r->test('595. The cooperative page requires a session and derives its tenant',
+function (TestRunner $r) use ($moduleDir) {
+    $path = $moduleDir . '/controllers/front/cooperativespace.php';
+    $r->assert(is_file($path), 'the front controller exists');
+
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    /* PrestaShop's own guard, not a hand-rolled one. */
+    $r->assert(preg_match('/public\s+\$auth\s*=\s*true/', $code) === 1,
+        '$auth = true, so an anonymous visitor never reaches initContent()');
+
+    /* No second authentication system of any kind. */
+    foreach (['passwd', 'password', 'setcookie', 'Cookie(', 'session_start',
+              'hash(', 'crypt(', 'login'] as $forbidden) {
+        $r->assert(stripos($code, $forbidden) === false,
+            'the controller contains no ' . $forbidden);
+    }
+
+    /* The tenant is never read from the request — not to validate it, not to
+       prefer it, not at all. */
+    $r->assert(!preg_match('/Tools::getValue\s*\(\s*[\'"][^\'"]*cooperative/i', $code),
+        'no cooperative identifier is read from the request');
+    foreach (['$_GET', '$_POST', '$_REQUEST', '$_COOKIE'] as $super) {
+        $r->assert(strpos($code, $super) === false, 'the controller never touches ' . $super);
+    }
+
+    /* It resolves through the one service, which takes no arguments. */
+    $r->assert(strpos($code, 'CooperativeContextService') !== false, 'it uses the context service');
+    $r->assert(strpos($code, '->resolve()') !== false, 'and calls the no-argument resolve()');
+    $r->assert(strpos($code, 'resolveForCustomer') === false,
+        'and never the back-office variant that takes a customer id');
+
+    /* Every refusal reason has its own message, so a support call can start
+       from what the person actually saw. */
+    foreach (['DENIED_NO_MEMBERSHIP', 'DENIED_REVOKED', 'DENIED_COOPERATIVE_NOT_ELIGIBLE',
+              'DENIED_AMBIGUOUS', 'DENIED_INVALID_ROLE'] as $reason) {
+        $r->assert(strpos($code, $reason) !== false, $reason . ' has its own message');
+    }
+});
+
+$r->test('596. The read model takes a context, never an identifier',
+function (TestRunner $r) {
+    $reflection = new ReflectionMethod(
+        'Twiza\Solidarity\Application\Access\CooperativeSpaceReadModel', 'build');
+
+    $parameters = $reflection->getParameters();
+    $r->assertSame('context', $parameters[0]->getName(), 'the first argument is the context');
+    $r->assertSame('Twiza\Solidarity\Domain\Access\CooperativeContext',
+        (string) $parameters[0]->getType(), 'and it is typed as one, so an int cannot be passed');
+
+    /* A refused context yields an empty view, not a partial one and not an
+       exception.
+
+       The repository is FINAL, so it cannot be stubbed by subclassing — which
+       is the point of making it final. It takes an injected Db instead, and an
+       InMemoryDb answers every query with nothing, which is exactly the shape a
+       refused context must survive. */
+    $model = new \Twiza\Solidarity\Application\Access\CooperativeSpaceReadModel(
+        new \Twiza\Solidarity\Infrastructure\Persistence\CooperativeSpaceRepository(new InMemoryDb([]))
+    );
+
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+
+    foreach ([$C::anonymous(),
+              $C::denied($C::DENIED_NO_MEMBERSHIP, 11),
+              $C::denied($C::DENIED_REVOKED, 11),
+              $C::denied($C::DENIED_AMBIGUOUS, 11)] as $denied) {
+        $view = $model->build($denied, 1);
+        $r->assert($view['granted'] === false, 'a refused context yields granted=false');
+        $r->assertSame([], $view['identity'], 'and no identity');
+        $r->assertSame(0, $view['offers']['total'], 'and no offers');
+        $r->assertSame(0, $view['stock']['units'], 'and no stock');
+    }
+
+    /* Capabilities are stated, and the unavailable ones are named with the
+       phase that brings them — never rendered as a disabled control. */
+    $capabilities = \Twiza\Solidarity\Application\Access\CooperativeSpaceReadModel::capabilities();
+    $available = [];
+    foreach ($capabilities as $capability) {
+        if ($capability['available']) { $available[] = $capability['key']; }
+    }
+    $r->assertSame(['view_profile', 'view_offers'], $available,
+        'SSP-2 offers exactly two capabilities, both of them reading');
+});
+
+$r->test('597. Every cooperative-space read is scoped, and zero returns nothing',
+function (TestRunner $r) use ($moduleDir) {
+    $reflection = new ReflectionClass(
+        'Twiza\Solidarity\Infrastructure\Persistence\CooperativeSpaceRepository');
+
+    $methods = [];
+
+    foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        if ($method->getName() === '__construct') { continue; }
+
+        $methods[] = $method->getName();
+        $parameters = $method->getParameters();
+
+        $r->assert($parameters !== [], $method->getName() . '() takes arguments');
+        $r->assertSame('idCooperative', $parameters[0]->getName(),
+            $method->getName() . '() takes the cooperative first');
+        $r->assert(!$parameters[0]->isDefaultValueAvailable(),
+            $method->getName() . '() does not default it — the tenant cannot be omitted');
+    }
+
+    $r->assert(count($methods) >= 4, 'the repository has its four readers');
+
+    /* Zero is not a cooperative. Every reader must return nothing for it,
+       rather than everything. */
+    $repository = new \Twiza\Solidarity\Infrastructure\Persistence\CooperativeSpaceRepository(
+        new InMemoryDb([]));
+
+    $r->assertSame(null, $repository->profile(0, 1), 'profile(0) is null');
+    $r->assertSame([], $repository->offers(0, 1), 'offers(0) is empty');
+    $r->assertSame(['units' => 0, 'batches' => 0, 'locations' => 0],
+        $repository->stockSummary(0), 'stockSummary(0) is zero');
+    $r->assertSame(['total' => 0, 'owners' => 0, 'operators' => 0],
+        $repository->teamSummary(0), 'teamSummary(0) is zero');
+
+    /* Every SELECT carries the tenant. */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CooperativeSpaceRepository.php'));
+
+    /* EXACT, not "most of them".
+
+       The first version asserted `$scoped >= $selects - 1`, which let a
+       mutation drop a tenant predicate and still pass — twice. A rule with
+       slack in it is a rule that does not hold. Each reader issues exactly one
+       SELECT, so the two counts must be equal. */
+    $selects = preg_match_all('/SELECT/i', $code);
+    $scoped = preg_match_all('/id_ts_cooperative(?:_snapshot)?` = \' \. \(int\) \$idCooperative/', $code);
+
+    $r->assert($selects > 0, 'the repository issues queries');
+    $r->assertSame($selects, $scoped,
+        'EVERY query names the cooperative in its WHERE clause');
+
+    /* And each reader by name, so a dropped predicate names the method. */
+    foreach (['profile', 'offers', 'stockSummary', 'teamSummary'] as $method) {
+        $start = strpos($code, 'function ' . $method . '(');
+        $r->assert($start !== false, $method . '() exists');
+
+        $body = substr($code, $start, 1600);
+        $end = strpos($body, "\n    public function ");
+        $body = $end === false ? $body : substr($body, 0, $end);
+
+        $r->assert(strpos($body, '$idCooperative') !== false,
+            $method . '() uses its tenant argument');
+        $r->assert(preg_match('/id_ts_cooperative(?:_snapshot)?` = \' \. \(int\) \$idCooperative/', $body) === 1,
+            $method . '() scopes its query on that argument');
+    }
+
+    /* And there is no unscoped escape hatch. */
+    foreach (['listForAdministration', 'countAll', 'findAll', 'search('] as $unscoped) {
+        $r->assert(strpos($code, $unscoped) === false,
+            'no unscoped reader named ' . $unscoped);
+    }
+});
+
+$r->test('598. The cooperative surface is a window, not a door',
+function (TestRunner $r) use ($moduleDir) {
+    /* The template. Smarty comments stripped first — otherwise the header
+       sentence "there is no <form>" makes the file report itself, which is
+       exactly what happened the first time this check ran (ADR-165). */
+    $markup = preg_replace('/\{\*.*?\*\}/s', '', (string) file_get_contents(
+        $moduleDir . '/views/templates/front/cooperativespace.tpl'));
+
+    $r->assert(!preg_match('/<form\b/i', (string) $markup), 'the page has no form');
+    $r->assert(!preg_match('/type\s*=\s*[\'"]submit/i', (string) $markup), 'and no submit control');
+    $r->assert(!preg_match('/<input\b/i', (string) $markup), 'and no input at all');
+    $r->assert(!preg_match('/<button\b/i', (string) $markup), 'and no button');
+
+    /* The controller. */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/front/cooperativespace.php'));
+
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', '->insert(', '->update(', '->delete('] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the controller performs no ' . $write);
+    }
+
+    $r->assert(strpos($code, 'postProcess') === false, 'and defines no postProcess()');
+
+    /* Nothing it touches can reach a business service that writes. */
+    foreach (['StockLedgerService', 'ReservationService', 'FulfillmentPlanningService',
+              'SettlementCalculationService', 'StockPublicationService', 'StockAvailableWriter',
+              'ReceivingCommitService', 'CooperativeMembershipService'] as $writer) {
+        $r->assert(strpos($code, $writer) === false, 'and never mentions ' . $writer);
+    }
+});
+
+$r->test('599. The cooperative sees its own data and cannot infer anybody else\'s',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CooperativeSpaceRepository.php'));
+
+    /* No aggregate over the whole tenant space. A count of cooperatives, or of
+       all offers, would tell a cooperative how many competitors it has. */
+    $r->assert(!preg_match('/COUNT\(\*\)[^;]{0,200}FROM `\' \. _DB_PREFIX_ \. CooperativeRepository::TABLE/', $code),
+        'nothing counts cooperatives');
+    $r->assert(!preg_match('/GROUP BY[^;]{0,120}id_ts_cooperative`\s*(?!=)/', $code),
+        'nothing groups across cooperatives');
+
+    /* The read model publishes a fixed field list, and these are not on it. */
+    $model = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Access/CooperativeSpaceReadModel.php'));
+
+    foreach (['notes_internal', 'external_source', 'external_id',
+              'id_customer', 'email', 'firstname', 'lastname', 'phone'] as $forbidden) {
+        $r->assert(strpos($model, "'" . $forbidden . "'") === false,
+            'the view exposes no ' . $forbidden);
+    }
+
+    /* The team summary is a count and roles — never a colleague's identity. */
+    $r->assert(strpos($code, 'teamSummary') !== false, 'the team is summarised');
+    $team = substr($code, (int) strpos($code, 'function teamSummary'));
+    $team = substr($team, 0, 900);
+    $r->assert(strpos($team, 'id_customer') === false,
+        'and the summary selects no customer id');
+
+    /* Two claims kept apart: what TWIZA recorded, and what could actually
+       supply today. Merging them would tell a cooperative it can supply a
+       product TWIZA has withdrawn (ADR-208 defers the domain fix to SSP-3). */
+    $r->assert(strpos($model, 'supply_ready') !== false, 'the view computes supply readiness');
+    /* The EXPRESSION, not the identifier. A mutation replaced $productActive
+       with true and left the variable assigned above, so a strpos for the name
+       still passed while the page began claiming a withdrawn product could be
+       supplied. */
+    $r->assert(preg_match('/\$ready = \$productActive\s*\n\s*&& \(int\) \$row\[\'active\'\] === 1/', $model) === 1,
+        'and readiness genuinely depends on the product being active');
+    $r->assert(strpos($model, 'eligibility_status') !== false, 'alongside the recorded eligibility');
+});
+
+$r->test('600. An ordinary buyer is not told the cooperative area exists',
+function (TestRunner $r) use ($moduleDir) {
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+
+    $start = strpos($main, 'function hookDisplayCustomerAccount');
+    $r->assert($start !== false, 'the account hook exists');
+
+    $body = substr($main, $start, 1400);
+
+    /* The early return is the whole privacy property: no link, no disabled
+       link, no hint. */
+    $r->assert(preg_match('/if\s*\(\s*!\s*\$context->isGranted\(\)\s*\)\s*\{\s*return\s+\'\';/', $body) === 1,
+        'a customer without a granted context gets an empty string');
+
+    /* It reads nothing from the request and writes nothing. */
+    $r->assert(strpos($body, 'Tools::getValue') === false, 'and it reads no request value');
+    foreach (['INSERT', 'UPDATE', 'DELETE', '->insert(', '->update('] as $write) {
+        $r->assert(stripos($body, $write) === false, 'and performs no ' . $write);
+    }
+
+    /* A fault in a cooperative feature must not break an ordinary account
+       page. */
+    $r->assert(strpos($body, 'catch (\Throwable') !== false, 'and it catches everything');
+
+    /* The hook is registered by the installer, so a fresh install and an
+       upgraded shop agree. */
+    $installer = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/Installer.php');
+    $r->assert(strpos($installer, "'displayCustomerAccount'") !== false,
+        'the installer registers it');
+
+    $upgrade = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.8.0.php');
+    $r->assert(strpos($upgrade, "'displayCustomerAccount'") !== false,
+        'and so does the 1.8.0 upgrade');
+});
+
+$r->test('601. The cooperative page reaches only its own repository',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/front/cooperativespace.php'));
+
+    /* Reusing a back-office repository and filtering afterwards would put the
+       tenant boundary in the caller, which is the one place SSP-1 decided it
+       must never live. */
+    foreach (['OfferRepository', 'AvailabilityRepository', 'CooperativeRepository',
+              'SalesPointRepository', 'SettlementRepository', 'ReservationRepository',
+              'FulfillmentRepository', 'StockParityRepository', 'IntegrityRepository'] as $repository) {
+        $r->assert(strpos($code, $repository) === false,
+            'the controller does not reach ' . $repository);
+    }
+
+    /* It uses the read model, which uses the scoped repository, and that is
+       the whole chain. */
+    $r->assert(strpos($code, 'CooperativeSpaceReadModel') !== false, 'it uses the read model');
+
+    $model = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Access/CooperativeSpaceReadModel.php'));
+    $r->assert(strpos($model, 'CooperativeSpaceRepository') !== false,
+        'and the read model uses the scoped repository');
+
+    foreach (['OfferRepository', 'AvailabilityRepository', 'SettlementRepository'] as $repository) {
+        $r->assert(strpos($model, $repository) === false,
+            'and reaches no ' . $repository);
+    }
+});
+
+$r->test('602. No SSP route can write stock, the ledger or a publication',
+function (TestRunner $r) use ($moduleDir) {
+    $paths = array_merge(
+        (array) glob($moduleDir . '/controllers/front/*.php'),
+        (array) glob($moduleDir . '/src/Application/Access/*.php'),
+        [$moduleDir . '/src/Infrastructure/Persistence/CooperativeSpaceRepository.php']
+    );
+
+    $forbidden = [
+        'stock_available', 'ts_stock_movement', 'ts_stock_batch', 'ts_stock_reservation',
+        'ts_order_fulfillment', 'ts_settlement_statement', 'ts_settlement_line',
+        'ts_stock_publication', 'ts_stock_parity_snapshot', 'ts_customer_return',
+        'ts_replenishment_request', 'ts_receiving_session',
+    ];
+
+    foreach ($paths as $path) {
+        if (basename($path) === 'index.php') { continue; }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        foreach ($forbidden as $table) {
+            /* The space repository READS movements and batches through the
+               offer — that is how a cooperative learns what TWIZA holds for
+               it. What it must never do is write one. */
+            if (preg_match('/\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^;]{0,300}' . preg_quote($table, '/') . '/i', $code)) {
+                $r->assert(false, $name . ' writes ' . $table);
+            }
+        }
+
+        foreach (['StockAvailable::setQuantity', 'StockAvailableWriter',
+                  '->apply(', '->recover(', '->revert('] as $call) {
+            $r->assert(strpos($code, $call) === false, $name . ' never calls ' . $call);
+        }
+    }
+
+    $r->assert(true, 'no SSP file writes a ledger, stock or publication row');
+});
+
+$r->test('603. Schema 18 is additive, and the version moved with it',
+function (TestRunner $r) use ($moduleDir) {
+    $tables = SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+
+    $r->assert(isset($tables['18']), 'schema 18 is declared');
+    $r->assertSame([], $tables['18'],
+        'and declares no table — it adds a column and an index, like schema 8');
+
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.8.0'") !== false, 'the module version is 1.8.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '18'") !== false, 'the schema version is 18');
+
+    $upgrade = $moduleDir . '/upgrade/upgrade-1.8.0.php';
+    $r->assert(is_file($upgrade), 'upgrade-1.8.0.php exists');
+
+    $code = (string) file_get_contents($upgrade);
+    $r->assert(strpos($code, 'function upgrade_module_1_8_0') !== false,
+        'and declares the function PrestaShop calls');
+
+    foreach (['DROP TABLE', 'TRUNCATE', 'DELETE FROM'] as $destructive) {
+        $r->assert(stripos($code, $destructive) === false, 'it contains no ' . $destructive);
+    }
+
+    $r->assert(strpos($code, 'stock_available') === false, 'it never names stock_available');
+    $r->assert(strpos($code, 'CONFIG_MODE') === false, 'and does not touch the coexistence mode');
+
+    /* Both guards are checked for their own presence, not only for violations —
+       a restored dump can drop a generated column and leave the rule intact in
+       code while the guarantee is gone. */
+    $checks = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AccessIntegrityRepository.php');
+    $r->assert(strpos($checks, 'access_cardinality_guard_missing') !== false,
+        'a diagnostic asserts the guard still exists');
+});
+
+$r->test('604. The cooperative area is translated into French and Arabic',
+function (TestRunner $r) use ($moduleDir) {
+    $sources = [];
+
+    foreach ([$moduleDir . '/controllers/front/cooperativespace.php',
+              $moduleDir . '/views/templates/front/cooperativespace.tpl',
+              $moduleDir . '/views/templates/hook/customer_account.tpl'] as $file) {
+        $r->assert(is_file($file), basename($file) . ' exists');
+        $code = (string) file_get_contents($file);
+
+        if (preg_match_all('/\{l\s+s=\'((?:[^\']|\\\\\')*)\'(?:[^}]*?)d=\'Modules\.Twizasolidarity\.Shop\'[^}]*\}/', $code, $m)) {
+            foreach ($m[1] as $s) { $sources[] = str_replace("\\'", "'", $s); }
+        }
+
+        if (preg_match_all('/trans\(\s*\'((?:[^\']|\\\\\')*)\'\s*,\s*\[\s*\]\s*,\s*\'Modules\.Twizasolidarity\.Shop\'\s*\)/s', $code, $m2)) {
+            foreach ($m2[1] as $s) { $sources[] = str_replace("\\'", "'", $s); }
+        }
+    }
+
+    $sources = array_values(array_unique($sources));
+    $r->assert(count($sources) > 30, 'the surface has strings to translate (' . count($sources) . ')');
+
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $path = $moduleDir . '/translations/' . $locale . '/ModulesTwizasolidarityShop.' . $locale . '.xlf';
+        $r->assert(is_file($path), $locale . ' catalogue exists');
+
+        $previous = libxml_use_internal_errors(true);
+        $document = new DOMDocument();
+        $loaded = $document->load($path);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $r->assert($loaded, $locale . ' is valid XML');
+
+        $targets = [];
+
+        foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+            $target = $unit->getElementsByTagName('target')->item(0);
+            $targets[$unit->getAttribute('id')] = $target === null ? '' : trim($target->textContent);
+        }
+
+        $missing = [];
+        $empty = [];
+
+        foreach ($sources as $source) {
+            $id = sha1($source);
+
+            if (!array_key_exists($id, $targets)) {
+                $missing[] = $source;
+            } elseif ($targets[$id] === '') {
+                $empty[] = $source;
+            }
+        }
+
+        $r->assertSame([], $missing, $locale . ' translates every string');
+        $r->assertSame([], $empty, $locale . ' leaves none of them empty');
+    }
+
+    /* The stylesheet mirrors for Arabic without a second file. A physical
+       `left` is a bug you only find in one language — the theme paid for that
+       lesson more than once. */
+    $css = (string) file_get_contents($moduleDir . '/views/css/ssp.css');
+    $r->assert(strpos($css, 'margin-inline') !== false || strpos($css, 'padding-inline') !== false,
+        'the stylesheet uses logical properties');
+
+    foreach ([': left', ': right', 'margin-left:', 'margin-right:',
+              'padding-left:', 'padding-right:'] as $physical) {
+        $r->assert(strpos($css, $physical) === false,
+            'and no physical ' . trim($physical));
+    }
 });
 
 exit($r->summary());
