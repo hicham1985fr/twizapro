@@ -1,0 +1,247 @@
+/*
+ * TWIZA Solidarity — the cooperative area (SSP-2).
+ *
+ * Logical properties throughout (`margin-inline-start`, `padding-inline`,
+ * `text-align: start`) so Arabic mirrors without a second stylesheet. The
+ * theme's own RTL work found the hard way that a physical `left` is a bug you
+ * only see in one language.
+ *
+ * No dependency on the Back Office. No dependency on a portal shell that does
+ * not exist. SSP-3 and SSP-5 add sections inside `.ts-space`, not around it.
+ */
+
+.ts-space {
+  --ts-ink: #1f2933;
+  --ts-muted: #6b7785;
+  --ts-line: #e2e6ea;
+  --ts-ok: #1b7f5a;
+  --ts-no: #9a3d38;
+  --ts-surface: #fff;
+  --ts-tint: #f6f8f9;
+
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  color: var(--ts-ink);
+  text-align: start;
+}
+
+/* ── Header ───────────────────────────────────────────────────────── */
+
+.ts-space__title {
+  margin: 0 0 .25rem;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.ts-space__subtitle {
+  margin: 0 0 .75rem;
+  color: var(--ts-muted);
+  font-size: .95rem;
+}
+
+.ts-space__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .85em;
+  padding: .1rem .4rem;
+  border: 1px solid var(--ts-line);
+  border-radius: .25rem;
+}
+
+.ts-space__place::before {
+  content: "·";
+  margin-inline: .4rem;
+}
+
+.ts-space__badges {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.ts-space__badge {
+  font-size: .85rem;
+  padding: .25rem .6rem;
+  border: 1px solid var(--ts-line);
+  border-radius: 1rem;
+  background: var(--ts-tint);
+}
+
+.ts-space__badge.is-ok {
+  border-color: var(--ts-ok);
+  color: var(--ts-ok);
+  background: #fff;
+}
+
+/* ── Stats ────────────────────────────────────────────────────────── */
+
+.ts-space__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: .75rem;
+  margin-bottom: 1.5rem;
+}
+
+.ts-space__stat {
+  border: 1px solid var(--ts-line);
+  border-radius: .5rem;
+  padding: .9rem 1rem;
+  background: var(--ts-surface);
+}
+
+.ts-space__stat-value {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.ts-space__stat-label {
+  display: block;
+  margin-top: .2rem;
+  font-size: .85rem;
+  color: var(--ts-muted);
+}
+
+/* ── Panels ───────────────────────────────────────────────────────── */
+
+.ts-space__panel {
+  border: 1px solid var(--ts-line);
+  border-radius: .5rem;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1.25rem;
+  background: var(--ts-surface);
+}
+
+.ts-space__panel--muted {
+  background: var(--ts-tint);
+}
+
+.ts-space__panel-title {
+  margin: 0 0 .75rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.ts-space__empty,
+.ts-space__footnote {
+  color: var(--ts-muted);
+  font-size: .9rem;
+  margin: .5rem 0 0;
+}
+
+.ts-space__todo {
+  margin: .5rem 0 0;
+  padding-inline-start: 1.2rem;
+  color: var(--ts-muted);
+  font-size: .9rem;
+}
+
+.ts-space__todo li {
+  margin-bottom: .3rem;
+}
+
+/* ── Table ────────────────────────────────────────────────────────── */
+
+/* The table scrolls inside its own box. The page body never scrolls
+   horizontally — the theme paid for that lesson more than once. */
+.ts-space__tablewrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ts-space__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .92rem;
+}
+
+.ts-space__table th,
+.ts-space__table td {
+  text-align: start;
+  padding: .55rem .6rem;
+  border-bottom: 1px solid var(--ts-line);
+  vertical-align: top;
+}
+
+.ts-space__table th {
+  font-weight: 600;
+  color: var(--ts-muted);
+  font-size: .82rem;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+
+.ts-space__yes { color: var(--ts-ok); font-weight: 600; }
+.ts-space__no  { color: var(--ts-no); }
+
+/* ── Notices and links ────────────────────────────────────────────── */
+
+.ts-space__notice {
+  border: 1px solid var(--ts-line);
+  border-inline-start: 3px solid var(--ts-muted);
+  border-radius: .35rem;
+  padding: 1rem 1.15rem;
+  background: var(--ts-tint);
+}
+
+.ts-space__notice--denied {
+  border-inline-start-color: var(--ts-no);
+}
+
+.ts-space__link {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.ts-space__back {
+  margin-top: 1.5rem;
+  font-size: .9rem;
+}
+
+/* ── Small screens: the table becomes cards ───────────────────────── */
+
+@media (max-width: 47.9375rem) {
+  .ts-space__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .ts-space__table tr {
+    display: block;
+    border: 1px solid var(--ts-line);
+    border-radius: .4rem;
+    margin-bottom: .6rem;
+    padding: .3rem .5rem;
+  }
+
+  .ts-space__table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 0;
+    padding: .35rem .1rem;
+  }
+
+  .ts-space__table td::before {
+    content: attr(data-label);
+    font-size: .8rem;
+    color: var(--ts-muted);
+    flex: 0 0 auto;
+  }
+}
+
+/* ── The customer-account entry ───────────────────────────────────── */
+
+.ts-account-link .ts-account-link__hint {
+  display: block;
+  font-size: .8rem;
+  color: #6b7785;
+}
