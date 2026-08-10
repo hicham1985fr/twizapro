@@ -4985,3 +4985,51 @@ CLI only, and its own approval.
   cooperative succeeds at the storage layer and immediately shows up as an
   error in diagnostics.
 - **No historical ADR is modified by this one.**
+
+---
+
+### ADR-211 — One active cooperative membership per customer, enforced by the database
+
+- **Date.** 2026-08-08 (SSP-2). **Status.** **accepted.** **This is the
+  product-owner decision ADR-210 refused to take.**
+- **Relationship to ADR-210.** ADR-210 made the resolver refuse an ambiguous
+  customer rather than guess, and named the two ways the question could be
+  settled. The product owner has now settled it. ADR-210 is not rewritten: its
+  refusal remains correct and remains in the code, as the answer to a state the
+  database now prevents but a restored dump could still produce.
+- **Decision.**
+  - a **customer** holds at most **one** active cooperative membership;
+  - a **cooperative** may have **any number** of customer users;
+  - revoked memberships are retained without limit, and never create an
+    ambiguous live context;
+  - **no cooperative switcher** exists in V1.
+- **Enforced by the engine, not by remembering.** A partial unique index would
+  say this in one line and MySQL has none. `ts_cooperative_user` gains a
+  generated column that holds the customer id **while the row is live** and
+  NULL once it is not, with a UNIQUE index over it — and a UNIQUE index ignores
+  NULLs. So a second live membership is refused by MariaDB, while any number of
+  revoked ones coexist.
+- **Verified on this installation before it was written.** Second active insert
+  refused with 1062; two revoked rows for the same customer accepted;
+  reactivating a second row while one is live also refused; a different
+  customer unaffected. Reproduced again in the live SSP-2 verification, where
+  the refusal held even when the service layer was bypassed entirely.
+- **Three layers, and they fail in a useful order.** The back office looks up
+  the customer and shows who they are already attached to; the service refuses
+  with that cooperative's name; the index refuses whatever reaches it. The
+  first two exist so an operator reads a sentence instead of a duplicate-key
+  error. Only the third is the guarantee.
+- **The migration enforces; it does not repair.** If a shop already has a
+  customer with two live memberships, `upgrade-1.8.0` **refuses and names
+  them**. Choosing which of somebody's two accesses to withdraw is an
+  operator's decision with a person on the other end of it, and a migration is
+  the worst possible place to take it.
+- **Concurrency.** Two simultaneous grants for the same customer cannot both
+  succeed: the unique index serialises them and the loser receives 1062, which
+  the service reports as a refusal. No application-level lock is needed, and
+  none is taken.
+- **What would reopen it.** A cooperative federation, or a person legitimately
+  representing two cooperatives. Both would need a selector, and a selector
+  needs its own rule — a selection arriving from a browser must be validated
+  against membership and can never establish a context by itself.
+- **No historical ADR is modified by this one.**

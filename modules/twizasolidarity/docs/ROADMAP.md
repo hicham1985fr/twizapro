@@ -1224,3 +1224,33 @@ mutations caught · 50 live isolation checks passed with zero residue · Pilot 1
 and `stock_available` byte-identical.
 
 **SSP-2 not started.**
+
+## SSP-2 — Authenticated cooperative read-only area — **done, with one gate open** (2026-08-08)
+
+Module 1.8.0 · schema 18. The module's first front-office surface: one front
+controller, one template, one stylesheet, one hook.
+
+**A window, not a door.** No form, no input, no button, no `postProcess()`, no
+write path. `CooperativeAccessPolicy::mayWrite()` refuses an *owner*, on its
+*own* rows, every ledger, catalogue and publication resource.
+
+**Cardinality is decided and enforced by the engine** (ADR-211): one live
+membership per customer, any number of customers per cooperative, revoked
+history retained. A generated column plus a unique index, because MySQL has no
+partial index — verified on MariaDB 11.8 before it was written, and again live
+with the service bypassed entirely.
+
+**Authentication is PrestaShop's, untouched.** `$auth = true` sends an anonymous
+visitor to the store's own login. No SSP password, token, cookie or session.
+
+10 046 assertions / 0 failures · 613 diagnostics / 3 known warnings · 11 of 11
+mutations caught (five survived the first pass and each exposed real slack in a
+test) · 34 live isolation checks with zero residue · FR and AR complete ·
+Pilot 1 and `stock_available` byte-identical.
+
+**The gate:** no real cooperative membership exists. The authenticated live
+login — a real customer opening the page and seeing their own cooperative —
+needs an operator-authorised Customer↔Cooperative pair, and this phase was given
+none. Everything else is verified.
+
+**SSP-3 not started.**

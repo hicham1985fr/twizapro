@@ -2796,3 +2796,57 @@ one phase along.
 9 813 assertions / 0 failures. 610 diagnostics / 3 known warnings, no new one.
 50 live isolation checks, zero residue. Pilot 1, `stock_available`, orders,
 customers, employees and products all identical.
+
+---
+
+## SSP-2 — Authenticated cooperative read-only area (2026-08-08)
+
+Module 1.7.0 → 1.8.0, schema 17 → 18. One front controller, one template, one
+stylesheet, one hook, one generated column, one unique index.
+
+**The cardinality question is answered.** SSP-0 fixed the shape of cooperative
+identity and not its cardinality; ADR-210 refused to guess and named the two
+ways it could be settled. The product owner chose the first: one live membership
+per customer. ADR-211 records it, and the database enforces it — a generated
+column holding the customer id while the row is live and NULL once it is not,
+with a UNIQUE index over it, because MySQL has no partial unique index. Proven
+on MariaDB 11.8 before the column was written, and again in the live run where
+a direct INSERT bypassing the service was refused with 1062.
+
+ADR-210 is not rewritten. Its refusal stays in the resolver, as the answer to a
+state the database now prevents but a restored dump could still produce.
+
+**The migration enforces rather than repairs.** A shop that already has a
+customer with two live memberships gets a refusal naming them. Choosing which of
+somebody's two accesses to withdraw is an operator's decision with a person on
+the other end of it.
+
+**Five of eleven mutations survived the first pass**, and every one of them
+exposed real slack rather than a missing test. Topic 597 asserted "at least
+selects − 1 queries are scoped", which let a tenant predicate be dropped twice.
+Topic 594 looked for a column name anywhere in the section, so renaming the
+declaration left the name behind in the index that referenced it. The migration
+check asserted its conflict query existed, not that the branch acted on it. And
+the readiness check asserted an identifier appeared, not that the expression
+used it. All four are now matched on the thing that matters.
+
+**A diagnostic reported itself, again.** The write-action check scanned the
+cooperative template for `<form>` and found the sentence "there is no `<form>`"
+in the template's own header. Smarty comments are stripped now. Fifth
+occurrence of that class in this module; the fix is always the same and it is
+always found by running the check rather than reading it.
+
+**Several historical topics asserted the absence of a front-office surface** as
+a proxy for "this phase added none". SSP-2 legitimately adds one, so the proxies
+became `front_office_surface_is_ssp2_only()` and `accepted_module_hooks()` — a
+second controller, an unexpected template or a fifth hook still fails.
+
+**What is not done.** No real membership exists, so nobody has yet logged in and
+seen their own cooperative. That needs an operator-authorised
+Customer↔Cooperative pair and this phase was given none. Everything that does
+not depend on it is verified: 34 live isolation checks on TEST fixtures with
+real prices and real stock, HTTP redirect to PrestaShop's own login in both
+languages, and zero residue.
+
+10 046 assertions / 0 failures. 613 diagnostics / 3 known warnings, no new one.
+Pilot 1, `stock_available`, orders, customers, employees and products identical.
