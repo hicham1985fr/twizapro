@@ -229,12 +229,59 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
             'ts_audit_denied' => $this->audit->countDenied(),
             'ts_active_count' => $this->users->countActive(),
             'ts_total_count' => $this->users->countAll(),
+            'ts_lookup' => $this->lookup(),
             'ts_can_edit' => (bool) $this->tabAccess['edit'],
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
         ]);
 
         return $this->context->smarty->fetch(
             _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/cooperativeusers.tpl');
+    }
+
+    /**
+     * Show an employee who they are about to give access to, before they do.
+     *
+     * A membership is created from a customer id typed into a box, and a typo
+     * in that box gives a stranger the run of a cooperative's commercial terms.
+     * So the id can be looked up first: this returns the identity behind it and
+     * whatever membership it already has.
+     *
+     * Read-only. It runs on a GET, writes nothing, and is deliberately NOT a
+     * search by name or email — searching invites picking the plausible match,
+     * and the mapping must stay explicit (ADR-210, SSP-2 §18).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function lookup(): ?array
+    {
+        $id = (int) Tools::getValue('ts_lookup_customer', 0);
+
+        if ($id < 1) {
+            return null;
+        }
+
+        $customer = new Customer($id);
+
+        if (!Validate::isLoadedObject($customer) || (int) $customer->deleted === 1) {
+            return ['id' => $id, 'found' => false];
+        }
+
+        $existing = $this->users->activeMembershipOf($id);
+
+        return [
+            'id' => $id,
+            'found' => true,
+            /* Name and email, because an employee about to grant access needs
+               to recognise the person. No password field is read, and the
+               object's own hash is never assigned to the template. */
+            'name' => trim($customer->firstname . ' ' . $customer->lastname),
+            'email' => $customer->email,
+            'active' => (bool) $customer->active,
+            'has_active_membership' => $existing !== null,
+            'membership_cooperative' => $existing === null
+                ? '' : (string) ($existing['cooperative_code'] ?? '') . ' — ' . (string) ($existing['cooperative_name'] ?? ''),
+            'membership_role' => $existing === null ? '' : (string) $existing['role'],
+        ];
     }
 
     /**

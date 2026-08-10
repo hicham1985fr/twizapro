@@ -25,6 +25,53 @@
     </p>
   </div>
 
+  {* ─────────────── Look up a customer before granting ─────────────── *}
+  {if $ts_can_edit}
+  <div class="panel">
+    <div class="panel-heading">
+      <i class="icon-search"></i> {l s='Check a customer first' d='Modules.Twizasolidarity.Admin'}
+    </div>
+    <p class="ts-intro">
+      {l s='A membership is created from an id typed into a box, and a typo in that box gives a stranger the run of a cooperative. Look the id up before you grant it. This is not a search by name — the mapping must stay deliberate.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+    <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filter-form">
+      <div class="row">
+        <div class="col-lg-3">
+          <label>{l s='Customer ID' d='Modules.Twizasolidarity.Admin'}</label>
+          <input type="number" min="1" class="form-control" name="ts_lookup_customer"
+                 value="{if $ts_lookup}{$ts_lookup.id|intval}{/if}" />
+        </div>
+        <div class="col-lg-3">
+          <label>&nbsp;</label>
+          <button type="submit" class="btn btn-default form-control">{l s='Look up' d='Modules.Twizasolidarity.Admin'}</button>
+        </div>
+      </div>
+    </form>
+
+    {if $ts_lookup}
+      {if !$ts_lookup.found}
+        <p class="alert alert-warning">{l s='No such customer, or the account has been deleted.' d='Modules.Twizasolidarity.Admin'}</p>
+      {else}
+        <table class="table">
+          <tr><th>{l s='Customer' d='Modules.Twizasolidarity.Admin'}</th>
+              <td>#{$ts_lookup.id|intval} — {$ts_lookup.name|escape:'html':'UTF-8'} &lt;{$ts_lookup.email|escape:'html':'UTF-8'}&gt;</td></tr>
+          <tr><th>{l s='Account state' d='Modules.Twizasolidarity.Admin'}</th>
+              <td>{if $ts_lookup.active}{l s='active' d='Modules.Twizasolidarity.Admin'}{else}{l s='disabled' d='Modules.Twizasolidarity.Admin'}{/if}</td></tr>
+          <tr><th>{l s='Cooperative access' d='Modules.Twizasolidarity.Admin'}</th>
+              <td>
+                {if $ts_lookup.has_active_membership}
+                  <span class="badge badge-warning">{$ts_lookup.membership_cooperative|escape:'html':'UTF-8'} ({$ts_lookup.membership_role|escape:'html':'UTF-8'})</span>
+                  <small class="text-muted">{l s='One customer may act for one cooperative. Revoke this before granting another.' d='Modules.Twizasolidarity.Admin'}</small>
+                {else}
+                  <span class="badge badge-success">{l s='none — free to link' d='Modules.Twizasolidarity.Admin'}</span>
+                {/if}
+              </td></tr>
+        </table>
+      {/if}
+    {/if}
+  </div>
+  {/if}
+
   {* ─────────────── Grant ─────────────── *}
   {if $ts_can_edit}
   <div class="panel">
