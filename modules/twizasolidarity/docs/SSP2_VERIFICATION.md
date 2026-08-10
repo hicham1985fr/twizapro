@@ -173,3 +173,158 @@ context, paced at ≥1.5 s. Twelve OK, zero unresolved Smarty markers.
 
 **No real membership was created.** See §"What is still missing" in the phase
 report.
+
+---
+
+# SSP-2 closure — authenticated live acceptance (2026-08-10)
+
+## 9. Owner-performed authenticated browser acceptance
+
+**The browser session was performed by the product owner, not by this harness.**
+The automated checks in §3 above are anonymous HTTP only; no authenticated HTTP
+request was ever issued by the tooling, and no customer session was forged.
+
+Membership: **customer #140 ↔ cooperative #303, role `operator`**, granted by
+employee #1 on the owner's explicit written authorisation.
+
+Reported by the owner, French and Arabic:
+
+| | FR | AR |
+| --- | --- | --- |
+| cooperative | Coopérative Pilote TWIZA · PILOT-001 · Casablanca-Settat | PILOT-001 |
+| standing | approuvée / vérifiée · rôle opérateur | approved / verified / operator |
+| counters | 1 offer · 1 ready today · 3 ledger units · 1 person | identical |
+| offer | 60.00 MAD · 1 à 3 jours · approuvée · supply today **Oui** | identical |
+| stock | 3 units · 1 batch · 1 location | identical |
+| write controls | **none observed** | **none observed** |
+| other tenants | **nothing observed** | **nothing observed** |
+| RTL | — | structurally correct |
+
+Every figure matches what the read model returns for cooperative 303 when
+resolved from customer #140, computed independently here.
+
+---
+
+## 10. The defect live acceptance found, and only live acceptance could
+
+**Symptom.** Anonymous → clean `302` to the login page. Signed in → PrestaShop's
+404, in both languages, through the friendly URL *and* through
+`index.php?fc=module`.
+
+**Root cause, traced rather than guessed.** `FrontController::init()` ends with
+`canonicalRedirection()`, which compares the requested URL against
+`getPageLink($this->php_self)`:
+
+```
+getPageLink('cooperativespace')        → index.php?controller=cooperativespace
+rows in ps_meta for "cooperativespace" → 0
+```
+
+A module controller is not an ordinary page, so that target does not exist. The
+browser was redirected to it and got a 404.
+
+**Why every automated check passed.** The `$auth` guard redirects an anonymous
+visitor *earlier* in `init()`, so the canonical step is never reached. The
+anonymous probe answered `302` and looked healthy. Only somebody signing in
+could reach the fault — which is the entire argument for requiring live
+acceptance before closing a phase.
+
+**Correction.** `canonicalRedirection()` overridden to return. The precedent was
+already in this installation: `cooperativemaker/controllers/front/detail.php`
+does exactly this. Nothing is lost — canonicalisation collapses duplicate
+product URLs for search engines, and this page has one URL, sits behind
+authentication and must never be indexed.
+
+**Scope, verified after the fact.** The commit adds 36 lines to the controller
+(34 of them comment), 53 to the suite, and an 8-line directory guard. It removes
+nothing: `$auth = true`, the context service, the no-argument `resolve()` and
+the read model are all still present. It adds nothing: the controller, read
+model and repository still contain no `Tools::getValue`, no superglobal, no
+`postProcess()`, no write of any kind.
+
+**Regression guard.** Topic 605, which also pins the rule for every future SSP
+front controller: *set `php_self`, override `canonicalRedirection`*. Removing
+the override fails the suite.
+
+---
+
+## 11. FR/AR product-name investigation
+
+The FR page showed *"Bracelet Magnétique Artisanal en Cuivre Élégance &
+Bien-être"*; the AR page showed *"Bracelet en cuivre artisanal"*. Traced
+read-only, end to end.
+
+```
+offer #289 → id_product 1253, id_product_attribute 0
+product 1253 → active=1, 1 product_shop row, 1 shop in the installation
+ps_product_lang for 1253 — three rows, all shop 1:
+   lang 1 (en, inactive) "Bracelet en cuivre artisanal"
+   lang 2 (fr)           "Bracelet Magnétique Artisanal en Cuivre  Élégance & Bien-être"
+   lang 3 (ar)           "Bracelet en cuivre artisanal"
+repository returns, per language : exactly the row above — never NULL
+read model exposes, per language : exactly the same string
+cooperative in every case        : PILOT-001
+```
+
+| Question | Answer |
+| --- | --- |
+| **A.** Are FR and AR reading their own `product_lang`? | **Yes**, deliberately — the repository joins on `(id_product, id_lang)` |
+| **B.** Are both strings stored translations of the same product? | **Yes** — both are rows of product 1253 |
+| **C.** Is fallback occurring? | **No.** Both languages have their own row and neither is NULL |
+| **D.** Wrong product / language / shop / stale offer? | **No.** One offer, one product, one shop, no combination |
+| **E.** Is tenant isolation preserved? | **Yes** — PILOT-001 in every language |
+
+**EXPECTED CATALOGUE LOCALISATION DIFFERENCE — NO SSP DEFECT.**
+
+Recorded as an observation and deliberately not acted on: the Arabic
+`product_lang` row for 1253 holds the short Latin-script name rather than an
+Arabic translation. That is catalogue data quality, it predates SSP-2, and
+SSP-2 is forbidden from touching product translations.
+
+---
+
+## 12. Layout
+
+`views/css/ssp.css` contains **no** `position: sticky`, no `position: fixed`, no
+`z-index` and no `top` offset. Its only positioning is one `position: absolute`
+— the visually-hidden table header in the mobile card layout. The page renders
+inside the theme's ordinary `page_content` block, in the same place as every
+other content page.
+
+The one `position: sticky` in the store belongs to the theme and is scoped to
+`.twiza-territory .tp-figure`, a different page.
+
+**NO VERIFIED SSP-2 LAYOUT DEFECT.** The heading's proximity to the header in
+the screenshot is the theme's own behaviour or scroll position; nothing in
+SSP-2 could produce it, and no CSS was changed.
+
+---
+
+## 13. Closure state
+
+| | |
+| --- | --- |
+| suite | **10 050 / 0** · 605 topics |
+| lint | **255 module PHP files · 0 errors** |
+| diagnostics | **613 checks · 3 problems** — the same three known pilot warnings, no error |
+| tenant isolation, re-run live | **34 / 34**, zero residue |
+| refused contexts, re-checked | anonymous · no membership · revoked · ambiguous — all four yield an empty view |
+| cardinality guard | `STORED GENERATED` column + unique index, both present |
+| `stock_available` | 77 rows / 19 581 units · `0eaff13afb0fa43db786ebfc5a7b76d6` |
+| product 1253 | **66** |
+| ledger | 1 movement, +3 |
+| publication 111 | `reverted` |
+| reservations / fulfilments / settlements / returns | 0 / 0 / 0 / 0 |
+| orders | 596 — none created by this verification |
+| membership | 1 active, customer #140, **left in place** |
+| SSP audit events | 11 |
+
+**No cache was cleared during closure.** The one clear performed during
+diagnosis — `Tools::clearAllCache()` plus `var/cache/prod/class_index.php` — is
+recorded in §10 as a step that changed nothing and did not fix the fault.
+
+**The closure verification wrote eleven audit rows and nothing else.** Ten are
+`context.resolved`: some from the owner's page loads, some from the read-only
+traces above, because SSP-1 records every context resolution by design. The
+eleventh is the `membership.granted` event. No business row was created,
+modified or deleted.

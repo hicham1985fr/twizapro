@@ -2850,3 +2850,54 @@ languages, and zero residue.
 
 10 046 assertions / 0 failures. 613 diagnostics / 3 known warnings, no new one.
 Pilot 1, `stock_available`, orders, customers, employees and products identical.
+
+---
+
+## SSP-2 closure — authenticated live acceptance (2026-08-10)
+
+Verification and documentation only. One production fix, made during diagnosis
+and committed separately as `69c19dbc`.
+
+**The owner opened the page, and that is the only reason the defect was found.**
+Signed in, both languages returned PrestaShop's 404 — through the friendly URL
+and through `index.php?fc=module` alike. Anonymous returned a clean 302 to the
+login page, which is what every automated probe in this suite had been
+measuring.
+
+The cause, traced rather than guessed: `FrontController::init()` ends with
+`canonicalRedirection()`, which compares the request against
+`getPageLink($this->php_self)`. For a module controller that resolves to
+`index.php?controller=cooperativespace`, a page with **zero rows in ps_meta**.
+The browser was redirected to something that does not exist. The `$auth` guard
+fires earlier in `init()`, so an anonymous visitor never reaches the canonical
+step — which is exactly why every check passed and a person had to sign in.
+
+The treatment was already in this installation:
+`cooperativemaker/controllers/front/detail.php` overrides
+`canonicalRedirection()` for the same reason. Topic 605 pins it and generalises
+it: any SSP front controller that sets `php_self` must override it.
+
+**The FR/AR name difference was investigated before closing, not after.** Offer
+289 names product 1253; `product_lang` holds three rows for it, all shop 1, and
+FR genuinely stores a long marketing name while AR stores the short Latin one.
+The repository returns the row for the language asked for, never NULL, and the
+read model passes it through unchanged. No fallback, no wrong product, no shop
+ambiguity, tenant PILOT-001 throughout. Catalogue data, not an SSP defect — and
+deliberately left alone, because SSP-2 may not touch product translations. Worth
+recording anyway: the Arabic catalogue row is not actually in Arabic.
+
+**Two claimed visual issues, both checked rather than accepted.** The template
+appeared to contain a submit control — it was the word "submitting" in the
+sentence *"Editing your offers and submitting them for review — not available
+yet"*. The heading appeared to sit under the sticky header — `ssp.css` defines
+no sticky, fixed, z-index or top offset at all, and the store's only sticky rule
+belongs to a different page. Neither was a defect and no CSS was changed.
+
+**What the closure itself wrote.** Eleven audit rows and nothing else: one
+`membership.granted`, ten `context.resolved` from the owner's page loads and
+from the read-only traces, because SSP-1 records every resolution by design. No
+business row was created, modified or deleted; `stock_available`, the ledger,
+the publication and Pilot 1 are identical.
+
+10 050 assertions / 0. 255 module files lint-clean. 613 diagnostics / 3 known
+warnings. Isolation re-run 34/34 with zero residue.

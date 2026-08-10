@@ -1254,3 +1254,35 @@ needs an operator-authorised Customer↔Cooperative pair, and this phase was giv
 none. Everything else is verified.
 
 **SSP-3 not started.**
+
+### SSP-2 — closed (2026-08-10)
+
+No longer partial. The gate was the authenticated live login, and the owner
+performed it: **OWNER-PERFORMED AUTHENTICATED BROWSER ACCEPTANCE**, French and
+Arabic, with the real customer session. This harness issued no authenticated
+HTTP request and forged no session.
+
+Membership **customer #140 ↔ cooperative #303, role `operator`** — granted on
+explicit written authorisation, verified, and **left active**.
+
+**Live acceptance found a defect nothing automated could.** Signed in, the page
+404'd; anonymous, it redirected cleanly to the login. `FrontController::init()`
+ends with `canonicalRedirection()`, which resolved `php_self` to
+`index.php?controller=cooperativespace` — a page with zero rows in `ps_meta`.
+The `$auth` guard redirects an anonymous visitor earlier, so the anonymous probe
+answered 302 and looked healthy. Fixed by overriding `canonicalRedirection()`,
+the same treatment `cooperativemaker` already carried; topic 605 pins it and the
+rule for every future SSP front controller.
+
+The FR/AR product-name difference was traced end to end and is
+**EXPECTED CATALOGUE LOCALISATION DIFFERENCE — NO SSP DEFECT**: both strings are
+stored `product_lang` rows of product 1253, no fallback, one shop, one offer.
+**NO VERIFIED SSP-2 LAYOUT DEFECT** — `ssp.css` defines no sticky, fixed,
+z-index or top offset.
+
+10 050 assertions / 0 · 255 files lint-clean · 613 diagnostics / 3 known
+warnings · 34/34 isolation re-run with zero residue · Pilot 1 and
+`stock_available` byte-identical.
+
+**SSP-3 not started, and gated: ADR-208's `product.active` gap must be resolved
+and the write state-machine scope reviewed first.**
