@@ -92,6 +92,35 @@ final class CooperativeUserRepository
     }
 
     /**
+     * The customer's ONE live membership, if they have one.
+     *
+     * Exists so the back office can say "already linked to X" before it tries
+     * to write, instead of surfacing a raw 1062 from the unique index. The
+     * index is still the authority — this is the courteous message in front of
+     * it, not the check that makes it safe (ADR-211).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function activeMembershipOf(int $idCustomer): ?array
+    {
+        if ($idCustomer < 1) {
+            return null;
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT u.*, c.`code` AS `cooperative_code`, c.`legal_name` AS `cooperative_name`
+             FROM `' . _DB_PREFIX_ . self::TABLE . '` u
+             LEFT JOIN `' . _DB_PREFIX_ . CooperativeRepository::TABLE . '` c
+                 ON c.`id_ts_cooperative` = u.`id_ts_cooperative`
+             WHERE u.`id_customer` = ' . (int) $idCustomer . '
+               AND u.`active` = 1
+               AND u.`revoked_at` IS NULL'
+        );
+
+        return is_array($rows) && $rows !== [] ? $rows[0] : null;
+    }
+
+    /**
      * One membership, addressed by both sides of the pair.
      *
      * Both ids are required. There is no `find(int $id)` that takes the

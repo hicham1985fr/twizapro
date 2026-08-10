@@ -320,6 +320,12 @@ class SchemaInstaller
             'ts_cooperative_user',
             'ts_ssp_audit_event',
         ],
+        /* Schema 18 adds a COLUMN and an INDEX to a schema-17 table rather than
+           a new table — the cardinality rule the product owner decided in SSP-2
+           (ADR-211). An empty list is the honest entry, as it was for schema 8:
+           there is nothing new to create, and inventing a table to keep the
+           shape tidy would be a lie the installer would then act on. */
+        '18' => [],
     ];
 
     /** @var \Db */

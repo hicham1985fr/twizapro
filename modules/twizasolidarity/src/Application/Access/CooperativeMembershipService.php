@@ -109,6 +109,24 @@ final class CooperativeMembershipService
             return self::fail('That cooperative does not exist.');
         }
 
+        /* One live membership per customer (ADR-211). The unique index is what
+           makes this safe; this check is what makes the refusal readable —
+           naming the cooperative they are already attached to, so an operator
+           knows what to revoke instead of reading a duplicate-key error.
+
+           Checked for a DIFFERENT cooperative only: re-granting the same pair
+           is handled below, as a restore. */
+        $elsewhere = $this->users->activeMembershipOf($idCustomer);
+
+        if ($elsewhere !== null && (int) $elsewhere['id_ts_cooperative'] !== $idCooperative) {
+            return self::fail(sprintf(
+                'That customer already has active access to %s (%s). Revoke it first — '
+                . 'one customer may act for one cooperative.',
+                (string) ($elsewhere['cooperative_name'] ?? 'another cooperative'),
+                (string) ($elsewhere['cooperative_code'] ?? '?')
+            ));
+        }
+
         $existing = $this->users->findForCustomerAndCooperative($idCustomer, $idCooperative);
 
         $this->db->execute('START TRANSACTION');

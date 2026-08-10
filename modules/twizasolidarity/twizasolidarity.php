@@ -47,6 +47,7 @@ use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
+use Twiza\Solidarity\Application\Access\CooperativeContextService;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 use Twiza\Solidarity\Infrastructure\PrestaShop\PlanTokenChannel;
 
@@ -57,7 +58,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.7.0';
+    public const MODULE_VERSION = '1.8.0';
 
     /**
      * Schema version — the database structure revision.
@@ -65,7 +66,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '17';
+    public const SCHEMA_VERSION = '18';
 
     /** @var Installer|null */
     private $installer;
@@ -620,6 +621,60 @@ class TwizaSolidarity extends Module
             } catch (\Throwable $ignored) {
                 /* Even the logging is allowed to fail. */
             }
+        }
+    }
+
+    /**
+     * The cooperative's way in, shown only to somebody who has one.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  AN ORDINARY BUYER SEES NOTHING AT ALL — NOT A DISABLED LINK, NOT  │
+     * │  A HINT THAT SUCH AN AREA EXISTS. RETURNS '' FOR EVERYONE WHOSE     │
+     * │  CONTEXT DOES NOT RESOLVE.                                          │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * Being a cooperative user does not change what being a customer means.
+     * The account page keeps every block it had; this adds one more, and only
+     * for the handful of people it belongs to (SSP-2 §13).
+     *
+     * This hook resolves a context on the account page, which is a page a
+     * logged-in customer loads often. `CooperativeContextService` memoises per
+     * request, and the audit service records a resolution rather than a page
+     * view, so this does not turn the trail into a traffic log.
+     *
+     * It renders. It reads no request value, writes no business row, and
+     * catches everything: a fault in a cooperative feature must never take
+     * down an ordinary customer's account page.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return string
+     */
+    public function hookDisplayCustomerAccount($params)
+    {
+        try {
+            $context = (new CooperativeContextService())->resolve();
+
+            if (!$context->isGranted()) {
+                return '';
+            }
+
+            $this->context->smarty->assign([
+                'ts_space_url' => $this->context->link->getModuleLink(
+                    'twizasolidarity', 'cooperativespace', [], true),
+            ]);
+
+            return $this->display(__FILE__, 'views/templates/hook/customer_account.tpl');
+        } catch (\Throwable $e) {
+            try {
+                (new Logger())->error('displayCustomerAccount failed', [
+                    'message' => substr($e->getMessage(), 0, 200),
+                ]);
+            } catch (\Throwable $ignored) {
+                /* Even the logging is allowed to fail. */
+            }
+
+            return '';
         }
     }
 

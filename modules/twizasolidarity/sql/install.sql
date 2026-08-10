@@ -2164,14 +2164,31 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_user` (
   `created_at` DATETIME NOT NULL,
   `updated_at` DATETIME NOT NULL,
 
+  /* The cardinality rule, enforced by the database rather than by remembering.
+     SSP-0 left the question open and ADR-210 refused to guess; the product
+     owner has now decided it — one active membership per customer, many
+     customers per cooperative (ADR-211).
+
+     A partial unique index would say this directly, and MySQL has none. This
+     is the smallest pattern that does: the column is the customer id WHILE the
+     row is live and NULL once it is not, and a UNIQUE index ignores NULLs. So
+     a second live membership is refused by the engine, while any number of
+     revoked ones coexist and the history survives.
+
+     Verified on this installation's MariaDB 11.8 before it was written: second
+     active insert refused (1062), two revoked rows accepted, reactivating a
+     second row while one is live also refused. */
+  `active_customer_key` INT UNSIGNED
+      GENERATED ALWAYS AS (IF(`active` = 1 AND `revoked_at` IS NULL, `id_customer`, NULL)) STORED,
+
   PRIMARY KEY (`id_ts_cooperative_user`),
 
-  /* One row per (customer, cooperative). This permits a customer to be
-     related to more than one cooperative and deliberately does not decide
-     whether they may — the resolver refuses an ambiguous customer rather than
-     choosing for them, and the cardinality question is open (ADR-210). The
-     index that would settle it is the one NOT written here. */
+  /* One row per (customer, cooperative) — a customer never has two rows for
+     the same cooperative, live or revoked. */
   UNIQUE KEY `uq_ts_cooperative_user_pair` (`id_customer`, `id_ts_cooperative`),
+
+  /* And at most one LIVE row per customer, whichever cooperative it names. */
+  UNIQUE KEY `uq_ts_cooperative_user_active` (`active_customer_key`),
 
   KEY `idx_ts_cooperative_user_customer` (`id_customer`, `active`),
   KEY `idx_ts_cooperative_user_coop` (`id_ts_cooperative`, `active`),
