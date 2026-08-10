@@ -55,6 +55,42 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
     /** @var string */
     public $php_self = 'cooperativespace';
 
+    /**
+     * PrestaShop's canonical redirect must not run here.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THIS IS WHY THE PAGE 404'd FOR A LOGGED-IN CUSTOMER AND REDIRECTED │
+     * │  CLEANLY FOR AN ANONYMOUS ONE.                                      │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * `FrontController::init()` ends with `canonicalRedirection()`, which
+     * compares the requested URL against `getPageLink($this->php_self)`. For a
+     * module controller that resolves to
+     * `index.php?controller=cooperativespace` — a page with **zero rows in
+     * `ps_meta`**, because it is not a PrestaShop page at all. The browser was
+     * being sent there, and there is nothing there.
+     *
+     * An anonymous visitor never saw it: the `$auth` check redirects to the
+     * login page earlier in `init()`, so the canonical step is never reached.
+     * Sign in, and it is. That asymmetry is what made the fault look like a
+     * routing problem when routing was fine — the anonymous request answered
+     * 302 and looked healthy.
+     *
+     * Overriding it to do nothing is the established treatment, and this
+     * installation already carries the precedent:
+     * `cooperativemaker/controllers/front/detail.php` does exactly this.
+     *
+     * Nothing is lost by it. Canonicalisation exists to collapse duplicate
+     * product and category URLs for search engines; this page has one URL, is
+     * behind authentication, and must never be indexed.
+     *
+     * @param string $canonicalURL
+     */
+    public function canonicalRedirection($canonicalURL = '')
+    {
+        return;
+    }
+
     public function init()
     {
         /* Where PrestaShop sends them back to after they sign in. Built from

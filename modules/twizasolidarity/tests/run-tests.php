@@ -20121,4 +20121,57 @@ function (TestRunner $r) use ($moduleDir) {
     }
 });
 
+$r->test('605. The cooperative page does not canonically redirect itself away',
+function (TestRunner $r) use ($moduleDir) {
+    /* THE DEFECT, found by the operator opening the page rather than by
+       anything in this file.
+
+       `FrontController::init()` ends with `canonicalRedirection()`, which
+       compares the requested URL against `getPageLink($this->php_self)`. For a
+       module controller that resolves to `index.php?controller=cooperativespace`
+       — a page with ZERO rows in `ps_meta`, because it is not a PrestaShop page
+       at all. The browser was sent there and got a 404.
+
+       An anonymous visitor never saw it: the `$auth` check redirects to the
+       login page earlier in `init()`, so the canonical step is never reached.
+       The anonymous HTTP probe answered 302 and looked healthy — which is
+       precisely why the fault survived every check in this suite and needed a
+       real person to sign in and find it. */
+    $path = $moduleDir . '/controllers/front/cooperativespace.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    $r->assert(preg_match('/public function canonicalRedirection\s*\(/', $code) === 1,
+        'canonicalRedirection() is overridden');
+
+    $start = strpos($code, 'function canonicalRedirection');
+    $body = substr($code, (int) $start, 240);
+    $r->assert(strpos($body, 'return;') !== false,
+        'and it returns without redirecting');
+
+    /* The signature must match the parent, or PHP narrows visibility at class
+       load and the page becomes a hard 500 — the trap ADMIN-BO-STABILITY-1
+       paid for with processSave() (ADR-204).
+
+       Checked in the SOURCE, not by reflection: this suite is deliberately
+       dependency-free and PrestaShop's core classes are not loaded, so
+       `new ReflectionMethod('FrontControllerCore', …)` throws. Found by
+       running it. */
+    $r->assert(preg_match("/public function canonicalRedirection\s*\(\s*\\\$canonicalURL\s*=\s*''\s*\)/", $code) === 1,
+        'the override is public and keeps the parent\'s one optional parameter');
+
+    /* Every future SSP front controller inherits the same trap. */
+    foreach ((array) glob($moduleDir . '/controllers/front/*.php') as $file) {
+        if (basename((string) $file) === 'index.php') {
+            continue;
+        }
+
+        $source = strip_php_comments((string) file_get_contents((string) $file));
+
+        if (preg_match('/\$php_self\s*=/', $source)) {
+            $r->assert(strpos($source, 'function canonicalRedirection') !== false,
+                basename((string) $file) . ' sets php_self, so it must override canonicalRedirection()');
+        }
+    }
+});
+
 exit($r->summary());
