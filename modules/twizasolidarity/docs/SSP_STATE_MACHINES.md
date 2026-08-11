@@ -129,3 +129,21 @@ then may an accepted proposal seed a `CooperativeProductOffer(status = draft)`
   model, so there is nothing to withdraw (ADR-155, D8).
 - **No publication machine.** `StockPublicationStatus` exists, is governed by
   EXEC-P15 … EXEC-P19, and no self-service path reaches it.
+
+## Effective supply eligibility is not a machine (SSP-3A, 2026-08-11)
+
+It looks like a state and it is not one. `OfferSupplyEligibility` has no
+transitions, no stored column and no events: it is a **function of** the offer
+machine, the cooperative machine and one catalogue fact this module does not own.
+
+A deactivated product therefore causes **no transition**. `OfferStatus`,
+`eligibility_status` and `active` are untouched, and reactivating the product
+restores effectiveness by itself. That is ADR-208's reasoning and SSP-3A did not
+reopen it: mutating an offer on an event owned by PrestaShop would destroy a
+commercial state nothing then restores.
+
+The contrast is `CooperativeStateCascade`, which **does** mutate offers — because
+a cooperative's state is owned by this module and the change is an act of
+governance. Product activity is owned by PrestaShop and is an act of
+merchandising. Different owner, different mechanism. See
+[SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md) and ADR-212.

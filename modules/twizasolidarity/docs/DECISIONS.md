@@ -5033,3 +5033,66 @@ CLI only, and its own approval.
   needs its own rule — a selection arriving from a browser must be validated
   against membership and can never establish a context by itself.
 - **No historical ADR is modified by this one.**
+
+---
+
+### ADR-212 — Supply eligibility is one function, and every operational consumer calls it
+
+- **Date.** 2026-08-11 (SSP-3A). **Status.** **accepted.**
+  **ADR-208 is NOT rewritten** — this records what closing it actually required.
+- **What ADR-208 decided, and still decides.** `product.active` is part of
+  operational eligibility and is **derived at read time**, never cascaded into
+  `OfferStatus` and never written into `eligibility_status`. SSP-3A implements
+  that decision unchanged. Nothing in ADR-208 is superseded, softened or
+  reinterpreted.
+- **What ADR-208 assumed, and what implementation found.** It described the gap
+  through one consumer — `AvailabilityRepository::supplyOffers()`, which does
+  not join `ps_product` at all — and specified "the eligibility read is
+  corrected". Measurement before writing any code found **five** places that
+  answer the eligibility question, not one. Four ignored `product.active`
+  entirely; the fifth, the SSP-2 read model, had the right answer in a private
+  expression it shared with nobody.
+- **The fifth was nearly missed.**
+  `ReplenishmentOfferSelectionService::validateSelection()` re-checks
+  eligibility at **approval** time, not selection time. Fixing only the readers
+  that *list* offers would have left a request approvable against an offer that
+  selection had already begun refusing.
+- **Decision.** The rule becomes a single pure domain policy,
+  `OfferSupplyEligibility`, and **every** operational consumer calls it. No
+  consumer may restate the conditions, in SQL or in PHP.
+- **The contract is the anti-drift mechanism, not the class.** A shared class
+  that different callers feed different columns drifts exactly like duplicated
+  SQL did — the P7A lesson (ADR-098). So `requiredFields()` names the eight
+  facts, a row missing any of them is **refused** rather than defaulted, and the
+  refusal has its own reason (`eligibility_row_incomplete`). Fail closed and say
+  which fact was missing.
+- **The join is LEFT, deliberately.** A deleted catalogue product must arrive as
+  NULL and be refused as `product_missing`, not vanish from the result set with
+  no explanation. An INNER JOIN would turn "this offer's product is gone" into
+  "this offer does not exist", which is a different and worse sentence.
+- **Filter or annotate, decided per consumer, not globally.** Availability and
+  replenishment selection must not *return* an ineligible offer, so they filter.
+  The back office and the cooperative space must still *show* it, with a named
+  reason — visibility is not eligibility. An operator who cannot see a blocked
+  offer cannot unblock it, and a cooperative whose offer silently disappeared
+  opens a support ticket.
+- **Historical reason codes are mapped, not replaced.** `validateSelection()`
+  keeps reporting `offer_not_eligible` and `cooperative_not_eligible` to its
+  existing callers; the two new refusals surface under their own names because
+  nothing reported them before. No existing test was weakened to accept a
+  renamed code.
+- **A second implementation is an ERROR, watched at runtime.**
+  `offer_eligibility_rule_duplicated` flags any file that tests both an offer's
+  eligibility state and a cooperative's verification — that combination is the
+  rule. Source is read through `ModuleSourceIndex` (ADR-199) with comments
+  stripped (ADR-165). The check's own first draft violated ADR-199 and topic 561
+  caught it.
+- **Behaviour changed on purpose, on explicit product-owner authorisation.** An
+  inactive catalogue product is no longer an operationally eligible supply
+  source. Authorised for SSP-3A only; it authorises no offer transition, no
+  seller write and no inventory write.
+- **Proved without touching the catalogue.** The defect was reproduced against a
+  product that was **already** inactive (#1137). Product #1253 was never
+  deactivated to demonstrate a rule, and is still active and still 66.
+- **No schema, no version, no migration.** Nothing persistent changed, so
+  nothing was bumped and no empty upgrade file was manufactured.

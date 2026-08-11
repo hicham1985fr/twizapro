@@ -108,3 +108,21 @@ The reservation candidate query applies the same eligibility for its join, and
 a diagnostic re-checks every live allocation against it — an allocation against
 a batch this policy would now exclude is reported, never silently corrected
 (ADR-125).
+
+## Supply eligibility moved out of this file (SSP-3A, 2026-08-11)
+
+Two different questions used to live here. **Are there units, and of what
+quality** is still this policy, unchanged: thirteen factual columns, the same
+classification, the same diagnostic.
+
+**Is the offer behind them a supply candidate at all** is no longer answered
+here. `AvailabilityRepository::supplyOffers()` used to restate the six offer and
+cooperative conditions in its own `WHERE` clause — and never joined `ps_product`
+at all, so a product TWIZA had switched off still yielded supply options. It now
+selects the eight facts and calls `OfferSupplyEligibility::filter()`.
+
+The two answers are deliberately independent. An offer can be a perfectly
+eligible supply candidate with **no stock at all** — that is what
+`made_to_order` means (ADR-091) — and units can exist behind an offer that is no
+longer a candidate, which is exactly what a withdrawn product produces. See
+[SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md), ADR-208 and ADR-212.

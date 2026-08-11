@@ -155,3 +155,22 @@ No write privilege was invented to make the difference visible.
 reservation, fulfilment, settlement or return created · `ActorType` unchanged ·
 no Multistore · `authoritative_twiza` still refused · no catalogue write · no
 `stock_available` write · Pilot 1 untouched.
+
+## The read model's private eligibility rule is gone (SSP-3A, 2026-08-11)
+
+SSP-2 answered "can this offer actually supply anything right now" itself,
+inside `CooperativeSpaceReadModel`, because the domain did not answer it at all.
+That private expression was **correct** — it was the only one of the five
+consumers that checked `product.active` — and it was still a liability, because
+a cooperative and the availability engine were free to disagree with no
+mechanism keeping them in step.
+
+The read model now **asks** `OfferSupplyEligibility` rather than deciding. What
+a cooperative sees is what availability and replenishment see, by construction.
+`CooperativeSpaceRepository::offers()` supplies the eight required facts.
+
+Nothing about the surface changed: the offer is still **shown**, still marked
+approved, and now carries `supply_ready = false` with `product_withdrawn = true`
+rather than a bare boolean. Visibility is not eligibility — a cooperative whose
+offer silently disappeared would file a support ticket. See
+[SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md) and ADR-212.

@@ -61,3 +61,23 @@ supply phase would become the policy.
 
 Not trusted from the draft. It can lapse between a draft being prepared and
 somebody approving it (ADR-147).
+
+## Both eligibility reads are one function now (SSP-3A, 2026-08-11)
+
+`eligibleOffers()` and `validateSelection()` each carried their own copy of the
+conditions, and **neither looked at `product.active`**. Both now call
+`OfferSupplyEligibility` — `filter()` when selecting, `decide()` when
+revalidating at approval.
+
+§5 above is why the second one matters and why SSP-3A refused to fix only the
+listing readers: eligibility is revalidated at approval precisely because it can
+lapse between a draft being prepared and somebody approving it (ADR-147), and a
+product being switched off is one of the ways it lapses. Fixing selection alone
+would have left a request approvable against an offer selection had already
+begun refusing.
+
+The reason codes callers already receive — `offer_not_eligible` and
+`cooperative_not_eligible` — are **mapped** from the new reasons, not replaced.
+`product_inactive` and `product_missing` surface under their own names, because
+nothing was reporting them before. See
+[SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md) and ADR-212.

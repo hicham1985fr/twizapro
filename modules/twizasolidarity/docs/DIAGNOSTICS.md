@@ -570,3 +570,30 @@ A divergence is reported as a WARNING. It is a fact about two systems, not a
 defect in this module, and an error would put the health screen permanently red
 for the condition P14 exists to observe rather than to fix. A negative ledger
 stays an error.
+
+## SSP-3A — two checks on the eligibility rule itself
+
+**615 checks / 3 known warnings** on this installation. Both are described in
+[SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md).
+
+`offer_approved_product_inactive` — **WARNING**, one SQL count. An approved,
+eligible, active offer whose catalogue product is inactive. **Not an error.**
+Since SSP-3A the situation is handled correctly everywhere: the offer keeps its
+approval, its stock stays in the ledger, and every consumer refuses it as
+`product_inactive` (ADR-208, ADR-212). It is reported because a cooperative
+sitting on approved terms it cannot supply is a fact an operator should know —
+sometimes the deactivation is deliberate and temporary, and sometimes the
+product was switched off and forgotten.
+
+`offer_eligibility_rule_duplicated` — **ERROR**, and it reads SOURCE rather than
+rows. It looks for a second implementation of the supply-eligibility rule. The
+signature of a duplicate is a file that tests **both** an offer's eligibility
+state **and** a cooperative's verification in the same place; that combination
+*is* the rule, and nothing else has a reason to write it.
+`OfferSupplyEligibility.php` and this repository are exempt — the rule, and the
+file that must name the columns in order to look for them.
+
+It walks the tree through `ModuleSourceIndex` (ADR-199) and strips comments
+first (ADR-165). Both constraints were learned the expensive way, and both were
+tested here: its own first draft instantiated `RecursiveDirectoryIterator`
+directly and topic 561 failed it.

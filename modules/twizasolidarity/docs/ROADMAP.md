@@ -1286,3 +1286,48 @@ warnings · 34/34 isolation re-run with zero residue · Pilot 1 and
 
 **SSP-3 not started, and gated: ADR-208's `product.active` gap must be resolved
 and the write state-machine scope reviewed first.**
+
+## SSP-3A — Canonical product/offer supply eligibility — **done** (2026-08-11)
+
+**The ADR-208 gate in front of SSP-3 is closed.** See
+[SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md) and ADR-212.
+
+ADR-208 described the gap through one consumer. Measurement found **five**
+places answering the eligibility question: four ignored `product.active`
+outright and the fifth — SSP-2's read model — had the right answer in a private
+expression. The fifth consumer,
+`ReplenishmentOfferSelectionService::validateSelection()`, re-checks at
+**approval** time, so fixing only the listing readers would have left a request
+approvable against an offer selection had already begun refusing.
+
+One pure domain policy now, `OfferSupplyEligibility`, called by all five. Eight
+required facts, refused rather than defaulted when a reader forgets one; nine
+named reasons; nothing stored. Availability and replenishment selection filter;
+the back office, the cooperative space and approval **annotate**, because
+visibility is not eligibility.
+
+**Behaviour changed on purpose, on explicit product-owner authorisation:** an
+inactive catalogue product is no longer an operationally eligible supply source.
+Proved against a product that was **already** inactive (#1137) — #1253 was never
+deactivated to demonstrate a rule.
+
+Two diagnostics added: `offer_approved_product_inactive` (WARNING) and
+`offer_eligibility_rule_duplicated` (ERROR).
+
+No schema change, no version bump, no migration. 10 228 assertions / 0 · 256
+files lint-clean · 615 diagnostics / 3 known warnings · live verification 38/38
+with zero residue · read-only live state 41/41 with zero writes · eleven
+mutations, all caught.
+
+**Five of those mutations survived the first run** and both weak topics were
+strengthened rather than the mutations dropped: 607 had accepted a surviving
+`use` statement as proof the call still existed, and 608 had let one query's
+`LEFT JOIN` vouch for another query's `INNER JOIN` in the same file.
+
+**SSP-3B not started.** SSP-3A opens no write path: no offer transition, no
+seller write, no `approved → pending_review`, no product proposal, no inventory
+write.
+
+**Gates remaining:** `quickorder` contract proof and a real downstream
+order-chain proof before SSP-6 · correct tax configuration and explicit
+settlement governance before SSP-7 (ADR-209).

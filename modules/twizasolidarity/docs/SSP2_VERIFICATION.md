@@ -328,3 +328,22 @@ recorded in §10 as a step that changed nothing and did not fix the fault.
 traces above, because SSP-1 records every context resolution by design. The
 eleventh is the `membership.granted` event. No business row was created,
 modified or deleted.
+
+## What SSP-3A's mutations later found in these same topics (2026-08-11)
+
+Topic 599 was restated once more. SSP-3A **deleted** the private expression it
+pinned — the read model asks `OfferSupplyEligibility` now — so the topic was
+pointing at code that no longer existed. It pins the replacement invariant
+instead: `decide()` is used, and `$ready = $productActive` is gone.
+
+And the same lesson arrived twice more, in topics written during SSP-3A itself.
+607 asked whether the string `OfferSupplyEligibility` appeared anywhere in a
+file; deleting the call and leaving the `use` statement passed, four separate
+mutations over. 608 asked whether a `LEFT JOIN product` appeared anywhere in a
+file; `AvailabilityRepository` has a second query that also joins the catalogue,
+and it vouched for `supplyOffers()` after that join turned `INNER`.
+
+A whole-file assertion about a method is not an assertion about that method.
+Both now read a named method's body through a shared `php_method_body()` helper,
+and topic 597 — which had its own 1600-character copy of the same idea — was
+refactored onto it.

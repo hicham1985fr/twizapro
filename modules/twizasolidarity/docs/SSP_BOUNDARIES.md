@@ -100,7 +100,7 @@ snapshot, and each settlement line carries its own cooperative and unit price.
 | --- | --- |
 | SSP-1 | SSP-0 accepted |
 | SSP-2 | SSP-1 shipped and its isolation tests passing |
-| **SSP-3** | **the `product.active` eligibility gap resolved** (D6, ADR-208) |
+| **SSP-3** | ~~the `product.active` eligibility gap resolved~~ (D6, ADR-208) — **CLEARED by SSP-3A, 2026-08-11** (ADR-212, [SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md)) |
 | SSP-4 | SSP-3 |
 | SSP-5 | SSP-4; manual materialization procedure written (ADR-207) |
 | **SSP-6** | **`quickorder` contract proof, and a real downstream order-chain proof** — the reservation, fulfilment, settlement and return tables hold **zero rows** today, and `TS_CONTRACT_ENTRY_POINT` does not exist |

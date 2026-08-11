@@ -2901,3 +2901,71 @@ the publication and Pilot 1 are identical.
 
 10 050 assertions / 0. 255 module files lint-clean. 613 diagnostics / 3 known
 warnings. Isolation re-run 34/34 with zero residue.
+
+## SSP-3A — canonical supply eligibility (2026-08-11)
+
+**The gap was reproduced before a line was written, and reproduced without
+touching the catalogue.** Catalogue product **#1137 was already inactive**, so
+the defect could be measured against a real withdrawn product rather than one
+this phase switched off. Product #1253 — Pilot 1's product — was never
+deactivated to demonstrate a rule, and is still active and still 66.
+
+**ADR-208 said one consumer. There were five.** Availability did not join
+`ps_product` at all; replenishment selection did not either; **replenishment
+approval** did not either; the back office joined it for display only; and
+SSP-2's read model had the right answer in a private expression it shared with
+nobody. `validateSelection()` is the one the governance review nearly missed —
+it re-checks at approval time, so a request could have been approved against an
+offer selection had already begun refusing. ADR-208 was **not rewritten**;
+ADR-212 records what closing it actually required.
+
+**Two PHP comments were nearly shipped to MySQL.** The first draft of the
+`OfferRepository` and `CooperativeSpaceRepository` migrations put explanatory
+comments *inside* the SQL string literal, where they would have travelled to the
+database on every query. Moved outside the string.
+
+**The verification harness had to be corrected twice before it was evidence.**
+`AvailabilityService::describe()` does not exist — the method is `answer()`, and
+it returns an object, not an array. And a heredoc inside a single-quoted `php -r`
+string is a parse error, so the diagnostic method was written to a file and
+inserted by script instead.
+
+**The new diagnostic violated ADR-199 and the suite caught it.**
+`eligibilityRuleDuplicatedOutsidePolicy()` walked the tree with
+`RecursiveDirectoryIterator` directly. Topic 561 exists precisely to stop a
+second tree-walker appearing, and it failed on code written in the same session
+that reaffirmed the rule. Rewritten onto `ModuleSourceIndex`.
+
+**Five of eleven mutations survived the first pass, and that was the useful
+result.** Topic 607 asked whether the string `OfferSupplyEligibility` appeared
+anywhere in the file — so deleting the call and leaving the `use` statement
+passed, four times over. Topic 608 asked whether a `LEFT JOIN product` appeared
+anywhere in the file — and `AvailabilityRepository` has a second query that also
+joins the catalogue, which vouched for `supplyOffers()` after its join turned
+`INNER`. Whole-file assertions about a method are not assertions about that
+method. Both were strengthened onto a shared `php_method_body()` helper; topic
+597 was refactored onto it too, so one slicing rule exists rather than two. No
+mutation was dropped and no production code was weakened.
+
+**Three existing topics were restated, none weakened.** 561 caught a real
+ADR-199 violation and the *code* was fixed. 597 sliced methods with a fixed
+1600-character window that SSP-3A's wider `offers()` outgrew — a fixed window is
+a guess about how long a method is allowed to be. 599 pinned the literal private
+expression SSP-3A deleted on purpose, and now pins the invariant that replaced
+it.
+
+**The live state check writes nothing, and does not trust this session's
+memory.** The "before" side of every comparison is the pre-SSP-3A dump taken
+before the first write. It deliberately builds its `CooperativeContext` from the
+verified membership row rather than calling `resolveForCustomer()`, because that
+method records an audit event and this script issues zero writes. 41/41.
+
+Its first run reported two failures and both were defects in the *check*: the
+batch table has no quantity column — on-hand is the sum of the ledger, which is
+the point of ADR-073 — and the dump parser collapsed a bare `NULL` and a quoted
+`''` to the same value, then reported offer #289's three NULL columns as drift.
+
+10 228 assertions / 0. 256 module files lint-clean. 615 diagnostics / 3 known
+warnings — the same three as before SSP-3A. Live verification 38/38, residue
+none. Pilot 1, all 77 `stock_available` rows, the ledger and the publication
+byte-identical to the pre-phase dump. No schema, no version, no migration.

@@ -133,6 +133,11 @@ restore when the product is switched back on.
 
 **Required before SSP-3 ships. Not implemented in SSP-0.** → **ADR-208**
 
+**Implemented in SSP-3A (2026-08-11) → ADR-212.** D6 is unchanged; what changed
+is the count. It was written expecting one eligibility read to be corrected;
+there were **five**, and the fifth revalidates at approval time rather than
+selection time. See [SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md).
+
 ---
 
 ## D7 — Business-entity data is a distinct class from buyer personal data
