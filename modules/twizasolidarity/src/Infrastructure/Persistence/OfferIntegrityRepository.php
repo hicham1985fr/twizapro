@@ -28,6 +28,7 @@ use Twiza\Solidarity\Domain\Offer\CapacityPeriod;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
+use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
 final class OfferIntegrityRepository
 {
@@ -41,9 +42,21 @@ final class OfferIntegrityRepository
     /** @var \Db */
     private $db;
 
-    public function __construct(?\Db $db = null)
+    /**
+     * The ONE class that walks the module tree (ADR-199).
+     *
+     * Injected rather than constructed inline so the shared, already-warm
+     * index is reused: a diagnostic that opened its own reader would read the
+     * same files a second time, which is the 876 ms P17 removed.
+     *
+     * @var ModuleSourceIndex
+     */
+    private $source;
+
+    public function __construct(?\Db $db = null, ?ModuleSourceIndex $source = null)
     {
         $this->db = $db ?: \Db::getInstance(_PS_USE_SQL_SLAVE_);
+        $this->source = $source ?: ModuleSourceIndex::shared();
     }
 
     /**
@@ -89,6 +102,9 @@ final class OfferIntegrityRepository
             $this->productSelectorUnavailable(),
             $this->migrationErrorCollectorUnavailable(),
             $this->intendedNullPersistedAsZero(),
+            /* SSP-3A — one canonical eligibility rule. */
+            $this->approvedOfferOnInactiveProduct(),
+            $this->eligibilityRuleDuplicatedOutsidePolicy(),
         ];
     }
 
@@ -681,5 +697,93 @@ final class OfferIntegrityRepository
             'SELECT COUNT(*) ' . $from,
             'SELECT o.`code` ' . $from
         );
+    }
+
+    /* ═══════════════════ SSP-3A — canonical eligibility ═══════════════════ */
+
+    /**
+     * An approved, eligible, active offer whose catalogue product is inactive.
+     *
+     * NOT an error. Since SSP-3A this is handled correctly everywhere: the
+     * offer keeps its approval, its stock stays in the ledger, and every
+     * consumer refuses it as `product_inactive` (ADR-208).
+     *
+     * It is reported because it is a situation an operator should know about.
+     * A cooperative is sitting on approved terms it cannot currently supply,
+     * and somebody decided that when they switched the product off. Sometimes
+     * that is deliberate and temporary; sometimes the product was switched off
+     * and forgotten.
+     */
+    private function approvedOfferOnInactiveProduct(): array
+    {
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+                 INNER JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
+                 WHERE o.`active` = 1 AND o.`status` = "approved"
+                   AND o.`eligibility_status` = "eligible" AND p.`active` = 0';
+
+        return $this->result(
+            'offer_approved_product_inactive',
+            self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT o.`code` ' . $from
+        );
+    }
+
+    /**
+     * A second implementation of the supply-eligibility rule.
+     *
+     * The defect SSP-3A existed to remove: five readers, each with its own copy
+     * of the conditions, three of which never checked the catalogue. The rule
+     * is `OfferSupplyEligibility` now, and this looks for anybody rebuilding it
+     * in SQL.
+     *
+     * The signature of a duplicate is a file that tests BOTH an offer's
+     * eligibility state AND a cooperative's verification in the same place —
+     * that combination is the rule, and nothing else has a reason to write it.
+     *
+     * Comments are stripped first. A scanner that reads its own prose reports
+     * itself, and this module has paid for that five times (ADR-165).
+     */
+    private function eligibilityRuleDuplicatedOutsidePolicy(): array
+    {
+        $offenders = [];
+
+        /* The rule itself, and this file — which must name the columns in order
+           to look for them. */
+        $exempt = ['OfferSupplyEligibility.php', 'OfferIntegrityRepository.php'];
+
+        /* Through ModuleSourceIndex, never a directory walk of its own. P17
+           established that exactly one class walks this tree: a fifteenth
+           diagnostic that starts walking puts the 876 ms back, and topic 561
+           is what notices (ADR-199). The first draft of this check walked the
+           tree itself and topic 561 caught it. */
+        foreach ($this->source->paths(['src/Application', 'src/Infrastructure', 'src/Domain']) as $path) {
+            $name = basename($path);
+
+            if (in_array($name, $exempt, true)) {
+                continue;
+            }
+
+            /* Comments stripped. A scanner that reads its own prose reports
+               itself, and this module has paid for that five times (ADR-165). */
+            $code = $this->source->withoutComments($path);
+
+            $offerRule = preg_match('/eligibility_status`?\s*=\s*[\'"]?eligible/i', $code) === 1;
+            $cooperativeRule = preg_match('/verification_status`?\s*=\s*[\'"]?verified/i', $code) === 1;
+
+            if ($offerRule && $cooperativeRule) {
+                $offenders[] = $name;
+            }
+        }
+
+        sort($offenders);
+
+        return [
+            'key' => 'offer_eligibility_rule_duplicated',
+            'severity' => self::SEVERITY_ERROR,
+            'count' => count($offenders),
+            'sample' => implode(', ', $offenders),
+            'target' => 'AdminTsCooperativeOffers',
+        ];
     }
 }

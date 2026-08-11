@@ -428,6 +428,9 @@ class DiagnosticsService
             'offer_active_not_eligible' => 'Active offers that are not marked eligible',
             'offer_missing_initial_price_history' => 'Offers with no opening price-history row',
             'offer_price_history_out_of_sync' => 'Offers whose latest price-history entry differs from the current price',
+            /* SSP-3A — one canonical supply-eligibility rule (ADR-208). */
+            'offer_approved_product_inactive' => 'Approved offers whose catalogue product is currently inactive — kept, but not supplying',
+            'offer_eligibility_rule_duplicated' => 'A second implementation of the supply-eligibility rule outside the canonical policy',
             'offer_test_fixture_records' => 'Offer test fixtures still present',
             'offer_orphan_price_history' => 'Price-history rows whose offer is missing',
             'offer_usage_guard_not_registered' => 'The cooperative usage guard does not count offers',
