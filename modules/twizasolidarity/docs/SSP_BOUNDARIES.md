@@ -136,3 +136,29 @@ records · deciding made-to-order semantics silently · deciding allocation
 fairness silently.
 
 **None of these was triggered by SSP-0.**
+
+## The first write surface — boundary restated before it is built (SSP-3B review, 2026-08-11)
+
+`writableResources()` already returns `OFFER` and `PRODUCT_PROPOSAL`, written in
+SSP-1 for this phase. `neverWritableResources()` already blocks the ledger,
+receiving, reservation, fulfilment, settlement, return, publication, parity,
+catalogue product, replenishment, price history, membership and the audit log.
+None of that changes.
+
+Three gaps the review found, none of them a defect today:
+
+1. **`OwnedResource` has no revision type.** An unknown type fails closed, which
+   is right — but it means the revision resource must be added deliberately,
+   with a class and an owner column.
+2. **The role model has no action dimension.** `CooperativeRole::mayReach()`
+   answers *role × resource*; "operator may edit a draft but may not submit it"
+   is not expressible.
+3. **`OfferRepository::save()` writes the whole row**, `status`,
+   `eligibility_status` and `active` included. It is an employee-facing writer
+   and SSP must never reach it.
+
+The invariant for every future write, unchanged from
+`CooperativeAccessPolicy::describe()`: a client-supplied identifier may name a
+row; it can never establish the context that judges it.
+
+See [SSP3B_GOVERNANCE_REVIEW.md](SSP3B_GOVERNANCE_REVIEW.md) §9.

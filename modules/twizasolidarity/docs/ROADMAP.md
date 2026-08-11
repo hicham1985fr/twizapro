@@ -1331,3 +1331,46 @@ write.
 **Gates remaining:** `quickorder` contract proof and a real downstream
 order-chain proof before SSP-6 · correct tax configuration and explicit
 settlement governance before SSP-7 (ADR-209).
+
+## SSP-3B — Offer revision model — **governance review done, awaiting owner decisions** (2026-08-11)
+
+Review only. Nothing implemented: no schema, no migration, no version change,
+no controller, no service, no template, no business-data write. See
+[SSP3B_GOVERNANCE_REVIEW.md](SSP3B_GOVERNANCE_REVIEW.md).
+
+**Model A is not expressible in the accepted state machine.** Mutate-and-
+re-review needs `approved → pending_review`, which `OfferStatus::transitions()`
+does not contain and SSP-0 §2 deliberately excluded. Adding it would leave
+`approved`, force `active = 0`, and make `OfferSupplyEligibility` return
+`offer_inactive` — so all five SSP-3A consumers would drop the offer the moment
+a cooperative proposed a price change. That is the exact outcome the owner's
+invariant forbids.
+
+**The historical-safety question is answered, and the answer is that the
+architecture already guarantees it.** `purchase_price` freezes into
+`purchase_price_snapshot` at receiving commit; `updateBatch()`'s whitelist
+excludes every snapshot column; settlement prices from the batch snapshot and an
+ERROR-level diagnostic enforces it; reservations and fulfilment carry no price
+at all. Approving a revision cannot retroactively change money.
+
+**Model B is recommended** — a pending revision beside an untouched approved
+offer — with Model C (immutable versions) documented as the escape hatch if
+terms ever need effective dating. Model B needs **zero change to the five
+SSP-3A consumers**, because a revision is not an offer.
+
+**The price-history attribution gate is resolved by construction, not by
+schema.** A cooperative writes a revision, never a price; `ts_offer_price_history`
+records the price becoming operational, which only happens because an employee
+approved it. `ActorType` is not widened — ADR-204 holds.
+
+**The largest structural finding:** `CooperativeRole::mayReach()` answers
+*role × resource* and has no action dimension, so "operator may edit a draft but
+may not submit it" cannot be expressed today.
+
+**Roadmap collision returned to the owner:** the accepted roadmap places TWIZA
+offer review in **SSP-4**, and SSP-3B as briefed contains it. No phase renamed
+here.
+
+**Thirteen owner decisions are outstanding**, listed in §19 of the review. No
+ADR was written — this project does not write one for a question the owner has
+not answered. Latest ADR remains **212**; next free is **213**.

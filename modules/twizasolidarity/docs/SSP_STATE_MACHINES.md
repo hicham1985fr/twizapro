@@ -147,3 +147,33 @@ a cooperative's state is owned by this module and the change is an act of
 governance. Product activity is owned by PrestaShop and is an act of
 merchandising. Different owner, different mechanism. See
 [SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md) and ADR-212.
+
+## A revision is a second machine, not a sixth state (SSP-3B review, 2026-08-11)
+
+§2 above stays exactly as accepted. The offer machine gains no state and no
+transition, and in particular **no `approved → pending_review`** — which is
+precisely why the revision model was reached for. Leaving `approved` would clear
+`active`, and `OfferSupplyEligibility` would then refuse the offer as
+`offer_inactive` merely because somebody proposed a new price.
+
+The proposed revision machine, five states, design only:
+
+```
+draft ──→ submitted ──┬──→ approved (terminal, promotes onto the base offer)
+  ↑                   ├──→ rejected  (terminal, evidence)
+  │                   └──→ conflict  (terminal, the base moved underneath it)
+  └── withdrawn (terminal, the cooperative's only exit)
+```
+
+**No `changes_requested`.** §3 justified that state on the *product proposal*
+machine because a proposal carries prose and media and asking for a correction
+is the ordinary case. A revision carries seven numbers; rejection with a reason
+followed by a new revision says the same thing without a state.
+
+`conflict` is not workflow decoration. It is the refusal that stops a stale
+full-snapshot revision from restoring a value TWIZA has since changed —
+refusing rather than merging, for the reason ADR-210 refused to pick a
+cooperative for an ambiguous customer.
+
+See [SSP3B_GOVERNANCE_REVIEW.md](SSP3B_GOVERNANCE_REVIEW.md) §12. Not
+implemented, and several of its questions are still the owner's.

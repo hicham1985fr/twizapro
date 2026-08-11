@@ -2969,3 +2969,66 @@ the point of ADR-073 — and the dump parser collapsed a bare `NULL` and a quote
 warnings — the same three as before SSP-3A. Live verification 38/38, residue
 none. Pilot 1, all 77 `stock_available` rows, the ledger and the publication
 byte-identical to the pre-phase dump. No schema, no version, no migration.
+
+## SSP-3B — governance review (2026-08-11)
+
+Review only. No schema, no migration, no version change, no code. The evidence
+below came from reading the repository and querying production read-only; not
+one business row was written, and no fixture was created.
+
+**The owner's preferred model turned out to be the only one the state machine
+allows, for a reason the brief did not name.** `OfferStatus::transitions()` has
+no `approved → pending_review`. Adding it is not a small edit: leaving
+`approved` makes `canBeActive()` false, `active` must go to 0, and
+`OfferSupplyEligibility` then returns `offer_inactive` — so all five SSP-3A
+consumers would drop the offer the instant a cooperative proposed a new price.
+Model A does not merely risk the owner's invariant; it inverts it.
+
+**The historical-safety question was answered by reading the whitelist.**
+`StockRepository::updateBatch()` writes lot reference, production date, expiry
+date, block reason, notes and `updated_at` — and no `*_snapshot` column. The
+snapshot is written once, at `createBatch()`, from the offer's price at that
+moment. Settlement then prices from `b.purchase_price_snapshot`, and
+`settlement_line_price_not_batch_snapshot` is an ERROR-level check that it did.
+Reservations and fulfilment carry no price column at all. Approving a revision
+cannot reach money, and this needed no new architecture to be true.
+
+**ADR-147 had already solved the same problem one level down.**
+`quoted_purchase_price` freezes an offer's price onto a replenishment item, and
+`snapshot_without_explanation` reports drift as information rather than as an
+error, because "a price can legitimately change after approval, and the frozen
+snapshot is the point". SSP-3B is that shape again, and the recommendation
+follows it rather than inventing a parallel mechanism.
+
+**The price-history gate dissolved rather than needing a schema.** The table has
+one actor column, `changed_by_employee`, and `save()` writes `max(0, $employeeId)`
+— so an SSP call would record 0, meaning "unknown". But under a revision model a
+cooperative never writes a price; it writes a revision. The history row is
+written when the price becomes operational, and that only happens because an
+employee approved it. Nothing false gets recorded, `ActorType` is not widened,
+and ADR-204 holds. The only open question is provenance linkage, which is one
+nullable column and the owner's call.
+
+**Three gaps found in the write surface, none of them a defect today.**
+`OwnedResource` has no revision type — it fails closed, which is correct, but
+means the type must be added deliberately. `OfferRepository::save()` writes the
+whole row including `status`, `eligibility_status` and `active`, so SSP must
+never reach it. And the largest one: `CooperativeRole::mayReach()` answers
+*role × resource* and has no action dimension, so the operator/owner split on
+submission — which the brief proposes — is not expressible in the current
+policy at all. That is returned as an owner decision about policy, not a
+mechanism chosen here.
+
+**A roadmap collision, surfaced rather than resolved.** The accepted roadmap
+puts TWIZA offer review in SSP-4; SSP-3B as briefed contains it. Shipping only
+the cooperative side would leave revisions nobody can approve. No phase was
+renamed.
+
+Thirteen owner decisions returned. **No ADR written** — this project does not
+write one for a question the owner has not answered. Latest remains 212.
+
+Baseline confirmed unchanged throughout: 1.8.0 · schema 18 · mode `observe` ·
+`_PS_MODE_DEV_` false · 10 228 assertions / 0 · 615 diagnostics / 3 known
+warnings · offer #289 approved/eligible/active at 60 MAD · batch #677 snapshot
+60 MAD, ledger +3 · publication `reverted` · product #1253 active, 66 ·
+membership #140 ↔ #303 `operator` · 12 audit events.
