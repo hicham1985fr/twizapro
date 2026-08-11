@@ -30,8 +30,8 @@ namespace Twiza\Solidarity\Application\Access;
 use Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
 use Twiza\Solidarity\Domain\Access\OwnedResource;
-use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
+use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeSpaceRepository;
 
 final class CooperativeSpaceReadModel
@@ -137,19 +137,17 @@ final class CooperativeSpaceReadModel
 
                `status` / `eligibility_status` are what TWIZA has RECORDED.
                `supply_ready` is whether this offer could actually serve a
-               customer right now — which additionally requires the catalogue
-               product to be active.
+               customer right now.
 
-               The domain still ignores `product.active` (ADR-208, SSP-3). Until
-               it does not, showing the recorded value alone would tell a
-               cooperative it can supply a product TWIZA has withdrawn. This is
-               a read-side correction of a false statement, not the domain fix. */
-            $productActive = $row['product_active'] !== null && (int) $row['product_active'] === 1;
-
-            $ready = $productActive
-                && (int) $row['active'] === 1
-                && $status === OfferStatus::APPROVED
-                && (string) $row['eligibility_status'] === OfferEligibility::ELIGIBLE;
+               SSP-2 answered the second question here, privately, because the
+               domain did not answer it at all. SSP-3A made it a domain policy,
+               so this now ASKS rather than decides — and a cooperative sees
+               exactly what availability and replenishment see, by construction
+               rather than by two people keeping two conditions in step
+               (ADR-208). */
+            $decision = OfferSupplyEligibility::decide($row);
+            $ready = $decision['eligible'];
+            $productActive = $decision['reason'] !== OfferSupplyEligibility::REASON_PRODUCT_INACTIVE;
 
             if ($ready) {
                 ++$supplyReady;

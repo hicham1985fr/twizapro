@@ -22,6 +22,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
+use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferValidator;
 
 final class OfferRepository
@@ -106,12 +107,25 @@ final class OfferRepository
                 . ' OR pa.`id_product` <> o.`id_product`))';
         }
 
+        /* The SELECT below also aliases the factual row shape
+           `OfferSupplyEligibility` requires, under exactly its names.
+           `product_found` and `product_active` were already there for display;
+           the rest are added so the policy that governs availability and
+           replenishment can be applied here too.
+
+           The comment lives HERE and not inside the string: a PHP comment
+           written between quotes is shipped to MySQL on every call. It parses,
+           which is exactly why nobody notices. */
         $rows = $this->db->executeS(
             'SELECT o.*, c.`legal_name` AS `cooperative_name`, c.`status` AS `cooperative_status`,
                     c.`verification_status` AS `cooperative_verification`, c.`active` AS `cooperative_active`,
                     pl.`name` AS `product_name`, p.`id_product` AS `product_found`,
                     p.`active` AS `product_active`, p.`reference` AS `product_reference`,
-                    pa.`id_product` AS `combination_owner`, pa.`reference` AS `combination_reference`
+                    pa.`id_product` AS `combination_owner`, pa.`reference` AS `combination_reference`,
+                    o.`active` AS `offer_active`,
+                    o.`status` AS `offer_status`,
+                    o.`eligibility_status` AS `offer_eligibility_status`,
+                    c.`verification_status` AS `cooperative_verification_status`
              FROM `' . $this->t(self::TABLE) . '` o
              LEFT JOIN `' . $this->t('ts_cooperative') . '` c
                  ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
@@ -124,7 +138,28 @@ final class OfferRepository
              ORDER BY o.`updated_at` DESC, o.`id_ts_cooperative_product_offer` DESC'
         );
 
-        return is_array($rows) ? $rows : [];
+        /* ADMINISTRATIVE VISIBILITY IS NOT OPERATIONAL ELIGIBILITY.
+
+           Nothing is filtered out here, and nothing should be: an employee
+           reviewing offers needs to SEE the one whose product was withdrawn —
+           hiding it is how a problem becomes invisible at the exact moment
+           somebody could fix it.
+
+           What is added is the truth about it. Each row carries the canonical
+           decision and, when it is negative, the named reason. The screen can
+           then say "approved, but not currently supplying, because TWIZA
+           withdrew the product" instead of a bare "eligible" that is no longer
+           true (ADR-208). */
+        $out = [];
+
+        foreach ((array) $rows as $row) {
+            $decision = OfferSupplyEligibility::decide($row);
+            $row['supply_eligible'] = $decision['eligible'];
+            $row['supply_blocked_reason'] = $decision['reason'];
+            $out[] = $row;
+        }
+
+        return $out;
     }
 
     /** @return array<string, mixed>|null */

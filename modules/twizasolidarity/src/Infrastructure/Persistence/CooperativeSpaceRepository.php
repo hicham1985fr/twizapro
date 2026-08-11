@@ -105,6 +105,12 @@ final class CooperativeSpaceRepository
             return [];
         }
 
+        /* The SELECT below aliases the factual row shape
+           `OfferSupplyEligibility` requires, under exactly its names.
+           Duplicating the offer columns under a second alias is deliberate:
+           the display code reads `status`, the policy reads `offer_status`,
+           and a query that renamed one for the other would break the other
+           silently. */
         $rows = $this->db->executeS(
             'SELECT o.`id_ts_cooperative_product_offer`, o.`code`, o.`id_product`,
                     o.`id_product_attribute`, o.`purchase_price`, o.`currency_iso`,
@@ -113,9 +119,18 @@ final class CooperativeSpaceRepository
                     o.`production_capacity_quantity`, o.`production_capacity_period`,
                     o.`default_supply_mode`, o.`status`, o.`eligibility_status`,
                     o.`active`, o.`updated_at`,
-                    p.`active` AS `product_active`,
-                    pl.`name` AS `product_name`
+                    pl.`name` AS `product_name`,
+                    o.`active` AS `offer_active`,
+                    o.`status` AS `offer_status`,
+                    o.`eligibility_status` AS `offer_eligibility_status`,
+                    c.`active` AS `cooperative_active`,
+                    c.`status` AS `cooperative_status`,
+                    c.`verification_status` AS `cooperative_verification_status`,
+                    p.`id_product` AS `product_found`,
+                    p.`active` AS `product_active`
              FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+             LEFT JOIN `' . _DB_PREFIX_ . CooperativeRepository::TABLE . '` c
+                 ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
              LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
              LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
                  ON pl.`id_product` = o.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '

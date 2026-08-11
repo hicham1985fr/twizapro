@@ -27,8 +27,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Availability\AvailabilityQuery;
-use Twiza\Solidarity\Domain\Offer\OfferEligibility;
-use Twiza\Solidarity\Domain\Offer\OfferStatus;
+use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 
 final class AvailabilityRepository
 {
@@ -193,14 +192,18 @@ final class AvailabilityRepository
             return [];
         }
 
+        /* SCOPING only. The eligibility conditions that used to live here —
+           offer active/approved/eligible, cooperative active/approved/verified
+           — moved into `OfferSupplyEligibility`, which also checks the one
+           this query never had: whether the catalogue product is still active
+           (ADR-208).
+
+           They were correct as far as they went, and that was the problem:
+           four readers each carried their own copy, three of them without
+           `product.active`, and nothing made them agree. SQL now fetches
+           facts; the policy decides. */
         $where = [
             'o.`id_product` = ' . $query->idProduct(),
-            'o.`active` = 1',
-            'o.`status` = \'' . pSQL(OfferStatus::APPROVED) . '\'',
-            'o.`eligibility_status` = \'' . pSQL(OfferEligibility::ELIGIBLE) . '\'',
-            'c.`active` = 1',
-            'c.`status` = \'approved\'',
-            'c.`verification_status` = \'verified\'',
         ];
 
         /* P4 specificity: a combination question is served by an offer for
@@ -225,23 +228,38 @@ final class AvailabilityRepository
             $where[] = 'c.`id_ts_geo_city` = ' . $query->originCityId();
         }
 
+        /* Every column `OfferSupplyEligibility::requiredFields()` names, under
+           exactly those names, plus what the caller renders. A LEFT JOIN to
+           `product`, so a missing product arrives as NULL and is refused as
+           `product_missing` rather than vanishing from the result set with no
+           explanation. */
         $sql = 'SELECT o.`id_ts_cooperative_product_offer`, o.`code`, o.`id_ts_cooperative`,
                        o.`id_product`, o.`id_product_attribute`, o.`default_supply_mode`,
                        o.`preparation_days_min`, o.`preparation_days_max`,
                        o.`production_capacity_quantity`, o.`production_capacity_period`,
                        c.`legal_name` AS `cooperative_name`,
                        c.`id_ts_geo_region` AS `origin_region_id`,
-                       c.`id_ts_geo_city` AS `origin_city_id`
+                       c.`id_ts_geo_city` AS `origin_city_id`,
+                       o.`active` AS `offer_active`,
+                       o.`status` AS `offer_status`,
+                       o.`eligibility_status` AS `offer_eligibility_status`,
+                       c.`active` AS `cooperative_active`,
+                       c.`status` AS `cooperative_status`,
+                       c.`verification_status` AS `cooperative_verification_status`,
+                       p.`id_product` AS `product_found`,
+                       p.`active` AS `product_active`
                 FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
                 INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
                     ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+                LEFT JOIN `' . _DB_PREFIX_ . 'product` p
+                    ON p.`id_product` = o.`id_product`
                 WHERE ' . implode(' AND ', $where) . '
                 ORDER BY o.`id_product_attribute` DESC, o.`code` ASC';
 
         ++$this->queryCount;
         $rows = $this->db->executeS($sql);
 
-        return is_array($rows) ? $rows : [];
+        return OfferSupplyEligibility::filter(is_array($rows) ? $rows : []);
     }
 
     /**

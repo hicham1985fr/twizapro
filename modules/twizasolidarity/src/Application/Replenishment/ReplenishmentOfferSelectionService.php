@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Application\Replenishment;
 
 use Twiza\Solidarity\Domain\Replenishment\OfferSelectionPolicy;
+use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 
 final class ReplenishmentOfferSelectionService
 {
@@ -112,9 +113,16 @@ final class ReplenishmentOfferSelectionService
     {
         $rows = $this->db->executeS(
             'SELECT o.*, c.`status` AS `cooperative_status`, c.`verification_status`,
-                    c.`active` AS `cooperative_active`
+                    c.`active` AS `cooperative_active`,
+                    o.`active` AS `offer_active`,
+                    o.`status` AS `offer_status`,
+                    o.`eligibility_status` AS `offer_eligibility_status`,
+                    c.`verification_status` AS `cooperative_verification_status`,
+                    p.`id_product` AS `product_found`,
+                    p.`active` AS `product_active`
              FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
              LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+             LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
              WHERE o.`id_ts_cooperative_product_offer` = ' . (int) $idOffer
         );
 
@@ -138,17 +146,44 @@ final class ReplenishmentOfferSelectionService
                 'message' => 'That offer is for a different combination.'];
         }
 
-        if ((string) $offer['status'] !== 'approved' || (string) $offer['eligibility_status'] !== 'eligible'
-            || (int) $offer['active'] !== 1) {
-            return ['ok' => false, 'code' => 'offer_not_eligible',
-                'message' => 'That offer is not approved, eligible and active.'];
-        }
+        /* The FIFTH consumer of the same rule, and the one most easily missed:
+           eligibility is revalidated here at approval time, because it can
+           lapse between a draft being prepared and somebody approving it
+           (ADR-147). It carried its own inline copy of the six conditions —
+           and, like selection and availability, never looked at the catalogue.
 
-        if ((string) $offer['cooperative_status'] !== 'approved'
-            || (string) $offer['verification_status'] !== 'verified'
-            || (int) $offer['cooperative_active'] !== 1) {
-            return ['ok' => false, 'code' => 'cooperative_not_eligible',
-                'message' => 'That cooperative is not approved, verified and active.'];
+           A request could therefore be APPROVED for a product TWIZA had
+           withdrawn, even after selection began refusing it. One policy now
+           answers both. */
+        $decision = OfferSupplyEligibility::decide($offer);
+
+        if (!$decision['eligible']) {
+            /* The historical codes are preserved for the two families that
+               already had one — a caller branching on them keeps working — and
+               the catalogue reasons arrive under their own name rather than
+               being flattened into "offer not eligible", which would send an
+               operator to look at the wrong record. */
+            $codes = [
+                OfferSupplyEligibility::REASON_OFFER_INACTIVE => 'offer_not_eligible',
+                OfferSupplyEligibility::REASON_OFFER_NOT_APPROVED => 'offer_not_eligible',
+                OfferSupplyEligibility::REASON_OFFER_NOT_ELIGIBLE => 'offer_not_eligible',
+                OfferSupplyEligibility::REASON_COOPERATIVE_INACTIVE => 'cooperative_not_eligible',
+                OfferSupplyEligibility::REASON_COOPERATIVE_NOT_APPROVED => 'cooperative_not_eligible',
+                OfferSupplyEligibility::REASON_COOPERATIVE_NOT_VERIFIED => 'cooperative_not_eligible',
+            ];
+
+            $messages = [
+                'offer_not_eligible' => 'That offer is not approved, eligible and active.',
+                'cooperative_not_eligible' => 'That cooperative is not approved, verified and active.',
+                OfferSupplyEligibility::REASON_PRODUCT_MISSING => 'That offer\'s catalogue product no longer exists.',
+                OfferSupplyEligibility::REASON_PRODUCT_INACTIVE => 'That offer\'s catalogue product is currently inactive, so it cannot be supplied.',
+                OfferSupplyEligibility::REASON_INCOMPLETE_ROW => 'The offer could not be judged: a required fact was missing.',
+            ];
+
+            $code = $codes[$decision['reason']] ?? $decision['reason'];
+
+            return ['ok' => false, 'code' => $code,
+                'message' => $messages[$code] ?? 'That offer is not usable.'];
         }
 
         return ['ok' => true, 'code' => 'eligible', 'message' => 'The offer is usable.'];
@@ -195,15 +230,30 @@ final class ReplenishmentOfferSelectionService
             ? ' AND o.`id_product_attribute` IN (0, ' . (int) $idProductAttribute . ')'
             : ' AND o.`id_product_attribute` = 0';
 
+        /* The six eligibility conditions that used to be inline here are now
+           `OfferSupplyEligibility`, which also applies the one this query never
+           had: whether the catalogue product is still active.
+
+           Replenishment asking a cooperative to supply a product TWIZA has
+           withdrawn is the plainest form of the ADR-208 defect — it would put
+           real goods in a van for something nobody can sell. SQL fetches the
+           facts; the policy decides. */
         $rows = $this->db->executeS(
-            'SELECT o.*, c.`code` AS `cooperative_code`
+            'SELECT o.*, c.`code` AS `cooperative_code`,
+                    o.`active` AS `offer_active`,
+                    o.`status` AS `offer_status`,
+                    o.`eligibility_status` AS `offer_eligibility_status`,
+                    c.`active` AS `cooperative_active`,
+                    c.`status` AS `cooperative_status`,
+                    c.`verification_status` AS `cooperative_verification_status`,
+                    p.`id_product` AS `product_found`,
+                    p.`active` AS `product_active`
              FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
              JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
-             WHERE o.`id_product` = ' . (int) $idProduct . $attributeClause . '
-               AND o.`status` = "approved" AND o.`eligibility_status` = "eligible" AND o.`active` = 1
-               AND c.`status` = "approved" AND c.`verification_status` = "verified" AND c.`active` = 1'
+             LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
+             WHERE o.`id_product` = ' . (int) $idProduct . $attributeClause
         );
 
-        return is_array($rows) ? $rows : [];
+        return OfferSupplyEligibility::filter(is_array($rows) ? $rows : []);
     }
 }
