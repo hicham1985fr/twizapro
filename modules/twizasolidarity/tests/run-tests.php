@@ -1864,6 +1864,37 @@ function strip_php_comments(string $source): string
     return $out;
 }
 
+/**
+ * One method's body, sliced out of already-comment-stripped source.
+ *
+ * Whole-file assertions are the reason five SSP-3A mutations survived their
+ * first run: a `use` statement at the top of the file satisfied "this file
+ * mentions the policy" long after the call site below it had been deleted, and
+ * a LEFT JOIN in one query vouched for an INNER JOIN in the next. A rule about
+ * a method has to be read against that method.
+ *
+ * The slice runs to the next declaration of ANY visibility, with no upper
+ * bound — topic 597 shipped a 1600-character window and it expired the moment
+ * a method grew.
+ */
+function php_method_body(string $code, string $method): string
+{
+    $start = strpos($code, 'function ' . $method . '(');
+
+    if ($start === false) {
+        return '';
+    }
+
+    $rest = substr($code, $start);
+
+    if (preg_match('/\n    (?:(?:final|abstract|public|private|protected|static)\s+)+function /',
+        $rest, $m, PREG_OFFSET_CAPTURE, 1) === 1) {
+        return substr($rest, 0, $m[0][1]);
+    }
+
+    return $rest;
+}
+
 /** The same idea for SQL: `--` lines and block comments carry prose. */
 function strip_sql_comments(string $sql): string
 {
@@ -19817,13 +19848,15 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* And each reader by name, so a dropped predicate names the method. */
     foreach (['profile', 'offers', 'stockSummary', 'teamSummary'] as $method) {
-        $start = strpos($code, 'function ' . $method . '(');
-        $r->assert($start !== false, $method . '() exists');
+        /* Slice to the next declaration, with no upper bound. The first
+           version capped the window at 1600 characters, and SSP-3A widened
+           offers() past that when it added the factual row shape — so the
+           tenant predicate fell outside the window and this topic failed
+           against perfectly correct code. A fixed window is a guess about how
+           long a method is allowed to be. */
+        $body = php_method_body($code, $method);
 
-        $body = substr($code, $start, 1600);
-        $end = strpos($body, "\n    public function ");
-        $body = $end === false ? $body : substr($body, 0, $end);
-
+        $r->assert($body !== '', $method . '() exists');
         $r->assert(strpos($body, '$idCooperative') !== false,
             $method . '() uses its tenant argument');
         $r->assert(preg_match('/id_ts_cooperative(?:_snapshot)?` = \' \. \(int\) \$idCooperative/', $body) === 1,
@@ -19901,12 +19934,14 @@ function (TestRunner $r) use ($moduleDir) {
        supply today. Merging them would tell a cooperative it can supply a
        product TWIZA has withdrawn (ADR-208 defers the domain fix to SSP-3). */
     $r->assert(strpos($model, 'supply_ready') !== false, 'the view computes supply readiness');
-    /* The EXPRESSION, not the identifier. A mutation replaced $productActive
-       with true and left the variable assigned above, so a strpos for the name
-       still passed while the page began claiming a withdrawn product could be
-       supplied. */
-    $r->assert(preg_match('/\$ready = \$productActive\s*\n\s*&& \(int\) \$row\[\'active\'\] === 1/', $model) === 1,
-        'and readiness genuinely depends on the product being active');
+    /* SSP-3A moved the decision out of this file and into the canonical policy,
+       so what is pinned here moved with it: the read model must ASK, not
+       decide. The previous assertion matched the private expression; matching
+       it now would REQUIRE the duplication SSP-3A removed. */
+    $r->assert(strpos($model, 'OfferSupplyEligibility::decide(') !== false,
+        'and readiness comes from the canonical policy');
+    $r->assert(!preg_match('/\$ready\s*=\s*\$productActive/', $model),
+        'the private predicate is gone');
     $r->assert(strpos($model, 'eligibility_status') !== false, 'alongside the recorded eligibility');
 });
 
@@ -20172,6 +20207,323 @@ function (TestRunner $r) use ($moduleDir) {
                 basename((string) $file) . ' sets php_self, so it must override canonicalRedirection()');
         }
     }
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   SSP-3A — one canonical supply-eligibility rule.
+
+   The defect: five readers each answered "is this offer a supply candidate"
+   in their own SQL, and three of them never looked at `product.active`. An
+   approved offer for a product TWIZA had withdrawn was still advertised, still
+   selected for replenishment, and still approvable.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('606. The canonical rule answers every eligibility question, and says why',
+function (TestRunner $r) {
+    $E = \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::class;
+
+    $base = [
+        'offer_active' => 1, 'offer_status' => 'approved', 'offer_eligibility_status' => 'eligible',
+        'cooperative_active' => 1, 'cooperative_status' => 'approved',
+        'cooperative_verification_status' => 'verified',
+        'product_found' => 1253, 'product_active' => 1,
+    ];
+
+    /* A — everything valid. */
+    $r->assert($E::decide($base)['eligible'], 'A · all conditions met → eligible');
+    $r->assertSame('', $E::decide($base)['reason'], 'and no reason is given for a yes');
+
+    /* B — the product is switched off. THE case this class exists for. */
+    $off = $base;
+    $off['product_active'] = 0;
+    $r->assert(!$E::decide($off)['eligible'], 'B · product inactive → NOT eligible');
+    $r->assertSame($E::REASON_PRODUCT_INACTIVE, $E::decide($off)['reason'],
+        'and the reason is named, not generic');
+
+    /* C — and it comes back on its own. Derived means reversible. */
+    $on = $off;
+    $on['product_active'] = 1;
+    $r->assert($E::decide($on)['eligible'],
+        'C · reactivated, nothing else changed → eligible again');
+
+    /* D — the offer's own state. */
+    foreach ([
+        ['offer_active', 0, $E::REASON_OFFER_INACTIVE],
+        ['offer_status', 'suspended', $E::REASON_OFFER_NOT_APPROVED],
+        ['offer_status', 'draft', $E::REASON_OFFER_NOT_APPROVED],
+        ['offer_eligibility_status', 'blocked', $E::REASON_OFFER_NOT_ELIGIBLE],
+    ] as [$field, $value, $reason]) {
+        $row = $base;
+        $row[$field] = $value;
+        $r->assertSame($reason, $E::decide($row)['reason'], 'D · ' . $field . ' = ' . $value);
+    }
+
+    /* E — the cooperative's state, the three conditions P7A already applied. */
+    foreach ([
+        ['cooperative_active', 0, $E::REASON_COOPERATIVE_INACTIVE],
+        ['cooperative_status', 'suspended', $E::REASON_COOPERATIVE_NOT_APPROVED],
+        ['cooperative_verification_status', 'pending', $E::REASON_COOPERATIVE_NOT_VERIFIED],
+    ] as [$field, $value, $reason]) {
+        $row = $base;
+        $row[$field] = $value;
+        $r->assertSame($reason, $E::decide($row)['reason'], 'E · ' . $field . ' = ' . $value);
+    }
+
+    /* F — fail closed, twice over. */
+    $gone = $base;
+    $gone['product_found'] = null;
+    $gone['product_active'] = null;
+    $r->assertSame($E::REASON_PRODUCT_MISSING, $E::decide($gone)['reason'],
+        'F · product deleted → product_missing, not product_inactive');
+
+    $short = $base;
+    unset($short['product_active']);
+    $r->assertSame($E::REASON_INCOMPLETE_ROW, $E::decide($short)['reason'],
+        'F · a reader that omits a fact is REFUSED, not defaulted');
+    $r->assertSame(['product_active'], $E::describeMissing($short),
+        'and describeMissing() names exactly what was forgotten');
+
+    /* The order matters: the most fundamental refusal wins, so an operator is
+       sent to the right record. */
+    $everything = $base;
+    $everything['cooperative_active'] = 0;
+    $everything['product_active'] = 0;
+    $r->assertSame($E::REASON_COOPERATIVE_INACTIVE, $E::decide($everything)['reason'],
+        'the cooperative is reported before the catalogue when both are wrong');
+
+    /* filter() is the shape consumers actually use. */
+    $r->assertSame(1, count($E::filter([$base, $off])), 'filter() keeps the eligible row only');
+    $r->assertSame([], $E::filter([$off]), 'and returns an empty list, not a null');
+
+    /* Pure: no database, no clock, no session. */
+    $source = strip_php_comments((string) file_get_contents(
+        (new ReflectionClass($E))->getFileName()));
+
+    foreach (['Db::', '$this->db', 'Configuration::', 'time()', 'date(', 'Context::'] as $forbidden) {
+        $r->assert(strpos($source, $forbidden) === false,
+            'the policy reaches no ' . $forbidden);
+    }
+});
+
+$r->test('607. Every eligibility consumer asks the policy; none reimplements it',
+function (TestRunner $r) use ($moduleDir) {
+    /* THE FIVE. Availability, replenishment selection, replenishment
+       revalidation, the back office and the cooperative space. The fifth —
+       validateSelection() — was the one the governance review nearly missed:
+       it re-checks eligibility at APPROVAL time, so a request could have been
+       approved for a product selection had already begun refusing. */
+    /* Named METHOD and expected CALL, not "the file mentions the policy".
+
+       The first version of this topic asked whether the string
+       `OfferSupplyEligibility` appeared anywhere in the file. Four mutations
+       walked straight through it: delete the call, keep the `use` statement at
+       the top, and the file still mentions the policy. The assertion has to
+       land on the line that decides. */
+    $callSites = [
+        ['/src/Infrastructure/Persistence/AvailabilityRepository.php', 'supplyOffers',
+            '/return OfferSupplyEligibility::filter\(/'],
+        ['/src/Application/Replenishment/ReplenishmentOfferSelectionService.php', 'eligibleOffers',
+            '/return OfferSupplyEligibility::filter\(/'],
+        ['/src/Application/Replenishment/ReplenishmentOfferSelectionService.php', 'validateSelection',
+            '/\$decision = OfferSupplyEligibility::decide\(/'],
+        ['/src/Infrastructure/Persistence/OfferRepository.php', 'search',
+            '/\$decision = OfferSupplyEligibility::decide\(/'],
+        ['/src/Application/Access/CooperativeSpaceReadModel.php', 'offerView',
+            '/\$decision = OfferSupplyEligibility::decide\(/'],
+    ];
+
+    foreach ($callSites as [$relative, $method, $pattern]) {
+        $path = $moduleDir . $relative;
+        $r->assert(is_file($path), basename($relative) . ' exists');
+
+        $body = php_method_body(
+            strip_php_comments((string) file_get_contents($path)), $method);
+        $where = basename($relative) . '::' . $method . '()';
+
+        $r->assert($body !== '', $where . ' exists');
+        $r->assertSame(1, preg_match($pattern, $body),
+            $where . ' takes its answer from the canonical policy');
+
+        /* And does not decide for itself. Every bypass mutation wrote the
+           verdict as a literal; none of them can while this holds. */
+        $r->assertSame(0, preg_match('/[\'"]eligible[\'"]\s*=>\s*(?:true|false)/', $body),
+            $where . ' never writes an eligibility verdict as a literal');
+    }
+
+    /* CooperativeSpaceRepository decides nothing — it fetches. Its obligation
+       is the row shape, and topic 608 holds it to that. */
+
+    /* Nobody rebuilds the rule. The signature of a duplicate is a file that
+       tests an offer's eligibility AND a cooperative's verification in the
+       same place — that combination IS the rule. */
+    $exempt = ['OfferSupplyEligibility.php', 'OfferIntegrityRepository.php'];
+    $offenders = [];
+
+    foreach (['/src/Application', '/src/Infrastructure', '/src/Domain'] as $dir) {
+        if (!is_dir($moduleDir . $dir)) {
+            continue;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($moduleDir . $dir, FilesystemIterator::SKIP_DOTS));
+
+        foreach ($iterator as $file) {
+            if (!$file->isFile() || substr($file->getFilename(), -4) !== '.php') {
+                continue;
+            }
+
+            if (in_array($file->getFilename(), $exempt, true)) {
+                continue;
+            }
+
+            $code = strip_php_comments((string) file_get_contents($file->getPathname()));
+
+            if (preg_match('/eligibility_status`?\s*=\s*[\'"]?eligible/i', $code) === 1
+                && preg_match('/verification_status`?\s*=\s*[\'"]?verified/i', $code) === 1) {
+                $offenders[] = $file->getFilename();
+            }
+        }
+    }
+
+    sort($offenders);
+    $r->assertSame([], $offenders, 'no file rebuilds the eligibility rule in SQL');
+
+    /* And a diagnostic watches for it at runtime, because a new file can
+       appear between releases. */
+    $checks = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferIntegrityRepository.php');
+    $r->assert(strpos($checks, 'offer_eligibility_rule_duplicated') !== false,
+        'a diagnostic reports a duplicate rule');
+    $r->assert(strpos($checks, 'offer_approved_product_inactive') !== false,
+        'and one reports approved offers on a withdrawn product');
+});
+
+$r->test('608. Every consumer supplies every fact the policy requires',
+function (TestRunner $r) use ($moduleDir) {
+    /* The lesson P7A learned the hard way (ADR-098): duplicated policy drifts
+       because one query fetches fewer facts than another. The contract is
+       `requiredFields()`, and each consumer's SQL must alias all of them. */
+    $required = \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::requiredFields();
+
+    $r->assert(in_array('product_active', $required, true),
+        'product_active is part of the contract');
+    $r->assert(in_array('product_found', $required, true),
+        'and so is product existence');
+
+    $suppliers = [
+        ['/src/Infrastructure/Persistence/AvailabilityRepository.php', 'supplyOffers'],
+        ['/src/Application/Replenishment/ReplenishmentOfferSelectionService.php', 'eligibleOffers'],
+        ['/src/Infrastructure/Persistence/OfferRepository.php', 'search'],
+        ['/src/Infrastructure/Persistence/CooperativeSpaceRepository.php', 'offers'],
+    ];
+
+    foreach ($suppliers as [$relative, $method]) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $relative));
+        $body = php_method_body($code, $method);
+        $where = basename($relative) . '::' . $method . '()';
+
+        $r->assert($body !== '', $where . ' exists');
+
+        foreach ($required as $field) {
+            $r->assert(strpos($body, $field) !== false, $where . ' supplies ' . $field);
+        }
+
+        /* The catalogue join must be LEFT, so a deleted product arrives as
+           NULL and is refused explicitly rather than vanishing from the result
+           set with no explanation.
+
+           Read against the METHOD. The first version read the whole file, and
+           AvailabilityRepository has a second query that also joins the
+           catalogue — so its LEFT JOIN vouched for supplyOffers() after a
+           mutation turned that one INNER. */
+        $r->assertSame(1, preg_match('/LEFT JOIN `\' \. _DB_PREFIX_ \. \'product`/', $body),
+            $where . ' joins the catalogue LEFT, so a missing product is visible');
+        $r->assertSame(0, preg_match('/INNER JOIN `\' \. _DB_PREFIX_ \. \'product`/', $body),
+            $where . ' does not let an INNER JOIN hide one');
+    }
+});
+
+$r->test('609. Eligibility is never taken from the request, and never written',
+function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        '/src/Domain/Offer/OfferSupplyEligibility.php',
+        '/src/Infrastructure/Persistence/AvailabilityRepository.php',
+        '/src/Application/Replenishment/ReplenishmentOfferSelectionService.php',
+        '/src/Infrastructure/Persistence/CooperativeSpaceRepository.php',
+        '/src/Application/Access/CooperativeSpaceReadModel.php',
+    ];
+
+    foreach ($files as $relative) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $relative));
+        $name = basename($relative);
+
+        /* `product.active` is a catalogue fact. A caller must never be able to
+           assert it. */
+        foreach (['Tools::getValue', '$_GET', '$_POST', '$_REQUEST', '$_COOKIE'] as $input) {
+            $r->assert(strpos($code, $input) === false, $name . ' reads no ' . $input);
+        }
+
+        /* SSP-3A writes nothing anywhere. */
+        foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', '->insert(', '->delete('] as $write) {
+            $r->assert(stripos($code, $write) === false, $name . ' performs no ' . $write);
+        }
+
+        /* And it never touches the catalogue. */
+        foreach (['UPDATE ' . '`ps_product', 'Product::', '->save()'] as $catalogue) {
+            $r->assert(strpos($code, $catalogue) === false, $name . ' never writes the catalogue');
+        }
+    }
+
+    /* An inactive product must not mutate the offer. Nothing in the SSP-3A
+       scope may change an offer's recorded state. */
+    foreach ($files as $relative) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $relative));
+
+        $r->assert(strpos($code, 'changeStatus(') === false,
+            basename($relative) . ' never transitions an offer');
+        $r->assert(!preg_match('/eligibility_status`?\s*=\s*[\'"]\s*\.\s*/', $code),
+            basename($relative) . ' never assigns eligibility_status');
+    }
+});
+
+$r->test('610. SSP-3A changed no schema, no version and no offer state',
+function (TestRunner $r) use ($moduleDir) {
+    /* A phase that only makes an existing rule truthful must move nothing
+       persistent. The project's own convention: P17, P18 and P19 were
+       code-only and stayed on the version their schema shipped with. */
+    $r->assertSame('18', TwizaSolidarity::SCHEMA_VERSION, 'the schema is still 18');
+    $r->assertSame('1.8.0', TwizaSolidarity::MODULE_VERSION, 'and the version is still 1.8.0');
+
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.8.1.php'),
+        'no migration was manufactured');
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.9.0.php'),
+        'and no version was invented for one');
+
+    $schemas = SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+    $r->assert(!isset($schemas['19']), 'no schema 19 was declared');
+    $r->assertSame([], $schemas['18'] ?? null, 'schema 18 still declares no table of its own');
+
+    /* The offer state machine is untouched. `approved → pending_review` is
+       SSP-3C and needs an owner decision first. */
+    $r->assertSame(
+        [OfferStatus::SUSPENDED, OfferStatus::ARCHIVED],
+        OfferStatus::transitions()[OfferStatus::APPROVED],
+        'an approved offer still leads only to suspended or archived'
+    );
+
+    /* And no cooperative-facing write appeared. */
+    $policy = \Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy::class;
+    $r->assertSame(
+        [\Twiza\Solidarity\Domain\Access\OwnedResource::OFFER,
+         \Twiza\Solidarity\Domain\Access\OwnedResource::PRODUCT_PROPOSAL],
+        $policy::writableResources(),
+        'the writable list is unchanged — and neither entry has a screen yet'
+    );
+
+    $markup = preg_replace('/\{\*.*?\*\}/s', '', (string) file_get_contents(
+        $moduleDir . '/views/templates/front/cooperativespace.tpl'));
+    $r->assert(!preg_match('/<form\b|<input\b|<button\b/i', (string) $markup),
+        'the cooperative page is still a window, not a door');
 });
 
 exit($r->summary());
