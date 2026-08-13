@@ -142,6 +142,12 @@ final class OfferIntegrityRepository
             $this->seededOfferNotDraft(),
             $this->moduleWritesCatalogue(),
             $this->simulationReachableFromProduction(),
+            $this->observationBehavesLikeAllocation(),
+            $this->opportunityCandidateContradictsEligibility(),
+            $this->opportunityWithoutSourceIdentity(),
+            $this->opportunityWrittenWhileObservationOff(),
+            $this->opportunityCandidateOrphan(),
+            $this->shadowWithoutPolicyVersion(),
             $this->proposalSurfaceTrustsRequestTenant(),
             $this->submittedProposalIncomplete(),
             $this->testFixtureProposals(),
@@ -1820,6 +1826,177 @@ final class OfferIntegrityRepository
      * cooperative for a real customer is the failure this whole phase was
      * shaped to prevent.
      */
+    /**
+     * P17-B — the observer behaving like an allocator.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  OBSERVATION IS NOT ASSIGNMENT (ADR-226), AND THE CHEAPEST WAY   │
+     * │  FOR THAT TO STOP BEING TRUE IS FOR SOMEBODY TO ADD ONE COLUMN.  │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * ERROR, because an observational record that starts naming a chosen
+     * seller is an allocator nobody governed.
+     */
+    private function observationBehavesLikeAllocation(): array
+    {
+        $offenders = [];
+
+        /* This file names the needles in order to search for them — ADR-165,
+           and the module knows the shape of that mistake by now. */
+        foreach ($this->source->paths(['src/Application/Allocation',
+            'src/Infrastructure/Persistence', 'src/Domain/Allocation']) as $path) {
+            if (basename($path) === 'OfferIntegrityRepository.php') {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            /* A column or property that claims somebody was chosen. */
+            foreach (['assigned_seller', 'assigned_id_ts_cooperative', 'selected_seller',
+                      'allocated_to', 'winner_id_ts_cooperative'] as $claim) {
+                if (strpos($code, $claim) !== false) {
+                    $offenders[] = basename($path) . ': ' . $claim;
+                }
+            }
+
+            /* An observer reaching an operational writer. */
+            if (strpos($path, '/Application/Allocation/') !== false) {
+                foreach (['ReservationService', 'FulfillmentPlanningService',
+                          'StockRepository', 'sale_out'] as $operational) {
+                    if (strpos($code, $operational) !== false) {
+                        $offenders[] = basename($path) . ' reaches ' . $operational;
+                    }
+                }
+            }
+        }
+
+        return $this->staticResult('observation_behaves_like_allocation',
+            self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
+    }
+
+    /**
+     * P17-B — an opportunity whose candidate says one thing and whose
+     * eligibility flag says another.
+     *
+     * The candidate table stores BOTH the canonical verdict and its reason.
+     * If `is_eligible = 1` while a reason is present, or `0` with none, then
+     * whatever wrote the row was not reading SSP-3A's answer — and every
+     * fairness figure computed from it afterwards would be wrong.
+     */
+    private function opportunityCandidateContradictsEligibility(): array
+    {
+        $table = _DB_PREFIX_ . 'ts_allocation_candidate';
+
+        if (!$this->tableExists('ts_allocation_candidate')) {
+            return $this->staticResult('opportunity_candidate_contradicts_eligibility',
+                self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . $table . '`
+                 WHERE (`is_eligible` = 1 AND COALESCE(`eligibility_reason`, \'\') <> \'\')
+                    OR (`is_eligible` = 0 AND COALESCE(`eligibility_reason`, \'\') = \'\')';
+
+        return $this->result('opportunity_candidate_contradicts_eligibility',
+            self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT CONCAT(`id_ts_allocation_opportunity`, \':\', `id_ts_cooperative`) ' . $from);
+    }
+
+    /**
+     * P17-B — an opportunity that names no source.
+     *
+     * A record that cannot be traced back to the order line it came from is
+     * not evidence; it is a number. WARNING rather than ERROR because a
+     * future source type may legitimately carry no order.
+     */
+    private function opportunityWithoutSourceIdentity(): array
+    {
+        if (!$this->tableExists('ts_allocation_opportunity')) {
+            return $this->staticResult('opportunity_without_source_identity',
+                self::SEVERITY_WARNING, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_allocation_opportunity`
+                 WHERE `id_product` <= 0
+                    OR TRIM(COALESCE(`operation_key`, \'\')) = \'\'
+                    OR (`source_type` = \'order_line\'
+                        AND (COALESCE(`id_order`, 0) <= 0 OR COALESCE(`id_order_detail`, 0) <= 0))';
+
+        return $this->result('opportunity_without_source_identity',
+            self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT `operation_key` ' . $from);
+    }
+
+    /**
+     * P17-B — observation writing while it is switched OFF.
+     *
+     * The mode is the gate. A row created while the gate is shut means
+     * something wrote past it, and the default is OFF precisely so that an
+     * unattended installation records nothing.
+     */
+    private function opportunityWrittenWhileObservationOff(): array
+    {
+        if (!$this->tableExists('ts_allocation_opportunity')) {
+            return $this->staticResult('opportunity_written_while_observation_off',
+                self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_allocation_opportunity`
+                 WHERE `observation_mode` <> \'observe\'';
+
+        return $this->result('opportunity_written_while_observation_off',
+            self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT `operation_key` ' . $from);
+    }
+
+    /**
+     * P17-B — a candidate pointing at a cooperative or offer that never existed.
+     */
+    private function opportunityCandidateOrphan(): array
+    {
+        if (!$this->tableExists('ts_allocation_candidate')) {
+            return $this->staticResult('opportunity_candidate_orphan',
+                self::SEVERITY_WARNING, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_allocation_candidate` c
+                 LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative` co
+                     ON co.`id_ts_cooperative` = c.`id_ts_cooperative`
+                 LEFT JOIN `' . _DB_PREFIX_ . 'ts_allocation_opportunity` o
+                     ON o.`id_ts_allocation_opportunity` = c.`id_ts_allocation_opportunity`
+                 WHERE co.`id_ts_cooperative` IS NULL OR o.`id_ts_allocation_opportunity` IS NULL';
+
+        return $this->result('opportunity_candidate_orphan',
+            self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT c.`id_ts_allocation_candidate` ' . $from);
+    }
+
+    /**
+     * P17-B — a shadow recommendation missing the policy version that produced it.
+     *
+     * A recommendation nobody can attribute to a policy version is not
+     * comparable to any other, which is the only thing it was written for.
+     */
+    private function shadowWithoutPolicyVersion(): array
+    {
+        if (!$this->tableExists('ts_allocation_shadow')) {
+            return $this->staticResult('shadow_without_policy_version',
+                self::SEVERITY_WARNING, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_allocation_shadow`
+                 WHERE TRIM(COALESCE(`policy_version`, \'\')) = \'\'
+                    OR TRIM(COALESCE(`policy_id`, \'\')) = \'\'';
+
+        return $this->result('shadow_without_policy_version',
+            self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT `id_ts_allocation_shadow` ' . $from);
+    }
+
     private function simulationReachableFromProduction(): array
     {
         $offenders = [];

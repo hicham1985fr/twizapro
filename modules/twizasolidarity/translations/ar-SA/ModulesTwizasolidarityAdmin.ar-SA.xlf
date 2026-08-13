@@ -5413,6 +5413,54 @@
         <source>Already written by the interrupted run — adopted, not written again</source>
         <target>كُتبت سابقًا بالتشغيل المتوقّف — اعتُمدت، ولم تُكتب مجددًا</target>
       </trans-unit>
+      <trans-unit id="a7654063de0d36a3b235ee8d3137d7887650e729" resname="Observed allocation opportunities">
+        <source>Observed allocation opportunities</source>
+        <target>فرص التوزيع المرصودة</target>
+      </trans-unit>
+      <trans-unit id="5027d589dc9e62fabbb2fda40da6c6baf0ff5770" resname="A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.">
+        <source>A record of which cooperatives could have supplied a real customer demand, and why each of the others could not. Nothing here assigns an order: no cooperative was chosen, and this panel offers no action that would choose one.</source>
+        <target>سجل للتعاونيات التي كان بإمكانها تلبية طلب زبون حقيقي، وسبب عجز كل واحدة من الأخريات. لا شيء هنا يُسند طلبًا: لم تُختَر أي تعاونية، ولا يوفّر هذا اللوح أي إجراء يختار واحدة.</target>
+      </trans-unit>
+      <trans-unit id="6cc222fd01b882ca2e4c42b23634ea9853efe3f8" resname="Observation is switched off. Nothing is being recorded, and the rows below are historical.">
+        <source>Observation is switched off. Nothing is being recorded, and the rows below are historical.</source>
+        <target>الرصد متوقف. لا يُسجَّل أي شيء، والأسطر أدناه تاريخية.</target>
+      </trans-unit>
+      <trans-unit id="ffb160a3ecb6d82622a3dcda54a7f04333d1220a" resname="No opportunity has been observed yet.">
+        <source>No opportunity has been observed yet.</source>
+        <target>لم تُرصد أي فرصة بعد.</target>
+      </trans-unit>
+      <trans-unit id="1e5ff9e500c20c682a037a3a5ced18064af0eb10" resname="Qty">
+        <source>Qty</source>
+        <target>الكمية</target>
+      </trans-unit>
+      <trans-unit id="b5bf8067cfe9fae06ca54aa5e92ec9269a2b4baa" resname="Candidates">
+        <source>Candidates</source>
+        <target>المرشّحات</target>
+      </trans-unit>
+      <trans-unit id="f738231ade135f651e9fbe736139e30740c0318a" resname="Could serve">
+        <source>Could serve</source>
+        <target>كان بإمكانها التلبية</target>
+      </trans-unit>
+      <trans-unit id="6ee5bbfc2f6b928ed270c90ce04dd6621d33cfc1" resname="Excluded, and why">
+        <source>Excluded, and why</source>
+        <target>المستبعَدة، ولماذا</target>
+      </trans-unit>
+      <trans-unit id="b058a9b22f579cab7ac16513a1de431a941a51e5" resname="Locality">
+        <source>Locality</source>
+        <target>الموقع</target>
+      </trans-unit>
+      <trans-unit id="ca6d0e3aaa7d6cc0e9d9fe14eed28587f7ee1133" resname="Stage">
+        <source>Stage</source>
+        <target>المرحلة</target>
+      </trans-unit>
+      <trans-unit id="56564dcb2a15c30e0817c3d6c0d124827af84d9a" resname="Seen">
+        <source>Seen</source>
+        <target>رُصدت</target>
+      </trans-unit>
+      <trans-unit id="aa0e7e86b7aa21e9851b9db8b752998918d2b608" resname="Shadow">
+        <source>Shadow</source>
+        <target>ظِل</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

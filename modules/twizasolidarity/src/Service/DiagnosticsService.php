@@ -452,6 +452,13 @@ class DiagnosticsService
             'offer_product_tax_quality_warning' => 'Offers whose product uses a flagged tax rules group',
             /* P17-C — the simulation laboratory must stay out of the shop. */
             'simulation_reachable_from_production' => 'Production code referencing the P17-C allocation simulation',
+            /* P17-B — the observer must stay an observer. */
+            'observation_behaves_like_allocation' => 'Allocation observation code that names a chosen seller',
+            'opportunity_candidate_contradicts_eligibility' => 'Candidates whose eligibility flag and reason disagree',
+            'opportunity_without_source_identity' => 'Opportunities that cannot be traced back to an order line',
+            'opportunity_written_while_observation_off' => 'Opportunities recorded while observation was not in observe mode',
+            'opportunity_candidate_orphan' => 'Candidates pointing at a missing cooperative or opportunity',
+            'shadow_without_policy_version' => 'Shadow recommendations carrying no policy version',
             /* P4.5 — administration and persistence conformance. */
             'offer_product_selector_unavailable' => 'The product selector service is unavailable',
             'offer_migration_error_collector_missing' => 'The migration error collector is unavailable',
