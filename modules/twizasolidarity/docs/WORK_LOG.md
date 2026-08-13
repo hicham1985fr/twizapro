@@ -3032,3 +3032,149 @@ Baseline confirmed unchanged throughout: 1.8.0 · schema 18 · mode `observe` ·
 warnings · offer #289 approved/eligible/active at 60 MAD · batch #677 snapshot
 60 MAD, ledger +3 · publication `reverted` · product #1253 active, 66 ·
 membership #140 ↔ #303 `operator` · 12 audit events.
+
+## SSP-3B — cooperative offer revisions (2026-08-12)
+
+**The owner's preferred model was the only one the machine allows, and the
+reason was worth finding.** `OfferStatus::transitions()` has no
+`approved → pending_review`. Adding it clears `active`, and
+`OfferSupplyEligibility` then refuses the offer as `offer_inactive` — so all
+five SSP-3A consumers would drop it the instant a cooperative asked for a
+different price. Mutate-and-re-review does not merely risk the invariant it was
+meant to protect; it inverts it.
+
+**Five of eighteen mutations survived the first pass, and every one of them was
+invisible to a source scan.** Deleting the ownership re-check, scoping on a
+request value, writing a column outside the whitelist, collapsing an empty
+capacity to zero, and letting the controller decide the role all leave the code
+*looking* right. Topic 620 was written in response: it drives the repository and
+the service against an in-memory double and measures the SQL that is issued and
+the row that would reach MySQL. On the second pass all eighteen were caught.
+
+**A mutation run was interrupted and left three files mutated in the working
+tree** — the CSRF check replaced by `if (false)`, the fingerprint's NULL guard
+likewise, and `revision_status` added to the repository's column whitelist. All
+three were found by comparing the tree against a per-file baseline taken before
+the run, restored, and the baseline re-verified: 269 files byte-identical. The
+lesson is the baseline, not the mutations — a harness that reports
+`restored=yes` per file cannot notice a file it never got to.
+
+**Thirty topics asserted `'1.8.0'` and `58` as literals.** Every schema phase
+failed all thirty against correct code, and the repair was to retype thirty
+numbers — which proves only that somebody retyped them. Replaced with helpers
+that read a different authority from the one under assertion: the version
+constant against the newest migration on disk, the schema constant against what
+that migration records, the table counts against each other and against
+install.sql. A bump with no migration and a migration with no bump both fail
+now; the literals never caught either.
+
+**Two topics scanned for the word `REPLACE` in a file whose own header says "No
+INSERT, UPDATE, DELETE, ALTER, DROP, TRUNCATE or REPLACE".** Comments are
+stripped now — strings are not, because a real destructive statement lives in
+one — and the keywords are matched as SQL shapes, since bare `REPLACE` also
+matches `str_replace()`. ADR-165, for the sixth time.
+
+**Topics 596, 598 and 610 were restated, not weakened.** 598 asserted the page
+had no form, no input and no `postProcess()`; SSP-3B ships all three on an owner
+decision. What made that topic worth having was never the absence of markup but
+that the controller could not write, and that is asserted unchanged — plus the
+door's exact width: four actions, CSRF-checked, no tenant from the request, no
+role compared in the controller.
+
+**The live harness proposed a capacity period with no quantity and was
+correctly refused.** The rule was right and the fixture was wrong. Its first run
+also took the "before" snapshot before sweeping an aborted run's residue, which
+made a cleanup look like drift. Both fixed; the second run is 69/69 with zero
+residue.
+
+**The `1146` that looked like a passing test.** The raw-insert probe was meant
+to prove MariaDB refuses a second pending revision without the service; it was
+calling `Db::insert()` with the wrong signature and getting "table does not
+exist", which satisfied `=== false` for entirely the wrong reason. Rewritten as
+a hand-written statement against the real table: **1062**, the duplicate key,
+which is the answer the check was asking for.
+
+10 774 assertions / 0. 263 module files lint-clean. Migration run three times,
+zero drift after the first. 18 mutations, 18 caught, tree byte-identical
+afterwards. Live 69/69, residue none, all 14 business counters returned, Pilot 1
+and `stock_available` byte-identical.
+
+## SSP-3B — cooperative offer revisions, as built (2026-08-12 → 13)
+
+**The owner's preferred model was the only one the state machine allows**, and
+the governance review had already proved why: `approved → pending_review` does
+not exist, and adding it would clear `active` and make
+`OfferSupplyEligibility` refuse the offer as `offer_inactive` the instant a
+cooperative asked for a different price. Implementation changed nothing about
+that conclusion; it just made the revision table real.
+
+**Thirty topics asserted the version as a literal, and every schema phase broke
+all thirty.** `'1.8.0'` and `58` appeared in thirty places, and repairing them
+meant retyping thirty numbers — which proves only that somebody retyped them.
+They now read a *different* authority from the one under assertion: the version
+constant against the newest migration on disk, the schema constant against what
+that migration records, the table counts against each other and against
+install.sql. A bump with no migration and a migration with no bump both fail
+now; the literals never caught either.
+
+**Four accepted assertions had to be restated, not weakened.** Topic 598 said
+the cooperative page had no form, no input, no button and no `postProcess()` —
+this phase ships all four, on an explicit owner decision. What made that topic
+worth having was never the absent markup; it was that the controller could not
+write, and that is asserted unchanged. The door itself is now pinned instead:
+four actions exactly, CSRF-checked, no tenant read from the request, and the
+broad offer writer unreachable. `access_space_write_action_present` got the same
+treatment — it counts *ungoverned* forms now, meaning no CSRF token or a field
+outside the eight terms, and both failure modes were proved to fire.
+
+**Five of eighteen mutations survived the first run**, and every one exposed a
+test that read shape instead of behaviour: deleting the ownership re-check,
+scoping on `$_POST`, writing a column outside the whitelist, collapsing an empty
+capacity to zero, and pointing the migration's index check at a different index.
+The double could not tell "the tenant predicate refused this" from "this double
+returns nothing to anybody", so it gained seeded reads and recorded writes.
+Topic 620 now measures the statement that reaches SQL and the row that would
+reach MySQL. All eighteen die.
+
+**The mutation harness itself was the defect once.** It restored each file from
+a copy read just before mutating, reported `restored=yes` for every one, and
+still left three mutations in the working tree — the suite was green, then it
+was not, and `CooperativeAction.php` was carrying `self::WITHDRAW` while the
+harness insisted otherwise. It snapshots all 280 source files now and verifies
+the tree afterwards. That is how the leftovers were found and named.
+
+**A repaired mutation is not the same as a repaired snapshot.** The hardened
+harness took its snapshot while one file was already mutated, "restored" the
+mutation, and reported success. Caught by running the suite, not by trusting the
+harness.
+
+**The test double's `insert()` default was `Db::INSERT`**, a constant the test
+bootstrap's `Db` stub does not define. It threw at call time, the repository's
+catch swallowed it, and a successful insert looked like a refusal.
+
+**One diagnostic of my own was too broad.** `revision_write_path_reaches_offer_writer`
+scanned `src/Application/Offer` wholesale and reported `CooperativeStateCascade`
+— an employee-triggered class that names `OfferRepository::TABLE` and no
+customer can reach. The fix was not an exemption by name, which is how a scanner
+goes blunt one file at a time; it was to ask the question the check is really
+asking, so it now walks the reachability closure from the front controller
+through this module's own `use` statements.
+
+**ADR-213 claimed a raw INSERT is refused with 1062, and that had not been
+proven when it was written.** It has now: bypassing every service, a second
+pending revision is refused with `Duplicate entry for key
+'uq_ts_offer_revision_pending'`, four terminal revisions coexist beside a
+pending one, withdrawing frees the slot immediately, and another offer is
+unaffected.
+
+**The module row needed reconciling.** Running the migration function directly
+leaves `ps_module.version` behind, which the P5.75 checks reported as
+`module_version_row_mismatch` — correctly. Repaired through
+`ModuleVersionReconciler::reconcile()`, the supported path, which reported
+`already_coherent` on a second run.
+
+Schema 18 → 19, module 1.8.0 → 1.9.0, one additive table, no backfill, migration
+run twice with zero drift. 10 774 assertions / 0. 263 files lint-clean. 627
+diagnostics / 3 known warnings — the same three as before the phase. Live
+verification 103/103 with zero residue. Pilot 1, `stock_available`, the ledger,
+the publication and membership #140 byte-identical.

@@ -162,3 +162,25 @@ The invariant for every future write, unchanged from
 row; it can never establish the context that judges it.
 
 See [SSP3B_GOVERNANCE_REVIEW.md](SSP3B_GOVERNANCE_REVIEW.md) §9.
+
+## The first write surface, as built (SSP-3B, 2026-08-12)
+
+The three gaps the governance review found are closed, and none of them by
+widening anything:
+
+1. **`OwnedResource::OFFER_REVISION`** was added deliberately, cooperative-owned
+   with its own owner column. `writableResources()` is now three entries — and
+   the offer itself still has **no** cooperative-facing writer: a cooperative
+   writes a proposal, TWIZA promotes it (ADR-213).
+2. **The role model gained an action dimension** — `CooperativeAction` and
+   `CooperativeAccessPolicy::mayPerform()`, strictly narrower than `mayWrite()`.
+   SSP-1's answers are unchanged (ADR-214).
+3. **`OfferRepository::save()` is unreachable** from every customer-facing
+   class, asserted by a test and by a diagnostic (ADR-215).
+
+`neverWritableResources()` is unchanged: the ledger, receiving, reservation,
+fulfilment, settlement, return, publication, parity, catalogue product,
+replenishment, price history, membership and the audit log itself.
+
+The invariant survived first contact with a write: a client-supplied identifier
+may name a row; it can never establish the context that judges it.

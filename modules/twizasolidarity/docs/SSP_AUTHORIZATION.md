@@ -107,3 +107,34 @@ settlement visibility · any stock write · any publication access.
 | Commercial espionage | another cooperative's offer is never read, so it can never be rendered |
 | Buyer personal-data leak | the cooperative read model does not select customer fields at all (ADR-109, ADR-206) |
 | Reaching the ledger or publication | no write path exists from the self-service context (ADR-204) |
+
+## The third axis — role × resource × ACTION (SSP-3B, 2026-08-12)
+
+SSP-1 answered *role × resource*, and that was enough while the surface was a
+window. It cannot express "an operator may edit a draft but may not submit it",
+because reaching a resource is not doing a particular thing to it — the gap the
+SSP-3B governance review named as its largest structural finding, and the exact
+distinction the product owner's D2 and D3 require.
+
+`CooperativeAction` adds a closed vocabulary — view, create, edit, submit,
+withdraw — and `CooperativeAccessPolicy::mayPerform()` asks the third question.
+
+**It can only refuse further, never grant more.** It runs the whole of the
+existing gate first, so no path exists where an action permits something
+`mayWrite()` would have refused; a test asserts the implication. `mayRead()`,
+`mayWrite()` and `mayList()` keep their exact SSP-1 answers and SSP-2's surface
+is untouched (ADR-214).
+
+**Absent means refused.** A resource with no entry in the matrix grants nothing
+to anybody, so adding a resource type never accidentally grants an action on it.
+Unknown role, unknown resource and unknown action all deny.
+
+**Tenant before role, always.** A mutating action on a row the cooperative does
+not own is refused as `foreign_tenant` before the role is consulted, and the
+service reports a foreign row as *not found* rather than *not permitted* — a
+refusal must never confirm that somebody else's row exists.
+
+**No controller conditionals.** D3 forbade them by name and a test asserts the
+controller compares no role and hard-codes no `'owner'`.
+
+See [SSP3B_REVISIONS.md](SSP3B_REVISIONS.md) §4 and ADR-214.

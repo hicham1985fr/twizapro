@@ -174,3 +174,29 @@ approved, and now carries `supply_ready = false` with `product_withdrawn = true`
 rather than a bare boolean. Visibility is not eligibility — a cooperative whose
 offer silently disappeared would file a support ticket. See
 [SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md) and ADR-212.
+
+## The window gained one door (SSP-3B, 2026-08-12)
+
+SSP-2's surface is unchanged in everything it reads. What it gained is a POST
+handler accepting one action name and eight commercial terms, and a form partial
+included by the page.
+
+Two things about that are worth stating where SSP-2's architecture is described,
+because both are the phase's answers to questions SSP-2 left open:
+
+**The read model asks the policy which controls to render.** SSP-2 established
+that a capability the actor does not have is stated as a sentence rather than
+shown as a disabled button. SSP-3B keeps that and goes further: a control is
+rendered only where the command behind it would succeed, because the read model
+calls `mayPerform()` per action per row rather than deciding for itself. An
+operator does not see a submit button that would refuse them.
+
+**Proposed and operational are never mixed.** The table row is what is in force;
+the block underneath it is what has been asked for, labelled in every sentence.
+A cooperative that misreads which price applies has been misinformed by the
+template, and that is the reason the two are separate blocks rather than one
+form pre-filled with current values.
+
+The controller still issues no SQL of its own, still mentions no business
+writer, and still takes no tenant from the request. Topic 598 asserts all three,
+restated for a surface that now writes (ADR-215).

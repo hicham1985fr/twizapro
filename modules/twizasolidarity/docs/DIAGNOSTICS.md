@@ -597,3 +597,39 @@ It walks the tree through `ModuleSourceIndex` (ADR-199) and strips comments
 first (ADR-165). Both constraints were learned the expensive way, and both were
 tested here: its own first draft instantiated `RecursiveDirectoryIterator`
 directly and topic 561 failed it.
+
+## SSP-3B — twelve checks on the first write surface
+
+Both the data and the code that writes it. Six read rows; six read SOURCE
+through `ModuleSourceIndex` with comments stripped, because the guarantees this
+phase makes are about what the code *cannot* do (ADR-199, ADR-165).
+
+`revision_cardinality_guard_missing` — **ERROR**, and the first thing to fix:
+every other revision check assumes the generated column and its unique index
+exist. D7 makes one-pending-per-offer the database's rule, and a hand-edited
+schema or a restore from a mid-migration dump turns that guarantee into a hope.
+
+`revision_two_pending_for_offer` — **ERROR**. Redundant with the index, and
+worth having for exactly that reason.
+
+`revision_without_offer` · `revision_cooperative_mismatch` ·
+`revision_fingerprint_incomplete` — **ERROR**. The module holds ids across
+boundaries without foreign keys, so integrity is asserted rather than enforced.
+
+`revision_base_moved` — **WARNING**. A pending proposal whose offer has changed
+since it was drafted. Not a defect: SSP-4 will refuse it as a conflict, and an
+operator seeing it early can tell the cooperative before the review is spent.
+
+`revision_customer_path_reaches_offer_writer` ·
+`revision_read_by_supply_consumer` ·
+`revision_write_surface_trusts_request_tenant` ·
+`revision_action_matrix_widened` — **ERROR**, all four source scans. They watch
+the four sentences this phase's safety rests on, so a future edit that quietly
+unsays one is reported rather than discovered.
+
+`revision_decided_without_employee` — **ERROR**. Nothing in SSP-3B writes a
+decision; if a row ever carries one with no employee behind it, something
+outside the accepted design wrote it.
+
+`revision_test_fixtures` — **WARNING**. Fixtures left behind by a verification
+run.

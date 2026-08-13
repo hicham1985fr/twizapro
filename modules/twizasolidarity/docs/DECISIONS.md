@@ -5096,3 +5096,173 @@ CLI only, and its own approval.
   deactivated to demonstrate a rule, and is still active and still 66.
 - **No schema, no version, no migration.** Nothing persistent changed, so
   nothing was bumped and no empty upgrade file was manufactured.
+
+---
+
+### ADR-213 — A cooperative proposes a revision; the approved offer keeps supplying
+
+- **Date.** 2026-08-12 (SSP-3B). **Status.** **accepted.**
+  **Extends ADR-208 and ADR-212; supersedes neither.**
+- **Decision.** Model B. A cooperative's proposed commercial terms are written
+  to `ts_cooperative_product_offer_revision`, a separate row. The offer itself
+  is not written while a revision is pending, so its approved terms keep
+  supplying and TWIZA promotes the proposal in SSP-4 or does not.
+- **The alternative is not expressible, and that is the evidence.**
+  Mutate-and-re-review needs `approved → pending_review`, which
+  `OfferStatus::transitions()` has never contained and SSP-0 §2 deliberately
+  excluded. Adding it is not a small edit: leaving `approved` makes
+  `OfferStatus::canBeActive()` false, `active` must go to 0, and
+  `OfferSupplyEligibility` then returns `offer_inactive` — so **all five
+  SSP-3A consumers would drop the offer the instant a cooperative asked for a
+  different price**. The model that looked like the cautious one inverts the
+  invariant it was meant to protect.
+- **Nothing in SSP-3A changes.** A revision supplies none of the eight facts in
+  `requiredFields()`, no consumer joins its table, and the canonical policy has
+  never heard of it. The contract ADR-212 closed stays closed.
+- **Historical money was already safe, and needed nothing.**
+  `purchase_price` freezes into `purchase_price_snapshot` at receiving commit;
+  `StockRepository::updateBatch()` writes a whitelist that contains no
+  `*_snapshot` column; settlement prices from the batch snapshot under an
+  ERROR-level check; reservations and fulfilment carry no price at all.
+  Approving a revision cannot reach a figure that has already been agreed.
+- **Model C — immutable offer versions — is not built.** It buys nothing the
+  batch snapshot does not already provide, and would force every SSP-3A
+  consumer to resolve "the current approved version". It remains the documented
+  escape hatch if terms ever need effective dating, which no requirement states.
+- **Full proposed term set, not field deltas.** Every other proposed-or-frozen
+  fact in this module is stored whole — batch snapshots, settlement lines,
+  publication lines, `quoted_purchase_price`. A delta table needs a decoder per
+  field and makes staleness harder to detect, not easier.
+- **One pending revision per offer, enforced by MariaDB**, using the pattern
+  ADR-211 proved on this installation: a generated STORED column holding the
+  offer id while the revision is pending and NULL once it is not, with a UNIQUE
+  index over it. Verified live: the service refuses with a named reason, and a
+  hand-written INSERT that bypasses the service entirely is refused with 1062.
+- **Identity is not revisable.** Product, combination, cooperative and code are
+  absent from the proposable set — changing one would contradict
+  `uq_ts_offer_coop_product_attr` and silently reinterpret every batch and
+  settlement line that snapshotted the old identity. A different product is a
+  different offer, which the unique key already models.
+- **Schema 19, module 1.9.0, additive, no backfill.** An offer with no
+  revisions means none was ever proposed, which is true of every offer on every
+  shop today. Fabricating one per offer would be inventing history a review
+  screen would then present as evidence.
+
+---
+
+### ADR-214 — Authorization gains an action, and can only refuse further
+
+- **Date.** 2026-08-12 (SSP-3B). **Status.** **accepted.**
+  **Extends ADR-204 and ADR-210. SSP-1 semantics are unchanged.**
+- **The gap, measured.** `CooperativeRole::mayReach()` answers *role ×
+  resource*. It cannot express "an operator may edit a draft but may not submit
+  it", because reaching a resource is not doing a particular thing to it. The
+  SSP-3B governance review found this and called it the phase's largest
+  structural finding; the product owner's D2/D3 then required exactly that
+  distinction.
+- **Decision.** `CooperativeAction` adds a small closed vocabulary — view,
+  create, edit, submit, withdraw — and `CooperativeAccessPolicy::mayPerform()`
+  answers *role × resource × action*.
+- **Strictly narrower than `mayWrite()`, never wider.** `mayPerform()` runs the
+  whole of the existing gate first and only then asks the extra question, so no
+  path exists where an action grants something the resource gate would have
+  refused. A test asserts the implication in both directions.
+- **Domain words, not HTTP verbs.** `POST` is not a permission, and an audit row
+  reading `outcome=denied reason=action_not_permitted_for_role` is only useful
+  beside an action called `submit`.
+- **Absent means refused.** A resource with no entry in the matrix grants
+  nothing to anybody, so adding a resource type never accidentally grants an
+  action on it. Unknown role, unknown resource and unknown action all deny.
+- **Not a redesign.** `mayRead()`, `mayWrite()` and `mayList()` keep their exact
+  SSP-1 answers, and SSP-2's surface is untouched.
+- **Why not controller conditionals.** D3 forbade them by name, and the reason
+  is older than this phase: a rule spread across entry points is a rule the next
+  entry point forgets. The controller compares no role; a test asserts it.
+
+---
+
+### ADR-215 — The customer-facing path narrows three times and never reaches the offer writer
+
+- **Date.** 2026-08-12 (SSP-3B). **Status.** **accepted.**
+  **Extends the SSP-1 tenant invariant; supersedes nothing.**
+- **The hazard.** `OfferRepository::save()` writes the whole offer row —
+  `status`, `eligibility_status` and `active` included — from its `$data`
+  argument. It is the employee-facing writer and it is correct for the back
+  office. A customer-facing path holding a reference to it is one careless call
+  away from letting a form approve its own offer.
+- **Decision.** No customer-facing class may reach it, directly or through a
+  collaborator. `OfferRevisionRepository` reads the base offer with its own
+  named-column SELECT rather than borrowing the employee repository.
+- **Three independent narrowings, not one.** The controller reads eight named
+  fields from the request; the validator extracts the same eight and reports
+  anything forbidden that was sent; the repository builds its INSERT from a
+  closed list. A field added to the markup still reaches no column.
+- **The tenant is never one of them.** An identifier may name a row; it can
+  never establish the cooperative that judges it. Ownership is re-checked in the
+  service against the session-derived context, and a foreign row is reported as
+  *not found* rather than *not permitted* — a refusal must not confirm that
+  somebody else's row exists.
+- **Proven by behaviour, not by shape.** Source scans left four defects
+  invisible until a double could seed a read and record a write: deleting the
+  ownership re-check, scoping on a request value, writing a column outside the
+  whitelist, and collapsing an empty capacity to zero. Topic 620 measures the
+  statement that reaches SQL and the row that would reach MySQL.
+
+---
+
+### ADR-216 — A stale revision is refused, never merged
+
+- **Date.** 2026-08-12 (SSP-3B). **Status.** **accepted.**
+  **Same reasoning as ADR-210, applied to terms instead of tenancy.**
+- **The problem a full snapshot creates.** Approved terms are price 60 and
+  capacity 100; a cooperative proposes 80 and leaves capacity alone; TWIZA then
+  lowers capacity to 50; somebody approves the proposal. A naive promotion
+  restores capacity 100 — a value nobody currently intends.
+- **Decision.** The revision stores `base_fingerprint`, a hash of the base
+  offer's revisable terms taken at creation. SSP-4 recomputes it under lock and
+  **refuses on mismatch**. There is no merge screen and no field-level
+  reconciliation.
+- **Why refuse.** Merging chooses on the cooperative's behalf. ADR-210 declined
+  to pick a cooperative for an ambiguous customer for the same reason: guessing
+  on somebody's behalf is worse than stopping and saying so.
+- **Why a fingerprint and not `updated_at`.** `CooperativeStateCascade` writes
+  `updated_at` when it clears `active` after a cooperative is suspended — a
+  governance act that changes no term under review. Keying staleness on it would
+  refuse revisions for the wrong reason and teach reviewers to ignore the
+  refusal.
+- **What it covers, exactly.** The eight revisable terms and nothing else.
+  Identity cannot go stale because it cannot be revised; `status`,
+  `eligibility_status` and `active` are excluded deliberately, so a suspension
+  does not invalidate every pending proposal.
+- **NULL is not zero, and the hash says so.** An unstated capacity and a
+  capacity of zero produce different fingerprints. Pilot 1 paid for that class
+  of defect once already, in `production_capacity_quantity`.
+
+---
+
+### ADR-217 — SSP-3B ends with proposals nobody can approve, and that is the boundary
+
+- **Date.** 2026-08-12 (SSP-3B). **Status.** **accepted.**
+- **Decision.** SSP-3B ships the cooperative's side only: create, edit, submit,
+  withdraw. TWIZA's review — approve, reject, conflict, promotion onto the offer
+  and the operational price-history transition — is SSP-4 and is **not**
+  implemented.
+- **A submitted revision waiting for a reviewer who does not exist yet is the
+  correct resting state for this phase**, not an unfinished implementation. The
+  accepted roadmap has placed TWIZA offer review in SSP-4 since SSP-0, and the
+  product owner reaffirmed the separation.
+- **The three review states are declared and reached by nothing.** Terminality
+  is a persistence fact: the unique index that allows one pending revision per
+  offer has to know which states are pending, and a state the domain has never
+  heard of cannot be classified. Declaring is not implementing — no command,
+  controller or repository path produces `approved`, `rejected` or `conflict`,
+  and the repository's `transition()` writes a closed column list that excludes
+  `decided_by_employee`, `decided_at` and `decision_reason`.
+- **Price-history attribution needs no schema change, and gets none.** A
+  cooperative never writes a price; it writes a revision. `ts_offer_price_history`
+  records the price becoming operational, which happens because an employee
+  approved it — so the existing employee attribution is truthful.
+  `ActorType` is not widened (ADR-204 holds), and the provenance column the
+  governance review offered is **deferred**: it would couple this phase to an
+  SSP-4 writer that does not exist, and speculative coupling is what the review
+  said to avoid.

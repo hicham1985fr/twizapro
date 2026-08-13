@@ -248,3 +248,19 @@ See also: [DECISIONS.md](DECISIONS.md) ADR-208 and ADR-212 ·
 [P11_OFFER_SELECTION.md](P11_OFFER_SELECTION.md) ·
 [SSP2_ARCHITECTURE.md](SSP2_ARCHITECTURE.md) ·
 [SSP_STATE_MACHINES.md](SSP_STATE_MACHINES.md) · [DIAGNOSTICS.md](DIAGNOSTICS.md)
+
+## A revision cannot reach any of this (SSP-3B, 2026-08-12)
+
+SSP-3B added the first cooperative-facing write and changed **nothing** here.
+`OfferSupplyEligibility` is still `OFFER_SUPPLY_ELIGIBILITY_V1`, still requires
+the same eight facts, and still has no idea that a proposal can exist.
+
+A pending revision supplies none of those facts, and none of the five consumers
+names the revision table or its repository. An offer approved at 60 with a
+submitted proposal of 80 is read as **60** by availability, replenishment
+selection, replenishment revalidation, the back office and the cooperative
+space — measured live, not assumed.
+
+Two things enforce it beyond the tests: a source diagnostic
+(`revision_read_by_supply_consumer`, ERROR) and the fact that the rule is a pure
+function of a row it is handed. See [SSP3B_REVISIONS.md](SSP3B_REVISIONS.md).

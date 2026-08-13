@@ -1374,3 +1374,50 @@ here.
 **Thirteen owner decisions are outstanding**, listed in §19 of the review. No
 ADR was written — this project does not write one for a question the owner has
 not answered. Latest ADR remains **212**; next free is **213**.
+
+## SSP-3B — Cooperative offer revisions — **done** (2026-08-12)
+
+The first cooperative-facing write in SSP. See
+[SSP3B_REVISIONS.md](SSP3B_REVISIONS.md) and ADR-213 … ADR-217.
+
+**Model B, and the alternative turned out not to be expressible.**
+Mutate-and-re-review needs `approved → pending_review`, which the offer machine
+has never contained. Adding it would clear `active` and make
+`OfferSupplyEligibility` return `offer_inactive` — so all five SSP-3A consumers
+would drop the offer the instant a cooperative asked for a different price. A
+revision lives beside the offer instead, and the approved terms keep supplying.
+
+**Schema 19, module 1.9.0**, one additive table, no backfill. Migration run
+three times with zero drift after the first.
+
+**Authorization gained an action.** `CooperativeRole::mayReach()` answered
+*role × resource* and could not express "an operator may edit a draft but may
+not submit it". `CooperativeAction` + `mayPerform()` now answer *role ×
+resource × action*, strictly narrower than `mayWrite()` and never wider.
+
+**One pending revision per offer is MariaDB's**, using the ADR-211 generated-
+column pattern; a hand-written INSERT bypassing the service is refused with 1062.
+
+**A proposal is never operational.** Offer approved at 60, proposal at 80: every
+supply read still sees 60, the batch snapshot is untouched, and no SSP-3A
+consumer can see the revision table at all.
+
+10 774 assertions / 0 · 263 files lint-clean · **18 mutations, 18 caught** ·
+live verification 69/69 with zero residue · Pilot 1 and `stock_available`
+byte-identical.
+
+**Five mutations survived the first pass**, all invisible to source scans. A
+behavioural topic was written in response, driving the repository and service
+against an in-memory double and measuring the SQL issued and the row that would
+reach MySQL.
+
+**SSP-4 not started, and the boundary is deliberate.** Approve, reject,
+conflict execution, promotion and the operational price-history transition are
+SSP-4's. Submitted revisions waiting for a reviewer who does not exist yet is
+the correct resting state for this phase (ADR-217).
+
+**Gates remaining, unchanged:** `quickorder` contract proof and a real
+downstream order-chain proof before SSP-6 · correct tax configuration and
+explicit settlement governance before SSP-7 (ADR-209) · PRODUCT-P17 fair
+allocation, outside SSP · ADR-201 authoritative publication · PRODUCT-P18
+release and hardening.

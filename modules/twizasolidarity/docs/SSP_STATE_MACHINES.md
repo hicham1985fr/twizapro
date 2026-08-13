@@ -177,3 +177,61 @@ cooperative for an ambiguous customer.
 
 See [SSP3B_GOVERNANCE_REVIEW.md](SSP3B_GOVERNANCE_REVIEW.md) §12. Not
 implemented, and several of its questions are still the owner's.
+
+## The revision machine, as built (SSP-3B, 2026-08-12)
+
+§2 above is unchanged: the offer still has no road back from `approved`, and
+that is why a second machine exists rather than a sixth state.
+
+```
+draft ──→ submitted ──┬──→ approved   (SSP-4)
+  ↑                   ├──→ rejected   (SSP-4)
+  │                   └──→ conflict   (SSP-4)
+  └── withdrawn (terminal, the cooperative's only exit)
+```
+
+**Two of the five transitions are the cooperative's**; the other three are
+declared and reached by nothing in this phase. Terminality is a persistence
+fact — the unique index that allows one pending revision per offer has to know
+which states are pending — so declaring them is not implementing them
+(ADR-217). A test asserts that no SSP-3B path produces one, and that the
+repository's `transition()` writes a closed column list excluding
+`decided_by_employee`, `decided_at` and `decision_reason`.
+
+**Only a draft is mutable.** A submitted revision is what TWIZA is reading; a
+terminal one is evidence. Trying again means a new revision with its own
+identity and its own audit trail (D8).
+
+**Withdrawal frees the pending slot immediately**, because the generated column
+resolves to NULL the moment the status becomes terminal — the state machine and
+the index agree by construction rather than by being kept in step.
+
+## The revision machine, as built (SSP-3B, 2026-08-12)
+
+Five states, exactly as the review proposed, and §2 above is unchanged: the
+offer machine gained no state and no transition.
+
+```
+draft ──→ submitted ──┬──→ approved (SSP-4, promotes onto the offer)
+  ↑                   ├──→ rejected  (SSP-4, evidence)
+  │                   └──→ conflict  (SSP-4, the base moved underneath it)
+  └── withdrawn (the cooperative's only exit, terminal)
+```
+
+**`draft → withdrawn` is deliberately absent.** A draft nobody has seen is
+abandoned by being replaced, and a second disposal path would mean two ways to
+free the pending slot with different audit trails.
+
+**Three of the six states are declared and reached by nothing.** Terminality is
+a persistence fact — the unique index that allows one pending revision per offer
+has to know which states are pending, and a state the domain has never heard of
+cannot be classified. `OfferRevisionStatus::nonTerminal()` and the generated
+column in the schema name the same two states, and a test holds them against
+each other rather than trusting them to stay in step. No SSP-3B path produces
+`approved`, `rejected` or `conflict` (ADR-217).
+
+**Only a draft is mutable.** A submitted revision is what TWIZA is reading, and
+a terminal one is evidence (D8). A cooperative wanting another attempt creates a
+new revision with its own identity and its own trail.
+
+See [SSP3B_REVISIONS.md](SSP3B_REVISIONS.md) and ADR-213.
