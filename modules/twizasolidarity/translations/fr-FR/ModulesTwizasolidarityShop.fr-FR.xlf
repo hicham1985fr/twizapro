@@ -381,6 +381,34 @@
         <source>Save changes to your draft</source>
         <target>Enregistrer les modifications de votre brouillon</target>
       </trans-unit>
+      <trans-unit id="5033506329a9efaec425bf471e1c8f2689828397" resname="Your proposal was approved.">
+        <source>Your proposal was approved.</source>
+        <target>Votre proposition a été acceptée.</target>
+      </trans-unit>
+      <trans-unit id="60534c2ee067d4907398c57f243a5269b37e517d" resname="The terms above are the approved ones and are now in force.">
+        <source>The terms above are the approved ones and are now in force.</source>
+        <target>Les conditions ci-dessus sont celles qui ont été approuvées et qui s&apos;appliquent désormais.</target>
+      </trans-unit>
+      <trans-unit id="ddf26411c8dcc1b9133f5479a2b64aed3fb9e013" resname="Your proposal was not accepted.">
+        <source>Your proposal was not accepted.</source>
+        <target>Votre proposition n&apos;a pas été retenue.</target>
+      </trans-unit>
+      <trans-unit id="7766735269da046089996474e03800a55707e0d9" resname="The terms above are unchanged. You can prepare a new proposal.">
+        <source>The terms above are unchanged. You can prepare a new proposal.</source>
+        <target>Les conditions ci-dessus sont inchangées. Vous pouvez préparer une nouvelle proposition.</target>
+      </trans-unit>
+      <trans-unit id="916b8220de5966ad77dcde42be18325d525937ea" resname="Your proposal was superseded.">
+        <source>Your proposal was superseded.</source>
+        <target>Votre proposition a été dépassée.</target>
+      </trans-unit>
+      <trans-unit id="eb3c57f48247c13505399485b1b11d2dcb576b97" resname="TWIZA changed this offer after you prepared it, so nothing was applied. The terms above are the current ones, and you can prepare a new proposal from them.">
+        <source>TWIZA changed this offer after you prepared it, so nothing was applied. The terms above are the current ones, and you can prepare a new proposal from them.</source>
+        <target>TWIZA a modifié cette offre après que vous l&apos;avez préparée : rien n&apos;a donc été appliqué. Les conditions ci-dessus sont les conditions actuelles, et vous pouvez préparer une nouvelle proposition à partir d&apos;elles.</target>
+      </trans-unit>
+      <trans-unit id="c81107066eb216afd424891ace099a3d76389da7" resname="You withdrew your last proposal.">
+        <source>You withdrew your last proposal.</source>
+        <target>Vous avez retiré votre dernière proposition.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

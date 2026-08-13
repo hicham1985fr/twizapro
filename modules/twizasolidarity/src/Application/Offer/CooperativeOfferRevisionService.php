@@ -267,6 +267,38 @@ final class CooperativeOfferRevisionService
     }
 
     /**
+     * The most recent DECIDED proposal for an offer, or null (SSP-4).
+     *
+     * A cooperative that sent a proposal and had it approved, rejected or
+     * superseded must be able to read what happened — otherwise the page goes
+     * quiet at exactly the moment it has something to say. The pending block
+     * disappears when the decision lands, so this is what replaces it.
+     *
+     * Read-only, scoped, and role-checked like everything else here.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function lastDecidedFor(CooperativeContext $context, int $idOffer): ?array
+    {
+        $gate = CooperativeAccessPolicy::mayPerform($context, OwnedResource::OFFER_REVISION,
+            CooperativeAction::VIEW, CooperativeAccessPolicy::scopeValue($context));
+
+        if (!$gate['allowed']) {
+            return null;
+        }
+
+        foreach ($this->repository->historyForOffer($context->idCooperative(), $idOffer) as $revision) {
+            if (OfferRevisionStatus::isTerminal((string) $revision['revision_status'])) {
+                /* historyForOffer() is newest-first, so the first terminal row
+                   is the latest decision. */
+                return $revision;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * What this actor may do to this revision right now.
      *
      * The template asks this rather than deciding for itself, so a control is

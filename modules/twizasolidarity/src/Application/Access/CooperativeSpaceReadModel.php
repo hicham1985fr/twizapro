@@ -199,6 +199,13 @@ final class CooperativeSpaceReadModel
                    right now; the block below is what the cooperative has
                    asked for and nobody has agreed to yet. */
                 'revision' => $this->revisionView($context, $row),
+
+                /* SSP-4. What TWIZA decided about the last proposal, once the
+                   pending block has gone. A page that fell silent at the
+                   moment the answer arrived would be the worst version of
+                   this feature. */
+                'last_decision' => $this->lastDecisionView($context, $row),
+
                 'may' => $this->revisionCapabilities($context, $row),
             ];
         }
@@ -268,6 +275,48 @@ final class CooperativeSpaceReadModel
             'submitted_at' => $revision['submitted_at'] === null
                 ? '' : (string) $revision['submitted_at'],
             'created_at' => (string) $revision['created_at'],
+        ];
+    }
+
+    /**
+     * TWIZA's answer to the last proposal, as the cooperative may read it.
+     *
+     * The decision reason is shown — a rejection the cooperative cannot read
+     * is a support ticket. `decided_by_employee` is NOT: which employee decided
+     * is TWIZA's internal record, and the cooperative's business is the answer
+     * and the reason for it.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>|null
+     */
+    private function lastDecisionView(?CooperativeContext $context, array $row): ?array
+    {
+        if ($this->revisions === null || $context === null) {
+            return null;
+        }
+
+        $decided = $this->revisions->lastDecidedFor(
+            $context, (int) $row['id_ts_cooperative_product_offer']);
+
+        if ($decided === null) {
+            return null;
+        }
+
+        $status = (string) $decided['revision_status'];
+        $labels = OfferRevisionStatus::labels();
+
+        return [
+            'code' => (string) $decided['code'],
+            'status' => $status,
+            'status_label' => $labels[$status] ?? $status,
+            'is_approved' => $status === OfferRevisionStatus::APPROVED,
+            'is_rejected' => $status === OfferRevisionStatus::REJECTED,
+            'is_conflict' => $status === OfferRevisionStatus::CONFLICT,
+            'is_withdrawn' => $status === OfferRevisionStatus::WITHDRAWN,
+            'reason' => (string) ($decided['decision_reason'] ?? ''),
+            'decided_at' => $decided['decided_at'] === null ? '' : (string) $decided['decided_at'],
+            'proposed' => OfferTermsFingerprint::extract($decided),
         ];
     }
 

@@ -157,6 +157,40 @@
                   </td>
                 </tr>
 
+                {* ─── What TWIZA decided about the last proposal (SSP-4) ───
+                   Shown once the pending block has gone, so the page does not
+                   fall silent at the moment the answer arrives. The reason is
+                   shown; which employee decided is not the cooperative's
+                   business. *}
+                {if $line.last_decision && !$line.revision}
+                  <tr class="ts-space__decision-row">
+                    <td colspan="5">
+                      <div class="ts-space__decision" role="status">
+                        <p class="ts-space__decision-head">
+                          {if $line.last_decision.is_approved}
+                            <strong>{l s='Your proposal was approved.' d='Modules.Twizasolidarity.Shop'}</strong>
+                            {l s='The terms above are the approved ones and are now in force.' d='Modules.Twizasolidarity.Shop'}
+                          {elseif $line.last_decision.is_rejected}
+                            <strong>{l s='Your proposal was not accepted.' d='Modules.Twizasolidarity.Shop'}</strong>
+                            {l s='The terms above are unchanged. You can prepare a new proposal.' d='Modules.Twizasolidarity.Shop'}
+                          {elseif $line.last_decision.is_conflict}
+                            <strong>{l s='Your proposal was superseded.' d='Modules.Twizasolidarity.Shop'}</strong>
+                            {l s='TWIZA changed this offer after you prepared it, so nothing was applied. The terms above are the current ones, and you can prepare a new proposal from them.' d='Modules.Twizasolidarity.Shop'}
+                          {else}
+                            <strong>{l s='You withdrew your last proposal.' d='Modules.Twizasolidarity.Shop'}</strong>
+                          {/if}
+                        </p>
+                        {if $line.last_decision.reason}
+                          <p class="ts-space__decision-reason">{$line.last_decision.reason|escape:'html':'UTF-8'}</p>
+                        {/if}
+                        {if $line.last_decision.decided_at}
+                          <p class="ts-space__decision-when">{$line.last_decision.decided_at|escape:'html':'UTF-8'}</p>
+                        {/if}
+                      </div>
+                    </td>
+                  </tr>
+                {/if}
+
                 {if $line.revision || $line.may.create}
                   <tr class="ts-space__proposal-row">
                     <td colspan="5">
