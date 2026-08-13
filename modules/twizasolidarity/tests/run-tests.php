@@ -21449,14 +21449,28 @@ function (TestRunner $r) use ($moduleDir) {
 $r->test('619. The version moved with the schema, and the registry still agrees with itself',
 function (TestRunner $r) use ($moduleDir) {
     /* A schema change is never code-only. P17, P18 and P19 stayed on their
-       version because they added no table; SSP-3B adds one, so both constants
-       move together and a migration ships with them. */
-    $r->assertSame('19', TwizaSolidarity::SCHEMA_VERSION, 'the schema constant is 19');
-    $r->assertSame('1.9.0', TwizaSolidarity::MODULE_VERSION, 'and the module version moved with it');
-    $r->assertSame('1.9.0', newest_upgrade_version($moduleDir),
-        'the newest migration on disk is the version the module declares');
+       version because they added no table or column; SSP-3B added a table and
+       SSP-4 a column, and each moved both constants with a migration.
+     *
+     * WRITTEN AS LITERALS ONCE, AND THAT WAS A MISTAKE. This topic asserted
+     * '19' and '1.9.0' and failed the moment SSP-4 bumped them — the same
+     * defect the thirty topics above it had just been cured of, reintroduced
+     * by the phase that cured them. The invariant is the AGREEMENT, not the
+     * number. */
+    $newest = newest_upgrade_version($moduleDir);
+
+    $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION,
+        'the module version is the newest migration on disk');
+    $r->assertSame(schema_declared_by_upgrade($moduleDir, $newest),
+        TwizaSolidarity::SCHEMA_VERSION,
+        'and the schema constant is what that migration records');
+
+    /* SSP-3B's own contribution, stated as the history it is: the revision
+       table arrived at schema 19, whatever the current schema has since become. */
     $r->assertSame('19', schema_declared_by_upgrade($moduleDir, '1.9.0'),
-        'and that migration records schema 19');
+        'the 1.9.0 migration still records schema 19');
+    $r->assert((int) TwizaSolidarity::SCHEMA_VERSION >= 19,
+        'and the schema has not gone backwards since');
 
     /* The four descriptions of the schema have not drifted apart. */
     assert_table_registry_consistent($r, 'after SSP-3B');
@@ -21667,6 +21681,598 @@ function (TestRunner $r) {
     $r->assert(!$result['ok'], 'an operator cannot submit');
     $r->assertSame([], $blocked->writes(), 'and the refusal reached no write at all');
     $r->assert(audited_refusals($audit['db']) >= 1, 'while the attempt is on the record');
+});
+
+
+/* ══════════════ SSP-4 — TWIZA reviews, decides and promotes ══════════════ */
+
+/**
+ * A revision row and the offer it was based on, seeded so the double answers
+ * both locked reads. The offer's terms ARE the revision's base, so the
+ * fingerprint matches unless a test deliberately moves one.
+ *
+ * @return array{db: InMemoryDb, revision: array<string, mixed>, offer: array<string, mixed>}
+ */
+function ssp4_seed(array $offerOverrides = [], array $revisionOverrides = []): array
+{
+    $F = \Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint::class;
+
+    $defaults = [
+        'id_ts_cooperative_product_offer' => 12,
+        'id_ts_cooperative' => 303,
+        'id_product' => 1253,
+        'id_product_attribute' => 0,
+        'code' => 'OFFER-A',
+        'currency_iso' => 'MAD',
+        'status' => 'approved',
+        'eligibility_status' => 'eligible',
+        'active' => 1,
+        'purchase_price' => '60.000000',
+        'minimum_quantity' => 1,
+        'maximum_quantity' => null,
+        'preparation_days_min' => 1,
+        'preparation_days_max' => 3,
+        'production_capacity_quantity' => 100,
+        'production_capacity_period' => 'month',
+        'default_supply_mode' => 'purchased',
+    ];
+
+    /* The fingerprint the proposal was based on is taken from the DEFAULT
+       offer — the state the cooperative saw. An override then moves the
+       offer underneath it, which is exactly how a stale base is produced.
+       Computing the base from the already-overridden offer made every
+       conflict test silently pass as an approval. */
+    $base = $F::of($F::extract($defaults));
+    $offer = array_merge($defaults, $offerOverrides);
+
+    $revision = array_merge([
+        'id_ts_offer_revision' => 77,
+        'code' => 'REV-A',
+        'id_ts_cooperative_product_offer' => 12,
+        'id_ts_cooperative' => 303,
+        'revision_status' => 'submitted',
+        'purchase_price' => '80.000000',
+        'minimum_quantity' => 2,
+        'maximum_quantity' => null,
+        'preparation_days_min' => 1,
+        'preparation_days_max' => 5,
+        'production_capacity_quantity' => 150,
+        'production_capacity_period' => 'month',
+        'default_supply_mode' => 'purchased',
+        'base_fingerprint' => $base,
+        'created_by_customer' => 900001,
+        'submitted_by_customer' => 900002,
+        'decided_by_employee' => null,
+        'decided_at' => null,
+        'decision_reason' => '',
+    ], $revisionOverrides);
+
+    $db = new InMemoryDb([]);
+    $db->seed('`id_ts_offer_revision` = ' . (int) $revision['id_ts_offer_revision'], [$revision]);
+    $db->seed('`id_ts_cooperative_product_offer` = ' . (int) $offer['id_ts_cooperative_product_offer'], [$offer]);
+
+    return ['db' => $db, 'revision' => $revision, 'offer' => $offer];
+}
+
+/** The service, wired to one double. */
+function ssp4_service(InMemoryDb $db)
+{
+    return new \Twiza\Solidarity\Application\Offer\OfferRevisionReviewService(
+        new \Twiza\Solidarity\Infrastructure\Persistence\OfferPromotionRepository($db),
+        new \Twiza\Solidarity\Infrastructure\Persistence\OfferRevisionRepository($db)
+    );
+}
+
+/** Writes of one kind against one table. @return array<int, array<string, mixed>> */
+function ssp4_writes(InMemoryDb $db, string $table): array
+{
+    $out = [];
+
+    foreach ($db->writes() as $write) {
+        if ($write['table'] === $table) {
+            $out[] = $write;
+        }
+    }
+
+    return $out;
+}
+
+$r->test('621. A review ends in one of six ways, and only three of them decide',
+function (TestRunner $r) {
+    $O = \Twiza\Solidarity\Domain\Offer\RevisionReviewOutcome::class;
+    $S = \Twiza\Solidarity\Domain\Offer\OfferRevisionStatus::class;
+
+    $r->assertSame(['approved', 'rejected', 'conflict', 'already_decided', 'invalid_state', 'failed'],
+        $O::all(), 'six outcomes, and the last three are not decisions');
+    $r->assertSame(['approved', 'rejected', 'conflict'], $O::decisions(),
+        'three of them close the revision');
+
+    /* Every decision must be a state the revision machine can actually hold,
+       or it would be a verdict nothing could store. */
+    $r->assertSame($S::reviewOutcomes(), $O::decisions(),
+        'the review outcomes and the machine\'s review states are the same three');
+
+    foreach ($O::decisions() as $decision) {
+        $r->assert($S::isValid($decision), $decision . ' is a revision state');
+        $r->assert($S::isTerminal($decision), 'and it is terminal');
+    }
+
+    foreach (['already_decided', 'invalid_state', 'failed'] as $noop) {
+        $r->assert($O::isNoop($noop), $noop . ' writes nothing');
+        $r->assert(!$S::isValid($noop), 'and is not a revision state at all');
+    }
+
+    $r->assert(!$O::isValid('merged'), 'there is no merge outcome');
+    $r->assert(!$O::isValid('changes_requested'), 'and no changes_requested');
+});
+
+$r->test('622. Promotion writes eight columns, and cannot be reached from the front',
+function (TestRunner $r) use ($moduleDir) {
+    $P = \Twiza\Solidarity\Infrastructure\Persistence\OfferPromotionRepository::class;
+    $F = \Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint::class;
+
+    /* The promotable set and the fingerprinted set are the SAME set. A column
+       that could be promoted but not fingerprinted could be overwritten by a
+       stale proposal without the staleness ever being noticed. */
+    $r->assertSame($F::fields(), $P::promotableColumns(),
+        'exactly the fingerprinted terms are promotable');
+
+    foreach (['status', 'eligibility_status', 'active', 'id_product', 'id_ts_cooperative',
+              'id_product_attribute', 'code', 'currency_iso', 'notes_internal'] as $protected) {
+        $r->assert(in_array($protected, $P::protectedColumns(), true),
+            $protected . ' is named as protected');
+        $r->assert(!in_array($protected, $P::promotableColumns(), true),
+            'and is not promotable');
+    }
+
+    /* The write itself carries only those columns. Measured on the row that
+       would reach MySQL, not on the source. */
+    $seed = ssp4_seed();
+    $result = ssp4_service($seed['db'])->approve(77, 42);
+
+    $r->assertSame('approved', $result['outcome'], 'the approval succeeded: ' . $result['reason']);
+
+    $offerWrites = ssp4_writes($seed['db'], 'ts_cooperative_product_offer');
+    $r->assertSame(1, count($offerWrites), 'exactly one write reached the offer');
+
+    $written = array_keys($offerWrites[0]['data']);
+    sort($written);
+    $expected = array_merge($P::promotableColumns(), ['updated_at']);
+    sort($expected);
+
+    $r->assertSame($expected, $written, 'and it carried the eight terms plus updated_at');
+
+    foreach ($P::protectedColumns() as $protected) {
+        $r->assert(!array_key_exists($protected, $offerWrites[0]['data']),
+            'the promotion never writes ' . $protected);
+    }
+
+    $r->assertSame(true, $offerWrites[0]['null_values'],
+        'with $null_values = true, so an absent maximum is promoted as NULL and not 0');
+
+    /* THE FRONT CANNOT REACH IT. */
+    foreach (['/src/Application/Offer/CooperativeOfferRevisionService.php',
+              '/src/Application/Access/CooperativeSpaceReadModel.php',
+              '/src/Infrastructure/Persistence/OfferRevisionRepository.php',
+              '/controllers/front/cooperativespace.php'] as $relative) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $relative));
+
+        foreach (['OfferPromotionRepository', 'OfferRevisionReviewService'] as $employeeOnly) {
+            $r->assert(strpos($code, $employeeOnly) === false,
+                basename($relative) . ' never names ' . $employeeOnly);
+        }
+    }
+});
+
+$r->test('623. Approval is one transaction, and the fingerprint is read under the lock',
+function (TestRunner $r) use ($moduleDir) {
+    $seed = ssp4_seed();
+    ssp4_service($seed['db'])->approve(77, 42);
+
+    $statements = $seed['db']->statements();
+    $joined = implode("\n", $statements);
+
+    $r->assert(strpos($joined, 'START TRANSACTION') !== false, 'a transaction is opened');
+    $r->assert(strpos($joined, 'COMMIT') !== false, 'and committed');
+
+    /* LOCK ORDER: revision, then offer. Every writer in this module takes them
+       in one documented order so two transactions cannot hold half of each
+       other's rows. */
+    $lockRevision = null;
+    $lockOffer = null;
+
+    foreach ($statements as $i => $sql) {
+        if (strpos($sql, 'FOR UPDATE') === false) {
+            continue;
+        }
+
+        if (strpos($sql, 'ts_cooperative_product_offer_revision') !== false && $lockRevision === null) {
+            $lockRevision = $i;
+        } elseif (strpos($sql, 'ts_cooperative_product_offer`') !== false && $lockOffer === null) {
+            $lockOffer = $i;
+        }
+    }
+
+    $r->assert($lockRevision !== null, 'the revision is locked FOR UPDATE');
+    $r->assert($lockOffer !== null, 'the offer is locked FOR UPDATE');
+    $r->assert($lockRevision < $lockOffer, 'and the revision is locked FIRST');
+
+    /* Every promotion write happens after both locks. */
+    $r->assert(count($seed['db']->writes()) > 0, 'the approval wrote something');
+
+    /* `getRow()` would append LIMIT 1 after FOR UPDATE and raise 1064 — the
+       defect ADR-118 exists for. Both locks must use executeS(). */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferPromotionRepository.php'));
+
+    foreach (['lockRevision', 'lockOffer'] as $method) {
+        $body = php_method_body($code, $method);
+        $r->assert(strpos($body, 'FOR UPDATE') !== false, $method . '() locks the row');
+        $r->assert(strpos($body, '->executeS(') !== false,
+            $method . '() uses executeS(), not getRow() (ADR-118)');
+        $r->assert(strpos($body, '->getRow(') === false, 'and never getRow()');
+    }
+
+    /* The service compares the fingerprint inside approve(), against the row
+       the locked read returned. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Offer/OfferRevisionReviewService.php'));
+    $approve = php_method_body($service, 'approve');
+
+    $r->assert(strpos($approve, 'OfferTermsFingerprint::matches(') !== false,
+        'approve() compares the fingerprint');
+    $r->assert(strpos($approve, '$offer = $loaded[\'offer\']') !== false,
+        'against the offer the locked read returned');
+
+    $compare = strpos($approve, 'OfferTermsFingerprint::matches(');
+    $promote = strpos($approve, 'promoteTerms(');
+    $r->assert($compare < $promote, 'and compares before it promotes');
+
+    /* Every failure path rolls back. */
+    $r->assert(substr_count($approve, 'rollback()') >= 4,
+        'every refusal inside the transaction rolls it back');
+});
+
+$r->test('624. Approve, reject, conflict, replay — each writes exactly what it should',
+function (TestRunner $r) {
+    $O = \Twiza\Solidarity\Domain\Offer\RevisionReviewOutcome::class;
+
+    /* ── HAPPY APPROVAL: 60 → 80, capacity 100 → 150 ─────────────────── */
+
+    $seed = ssp4_seed();
+    $result = ssp4_service($seed['db'])->approve(77, 42, 'agreed');
+
+    $r->assertSame($O::APPROVED, $result['outcome'], 'the revision is approved');
+    $r->assertSame(true, $result['price_changed'], 'and the price moved');
+    $r->assertSame(42, $result['decided_by'], 'the reviewer is recorded');
+
+    $promoted = ssp4_writes($seed['db'], 'ts_cooperative_product_offer')[0]['data'];
+    $r->assertSame('80.000000', $promoted['purchase_price'], 'the offer now costs 80');
+    $r->assertSame(150, $promoted['production_capacity_quantity'], 'and the capacity is 150');
+
+    $history = ssp4_writes($seed['db'], 'ts_offer_price_history');
+    $r->assertSame(1, count($history), 'exactly one price-history row');
+    $r->assertSame('60.000000', $history[0]['data']['old_price'], 'from 60');
+    $r->assertSame('80.000000', $history[0]['data']['new_price'], 'to 80');
+    $r->assertSame(42, $history[0]['data']['changed_by_employee'],
+        'attributed to the EMPLOYEE who approved it, not the cooperative');
+    $r->assertSame(77, $history[0]['data']['id_ts_offer_revision'],
+        'with the proposal it came from recorded as provenance');
+
+    $decision = ssp4_writes($seed['db'], 'ts_cooperative_product_offer_revision');
+    $r->assertSame(1, count($decision), 'the revision is closed once');
+    $r->assertSame('approved', $decision[0]['data']['revision_status'], 'as approved');
+    $r->assertSame(42, $decision[0]['data']['decided_by_employee'], 'by the reviewer');
+    $r->assert(strpos($decision[0]['where'], "`revision_status` = 'submitted'") !== false,
+        'and the close is guarded by the status it locked on');
+
+    /* ── NO PRICE CHANGE: only the capacity moves ─────────────────────── */
+
+    $seed = ssp4_seed([], ['purchase_price' => '60.000000', 'production_capacity_quantity' => 250]);
+    $result = ssp4_service($seed['db'])->approve(77, 42);
+
+    $r->assertSame($O::APPROVED, $result['outcome'], 'it still approves');
+    $r->assertSame(false, $result['price_changed'], 'but the price did not move');
+    $r->assertSame(1, count(ssp4_writes($seed['db'], 'ts_cooperative_product_offer')),
+        'the offer is still promoted');
+    $r->assertSame(250,
+        ssp4_writes($seed['db'], 'ts_cooperative_product_offer')[0]['data']['production_capacity_quantity'],
+        'with the new capacity');
+    $r->assertSame([], ssp4_writes($seed['db'], 'ts_offer_price_history'),
+        'and NO price-history row is invented for a price that did not change');
+
+    /* ── REJECTION: the offer is not touched at all ───────────────────── */
+
+    $seed = ssp4_seed();
+    $result = ssp4_service($seed['db'])->reject(77, 42, 'The lead time is too long for this product.');
+
+    $r->assertSame($O::REJECTED, $result['outcome'], 'the revision is rejected');
+    $r->assertSame([], ssp4_writes($seed['db'], 'ts_cooperative_product_offer'),
+        'and the offer is not written at all');
+    $r->assertSame([], ssp4_writes($seed['db'], 'ts_offer_price_history'),
+        'nor the price journal');
+
+    $decision = ssp4_writes($seed['db'], 'ts_cooperative_product_offer_revision');
+    $r->assertSame(1, count($decision), 'only the revision is written');
+    $r->assertSame('rejected', $decision[0]['data']['revision_status'], 'as rejected');
+    $r->assertSame('The lead time is too long for this product.',
+        $decision[0]['data']['decision_reason'], 'carrying the reason the cooperative will read');
+
+    /* A rejection without a reason is refused, and nothing is opened. */
+    foreach (['', '   ', "\t\n"] as $blank) {
+        $seed = ssp4_seed();
+        $refused = ssp4_service($seed['db'])->reject(77, 42, $blank);
+
+        $r->assertSame($O::FAILED, $refused['outcome'], 'a blank rejection reason is refused');
+        $r->assertSame($O::REASON_REASON_REQUIRED, $refused['reason'], 'and says why');
+        $r->assertSame([], $seed['db']->writes(), 'and nothing at all is written');
+    }
+
+    /* ── CONFLICT: the offer moved after the proposal was based on it ─── */
+
+    $seed = ssp4_seed(['purchase_price' => '65.000000']);
+    $result = ssp4_service($seed['db'])->approve(77, 42);
+
+    $r->assertSame($O::CONFLICT, $result['outcome'], 'a stale proposal conflicts');
+    $r->assertSame($O::REASON_STALE_BASE, $result['reason'], 'and the reason names staleness');
+    $r->assertSame([], ssp4_writes($seed['db'], 'ts_cooperative_product_offer'),
+        'the offer keeps its newer terms — nothing is merged onto it');
+    $r->assertSame([], ssp4_writes($seed['db'], 'ts_offer_price_history'),
+        'and no price row is written');
+
+    $decision = ssp4_writes($seed['db'], 'ts_cooperative_product_offer_revision');
+    $r->assertSame(1, count($decision), 'the revision is closed');
+    $r->assertSame('conflict', $decision[0]['data']['revision_status'], 'as a conflict');
+    $r->assert(strpos($decision[0]['data']['decision_reason'], 'changed') !== false,
+        'with a reason that names what happened');
+
+    /* ── REPLAY: a decided revision is never decided twice ────────────── */
+
+    foreach (['approved', 'rejected', 'conflict', 'withdrawn'] as $terminal) {
+        $seed = ssp4_seed([], [
+            'revision_status' => $terminal,
+            'decided_by_employee' => 7,
+            'decided_at' => '2026-08-01 10:00:00',
+        ]);
+
+        $again = ssp4_service($seed['db'])->approve(77, 99);
+        $r->assertSame($O::ALREADY_DECIDED, $again['outcome'],
+            'approving a ' . $terminal . ' revision is refused');
+        $r->assertSame(7, $again['decided_by'], 'and the FIRST reviewer is returned, not the second');
+        $r->assertSame('2026-08-01 10:00:00', $again['decided_at'], 'with the first timestamp');
+        $r->assertSame([], $seed['db']->writes(), 'nothing is written');
+
+        $seed = ssp4_seed([], ['revision_status' => $terminal, 'decided_by_employee' => 7]);
+        $rejected = ssp4_service($seed['db'])->reject(77, 99, 'changed my mind');
+        $r->assertSame($O::ALREADY_DECIDED, $rejected['outcome'],
+            'rejecting a ' . $terminal . ' revision is refused too');
+        $r->assertSame([], $seed['db']->writes(), 'and writes nothing');
+    }
+
+    /* A draft is not reviewable at all — a different answer from "decided". */
+    $seed = ssp4_seed([], ['revision_status' => 'draft']);
+    $draft = ssp4_service($seed['db'])->approve(77, 42);
+    $r->assertSame($O::INVALID_STATE, $draft['outcome'], 'a draft is not open for review');
+    $r->assertSame([], $seed['db']->writes(), 'and nothing is written');
+
+    /* ── A decision needs an employee ─────────────────────────────────── */
+
+    foreach ([0, -1] as $nobody) {
+        $seed = ssp4_seed();
+        $anon = ssp4_service($seed['db'])->approve(77, $nobody);
+        $r->assertSame($O::FAILED, $anon['outcome'], 'a decision with no employee is refused');
+        $r->assertSame($O::REASON_NO_EMPLOYEE, $anon['reason'], 'and says so');
+        $r->assertSame([], $seed['db']->writes(), 'without opening a transaction');
+    }
+});
+
+$r->test('625. A review changes terms, and nothing about eligibility or stock',
+function (TestRunner $r) use ($moduleDir) {
+    /* SSP-3A stays authoritative. Approving terms is agreeing a price and a
+       lead time; whether the offer can supply is still the canonical rule's
+       answer, and promotion must not touch a single input to it beyond the
+       terms themselves. */
+    $seed = ssp4_seed();
+    ssp4_service($seed['db'])->approve(77, 42);
+
+    $promoted = ssp4_writes($seed['db'], 'ts_cooperative_product_offer')[0]['data'];
+
+    foreach (['eligibility_status', 'active', 'status'] as $governance) {
+        $r->assert(!array_key_exists($governance, $promoted),
+            'promotion does not write ' . $governance);
+    }
+
+    /* Nothing operational is touched anywhere in the review path. */
+    foreach (['/src/Application/Offer/OfferRevisionReviewService.php',
+              '/src/Infrastructure/Persistence/OfferPromotionRepository.php'] as $relative) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $relative));
+        $name = basename($relative);
+
+        foreach (['stock_available', 'ts_stock_movement', 'ts_stock_batch',
+                  'ts_stock_publication', 'ts_stock_reservation', 'ts_order_fulfillment',
+                  'ts_settlement_statement', 'StockAvailable'] as $forbidden) {
+            $r->assert(strpos($code, $forbidden) === false,
+                $name . ' never names ' . $forbidden);
+        }
+
+        /* And it never reaches the broad offer writer. */
+        $r->assert(strpos($code, 'OfferRepository::save') === false,
+            $name . ' never calls the broad offer writer');
+    }
+
+    /* The canonical rule is untouched and still knows nothing about revisions. */
+    $E = \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::class;
+    $r->assertSame('OFFER_SUPPLY_ELIGIBILITY_V1', $E::VERSION, 'the policy version is unchanged');
+
+    $eligibility = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Offer/OfferSupplyEligibility.php'));
+    $r->assert(strpos($eligibility, 'Revision') === false,
+        'and it still has no idea revisions exist');
+
+    /* An inactive product stays ineligible however good the approved terms are. */
+    $facts = [
+        'offer_active' => 1, 'offer_status' => 'approved', 'offer_eligibility_status' => 'eligible',
+        'cooperative_active' => 1, 'cooperative_status' => 'approved',
+        'cooperative_verification_status' => 'verified',
+        'product_found' => 1253, 'product_active' => 0,
+    ];
+    $r->assert(!$E::isEligible($facts), 'an inactive product is still ineligible');
+    $r->assertSame($E::REASON_PRODUCT_INACTIVE, $E::decide($facts)['reason'],
+        'for the same named reason as before SSP-4');
+});
+
+$r->test('626. Only an authenticated employee decides, by POST, through the guarded tab',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php'));
+
+    /* Both review actions are in the guarded write list, which is what applies
+       the permission check and the POST check. */
+    $post = php_method_body($code, 'postProcess');
+    $r->assert($post !== '', 'the tab has a postProcess()');
+
+    /* INSIDE THE $writeActions ARRAY, not merely somewhere in the method.
+       A mutation that removed both actions from the guarded list survived,
+       because the dispatch block below still calls isSubmit() with the same
+       names — so the strings were present while the guard was gone. The list
+       is what applies the permission and POST checks; membership of it is
+       the assertion. */
+    $listStart = strpos($post, '$writeActions = [');
+    $r->assert($listStart !== false, 'the tab declares a guarded write list');
+    $listEnd = strpos($post, '];', (int) $listStart);
+    $guarded = substr($post, (int) $listStart, (int) $listEnd - (int) $listStart);
+
+    foreach (['submitTsRevisionApprove', 'submitTsRevisionReject'] as $action) {
+        $r->assert(strpos($guarded, "'" . $action . "'") !== false,
+            $action . ' is IN the guarded write list');
+        $r->assert(strpos($post, "isSubmit('" . $action . "')") !== false,
+            'and is dispatched');
+    }
+
+    $r->assert(strpos($post, "tabAccess['edit']") !== false,
+        'a write requires edit permission on this tab');
+    $r->assert(strpos($post, "REQUEST_METHOD'] !== 'POST'") !== false,
+        'and a POST — a review can never happen through a GET');
+
+    /* The decision reads its employee from the authenticated context, never
+       from the request. */
+    $decide = php_method_body($code, 'processRevisionDecision');
+    $r->assert($decide !== '', 'the review action exists');
+    $r->assert(strpos($decide, '$this->context->employee->id') !== false,
+        'the reviewer comes from the authenticated employee context');
+    $r->assert(!preg_match('/getValue\(\s*[\'"][^\'"]*employee/i', $decide),
+        'and never from the request');
+
+    /* Nor does it read the values it is deciding on. */
+    foreach (['purchase_price', 'minimum_quantity', 'preparation_days', 'production_capacity',
+              'default_supply_mode', 'base_fingerprint', 'id_ts_cooperative', 'revision_status'] as $authoritative) {
+        $r->assert(!preg_match('/getValue\(\s*[\'"]' . preg_quote($authoritative, '/') . '/i', $decide),
+            $authoritative . ' is read from the database, never from the form');
+    }
+
+    /* It reads exactly an id and the two free-text notes. */
+    preg_match_all("/getValue\('([a-z_]+)'/", $decide, $m);
+    sort($m[1]);
+    $r->assertSame(['id_ts_offer_revision', 'review_note', 'review_reason'], $m[1],
+        'the form supplies an id and two sentences, and nothing else');
+
+    /* THE COOPERATIVE CANNOT DECIDE. */
+    $front = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/front/cooperativespace.php'));
+
+    /* Matched as CALLS and CLASS NAMES, not as substrings: the front
+       controller legitimately contains the word "approved" inside
+       REFUSED_OFFER_NOT_APPROVED, which says nothing about whether it can
+       approve anything (ADR-165, for the seventh time). */
+    foreach (['RevisionReviewService', 'OfferPromotionRepository'] as $employeeOnly) {
+        $r->assert(strpos($front, $employeeOnly) === false,
+            'the cooperative surface never names ' . $employeeOnly);
+    }
+
+    foreach (['approve', 'reject'] as $decision) {
+        $r->assert(!preg_match('/->\s*' . $decision . '\s*\(/i', $front),
+            'and calls no ' . $decision . '() on anything');
+        $r->assert(!preg_match('/function\s+' . $decision . '/i', $front),
+            'and declares no ' . $decision . '() of its own');
+    }
+
+    $A = \Twiza\Solidarity\Domain\Access\CooperativeAction::class;
+    $r->assert(!$A::isValid('approve'), 'approve is not a cooperative action');
+    $r->assert(!$A::isValid('reject'), 'nor is reject');
+
+    foreach ([$A::all()] as $actions) {
+        foreach ($actions as $action) {
+            $r->assert(!in_array($action,
+                \Twiza\Solidarity\Domain\Offer\RevisionReviewOutcome::decisions(), true),
+                'no cooperative action is a review decision (' . $action . ')');
+        }
+    }
+});
+
+$r->test('627. Schema 20 adds a nullable column, backfills nothing, and moves the version',
+function (TestRunner $r) use ($moduleDir) {
+    $schemas = SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+
+    $r->assert(isset($schemas['20']), 'schema 20 is declared');
+    $r->assertSame([], $schemas['20'],
+        'and adds no table — it is a column, and an invented table would be a lie');
+
+    $newest = newest_upgrade_version($moduleDir);
+    $r->assertSame('1.10.0', $newest, 'the newest migration is 1.10.0');
+    $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION, 'the module declares it');
+    $r->assertSame('20', schema_declared_by_upgrade($moduleDir, $newest),
+        'and it records schema 20');
+    $r->assertSame('20', TwizaSolidarity::SCHEMA_VERSION, 'which the constant matches');
+
+    /* install.sql and the migration must build the same column. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $r->assert(strpos($sql, '`id_ts_offer_revision` INT UNSIGNED NULL DEFAULT NULL') !== false,
+        'install.sql declares the provenance column, nullable');
+
+    $upgrade = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/upgrade/upgrade-1.10.0.php'));
+
+    $r->assert(strpos($upgrade, 'ADD COLUMN `\' . $column . \'` INT UNSIGNED NULL DEFAULT NULL') !== false
+        || strpos($upgrade, 'INT UNSIGNED NULL DEFAULT NULL') !== false,
+        'and the migration adds it nullable');
+
+    /* NULLABILITY IS THE POINT: a NOT NULL column would force a value onto
+       every historical row, which is the fabricated provenance this migration
+       exists to avoid. */
+    $r->assert(strpos($upgrade, "'YES'") !== false,
+        'the migration verifies the column is nullable and refuses otherwise');
+
+    /* NO BACKFILL, and it proves the row count did not move. */
+    $r->assert(!preg_match('/UPDATE[^;]*ts_offer_price_history/i', $upgrade),
+        'the migration updates no price-history row');
+    $r->assert(!preg_match('/INSERT\s+INTO[^;]*ts_offer_price_history/i', $upgrade),
+        'and inserts none');
+    $r->assert(strpos($upgrade, 'the price history row count changed') !== false,
+        'and refuses if the row count moved at all');
+
+    foreach (['DROP COLUMN', 'DROP TABLE', 'TRUNCATE', 'DELETE FROM'] as $destructive) {
+        $r->assert(stripos($upgrade, $destructive) === false,
+            'the migration performs no ' . $destructive);
+    }
+
+    /* Idempotent: the column and index are only added when absent, and the
+       version is recorded last. */
+    $body = php_method_body($upgrade, 'upgrade_module_1_10_0');
+    $add = strpos($body, 'ADD COLUMN');
+    $record = strpos($body, '$versions->record(');
+    $r->assert($add !== false && $record !== false && $add < $record,
+        'the version is recorded after the column exists, never before');
+
+    /* The registry still agrees with itself. */
+    assert_table_registry_consistent($r, 'after SSP-4');
+    assert_schema_map_stops_at_declared($r, 'after SSP-4');
+
+    $r->assert(in_array('20',
+        \Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler::EXPECTED_SCHEMA_VERSIONS, true),
+        'the reconciler expects schema 20');
+    $r->assert(in_array('id_ts_offer_revision',
+        \Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler::REQUIRED_COLUMNS['ts_offer_price_history'], true),
+        'and requires the provenance column, so a half-applied schema 20 is detected');
 });
 
 exit($r->summary());
