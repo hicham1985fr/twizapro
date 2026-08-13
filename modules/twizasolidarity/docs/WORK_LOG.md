@@ -3537,3 +3537,57 @@ can run for months while cooperatives are recruited.
 
 Nothing was implemented. Eleven fingerprints identical, 11 869 assertions / 0,
 646 diagnostics / 3 known warnings, `_PS_MODE_DEV_` false, schema 21 untouched.
+
+## Seller model & allocation architecture review — the bridge was already there *(2026-08-13)*
+
+I told the owner last time that the allocation engine "has no order-chain to
+attach to". That was too strong, and this pass found out why by reading
+`quickorder` instead of reasoning about it.
+
+`modules/quickorder/controllers/front/submit.php:782` **fires**
+`actionQuickOrderBeforeValidateOrder`, wrapped in a try/catch that turns a
+listener error into a controlled refusal and treats a non-empty return as a veto.
+`twizasolidarity.php:422` **implements** it — resolve the plan token,
+pre-validate the plan, **create the reservation before the order exists**, veto if
+the stock has gone. The module is registered on it, and on `actionValidateOrder`
+for the binding. The whole contract is built, on both sides, with the failure
+semantics already thought through.
+
+And it has never run once. `ts_cart_context` 0, `ts_order_context` 0,
+`ts_stock_reservation` 0, `ts_order_fulfillment` 0. The gate is not a missing
+mechanism; it is a **request field** — `contractRequired()` reads
+`ts_contract_required` from the submission, which TWIZA injects only on a page
+where it rendered a quote, so an ordinary product page never enters the path.
+
+That reframes the whole roadmap. Proving the downstream chain is a *verification*
+phase, not a construction phase — and **eight subsystems** are in the same state:
+built, tested, zero production rows. That, not the fairness algorithm, is the
+programme's real risk.
+
+**Two more things I had under-stated.** `ts_order_fulfillment` already models a
+fulfilment **group** — its own sales point, delivery mode, status and failure
+code, many per order — so allocating per line and grouping by seller invents
+nothing; P10 modelled it years of phases ago. And the entire TEST-dataset
+contract the brief asked me to design **already exists**: `FixtureCleaner` with a
+`TEST-` prefix, CLI-only execution, refusal to delete anything still referenced,
+`--dry-run`, and **ten residue diagnostics** watching for leftovers. The right
+answer to "design a fixture strategy" was to go and find the one that was already
+proven.
+
+**On metrics I changed my mind against my own previous note.** I had reached for
+the Gini coefficient. It is undefined with one seller and unstable below about
+five, which is exactly the range TWIZA will actually operate in for a long time.
+Jain's fairness index is bounded and stable at small n. The honest headline pair
+is *percentage of sellers with zero opportunity* — which is unambiguous — and
+Jain's, with Gini kept for later when there are enough sellers for it to mean
+anything.
+
+**And I declined to generalise the seller.** The product language says "seller";
+the schema says cooperative in 60 tables and 11 869 assertions. But
+`OwnedResource::ownerColumn()` and `CooperativeAccessPolicy::scopeValue()`
+already key the authorization core on a tenant id rather than on the word, so the
+seam is where it needs to be. Renaming everything for a second seller type that
+does not exist is a large refactor with no user.
+
+Nothing implemented. Eleven fingerprints identical, 11 869 assertions / 0, 646
+diagnostics / 3 known warnings, `_PS_MODE_DEV_` false, schema 21 untouched.

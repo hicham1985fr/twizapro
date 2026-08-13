@@ -1726,3 +1726,55 @@ specialisation. Documents stay out (ADR-223). **Not started.**
 **Nine-phase sequence proposed**, pivoting on phase 4: an **opportunity record in
 `observe` mode** that records what *would* have been chosen and controls nothing —
 the smallest thing that turns fairness from an argument into a measurement.
+
+---
+
+## Seller model & solidarity allocation — **architecture review done** (2026-08-13)
+
+**Review only. Nothing implemented** — no table, no migration, no code, no
+business-data write; **version and schema stay 1.11.0 / 21**. See
+[SELLER_MODEL_ALLOCATION_ARCHITECTURE_REVIEW.md](SELLER_MODEL_ALLOCATION_ARCHITECTURE_REVIEW.md).
+
+**One correction to the previous review, and it changes the roadmap.** The
+`quickorder` bridge is **not missing — it is built, wired on both sides, and has
+never run.** `quickorder/controllers/front/submit.php:782` fires
+`actionQuickOrderBeforeValidateOrder` inside a try/catch that honours a veto;
+`twizasolidarity.php:422` implements it, resolves the plan token, pre-validates
+the plan and **creates a reservation before the order exists** (ADR-121). It is
+opt-in **per submission** via a request field, so ordinary product pages are
+untouched. `ts_cart_context`, `ts_order_context`, `ts_stock_reservation` and
+`ts_order_fulfillment` all hold **0 rows**. Proving it is a **verification** task,
+not a construction one.
+
+**Eight subsystems are built with zero production experience** — the quickorder
+bridge, reservations, batch allocation, fulfilment, receiving, settlement,
+returns and replenishment. That is the programme's real risk profile.
+
+**Three things the previous pass under-stated.** `ts_order_fulfillment` already
+models a **fulfilment group** — sales point, delivery mode, its own status and
+failure code, many per order — so "two lines, two sellers, two fulfilments"
+needs no new concept. `FixtureCleaner` already provides the entire TEST-dataset
+contract: `TEST-` prefix, CLI-only removal, refusal of anything referenced, and
+**ten residue diagnostics**. And `P7A_EXPLAINABILITY.md` already established the
+decision-record pattern — every excluded unit leaves with a reason, plus
+`policy_version` and an arithmetic self-check.
+
+**Seller abstraction: keep `Cooperative` as the first concrete seller.** The seam
+already exists — `OwnedResource::ownerColumn()` and `scopeValue()` key the
+authorization core on a tenant id, not on the word cooperative. Renaming 60
+tables for a second seller type that does not exist would be a large, zero-user
+refactor.
+
+**Allocation unit: decide per ORDER LINE, group into fulfilments by seller.**
+Both grains already exist downstream. Whether one customer order may be **split**
+across sellers is a governance decision (Q3), because it costs multiple
+shipments — though on the current channel it is hypothetical: 603 order-detail
+rows across 602 orders.
+
+**PRODUCT-P17: split, engine still deferred.** P17-A governance · P17-B
+allocation record in observe mode · P17-C simulation · P17-D engine. Not renamed
+— the namespace convention keeps historical numbering stable.
+
+**Next phase recommended: P17-C — the allocation simulation harness.** It is the
+only phase blocked by nothing: no owner decision, no schema, no business data, no
+real order, no geography, no rating, no `quickorder` proof. **Not started.**
