@@ -21,6 +21,7 @@ use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Infrastructure\Catalogue\ProductCatalogue;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
 use Twiza\Solidarity\Application\Offer\OfferRevisionReviewService;
+use Twiza\Solidarity\Application\Proposal\ProductProposalReviewService;
 use Twiza\Solidarity\Domain\Offer\RevisionReviewOutcome;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferPromotionRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
@@ -195,6 +196,14 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
                before postProcess() is reached. */
             'submitTsRevisionApprove',
             'submitTsRevisionReject',
+
+            /* SSP-5 — the same three gates: edit permission, POST, and the
+               admin token ModuleAdminController has already checked. */
+            'submitTsProposalBegin',
+            'submitTsProposalChanges',
+            'submitTsProposalApprove',
+            'submitTsProposalReject',
+            'submitTsProposalMaterialize',
         ];
 
         $isWrite = false;
@@ -231,6 +240,16 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             $this->processRevisionDecision(true);
         } elseif (Tools::isSubmit('submitTsRevisionReject')) {
             $this->processRevisionDecision(false);
+        } elseif (Tools::isSubmit('submitTsProposalBegin')) {
+            $this->processProposalDecision('begin');
+        } elseif (Tools::isSubmit('submitTsProposalChanges')) {
+            $this->processProposalDecision('changes');
+        } elseif (Tools::isSubmit('submitTsProposalApprove')) {
+            $this->processProposalDecision('approve');
+        } elseif (Tools::isSubmit('submitTsProposalReject')) {
+            $this->processProposalDecision('reject');
+        } elseif (Tools::isSubmit('submitTsProposalMaterialize')) {
+            $this->processProposalDecision('materialize');
         }
 
         return parent::postProcess();
@@ -487,6 +506,95 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
         }
     }
 
+    /**
+     * Review a cooperative product proposal, or link the catalogue product
+     * an employee has created for it (SSP-5).
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  NO BRANCH HERE INSERTS INTO `ps_product`. MATERIALISATION IS    │
+     * │  LINKING AN ID AN EMPLOYEE TYPED OR CHOSE.                       │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * The module has never written to the catalogue and SSP-5 is not where
+     * that starts: every active product sits on a US-DC 6% tax group a
+     * code-created product would silently inherit (D1, ADR-207). A person
+     * creating a product sees the tax field; a script does not.
+     *
+     * The reviewer comes from the authenticated employee context. The proposal
+     * id and the product id may come from the request — they name rows, and
+     * the service verifies both before anything is written.
+     */
+    private function processProposalDecision(string $action): void
+    {
+        $idProposal = (int) Tools::getValue('id_ts_product_proposal');
+        $employeeId = (int) ($this->context->employee->id ?? 0);
+
+        if ($employeeId <= 0) {
+            $this->errors[] = $this->module->t('A decision needs an identified employee.');
+
+            return;
+        }
+
+        $service = new ProductProposalReviewService();
+
+        switch ($action) {
+            case 'begin':
+                $result = $service->beginReview($idProposal, $employeeId);
+                $success = $this->module->t('Proposal opened for review.');
+                break;
+
+            case 'changes':
+                $result = $service->requestChanges($idProposal, $employeeId,
+                    (string) Tools::getValue('proposal_reason'));
+                $success = $this->module->t('Changes requested. The cooperative can edit and resubmit.');
+                break;
+
+            case 'approve':
+                $result = $service->approve($idProposal, $employeeId,
+                    trim((string) Tools::getValue('proposal_note')));
+                $success = $this->module->t('Proposal approved. Create or choose the catalogue product, then link it below — nothing has been added to the catalogue.');
+                break;
+
+            case 'reject':
+                $result = $service->reject($idProposal, $employeeId,
+                    (string) Tools::getValue('proposal_reason'));
+                $success = $this->module->t('Proposal rejected. The cooperative can read your reason.');
+                break;
+
+            case 'materialize':
+                $result = $service->materialize($idProposal, $employeeId,
+                    (int) Tools::getValue('resulting_id_product'));
+                $success = $this->module->t('Linked. A DRAFT offer has been created from the accepted terms — it is not approved and not eligible until it passes the ordinary offer review.');
+                break;
+
+            default:
+                $this->errors[] = $this->module->t('That action is not available here.');
+
+                return;
+        }
+
+        switch ($result['outcome']) {
+            case ProductProposalReviewService::OUTCOME_RECORDED:
+                $this->confirmations[] = $success;
+                break;
+
+            case ProductProposalReviewService::OUTCOME_ALREADY_DECIDED:
+                $this->warnings[] = $this->module->t('This proposal was already decided. The first decision stands.');
+                break;
+
+            case ProductProposalReviewService::OUTCOME_INVALID_STATE:
+                $this->errors[] = $this->module->t('This proposal is not in a state where that is possible.');
+                break;
+
+            default:
+                $this->errors[] = $this->module->t('The decision was refused: ') . $result['reason'];
+
+                foreach ($result['errors'] as $error) {
+                    $this->errors[] = $error;
+                }
+        }
+    }
+
     private function renderPage(): string
     {
         $idLang = (int) $this->context->language->id;
@@ -546,6 +654,13 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             $review = (new OfferRevisionReviewService())->reviewView($reviewId);
         }
 
+        $proposal = null;
+        $proposalId = (int) Tools::getValue('proposal');
+
+        if ($proposalId > 0) {
+            $proposal = (new ProductProposalReviewService())->find($proposalId);
+        }
+
         $cascade = new CooperativeStateCascade();
 
         $this->context->smarty->assign([
@@ -576,6 +691,11 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'ts_revisions' => (new OfferPromotionRepository())->submittedQueue(),
             'ts_review' => $review,
             'ts_review_outcomes' => RevisionReviewOutcome::labels(),
+
+            /* SSP-5 — the proposal queue and one opened for decision. */
+            'ts_proposals' => (new ProductProposalReviewService())->queue(),
+            'ts_proposal' => $proposal,
+            'ts_proposal_labels' => \Twiza\Solidarity\Domain\Proposal\ProductProposalStatus::labels(),
             'ts_link' => self::$currentIndex . '&token=' . $this->token,
         ]);
 

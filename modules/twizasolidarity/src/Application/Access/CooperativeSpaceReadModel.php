@@ -45,9 +45,13 @@ final class CooperativeSpaceReadModel
     /** @var \Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService|null */
     private $revisions;
 
+    /** @var \Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService|null */
+    private $proposals;
+
     public function __construct(
         ?CooperativeSpaceRepository $repository = null,
-        ?\Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService $revisions = null
+        ?\Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService $revisions = null,
+        ?\Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService $proposals = null
     ) {
         $this->repository = $repository ?: new CooperativeSpaceRepository();
 
@@ -56,6 +60,11 @@ final class CooperativeSpaceReadModel
            the same reasoning that makes an unresolved context render a refusal
            instead of half a page. */
         $this->revisions = $revisions;
+
+        /* SSP-5. Null in the dependency-free suite, exactly like the
+           revision service: a view with no proposal service shows no
+           proposal section rather than failing to render. */
+        $this->proposals = $proposals;
     }
 
     /**
@@ -100,7 +109,74 @@ final class CooperativeSpaceReadModel
             'offers' => $this->offerView($offers, $context),
             'stock' => $this->repository->stockSummary($id),
             'team' => $this->repository->teamSummary($id),
+            'proposals' => $this->proposalView($context),
             'capabilities' => self::capabilities(),
+        ];
+    }
+
+    /**
+     * The cooperative's own product proposals (SSP-5).
+     *
+     * Scoped by the service, which asks the policy first. A cooperative sees
+     * its own and learns nothing about anybody else's — not their contents,
+     * not their names, and not their number.
+     *
+     * @return array<string, mixed>
+     */
+    private function proposalView(CooperativeContext $context): array
+    {
+        $empty = ['total' => 0, 'open' => 0, 'lines' => [], 'may_create' => false];
+
+        if ($this->proposals === null) {
+            return $empty;
+        }
+
+        $labels = \Twiza\Solidarity\Domain\Proposal\ProductProposalStatus::labels();
+        $lines = [];
+        $open = 0;
+
+        foreach ($this->proposals->listOwn($context) as $row) {
+            $status = (string) $row['status'];
+            $terminal = \Twiza\Solidarity\Domain\Proposal\ProductProposalStatus::isTerminal($status);
+
+            if (!$terminal) {
+                ++$open;
+            }
+
+            $lines[] = [
+                'id' => (int) $row['id_ts_product_proposal'],
+                'code' => (string) $row['code'],
+                'name' => (string) $row['proposed_name'],
+                'description' => (string) ($row['proposed_description'] ?? ''),
+                'category_hint' => (string) ($row['proposed_category_hint'] ?? ''),
+                'reference' => (string) ($row['cooperative_reference'] ?? ''),
+                'price' => (float) $row['requested_purchase_price'],
+                'currency' => (string) $row['currency_iso'],
+                'preparation_days_min' => (int) $row['preparation_days_min'],
+                'preparation_days_max' => (int) $row['preparation_days_max'],
+                'capacity_quantity' => $row['production_capacity_quantity'] === null
+                    ? null : (int) $row['production_capacity_quantity'],
+                'capacity_period' => (string) ($row['production_capacity_period'] ?? ''),
+                'supply_mode' => (string) $row['default_supply_mode'],
+                'status' => $status,
+                'status_label' => $labels[$status] ?? $status,
+                'is_terminal' => $terminal,
+                /* TWIZA's reason, which the cooperative reads. WHICH employee
+                   decided is not shown — that is TWIZA's internal record. */
+                'review_reason' => (string) ($row['review_reason'] ?? ''),
+                'materialized' => $status === \Twiza\Solidarity\Domain\Proposal\ProductProposalStatus::MATERIALIZED,
+                'resulting_offer' => $row['resulting_id_ts_cooperative_product_offer'] === null
+                    ? 0 : (int) $row['resulting_id_ts_cooperative_product_offer'],
+                'submitted_at' => (string) ($row['submitted_at'] ?? ''),
+                'may' => $this->proposals->capabilities($context, $row),
+            ];
+        }
+
+        return [
+            'total' => count($lines),
+            'open' => $open,
+            'lines' => $lines,
+            'may_create' => $this->proposals->capabilities($context, null)['create'],
         ];
     }
 
@@ -367,7 +443,7 @@ final class CooperativeSpaceReadModel
             ['key' => 'view_offers', 'available' => true, 'phase' => 'SSP-2'],
             ['key' => 'propose_offer_terms', 'available' => true, 'phase' => 'SSP-3B'],
             ['key' => 'twiza_reviews_proposals', 'available' => false, 'phase' => 'SSP-4'],
-            ['key' => 'propose_products', 'available' => false, 'phase' => 'SSP-5'],
+            ['key' => 'propose_products', 'available' => true, 'phase' => 'SSP-5'],
             ['key' => 'view_orders', 'available' => false, 'phase' => 'SSP-6'],
             ['key' => 'view_earnings', 'available' => false, 'phase' => 'SSP-7'],
         ];
@@ -384,6 +460,7 @@ final class CooperativeSpaceReadModel
                 'pending_revisions' => 0, 'lines' => []],
             'stock' => ['units' => 0, 'batches' => 0, 'locations' => 0],
             'team' => ['total' => 0, 'owners' => 0, 'operators' => 0],
+            'proposals' => ['total' => 0, 'open' => 0, 'lines' => [], 'may_create' => false],
             'capabilities' => self::capabilities(),
         ];
     }

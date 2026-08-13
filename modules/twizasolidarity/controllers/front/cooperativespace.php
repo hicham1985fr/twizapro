@@ -48,6 +48,7 @@ use Twiza\Solidarity\Application\Access\CooperativeContextService;
 use Twiza\Solidarity\Application\Access\CooperativeSpaceReadModel;
 use Twiza\Solidarity\Application\Access\SspAuditService;
 use Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService;
+use Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
 
 if (!defined('_PS_VERSION_')) {
@@ -156,6 +157,15 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
            is `$context`'s, resolved from the authenticated customer, and the
            service re-scopes every lookup by it. */
         $action = (string) Tools::getValue('ts_revision_action');
+
+        /* SSP-5 — product proposals share this surface, this token check and
+           this rule: the controller parses, the service decides. */
+        if (strpos($action, 'proposal_') === 0) {
+            $this->handleProposalAction($action, new SspAuditService());
+
+            return;
+        }
+
         $idOffer = (int) Tools::getValue('ts_offer_id');
         $idRevision = (int) Tools::getValue('ts_revision_id');
 
@@ -207,6 +217,122 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         if ($result['errors'] === []) {
             $this->errors[] = $this->refusalMessage($result['reason']);
         }
+    }
+
+    /**
+     * The product-proposal half of the write surface (SSP-5).
+     *
+     * Same shape as the revision half: the controller parses, the service
+     * decides. It reads an action, an id and the named descriptive/term fields
+     * — and no cooperative, ever. `id_product`, a selling price and a tax group
+     * are not in the read list and there is no branch that adds them, because
+     * none of them is the cooperative's to state (D4, ADR-207).
+     */
+    private function handleProposalAction(string $action, SspAuditService $audit): void
+    {
+        $context = (new CooperativeContextService(null, $audit))->resolve();
+        $service = new CooperativeProductProposalService(null, $audit);
+        $idProposal = (int) Tools::getValue('ts_proposal_id');
+
+        switch ($action) {
+            case 'proposal_create':
+                $result = $service->createDraft($context, $this->postedProposal());
+                $success = $this->trans('Your product proposal has been saved as a draft.',
+                    [], 'Modules.Twizasolidarity.Shop');
+                break;
+
+            case 'proposal_update':
+                $result = $service->update($context, $idProposal, $this->postedProposal());
+                $success = $this->trans('Your product proposal has been updated.',
+                    [], 'Modules.Twizasolidarity.Shop');
+                break;
+
+            case 'proposal_submit':
+                $result = $service->submit($context, $idProposal);
+                $success = $this->trans('Your product proposal has been sent to TWIZA.',
+                    [], 'Modules.Twizasolidarity.Shop');
+                break;
+
+            case 'proposal_withdraw':
+                $result = $service->withdraw($context, $idProposal);
+                $success = $this->trans('Your product proposal has been withdrawn.',
+                    [], 'Modules.Twizasolidarity.Shop');
+                break;
+
+            default:
+                $this->errors[] = $this->trans('That action is not available here.',
+                    [], 'Modules.Twizasolidarity.Shop');
+
+                return;
+        }
+
+        if ($result['ok']) {
+            $this->success[] = $success;
+
+            return;
+        }
+
+        foreach ($result['errors'] as $error) {
+            $this->errors[] = $error;
+        }
+
+        if ($result['errors'] === []) {
+            $this->errors[] = $this->proposalRefusalMessage($result['reason']);
+        }
+    }
+
+    /**
+     * The fields a cooperative may describe, read by name.
+     *
+     * Nothing else is read, so nothing else can be posted — the first of the
+     * three narrowings SSP-3B established (ADR-215).
+     *
+     * @return array<string, mixed>
+     */
+    private function postedProposal(): array
+    {
+        $fields = [];
+
+        foreach (\Twiza\Solidarity\Domain\Proposal\ProductProposalValidator::editableFields() as $field) {
+            /* Absent and empty stay distinct all the way down: an unstated
+               capacity is not a capacity of zero. */
+            $raw = Tools::getValue('ts_' . $field, null);
+            $fields[$field] = ($raw === null || $raw === false || $raw === '') ? null : $raw;
+        }
+
+        /* The currency is not a cooperative choice. It is stated here so the
+           validator sees a complete payload and so the form never carries it. */
+        $fields['currency_iso'] = \Twiza\Solidarity\Domain\Offer\OfferValidator::CURRENCY;
+
+        return $fields;
+    }
+
+    private function proposalRefusalMessage(string $reason): string
+    {
+        $service = CooperativeProductProposalService::class;
+        $policy = \Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy::class;
+
+        $messages = [
+            $policy::REFUSED_ACTION_NOT_PERMITTED => $this->trans(
+                'Your role cannot do this. Only the cooperative\'s owner may send a proposal to TWIZA or withdraw it.',
+                [], 'Modules.Twizasolidarity.Shop'),
+            $service::REFUSED_NOT_FOUND => $this->trans(
+                'That proposal was not found.', [], 'Modules.Twizasolidarity.Shop'),
+            $service::REFUSED_NOT_EDITABLE => $this->trans(
+                'This proposal can no longer be edited.', [], 'Modules.Twizasolidarity.Shop'),
+            $service::REFUSED_OPEN_EXISTS => $this->trans(
+                'You already have an open proposal with this name. Edit or withdraw it before starting another.',
+                [], 'Modules.Twizasolidarity.Shop'),
+            $service::REFUSED_RACE_LOST => $this->trans(
+                'This proposal changed while you were working on it. Please open the page again.',
+                [], 'Modules.Twizasolidarity.Shop'),
+            $service::REFUSED_TRANSITION => $this->trans(
+                'That is not something this proposal can do right now.',
+                [], 'Modules.Twizasolidarity.Shop'),
+        ];
+
+        return $messages[$reason] ?? $this->trans(
+            'That request was refused.', [], 'Modules.Twizasolidarity.Shop');
     }
 
     /**
@@ -287,8 +413,11 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
-        $view = (new CooperativeSpaceReadModel(null, new CooperativeOfferRevisionService(null, $audit)))
-            ->build($context, (int) $this->context->language->id);
+        $view = (new CooperativeSpaceReadModel(
+            null,
+            new CooperativeOfferRevisionService(null, $audit),
+            new CooperativeProductProposalService(null, $audit)
+        ))->build($context, (int) $this->context->language->id);
 
         if (!$view['granted']) {
             /* The context resolved and the read model still refused — the

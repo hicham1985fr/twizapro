@@ -809,3 +809,174 @@
     {/if}
   </div>
 {/if}
+
+{* ─────────────── SSP-5 — cooperative product proposals ───────────────
+   A proposal is NOT a product. Approving it creates nothing in the catalogue:
+   a TWIZA employee creates or chooses the canonical product in PrestaShop's own
+   screens — where the tax field is visible — and links its id here (D1,
+   ADR-207). Linking then seeds a DRAFT offer, which still has to pass the
+   ordinary offer review.
+*}
+<div class="panel" id="ts-proposals">
+  <div class="panel-heading">
+    <i class="icon-lightbulb"></i> {l s='Cooperative product proposals' d='Modules.Twizasolidarity.Admin'}
+    <span class="badge">{$ts_proposals|@count}</span>
+  </div>
+
+  <p class="help-block">
+    {l s='A cooperative can propose a product TWIZA does not carry. Approving a proposal does NOT create a catalogue product: you create or choose the product yourself, then link it here. Only then is a draft offer created, and that offer still needs its own approval.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  {if !$ts_proposals}
+    <p class="text-muted">{l s='No cooperative has proposed a product yet.' d='Modules.Twizasolidarity.Admin'}</p>
+  {else}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{l s='Proposal' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Cooperative' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Proposed product' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='State' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Catalogue product' d='Modules.Twizasolidarity.Admin'}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {foreach from=$ts_proposals item=prop}
+          <tr>
+            <td><code>{$prop.code|escape:'html':'UTF-8'}</code></td>
+            <td>{$prop.cooperative_code|escape:'html':'UTF-8'}</td>
+            <td>{$prop.proposed_name|escape:'html':'UTF-8'}</td>
+            <td>
+              {if $prop.status == 'submitted'}
+                <span class="badge badge-warning">{$ts_proposal_labels[$prop.status]|escape:'html':'UTF-8'}</span>
+              {else}
+                <span class="badge">{$ts_proposal_labels[$prop.status]|escape:'html':'UTF-8'}</span>
+              {/if}
+            </td>
+            <td>
+              {if $prop.resulting_id_product}
+                #{$prop.resulting_id_product|intval}
+                {if $prop.offer_code}<code>{$prop.offer_code|escape:'html':'UTF-8'}</code>{/if}
+              {else}
+                <span class="text-muted">{l s='none yet' d='Modules.Twizasolidarity.Admin'}</span>
+              {/if}
+            </td>
+            <td class="text-right">
+              <a class="btn btn-default btn-sm"
+                 href="{$ts_link|escape:'html':'UTF-8'}&amp;proposal={$prop.id_ts_product_proposal|intval}#ts-proposal">
+                {l s='Open' d='Modules.Twizasolidarity.Admin'}
+              </a>
+            </td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+  {/if}
+</div>
+
+{if $ts_proposal}
+  <div class="panel" id="ts-proposal">
+    <div class="panel-heading">
+      <i class="icon-lightbulb"></i>
+      {l s='Proposal %code%' sprintf=['%code%' => $ts_proposal.code] d='Modules.Twizasolidarity.Admin'}
+      — {$ts_proposal_labels[$ts_proposal.status]|escape:'html':'UTF-8'}
+    </div>
+
+    <dl class="dl-horizontal">
+      <dt>{l s='Proposed product' d='Modules.Twizasolidarity.Admin'}</dt>
+      <dd>{$ts_proposal.proposed_name|escape:'html':'UTF-8'}</dd>
+      <dt>{l s='Description' d='Modules.Twizasolidarity.Admin'}</dt>
+      <dd>{$ts_proposal.proposed_description|escape:'html':'UTF-8'|nl2br nofilter}</dd>
+      <dt>{l s='Suggested category' d='Modules.Twizasolidarity.Admin'}</dt>
+      <dd>{if $ts_proposal.proposed_category_hint}{$ts_proposal.proposed_category_hint|escape:'html':'UTF-8'}{else}—{/if}</dd>
+      <dt>{l s='Requested purchase price' d='Modules.Twizasolidarity.Admin'}</dt>
+      <dd>{$ts_proposal.requested_purchase_price|string_format:"%.2f"} {$ts_proposal.currency_iso|escape:'html':'UTF-8'}</dd>
+      <dt>{l s='Lead time' d='Modules.Twizasolidarity.Admin'}</dt>
+      <dd>{$ts_proposal.preparation_days_min|intval}–{$ts_proposal.preparation_days_max|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}</dd>
+      <dt>{l s='Production capacity' d='Modules.Twizasolidarity.Admin'}</dt>
+      <dd>{if $ts_proposal.production_capacity_quantity === null}{l s='not stated' d='Modules.Twizasolidarity.Admin'}{else}{$ts_proposal.production_capacity_quantity|intval} / {$ts_proposal.production_capacity_period|escape:'html':'UTF-8'}{/if}</dd>
+      <dt>{l s='Supply mode' d='Modules.Twizasolidarity.Admin'}</dt>
+      <dd>{$ts_proposal.default_supply_mode|escape:'html':'UTF-8'}</dd>
+      {if $ts_proposal.review_reason}
+        <dt>{l s='Your last note' d='Modules.Twizasolidarity.Admin'}</dt>
+        <dd>{$ts_proposal.review_reason|escape:'html':'UTF-8'}</dd>
+      {/if}
+    </dl>
+
+    <p class="help-block">
+      {l s='TWIZA sets the customer price and the tax configuration when the catalogue product is created. Nothing on this screen does either, and the requested purchase price above is what TWIZA would pay the cooperative — never a selling price.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+
+    {if $ts_proposal.status == 'submitted'}
+      <form method="post" action="{$ts_link|escape:'html':'UTF-8'}">
+        <input type="hidden" name="id_ts_product_proposal" value="{$ts_proposal.id_ts_product_proposal|intval}">
+        <button type="submit" name="submitTsProposalBegin" value="1" class="btn btn-primary">
+          <i class="icon-eye-open"></i> {l s='Open this for review' d='Modules.Twizasolidarity.Admin'}
+        </button>
+      </form>
+    {elseif $ts_proposal.status == 'under_review'}
+      <div class="row">
+        <div class="col-lg-4">
+          <form method="post" action="{$ts_link|escape:'html':'UTF-8'}">
+            <input type="hidden" name="id_ts_product_proposal" value="{$ts_proposal.id_ts_product_proposal|intval}">
+            <div class="form-group">
+              <label>{l s='Note (optional)' d='Modules.Twizasolidarity.Admin'}</label>
+              <input type="text" class="form-control" name="proposal_note" maxlength="255">
+            </div>
+            <button type="submit" name="submitTsProposalApprove" value="1" class="btn btn-primary">
+              <i class="icon-check"></i> {l s='Approve the idea' d='Modules.Twizasolidarity.Admin'}
+            </button>
+            <p class="help-block">{l s='This creates NO catalogue product.' d='Modules.Twizasolidarity.Admin'}</p>
+          </form>
+        </div>
+        <div class="col-lg-4">
+          <form method="post" action="{$ts_link|escape:'html':'UTF-8'}">
+            <input type="hidden" name="id_ts_product_proposal" value="{$ts_proposal.id_ts_product_proposal|intval}">
+            <div class="form-group">
+              <label>{l s='What should the cooperative change?' d='Modules.Twizasolidarity.Admin'} <sup>*</sup></label>
+              <input type="text" class="form-control" name="proposal_reason" maxlength="255" required>
+            </div>
+            <button type="submit" name="submitTsProposalChanges" value="1" class="btn btn-default">
+              {l s='Ask for changes' d='Modules.Twizasolidarity.Admin'}
+            </button>
+          </form>
+        </div>
+        <div class="col-lg-4">
+          <form method="post" action="{$ts_link|escape:'html':'UTF-8'}">
+            <input type="hidden" name="id_ts_product_proposal" value="{$ts_proposal.id_ts_product_proposal|intval}">
+            <div class="form-group">
+              <label>{l s='Reason for rejecting — the cooperative reads this' d='Modules.Twizasolidarity.Admin'} <sup>*</sup></label>
+              <input type="text" class="form-control" name="proposal_reason" maxlength="255" required>
+            </div>
+            <button type="submit" name="submitTsProposalReject" value="1" class="btn btn-default">
+              <i class="icon-remove"></i> {l s='Reject' d='Modules.Twizasolidarity.Admin'}
+            </button>
+          </form>
+        </div>
+      </div>
+    {elseif $ts_proposal.status == 'approved'}
+      <div class="alert alert-info">
+        <strong>{l s='Approved. Now create or choose the catalogue product yourself.' d='Modules.Twizasolidarity.Admin'}</strong><br>
+        {l s='Use the ordinary Catalogue screens, where you can set the tax rules group, the customer price, the category and the translations. Then come back and enter the product ID below. This module never creates a product for you.' d='Modules.Twizasolidarity.Admin'}
+      </div>
+      <form method="post" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline">
+        <input type="hidden" name="id_ts_product_proposal" value="{$ts_proposal.id_ts_product_proposal|intval}">
+        <div class="form-group">
+          <label>{l s='Canonical product ID' d='Modules.Twizasolidarity.Admin'}</label>
+          <input type="number" min="1" step="1" class="form-control" name="resulting_id_product" required>
+        </div>
+        <button type="submit" name="submitTsProposalMaterialize" value="1" class="btn btn-primary">
+          <i class="icon-link"></i> {l s='Link this product and create the draft offer' d='Modules.Twizasolidarity.Admin'}
+        </button>
+      </form>
+    {else}
+      <div class="alert alert-info">
+        {l s='This proposal is closed: %state%.' sprintf=['%state%' => $ts_proposal_labels[$ts_proposal.status]] d='Modules.Twizasolidarity.Admin'}
+        {if $ts_proposal.resulting_id_product}
+          <br>{l s='Catalogue product #%product%, draft offer #%offer%.' sprintf=['%product%' => $ts_proposal.resulting_id_product, '%offer%' => $ts_proposal.resulting_id_ts_cooperative_product_offer] d='Modules.Twizasolidarity.Admin'}
+        {/if}
+      </div>
+    {/if}
+  </div>
+{/if}

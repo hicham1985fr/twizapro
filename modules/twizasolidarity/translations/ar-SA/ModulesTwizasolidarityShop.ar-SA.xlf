@@ -409,6 +409,30 @@
         <source>You withdrew your last proposal.</source>
         <target>لقد سحبت اقتراحك الأخير.</target>
       </trans-unit>
+      <trans-unit id="c5cffec3992eb413ead58901f39e29ab1d0b6b00" resname="Your product proposal has been saved as a draft.">
+        <source>Your product proposal has been saved as a draft.</source>
+        <target>تم حفظ اقتراح المنتج كمسودة.</target>
+      </trans-unit>
+      <trans-unit id="36b6fd779fb7ae216078c382024a83ee2b56479e" resname="Your product proposal has been updated.">
+        <source>Your product proposal has been updated.</source>
+        <target>تم تحديث اقتراح المنتج.</target>
+      </trans-unit>
+      <trans-unit id="1005b69fd1931055c0611eb39804590eac813f01" resname="Your product proposal has been sent to TWIZA.">
+        <source>Your product proposal has been sent to TWIZA.</source>
+        <target>تم إرسال اقتراح المنتج إلى TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="92e7e898c6c7dea8e638395ae9e39e52adb0ab0c" resname="Your product proposal has been withdrawn.">
+        <source>Your product proposal has been withdrawn.</source>
+        <target>تم سحب اقتراح المنتج.</target>
+      </trans-unit>
+      <trans-unit id="6e45ca56bc2b23de0324f644356e40910a6193cf" resname="Your role cannot do this. Only the cooperative&apos;s owner may send a proposal to TWIZA or withdraw it.">
+        <source>Your role cannot do this. Only the cooperative&apos;s owner may send a proposal to TWIZA or withdraw it.</source>
+        <target>دورك لا يسمح بذلك. مسؤول التعاونية وحده يمكنه إرسال اقتراح إلى TWIZA أو سحبه.</target>
+      </trans-unit>
+      <trans-unit id="177280735629e66db8b81402ba1d15a0a3d59594" resname="You already have an open proposal with this name. Edit or withdraw it before starting another.">
+        <source>You already have an open proposal with this name. Edit or withdraw it before starting another.</source>
+        <target>لديك بالفعل اقتراح مفتوح بهذا الاسم. عدّله أو اسحبه قبل بدء اقتراح آخر.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
