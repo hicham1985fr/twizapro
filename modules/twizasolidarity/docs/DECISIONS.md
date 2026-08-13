@@ -5448,3 +5448,84 @@ CLI only, and its own approval.
 - **RETURNED TO THE OWNER** as a scoped question: if proposal review needs
   images, it is its own small phase with its own governance, and this ADR is
   the record that it was considered and deliberately not improvised.
+
+---
+
+### ADR-224 — Native PrestaShop pricing and tax are authoritative; this module owns supply, not the customer price
+
+- **Date.** 2026-08-13 (TAX/PRICING boundary closure). **Status.** **accepted.**
+- **Supersedes the *direction* of** the broad TAX-FIX-1 correction subsystem
+  sketched in Gate A. It supersedes no accepted decision and rewrites none:
+  ADR-017, ADR-050, ADR-127, ADR-204, ADR-207, ADR-209, ADR-220 and ADR-221 all
+  stand unchanged, and the TAX-GOV-1 and TAX-FIX-1 Gate A evidence is preserved
+  in full.
+
+- **Context.** TAX-GOV-1 proved that `US-DC Rate (6%)` resolves to **0 %** for
+  every Moroccan address and that no order has ever been taxed. TAX-FIX-1
+  Gate A then proved something more useful: **PrestaShop's own machinery already
+  does the whole job.** `TaxCalculator::removeTaxes()` / `addTaxes()` preserved a
+  target TTC exactly, at two decimals, across **16 active products × 4 Moroccan
+  rates**, and `classes/Product.php:3969-3978` preserved every discounted price
+  without a single `specific_price` row being touched. Nothing was missing that a
+  module would have had to supply.
+
+  The risk was therefore never that the arithmetic was hard. It was that a
+  correction phase would grow into a **second pricing implementation** living
+  inside `twizasolidarity` — a place that has no business knowing what a customer
+  pays.
+
+- **Decision.** **Customer-facing catalogue pricing and tax calculation are
+  delegated to native PrestaShop pricing APIs and tax-rule mechanisms. TWIZA owns
+  the commercial target selling price; `twizasolidarity` does not independently
+  calculate the final customer price or VAT.**
+
+  **Three prices, never merged:**
+
+  | | Concept | Owner | Where it lives |
+  | --- | --- | --- | --- |
+  | 1 | **Cooperative purchase price** — what the cooperative asks to be paid for supplying | the cooperative proposes, TWIZA approves | `ts_cooperative_product_offer.purchase_price`, this module |
+  | 2 | **TWIZA commercial selling price** — the final TTC the customer is expected to pay | **the owner**, in the Back Office | `ps_product` / `ps_product_shop`, PrestaShop |
+  | 3 | **The tax applied to it** | **PrestaShop** | `tax_rules_group` → `tax_rule` → `TaxCalculator` |
+
+  **No cooperative action may change the public selling price**, directly or
+  indirectly. **A cooperative's proposal may not determine** `id_tax_rules_group`,
+  the base price, the public TTC, `active`, categories or shop assignment — the
+  SSP-5 boundary (ADR-207, ADR-221), restated here as a pricing rule rather than
+  only a catalogue one.
+
+- **Alternatives.**
+  *(a) A TWIZA pricing/VAT service that computes the TTC and writes the base
+  price.* **Rejected.** It duplicates `TaxCalculator` with a second answer that
+  drifts the first time PrestaShop changes rounding, and it puts the customer
+  price inside a module whose entire boundary (ADR-204) is that it never reaches
+  the customer-facing layer.
+  *(b) A `target_ttc` column on the offer or the proposal.* **Rejected** — it
+  merges concepts 1 and 2, and hands the cooperative a lever on the retail price.
+  *(c) Bulk-correcting the catalogue now.* **Rejected**: the fiscal
+  classification is accounting data nobody has yet supplied (D4), and ADR-127
+  forbids automatic correction of business data.
+
+- **Consequences.**
+  - The correct achievement of a target TTC is **native configuration** — set
+    the base price and the tax rules group in the Back Office so PrestaShop
+    produces the intended amount. Gate A's arithmetic is a **reference table for
+    a human**, not a routine to be shipped.
+  - **Tax classification remains owner/accountant catalogue configuration.** This
+    module neither decides it nor derives it.
+  - **Legally exempt must be distinguishable from unconfigured** where accounting
+    requires it. `id_tax_rules_group = 0` cannot express that on this
+    installation — four products already sit there by accident, carrying 224
+    order lines — so an explicit named group is required if exemption is used.
+    **Not created here; not assigned here.**
+  - **Historical cooperative financial snapshots remain immutable.** A later
+    change to a product's selling price or tax group cannot reach
+    `purchase_price_snapshot`, because receiving copies it from the offer
+    (ADR-020) and settlement reads only the snapshot.
+  - `offer_product_tax_quality_warning` **keeps its severity and its wording.**
+    It never claimed this module should compute VAT and does not now.
+  - **Enforced, not merely stated:** topic 637 walks every non-test PHP file for
+    `getPriceStatic`, `TaxCalculator`, `TaxManagerFactory`, `addTaxes`,
+    `removeTaxes`, `price_display_method`, a catalogue price read and a
+    `product_shop` read; pins money arithmetic to exactly two supply-domain
+    policies; and pins the batch snapshot to the offer. **Six mutations, six
+    caught.**
