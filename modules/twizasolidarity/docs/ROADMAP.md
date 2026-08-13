@@ -1778,3 +1778,54 @@ allocation record in observe mode · P17-C simulation · P17-D engine. Not renam
 **Next phase recommended: P17-C — the allocation simulation harness.** It is the
 only phase blocked by nothing: no owner decision, no schema, no business data, no
 real order, no geography, no rating, no `quickorder` proof. **Not started.**
+
+---
+
+## P17-C — Allocation simulation harness — **done** (2026-08-13)
+
+**A laboratory, not an allocator.** No schema, no version bump, no migration, no
+production hook, no allocation table, no business-data write. **1.11.0 / 21**
+unchanged. See [P17C_ALLOCATION_SIMULATION.md](P17C_ALLOCATION_SIMULATION.md).
+
+**Five experimental policies compared on identical clones** of the same baseline
+over the same seeded demand stream — least-served, value-deficit, deficit round
+robin, lexicographic solidarity, and a performance-only **control**.
+
+**The control starves 70–84 % of eligible sellers.** At 25 sellers and 2 000
+demands it leaves Jain at 0.1144, hands 40 % to one seller and produces a run of
+**816 consecutive** allocations. The feedback loop the architecture review
+predicted is now measured, not asserted.
+
+**Opportunity fairness and value fairness are different objectives.** Least-served
+reaches **perfect** opportunity fairness (1.0000) and the worst value fairness
+(0.8274); value-deficit inverts it (0.9871 / **1.0000**). Neither dominates, and
+the report never collapses them into one score.
+
+**Locality above fairness fragments the marketplace — with a number.** The
+lexicographic policy at four regions reaches a **99.4 %** local ratio and its Jain
+falls to **0.4947 / 0.3044**; moving locality below the deficit tier gives
+**0.9996** value fairness and 23.9 % local. Four regions became four small
+marketplaces. That is a governance choice, and Q4 now has evidence attached.
+
+**Two honest negatives.** The DRR quantum is **inert** in this regime (identical
+results from 10 to 5 000). And shorter fairness windows were **less** fair, not
+more — lifetime 0.9930, 90 days 0.9599, 30 days 0.9188 — because forgetting
+re-advantages whoever was ahead.
+
+**Eligibility is the production rule, not a copy.** `SimEligibility` adapts facts
+and `OfferSupplyEligibility::decide()` judges them; making the adapter stop
+delegating fails **31 assertions**. Ineligible sellers never won, under any
+policy, in any run: **eligibility violations 0, capacity violations 0**.
+
+**12 001 assertions / 0** (+132) · **292 files lint-clean** · **647 diagnostics /
+3 known warnings**, one added (`simulation_reachable_from_production`, ERROR,
+returns 0) · **15 mutations, 13 caught, 287 files byte-identical**.
+
+**Three mutations survived the first pass** and each exposed a fixture blind to
+the invariant it was meant to test; topic 646 was written for exactly those.
+**One survives by design** — determinism is guaranteed twice over, and removing
+**both** guarantees is caught.
+
+**Next: P17-B — the opportunity record in observe mode.** Every limitation of
+this phase reduces to the same missing artefact: nothing records which sellers
+were eligible for a *real* order. **Not started.**

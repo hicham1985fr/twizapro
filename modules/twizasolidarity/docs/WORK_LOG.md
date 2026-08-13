@@ -3591,3 +3591,63 @@ does not exist is a large refactor with no user.
 
 Nothing implemented. Eleven fingerprints identical, 11 869 assertions / 0, 646
 diagnostics / 3 known warnings, `_PS_MODE_DEV_` false, schema 21 untouched.
+
+## P17-C — the laboratory, and what it refused to flatter *(2026-08-13)*
+
+The point of a simulator is to be able to be wrong in public. This one was,
+three times, and each time the fixture was the liar rather than the code.
+
+**Mutation testing found three invariants nobody had actually tested.** Merging
+made-to-order capacity with physical stock — the ADR-091 wall — changed no
+outcome, because every made-to-order offer in every fixture had zero stock, so
+the sum was the same number. Deleting the newcomer tier changed no outcome,
+because the newcomer also happened to hold the largest deficit, so the tier below
+reached the same seller. And the tie-break test used a policy that has no
+`usort`. Topic 646 exists for exactly those three, each isolated so that only the
+invariant under test can produce the answer: an offer with **500 units of stock
+and a capacity of 2** that must refuse a demand for 3, a newcomer and a veteran
+with **identical value received**, and a three-way tie fed in two different
+insertion orders.
+
+**One mutation survives, and it should.** Neutralising the lexicographic
+tie-break changes nothing — because `SimulationState::offersForProduct()` already
+orders candidates by seller id and PHP 8's sort is stable. Removing the candidate
+ordering alone also changes nothing, for the mirror reason. Removing **both** is
+caught. That is defence in depth behaving correctly, and a single-mutation
+methodology cannot catch a redundantly guaranteed invariant by construction. The
+honest move was to write the double mutation as the evidence, not to delete one
+of the two guarantees so the other became "testable".
+
+**The results did not flatter the design I had sketched.** The lexicographic
+policy — the one the architecture review leaned toward — was the *worst* of the
+four fairness policies at 25 sellers: Jain 0.4947 on opportunity and 0.3044 on
+value, against 0.9871 / 1.0000 for a plain value-deficit. The cause is its own
+locality tier, sitting above the deficit tier: with four regions it partitions
+the marketplace into four small marketplaces and solidarity stops operating
+across the country. Turning locality off gives 0.9996 on value and drops the
+local ratio from 99.4 % to 23.9 %. Neither is right; the owner has to choose,
+and now the choice has a number instead of an intuition.
+
+**Two negatives worth as much as the positives.** The deficit-round-robin quantum
+does nothing here — identical Jain and identical max-run at 10, 100, 1 000 and
+5 000 — because every eligible seller appears every round and the credit cancels.
+And shorter fairness windows were *less* fair, not more: lifetime 0.9930, 90 days
+0.9599, 30 days 0.9188. Forgetting re-advantages whoever was ahead. I had assumed
+the opposite about both.
+
+**The control did what it was built to do.** Performance-only allocation left
+**84 %** of eligible sellers with nothing at 25 sellers, and produced a run of
+**816 consecutive** allocations to one of them. That is not a subtle long-horizon
+effect and it did not need a big simulation to appear.
+
+**And the eligibility boundary held without being restated once.**
+`OfferSupplyEligibility::decide()` turned out to be a pure function over eight
+facts, so the simulator builds the row and the production class judges it. No SQL
+was copied, no conjunction re-implemented; making the adapter stop delegating
+fails 31 assertions. Eligibility violations and capacity violations were zero in
+every run of every policy.
+
+Nothing was written. 12 001 assertions / 0. 292 files lint-clean. 647
+diagnostics / the same 3 known warnings. 287 files byte-identical after
+mutations. Eleven production fingerprints unchanged, `_PS_MODE_DEV_` false,
+schema 21.
