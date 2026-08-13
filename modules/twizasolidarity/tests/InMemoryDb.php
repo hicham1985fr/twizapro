@@ -129,6 +129,12 @@ final class InMemoryDb extends Db
             return $rows;
         }
 
+        foreach ($this->seeded as $seed) {
+            if (strpos($sql, $seed['needle']) !== false) {
+                return $seed['rows'];
+            }
+        }
+
         return [];
     }
 
@@ -149,6 +155,85 @@ final class InMemoryDb extends Db
     public function getMsgError($query = false)
     {
         return $this->error;
+    }
+
+    /* ═══════════ Seeded reads and recorded writes (SSP-3B) ═══════════
+     *
+     * The double used to answer every `executeS()` with an empty array, which
+     * made "a foreign tenant gets nothing back" indistinguishable from "this
+     * double returns nothing to anybody". Five SSP-3B mutations survived their
+     * first run because of exactly that: a repository that dropped its tenant
+     * predicate still returned nothing, so nothing failed.
+     *
+     * `seed()` answers a query that CONTAINS a given fragment, so a test can
+     * make a row visible only to the right cooperative and prove the predicate
+     * is doing work. `writes()` records what a write was actually asked to
+     * store, so a column whitelist and a NULL that must not become 0 can be
+     * asserted rather than inferred.
+     */
+
+    /** @var array<int, array{needle: string, rows: array}> */
+    private $seeded = [];
+
+    /** @var array<int, array<string, mixed>> */
+    private $writes = [];
+
+    /** @var int */
+    private $nextInsertId = 0;
+
+    /**
+     * Answer `executeS()` with these rows when the SQL contains `$needle`.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     */
+    public function seed(string $needle, array $rows): void
+    {
+        $this->seeded[] = ['needle' => $needle, 'rows' => $rows];
+    }
+
+    public function willInsertAs(int $id): void
+    {
+        $this->nextInsertId = $id;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    public function writes(): array
+    {
+        return $this->writes;
+    }
+
+    /* The signatures follow the bootstrap Db stub this class extends, which
+       has no INSERT constant and no update()/delete() at all. Referencing
+       Db::INSERT as a default here threw at call time, was swallowed by the
+       repository catch, and made a successful insert look like a refusal. */
+    public function insert($table, $data, $null_values = false, $use_cache = true, $type = 0, $add_prefix = true)
+    {
+        $this->writes[] = [
+            'kind' => 'insert', 'table' => $table, 'data' => $data,
+            'where' => '', 'null_values' => (bool) $null_values,
+        ];
+
+        return true;
+    }
+
+    public function update($table, $data, $where = '', $limit = 0, $null_values = false, $use_cache = true, $add_prefix = true)
+    {
+        $this->writes[] = [
+            'kind' => 'update', 'table' => $table, 'data' => $data,
+            'where' => (string) $where, 'null_values' => (bool) $null_values,
+        ];
+
+        return true;
+    }
+
+    public function delete($table, $where = '', $limit = 0, $use_cache = true, $add_prefix = true)
+    {
+        $this->writes[] = [
+            'kind' => 'delete', 'table' => $table, 'data' => [],
+            'where' => (string) $where, 'null_values' => false,
+        ];
+
+        return true;
     }
 
     /* ═══════════════════ Inert implementations ═══════════════════ */
@@ -175,7 +260,7 @@ final class InMemoryDb extends Db
 
     public function Insert_ID()
     {
-        return 0;
+        return $this->nextInsertId;
     }
 
     public function Affected_Rows()
