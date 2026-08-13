@@ -205,6 +205,182 @@
         <source>verified</source>
         <target>vérifiée</target>
       </trans-unit>
+      <trans-unit id="02db5f7bedbb7e5014a75de22e2f1e2241a273ec" resname="This form has expired. Please open the page again and retry.">
+        <source>This form has expired. Please open the page again and retry.</source>
+        <target>Ce formulaire a expiré. Veuillez rouvrir la page et réessayer.</target>
+      </trans-unit>
+      <trans-unit id="b8c1b779bf45a276bf88e0208699d78feb40623f" resname="Your proposal has been saved as a draft.">
+        <source>Your proposal has been saved as a draft.</source>
+        <target>Votre proposition a été enregistrée comme brouillon.</target>
+      </trans-unit>
+      <trans-unit id="9d54108df9106e8e118270900a8069bced829719" resname="Your draft has been updated.">
+        <source>Your draft has been updated.</source>
+        <target>Votre brouillon a été mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="5e154e33a4313048b796b96cf41dcd10e0e78f52" resname="Your proposal has been sent to TWIZA for review.">
+        <source>Your proposal has been sent to TWIZA for review.</source>
+        <target>Votre proposition a été transmise à TWIZA pour examen.</target>
+      </trans-unit>
+      <trans-unit id="f0f64c0ebbe07ff6352007afd8fcc5a953192d6c" resname="Your proposal has been withdrawn.">
+        <source>Your proposal has been withdrawn.</source>
+        <target>Votre proposition a été retirée.</target>
+      </trans-unit>
+      <trans-unit id="1a4d8526b75404f25f5076412a184a4c398efb1e" resname="That action is not available here.">
+        <source>That action is not available here.</source>
+        <target>Cette action n&apos;est pas disponible ici.</target>
+      </trans-unit>
+      <trans-unit id="3f6a3576343c9ee16ade1aea2a04abe1680745f8" resname="Your role cannot do this. Only the cooperative&apos;s owner may submit or withdraw a proposal.">
+        <source>Your role cannot do this. Only the cooperative&apos;s owner may submit or withdraw a proposal.</source>
+        <target>Votre rôle ne le permet pas. Seul le responsable de la coopérative peut envoyer ou retirer une proposition.</target>
+      </trans-unit>
+      <trans-unit id="b85f6ea6e3930605db5c77972c51b1eb9279e138" resname="That offer was not found.">
+        <source>That offer was not found.</source>
+        <target>Cette offre est introuvable.</target>
+      </trans-unit>
+      <trans-unit id="cc04bd093b88d8f1288e804932ef07f2d3ae29b7" resname="That proposal was not found.">
+        <source>That proposal was not found.</source>
+        <target>Cette proposition est introuvable.</target>
+      </trans-unit>
+      <trans-unit id="b553d357102afdaa374842664a8bd5db2c894dcd" resname="Only an approved offer has terms to propose changes to.">
+        <source>Only an approved offer has terms to propose changes to.</source>
+        <target>Seule une offre approuvée comporte des conditions dont on peut proposer la modification.</target>
+      </trans-unit>
+      <trans-unit id="49d75c26306c88620e562d589d7cdb3f7651e9ba" resname="This offer already has a proposal waiting. Edit or withdraw it before starting another.">
+        <source>This offer already has a proposal waiting. Edit or withdraw it before starting another.</source>
+        <target>Une proposition est déjà en attente pour cette offre. Modifiez-la ou retirez-la avant d&apos;en commencer une autre.</target>
+      </trans-unit>
+      <trans-unit id="3ec02dfc676d1bde4d6c47c1b6d8116640c16c70" resname="This proposal can no longer be edited.">
+        <source>This proposal can no longer be edited.</source>
+        <target>Cette proposition ne peut plus être modifiée.</target>
+      </trans-unit>
+      <trans-unit id="737249c3bdab1b0af4393bdb401104a8b59c6ec6" resname="This proposal changed while you were working on it. Please open the page again.">
+        <source>This proposal changed while you were working on it. Please open the page again.</source>
+        <target>Cette proposition a changé pendant que vous y travailliez. Veuillez rouvrir la page.</target>
+      </trans-unit>
+      <trans-unit id="6433931a21149749ed86876186aa86e3911a753c" resname="That is not something this proposal can do right now.">
+        <source>That is not something this proposal can do right now.</source>
+        <target>Cette proposition ne peut pas faire cela pour le moment.</target>
+      </trans-unit>
+      <trans-unit id="a5383a7c088f40c47de349d9e8a6bf5a02bfd9da" resname="That request was refused.">
+        <source>That request was refused.</source>
+        <target>Cette demande a été refusée.</target>
+      </trans-unit>
+      <trans-unit id="11710de687ff835c9c0b41afe6d372aaa665105f" resname="Proposed terms">
+        <source>Proposed terms</source>
+        <target>Conditions proposées</target>
+      </trans-unit>
+      <trans-unit id="a5f296a0b887014a86ee4020176ed93ec879d855" resname="Proposed terms — not in force">
+        <source>Proposed terms — not in force</source>
+        <target>Conditions proposées — non appliquées</target>
+      </trans-unit>
+      <trans-unit id="38aa42d419b30249b87912c299d122e9afddb9cf" resname="This is your draft. TWIZA has not seen it yet, and the terms above are the ones in force.">
+        <source>This is your draft. TWIZA has not seen it yet, and the terms above are the ones in force.</source>
+        <target>Ceci est votre brouillon. TWIZA ne l&apos;a pas encore vu, et ce sont les conditions ci-dessus qui s&apos;appliquent.</target>
+      </trans-unit>
+      <trans-unit id="bca3eb98e4bca58e33714634df952448423bcb89" resname="Sent to TWIZA for review. Until TWIZA approves it, the terms above stay in force.">
+        <source>Sent to TWIZA for review. Until TWIZA approves it, the terms above stay in force.</source>
+        <target>Transmis à TWIZA pour examen. Tant que TWIZA ne l&apos;a pas approuvé, ce sont les conditions ci-dessus qui s&apos;appliquent.</target>
+      </trans-unit>
+      <trans-unit id="3e8248e32edfca0c629622b5b669c2d9ce4d0917" resname="Price">
+        <source>Price</source>
+        <target>Prix</target>
+      </trans-unit>
+      <trans-unit id="5548ae4f34cbb6e30414532924e2088d915b460f" resname="days">
+        <source>days</source>
+        <target>jours</target>
+      </trans-unit>
+      <trans-unit id="6e5203b7a6ba67c78b1247cfb14ea3d1e95e8c61" resname="Order quantity">
+        <source>Order quantity</source>
+        <target>Quantité de commande</target>
+      </trans-unit>
+      <trans-unit id="7c95504cc3bb67bdf37dd39724717ec3eed0c967" resname="from %min%">
+        <source>from %min%</source>
+        <target>à partir de %min%</target>
+      </trans-unit>
+      <trans-unit id="c0e4c7380dee09a8c9a34cb6bdde537eaf744046" resname="up to %max%">
+        <source>up to %max%</source>
+        <target>jusqu&apos;à %max%</target>
+      </trans-unit>
+      <trans-unit id="82553e73566f0df217fb9f6793454741b9d8a15b" resname="Production capacity">
+        <source>Production capacity</source>
+        <target>Capacité de production</target>
+      </trans-unit>
+      <trans-unit id="6807f451acc66e024230e8a706c2e9b6167809f1" resname="not stated">
+        <source>not stated</source>
+        <target>non précisée</target>
+      </trans-unit>
+      <trans-unit id="50f983c0a8603a98c6e9bbe88743d9fe2e6e2dcf" resname="Supply mode">
+        <source>Supply mode</source>
+        <target>Mode d&apos;approvisionnement</target>
+      </trans-unit>
+      <trans-unit id="1080208cdde63dc5a63012cfc6f83945e5f05462" resname="TWIZA has changed this offer since you prepared this proposal. TWIZA will ask you to prepare a new one.">
+        <source>TWIZA has changed this offer since you prepared this proposal. TWIZA will ask you to prepare a new one.</source>
+        <target>TWIZA a modifié cette offre depuis que vous avez préparé cette proposition. TWIZA vous demandera d&apos;en préparer une nouvelle.</target>
+      </trans-unit>
+      <trans-unit id="1aedf702064729211ca7e31edba4ed1e45d4f962" resname="Send to TWIZA for review">
+        <source>Send to TWIZA for review</source>
+        <target>Envoyer à TWIZA pour examen</target>
+      </trans-unit>
+      <trans-unit id="a8526eb80ddb68e5780aa2ae2d7176d7f718fe1d" resname="Withdraw this proposal">
+        <source>Withdraw this proposal</source>
+        <target>Retirer cette proposition</target>
+      </trans-unit>
+      <trans-unit id="abe2afc178b1c2e9c68e7c934e91be1e57b46d21" resname="Edit your draft">
+        <source>Edit your draft</source>
+        <target>Modifier votre brouillon</target>
+      </trans-unit>
+      <trans-unit id="25629e0179d9f9178c6399d39f6ba5d0fd346a15" resname="Propose different terms">
+        <source>Propose different terms</source>
+        <target>Proposer d&apos;autres conditions</target>
+      </trans-unit>
+      <trans-unit id="7d549d87077a2dd12cbc898d7cbd7c5288ab35a9" resname="You can propose different terms at any time. Nothing you propose changes what is in force: TWIZA reviews it first, and until then your offer keeps supplying under the terms above.">
+        <source>You can propose different terms at any time. Nothing you propose changes what is in force: TWIZA reviews it first, and until then your offer keeps supplying under the terms above.</source>
+        <target>Vous pouvez proposer d&apos;autres conditions à tout moment. Rien de ce que vous proposez ne change ce qui s&apos;applique : TWIZA l&apos;examine d&apos;abord, et d&apos;ici là votre offre continue d&apos;approvisionner selon les conditions ci-dessus.</target>
+      </trans-unit>
+      <trans-unit id="b4c5e6ab5c0d45317ee77379b47215bb21f6ebed" resname="Purchase price you propose">
+        <source>Purchase price you propose</source>
+        <target>Prix d&apos;achat que vous proposez</target>
+      </trans-unit>
+      <trans-unit id="f9cdbdbd5cecce4b7cbc6b0d19d3d8e6de2be435" resname="Preparation days, minimum">
+        <source>Preparation days, minimum</source>
+        <target>Délai de préparation, minimum</target>
+      </trans-unit>
+      <trans-unit id="7ec447e30cdd06dbd4abda901ddbc73c67c61721" resname="Preparation days, maximum">
+        <source>Preparation days, maximum</source>
+        <target>Délai de préparation, maximum</target>
+      </trans-unit>
+      <trans-unit id="747443a231aee51235ee5353269bf3b0261a7185" resname="Minimum order quantity">
+        <source>Minimum order quantity</source>
+        <target>Quantité minimale de commande</target>
+      </trans-unit>
+      <trans-unit id="8a94f97aa52e52eee5873acb1f086b5bda5df7ff" resname="Maximum order quantity">
+        <source>Maximum order quantity</source>
+        <target>Quantité maximale de commande</target>
+      </trans-unit>
+      <trans-unit id="1cd2751ef6e4b7b9fb99bee42084a9b92492c52b" resname="Leave empty for no maximum.">
+        <source>Leave empty for no maximum.</source>
+        <target>Laissez vide s&apos;il n&apos;y a pas de maximum.</target>
+      </trans-unit>
+      <trans-unit id="1f8f9a283972596a08ff27ba0a8ea41e39fe29fa" resname="Leave empty if you would rather not state it. It is planning information, never stock, and zero is not a way to stop supplying — ask TWIZA to suspend the offer instead.">
+        <source>Leave empty if you would rather not state it. It is planning information, never stock, and zero is not a way to stop supplying — ask TWIZA to suspend the offer instead.</source>
+        <target>Laissez vide si vous préférez ne pas la préciser. C&apos;est une information de planification, jamais du stock, et zéro n&apos;est pas une manière d&apos;arrêter d&apos;approvisionner — demandez plutôt à TWIZA de suspendre l&apos;offre.</target>
+      </trans-unit>
+      <trans-unit id="9cfbc04a2577fe4dd0ab9bfc4430695181b04384" resname="Capacity period">
+        <source>Capacity period</source>
+        <target>Période de capacité</target>
+      </trans-unit>
+      <trans-unit id="c23010e21cc0e929bc441715058b1041a46f1af0" resname="TWIZA reviews every proposal. Nothing here changes what you supply under today.">
+        <source>TWIZA reviews every proposal. Nothing here changes what you supply under today.</source>
+        <target>TWIZA examine chaque proposition. Rien ici ne change les conditions selon lesquelles vous approvisionnez aujourd&apos;hui.</target>
+      </trans-unit>
+      <trans-unit id="77d9d7593ba8b7be7b83d857a1689e9eacf89cd6" resname="Save as draft">
+        <source>Save as draft</source>
+        <target>Enregistrer comme brouillon</target>
+      </trans-unit>
+      <trans-unit id="fda2cf8e58e7274f96c24e7b01a04b076a7c6fa6" resname="Save changes to your draft">
+        <source>Save changes to your draft</source>
+        <target>Enregistrer les modifications de votre brouillon</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

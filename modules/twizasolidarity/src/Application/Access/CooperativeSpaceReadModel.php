@@ -31,7 +31,10 @@ use Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
 use Twiza\Solidarity\Domain\Access\OwnedResource;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
+use Twiza\Solidarity\Domain\Offer\OfferRevisionStatus;
+use Twiza\Solidarity\Domain\Offer\OfferRevisionValidator;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
+use Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeSpaceRepository;
 
 final class CooperativeSpaceReadModel
@@ -39,9 +42,20 @@ final class CooperativeSpaceReadModel
     /** @var CooperativeSpaceRepository */
     private $repository;
 
-    public function __construct(?CooperativeSpaceRepository $repository = null)
-    {
+    /** @var \Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService|null */
+    private $revisions;
+
+    public function __construct(
+        ?CooperativeSpaceRepository $repository = null,
+        ?\Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService $revisions = null
+    ) {
         $this->repository = $repository ?: new CooperativeSpaceRepository();
+
+        /* Left null in the dependency-free test suite. A view with no revision
+           service shows no revision section rather than failing to render —
+           the same reasoning that makes an unresolved context render a refusal
+           instead of half a page. */
+        $this->revisions = $revisions;
     }
 
     /**
@@ -83,7 +97,7 @@ final class CooperativeSpaceReadModel
                 'role' => $context->role(),
                 'is_owner' => $context->isOwner(),
             ],
-            'offers' => $this->offerView($offers),
+            'offers' => $this->offerView($offers, $context),
             'stock' => $this->repository->stockSummary($id),
             'team' => $this->repository->teamSummary($id),
             'capabilities' => self::capabilities(),
@@ -120,7 +134,7 @@ final class CooperativeSpaceReadModel
      *
      * @return array<string, mixed>
      */
-    private function offerView(array $rows): array
+    private function offerView(array $rows, ?CooperativeContext $context = null): array
     {
         $byStatus = array_fill_keys(OfferStatus::all(), 0);
         $lines = [];
@@ -154,6 +168,11 @@ final class CooperativeSpaceReadModel
             }
 
             $lines[] = [
+                /* The offer id. A form needs to name which offer it is
+                   proposing terms for — and the id arriving back from that
+                   form names a candidate row, never a tenant: the service
+                   re-scopes it against the session's cooperative. */
+                'id' => (int) $row['id_ts_cooperative_product_offer'],
                 'code' => (string) $row['code'],
                 'product_name' => (string) ($row['product_name'] ?? ''),
                 'product_missing' => $row['product_name'] === null,
@@ -161,6 +180,9 @@ final class CooperativeSpaceReadModel
                 'purchase_price' => (float) $row['purchase_price'],
                 'currency' => (string) $row['currency_iso'],
                 'supply_mode' => (string) $row['default_supply_mode'],
+                'minimum_quantity' => (int) $row['minimum_quantity'],
+                'maximum_quantity' => $row['maximum_quantity'] === null
+                    ? null : (int) $row['maximum_quantity'],
                 'preparation_days_min' => (int) $row['preparation_days_min'],
                 'preparation_days_max' => (int) $row['preparation_days_max'],
                 'capacity_quantity' => $row['production_capacity_quantity'] === null
@@ -171,15 +193,113 @@ final class CooperativeSpaceReadModel
                 'active' => (int) $row['active'] === 1,
                 'supply_ready' => $ready,
                 'updated_at' => (string) $row['updated_at'],
+
+                /* SSP-3B. Two SEPARATE claims on one line, never merged: the
+                   values above are what TWIZA approved and what is supplying
+                   right now; the block below is what the cooperative has
+                   asked for and nobody has agreed to yet. */
+                'revision' => $this->revisionView($context, $row),
+                'may' => $this->revisionCapabilities($context, $row),
             ];
+        }
+
+        $pending = 0;
+
+        foreach ($lines as $line) {
+            if ($line['revision'] !== null) {
+                ++$pending;
+            }
         }
 
         return [
             'total' => count($lines),
             'by_status' => $byStatus,
             'supply_ready' => $supplyReady,
+            'pending_revisions' => $pending,
             'lines' => $lines,
         ];
+    }
+
+    /**
+     * The pending proposal for one offer, or null.
+     *
+     * Everything here is labelled as PROPOSED. There is deliberately no shape
+     * in which a proposed number can be read as an operational one — a
+     * cooperative that misreads which price is in force has been misinformed
+     * by the interface, not by itself.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>|null
+     */
+    private function revisionView(?CooperativeContext $context, array $row): ?array
+    {
+        if ($this->revisions === null || $context === null) {
+            return null;
+        }
+
+        $revision = $this->revisions->pendingFor(
+            $context, (int) $row['id_ts_cooperative_product_offer']);
+
+        if ($revision === null) {
+            return null;
+        }
+
+        $status = (string) $revision['revision_status'];
+        $labels = OfferRevisionStatus::labels();
+
+        /* Whether the offer has moved since this proposal was drafted. A fact
+           for the cooperative to see, not a decision — SSP-4 recomputes the
+           fingerprint under lock and decides. */
+        $stale = !OfferTermsFingerprint::matches(
+            (string) $revision['base_fingerprint'],
+            OfferTermsFingerprint::of(OfferTermsFingerprint::extract($row)));
+
+        return [
+            'id' => (int) $revision['id_ts_offer_revision'],
+            'code' => (string) $revision['code'],
+            'status' => $status,
+            'status_label' => $labels[$status] ?? $status,
+            'is_draft' => $status === OfferRevisionStatus::DRAFT,
+            'is_submitted' => $status === OfferRevisionStatus::SUBMITTED,
+            'proposed' => OfferTermsFingerprint::extract($revision),
+            'changed_fields' => OfferRevisionValidator::changedFields($row, $revision),
+            'base_moved' => $stale,
+            'submitted_at' => $revision['submitted_at'] === null
+                ? '' : (string) $revision['submitted_at'],
+            'created_at' => (string) $revision['created_at'],
+        ];
+    }
+
+    /**
+     * What this actor may do to this offer's revision, asked of the policy.
+     *
+     * The template renders a control only where the command behind it would
+     * succeed. SSP-2's rule holds: an action the user cannot take is not shown
+     * as a disabled promise.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, bool>
+     */
+    private function revisionCapabilities(?CooperativeContext $context, array $row): array
+    {
+        $none = ['create' => false, 'edit' => false, 'submit' => false, 'withdraw' => false];
+
+        if ($this->revisions === null || $context === null) {
+            return $none;
+        }
+
+        /* Only an approved offer has operational terms worth revising, and the
+           service refuses anything else — so the interface must not offer it. */
+        if (!OfferRevisionValidator::offerAcceptsRevisions($row)) {
+            return $none;
+        }
+
+        return $this->revisions->capabilities(
+            $context,
+            $this->revisions->pendingFor($context, (int) $row['id_ts_cooperative_product_offer'])
+        );
     }
 
     /**
@@ -196,7 +316,8 @@ final class CooperativeSpaceReadModel
         return [
             ['key' => 'view_profile', 'available' => true, 'phase' => 'SSP-2'],
             ['key' => 'view_offers', 'available' => true, 'phase' => 'SSP-2'],
-            ['key' => 'edit_offers', 'available' => false, 'phase' => 'SSP-3'],
+            ['key' => 'propose_offer_terms', 'available' => true, 'phase' => 'SSP-3B'],
+            ['key' => 'twiza_reviews_proposals', 'available' => false, 'phase' => 'SSP-4'],
             ['key' => 'propose_products', 'available' => false, 'phase' => 'SSP-5'],
             ['key' => 'view_orders', 'available' => false, 'phase' => 'SSP-6'],
             ['key' => 'view_earnings', 'available' => false, 'phase' => 'SSP-7'],
@@ -210,7 +331,8 @@ final class CooperativeSpaceReadModel
             'granted' => false,
             'identity' => [],
             'membership' => [],
-            'offers' => ['total' => 0, 'by_status' => [], 'supply_ready' => 0, 'lines' => []],
+            'offers' => ['total' => 0, 'by_status' => [], 'supply_ready' => 0,
+                'pending_revisions' => 0, 'lines' => []],
             'stock' => ['units' => 0, 'batches' => 0, 'locations' => 0],
             'team' => ['total' => 0, 'owners' => 0, 'operators' => 0],
             'capabilities' => self::capabilities(),

@@ -1,15 +1,22 @@
 {*
- * TWIZA Solidarity — the cooperative area (SSP-2).
+ * TWIZA Solidarity — the cooperative area (SSP-2, extended by SSP-3B).
  *
- * Read-only. There is no <form>, no <button> that submits, and no control that
- * changes anything — topic 598 asserts that against this file.
+ * Mostly a window. Since SSP-3B it has one door: a cooperative may PROPOSE new
+ * commercial terms for one of its own approved offers. Nothing it posts becomes
+ * operational — TWIZA reviews proposals, and that side of it is SSP-4.
  *
- * No business logic here either. "Can this offer actually supply today" is
- * decided in CooperativeSpaceReadModel and arrives as a boolean; the template
- * only chooses a word for it.
+ * APPROVED AND PROPOSED ARE NEVER MIXED. The operational numbers stay in the
+ * offers table where they have always been; a proposal appears in its own block,
+ * labelled, with its own heading. A cooperative that misreads which price is in
+ * force has been misled by this file.
  *
- * Features that do not exist yet are stated as sentences, never as disabled
- * buttons. A greyed-out control is a promise; a sentence is a fact.
+ * No business logic here. "Can this offer supply today" and "may this person
+ * submit" are both decided in PHP and arrive as booleans; the template only
+ * chooses words for them.
+ *
+ * A control the user may not use is NOT rendered disabled. That rule predates
+ * SSP-3B and survives it: a greyed-out button is a promise, a sentence is a
+ * fact. `$line.may.*` is the policy's answer, not a guess made here.
  *}
 {extends file='page.tpl'}
 
@@ -149,6 +156,106 @@
                     {/if}
                   </td>
                 </tr>
+
+                {if $line.revision || $line.may.create}
+                  <tr class="ts-space__proposal-row">
+                    <td colspan="5">
+
+                      {if $line.revision}
+                        <div class="ts-space__proposal" role="group"
+                             aria-label="{l s='Proposed terms' d='Modules.Twizasolidarity.Shop'}">
+
+                          <p class="ts-space__proposal-head">
+                            <strong>{l s='Proposed terms — not in force' d='Modules.Twizasolidarity.Shop'}</strong>
+                            <span class="ts-space__proposal-state">{$line.revision.code|escape:'html':'UTF-8'}</span>
+                          </p>
+
+                          <p class="ts-space__proposal-note">
+                            {if $line.revision.is_draft}
+                              {l s='This is your draft. TWIZA has not seen it yet, and the terms above are the ones in force.' d='Modules.Twizasolidarity.Shop'}
+                            {else}
+                              {l s='Sent to TWIZA for review. Until TWIZA approves it, the terms above stay in force.' d='Modules.Twizasolidarity.Shop'}
+                            {/if}
+                          </p>
+
+                          <ul class="ts-space__proposal-list">
+                            <li>
+                              {l s='Price' d='Modules.Twizasolidarity.Shop'}:
+                              {$line.revision.proposed.purchase_price|string_format:"%.2f"} {$line.currency|escape:'html':'UTF-8'}
+                            </li>
+                            <li>
+                              {l s='Lead time' d='Modules.Twizasolidarity.Shop'}:
+                              {$line.revision.proposed.preparation_days_min|intval}–{$line.revision.proposed.preparation_days_max|intval}
+                              {l s='days' d='Modules.Twizasolidarity.Shop'}
+                            </li>
+                            <li>
+                              {l s='Order quantity' d='Modules.Twizasolidarity.Shop'}:
+                              {l s='from %min%' sprintf=['%min%' => $line.revision.proposed.minimum_quantity|intval] d='Modules.Twizasolidarity.Shop'}
+                              {if $line.revision.proposed.maximum_quantity !== null}
+                                {l s='up to %max%' sprintf=['%max%' => $line.revision.proposed.maximum_quantity|intval] d='Modules.Twizasolidarity.Shop'}
+                              {/if}
+                            </li>
+                            <li>
+                              {l s='Production capacity' d='Modules.Twizasolidarity.Shop'}:
+                              {if $line.revision.proposed.production_capacity_quantity === null}
+                                {l s='not stated' d='Modules.Twizasolidarity.Shop'}
+                              {else}
+                                {$line.revision.proposed.production_capacity_quantity|intval}
+                                / {$line.revision.proposed.production_capacity_period|escape:'html':'UTF-8'}
+                              {/if}
+                            </li>
+                            <li>
+                              {l s='Supply mode' d='Modules.Twizasolidarity.Shop'}:
+                              {$line.revision.proposed.default_supply_mode|escape:'html':'UTF-8'}
+                            </li>
+                          </ul>
+
+                          {if $line.revision.base_moved}
+                            <p class="ts-space__proposal-warning" role="status">
+                              {l s='TWIZA has changed this offer since you prepared this proposal. TWIZA will ask you to prepare a new one.' d='Modules.Twizasolidarity.Shop'}
+                            </p>
+                          {/if}
+
+                          {if $line.may.submit || $line.may.withdraw}
+                            <form class="ts-space__form" method="post"
+                                  action="{$ts_action_url|escape:'html':'UTF-8'}">
+                              <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
+                              <input type="hidden" name="ts_revision_id" value="{$line.revision.id|intval}">
+                              {if $line.may.submit}
+                                <button type="submit" name="ts_revision_action" value="submit"
+                                        class="ts-space__button">
+                                  {l s='Send to TWIZA for review' d='Modules.Twizasolidarity.Shop'}
+                                </button>
+                              {/if}
+                              {if $line.may.withdraw}
+                                <button type="submit" name="ts_revision_action" value="withdraw"
+                                        class="ts-space__button ts-space__button--quiet">
+                                  {l s='Withdraw this proposal' d='Modules.Twizasolidarity.Shop'}
+                                </button>
+                              {/if}
+                            </form>
+                          {/if}
+
+                          {if $line.may.edit}
+                            {include file='module:twizasolidarity/views/templates/front/_revision-form.tpl'
+                                     line=$line
+                                     action='update'
+                                     values=$line.revision.proposed
+                                     legend={l s='Edit your draft' d='Modules.Twizasolidarity.Shop'}}
+                          {/if}
+                        </div>
+
+                      {elseif $line.may.create}
+                        {include file='module:twizasolidarity/views/templates/front/_revision-form.tpl'
+                                 line=$line
+                                 action='create'
+                                 values=$line
+                                 legend={l s='Propose different terms' d='Modules.Twizasolidarity.Shop'}}
+                      {/if}
+
+                    </td>
+                  </tr>
+                {/if}
               {/foreach}
             </tbody>
           </table>
@@ -156,6 +263,10 @@
 
         <p class="ts-space__footnote">
           {l s='"Recorded status" is what TWIZA has agreed with you. "Can supply today" also takes into account whether the product is currently on sale.' d='Modules.Twizasolidarity.Shop'}
+        </p>
+
+        <p class="ts-space__footnote">
+          {l s='You can propose different terms at any time. Nothing you propose changes what is in force: TWIZA reviews it first, and until then your offer keeps supplying under the terms above.' d='Modules.Twizasolidarity.Shop'}
         </p>
       {/if}
     </section>
