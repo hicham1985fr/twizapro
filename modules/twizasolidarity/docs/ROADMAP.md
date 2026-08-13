@@ -1553,3 +1553,52 @@ single displayed price** while removing the US-DC exposure.
 
 **TAX-FIX-1 is designed, not started** — 13 gates, a per-row rollback that
 survives concurrent live selling, and ten before/after fingerprints.
+
+---
+
+## TAX-FIX-1 — Gate A — product tax matrix *(2026-08-13, plan only)*
+
+**No correction was executed.** No product, price, tax group, tax rule, customer
+group, specific price, order, `stock_available` or ledger row was written; no
+migration; **version and schema stay 1.11.0 / 21**. See
+[TAX_FIX_1_GATE_A_PRODUCT_TAX_MATRIX.md](TAX_FIX_1_GATE_A_PRODUCT_TAX_MATRIX.md).
+
+**The owner decided the price is TTC, and that made the correction arithmetic
+rather than commercial.** `TARGET_FINAL_TTC` is measured through
+`Product::getPriceStatic()`; the new base price is
+`TaxCalculator::removeTaxes(TARGET)`. Verified for **all 16 active products at
+all four Moroccan rates** — every round-trip returns the target exactly at two
+decimals. **No displayed 100 becomes 120.** At 0 % no price changes at all.
+
+**The discounts survive untouched.** All three active specific prices are
+`reduction_tax = 1`, and `classes/Product.php:3969-3978` subtracts such a
+reduction from the TTC price as-is. 159.00, 169.00 and 169.00 hold at every rate,
+so **no `specific_price` row is proposed for modification**.
+
+**The customer group that matters is already right.** ClientQO —
+**491 of 495 buyers, 599 of 605 order rows** — displays tax-included, which is D1
+expressed in PrestaShop. The three tax-excluded groups have **four buyers between
+them, ever**. Switching them is a **shop-wide** decision and is deliberately kept
+out of every wave.
+
+**Exempt and zero-rated are distinguishable, and the distinction reaches the
+invoice** — `order_detail.tax_name` records `"TVA MA 0%"` for the zero-rate group
+and `""` for no group. But mapping exempt onto group 0 is refused: **four
+products already sit there by accident**, so a deliberate exemption would become
+indistinguishable from a never-configured product. A named group is a Wave 0
+prerequisite. **7 % still has no group at all.**
+
+**Two findings Gate A was not looking for.** `ps_product.price` and
+`ps_product_shop.price` **disagree on product #1240** — 199.00 against 189.00,
+and PrestaShop sells at 189.00, which corrects TAX-GOV-1's figure and moves the
+active catalogue total to **24 869.00 MAD**. And the catalogue is two businesses:
+16 active Moroccan crafts, 53 inactive imported consumer goods — **D2 in the data,
+not in principle**.
+
+**Blocked on the accountant, by design.** All 16 rows read
+`OWNER/ACCOUNTANT CLASSIFICATION REQUIRED`; not one carries a guessed group.
+**ADR-209 is reassessed, not rewritten:** Gate B would clear its literal wording
+and is still **not sufficient** — an accountant-backed classification and separate
+settlement governance both remain.
+
+**Seven waves designed, none executed**, #1253 last. **Gate B not entered.**

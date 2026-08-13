@@ -3361,3 +3361,57 @@ which is the tax warning still correctly firing on Pilot 1.
 The store took a real order during the audit — 597 → 598. It is written down
 because §14's rollback design assumes exactly that: **a full dump restore would
 destroy it**, so the rollback restores rows by id and never sweeps by value.
+
+---
+
+## TAX-FIX-1 Gate A — the decision that turned a price question into arithmetic *(2026-08-13)*
+
+TAX-GOV-1 ended with six questions. The owner answered the one that mattered:
+**the catalogue price is the final price the customer pays.** That single
+sentence removes all the discretion from the correction. `TARGET_FINAL_TTC` stops
+being a negotiation and becomes a measurement — `Product::getPriceStatic()`, run
+today — and the new base price stops being a judgement and becomes
+`TaxCalculator::removeTaxes(TARGET)`. Sixteen products × four Moroccan rates,
+sixty-four round-trips, **every one returning the target exactly at two decimals.**
+
+**The discounts were the part I expected to lose, and did not.** All three active
+specific prices are `reduction_tax = 1`, and `classes/Product.php:3969-3978`
+leaves such a reduction alone when the tax-included price is being computed —
+neither the `removeTaxes` nor the `addTaxes` branch fires. So 159.00, 169.00 and
+169.00 hold at 20 %, 14 %, 10 % and 0 %, and **no `specific_price` row needs to be
+touched.** That was read out of PrestaShop's source rather than assumed from the
+column name, which is the difference between this phase and the sentence
+TAX-GOV-1 had to correct.
+
+**Two things turned up that nobody asked for.** `ps_product.price` says 199.00
+for product #1240 and `ps_product_shop.price` says **189.00** — and the front
+office reads `product_shop`. TAX-GOV-1's inventory read `ps_product` and was
+therefore wrong on that one row; the active catalogue total is **24 869.00**, not
+24 879.00. It gets its own wave and its own owner question, because a bulk write
+would silently pick a winner in a disagreement nobody has adjudicated. And the
+catalogue is plainly **two businesses** — 16 active Moroccan crafts, 53 inactive
+imported gadgets — which is D2 showing up in the data rather than as a principle.
+
+**The group question answered itself once the buyers were counted.** ClientQO
+displays tax-included and carries **491 of 495 buyers and 599 of 605 order rows**.
+The three tax-excluded groups have **four buyers between them, ever**. So D1 is
+already the lived behaviour of the shop, and switching the other groups is a
+shop-wide change kept deliberately outside every wave rather than folded in
+because it looked tidy.
+
+**Exempt versus zero-rated is representable, and I nearly modelled it wrong.**
+The obvious mapping for exempt is `id_tax_rules_group = 0` — and this database
+already has **four products sitting there by accident**, with 224 order lines. A
+deliberate exemption would have been indistinguishable from a product nobody ever
+configured. `TaxCalculator::getTaxesName()` shows the honest discriminator:
+`"TVA MA 0%"` against `""`. So exempt needs its own named group, as a Wave 0
+prerequisite, not a reuse of the accident.
+
+Nothing was written. Eleven fingerprints identical, 11 858 assertions / 0,
+646 diagnostics / 3 known warnings, 273 files lint-clean. The shop took **three
+real orders** during the phase and product #1253 was **renamed by the owner
+mid-phase** — both recorded, because Wave 6 depends on that row and it must be
+re-confirmed at execution rather than trusted from this document.
+
+Every one of the sixteen rows still reads `OWNER/ACCOUNTANT CLASSIFICATION
+REQUIRED`. That is the deliverable, not a shortfall.
