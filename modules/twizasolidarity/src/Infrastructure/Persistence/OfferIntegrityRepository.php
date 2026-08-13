@@ -141,6 +141,7 @@ final class OfferIntegrityRepository
             $this->proposalLinkedTooEarly(),
             $this->seededOfferNotDraft(),
             $this->moduleWritesCatalogue(),
+            $this->simulationReachableFromProduction(),
             $this->proposalSurfaceTrustsRequestTenant(),
             $this->submittedProposalIncomplete(),
             $this->testFixtureProposals(),
@@ -1799,6 +1800,50 @@ final class OfferIntegrityRepository
         }
 
         return $this->staticResult('proposal_module_writes_catalogue',
+            self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
+    }
+
+    /**
+     * The P17-C laboratory reaching into the shop.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE SIMULATION IS AN EXPERIMENT. Nothing that can run inside a  │
+     * │  customer request may name it.                                   │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * `src/Simulation` is autoloaded like everything else, so "unreachable"
+     * is a statement about who references it, not about where it lives. The
+     * class guards itself to the CLI as well; this check exists because a
+     * guard that is only enforced at call time tells nobody until it fires.
+     *
+     * ERROR rather than WARNING: an experimental policy choosing a real
+     * cooperative for a real customer is the failure this whole phase was
+     * shaped to prevent.
+     */
+    private function simulationReachableFromProduction(): array
+    {
+        $offenders = [];
+
+        /* This file names the needles in order to search for them, and the
+           `cli/` runner is the one place allowed to drive the simulation —
+           ADR-165, and by now the module knows the shape of that mistake. */
+        foreach ($this->source->paths(['src', 'controllers']) as $path) {
+            if (basename($path) === 'OfferIntegrityRepository.php'
+                || strpos($path, '/src/Simulation/') !== false) {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            foreach (['Simulation\\', 'SimulationEngine', 'PolicyComparison',
+                      'ScenarioCatalogue', 'AllocationPolicyInterface'] as $needle) {
+                if (strpos($code, $needle) !== false) {
+                    $offenders[] = basename($path) . ': ' . trim($needle);
+                }
+            }
+        }
+
+        return $this->staticResult('simulation_reachable_from_production',
             self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
     }
 

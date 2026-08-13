@@ -450,6 +450,8 @@ class DiagnosticsService
             'offer_product_without_default_name' => 'Offers whose product has no name in the default language',
             'offer_product_without_reference' => 'Offers whose product has no reference',
             'offer_product_tax_quality_warning' => 'Offers whose product uses a flagged tax rules group',
+            /* P17-C — the simulation laboratory must stay out of the shop. */
+            'simulation_reachable_from_production' => 'Production code referencing the P17-C allocation simulation',
             /* P4.5 — administration and persistence conformance. */
             'offer_product_selector_unavailable' => 'The product selector service is unavailable',
             'offer_migration_error_collector_missing' => 'The migration error collector is unavailable',
