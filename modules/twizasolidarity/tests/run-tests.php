@@ -23112,4 +23112,118 @@ function (TestRunner $r) {
     $r->assertSame([], $db->writes(), 'writing nothing');
 });
 
+$r->test('637. THE PRICING BOUNDARY: PrestaShop owns the customer price, this module owns supply',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THREE PRICES, NEVER MERGED (ADR-224).                           │
+       │                                                                  │
+       │  1. the cooperative's purchase price  — this module's            │
+       │  2. TWIZA's commercial selling price  — the owner's, in the BO   │
+       │  3. the tax PrestaShop applies to it  — PrestaShop's             │
+       └──────────────────────────────────────────────────────────────────┘
+
+       TAX-GOV-1 and TAX-FIX-1 Gate A both established that PrestaShop's own
+       machinery already performs the HT/TTC calculation correctly, and that a
+       target TTC is preservable purely by configuring the native base price
+       and tax rules group. So there is nothing here for a module to compute,
+       and a second implementation would be a second answer. */
+    $offenders = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir));
+
+    /* The two repositories that SEARCH for these things must name them and
+       compute none — the exemption topics 9 and 630 already established. */
+    $detectorFiles = ['OfferIntegrityRepository.php', 'StockIntegrityRepository.php'];
+
+    foreach ($iterator as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'php') {
+            continue;
+        }
+
+        $path = $file->getPathname();
+
+        if (strpos($path, '/tests/') !== false || in_array(basename($path), $detectorFiles, true)) {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        /* NO PARALLEL VAT ENGINE — neither PrestaShop's calculator driven from
+           here, nor a hand-rolled one. */
+        foreach (['getPriceStatic', 'TaxCalculator', 'TaxManagerFactory', 'getTaxCalculator',
+                  '->addTaxes(', '->removeTaxes(', 'getTaxesName', 'price_display_method',
+                  'getPriceDisplayMethod'] as $native) {
+            if (strpos($code, $native) !== false) {
+                $offenders[] = basename($path) . ' calls ' . $native;
+            }
+        }
+
+        /* AND NO CATALOGUE SELLING PRICE READ. The module may read a product's
+           identity and its tax GROUP — to warn about it — but never its price.
+           Reading it is the first step towards recomputing it.
+
+           THE VALIDATORS ARE EXEMPT BECAUSE THEY NAME THESE COLUMNS IN ORDER
+           TO REFUSE THEM. A forbidden-field list is the opposite of a read,
+           and a scanner that cannot tell the difference reports the guard as
+           the breach — ADR-165, now for the eighth time. */
+        if (in_array(basename($path), ['OfferRevisionValidator.php', 'ProductProposalValidator.php'], true)) {
+            continue;
+        }
+
+        /* `product_shop` WITHOUT A LEADING BACKTICK, deliberately. A table name
+           in this codebase reads `_DB_PREFIX_ . 'product_shop`, so the opening
+           backtick never adjoins it and a symmetric needle matches nothing —
+           which is how the first version of this check passed a mutation that
+           repointed a query at the shop table. */
+        foreach (['p.`price`', "product_shop", 'wholesale_price'] as $catalogue) {
+            if (strpos($code, $catalogue) !== false) {
+                $offenders[] = basename($path) . ' reads ' . $catalogue;
+            }
+        }
+    }
+
+    $r->assertSame([], $offenders, 'no customer-price or VAT computation anywhere in the module');
+
+    /* WHERE MONEY ARITHMETIC IS ALLOWED TO LIVE. Exactly two files, both
+       supply-domain, both on the cooperative's purchase price. A third would
+       mean money is being computed somewhere nobody has looked. */
+    $bc = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src')) as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'php') {
+            continue;
+        }
+
+        if (preg_match('/\bbc(mul|add|sub|div|comp)\s*\(/', strip_php_comments(
+            (string) file_get_contents($file->getPathname()))) === 1) {
+            $bc[] = basename($file->getPathname());
+        }
+    }
+
+    sort($bc);
+    $r->assertSame(['OfferSelectionPolicy.php', 'SettlementPolicy.php'], $bc,
+        'money arithmetic and comparison live in two supply-domain policies and nowhere else');
+
+    /* THE SNAPSHOT COMES FROM THE OFFER, NEVER FROM THE CATALOGUE (ADR-020).
+       A later change to a product's price or tax group cannot reach it. */
+    $receiving = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Receiving/ReceivingCommitService.php'));
+    $r->assert(strpos($receiving, "'purchase_price_snapshot' => \$offer['purchase_price']") !== false,
+        'the batch snapshot is copied from the offer');
+
+    /* THE SEEDED OFFER CARRIES NO CATALOGUE FIELD (SSP-5, ADR-207/221). A
+       cooperative's proposal may not decide a tax group, a price or
+       visibility — not even indirectly, through materialisation. */
+    $seed = php_method_body((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ProductProposalRepository.php'), 'seedDraftOffer');
+
+    foreach (['id_tax_rules_group', "'price'", 'wholesale_price', 'id_category_default',
+              'id_shop', 'ean13', "'active' => 1"] as $catalogue) {
+        $r->assert(strpos($seed, $catalogue) === false,
+            'the seeded offer never carries ' . $catalogue);
+    }
+
+    $r->assert(strpos($seed, "'purchase_price' => OfferValidator::formatPrice") !== false,
+        'it carries the requested SUPPLY price, which is a different thing');
+});
+
 exit($r->summary());
