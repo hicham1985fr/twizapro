@@ -1,0 +1,159 @@
+<?php
+/**
+ * TWIZA Solidarity — what a cooperative user is trying to DO, as a domain word.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  SSP-1 ANSWERED `role × resource`. SSP-3B NEEDS `role × resource ×    │
+ * │  action`, AND NOTHING WIDER.                                           │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * `CooperativeRole::mayReach()` can say "an operator may reach an offer". It
+ * cannot say "an operator may edit a draft revision but may not submit it",
+ * because reaching is not doing. That distinction is the whole of D2/D3, and
+ * the governance review found no way to express it in the existing policy.
+ *
+ * WHY DOMAIN WORDS AND NOT HTTP VERBS
+ *
+ * `POST` is not a permission. Two operations arriving by the same method mean
+ * different things to the business — submitting hands work to TWIZA, editing
+ * does not — and an audit row saying `outcome=refused reason=insufficient_role`
+ * is only readable if the action beside it is `submit_revision` rather than
+ * `post`.
+ *
+ * WHY THIS IS NOT A REDESIGN
+ *
+ * `mayRead()`, `mayWrite()` and `mayList()` keep their exact SSP-1 semantics
+ * and their exact answers; SSP-2's surface is unaffected. `mayPerform()` is an
+ * additional question, and it is strictly narrower than `mayWrite()` — it can
+ * only refuse where `mayWrite()` already permitted (ADR-214).
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Domain\Access;
+
+final class CooperativeAction
+{
+    /** Look at a row that already exists. */
+    public const VIEW = 'view';
+
+    /** Bring a new row into existence. */
+    public const CREATE = 'create';
+
+    /** Change a row that is still the cooperative's to change. */
+    public const EDIT = 'edit';
+
+    /** Hand it to TWIZA. The moment the cooperative stops owning the decision. */
+    public const SUBMIT = 'submit';
+
+    /** Take it back before TWIZA has decided. Terminal for that attempt. */
+    public const WITHDRAW = 'withdraw';
+
+    /** @return string[] */
+    public static function all(): array
+    {
+        return [self::VIEW, self::CREATE, self::EDIT, self::SUBMIT, self::WITHDRAW];
+    }
+
+    public static function isValid(?string $value): bool
+    {
+        return $value !== null && in_array($value, self::all(), true);
+    }
+
+    /**
+     * The actions that change something.
+     *
+     * Used to assert that every one of them is audited, and that none of them
+     * is ever reachable on a resource outside `writableResources()`.
+     *
+     * @return string[]
+     */
+    public static function mutating(): array
+    {
+        return [self::CREATE, self::EDIT, self::SUBMIT, self::WITHDRAW];
+    }
+
+    public static function isMutating(?string $value): bool
+    {
+        return self::isValid($value) && in_array($value, self::mutating(), true);
+    }
+
+    /**
+     * The actions each role may perform, per resource.
+     *
+     * Absent means refused. A resource with no entry grants nothing to
+     * anybody, so adding a resource type does not accidentally grant it —
+     * which is the failure mode a default-allow matrix has.
+     *
+     * @return array<string, array<string, string[]>> resource → role → actions
+     */
+    public static function matrix(): array
+    {
+        return [
+            OwnedResource::OFFER_REVISION => [
+                /* D2 — an operator prepares the proposal and stops there.
+                   Submitting commits the cooperative to a position in front
+                   of TWIZA, and that is the owner's to take. */
+                CooperativeRole::OPERATOR => [self::VIEW, self::CREATE, self::EDIT],
+
+                /* D3 — the owner does everything the operator does, and the
+                   two acts that speak for the cooperative. */
+                CooperativeRole::OWNER => [
+                    self::VIEW, self::CREATE, self::EDIT, self::SUBMIT, self::WITHDRAW,
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * The one question this class exists to answer.
+     *
+     * Fails closed on an unknown role, an unknown resource, an unknown action
+     * and a resource nobody has been granted anything on.
+     */
+    public static function permits(string $role, string $resourceType, string $action): bool
+    {
+        if (!CooperativeRole::isValid($role) || !self::isValid($action)) {
+            return false;
+        }
+
+        if (!OwnedResource::isKnown($resourceType)) {
+            return false;
+        }
+
+        $matrix = self::matrix();
+
+        if (!isset($matrix[$resourceType][$role])) {
+            return false;
+        }
+
+        return in_array($action, $matrix[$resourceType][$role], true);
+    }
+
+    /**
+     * Every resource this matrix speaks about.
+     *
+     * A test holds it against `CooperativeAccessPolicy::writableResources()`,
+     * so an action can never be granted on something SSP may not write.
+     *
+     * @return string[]
+     */
+    public static function governedResources(): array
+    {
+        return array_keys(self::matrix());
+    }
+
+    /** @return array<string, string> */
+    public static function labels(): array
+    {
+        return [
+            self::VIEW => 'View',
+            self::CREATE => 'Create',
+            self::EDIT => 'Edit',
+            self::SUBMIT => 'Submit for review',
+            self::WITHDRAW => 'Withdraw',
+        ];
+    }
+}

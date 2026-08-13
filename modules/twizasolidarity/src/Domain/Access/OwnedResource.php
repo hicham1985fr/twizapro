@@ -56,6 +56,15 @@ final class OwnedResource
     public const COOPERATIVE_USER = 'cooperative_user';
     public const COOPERATIVE_DOCUMENT = 'cooperative_document';
     public const OFFER = 'cooperative_product_offer';
+
+    /**
+     * A proposed change to an offer's commercial terms (SSP-3B).
+     *
+     * The first thing in this list a cooperative may actually WRITE, and the
+     * only one that carries an action matrix — see `CooperativeAction`.
+     */
+    public const OFFER_REVISION = 'cooperative_product_offer_revision';
+
     public const OFFER_PRICE_HISTORY = 'offer_price_history';
     public const PRODUCT_PROPOSAL = 'product_proposal';
     public const SALES_POINT = 'sales_point';
@@ -107,6 +116,15 @@ final class OwnedResource
                 'class' => self::CLASS_OWNED,
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'The commercial terms. Another cooperative must never read them.',
+            ],
+            self::OFFER_REVISION => [
+                'class' => self::CLASS_OWNED,
+
+                /* The cooperative is ON the row, denormalised from the offer,
+                   so the tenant predicate never depends on a join being
+                   remembered. The two are held equal by a diagnostic. */
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'A proposal, not an offer. Never operational, never read by supply eligibility.',
             ],
             self::OFFER_PRICE_HISTORY => [
                 'class' => self::CLASS_OWNED,

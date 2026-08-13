@@ -46,6 +46,23 @@ final class SspAuditAction
     /** An authorization decision refused access to a specific row. */
     public const ACCESS_DENIED = 'access.denied';
 
+    /* ── SSP-3B — the first cooperative-facing writes ─────────────────── */
+
+    public const REVISION_CREATED = 'offer_revision.created';
+    public const REVISION_UPDATED = 'offer_revision.updated';
+    public const REVISION_SUBMITTED = 'offer_revision.submitted';
+    public const REVISION_WITHDRAWN = 'offer_revision.withdrawn';
+
+    /**
+     * A write a cooperative user asked for and did not get.
+     *
+     * One action for every refusal, with the reason carrying which — an
+     * operator trying to submit, a stale revision, a foreign tenant. Refusals
+     * are the rows an incident is actually read through, which is why SSP-1
+     * gave this table an `outcome` column at all.
+     */
+    public const REVISION_REFUSED = 'offer_revision.refused';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -59,6 +76,11 @@ final class SspAuditAction
             self::CONTEXT_RESOLVED,
             self::CONTEXT_DENIED,
             self::ACCESS_DENIED,
+            self::REVISION_CREATED,
+            self::REVISION_UPDATED,
+            self::REVISION_SUBMITTED,
+            self::REVISION_WITHDRAWN,
+            self::REVISION_REFUSED,
             self::UNKNOWN,
         ];
     }
@@ -103,6 +125,11 @@ final class SspAuditAction
             self::CONTEXT_RESOLVED => 'Context resolved',
             self::CONTEXT_DENIED => 'Context denied',
             self::ACCESS_DENIED => 'Access denied',
+            self::REVISION_CREATED => 'Revision drafted',
+            self::REVISION_UPDATED => 'Revision edited',
+            self::REVISION_SUBMITTED => 'Revision submitted for review',
+            self::REVISION_WITHDRAWN => 'Revision withdrawn',
+            self::REVISION_REFUSED => 'Revision write refused',
             self::UNKNOWN => 'Unknown',
         ];
     }

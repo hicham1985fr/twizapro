@@ -59,6 +59,12 @@ final class CooperativeAccessPolicy
     public const REFUSED_READ_ONLY = 'read_only_from_ssp';
     public const REFUSED_UNOWNED_ROW = 'row_has_no_owner';
 
+    /** The action is not a word this policy knows (SSP-3B). */
+    public const REFUSED_UNKNOWN_ACTION = 'unknown_action';
+
+    /** The role may reach the resource, but not do THIS to it (SSP-3B, D2/D3). */
+    public const REFUSED_ACTION_NOT_PERMITTED = 'action_not_permitted_for_role';
+
     /**
      * The only resources a cooperative may ever write from the SSP surface.
      *
@@ -73,6 +79,11 @@ final class CooperativeAccessPolicy
     {
         return [
             OwnedResource::OFFER,
+
+            /* SSP-3B. The offer itself still has no cooperative-facing writer:
+               a cooperative writes a REVISION, and TWIZA promotes it (ADR-213). */
+            OwnedResource::OFFER_REVISION,
+
             OwnedResource::PRODUCT_PROPOSAL,
         ];
     }
@@ -158,6 +169,75 @@ final class CooperativeAccessPolicy
         }
 
         return self::mayRead($context, $resourceType, $rowOwnerId);
+    }
+
+    /**
+     * May this actor perform THIS action on this row? (SSP-3B)
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  STRICTLY NARROWER THAN mayWrite(). IT CAN ONLY REFUSE FURTHER.  │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * `mayWrite()` answers "may SSP write this kind of thing, and does this
+     * actor own this row". It cannot answer "may an operator submit", because
+     * reaching a resource is not doing a particular thing to it — the gap the
+     * SSP-3B governance review found and D3 forbade papering over with
+     * controller conditionals.
+     *
+     * This runs the whole of `mayWrite()` first and then asks one more
+     * question, so no path exists where an action grants something the
+     * resource gate would have refused. SSP-1 and SSP-2 call the older
+     * methods and their answers are unchanged (ADR-214).
+     *
+     * A mutating action on a row the cooperative does not own is refused as
+     * `foreign_tenant` by the inherited check, before the role is even
+     * consulted — a caller must never learn from a refusal reason that
+     * somebody else's row exists.
+     *
+     * @return array{allowed: bool, reason: string}
+     */
+    public static function mayPerform(
+        CooperativeContext $context,
+        string $resourceType,
+        string $action,
+        int $rowOwnerId
+    ): array {
+        if (!CooperativeAction::isValid($action)) {
+            return self::no(self::REFUSED_UNKNOWN_ACTION);
+        }
+
+        /* A non-mutating look is a read; a mutating one must clear the write
+           gate as well. Routing VIEW through mayWrite() would refuse a
+           perfectly ordinary read of a resource SSP may not write. */
+        $inherited = CooperativeAction::isMutating($action)
+            ? self::mayWrite($context, $resourceType, $rowOwnerId)
+            : self::mayRead($context, $resourceType, $rowOwnerId);
+
+        if (!$inherited['allowed']) {
+            return $inherited;
+        }
+
+        if (!CooperativeAction::permits($context->role(), $resourceType, $action)) {
+            return self::no(self::REFUSED_ACTION_NOT_PERMITTED);
+        }
+
+        return ['allowed' => true, 'reason' => ''];
+    }
+
+    /**
+     * The same question for an action that has no row yet.
+     *
+     * `create` cannot name an owner, so it is scoped to the context's own
+     * cooperative by construction rather than by checking one. The caller
+     * still has to prove the PARENT it is creating under belongs to the
+     * tenant, and `mayPerform()` on the parent is how it does that.
+     *
+     * @return array{allowed: bool, reason: string}
+     */
+    public static function mayCreate(CooperativeContext $context, string $resourceType): array
+    {
+        return self::mayPerform(
+            $context, $resourceType, CooperativeAction::CREATE, self::scopeValue($context));
     }
 
     /**
@@ -248,9 +328,12 @@ final class CooperativeAccessPolicy
         return [
             'version' => self::VERSION,
             'grants' => 'Reading a cooperative-owned row whose owner equals the resolved context, when the role reaches it.',
-            'writes' => 'Only ' . implode(' and ', self::writableResources()) . ', and neither exists before SSP-3.',
+            'writes' => 'Only ' . implode(', ', self::writableResources())
+                . ' — and of those only the revision has a cooperative-facing writer today.',
+            'actions' => 'mayPerform() adds role × resource × action on top of mayWrite(). '
+                . 'It can only refuse further, never grant more (ADR-214).',
             'never' => 'Ledger, receiving, reservation, fulfilment, settlement, return, publication, parity, catalogue product.',
-            'fails_closed' => 'An unknown resource type, an unowned row and a refused context all deny.',
+            'fails_closed' => 'An unknown resource type, an unknown action, an unowned row and a refused context all deny.',
             'not_authorization' => 'A client-supplied identifier may name a row. It can never establish the context that judges it.',
         ];
     }

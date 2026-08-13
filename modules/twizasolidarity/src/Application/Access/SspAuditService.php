@@ -145,6 +145,72 @@ final class SspAuditService
         ]);
     }
 
+    /* ═══════════════════════ Offer revisions (SSP-3B) ═══════════════════════ */
+
+    /**
+     * Record a cooperative's attempt to write a revision — granted or not.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  NO COMMERCIAL VALUES. NOT THE OLD PRICE, NOT THE NEW ONE.       │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * The revision row already holds the proposed terms and the offer holds
+     * the current ones; `resource_id` points at the revision, so anybody
+     * reading this trail can fetch both. Copying the numbers in would put
+     * commercial data in a security table, duplicate the source of truth, and
+     * drag a second copy of it across the privacy boundary ADR-109 drew.
+     *
+     * The idempotency key includes the action, the revision and the second, so
+     * a double-submitted form records one event rather than two — the same
+     * shape the publication path uses.
+     *
+     * @param string $outcome SspAuditRepository::OUTCOME_*
+     */
+    public function recordRevision(
+        string $action,
+        CooperativeContext $context,
+        int $idRevision,
+        string $outcome,
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => SspAuditAction::normalise($action),
+            'id_customer' => $context->idCustomer(),
+            'id_ts_cooperative' => $context->idCooperative(),
+            'role' => $context->role(),
+            'resource_type' => \Twiza\Solidarity\Domain\Access\OwnedResource::OFFER_REVISION,
+            'resource_id' => max(0, $idRevision),
+            'outcome' => $outcome,
+            'reason' => $reason,
+            'key_parts' => [
+                'rev', $action, $context->idCustomer(), $context->idCooperative(),
+                $idRevision, $outcome, $reason,
+            ],
+        ]);
+    }
+
+    /**
+     * A refused revision write.
+     *
+     * Separate from `recordAccessDenied()` because that one answers "somebody
+     * looked at a row they do not own". This answers "somebody tried to do
+     * something their role does not allow", which is a different incident with
+     * a different response.
+     */
+    public function recordRevisionRefused(
+        CooperativeContext $context,
+        int $idRevision,
+        string $reason
+    ): int {
+        return $this->recordRevision(
+            SspAuditAction::REVISION_REFUSED,
+            $context,
+            $idRevision,
+            SspAuditRepository::OUTCOME_DENIED,
+            $reason
+        );
+    }
+
     /* ═══════════════════════ Internals ═══════════════════════ */
 
     /**
