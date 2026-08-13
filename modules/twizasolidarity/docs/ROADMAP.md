@@ -1663,3 +1663,66 @@ operator/owner action matrix SSP-3B built and the audit trail SSP-1 built; and i
 closes scope SSP-2 declared and did not deliver. **Documents stay out** — ADR-223
 deferred the upload subsystem, and this stage must not smuggle it in.
 **Not started.**
+
+---
+
+## Vendor + Solidarity allocation — **governance review done** (2026-08-13)
+
+**Architecture only. Nothing implemented** — no table, no migration, no code, no
+business-data write; **version and schema stay 1.11.0 / 21**. See
+[VENDOR_SOLIDARITY_GOVERNANCE_REVIEW.md](VENDOR_SOLIDARITY_GOVERNANCE_REVIEW.md).
+
+**The finding that reorders the roadmap: TWIZA today is a stock-backed
+marketplace, not a demand-routing one.** The cooperative that gets paid is
+decided retrospectively by **which batch was consumed** — no table links an order
+to a supplying cooperative except `ts_settlement_line`, which inherits it from
+the batch. The engine the owner describes decides *before* stock exists, which is
+the `made_to_order` path, and that path has **no fulfilment mechanism at all**.
+Reservations, fulfilments, settlements, returns and shipments hold **0 rows**.
+
+**A TWIZA order is not a sale until a human confirms it by telephone.** Measured
+over 602 orders and 2 549 state transitions: **246 confirmed, 144 delivered, 238
+cancelled**, median 110.5 h to delivery. Allocating at placement would spend
+**~59 %** of opportunities on orders that never happen.
+
+**Three of the five proposed factors are not computable from facts today.**
+Geography: `ts_geo_province` and `ts_geo_city` are **empty**, the pilot
+cooperative has region only, and **580 of 788 customer addresses have `city =
+"-"`**. Rating: **zero rows in every review table on the installation.**
+Reliability: 376 orders shipped by one carrier and 210 by another, and the
+biggest cancellation reasons are *Pas de réponse*, *Doublon* and *Numéro non
+valide* — **customer and data failures, not vendor failures**.
+
+**Capabilities should be derived, not invented.** `CooperativeAction::matrix()`
+is already keyed by `(resource, action)`, which is exactly what a capability is.
+The recommendation is marketplace defaults in code + a **sparse** per-cooperative
+override table + the existing role layer, strictly narrowing, never widening
+`writableResources()`. `ts_sales_point`'s six `can_*` booleans are the precedent
+**not** to copy.
+
+**Recommended V1 algorithm: lexicographic tiers whose primary tier is a fairness
+deficit**, valued in cooperative purchase value within a per-product pool —
+explainable, deterministic, cold-start-safe, and it never compares a 4 000 MAD rug
+against a 100 MAD bracelet. Proportional fairness is the refinement once history
+exists. **No machine learning, and no evidence requiring it.**
+
+**Per order LINE, not per order** — 603 order-detail rows across 602 orders means
+carts are effectively single-line, and the reservation and settlement chains are
+already per line.
+
+**PRODUCT-P17 remains BLOCKED**, with the political gate **partially cleared**
+(the owner supplied the fairness intent) and the data gate **not** cleared —
+1 cooperative, 0 allocations, nothing for a simulator to reproduce. **Nine
+decisions still need freezing.**
+
+**A dependency the roadmap did not state:** SSP-6 was recorded as blocked only on
+the `quickorder` contract; it is **also** blocked on assignment existing at all,
+which is P17's territory.
+
+**Next slice unchanged but sharpened: SSP-2B, expanded (option B)** to collect
+allocation-relevant profile data — province, city, description and craft
+specialisation. Documents stay out (ADR-223). **Not started.**
+
+**Nine-phase sequence proposed**, pivoting on phase 4: an **opportunity record in
+`observe` mode** that records what *would* have been chosen and controls nothing —
+the smallest thing that turns fairness from an argument into a measurement.

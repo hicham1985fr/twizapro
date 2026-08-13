@@ -3471,3 +3471,69 @@ coherent thing left to do.
 
 11 869 assertions / 0. 646 diagnostics / 3 known warnings. 273 files lint-clean.
 Eleven fingerprints identical. `_PS_MODE_DEV_` false. Nothing started.
+
+## Vendor + Solidarity governance review — the engine has nothing to attach to *(2026-08-13)*
+
+The brief asked what architecture a solidarity allocation engine needs. The
+answer the repository gave first was blunter: **there is no decision point to put
+it in.**
+
+TWIZA's chain runs `cooperative ships → batch (with a cooperative snapshot) →
+customer orders → reservation → batch allocation → fulfilment → settlement priced
+from the snapshot`. The vendor who gets paid is decided **retrospectively, by
+which physical batch was consumed**. I checked all 60 owned tables for one that
+carries both an order and a cooperative: exactly one does, `ts_settlement_line`,
+and it inherits the cooperative from the batch. The engine the owner describes
+picks a vendor *before* any stock exists — the `made_to_order` path — and that
+path has no fulfilment mechanism whatsoever. Reservations, fulfilments,
+settlements, returns and shipments: **0 rows each**.
+
+**Then the order funnel changed the timing question.** 602 orders, 2 549 state
+transitions, and a state machine full of *Appel 1 NA*, *A rappeler*, *Annulée –
+Pas de réponse*. **246 reach confirmation, 144 reach delivery, 238 are cancelled**,
+median 110.5 hours. This is a call-centre COD operation, and allocating at order
+placement would hand ~59 % of "opportunities" to orders that never happen. If
+fairness counted allocations rather than realised work, a cooperative could be
+"given" a hundred orders and earn nothing from any of them.
+
+**Three of the owner's five factors are not computable from facts.** Geography is
+the worst: `ts_geo_province` and `ts_geo_city` are **empty tables**, the pilot
+cooperative has a region and nothing below it, latitude and longitude are NULL —
+and on the customer side **580 of 788 addresses have `city = "-"`**, 58 are empty
+and 33 say "City". There is no path from a PrestaShop address to a TWIZA region at
+all. Rating is simpler: **every review table on the installation has zero rows**,
+and product reviews would not be vendor reviews anyway. Reliability is the subtle
+one — 110.5 hours of median delivery is mostly carrier time across Ozon Express
+and FORCELOG, and the largest cancellation buckets are *Pas de réponse*,
+*Doublon* and *Numéro non valide*, none of which a cooperative caused.
+
+**The capability model turned out to already exist, twice.** Once as the thing to
+copy — `CooperativeAction::matrix()` is keyed by `(resource, action)`, which is
+precisely what a capability is, so the taxonomy is *derived* rather than invented
+and there is no second vocabulary to drift. Once as the thing not to copy —
+`ts_sales_point` carries six `can_*` boolean columns, which is exactly the bag of
+booleans the brief warned against, and it works there only because there is one
+sales point.
+
+**On the algorithm I did not pick by name.** A static weighted score has the
+feedback loop built in; proportional fairness is the right destination but needs
+pools that need history that does not exist; machine learning has nothing to learn
+from. Lexicographic tiers with a fairness deficit first is the one where every
+step is a sentence you can say to a cooperative that did not get the order — and
+explainability is not a nice-to-have when the product's whole claim is equity.
+
+**PRODUCT-P17 stays blocked, and the reason moved.** Its political gate —
+"fairness criteria agreed" — is now partially cleared, because the owner supplied
+the intent. Its other gate, "deliberately comes last, after real sales data
+exists", is not cleared and is not close: one cooperative, one offer, zero
+allocations. A simulator comparing four policies would return the same vendor four
+times. Naming five factors is not freezing a policy, and I listed the nine
+decisions that still need it.
+
+The pivot in the proposed sequence is phase 4: an **opportunity record in observe
+mode**, recording what would have been chosen and controlling nothing. It is the
+smallest thing that converts fairness from an argument into a measurement, and it
+can run for months while cooperatives are recruited.
+
+Nothing was implemented. Eleven fingerprints identical, 11 869 assertions / 0,
+646 diagnostics / 3 known warnings, `_PS_MODE_DEV_` false, schema 21 untouched.
