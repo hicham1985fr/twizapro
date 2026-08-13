@@ -3299,3 +3299,65 @@ the same three as at preflight. Migration run three times, zero drift after the
 first. 20 mutations, 20 caught, 294 files byte-identical. Live 50/50, residue
 none, all 13 counters returned, **the catalogue never grew**, and product #1253,
 Pilot 1 and `stock_available` are byte-identical.
+
+---
+
+## TAX-GOV-1 — the audit that reversed its own premise *(2026-08-13)*
+
+Every phase since P0 has carried the sentence *"all 16 active products sit on a
+US-DC 6% tax group"*, and every phase drew the same conclusion from it. The
+claim is **true**. The conclusion was **wrong**.
+
+`US-DC Rate (6%)` has exactly one rule: **country 21, state 56**. Morocco is
+**151**. Run through PrestaShop's own `TaxRulesTaxManager` — not reasoned about,
+run — a Moroccan address resolves to **no matching rule**, and no matching rule
+means **no tax**, not a default rate. Five contexts were measured and the
+history agrees with all of them: **598 orders, Σ tax `0.000000`, one distinct
+`tax_rate` (`0.000`), `order_detail_tax` and `order_invoice_tax` both empty.**
+
+Nobody was ever overcharged. Nine months of documentation implied otherwise
+because it read a group **name** and stopped there — which is precisely what the
+module's own diagnostic does, and §17 of the audit says so about it.
+
+**The root cause took one configuration key: `PS_LOCALE_COUNTRY = 'us'`.** The
+shop was installed as a US shop. The 52 US groups are install fixtures, ids
+contiguous, 52 of 52 named `US-`. Morocco's pack arrived later at ids 53–56 and
+the locale key was never changed. No module writes `id_tax_rules_group`; no
+owned module contains the literal 52; PrestaShop stores no default group. Why
+each individual product points at it is **not recorded anywhere**, and rather
+than construct a story from `date_add` ordering — which does not support one,
+since the very first product created already carries 52 — it is classified
+**unknown** and left there.
+
+**Two findings nobody was looking for.** Morocco's **7 % tax has no rules
+group**: `localization/ma.xml` declares *"MA Reduced Rate (10%)"* twice, and the
+second block — carrying `id_tax="4"`, the 7 % tax — was collapsed by the
+importer. It is a **core file** and was left exactly as found. And the store is
+**split on HT/TTC**: three native groups display tax-excluded, `ClientQO`'s
+**519 customers** display tax-included. At 0 % the two are the same number. That
+is the whole reason it has never been noticed, and the reason it becomes a
+customer-visible price change the day anything is corrected.
+
+**ADR-209 was checked against the code it gates.** Its evidence says any HT/TTC
+margin computed today is arithmetically wrong. Settlement is
+`bcmul(quantity, purchase_price_snapshot)` — one line, no tax term — and **no
+TWIZA class reads `ps_product.price` at all**. There is no margin to be wrong.
+The gate stands anyway, for a reason worth stating plainly: a cooperative cannot
+be shown what its goods sold for while that number means one thing to 519
+customers and another to 590, at a rate nobody chose. The correction is recorded
+as evidence in the audit; **no accepted ADR was edited, and no new one was
+created — this phase surfaced a business decision, not an architectural one.**
+
+**ADR-118 caught me again**, in my own harness: `getRow()` with an explicit
+`LIMIT 1` in the SQL, PrestaShop appends a second one, **1064**. Ninth time this
+pattern has been paid for. It cost one re-run.
+
+Nothing was written. Ten fingerprints taken and re-verified: products, product
+shops, `tax`, `tax_rule`, `tax_rules_group`, `stock_available`, offers,
+movements, batches, specific prices — **all identical**. 11 858 assertions / 0.
+**646 diagnostics / 3 known warnings**, the same three as at preflight, one of
+which is the tax warning still correctly firing on Pilot 1.
+
+The store took a real order during the audit — 597 → 598. It is written down
+because §14's rollback design assumes exactly that: **a full dump restore would
+destroy it**, so the rollback restores rows by id and never sweeps by value.

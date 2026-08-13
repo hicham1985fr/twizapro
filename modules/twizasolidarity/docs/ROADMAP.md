@@ -1504,3 +1504,52 @@ downstream order-chain proof for the first, correct tax configuration and
 explicit settlement governance for the second (ADR-209). PRODUCT-P17 fair
 allocation stays outside SSP; ADR-201 authoritative publication and PRODUCT-P18
 release work are unchanged.
+
+---
+
+## TAX-GOV-1 — Catalogue tax configuration audit *(2026-08-13, governance only)*
+
+**No correction was authorised and none was performed.** No tax, product, price,
+order, `stock_available` or ledger row was written; no migration; **version and
+schema stay 1.11.0 / 21**. See
+[TAX_GOV_1_CATALOGUE_TAX_AUDIT.md](TAX_GOV_1_CATALOGUE_TAX_AUDIT.md).
+
+**The claim held, and the conclusion drawn from it did not.** 16 of 16 active
+products are on `US-DC Rate (6%)` — confirmed against current data. But that
+group's only rule requires **country 21 / state 56**, and Morocco is **151**.
+Resolved through PrestaShop's own `TaxRulesTaxManager`, a Moroccan address gets
+**no matching rule and therefore 0 %**. All **598** real orders agree: Σ tax
+`0.000000`, every `tax_rate` `0.000`, `order_detail_tax` and `order_invoice_tax`
+**empty**. **The store has never overcharged anyone.**
+
+**Root cause is proved: `PS_LOCALE_COUNTRY = 'us'`.** The shop was installed as
+a United States shop; PrestaShop seeded the 52 US groups; the Morocco pack came
+later at higher ids and the locale key was never updated. **No module writes the
+column and no code hard-codes 52.** Why each product points at it is *not*
+recorded anywhere, and was not invented.
+
+**The real defect is exposure, not overcharging.** Group #52 carries a live 6 %
+rule that a Washington-DC address would trigger. Only US being an inactive
+country prevents it.
+
+**Two things the audit found that were not being looked for.** Morocco's **7 %
+tax has no rules group** — `localization/ma.xml`, a **core file**, declares
+*"MA Reduced Rate (10%)"* twice and the importer collapsed the duplicate. And
+the store is **split on HT/TTC**: 590 customers in groups displaying tax-excluded
+prices, **519 in ClientQO displaying tax-included**. Identical at 0 %; not
+identical after any correction.
+
+**ADR-209's gate stands, its stated evidence does not.** Settlement math is
+`quantity × purchase_price_snapshot` in `bcmul`, with **no tax term**, and no
+TWIZA class reads `ps_product.price`. No margin is computed, so none is
+"arithmetically wrong". The gate survives for a governance reason recorded in
+§9.2 of the audit. **No ADR was rewritten and none was created.**
+
+**Blocked on the owner, not on engineering.** Four target options are costed;
+choosing among A, B and C needs a legal/accounting premise the repository does
+not contain. Six questions are returned. One recommendation needs no premise:
+group #52 should not remain, and **Option B (`MA Zero Rate (0%)`) changes not a
+single displayed price** while removing the US-DC exposure.
+
+**TAX-FIX-1 is designed, not started** — 13 gates, a per-row rollback that
+survives concurrent live selling, and ten before/after fingerprints.
