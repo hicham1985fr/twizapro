@@ -41,7 +41,7 @@ final class ModuleVersionReconciler
     public const MODULE_NAME = 'twizasolidarity';
 
     /** Every schema version this module has ever defined, in order. */
-    public const EXPECTED_SCHEMA_VERSIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
+    public const EXPECTED_SCHEMA_VERSIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20'];
 
     /**
      * Columns that must exist for the P4 and P5 tables to count as applied.
@@ -58,6 +58,9 @@ final class ModuleVersionReconciler
         'ts_offer_price_history' => [
             'id_ts_offer_price_history', 'id_ts_cooperative_product_offer',
             'old_price', 'new_price', 'currency_iso', 'changed_at',
+            /* SSP-4. A price history without it cannot say which proposal a
+               transition came from, and schema 20 is not applied. */
+            'id_ts_offer_revision',
         ],
         'ts_stock_batch' => [
             'id_ts_stock_batch', 'code', 'id_ts_cooperative_product_offer',

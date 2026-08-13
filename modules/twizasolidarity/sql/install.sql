@@ -315,11 +315,27 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_offer_price_history` (
   `new_price` DECIMAL(20,6) NOT NULL,
   `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
   `changed_by_employee` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* v20 — PROVENANCE, NOT IDENTITY (SSP-4).
+
+     Which cooperative proposal this operational price came from, when it
+     came from one. The ACTOR is still the employee: a cooperative proposes
+     a number and the price becomes operational because a named employee
+     approved it, so `changed_by_employee` stays truthful and `ActorType` is
+     not widened (ADR-204, ADR-217, ADR-219).
+
+     NULL for every row written before SSP-4 and for every row the back
+     office form writes directly, and those rows stay exactly as legible as
+     they were. Nothing is backfilled — a historical price with an invented
+     revision behind it would be provenance nobody can check. */
+  `id_ts_offer_revision` INT UNSIGNED NULL DEFAULT NULL,
+
   `reason` VARCHAR(255) NULL DEFAULT NULL,
   `changed_at` DATETIME NOT NULL,
   PRIMARY KEY (`id_ts_offer_price_history`),
   KEY `idx_ts_price_history_offer` (`id_ts_cooperative_product_offer`),
-  KEY `idx_ts_price_history_changed` (`changed_at`)
+  KEY `idx_ts_price_history_changed` (`changed_at`),
+  KEY `idx_ts_price_history_revision` (`id_ts_offer_revision`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
 
 /* ── v5 — stock batches and the append-only stock ledger ─────────────────── */

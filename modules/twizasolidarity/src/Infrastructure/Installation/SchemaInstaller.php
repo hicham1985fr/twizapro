@@ -339,6 +339,13 @@ class SchemaInstaller
         '19' => [
             'ts_cooperative_product_offer_revision',
         ],
+        /* Schema 20 adds a nullable COLUMN to a schema-4 table — the price
+           history gains provenance for the revision an operational price came
+           from (SSP-4, ADR-219). An empty list is the honest entry, as it was
+           for schema 8 and schema 18: there is nothing new to create, and
+           inventing a table to keep the shape tidy would be a lie the
+           installer would then act on. */
+        '20' => [],
     ];
 
     /** @var \Db */
