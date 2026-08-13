@@ -23226,4 +23226,680 @@ function (TestRunner $r) use ($moduleDir) {
         'it carries the requested SUPPLY price, which is a different thing');
 });
 
+/* ══════════════════ P17-C — allocation simulation harness ══════════════════ */
+
+$r->test('638. THE SIMULATION IS A LABORATORY: it cannot reach production',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  P17-C BUILDS AN EXPERIMENT, NOT AN ALLOCATOR.                   │
+       │                                                                  │
+       │  The danger is not that the simulator is wrong. It is that       │
+       │  something one day calls it with a real order.                   │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $G = \Twiza\Solidarity\Simulation\SimulationGuard::class;
+    $r->assert(method_exists($G, 'assertAllowed'), 'the guard exists');
+    $r->assert($G::isAllowedContext(), 'and permits the CLI, which is where tests run');
+
+    /* NOTHING OUTSIDE THE NAMESPACE MAY NAME IT. A grep is the only honest
+       way to state "unreachable" for an autoloaded class. */
+    $offenders = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir));
+
+    foreach ($iterator as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'php') {
+            continue;
+        }
+
+        $path = $file->getPathname();
+
+        /* The simulation itself, the CLI runner that drives it, the test file
+           that proves all this, and the DIAGNOSTIC that watches for exactly
+           the same thing, are the only places allowed to name it.
+
+           The diagnostic was the eleventh time ADR-165 has been paid for in
+           this module: it was written, and this check immediately reported
+           the watchman as the intruder. */
+        if (strpos($path, '/src/Simulation/') !== false
+            || strpos($path, '/cli/allocation-simulation.php') !== false
+            || strpos($path, '/tests/') !== false
+            || basename($path) === 'OfferIntegrityRepository.php') {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        foreach (['Simulation\\', 'SimulationEngine', 'PolicyComparison',
+                  'ScenarioCatalogue', 'AllocationPolicyInterface'] as $needle) {
+            if (strpos($code, $needle) !== false) {
+                $offenders[] = basename($path) . ' names ' . $needle;
+            }
+        }
+    }
+
+    $r->assertSame([], $offenders, 'no production file references the simulation namespace');
+
+    /* AND THE SIMULATION WRITES NOTHING. Not a table, not a fixture, not a row. */
+    $writes = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src/Simulation')) as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'php') {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($file->getPathname()));
+
+        foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'Db::getInstance', '->executeS(',
+                  '->insert(', '->update(', 'pSQL(', '_DB_PREFIX_', 'Configuration::updateValue',
+                  'new Cart', 'new Order', 'validateOrder'] as $write) {
+            if (strpos($code, $write) !== false) {
+                $writes[] = basename($file->getPathname()) . ': ' . $write;
+            }
+        }
+    }
+
+    $r->assertSame([], $writes, 'the simulation touches no database and no PrestaShop order object');
+
+    /* NO WALL CLOCK. A policy that reads time() cannot be replayed. */
+    $clocks = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src/Simulation')) as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'php') {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($file->getPathname()));
+
+        /* WORD-BOUNDED, because `date(` is a substring of `addCandidate(`
+           and `rand(` is a substring of plenty. The first version of this
+           check reported the explainability record as a wall-clock
+           dependency — ADR-165's lesson arriving from a new direction: a
+           needle can match something that merely spells like it. */
+        foreach (['time', 'date', 'microtime', 'DateTime', 'mt_rand', 'rand',
+                  'shuffle', 'array_rand', 'random_int'] as $nd) {
+            if (preg_match('/(?<![A-Za-z0-9_])' . preg_quote($nd, '/') . '\s*\(/', $code) === 1) {
+                $clocks[] = basename($file->getPathname()) . ': ' . $nd;
+            }
+        }
+    }
+
+    $r->assertSame([], $clocks, 'no wall-clock and no unseeded randomness anywhere in the simulation');
+});
+
+$r->test('639. Eligibility is the PRODUCTION rule, and it is a filter not a term',
+function (TestRunner $r) {
+    $E = \Twiza\Solidarity\Simulation\Domain\SimEligibility::class;
+    $Canon = \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::class;
+    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+
+    /* THE ADAPTER DELEGATES. If production ever adds a ninth fact, the field
+       lists stop agreeing and this fails — which is the point. */
+    $described = $E::describe();
+    $r->assertSame($Canon, $described['delegates_to'], 'the adapter delegates to the canonical rule');
+    $r->assertSame($Canon::VERSION, $described['policy_version'], 'and reports its version');
+    $r->assertSame($Canon::requiredFields(), $described['fields'], 'with exactly the production fact list');
+
+    $seller = $C::approvedSeller('SIM-SELLER-01', 'REGION-A');
+    $offer = $C::approvedOffer('SIM-SELLER-01');
+
+    $facts = $E::factsFor($seller, $offer, true);
+    $r->assertSame([], $Canon::describeMissing($facts), 'the adapter supplies every required fact');
+    $r->assert($E::decide($seller, $offer, true)['eligible'], 'an approved seller on an approved offer is eligible');
+
+    /* EVERY REFUSAL PATH, IN THE PRODUCTION VOCABULARY. */
+    $cases = [
+        ['active', 0, $Canon::REASON_COOPERATIVE_INACTIVE],
+        ['status', 'pending', $Canon::REASON_COOPERATIVE_NOT_APPROVED],
+        ['verificationStatus', 'unverified', $Canon::REASON_COOPERATIVE_NOT_VERIFIED],
+    ];
+
+    foreach ($cases as [$field, $value, $reason]) {
+        $s = $C::approvedSeller('SIM-SELLER-01', 'REGION-A');
+        $s->$field = $value;
+        $verdict = $E::decide($s, $offer, true);
+        $r->assert(!$verdict['eligible'], 'a seller with ' . $field . '=' . $value . ' is refused');
+        $r->assertSame($reason, $verdict['reason'], 'and the reason is the production one');
+    }
+
+    foreach ([['active', 0, $Canon::REASON_OFFER_INACTIVE],
+              ['status', 'suspended', $Canon::REASON_OFFER_NOT_APPROVED],
+              ['eligibilityStatus', 'unchecked', $Canon::REASON_OFFER_NOT_ELIGIBLE]] as [$field, $value, $reason]) {
+        $o = $C::approvedOffer('SIM-SELLER-01');
+        $o->$field = $value;
+        $verdict = $E::decide($seller, $o, true);
+        $r->assert(!$verdict['eligible'], 'an offer with ' . $field . '=' . $value . ' is refused');
+        $r->assertSame($reason, $verdict['reason'], 'with the production reason');
+    }
+
+    $r->assertSame($Canon::REASON_PRODUCT_INACTIVE, $E::decide($seller, $offer, false)['reason'],
+        'and an inactive product is refused by the catalogue rule');
+});
+
+$r->test('640. SCENARIO B: an ineligible seller NEVER wins, however good it looks',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $state = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
+        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $state->addProduct($C::PRODUCT, true);
+
+    /* A seller that every fairness policy would adore: never allocated,
+       in the customer's region, perfect reliability, no workload — and
+       NOT VERIFIED. It must lose every single time. */
+    $star = $C::approvedSeller('SIM-SELLER-AAA', 'REGION-A');
+    $star->verificationStatus = 'unverified';
+    $star->completionRatio = 1.0;
+    $star->onTimeRatio = 1.0;
+    $state->addSeller($star);
+    $state->addOffer($C::approvedOffer('SIM-SELLER-AAA'));
+
+    $plain = $C::approvedSeller('SIM-SELLER-ZZZ', 'REGION-B');
+    $plain->allocatedCount = 500;
+    $plain->allocatedValue = 500000.0;
+    $plain->completionRatio = 0.6;
+    $state->addSeller($plain);
+    $state->addOffer($C::approvedOffer('SIM-SELLER-ZZZ'));
+
+    $demands = $C::demandStream(40, 7, ['REGION-A'], [100.0]);
+
+    foreach ([new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(),
+              new \Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy(),
+              new \Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy(),
+              new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(),
+              new \Twiza\Solidarity\Simulation\Policy\NaiveBestPerformancePolicy()] as $policy) {
+        $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T640');
+        $run = $engine->run($demands, $policy, $state->copy());
+
+        $r->assertSame(0, $run['eligibility_violations'],
+            $policy->id() . ' produced no eligibility violation');
+
+        $wins = 0;
+        $excluded = 0;
+
+        foreach ($run['decisions'] as $d) {
+            if ($d->selectedSeller === 'SIM-SELLER-AAA') {
+                ++$wins;
+            }
+
+            foreach ($d->exclusions() as $e) {
+                if ($e['seller'] === 'SIM-SELLER-AAA'
+                    && $e['reason'] === \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::REASON_COOPERATIVE_NOT_VERIFIED) {
+                    ++$excluded;
+                }
+            }
+        }
+
+        $r->assertSame(0, $wins, $policy->id() . ' never chose the unverified seller');
+        $r->assertSame(40, $excluded, 'and excluded it every time, with the production reason');
+    }
+});
+
+$r->test('641. Determinism and policy isolation — the two things that make a comparison valid',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $P = \Twiza\Solidarity\Simulation\PolicyComparison::class;
+
+    $build = static function () use ($C) {
+        $state = $C::uniformWorld(6);
+        $state->seller('SIM-SELLER-01')->allocatedCount = 12;
+        $state->seller('SIM-SELLER-01')->allocatedValue = 3000.0;
+
+        return $state;
+    };
+
+    $demands = $C::demandStream(60, 4242, ['REGION-A', 'REGION-B'], [100.0, 900.0]);
+    $policies = static function () {
+        return [
+            new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(),
+            new \Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy(),
+            new \Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy(),
+            new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(),
+        ];
+    };
+
+    /* ── DETERMINISM. Same dataset, same policies, same seed, same answer. ── */
+    $first = $P::run('T641', $build(), $demands, $policies());
+    $second = $P::run('T641', $build(), $demands, $policies());
+
+    foreach ($first['results'] as $id => $a) {
+        $b = $second['results'][$id];
+        $r->assertSame($a['metrics']['allocations_per_seller'], $b['metrics']['allocations_per_seller'],
+            $id . ' allocates identically on replay');
+        $r->assertSame($a['metrics']['jain_opportunity'], $b['metrics']['jain_opportunity'],
+            'and reports the same Jain index');
+
+        $seqA = [];
+        $seqB = [];
+
+        foreach ($a['decisions'] as $d) {
+            $seqA[] = $d->selectedSeller;
+        }
+
+        foreach ($b['decisions'] as $d) {
+            $seqB[] = $d->selectedSeller;
+        }
+
+        $r->assertSame($seqA, $seqB, 'and the whole decision SEQUENCE is identical, not merely the totals');
+    }
+
+    /* ── ISOLATION. §18: policy B must not inherit policy A's history. ── */
+    $baseline = $build();
+    $before = [];
+
+    foreach ($baseline->sellers() as $id => $s) {
+        $before[$id] = $s->allocatedCount;
+    }
+
+    $report = $P::run('T641b', $baseline, $demands, $policies());
+
+    foreach ($baseline->sellers() as $id => $s) {
+        $r->assertSame($before[$id], $s->allocatedCount,
+            'the baseline seller ' . $id . ' was never mutated by any run');
+    }
+
+    /* Every policy started from the same place: each allocated exactly the
+       demands it could serve, from the same opening counts. */
+    foreach ($report['results'] as $id => $res) {
+        $total = array_sum($res['metrics']['allocations_per_seller']);
+        $r->assertSame(60 + 12, $total,
+            $id . ' ends with the opening 12 plus its own 60 — no inheritance');
+    }
+
+    /* And a clone really is deep. */
+    $clone = $baseline->copy();
+    $clone->seller('SIM-SELLER-02')->allocatedCount = 999;
+    $r->assertSame(0, $baseline->seller('SIM-SELLER-02')->allocatedCount,
+        'mutating a clone leaves the baseline untouched');
+
+    /* ── POLICY-LOCAL MEMORY MUST NOT LEAK BETWEEN RUNS. ── */
+    $drr = new \Twiza\Solidarity\Simulation\Policy\DeficitRoundRobinPolicy();
+    $engine1 = new \Twiza\Solidarity\Simulation\SimulationEngine('T641c');
+    $run1 = $engine1->run($demands, $drr, $build());
+    $engine2 = new \Twiza\Solidarity\Simulation\SimulationEngine('T641c');
+    $run2 = $engine2->run($demands, $drr, $build());
+
+    $s1 = [];
+    $s2 = [];
+
+    foreach ($run1['decisions'] as $d) {
+        $s1[] = $d->selectedSeller;
+    }
+
+    foreach ($run2['decisions'] as $d) {
+        $s2[] = $d->selectedSeller;
+    }
+
+    $r->assertSame($s1, $s2, 'the same policy object reused gives the same sequence — its credit is reset');
+});
+
+$r->test('642. Capacity, stock, and the wall between them (ADR-091)',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $M = \Twiza\Solidarity\Domain\Offer\SupplyMode::class;
+
+    /* MADE-TO-ORDER IS NOT STOCK. An offer with capacity and zero stock can
+       serve; the same offer as consignment cannot. Same numbers, opposite
+       answers — which is the invariant stated as behaviour. */
+    $mto = $C::approvedOffer('SIM-SELLER-01', $M::MADE_TO_ORDER, 0, 5);
+    $r->assert($mto->canServe(3)['ok'], 'a made-to-order offer serves from capacity');
+    $r->assertSame(5, $mto->remainingCapacity(), 'and its capacity is what remains');
+    $r->assertSame(0, $mto->physicalStock, 'while its physical stock stays zero');
+
+    $stocked = $C::approvedOffer('SIM-SELLER-01', $M::CONSIGNMENT, 0, 5);
+    $r->assert(!$stocked->canServe(3)['ok'], 'a stock-backed offer with no stock cannot serve');
+    $r->assertSame('insufficient_stock', $stocked->canServe(3)['reason'],
+        'and says so as stock, never as capacity');
+
+    /* COMMITTING GOES TO THE RIGHT SIDE. */
+    $mto->commit(3);
+    $r->assertSame(2, $mto->remainingCapacity(), 'capacity is consumed');
+    $r->assertSame(0, $mto->physicalStock, 'and stock is STILL zero — capacity never became stock');
+
+    $s2 = $C::approvedOffer('SIM-SELLER-01', $M::CONSIGNMENT, 10, 0);
+    $s2->commit(4);
+    $r->assertSame(6, $s2->physicalStock, 'stock is consumed');
+    $r->assertSame(0, $s2->remainingCapacity(), 'and capacity is untouched');
+
+    /* SCENARIO Q — SATURATION. The fairness-favoured seller runs out and the
+       engine must move on rather than over-allocate. */
+    $state = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
+        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $state->addProduct($C::PRODUCT, true);
+
+    $small = $C::approvedSeller('SIM-SELLER-01', 'REGION-A');
+    $state->addSeller($small);
+    $state->addOffer($C::approvedOffer('SIM-SELLER-01', $M::MADE_TO_ORDER, 0, 3));
+
+    $big = $C::approvedSeller('SIM-SELLER-02', 'REGION-A');
+    $big->allocatedCount = 50;
+    $big->allocatedValue = 5000.0;
+    $state->addSeller($big);
+    $state->addOffer($C::approvedOffer('SIM-SELLER-02', $M::CONSIGNMENT, 100, 0));
+
+    $demands = $C::demandStream(20, 11, ['REGION-A'], [100.0]);
+    $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T642');
+    $run = $engine->run($demands, new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(), $state);
+
+    $r->assertSame(0, $run['capacity_violations'], 'no capacity violation, ever');
+
+    $toSmall = 0;
+
+    foreach ($run['decisions'] as $d) {
+        if ($d->selectedSeller === 'SIM-SELLER-01') {
+            ++$toSmall;
+        }
+    }
+
+    $r->assertSame(3, $toSmall, 'the favoured small seller received exactly its capacity, and not one more');
+    $r->assertSame(17, 20 - $toSmall, 'and the rest went to the seller that could actually serve them');
+
+    /* Once saturated it is EXCLUDED WITH A REASON, not silently skipped. */
+    $late = $run['decisions'][19];
+    $found = false;
+
+    foreach ($late->exclusions() as $e) {
+        if ($e['seller'] === 'SIM-SELLER-01' && $e['reason'] === 'insufficient_capacity') {
+            $found = true;
+        }
+    }
+
+    $r->assert($found, 'and the saturated seller is excluded by name and reason');
+});
+
+$r->test('643. Cold start, starvation, locality and ties — the solidarity behaviours',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+
+    /* ── SCENARIO D/O — a seller with no history, against an incumbent. ── */
+    $state = $C::uniformWorld(3);
+    $state->seller('SIM-SELLER-01')->allocatedCount = 200;
+    $state->seller('SIM-SELLER-01')->allocatedValue = 60000.0;
+    $state->seller('SIM-SELLER-02')->allocatedCount = 150;
+    $state->seller('SIM-SELLER-02')->allocatedValue = 45000.0;
+    $r->assert($state->seller('SIM-SELLER-03')->hasNeverBeenAllocated(), 'seller 03 has never been allocated');
+
+    $demands = $C::demandStream(30, 99, ['REGION-A'], [100.0]);
+
+    foreach ([new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(),
+              new \Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy(),
+              new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy()] as $policy) {
+        $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T643');
+        $run = $engine->run($demands, $policy, $state->copy());
+        $r->assertSame('SIM-SELLER-03', $run['decisions'][0]->selectedSeller,
+            $policy->id() . ' gives the very first opportunity to the seller with none');
+    }
+
+    /* THE CONTROL DOES NOT. That is the finding, not a defect. */
+    $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T643c');
+    $ctrl = $engine->run($demands, new \Twiza\Solidarity\Simulation\Policy\NaiveBestPerformancePolicy(), $state->copy());
+    $newcomerWins = 0;
+
+    foreach ($ctrl['decisions'] as $d) {
+        if ($d->selectedSeller === 'SIM-SELLER-03') {
+            ++$newcomerWins;
+        }
+    }
+
+    $r->assertSame(0, $newcomerWins,
+        'while the performance-only control never reaches the newcomer at all');
+
+    /* ── SCENARIO N — STARVATION IS DETECTED, not assumed away. ── */
+    $metrics = \Twiza\Solidarity\Simulation\SimulationMetrics::compute(
+        $ctrl['decisions'], $state->copy(), $state);
+    $r->assert($metrics['starvation'], 'the control starves somebody, and the metric says so');
+
+    $fair = new \Twiza\Solidarity\Simulation\SimulationEngine('T643f');
+    $fairState = $state->copy();
+    $fairRun = $fair->run($demands, new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(), $fairState);
+    $fairMetrics = \Twiza\Solidarity\Simulation\SimulationMetrics::compute(
+        $fairRun['decisions'], $fairState, $state);
+    $r->assert(!$fairMetrics['starvation'], 'and least-served starves nobody');
+    $r->assertSame(0, $fairMetrics['zero_opportunity_sellers'], 'zero sellers left with nothing');
+
+    /* ── SCENARIO C — LOCALITY, measured rather than assumed. ── */
+    $geo = $C::uniformWorld(2);
+    $geo->seller('SIM-SELLER-02')->region = 'REGION-B';
+    $localDemands = $C::demandStream(20, 5, ['REGION-B'], [100.0]);
+
+    $withLocality = new \Twiza\Solidarity\Simulation\SimulationEngine('T643l');
+    $runL = $withLocality->run($localDemands,
+        new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(0.5, 0.1, 0.1, null, true),
+        $geo->copy());
+    $mL = \Twiza\Solidarity\Simulation\SimulationMetrics::compute($runL['decisions'], $geo->copy(), $geo);
+
+    $without = new \Twiza\Solidarity\Simulation\SimulationEngine('T643n');
+    $runN = $without->run($localDemands,
+        new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(0.5, 0.1, 0.1, null, false),
+        $geo->copy());
+    $mN = \Twiza\Solidarity\Simulation\SimulationMetrics::compute($runN['decisions'], $geo->copy(), $geo);
+
+    $r->assert($mL['local_allocation_ratio'] > $mN['local_allocation_ratio'],
+        'switching the locality tier on raises the local ratio ('
+        . $mL['local_allocation_ratio'] . '% vs ' . $mN['local_allocation_ratio'] . '%)');
+
+    /* ── SCENARIO M — AN EXACT TIE RESOLVES DETERMINISTICALLY AND SAYS SO. ── */
+    $tied = $C::uniformWorld(3);
+    $tieDemands = $C::demandStream(1, 1, ['REGION-A'], [100.0]);
+    $tieEngine = new \Twiza\Solidarity\Simulation\SimulationEngine('T643t');
+    $tieRun = $tieEngine->run($tieDemands, new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(), $tied->copy());
+    $d = $tieRun['decisions'][0];
+    $r->assertSame('SIM-SELLER-01', $d->selectedSeller, 'a three-way tie goes to the lowest id');
+    $r->assertSame('lowest_seller_id', $d->tieBreakReason, 'and the record says WHY it was a tie-break');
+});
+
+$r->test('644. Opportunity fairness and VALUE fairness are different numbers',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Simulation\SimulationMetrics::class;
+
+    /* Jain: bounded 1/n … 1, and DEFINED at the small n TWIZA actually has —
+       which is why it carries the comparison and Gini does not. */
+    $r->assertSame(1.0, $M::jain([5, 5, 5, 5]), 'perfect equality is 1');
+    $r->assertSame(0.25, $M::jain([10, 0, 0, 0]), 'one taker among four is 1/n');
+    $r->assertSame(1.0, $M::jain([0, 0, 0]), 'nobody served reads as equal — which is why it is never read alone');
+    $r->assert($M::jain([5, 4, 6, 5]) > $M::jain([9, 1, 8, 2]), 'and it orders distributions sensibly');
+
+    /* Gini: reported, but undefined below two and unstable below five. */
+    $r->assertSame(0.0, $M::gini([7]), 'Gini of one seller is meaningless and returns 0');
+    $r->assert($M::gini([10, 0, 0, 0]) > $M::gini([3, 2, 3, 2]), 'it still orders correctly when it is defined');
+
+    /* ── SCENARIO E/F — COUNT AND VALUE DIVERGE, and a policy can be good at
+          one while being bad at the other. This is the tension the owner
+          asked to see EXPOSED rather than averaged away. ── */
+    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $state = $C::uniformWorld(4);
+    $demands = $C::demandStream(80, 31337, ['REGION-A'], [50.0, 50.0, 50.0, 4000.0]);
+
+    $byCount = new \Twiza\Solidarity\Simulation\SimulationEngine('T644a');
+    $sc = $state->copy();
+    $runC = $byCount->run($demands, new \Twiza\Solidarity\Simulation\Policy\LeastServedPolicy(), $sc);
+    $mc = $M::compute($runC['decisions'], $sc, $state);
+
+    $byValue = new \Twiza\Solidarity\Simulation\SimulationEngine('T644b');
+    $sv = $state->copy();
+    $runV = $byValue->run($demands, new \Twiza\Solidarity\Simulation\Policy\ValueDeficitPolicy(null, true), $sv);
+    $mv = $M::compute($runV['decisions'], $sv, $state);
+
+    $r->assert($mc['jain_opportunity'] >= $mv['jain_opportunity'],
+        'the count policy is at least as fair on OPPORTUNITY ('
+        . $mc['jain_opportunity'] . ' vs ' . $mv['jain_opportunity'] . ')');
+    $r->assert($mv['jain_value'] > $mc['jain_value'],
+        'and the value policy is fairer on VALUE ('
+        . $mv['jain_value'] . ' vs ' . $mc['jain_value'] . ')');
+
+    $r->assert($mc['jain_opportunity'] !== $mc['jain_value'],
+        'the two fairness questions genuinely have different answers');
+});
+
+$r->test('645. Every decision explains itself, including the ones nobody won',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $state = $C::uniformWorld(3);
+
+    /* One eligible, one not verified, one with a suspended offer — so a
+       single decision carries a winner and two DIFFERENT exclusion reasons. */
+    $state->seller('SIM-SELLER-02')->verificationStatus = 'unverified';
+
+    foreach ($state->offersForProduct($C::PRODUCT) as $o) {
+        if ($o->sellerId === 'SIM-SELLER-03') {
+            $o->status = 'suspended';
+        }
+    }
+
+    $demands = $C::demandStream(1, 3, ['REGION-A'], [250.0]);
+    $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T645');
+    $policy = new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy();
+    $run = $engine->run($demands, $policy, $state);
+    $d = $run['decisions'][0];
+
+    $r->assertSame('T645', $d->runId, 'the record carries its run');
+    $r->assertSame('SIM-DEMAND-000001', $d->demandId, 'and its demand');
+    $r->assertSame($policy->id(), $d->policyId, 'and the policy');
+    $r->assertSame($policy->version(), $d->policyVersion, 'and the POLICY VERSION');
+    $r->assertSame($policy->parameters(), $d->parameters, 'and the parameters that applied');
+    $r->assertSame(\Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::VERSION,
+        $d->eligibilityPolicyVersion, 'and the eligibility policy version');
+    $r->assertSame(0, $d->at, 'and the SIMULATION timestamp');
+
+    $r->assertSame(3, count($d->candidates), 'all three candidates were considered');
+    $r->assertSame(['SIM-SELLER-01'], $d->eligibleSellers(), 'one was eligible');
+    $r->assertSame(2, count($d->exclusions()), 'and two were excluded');
+
+    $reasons = [];
+
+    foreach ($d->exclusions() as $e) {
+        $reasons[$e['seller']] = $e['reason'];
+    }
+
+    $r->assertSame('cooperative_not_verified', $reasons['SIM-SELLER-02'], 'each with its OWN reason');
+    $r->assertSame('offer_not_approved', $reasons['SIM-SELLER-03'], 'not a generic one');
+    $r->assertSame('SIM-SELLER-01', $d->selectedSeller, 'the eligible one won');
+    $r->assert($d->selectionReason !== '', 'and the selection carries a reason, not only a score');
+
+    /* THE SENTENCE A SELLER COULD BE SHOWN. */
+    $line = $d->explain();
+    $r->assert(strpos($line, 'SIM-SELLER-01') !== false, 'the explanation names the winner');
+    $r->assert(strpos($line, 'SIM-SELLER-02=cooperative_not_verified') !== false,
+        'and names each loser WITH its reason');
+    $r->assert(strpos($line, $policy->version()) !== false, 'and the policy version');
+
+    /* AND WHEN NOBODY CAN SERVE, THAT IS ALSO EXPLAINED. */
+    $none = $C::uniformWorld(1);
+    $none->seller('SIM-SELLER-01')->active = 0;
+    $e2 = new \Twiza\Solidarity\Simulation\SimulationEngine('T645b');
+    $run2 = $e2->run($demands, $policy, $none);
+    $d2 = $run2['decisions'][0];
+    $r->assertSame(null, $d2->selectedSeller, 'no seller was chosen');
+    $r->assert(strpos($d2->explain(), 'no eligible seller') !== false,
+        'and the record says so rather than being silently absent');
+});
+
+$r->test('646. The three invariants mutation proved were NOT covered',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  WRITTEN BECAUSE THREE MUTATIONS SURVIVED.                       │
+       │                                                                  │
+       │  Every assertion above passed while: made-to-order capacity was  │
+       │  merged with physical stock, the newcomer tier was deleted, and   │
+       │  the lexicographic tie-break was neutralised. Each was invisible  │
+       │  because the FIXTURE never distinguished the two branches.        │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $C = \Twiza\Solidarity\Simulation\ScenarioCatalogue::class;
+    $M = \Twiza\Solidarity\Domain\Offer\SupplyMode::class;
+
+    /* ── M3. ADR-091, ISOLATED. A made-to-order offer that ALSO carries
+          physical stock must still be limited by capacity alone. Every
+          earlier case had stock = 0, so adding the two together changed
+          nothing and the mutation lived. ── */
+    $both = $C::approvedOffer('SIM-SELLER-01', $M::MADE_TO_ORDER, 500, 2);
+    $r->assertSame(500, $both->physicalStock, 'the offer really does hold stock');
+    $r->assertSame(2, $both->remainingCapacity(), 'and a much smaller capacity');
+    $r->assert($both->canServe(2)['ok'], 'it serves up to its CAPACITY');
+    $r->assert(!$both->canServe(3)['ok'], 'and refuses beyond it, though 500 units sit there');
+    $r->assertSame('insufficient_capacity', $both->canServe(3)['reason'],
+        'the refusal is capacity, never stock — the two are never summed');
+
+    $both->commit(2);
+    $r->assertSame(0, $both->remainingCapacity(), 'capacity is spent');
+    $r->assertSame(500, $both->physicalStock, 'and the stock is UNTOUCHED — it was never the constraint');
+
+    /* The mirror: a stock-backed offer with huge declared capacity is still
+       limited by stock. Capacity never becomes sellable units. */
+    $mirror = $C::approvedOffer('SIM-SELLER-02', $M::CONSIGNMENT, 2, 500);
+    $r->assert($mirror->canServe(2)['ok'], 'a stock offer serves its stock');
+    $r->assert(!$mirror->canServe(3)['ok'], 'and refuses beyond it despite 500 capacity');
+    $r->assertSame('insufficient_stock', $mirror->canServe(3)['reason'], 'as stock, not capacity');
+
+    /* ── M5. THE NEWCOMER TIER, ISOLATED. Two sellers with IDENTICAL
+          deficit, identical reliability, identical workload, identical
+          region — differing only in whether they have ever been allocated.
+          Earlier the newcomer also had the largest deficit, so deleting the
+          tier changed no outcome. ── */
+    $state = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
+        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $state->addProduct($C::PRODUCT, true);
+
+    $veteran = $C::approvedSeller('SIM-SELLER-01', 'REGION-A');
+    $veteran->allocatedCount = 3;
+    $veteran->allocatedValue = 0.0;          /* zero VALUE — so the deficit tier ties */
+    $veteran->completionRatio = 1.0;
+    $state->addSeller($veteran);
+    $state->addOffer($C::approvedOffer('SIM-SELLER-01'));
+
+    $newcomer = $C::approvedSeller('SIM-SELLER-02', 'REGION-A');
+    $newcomer->allocatedValue = 0.0;
+    $newcomer->completionRatio = 1.0;
+    $state->addSeller($newcomer);
+    $state->addOffer($C::approvedOffer('SIM-SELLER-02'));
+
+    $r->assertSame(0.0, $veteran->allocatedValue, 'both have received the same VALUE');
+    $r->assertSame(0.0, $newcomer->allocatedValue, 'so the deficit tier cannot separate them');
+    $r->assert(!$veteran->hasNeverBeenAllocated(), 'but one has been allocated before');
+    $r->assert($newcomer->hasNeverBeenAllocated(), 'and one never has');
+
+    /* Seller 01 sorts first on id, so if the newcomer tier is gone the
+       tie-break hands it to 01. Only the newcomer tier can produce 02. */
+    $one = $C::demandStream(1, 2, ['REGION-A'], [100.0]);
+    $engine = new \Twiza\Solidarity\Simulation\SimulationEngine('T646');
+    $run = $engine->run($one, new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(), $state->copy());
+    $r->assertSame('SIM-SELLER-02', $run['decisions'][0]->selectedSeller,
+        'the newcomer wins on the newcomer tier ALONE, against the lower id');
+
+    /* ── M8. THE LEXICOGRAPHIC TIE-BREAK, ISOLATED. Three sellers identical
+          in every tier. `usort` is not stable, so without the final strcmp
+          the winner is an implementation detail. ── */
+    $tied = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
+        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $tied->addProduct($C::PRODUCT, true);
+
+    foreach (['SIM-SELLER-07', 'SIM-SELLER-03', 'SIM-SELLER-05'] as $id) {
+        $s = $C::approvedSeller($id, 'REGION-A');
+        $s->completionRatio = 0.9;
+        $tied->addSeller($s);
+        $tied->addOffer($C::approvedOffer($id));
+    }
+
+    $e2 = new \Twiza\Solidarity\Simulation\SimulationEngine('T646b');
+    $run2 = $e2->run($one, new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(), $tied->copy());
+    $d = $run2['decisions'][0];
+    $r->assertSame('SIM-SELLER-03', $d->selectedSeller,
+        'a total tie goes to the lowest id, whatever order the sellers were added in');
+    $r->assertSame('lowest_seller_id', $d->tieBreakReason, 'and the record names the tie-break');
+
+    /* Repeat with the SAME sellers added in a different order: a stable
+       answer here is what "deterministic" actually means. */
+    $tied2 = new \Twiza\Solidarity\Simulation\Domain\SimulationState(
+        new \Twiza\Solidarity\Simulation\Domain\SimulationClock(0));
+    $tied2->addProduct($C::PRODUCT, true);
+
+    foreach (['SIM-SELLER-05', 'SIM-SELLER-07', 'SIM-SELLER-03'] as $id) {
+        $s = $C::approvedSeller($id, 'REGION-A');
+        $s->completionRatio = 0.9;
+        $tied2->addSeller($s);
+        $tied2->addOffer($C::approvedOffer($id));
+    }
+
+    $e3 = new \Twiza\Solidarity\Simulation\SimulationEngine('T646c');
+    $run3 = $e3->run($one, new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(), $tied2->copy());
+    $r->assertSame('SIM-SELLER-03', $run3['decisions'][0]->selectedSeller,
+        'insertion order changes nothing — the comparator is total');
+});
+
 exit($r->summary());
