@@ -394,11 +394,18 @@ $r->test('8. Schema SQL uses placeholders, never a hard-coded prefix', function 
 
 /* ── 9. No destructive business DROP TABLE anywhere ───────────────────── */
 $r->test('9. No destructive business DROP/TRUNCATE exists in the module', function (TestRunner $r) use ($moduleDir) {
-    /* StockIntegrityRepository SEARCHES the module source for writes to
-       stock_available, so its own detection regex contains the words INSERT,
-       UPDATE and DELETE FROM. It executes none of them — test 159 pins that
-       separately, by asserting the class calls no write method at all. */
-    $detectorOnly = 'StockIntegrityRepository.php';
+    /* Two repositories SEARCH the module source for writes, so their own
+       detection needles contain the words INSERT, UPDATE and DELETE FROM.
+       Neither executes one.
+
+       StockIntegrityRepository looks for writes to stock_available, and
+       topic 159 pins its inertness separately. OfferIntegrityRepository
+       joined it in SSP-5, looking for writes to the CATALOGUE — the sentence
+       D1 and ADR-207 turned into a decision — and topics 117 and 137 assert
+       it performs no database write of any kind. The exemption is for NAMING
+       a statement, never for performing one, and the assertion that carries
+       the weight lives elsewhere in both cases. */
+    $detectorFiles = ['StockIntegrityRepository.php', 'OfferIntegrityRepository.php'];
     /**
      * Scan EXECUTABLE code only. Comments are stripped first, so a docblock or a
      * policy sentence that merely names a destructive statement is not a finding
@@ -434,7 +441,7 @@ $r->test('9. No destructive business DROP/TRUNCATE exists in the module', functi
      * UninstallPolicy declares the policy as human-readable text; it is proven
      * inert below by asserting it performs no database access at all.
      */
-    $policyDeclarationFiles = ['UninstallPolicy.php', $detectorOnly];
+    $policyDeclarationFiles = array_merge(['UninstallPolicy.php'], $detectorFiles);
 
     $hits = [];
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir));
@@ -4846,7 +4853,17 @@ $r->test('117. Twenty-four read-only offer checks exist', function (TestRunner $
        own header says "No INSERT, UPDATE, DELETE, ALTER, DROP, TRUNCATE or
        REPLACE", and a scanner that reads its own prose reports itself. This
        module has paid for that five times (ADR-165). */
+    /* Comments stripped, STRINGS KEPT — a real destructive statement lives in
+       a SQL string. But one method's job is to NAME those statements so it can
+       look for them elsewhere, and its needles are strings too. It is cut out
+       before the scan, the same way the production check skips its own file
+       (ADR-165, for the seventh time). Every other line is still read. */
     $executable = strip_php_comments($code);
+    $needles = php_method_body($executable, 'moduleWritesCatalogue');
+
+    if ($needles !== '') {
+        $executable = str_replace($needles, '', $executable);
+    }
 
     /* SQL SHAPES, not bare words. `REPLACE` alone matches `str_replace()`,
        which this file uses to resolve class names to paths — a false positive
@@ -5654,7 +5671,17 @@ $r->test('137. Three conformance diagnostics watch the P4.5 closures', function 
        own header says "No INSERT, UPDATE, DELETE, ALTER, DROP, TRUNCATE or
        REPLACE", and a scanner that reads its own prose reports itself. This
        module has paid for that five times (ADR-165). */
+    /* Comments stripped, STRINGS KEPT — a real destructive statement lives in
+       a SQL string. But one method's job is to NAME those statements so it can
+       look for them elsewhere, and its needles are strings too. It is cut out
+       before the scan, the same way the production check skips its own file
+       (ADR-165, for the seventh time). Every other line is still read. */
     $executable = strip_php_comments($code);
+    $needles = php_method_body($executable, 'moduleWritesCatalogue');
+
+    if ($needles !== '') {
+        $executable = str_replace($needles, '', $executable);
+    }
 
     /* SQL SHAPES, not bare words. `REPLACE` alone matches `str_replace()`,
        which this file uses to resolve class names to paths — a false positive
@@ -19658,11 +19685,26 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($sspSection, 'id_shop') === false,
         'neither SSP table carries id_shop (ADR-200)');
 
-    /* No credential of any kind is stored (D2). */
-    foreach (['passwd', 'password', 'hash', 'salt', 'secret'] as $credential) {
-        $r->assert(stripos($sspSection, $credential) === false,
-            'the SSP schema stores no ' . $credential);
+    /* No credential of any kind is stored (D2).
+     *
+     * COLUMN NAMES, not prose. The first version scanned the section text for
+     * the bare word "hash" and fired on SSP-5's `open_proposal_key`, whose
+     * comment explains that it carries a SHA2 of a cooperative id and a
+     * product name. That is a uniqueness key with no secret in it — the same
+     * shape as `base_fingerprint`, which passed only because it happens to be
+     * called something else. Reading the declarations is both narrower and
+     * stronger: a column actually named `api_token` now fails, and a sentence
+     * about hashing no longer does. */
+    preg_match_all('/^\s*`([a-z0-9_]+)`\s+[A-Z]/mi', $sspSection, $columnMatches);
+
+    foreach ($columnMatches[1] as $column) {
+        foreach (['passwd', 'password', 'hash', 'salt', 'secret', 'token'] as $credential) {
+            $r->assert(stripos($column, $credential) === false,
+                'no SSP column is named for a credential (' . $column . ')');
+        }
     }
+
+    $r->assert($columnMatches[1] !== [], 'the scan actually read column declarations');
 
     /* The pair is unique, so one grant cannot be duplicated. */
     $r->assert(strpos($sspSection, 'uq_ts_cooperative_user_pair') !== false,
@@ -20001,8 +20043,9 @@ function (TestRunner $r) {
     foreach ($capabilities as $capability) {
         if ($capability['available']) { $available[] = $capability['key']; }
     }
-    $r->assertSame(['view_profile', 'view_offers', 'propose_offer_terms'], $available,
-        'two readings and, since SSP-3B, one proposing — and nothing else');
+    $r->assertSame(['view_profile', 'view_offers', 'propose_offer_terms', 'propose_products'],
+        $available,
+        'two readings, revision proposing from SSP-3B, product proposing from SSP-5');
 
     /* The unavailable ones each name the phase that brings them, so the page
        says "not yet, and here is when" rather than showing a dead control. */
@@ -20114,9 +20157,18 @@ function (TestRunner $r) use ($moduleDir) {
     $code = strip_php_comments((string) file_get_contents(
         $moduleDir . '/controllers/front/cooperativespace.php'));
 
-    /* UNCHANGED AND STILL THE POINT: the controller issues no SQL itself. */
-    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', '->insert(', '->update(', '->delete('] as $write) {
-        $r->assert(stripos($code, $write) === false, 'the controller performs no ' . $write);
+    /* UNCHANGED AND STILL THE POINT: the controller issues no SQL itself.
+     *
+     * Matched as DATABASE ACCESS, not as method names. `->update(` also
+     * matches `$service->update(...)`, a domain command SSP-5 added which
+     * reaches SQL only through a repository that narrows it — the opposite of
+     * the defect this check exists for. What must be absent is a Db handle
+     * and a statement, and that is now what is asserted. */
+    foreach (['INSERT INTO', 'UPDATE `', 'DELETE FROM', 'SELECT ',
+             'Db::getInstance', '->executeS(', '->getRow(', '->getValue(',
+             '$this->db', 'pSQL('] as $write) {
+        $r->assert(stripos($code, $write) === false,
+            'the controller never reaches the database (' . trim($write) . ')');
     }
 
     /* UNCHANGED: it cannot reach a business writer. `OfferRepository` joins
@@ -22217,12 +22269,21 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assertSame([], $schemas['20'],
         'and adds no table — it is a column, and an invented table would be a lie');
 
+    /* SSP-4's own contribution, stated as the history it is — and NOT as the
+       current version, which a later phase owns. This topic asserted '1.10.0'
+       and '20' as literals and failed against SSP-5's bump; the invariant is
+       that the 1.10.0 migration still records schema 20, and that the module
+       and its newest migration still agree with each other. */
     $newest = newest_upgrade_version($moduleDir);
-    $r->assertSame('1.10.0', $newest, 'the newest migration is 1.10.0');
-    $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION, 'the module declares it');
-    $r->assertSame('20', schema_declared_by_upgrade($moduleDir, $newest),
-        'and it records schema 20');
-    $r->assertSame('20', TwizaSolidarity::SCHEMA_VERSION, 'which the constant matches');
+    $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION,
+        'the module version is the newest migration on disk');
+    $r->assertSame(schema_declared_by_upgrade($moduleDir, $newest),
+        TwizaSolidarity::SCHEMA_VERSION,
+        'and the schema constant is what that migration records');
+    $r->assertSame('20', schema_declared_by_upgrade($moduleDir, '1.10.0'),
+        'the 1.10.0 migration still records schema 20');
+    $r->assert((int) TwizaSolidarity::SCHEMA_VERSION >= 20,
+        'and the schema has not gone backwards since');
 
     /* install.sql and the migration must build the same column. */
     $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
@@ -22273,6 +22334,782 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(in_array('id_ts_offer_revision',
         \Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler::REQUIRED_COLUMNS['ts_offer_price_history'], true),
         'and requires the provenance column, so a half-applied schema 20 is detected');
+});
+
+
+/* ══════════════ SSP-5 — cooperative product proposals ══════════════ */
+
+$r->test('628. The proposal machine is the one SSP-0 accepted, and the database agrees',
+function (TestRunner $r) use ($moduleDir) {
+    $S = \Twiza\Solidarity\Domain\Proposal\ProductProposalStatus::class;
+
+    $r->assertSame(['draft', 'submitted', 'under_review', 'changes_requested',
+        'approved', 'materialized', 'rejected', 'withdrawn'], $S::all(),
+        'eight states, exactly as SSP_STATE_MACHINES §3 drew them');
+
+    /* THE TRANSITION TABLE, held against the accepted specification. */
+    $r->assertSame(['submitted', 'withdrawn'], $S::transitions()['draft'],
+        'a draft is submitted or withdrawn');
+    $r->assertSame(['under_review', 'withdrawn'], $S::transitions()['submitted'],
+        'a submitted proposal is picked up or taken back');
+    $r->assertSame(['changes_requested', 'approved', 'rejected'], $S::transitions()['under_review'],
+        'and TWIZA answers in one of three ways');
+    $r->assertSame(['submitted'], $S::transitions()['changes_requested'],
+        'a corrected proposal goes back into the queue');
+    $r->assertSame(['materialized'], $S::transitions()['approved'],
+        'and an approved one waits for a catalogue product');
+
+    foreach (['materialized', 'rejected', 'withdrawn'] as $terminal) {
+        $r->assertSame([], $S::transitions()[$terminal], $terminal . ' leads nowhere');
+        $r->assert($S::isTerminal($terminal), 'and is terminal');
+    }
+
+    /* `approved` and `materialized` are TWO states because a human act in
+       another system stands between them (D1, ADR-207). */
+    $r->assert(!$S::isTerminal('approved'),
+        'approved is NOT terminal — a catalogue product does not exist yet');
+    $r->assert($S::isMaterializable('approved'), 'only an approved proposal may be materialised');
+
+    foreach ($S::all() as $state) {
+        if ($state !== 'approved') {
+            $r->assert(!$S::isMaterializable($state), $state . ' may not be materialised');
+        }
+    }
+
+    /* The two actor partitions cover the machine exactly and never overlap. */
+    foreach ($S::transitions() as $from => $targets) {
+        foreach ($targets as $to) {
+            $coop = $S::isCooperativeTransition($from, $to);
+            $employee = $S::isEmployeeTransition($from, $to);
+            $r->assert($coop !== $employee,
+                $from . ' → ' . $to . ' belongs to exactly one actor');
+        }
+    }
+
+    /* The cooperative's own moves, named. */
+    foreach ([['draft', 'submitted'], ['draft', 'withdrawn'], ['submitted', 'withdrawn'],
+              ['changes_requested', 'submitted']] as [$from, $to]) {
+        $r->assert($S::isCooperativeTransition($from, $to), $from . ' → ' . $to . ' is the cooperative\'s');
+    }
+
+    /* And the ones it must never reach. */
+    foreach (['under_review', 'approved', 'rejected', 'materialized'] as $twiza) {
+        foreach ($S::all() as $from) {
+            $r->assert(!$S::isCooperativeTransition($from, $twiza),
+                'no cooperative transition reaches ' . $twiza);
+        }
+    }
+
+    /* Editable means draft OR changes_requested — the second is that state's
+       entire point. */
+    $r->assert($S::isMutable('draft'), 'a draft is editable');
+    $r->assert($S::isMutable('changes_requested'), 'and so is one TWIZA asked changes for');
+    foreach (['submitted', 'under_review', 'approved', 'materialized', 'rejected', 'withdrawn'] as $frozen) {
+        $r->assert(!$S::isMutable($frozen), $frozen . ' is not editable');
+    }
+
+    /* THE DATABASE REPEATS THE OPEN LIST, and if the two drift MariaDB stops
+       enforcing what the domain believes. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $upgrade = strip_php_comments((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.11.0.php'));
+    $expected = "IN ('" . implode("','", $S::open()) . "')";
+
+    $r->assert(strpos($sql, $expected) !== false,
+        'install.sql\'s generated column names exactly the open states');
+    /* The migration builds the same SQL inside a single-quoted PHP string, so
+       its quotes arrive escaped. This assertion is about the STATE LIST, not
+       about PHP quoting, so the escaping is normalised away first. */
+    $r->assert(strpos(stripslashes($upgrade), $expected) !== false,
+        'and so does the migration');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_proposal_open`') !== false,
+        'with a UNIQUE index over it');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_proposal_resulting_product`') !== false,
+        'and one product is materialised from at most one proposal');
+});
+
+$r->test('629. A cooperative describes; it never writes the catalogue',
+function (TestRunner $r) use ($moduleDir) {
+    $V = \Twiza\Solidarity\Domain\Proposal\ProductProposalValidator::class;
+
+    /* THE EDITABLE SET IS PINNED, and every catalogue field is outside it. */
+    $r->assertSame(['proposed_name', 'proposed_description', 'proposed_category_hint',
+        'cooperative_reference', 'requested_purchase_price', 'currency_iso',
+        'preparation_days_min', 'preparation_days_max',
+        'production_capacity_quantity', 'production_capacity_period',
+        'default_supply_mode'], $V::editableFields(),
+        'a name, a description, a hint, a reference and the supply terms');
+
+    foreach (['id_product', 'price', 'wholesale_price', 'id_tax_rules_group', 'active',
+              'id_category_default', 'id_shop', 'ean13', 'quantity', 'status',
+              'resulting_id_product', 'reviewed_by_employee', 'id_ts_cooperative'] as $forbidden) {
+        $r->assert(!in_array($forbidden, $V::editableFields(), true),
+            $forbidden . ' is not editable by a cooperative');
+        $r->assert(in_array($forbidden, $V::forbiddenFields(), true),
+            'and is named as forbidden');
+    }
+
+    /* MASS ASSIGNMENT: forbidden fields are detected AND dropped. */
+    $valid = [
+        'proposed_name' => 'Argan soap', 'proposed_description' => 'Cold-pressed, 100g bar.',
+        'proposed_category_hint' => 'Cosmetics', 'cooperative_reference' => 'AS-100',
+        'requested_purchase_price' => '42.00', 'currency_iso' => 'MAD',
+        'preparation_days_min' => 2, 'preparation_days_max' => 6,
+        'production_capacity_quantity' => 400, 'production_capacity_period' => 'month',
+        'default_supply_mode' => 'purchased',
+    ];
+
+    $r->assertSame([], $V::validate($valid), 'a well-formed proposal has no errors');
+
+    $hostile = array_merge($valid, [
+        'id_product' => 7, 'price' => '1.00', 'id_tax_rules_group' => 9, 'active' => 1,
+        'status' => 'approved', 'resulting_id_product' => 7, 'id_ts_cooperative' => 999,
+        'reviewed_by_employee' => 1, 'ean13' => '123', 'quantity' => 500,
+    ]);
+
+    $detected = $V::detectForbiddenFields($hostile);
+    foreach (['id_product', 'price', 'id_tax_rules_group', 'active', 'status',
+              'resulting_id_product', 'id_ts_cooperative', 'reviewed_by_employee'] as $f) {
+        $r->assert(in_array($f, $detected, true), $f . ' is detected');
+    }
+
+    $kept = array_keys($V::fields($hostile));
+    sort($kept);
+    $expected = $V::editableFields();
+    sort($expected);
+    $r->assertSame($expected, $kept, 'and fields() keeps only the editable ones');
+
+    /* The supply terms reuse the offer's own rules rather than a second copy. */
+    $r->assert($V::validate(array_merge($valid, ['requested_purchase_price' => '0'])) !== [],
+        'a zero price is refused');
+    $r->assert($V::validate(array_merge($valid, ['requested_purchase_price' => '-1'])) !== [],
+        'a negative price is refused');
+    $r->assert($V::validate(array_merge($valid, ['currency_iso' => 'EUR'])) !== [],
+        'a currency other than MAD is refused');
+    $r->assert($V::validate(array_merge($valid, ['proposed_name' => '   '])) !== [],
+        'a blank name is refused');
+    $r->assert($V::validate(array_merge($valid, ['proposed_description' => ''])) !== [],
+        'and so is a missing description — TWIZA has to decide on something');
+    $r->assert($V::validate(array_merge($valid,
+        ['preparation_days_min' => 9, 'preparation_days_max' => 2])) !== [],
+        'a maximum lead time shorter than the minimum is refused');
+    $r->assert($V::validate(array_merge($valid, ['default_supply_mode' => 'invented'])) !== [],
+        'an unknown supply mode is refused');
+    $r->assert($V::validate(array_merge($valid, ['production_capacity_quantity' => 100,
+        'production_capacity_period' => null])) !== [],
+        'a capacity with no period is refused');
+
+    /* NULL IS NOT ZERO, and zero is not a way to say "I cannot make it". */
+    $zero = $V::validate(array_merge($valid, ['production_capacity_quantity' => 0]));
+    $r->assert($zero !== [], 'a capacity of zero is refused');
+
+    $unstated = $V::fields(array_merge($valid, ['production_capacity_quantity' => null,
+        'production_capacity_period' => null]));
+    $r->assertSame(null, $unstated['production_capacity_quantity'], 'an unstated capacity stays null');
+
+    /* A review reason that says nothing is not a reason. */
+    foreach (['', '   ', "\t"] as $blank) {
+        $r->assert($V::validateReason($blank) !== [], 'a blank review reason is refused');
+    }
+    $r->assertSame([], $V::validateReason('Too similar to an existing product.'),
+        'and a real one is accepted');
+});
+
+$r->test('630. THE CATALOGUE BOUNDARY: nothing in this module writes ps_product',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  D1 AND ADR-207 MADE THIS A DECISION RATHER THAN A HABIT.        │
+       └──────────────────────────────────────────────────────────────────┘
+
+       Every active product sits on a US-DC 6% tax group that a code-created
+       product would silently inherit, and would then settle wrongly the first
+       time it sold. A person creating a product sees the tax field. */
+    $offenders = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir));
+
+    foreach ($iterator as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'php') {
+            continue;
+        }
+
+        $path = $file->getPathname();
+
+        if (strpos($path, '/tests/') !== false) {
+            continue;
+        }
+
+        /* The two repositories that SEARCH for catalogue writes name them, and
+           execute none — the established exemption topic 9 uses. */
+        if (in_array(basename($path), ['OfferIntegrityRepository.php', 'StockIntegrityRepository.php'], true)) {
+            continue;
+        }
+
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        foreach (["INSERT INTO `' . _DB_PREFIX_ . 'product",
+                  "UPDATE `' . _DB_PREFIX_ . 'product",
+                  "DELETE FROM `' . _DB_PREFIX_ . 'product",
+                  "insert('product'", "update('product'", "delete('product'"] as $write) {
+            if (strpos($code, $write) !== false) {
+                $offenders[] = basename($path) . ': ' . $write;
+            }
+        }
+    }
+
+    $r->assertSame([], $offenders, 'not one catalogue write exists in the module');
+
+    /* The review service in particular, which is the one with a motive. */
+    $review = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Proposal/ProductProposalReviewService.php'));
+
+    /* MATCHED AS IDENTIFIERS. `new Product` is also the start of
+       `new ProductProposalRepository`, which is this service's own
+       collaborator — the substring trap that has cost this suite seven
+       topics (ADR-165). */
+    foreach (['new Product(', 'new \\Product(', 'ProductCore', 'id_tax_rules_group',
+             'wholesale_price', '`price`', 'id_category_default'] as $catalogue) {
+        $r->assert(strpos($review, $catalogue) === false,
+            'the review service never mentions ' . $catalogue);
+    }
+
+    /* Materialisation VERIFIES a product; it does not create one. */
+    $materialize = php_method_body($review, 'materialize');
+    $r->assert($materialize !== '', 'materialize() exists');
+    $r->assert(strpos($materialize, 'catalogueProductExists(') !== false,
+        'and checks the product an employee named actually exists');
+
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ProductProposalRepository.php'));
+    $exists = php_method_body($repository, 'catalogueProductExists');
+    $r->assert(strpos($exists, 'SELECT `id_product`') !== false,
+        'and that check is a SELECT');
+    $r->assert(stripos($exists, 'INSERT') === false && stripos($exists, 'UPDATE') === false,
+        'with no write anywhere near it');
+});
+
+$r->test('631. A seeded offer is a DRAFT, and the three approvals stay independent',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ProductProposalRepository.php'));
+    $seed = php_method_body($code, 'seedDraftOffer');
+
+    $r->assert($seed !== '', 'the seeder exists');
+
+    /* GOVERNANCE STATE AS LITERALS. Not copied, not configurable, not
+       reachable from a request — ADR-205's non-implication, in code. */
+    $r->assert(strpos($seed, "'status' => 'draft'") !== false, 'the seeded offer is a draft');
+    $r->assert(strpos($seed, "'eligibility_status' => 'unchecked'") !== false, 'unchecked');
+    $r->assert(strpos($seed, "'active' => 0") !== false, 'and inactive');
+
+    foreach (['approved', 'eligible'] as $forbidden) {
+        $r->assert(!preg_match("/'(status|eligibility_status)' => '" . $forbidden . "'/", $seed),
+            'nothing in the seeder writes ' . $forbidden);
+    }
+
+    /* It carries the cooperative's asked-for terms, and the PROPOSAL's own
+       cooperative — never one from a caller. */
+    $r->assert(strpos($seed, "\$proposal['id_ts_cooperative']") !== false,
+        'the offer belongs to the proposal\'s cooperative');
+    $r->assert(strpos($seed, "\$proposal['requested_purchase_price']") !== false,
+        'and carries the requested purchase price');
+
+    /* NO SELLING PRICE, NO TAX. The cooperative's figure is what TWIZA would
+       pay; it never becomes a customer-facing price (D4, ADR-207). */
+    foreach (['id_tax_rules_group', 'wholesale_price', 'sale_price', 'id_shop'] as $catalogue) {
+        $r->assert(strpos($seed, $catalogue) === false, 'the seeder never writes ' . $catalogue);
+    }
+
+    /* And it does not go through the broad offer writer. */
+    $r->assert(strpos($code, 'OfferRepository::save') === false,
+        'the proposal repository never calls the broad offer writer');
+
+    /* The offer machine still starts where it always did. */
+    $r->assertSame('draft', OfferStatus::default(), 'a new offer starts as a draft');
+    $r->assert(!OfferStatus::canBeActive('draft'), 'and a draft may not be active');
+});
+
+$r->test('632. The proposal surface takes no tenant from the request',
+function (TestRunner $r) use ($moduleDir) {
+    $customerFacing = [
+        '/src/Application/Proposal/CooperativeProductProposalService.php',
+        '/src/Infrastructure/Persistence/ProductProposalRepository.php',
+        '/controllers/front/cooperativespace.php',
+    ];
+
+    foreach ($customerFacing as $relative) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $relative));
+        $name = basename($relative);
+
+        foreach (['id_ts_cooperative', 'id_cooperative', 'cooperative_id'] as $tenant) {
+            $r->assert(!preg_match('/(getValue|_GET|_POST|_REQUEST)\s*[\(\[]\s*[\'"][^\'"]*'
+                . preg_quote($tenant, '/') . '/i', $code),
+                $name . ' reads no cooperative identifier from the request (' . $tenant . ')');
+        }
+    }
+
+    /* The service asks the policy with the CONTEXT's cooperative. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Proposal/CooperativeProductProposalService.php'));
+    $gate = php_method_body($service, 'gate');
+
+    $r->assert($gate !== '', 'the service has one gate');
+    $r->assert(strpos($gate, 'CooperativeAccessPolicy::mayPerform(') !== false,
+        'and it asks the action policy');
+    $r->assert(strpos($gate, 'CooperativeAccessPolicy::scopeValue($context)') !== false,
+        'with the tenant taken from the resolved context');
+
+    foreach (['createDraft', 'update', 'submit', 'withdraw'] as $command) {
+        $body = php_method_body($service, $command);
+        $r->assert($body !== '', $command . '() exists');
+        $r->assert(strpos($body, '$this->gate(') !== false || strpos($body, '$this->load(') !== false,
+            $command . '() passes through the gate');
+    }
+
+    /* Every cooperative-scoped read and write names the tenant, and zero is
+       not a cooperative. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ProductProposalRepository.php'));
+
+    foreach (['find', 'listForCooperative', 'countsForCooperative', 'createDraft',
+              'updateEditable'] as $method) {
+        $body = php_method_body($repository, $method);
+        $r->assert($body !== '', $method . '() exists');
+        $r->assert(strpos($body, '$idCooperative') !== false,
+            $method . '() takes the cooperative into account');
+        $r->assert(preg_match('/\$idCooperative\s*<=?\s*0/', $body) === 1,
+            $method . '() refuses cooperative 0 rather than returning everything');
+    }
+
+    /* The role split: an operator prepares, an owner speaks to TWIZA. */
+    $A = \Twiza\Solidarity\Domain\Access\CooperativeAction::class;
+    $O = \Twiza\Solidarity\Domain\Access\OwnedResource::class;
+    $P = \Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy::class;
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+
+    $operator = $C::granted(11, 303, 'operator');
+    $owner = $C::granted(12, 303, 'owner');
+
+    foreach (['view', 'create', 'edit'] as $allowed) {
+        $r->assert($P::mayPerform($operator, $O::PRODUCT_PROPOSAL, $allowed, 303)['allowed'],
+            'an operator may ' . $allowed);
+    }
+
+    foreach (['submit', 'withdraw'] as $ownerOnly) {
+        $r->assert(!$P::mayPerform($operator, $O::PRODUCT_PROPOSAL, $ownerOnly, 303)['allowed'],
+            'an operator may NOT ' . $ownerOnly);
+        $r->assert($P::mayPerform($owner, $O::PRODUCT_PROPOSAL, $ownerOnly, 303)['allowed'],
+            'and an owner may');
+    }
+
+    /* BOTH DIRECTIONS of tenant isolation, and every action. */
+    $a = $C::granted(11, 303, 'owner');
+    $b = $C::granted(12, 777, 'owner');
+
+    foreach ([[$a, 777], [$b, 303]] as [$context, $foreign]) {
+        foreach ($A::all() as $action) {
+            $verdict = $P::mayPerform($context, $O::PRODUCT_PROPOSAL, $action, $foreign);
+            $r->assert(!$verdict['allowed'],
+                'cooperative ' . $context->idCooperative() . ' cannot ' . $action
+                    . ' a proposal owned by ' . $foreign);
+            $r->assertSame($P::REFUSED_FOREIGN_TENANT, $verdict['reason'],
+                'refused as a foreign tenant, before the role is consulted');
+        }
+    }
+
+    /* A cooperative can never review its own proposal. */
+    foreach (['approve', 'reject', 'materialize', 'review'] as $employeeOnly) {
+        $r->assert(!$A::isValid($employeeOnly), $employeeOnly . ' is not a cooperative action');
+    }
+});
+
+$r->test('633. The employee side reviews, links, and never approves the offer',
+function (TestRunner $r) use ($moduleDir) {
+    $R = \Twiza\Solidarity\Application\Proposal\ProductProposalReviewService::class;
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Proposal/ProductProposalReviewService.php'));
+
+    /* Every decision needs an employee, and refuses before opening a
+       transaction when there is none. */
+    foreach (['decide', 'materialize'] as $method) {
+        $body = php_method_body($code, $method);
+        $r->assert(strpos($body, '$idEmployee <= 0') !== false,
+            $method . '() refuses without an employee');
+    }
+
+    /* Materialisation is one transaction, locked, and re-read. */
+    $materialize = php_method_body($code, 'materialize');
+    $r->assert(strpos($materialize, '->begin()') !== false, 'materialisation opens a transaction');
+    $r->assert(strpos($materialize, 'lockForReview(') !== false, 'locks the proposal');
+    $r->assert(strpos($materialize, '->commit()') !== false, 'and commits');
+    $r->assert(substr_count($materialize, 'rollback()') >= 5,
+        'every refusal inside it rolls the transaction back');
+
+    $lock = strpos($materialize, 'lockForReview(');
+    $seed = strpos($materialize, 'seedDraftOffer(');
+    /* The CLOSE is the transition call. `MATERIALIZED` also appears earlier,
+       in the branch that recognises an already-materialised proposal, so the
+       first occurrence is not the write. */
+    $close = strpos($materialize, '->transition(');
+    $r->assert($lock !== false && $seed !== false && $lock < $seed,
+        'the proposal is locked before the offer is seeded');
+    $r->assert($seed < $close, 'and the offer exists before the proposal is closed');
+
+    /* The state guard: only an approved proposal, checked under the lock. */
+    $r->assert(strpos($materialize, 'isMaterializable(') !== false,
+        'only an approved proposal may be materialised');
+
+    /* The unique-triple conflict is REFUSED, not merged or overwritten. */
+    $r->assert(strpos($materialize, 'existingOfferFor(') !== false,
+        'an existing offer for this cooperative and product is looked for');
+    $r->assert(strpos($materialize, 'REASON_OFFER_EXISTS') !== false,
+        'and refuses with a named conflict rather than overwriting it');
+
+    /* The lock is a lock, and reads it the way ADR-118 requires. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ProductProposalRepository.php'));
+    $lockBody = php_method_body($repository, 'lockForReview');
+    $r->assert(strpos($lockBody, 'FOR UPDATE') !== false, 'lockForReview() locks the row');
+    $r->assert(strpos($lockBody, '->executeS(') !== false,
+        'with executeS(), not getRow() (ADR-118)');
+    $r->assert(strpos($lockBody, '->getRow(') === false, 'and never getRow()');
+
+    /* Every transition writes a CLOSED column list. */
+    $transition = php_method_body($repository, 'transition');
+    $r->assert(preg_match('/in_array\(\$column, \[/', $transition) === 1,
+        'transition() writes only a closed list of columns');
+    foreach (['status', 'proposed_name', 'requested_purchase_price', 'id_ts_cooperative'] as $never) {
+        $r->assert(!preg_match("/'" . $never . "',/", $transition),
+            'which does not include ' . $never);
+    }
+
+    /* THE BOUNDARY: nothing here approves an offer. */
+    foreach (['OfferStatus::APPROVED', "'approved'", 'eligibility_status'] as $offerState) {
+        $r->assert(strpos($code, $offerState) === false,
+            'the review service never writes an offer ' . $offerState);
+    }
+
+    /* And the employee-only classes are unreachable from the cooperative's page. */
+    $front = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/front/cooperativespace.php'));
+    $r->assert(strpos($front, 'ProductProposalReviewService') === false,
+        'the cooperative surface never names the review service');
+});
+
+$r->test('634. The BO proposal actions are guarded exactly like every other write',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php'));
+    $post = php_method_body($code, 'postProcess');
+
+    $listStart = strpos($post, '$writeActions = [');
+    $r->assert($listStart !== false, 'the tab declares a guarded write list');
+    $listEnd = strpos($post, '];', (int) $listStart);
+    $guarded = substr($post, (int) $listStart, (int) $listEnd - (int) $listStart);
+
+    foreach (['submitTsProposalBegin', 'submitTsProposalChanges', 'submitTsProposalApprove',
+              'submitTsProposalReject', 'submitTsProposalMaterialize'] as $action) {
+        $r->assert(strpos($guarded, "'" . $action . "'") !== false,
+            $action . ' is IN the guarded write list');
+        $r->assert(strpos($post, "isSubmit('" . $action . "')") !== false, 'and is dispatched');
+    }
+
+    $r->assert(strpos($post, "tabAccess['edit']") !== false, 'a write requires edit permission');
+    $r->assert(strpos($post, "REQUEST_METHOD'] !== 'POST'") !== false,
+        'and a POST — a decision can never happen through a GET');
+
+    /* The reviewer comes from the authenticated context, never the request. */
+    $decide = php_method_body($code, 'processProposalDecision');
+    $r->assert($decide !== '', 'the proposal action exists');
+    $r->assert(strpos($decide, '$this->context->employee->id') !== false,
+        'the reviewer comes from the employee context');
+    $r->assert(!preg_match('/getValue\(\s*[\'"][^\'"]*employee/i', $decide),
+        'and never from the request');
+
+    /* It reads an id, a product id and two sentences — and no catalogue field. */
+    preg_match_all("/getValue\('([a-z_]+)'/", $decide, $m);
+    sort($m[1]);
+    /* Deduplicated: `proposal_reason` is read by two branches — asking for
+       changes and rejecting — and both are legitimate. What matters is the
+       SET of names, not how many times each appears. */
+    $read = array_values(array_unique($m[1]));
+    sort($read);
+
+    $r->assertSame(['id_ts_product_proposal', 'proposal_note', 'proposal_reason',
+        'resulting_id_product'], $read,
+        'the form supplies a proposal, a product id and two sentences, and nothing else');
+
+    foreach (['price', 'id_tax_rules_group', 'active', 'wholesale'] as $catalogue) {
+        $r->assert(!preg_match('/getValue\(\s*[\'"][^\'"]*' . $catalogue . '/i', $decide),
+            'no catalogue field is read here (' . $catalogue . ')');
+    }
+});
+
+$r->test('635. Schema 21 is additive, backfills nothing, and moves the version',
+function (TestRunner $r) use ($moduleDir) {
+    $schemas = SchemaInstaller::TABLES_BY_SCHEMA_VERSION;
+
+    $r->assert(isset($schemas['21']), 'schema 21 is declared');
+    $r->assertSame(['ts_product_proposal'], $schemas['21'], 'and adds exactly one table');
+
+    $newest = newest_upgrade_version($moduleDir);
+    $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION,
+        'the module version is the newest migration on disk');
+    $r->assertSame(schema_declared_by_upgrade($moduleDir, $newest), TwizaSolidarity::SCHEMA_VERSION,
+        'and the schema constant is what that migration records');
+
+    $upgrade = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/upgrade/upgrade-1.11.0.php'));
+
+    $r->assert(strpos($upgrade, 'CREATE TABLE IF NOT EXISTS') !== false, 'it creates conditionally');
+
+    /* ADDITIVE, and it does not go near the catalogue. */
+    foreach (['DROP TABLE', 'DROP COLUMN', 'TRUNCATE', 'DELETE FROM', 'ALTER TABLE'] as $destructive) {
+        $r->assert(stripos($upgrade, $destructive) === false,
+            'the migration performs no ' . $destructive);
+    }
+
+    foreach (["_DB_PREFIX_ . 'product", 'ps_product', 'id_tax_rules_group'] as $catalogue) {
+        $r->assert(strpos($upgrade, $catalogue) === false,
+            'and never mentions the catalogue (' . $catalogue . ')');
+    }
+
+    $r->assert(!preg_match('/INSERT\s+INTO[^;]*product_proposal/i', $upgrade),
+        'it creates no proposal');
+
+    /* It verifies both guarantees rather than trusting the CREATE. */
+    $r->assert(strpos($upgrade, 'uq_ts_proposal_open') !== false,
+        'it verifies the one-open-proposal index');
+    $r->assert(strpos($upgrade, 'uq_ts_proposal_resulting_product') !== false,
+        'and the one-proposal-per-product index');
+    $r->assert(strpos($upgrade, 'Non_unique') !== false, 'and that both are actually unique');
+
+    /* The version is recorded LAST. */
+    $body = php_method_body($upgrade, 'upgrade_module_1_11_0');
+    $create = strpos($body, 'CREATE TABLE IF NOT EXISTS');
+    $record = strpos($body, '$versions->record(');
+    $r->assert($create !== false && $record !== false && $create < $record,
+        'the version is recorded after the table exists, never before');
+
+    /* The registry agrees with itself, and the table is business data. */
+    $r->assert(in_array('ts_product_proposal', SchemaInstaller::BUSINESS_TABLES, true),
+        'a proposal is business data — an uninstall retains it, rejected ones included');
+    assert_table_registry_consistent($r, 'after SSP-5');
+    assert_schema_map_stops_at_declared($r, 'after SSP-5');
+
+    $r->assert(in_array('21',
+        \Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler::EXPECTED_SCHEMA_VERSIONS, true),
+        'the reconciler expects schema 21');
+});
+
+
+$r->test('636. Behaviour, not shape: the proposal guards actually refuse',
+function (TestRunner $r) {
+    /* WRITTEN BECAUSE FOUR MUTATIONS SURVIVED.
+     *
+     * Every assertion above reads source or asks a pure function, and that
+     * left four defects invisible: dropping the tenant predicate from the SQL,
+     * editing a submitted proposal, ignoring the existing-offer conflict, and
+     * accepting a blank rejection reason. All four keep the source looking
+     * right — the same lesson SSP-3B's topic 620 was written for.
+     */
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+    $Repo = \Twiza\Solidarity\Infrastructure\Persistence\ProductProposalRepository::class;
+    $Coop = \Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService::class;
+    $Review = \Twiza\Solidarity\Application\Proposal\ProductProposalReviewService::class;
+
+    $valid = [
+        'proposed_name' => 'Argan soap', 'proposed_description' => 'Cold-pressed, 100g.',
+        'proposed_category_hint' => 'Cosmetics', 'cooperative_reference' => 'AS-1',
+        'requested_purchase_price' => '42.00', 'currency_iso' => 'MAD',
+        'preparation_days_min' => 2, 'preparation_days_max' => 6,
+        'production_capacity_quantity' => 400, 'production_capacity_period' => 'month',
+        'default_supply_mode' => 'purchased',
+    ];
+
+    /* ── The tenant predicate REACHES SQL ── */
+
+    $db = new InMemoryDb([]);
+    (new $Repo($db))->find(303, 77);
+    $statements = $db->statements();
+    $last = (string) end($statements);
+
+    $r->assert(strpos($last, '`id_ts_product_proposal` = 77') !== false,
+        'find() names the proposal it was asked for');
+    $r->assert(strpos($last, '`id_ts_cooperative` = 303') !== false,
+        'AND the cooperative — in the statement, not merely in the signature');
+
+    foreach (['listForCooperative' => [303], 'countsForCooperative' => [303]] as $method => $args) {
+        $db = new InMemoryDb([]);
+        (new $Repo($db))->{$method}(...$args);
+        $statements = $db->statements();
+        $r->assert(strpos((string) end($statements), '`id_ts_cooperative` = 303') !== false,
+            $method . '() scopes its query on the cooperative');
+    }
+
+    /* A row is visible to its owner and to nobody else — proven with a seeded
+       double, not with an empty one. */
+    $row = [
+        'id_ts_product_proposal' => 77, 'id_ts_cooperative' => 303,
+        'status' => 'submitted', 'code' => 'PROP-A',
+    ] + $valid;
+
+    $mine = new InMemoryDb([]);
+    $mine->seed('`id_ts_cooperative` = 303', [$row]);
+    $r->assert((new $Repo($mine))->find(303, 77) !== null, 'the owning tenant sees the row');
+
+    $theirs = new InMemoryDb([]);
+    $theirs->seed('`id_ts_cooperative` = 303', [$row]);
+    $r->assertSame(null, (new $Repo($theirs))->find(999, 77),
+        'and a different tenant does NOT — the predicate, not an empty double');
+
+    /* ── A SUBMITTED proposal cannot be edited ── */
+
+    $db = new InMemoryDb([]);
+    $db->seed('`id_ts_cooperative` = 303', [$row]);
+    $service = new $Coop(new $Repo($db), recording_audit()['service']);
+    $owner = $C::granted(9, 303, 'owner');
+
+    $edit = $service->update($owner, 77, array_merge($valid, ['proposed_name' => 'Renamed']));
+
+    $r->assert(!$edit['ok'], 'a submitted proposal is not editable');
+    $r->assertSame($Coop::REFUSED_NOT_EDITABLE, $edit['reason'], 'and says so by name');
+    $r->assertSame([], $db->writes(), 'and nothing at all was written');
+
+    /* A draft, by contrast, is. */
+    $draftRow = array_merge($row, ['status' => 'draft']);
+    $db = new InMemoryDb([]);
+    $db->seed('`id_ts_cooperative` = 303', [$draftRow]);
+    $service = new $Coop(new $Repo($db), recording_audit()['service']);
+
+    $ok = $service->update($owner, 77, array_merge($valid, ['proposed_name' => 'Renamed']));
+    $r->assert($ok['ok'], 'a draft is editable: ' . $ok['reason']);
+
+    $writes = $db->writes();
+    $r->assertSame(1, count($writes), 'with exactly one write');
+    $r->assert(!array_key_exists('status', $writes[0]['data']),
+        'and the write carries no status');
+    $r->assert(!array_key_exists('id_ts_cooperative', $writes[0]['data']),
+        'nor a cooperative');
+    $r->assert(strpos($writes[0]['where'], '`id_ts_cooperative` = 303') !== false,
+        'and it is scoped to the tenant');
+
+    /* ── A REJECTION NEEDS A REASON, at the service, not only the validator ── */
+
+    foreach (['', '   ', "\t\n"] as $blank) {
+        $db = new InMemoryDb([]);
+        $db->seed('`id_ts_product_proposal` = 77',
+            [array_merge($row, ['status' => 'under_review'])]);
+        $review = new $Review(new $Repo($db), recording_audit()['service']);
+
+        $refused = $review->reject(77, 42, $blank);
+        $r->assert($refused['outcome'] === $Review::OUTCOME_FAILED,
+            'a blank rejection reason is refused');
+        $r->assertSame($Review::REASON_REASON_REQUIRED, $refused['reason'], 'and says why');
+        $r->assertSame([], $db->writes(), 'and writes nothing');
+    }
+
+    $db = new InMemoryDb([]);
+    $db->seed('`id_ts_product_proposal` = 77', [array_merge($row, ['status' => 'under_review'])]);
+    $review = new $Review(new $Repo($db), recording_audit()['service']);
+    $rejected = $review->reject(77, 42, 'Too close to a product we already carry.');
+
+    $r->assertSame($Review::OUTCOME_RECORDED, $rejected['outcome'], 'a real reason is accepted');
+    $writes = $db->writes();
+    $r->assertSame(1, count($writes), 'and the proposal is written once');
+    $r->assertSame('rejected', $writes[0]['data']['status'] ?? null, 'as rejected');
+    $r->assertSame('Too close to a product we already carry.',
+        $writes[0]['data']['review_reason'] ?? null, 'carrying the reason the cooperative reads');
+    $r->assertSame(42, $writes[0]['data']['reviewed_by_employee'] ?? null, 'and the reviewer');
+
+    /* ── THE EXISTING-OFFER CONFLICT ACTUALLY REFUSES ── */
+
+    $approved = array_merge($row, ['status' => 'approved']);
+
+    $db = new InMemoryDb([]);
+    $db->seed('`id_ts_product_proposal` = 77', [$approved]);
+    /* A needle only the EXISTENCE check carries. '`id_product` = 1253' alone
+       is also a substring of the existing-offer query, so the double answered
+       that one with a product row and every clean materialisation looked like
+       a conflict. */
+    $db->seed('SELECT `id_product` FROM', [['id_product' => 1253]]);
+    /* This cooperative already supplies this product. */
+    $db->seed('`id_ts_cooperative` = 303', [[
+        'id_ts_cooperative_product_offer' => 12, 'code' => 'OFFER-A', 'status' => 'approved',
+    ]]);
+
+    $review = new $Review(new $Repo($db), recording_audit()['service']);
+    $blocked = $review->materialize(77, 42, 1253);
+
+    $r->assert($blocked['outcome'] === $Review::OUTCOME_FAILED,
+        'materialising onto a product this cooperative already supplies is refused');
+    $r->assertSame($Review::REASON_OFFER_EXISTS, $blocked['reason'],
+        'and names the conflict rather than overwriting anything');
+    $r->assertSame([], $db->writes(), 'no offer is created and no proposal is closed');
+
+    /* ── AND A CLEAN MATERIALISATION SEEDS A DRAFT ── */
+
+    $db = new InMemoryDb([]);
+    $db->seed('`id_ts_product_proposal` = 77', [$approved]);
+    /* A needle only the EXISTENCE check carries. '`id_product` = 1253' alone
+       is also a substring of the existing-offer query, so the double answered
+       that one with a product row and every clean materialisation looked like
+       a conflict. */
+    $db->seed('SELECT `id_product` FROM', [['id_product' => 1253]]);
+    $db->willInsertAs(500);
+
+    $review = new $Review(new $Repo($db), recording_audit()['service']);
+    $done = $review->materialize(77, 42, 1253);
+
+    $r->assertSame($Review::OUTCOME_RECORDED, $done['outcome'],
+        'a clean materialisation succeeds: ' . $done['reason']);
+    $r->assertSame(1253, $done['id_product'], 'and records the product an employee named');
+
+    $offerWrites = [];
+    $proposalWrites = [];
+
+    foreach ($db->writes() as $write) {
+        if ($write['table'] === 'ts_cooperative_product_offer') { $offerWrites[] = $write; }
+        if ($write['table'] === \Twiza\Solidarity\Infrastructure\Persistence\ProductProposalRepository::TABLE) {
+            $proposalWrites[] = $write;
+        }
+    }
+
+    $r->assertSame(1, count($offerWrites), 'exactly one offer was seeded');
+    $seeded = $offerWrites[0]['data'];
+
+    $r->assertSame('draft', $seeded['status'] ?? null, 'as a DRAFT');
+    $r->assertSame('unchecked', $seeded['eligibility_status'] ?? null, 'unchecked');
+    $r->assertSame(0, $seeded['active'] ?? null, 'and inactive');
+    $r->assertSame(303, $seeded['id_ts_cooperative'] ?? null, 'for the proposal\'s cooperative');
+    $r->assertSame(1253, $seeded['id_product'] ?? null, 'on the product an employee linked');
+    $r->assertSame('42.000000', $seeded['purchase_price'] ?? null,
+        'carrying the requested purchase price');
+
+    foreach (['id_tax_rules_group', 'price', 'wholesale_price', 'id_shop', 'ean13'] as $catalogue) {
+        $r->assert(!array_key_exists($catalogue, $seeded),
+            'and no catalogue field (' . $catalogue . ')');
+    }
+
+    $r->assertSame(1, count($proposalWrites), 'the proposal is closed once');
+    $r->assertSame('materialized', $proposalWrites[0]['data']['status'] ?? null, 'as materialised');
+    $r->assertSame(1253, $proposalWrites[0]['data']['resulting_id_product'] ?? null,
+        'recording the product');
+    $r->assertSame(500, $proposalWrites[0]['data']['resulting_id_ts_cooperative_product_offer'] ?? null,
+        'and the offer it seeded');
+    $r->assertSame(42, $proposalWrites[0]['data']['materialized_by_employee'] ?? null,
+        'and who did it');
+    $r->assert(strpos($proposalWrites[0]['where'], "`status` = 'approved'") !== false,
+        'guarded by the state it was locked in');
+
+    /* A materialisation onto a product that does not exist is refused. */
+    $db = new InMemoryDb([]);
+    $db->seed('`id_ts_product_proposal` = 77', [$approved]);
+    $review = new $Review(new $Repo($db), recording_audit()['service']);
+    $missing = $review->materialize(77, 42, 999999);
+
+    $r->assertSame($Review::OUTCOME_FAILED, $missing['outcome'],
+        'a product that does not exist cannot be linked');
+    $r->assertSame($Review::REASON_PRODUCT_MISSING, $missing['reason'], 'and says so');
+    $r->assertSame([], $db->writes(), 'writing nothing');
 });
 
 exit($r->summary());
