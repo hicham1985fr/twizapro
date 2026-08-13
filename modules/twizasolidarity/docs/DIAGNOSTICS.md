@@ -678,3 +678,45 @@ from the tab's guarded write list, or the tab no longer requiring POST.
 `revision_customer_path_reaches_promotion` — **ERROR**, source. A
 customer-facing file naming `OfferPromotionRepository` or
 `OfferRevisionReviewService`.
+
+## SSP-5 — ten checks on proposals and the catalogue boundary
+
+**646 checks / 3 known warnings.** Eight read rows, two read source.
+
+`proposal_materialized_without_result` — **ERROR**. A materialised proposal
+missing its product, its offer, its employee or its timestamp: a transaction
+that was not one.
+
+`proposal_product_missing` — **ERROR**. A proposal pointing at a catalogue
+product that no longer exists. The module holds `id_product` across a boundary
+it does not own and without a foreign key, so a deletion reports here.
+
+`proposal_offer_cooperative_mismatch` — **ERROR**. A seeded offer whose
+cooperative or product disagrees with the proposal that produced it.
+
+`proposal_decision_without_employee` — **ERROR**. Every state past `submitted`
+except `withdrawn` is TWIZA's act; `withdrawn` is excluded because the
+cooperative takes it.
+
+`proposal_linked_before_materialisation` — **ERROR**. A proposal carrying a
+product or an offer before it is materialised, which would mean a link written
+outside the only transaction allowed to write one.
+
+`proposal_seeded_offer_not_draft` — **ERROR**. A seeded offer that arrived
+approved, eligible or active would have skipped the third approval entirely
+(ADR-205). Only offers still carrying the seeding note are examined, so an offer
+legitimately approved later is not reported forever.
+
+`proposal_module_writes_catalogue` — **ERROR**, source. Any catalogue write
+anywhere in the module. It reported itself on its first run — its own search
+needles — and now skips the file that must name them (ADR-165, for the seventh
+time).
+
+`proposal_surface_trusts_request_tenant` — **ERROR**, source. The SSP-1
+invariant held against the newest surface.
+
+`proposal_submitted_incomplete` — **WARNING**. A submitted proposal a reviewer
+cannot decide on. A warning rather than an error: submission validates, and this
+catches rows that predate the rule.
+
+`proposal_test_fixtures` — **WARNING**. Fixtures left by a verification run.

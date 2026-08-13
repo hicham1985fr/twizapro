@@ -261,3 +261,23 @@ and the concurrency guarantee are the same statement.
 **The offer machine is still untouched.** `approved` still leads only to
 `suspended` or `archived`. A promotion changes commercial terms; it moves no
 offer status, which is precisely why the revision machine exists (ADR-213).
+
+## The product-proposal machine is built (SSP-5, 2026-08-13)
+
+§3 above is implemented unchanged — all eight states, the same transition table,
+the same actors. `ProductProposalStatus` is the code and a test holds it against
+the specification above, transition by transition.
+
+Two things §3 described that are now enforced by the database rather than by
+intention:
+
+- **one open proposal per cooperative per name**, via a generated column over
+  the non-terminal states and a UNIQUE index — the ADR-211 pattern, keyed on the
+  cooperative and the normalised name because the product does not exist yet;
+- **one proposal per materialised product**, so a catalogue row's provenance
+  cannot be ambiguous.
+
+`approved → materialized` is the only transition that touches anything outside
+this table, and what it touches is a **draft** offer. It never creates a
+catalogue product: that is an employee's act in PrestaShop's own screens, and
+ADR-221 made the absence of a catalogue writer something a diagnostic checks.

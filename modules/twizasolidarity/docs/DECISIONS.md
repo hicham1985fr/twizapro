@@ -5360,3 +5360,91 @@ CLI only, and its own approval.
   against each other by a test. A column that could be promoted but not
   fingerprinted could be overwritten by a stale proposal without the staleness
   ever being noticed.
+
+---
+
+### ADR-221 — Materialisation is linking, and the boundary is now code
+
+- **Date.** 2026-08-13 (SSP-5). **Status.** **accepted.**
+  **Implements D1 and ADR-207 unchanged. Neither is reopened.**
+- **Decision.** SSP-5 ships the product-proposal workflow with materialisation
+  as **linking**: an employee creates or chooses the canonical product in
+  PrestaShop's own catalogue screens and enters its id, and the module records
+  it. **No branch of this module inserts into `ps_product`.**
+- **The three reasons ADR-207 measured are still true**, and the third is the
+  one that matters most: every active product sits on a US-DC 6% tax rules
+  group. A product created by code inherits whatever default is in place and
+  settles wrongly the first time it sells. A person creating a product sees the
+  tax field; a script does not.
+- **What is now enforced rather than promised.** A diagnostic
+  (`proposal_module_writes_catalogue`, ERROR) scans the whole module for a
+  catalogue write, and a test walks every non-test PHP file for the same. Both
+  exempt only the two repositories whose job is to name those statements in
+  order to look for them — the exemption topic 9 already used for
+  `StockIntegrityRepository`, and it covers naming, never performing.
+- **`approved` and `materialized` stay two states**, because a human act in
+  another system stands between them. A proposal that TWIZA wants is not a
+  catalogue product, and recording it as one would be recording a product that
+  does not exist.
+- **Not permanent.** Automated materialisation remains deferred, on exactly the
+  terms ADR-207 set: it becomes reconsiderable when the catalogue tax
+  configuration is corrected and enough materialisations have been done by hand
+  for the rules to be known rather than guessed.
+
+---
+
+### ADR-222 — A materialisation conflict is refused, and the alternative is the owner's
+
+- **Date.** 2026-08-13 (SSP-5). **Status.** **accepted, with one question
+  returned to the product owner.**
+- **The situation.** `uq_ts_offer_coop_product_attr` allows one offer per
+  (cooperative, product, combination) — ADR-205 restated it and it stands. If an
+  employee links an approved proposal to a product the proposing cooperative
+  **already supplies**, there is nowhere to put the seeded offer.
+- **Decision.** Materialisation **refuses**, with a named reason
+  (`cooperative_already_has_an_offer_for_this_product`) that includes the
+  existing offer's code. The proposal stays `approved` and can be materialised
+  onto a different product; nothing is written, nothing is overwritten and
+  nothing is destroyed.
+- **Why refuse rather than link to the existing offer.** Linking would attach a
+  proposal to commercial terms nobody proposed — the existing offer's, which
+  may differ from the ones TWIZA just approved. That is a claim about what a
+  cooperative asked for, and it would be false. The same reasoning ADR-216 used
+  for a stale revision: guessing on somebody's behalf is worse than stopping.
+- **RETURNED TO THE OWNER.** Whether an approved proposal *may* be linked to an
+  existing offer — recording the proposal as that offer's origin without
+  changing its terms — is a business question this phase deliberately does not
+  answer. The refusal is the fail-closed half of the choice and can be relaxed
+  later without rework: the proposal keeps its state, and nothing has to be
+  undone.
+- **One product, one proposal.** A UNIQUE index on `resulting_id_product`
+  additionally prevents two proposals resolving to the same catalogue product,
+  which would make that product's provenance ambiguous. NULL is ignored by a
+  UNIQUE index, so every unmaterialised proposal coexists.
+
+---
+
+### ADR-223 — SSP-5 accepts no media, and says so rather than improvising one
+
+- **Date.** 2026-08-13 (SSP-5). **Status.** **accepted — a deferral, recorded.**
+- **Measured.** The module has **no upload mechanism of any kind**: no
+  `$_FILES`, no `move_uploaded_file`, no `ImageManager`, in any file. ADR-206
+  requires "secure storage outside the web root for documents" as governance
+  and nothing implements it.
+- **Decision.** A product proposal carries **text only** — a name, a
+  description, a suggested category and the cooperative's own reference. No
+  images, no attachments.
+- **Why this is sufficient rather than merely convenient.** A reviewer decides
+  *whether TWIZA wants to carry this product*. A name, a description, a
+  category and the supply terms support that decision; photographs improve it.
+  The workflow is not blocked, and asking a cooperative for photographs out of
+  band costs one message.
+- **Why not build it anyway.** An upload path is not a field. It is MIME and
+  extension validation, size limits, generated filenames, executable-content
+  prevention, storage outside the web root, a delivery controller that
+  re-checks tenancy on every read, retention after rejection, and a backup
+  story PRODUCT-P18 would inherit. Adding that quietly, inside a phase about
+  proposals, is how a second media platform gets built by accident.
+- **RETURNED TO THE OWNER** as a scoped question: if proposal review needs
+  images, it is its own small phase with its own governance, and this ADR is
+  the record that it was considered and deliberately not improvised.

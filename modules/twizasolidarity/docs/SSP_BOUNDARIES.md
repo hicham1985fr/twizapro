@@ -205,3 +205,24 @@ What the review still may not touch is unchanged and now proven by mutation:
 `eligibility_status`, `active`, offer identity, the catalogue, the sale price,
 tax configuration, `stock_available`, the ledger, publications, reservations,
 fulfilments and settlements.
+
+## The catalogue boundary, as built (SSP-5, 2026-08-13)
+
+§4 above said the module writes nothing to `ps_product`. SSP-5 is the phase that
+had a motive to, and did not.
+
+A cooperative proposes a product in words and terms. TWIZA approves the idea —
+creating nothing. A TWIZA employee then creates or selects the canonical product
+in PrestaShop's own catalogue screens, where the tax rules group, the customer
+price, the category and the translations are all visible and all TWIZA's, and
+enters the resulting id. Only then is the proposal `materialized`, and what it
+produces is a **draft** offer.
+
+`writableResources()` is unchanged at three. `PRODUCT_PROPOSAL` has been on that
+list since SSP-1 and this is the phase that activated it, with the same
+operator/owner action split SSP-3B established.
+
+Newly enforced rather than merely stated: `proposal_module_writes_catalogue`
+(ERROR) scans the module for a catalogue write, and topic 630 walks every
+non-test PHP file for the same. Both exempt only the two repositories that must
+name those statements in order to look for them.

@@ -3240,3 +3240,62 @@ the first, no price-history row read or moved. 20 mutations, 20 caught, 288
 files byte-identical afterwards. Live 70/70, residue none, all 12 business
 counters returned, Pilot 1 and `stock_available` byte-identical, and no revision
 was ever created for offer #289.
+
+## SSP-5 — cooperative product proposals (2026-08-13)
+
+**The phase with the motive to write the catalogue, and it did not.** D1 and
+ADR-207 settled that in SSP-0 with three measured reasons, and the third is
+still the one that matters: every active product sits on a US-DC 6% tax rules
+group a code-created product would silently inherit and then settle wrongly
+from. Materialisation is linking an id an employee typed after creating the
+product in PrestaShop's own screens, where the tax field is visible. What is new
+is that the absence is now checked — a source diagnostic and a test each walk
+the module for a catalogue write.
+
+**The catalogue-write scanner reported itself on its first run.** Two offenders,
+both its own search needles. Seventh time this module has hit ADR-165; the file
+that must name the constructs is exempted, exactly as the eligibility scanner
+already was.
+
+**And then the test suite caught the same thing one level up.** Topics 9, 117
+and 137 scan `OfferIntegrityRepository` for destructive SQL, and my new check's
+needles are strings that survive comment-stripping — correctly, because a real
+statement lives in a string too. Topic 9 already had the answer: a
+`$detectorOnly` exemption for `StockIntegrityRepository`, which searches for
+writes and performs none, with its inertness pinned separately. It is
+`$detectorFiles` now and holds two.
+
+**Two production checks were measuring method names, not database access.**
+`access_space_write_action_present` and topic 598 both matched `->update(`,
+which now also matches `$service->update(...)` — a domain command that reaches
+SQL only through a repository that narrows it. Both restated to assert what
+actually matters: the controller holds no Db handle and issues no statement.
+
+**Four of twenty mutations survived the first pass**, and every one was
+invisible to a source scan: dropping the tenant predicate from the SQL while
+leaving the guard clause, editing a submitted proposal, ignoring the
+existing-offer conflict, and accepting a blank rejection reason. Topic 636 was
+written in response — the same answer SSP-3B's topic 620 gave to the same
+question. Twenty of twenty on the second pass.
+
+**The in-memory double answered the wrong query.** Seeding `` `id_product` = 1253 ``
+for the product-existence check also matched the existing-offer lookup, so every
+clean materialisation looked like a conflict. The needle is now one only the
+existence check carries. A double that matches by substring will eventually
+answer a query you did not mean.
+
+**Topic 627 failed against this phase's version bump**, one phase after topic
+619 did the same and was cured. Both now assert the agreement between the
+constants and the newest migration on disk rather than a typed number.
+
+**Two questions went back to the owner rather than being decided quietly:**
+whether an approved proposal may link to an offer that already exists — the
+refusal is the fail-closed half and can be relaxed without rework — and whether
+proposal review needs media, which is an upload subsystem's worth of governance
+and not a field.
+
+11 858 assertions / 0. 273 files lint-clean. 646 diagnostics / 3 known warnings,
+the same three as at preflight. Migration run three times, zero drift after the
+first. 20 mutations, 20 caught, 294 files byte-identical. Live 50/50, residue
+none, all 13 counters returned, **the catalogue never grew**, and product #1253,
+Pilot 1 and `stock_available` are byte-identical.

@@ -1465,3 +1465,42 @@ downstream order-chain proof before assigned-order visibility · correct tax
 configuration and explicit settlement governance before financial visibility
 (ADR-209) · PRODUCT-P17 fair allocation, outside SSP · ADR-201 authoritative
 publication · PRODUCT-P18 release and hardening.
+
+## SSP-5 — Cooperative product proposals and catalogue materialisation — **done** (2026-08-13)
+
+The Flow B half of SSP-0's model: a cooperative may propose a product TWIZA does
+not carry. See [SSP5_PRODUCT_PROPOSALS.md](SSP5_PRODUCT_PROPOSALS.md) and
+ADR-221 … ADR-223.
+
+**The module still does not write `ps_product`, and that is now enforced rather
+than promised.** Approving a proposal creates nothing; an employee creates or
+chooses the canonical product in PrestaShop's own screens — where the tax field
+is visible — and links its id. A source diagnostic and a test each walk the
+whole module for a catalogue write (D1, ADR-207, ADR-221).
+
+**The state machine is the one SSP-0 accepted**, all eight states, with the two
+actor sets partitioning it exactly. `approved` and `materialized` stay separate
+because a human act in another system stands between them.
+
+**Schema 21, module 1.11.0** — one additive table, no backfill. One open
+proposal per cooperative per name and one proposal per materialised product,
+both enforced by MariaDB with the ADR-211 generated-column pattern.
+
+**The seeded offer is a DRAFT** — `unchecked`, `active = 0` — and passes the
+ordinary offer review. The three approvals stay independent (ADR-205).
+
+11 858 assertions / 0 · 273 files lint-clean · 646 diagnostics / 3 known
+warnings · **20 mutations, 20 caught** · migration idempotent across three runs
+· live verification 50/50 with zero residue · the catalogue never grew, and
+Pilot 1 and `stock_available` are byte-identical.
+
+**Two questions returned to the owner**, neither blocking: whether an approved
+proposal may link to an offer that already exists (ADR-222), and whether
+proposal review needs media (ADR-223).
+
+**Next SSP stage not started.** What remains is assigned-order visibility and
+financial visibility, both still gated — `quickorder` contract proof and a real
+downstream order-chain proof for the first, correct tax configuration and
+explicit settlement governance for the second (ADR-209). PRODUCT-P17 fair
+allocation stays outside SSP; ADR-201 authoritative publication and PRODUCT-P18
+release work are unchanged.
