@@ -127,6 +127,9 @@ class SchemaInstaller
            evidence of a request that was made whether or not TWIZA ever
            granted it. Deleting it would erase the asking (SSP-3B). */
         'ts_cooperative_product_offer_revision',
+        /* schema 21 — what a cooperative ASKED TWIZA to carry. Evidence of a
+           request, kept whether or not it was ever granted (SSP-5). */
+        'ts_product_proposal',
     ];
 
     /**
@@ -226,6 +229,9 @@ class SchemaInstaller
            evidence of a request that was made whether or not TWIZA ever
            granted it. Deleting it would erase the asking (SSP-3B). */
         'ts_cooperative_product_offer_revision',
+        /* schema 21 — what a cooperative ASKED TWIZA to carry. Evidence of a
+           request, kept whether or not it was ever granted (SSP-5). */
+        'ts_product_proposal',
     ];
 
     /**
@@ -346,6 +352,10 @@ class SchemaInstaller
            inventing a table to keep the shape tidy would be a lie the
            installer would then act on. */
         '20' => [],
+        /* Schema 21 — the cooperative product proposal (SSP-5, ADR-207). */
+        '21' => [
+            'ts_product_proposal',
+        ],
     ];
 
     /** @var \Db */

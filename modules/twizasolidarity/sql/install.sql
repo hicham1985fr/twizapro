@@ -2348,3 +2348,103 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer_revision` (
   KEY `idx_ts_offer_revision_coop` (`id_ts_cooperative`, `revision_status`),
   KEY `idx_ts_offer_revision_created` (`created_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v21 — cooperative product proposals (SSP-5) ─────────────────────────── */
+
+/*
+   A PROPOSAL IS NOT A PRODUCT, AND NEVER BECOMES ONE BY ITSELF.
+
+   A cooperative describes a product it would like TWIZA to carry and the terms
+   on which it could supply it. TWIZA decides whether it wants the product; a
+   TWIZA EMPLOYEE then creates or selects the canonical PrestaShop product BY
+   HAND and links it here. The module does not INSERT into `ps_product`
+   (D1, ADR-207) — every one of the 16 active products sits on a US-DC 6% tax
+   group that a code-created product would silently inherit.
+
+   Three approvals stay independent (ADR-205): the cooperative, the proposal,
+   and the offer. `materialized` seeds a DRAFT offer and nothing more.
+
+   NO FOREIGN KEYS, matching the module throughout: ids are held across
+   boundaries and integrity is asserted by diagnostics, so a catalogue deletion
+   reports rather than cascades.
+*/
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_product_proposal` (
+  `id_ts_product_proposal` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+  `status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+
+  /* ── What the cooperative is describing. Enough for a decision, and no
+        more — canonical catalogue truth lives in PrestaShop afterwards. ── */
+  `proposed_name` VARCHAR(128) NOT NULL DEFAULT '',
+  `proposed_description` TEXT NULL DEFAULT NULL,
+  `proposed_category_hint` VARCHAR(128) NULL DEFAULT NULL,
+  `cooperative_reference` VARCHAR(64) NULL DEFAULT NULL,
+
+  /* ── What it is asking for. The same terms an offer carries, because an
+        approved proposal seeds a draft offer from exactly these. ── */
+  `requested_purchase_price` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+  `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
+  `preparation_days_min` INT UNSIGNED NOT NULL DEFAULT 0,
+  `preparation_days_max` INT UNSIGNED NOT NULL DEFAULT 0,
+  `production_capacity_quantity` INT UNSIGNED NULL DEFAULT NULL,
+  `production_capacity_period` VARCHAR(8) NULL DEFAULT NULL,
+  `default_supply_mode` VARCHAR(16) NOT NULL DEFAULT 'consignment',
+
+  /* ── The cooperative side. Customer ids only: no name, no email, no
+        address, no IP (ADR-109, ADR-206). ── */
+  `created_by_customer` INT UNSIGNED NOT NULL,
+  `submitted_by_customer` INT UNSIGNED NULL DEFAULT NULL,
+  `submitted_at` DATETIME NULL DEFAULT NULL,
+  `withdrawn_at` DATETIME NULL DEFAULT NULL,
+
+  /* ── TWIZA's decision. `review_reason` is what the cooperative reads. ── */
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `review_reason` VARCHAR(255) NOT NULL DEFAULT '',
+
+  /* ── Materialisation: the canonical product an EMPLOYEE linked, and the
+        draft offer it seeded. Both nullable, because both are absent for
+        every state before `materialized` and stay absent forever for a
+        proposal that was rejected or withdrawn. ── */
+  `resulting_id_product` INT UNSIGNED NULL DEFAULT NULL,
+  `resulting_id_ts_cooperative_product_offer` INT UNSIGNED NULL DEFAULT NULL,
+  `materialized_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `materialized_at` DATETIME NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  /* ONE OPEN PROPOSAL PER COOPERATIVE PER NAME, ENFORCED BY THE ENGINE.
+
+     A cooperative with two live proposals for the same idea gives TWIZA two
+     things to review, and one of them is stale before it is read. MySQL has no
+     partial unique index, so the column carries a hash of the cooperative and
+     the name WHILE the proposal is open and NULL once it is terminal — the
+     pattern ADR-211 proved for membership and ADR-213 reused for revisions.
+     Any number of terminal proposals coexist, and the history survives.
+
+     The state list here must equal ProductProposalStatus::open(). A test holds
+     the two against each other. */
+  `open_proposal_key` CHAR(64)
+      GENERATED ALWAYS AS (
+          IF(`status` IN ('draft','submitted','under_review','changes_requested','approved'),
+             SHA2(CONCAT(`id_ts_cooperative`, '|', LOWER(TRIM(`proposed_name`))), 256),
+             NULL)
+      ) STORED,
+
+  PRIMARY KEY (`id_ts_product_proposal`),
+  UNIQUE KEY `uq_ts_proposal_code` (`code`),
+  UNIQUE KEY `uq_ts_proposal_open` (`open_proposal_key`),
+
+  /* A canonical product is materialised from at most one proposal. Two
+     proposals resolving to one product would make the catalogue row's
+     provenance ambiguous, and NULL is ignored by a UNIQUE index so every
+     unmaterialised proposal coexists. */
+  UNIQUE KEY `uq_ts_proposal_resulting_product` (`resulting_id_product`),
+
+  KEY `idx_ts_proposal_cooperative` (`id_ts_cooperative`, `status`),
+  KEY `idx_ts_proposal_status` (`status`),
+  KEY `idx_ts_proposal_offer` (`resulting_id_ts_cooperative_product_offer`),
+  KEY `idx_ts_proposal_created` (`created_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

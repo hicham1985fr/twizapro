@@ -41,7 +41,7 @@ final class ModuleVersionReconciler
     public const MODULE_NAME = 'twizasolidarity';
 
     /** Every schema version this module has ever defined, in order. */
-    public const EXPECTED_SCHEMA_VERSIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20'];
+    public const EXPECTED_SCHEMA_VERSIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21'];
 
     /**
      * Columns that must exist for the P4 and P5 tables to count as applied.
@@ -80,6 +80,15 @@ final class ModuleVersionReconciler
             'id_ts_cooperative', 'revision_status', 'purchase_price',
             'base_fingerprint', 'created_by_customer', 'pending_offer_key',
         ],
+        /* SSP-5. `resulting_id_product` is the whole materialisation record;
+           a table without it cannot say which catalogue product a proposal
+           became. */
+        'ts_product_proposal' => [
+            'id_ts_product_proposal', 'code', 'id_ts_cooperative', 'status',
+            'proposed_name', 'requested_purchase_price', 'created_by_customer',
+            'resulting_id_product', 'resulting_id_ts_cooperative_product_offer',
+            'open_proposal_key',
+        ],
     ];
 
     /**
@@ -96,6 +105,9 @@ final class ModuleVersionReconciler
         /* Without this one, "at most one pending revision per offer" is a
            sentence in a document rather than a guarantee (D7, ADR-213). */
         'ts_cooperative_product_offer_revision' => ['pending_offer_key'],
+        /* Without this, "one open proposal per cooperative per name" is a
+           sentence in a document rather than a guarantee (SSP-5). */
+        'ts_product_proposal' => ['open_proposal_key'],
     ];
 
     /** @var \Db */
