@@ -226,3 +226,34 @@ Newly enforced rather than merely stated: `proposal_module_writes_catalogue`
 (ERROR) scans the module for a catalogue write, and topic 630 walks every
 non-test PHP file for the same. Both exempt only the two repositories that must
 name those statements in order to look for them.
+
+## The pricing boundary, stated as a boundary (TAX/PRICING closure, 2026-08-13)
+
+§4 said the module writes nothing to `ps_product`. That was a *catalogue* rule.
+The tax work turned it into a *pricing* rule, which is stronger and which
+ADR-224 now records:
+
+> Customer-facing catalogue pricing and tax calculation are delegated to native
+> PrestaShop pricing APIs and tax-rule mechanisms. TWIZA owns the commercial
+> target selling price; `twizasolidarity` does not independently calculate the
+> final customer price or VAT.
+
+**Three prices, never merged.** The cooperative's **purchase price** is this
+module's. TWIZA's **commercial selling price** is the owner's, in the Back
+Office. The **tax** is PrestaShop's. A cooperative may propose the first and
+nothing else; no cooperative action reaches the second or the third.
+
+**Measured, not asserted.** The module contains no `getPriceStatic`, no
+`TaxCalculator`, no `TaxManagerFactory`, no `addTaxes` / `removeTaxes`, no
+`price_display_method`, and **never selects a catalogue price column at all** —
+`ProductCatalogue` reads identity, `active` and the tax *group*, so it can warn
+about it. Money arithmetic exists in exactly two files, `SettlementPolicy` and
+`OfferSelectionPolicy`, both on the cooperative's purchase price.
+
+`writableResources()` is unchanged at three. `neverWritableResources()` is
+unchanged. What is new is that the *reason* the catalogue product is off-limits
+is now the same reason the customer price is: **a second implementation of a
+price is a second answer.**
+
+Enforced by topic 637, which walks every non-test PHP file and was proved against
+six mutations.

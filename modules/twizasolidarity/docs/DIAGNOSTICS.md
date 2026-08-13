@@ -720,3 +720,36 @@ cannot decide on. A warning rather than an error: submission validates, and this
 catches rows that predate the rule.
 
 `proposal_test_fixtures` — **WARNING**. Fixtures left by a verification run.
+
+---
+
+## Catalogue tax quality — what these two checks do and do not claim
+
+`offer_product_tax_quality_warning` — **WARNING**, `OfferIntegrityRepository`.
+Counts offers whose catalogue product uses a tax rules group whose **name**
+matches `US-%` or `%United States%`. Currently **1** (Pilot 1, product #1253 on
+`US-DC Rate (6%)`).
+
+`product_tax_group_warning` — non-blocking, `ProductCatalogue::isRiskyTaxGroup()`,
+shown beside a product on the offers screen.
+
+**What the warning means.** *Catalogue tax configuration requires owner and
+accountant validation before any financial output that depends on tax can be
+considered production-trustworthy.* It is a **catalogue/accounting**
+configuration issue (ADR-017, ADR-050), and **not** a claim that this module
+should compute VAT — it never was, and ADR-224 makes that explicit.
+
+**What it does not detect**, established by TAX-GOV-1 and unchanged:
+
+- a **Moroccan** group carrying a wrong rate — the name still starts with `MA`;
+- `id_tax_rules_group = 0` — `isRiskyTaxGroup()` returns `false` for `<= 0` and
+  the diagnostic's `INNER JOIN` drops those rows. **Four products, 224 order
+  lines, reported by nothing.**
+
+**The designed improvement**, deferred deliberately: resolve the *actual*
+applicable rule for `PS_SHOP_COUNTRY_ID` rather than matching a group name, and
+distinguish a foreign group, an absent group, an unexpected rate and a
+not-yet-approved classification. It is **not implemented**, because the expected
+rate is exactly what remains undecided — writing the check now would encode an
+answer nobody has given. **The existing warning is not weakened or removed in
+the meantime.**
