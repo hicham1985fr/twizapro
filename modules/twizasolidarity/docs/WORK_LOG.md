@@ -3415,3 +3415,59 @@ re-confirmed at execution rather than trusted from this document.
 
 Every one of the sixteen rows still reads `OWNER/ACCOUNTANT CLASSIFICATION
 REQUIRED`. That is the deliverable, not a shortfall.
+
+---
+
+## TAX / PRICING boundary closed — the phase that ended by not building anything *(2026-08-13)*
+
+TAX-FIX-1 Gate A produced a 64-cell table proving a target TTC survives any of
+four Moroccan rates, and the honest reading of that table is not "now build the
+engine". It is **the engine already exists and it is PrestaShop's**.
+`TaxCalculator::removeTaxes()` gave the base price; `addTaxes()` gave it back,
+exact at two decimals, sixteen products by four rates. `Product.php:3969-3978`
+kept every discounted price without touching a `specific_price` row. There was
+nothing left for a module to compute, and a second implementation of a price is
+just a second answer waiting to disagree with the first.
+
+So this phase closed the scope instead of continuing it. **One ADR, one test
+topic, no production code changed, no business data written.**
+
+**The boundary was already true — that was worth measuring rather than assuming.**
+The module contains no `getPriceStatic`, no `TaxCalculator`, no
+`TaxManagerFactory`, no `addTaxes`/`removeTaxes`, no `price_display_method`, and
+it **never selects a catalogue price column at all** — `ProductCatalogue` reads
+identity, `active` and the tax *group*, precisely so it can warn about it. Money
+arithmetic lives in two files, both supply-domain. `seedDraftOffer` writes no
+catalogue field. The batch snapshot is copied from the offer at
+`ReceivingCommitService:489`, so a later catalogue price or tax change cannot
+reach a historical cooperative payment. **Nothing contradicted the architecture,
+which is the answer the STOP condition was there to catch.**
+
+**Topic 637 pins it, and it took four attempts to make it honest.** Two of my
+first mutations survived because I planted them in comments — which
+`strip_php_comments()` correctly removes, so those were bad mutations, not a weak
+test. A third survived for a real reason: my needle was `` `product_shop` `` with
+both backticks, and a table name in this codebase reads
+`_DB_PREFIX_ . 'product_shop`, so the opening backtick never adjoins it and the
+check matched nothing. And the first run failed on the two **validators**, which
+name `wholesale_price` in order to **forbid** it — ADR-165's self-matching
+scanner, for the eighth time, the guard reported as the breach. Final score:
+**six mutations, six caught, 268 files byte-identical.**
+
+**ADR-224 supersedes a direction, not a decision.** ADR-017, ADR-050, ADR-127,
+ADR-204, ADR-207, ADR-209 and ADR-221 all stand unedited, and both tax documents
+stay in full. Nothing was deleted; the product matrix is still there for the day
+an accountant fills in the one column it is waiting on.
+
+**The roadmap reassessment turned up something the phase numbering had hidden.**
+SSP-6 and SSP-7 are both blocked, both on business decisions rather than
+engineering. But SSP-2's recorded scope was "authenticated read-only area **and
+onboarding**", and only the first half ever shipped:
+`OwnedResource::COOPERATIVE` sits in **neither** `writableResources()` nor
+`neverWritableResources()`, which is exactly the shape of something nobody
+decided. A cooperative still cannot edit its own profile. That is a non-financial
+workflow, ADR-209 explicitly exempts it from the tax gate, and it is the smallest
+coherent thing left to do.
+
+11 869 assertions / 0. 646 diagnostics / 3 known warnings. 273 files lint-clean.
+Eleven fingerprints identical. `_PS_MODE_DEV_` false. Nothing started.

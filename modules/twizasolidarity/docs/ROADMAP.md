@@ -1602,3 +1602,64 @@ and is still **not sufficient** — an accountant-backed classification and sepa
 settlement governance both remain.
 
 **Seven waves designed, none executed**, #1253 last. **Gate B not entered.**
+
+---
+
+## TAX / PRICING boundary closed — **done** (2026-08-13)
+
+**Scope closure, not a correction.** No product, price, tax group, tax rule,
+customer group, specific price, order, `stock_available`, offer, batch, ledger,
+publication or membership row was written. No migration; **version and schema
+stay 1.11.0 / 21**. One ADR, one test topic, no production code changed.
+
+**The broad TAX-FIX direction is superseded** by [ADR-224](DECISIONS.md), which
+records the narrowest rule that does the job:
+
+> Customer-facing catalogue pricing and tax calculation are delegated to native
+> PrestaShop pricing APIs and tax-rule mechanisms. TWIZA owns the commercial
+> target selling price; `twizasolidarity` does not independently calculate the
+> final customer price or VAT.
+
+**Gate A's own evidence is why.** PrestaShop's `TaxCalculator` preserved a target
+TTC exactly across 16 active products × 4 Moroccan rates, and
+`classes/Product.php:3969-3978` preserved every discounted price with no
+`specific_price` row touched. Nothing was missing that a module had to supply, so
+building one would only have produced a **second answer**.
+
+**Three prices, never merged** — the cooperative's purchase price (this module),
+TWIZA's commercial selling price (the owner, in the Back Office), and the tax
+(PrestaShop). No cooperative action reaches the second or the third.
+
+**Verified rather than asserted:** the module contains no `getPriceStatic`, no
+`TaxCalculator`, no `TaxManagerFactory`, no `addTaxes`/`removeTaxes`, no
+`price_display_method`, and **never selects a catalogue price column**. Money
+arithmetic lives in exactly two supply-domain policies. Topic 637 pins all of it;
+**six mutations, six caught.**
+
+**Tax classification stays owner/accountant catalogue configuration**, exempt
+must be distinguishable from unconfigured where accounting requires it, and the
+US-DC evidence and its WARNING are **preserved, not weakened** — reclassified as
+a catalogue/accounting issue, which is what they always were.
+
+**TAX-GOV-1 and TAX-FIX-1 Gate A remain as evidence.** Nothing is deleted; the
+matrix stays available the day an accountant fills it in.
+
+### SSP roadmap, reassessed from the repository
+
+| Phase | Status |
+|---|---|
+| SSP-0 … SSP-5 | **done** |
+| **SSP-2 onboarding half** | **never delivered** — SSP-2's recorded scope is "authenticated read-only area **and onboarding**"; the read-only area shipped, the cooperative-facing profile write did not. `OwnedResource::COOPERATIVE` is in **neither** `writableResources()` nor `neverWritableResources()` |
+| SSP-6 assigned-order visibility | **blocked** — `quickorder` contract proof and a real downstream order chain. Measured: reservations, fulfilments, settlements, returns, shipments **all 0**; `TS_CONTRACT_ENTRY_POINT` **false** |
+| SSP-7 financial visibility | **blocked** — 16 of 16 active products still on no Moroccan group, **and** settlement governance is a separate unmet clause (ADR-209) |
+
+**Both remaining gates are business decisions, not engineering work**, and
+**neither blocks non-financial cooperative workflow** — ADR-209 says so in terms.
+
+**Recommended next stage: SSP-2B — cooperative profile maintenance.** The
+cooperative editing its own descriptive profile, with TWIZA re-verifying. It
+touches no price, no tax, no order and no settlement; it reuses the
+operator/owner action matrix SSP-3B built and the audit trail SSP-1 built; and it
+closes scope SSP-2 declared and did not deliver. **Documents stay out** — ADR-223
+deferred the upload subsystem, and this stage must not smuggle it in.
+**Not started.**
