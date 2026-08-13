@@ -5529,3 +5529,90 @@ CLI only, and its own approval.
     `product_shop` read; pins money arithmetic to exactly two supply-domain
     policies; and pins the batch snapshot to the offer. **Six mutations, six
     caught.**
+
+---
+
+### ADR-225 — A real allocation opportunity is an append-only historical fact
+
+- **Date.** 2026-08-13 (P17-B). **Status.** **accepted.**
+- **Context.** P17-C proved fairness cannot be recomputed from mutable rows: an
+  offer's price, a cooperative's status and a batch's stock all move, so a
+  fairness figure derived from them changes retroactively. The architecture
+  review named the missing artefact — nothing records which cooperatives were
+  eligible for a **real** order, and the shop has taken 602 of them.
+- **Decision.** The opportunity record is **append-only**, and every candidate
+  fact is a **snapshot copied at the instant the customer asked**, never a join
+  to a live row. The only mutations permitted are the three outcome timestamps,
+  and each is **write-once**: every `UPDATE` carries `IS NULL` in its `WHERE`,
+  so a replayed event can fill a value but never move one.
+- **Alternatives.** *(a) Derive the candidate pool on demand.* Rejected — it is
+  the defect P17-C was written to expose. *(b) Columns on `ps_order_detail`.*
+  Rejected: it would make research data an order fact, inside the table the
+  shop's invoicing reads, and PrestaShop core tables are not TWIZA's to extend.
+- **Consequences.** Three TWIZA-owned tables at schema 22. A later change to an
+  offer, a cooperative or the catalogue cannot rewrite what was observed —
+  proved by mutation and by a live check that edits an offer and re-reads the
+  snapshot. Corrections, if ever needed, must be compensating rows.
+
+---
+
+### ADR-226 — Observation is not assignment, and the code cannot express assignment
+
+- **Date.** 2026-08-13 (P17-B). **Status.** **accepted.**
+- **Context.** The cheapest way for an observer to become an allocator is for
+  somebody to add one column. P17-B records which cooperatives *could* have
+  served a demand; **none was chosen**, and P17-D is where that question is
+  even asked.
+- **Decision.** No field, method or mode may imply that observing a seller
+  means assigning it. The shadow column is named
+  **`would_select_id_ts_cooperative`**, which cannot be misread. The repository
+  has no `assign()`, `select()`, `allocate()` or `decide()`. The Back Office
+  panel is read-only and offers **no action of any kind** — no apply, no
+  confirm, no button.
+  **`ObservationMode::operationalModes()` returns an empty array**, and a test
+  asserts it stays empty, so adding `automatic` means deleting an assertion that
+  says why you should not.
+- **Consequences.** Enforced by test **and** by an ERROR diagnostic,
+  `observation_behaves_like_allocation`, which scans for assignment-shaped
+  column names and for an observer reaching an operational writer. Mutations
+  that rename the shadow column to `assigned_seller` or add an `assignSeller()`
+  method are caught.
+
+---
+
+### ADR-227 — Fairness history starts when observation starts; no backfill is fabricated
+
+- **Date.** 2026-08-13 (P17-B). **Status.** **accepted.**
+- **Context.** 602 real orders already exist. It is tempting to derive a
+  candidate pool for each of them and start with a full history.
+- **Decision.** **No backfill.** A pre-P17-B order has no record of which
+  cooperatives were eligible when it was placed, and it cannot be reconstructed
+  — offers, statuses and stock have all moved since. Deriving one from today's
+  rows would invent a past, and would manufacture seller assignments that never
+  happened.
+- **Consequences.** Every cooperative starts with `prior_opportunity_count = 0`,
+  which is the truth. The migration contains no backfill step and a test asserts
+  it contains none. Analysing the historical orders remains available as a
+  separate, explicitly governed decision — not a silent migration step.
+
+---
+
+### ADR-228 — The observer is fail-safe: a research record can never break an order
+
+- **Date.** 2026-08-13 (P17-B). **Status.** **accepted.**
+- **Context.** Observation runs inside `actionValidateOrder`, on a live shop,
+  after the customer has committed. It also runs first, deliberately, so it
+  sees the ~99 % of orders that carry no TWIZA plan token and return early.
+- **Decision.** Every public entry point of both observers is wrapped in
+  `catch (\Throwable)`; neither rethrows, and neither can produce the
+  non-empty string the `quickorder` bridge treats as a **veto**. Failures are
+  **logged, not swallowed silently**. No observation error may decrement stock,
+  refuse an order, reserve capacity, change customer output or create a partial
+  assignment.
+- **Why not fail loudly.** The order already exists and the customer has already
+  paid attention. A research record is not worth one broken order.
+- **Consequences.** Proved by mutation: narrowing the catch to `RuntimeException`
+  is caught. The observation block sits before the early return, in its own
+  `try`, so a failure cannot reach the reservation and fulfilment logic below.
+  The observer is switched **OFF** by default, and a row written while off is an
+  ERROR diagnostic.

@@ -1829,3 +1829,57 @@ the invariant it was meant to test; topic 646 was written for exactly those.
 **Next: P17-B — the opportunity record in observe mode.** Every limitation of
 this phase reduces to the same missing artefact: nothing records which sellers
 were eligible for a *real* order. **Not started.**
+
+---
+
+## P17-B — Real allocation opportunity record — **done, observing OFF** (2026-08-13)
+
+**Schema 22 · module 1.12.0 · three append-only tables · observation installed
+OFF.** No order routed, no seller chosen, no stock moved, no button that would
+change that. See [P17B_REAL_OPPORTUNITY_OBSERVATION.md](P17B_REAL_OPPORTUNITY_OBSERVATION.md).
+
+**The observation point was traced, not invented.** `actionValidateOrder` is the
+only place with real volume — and the module's existing handler **returns early**
+for any order without a TWIZA plan token, which is all 602 of them. The
+observation therefore sits **first, in its own `try`, before that return**, or it
+would never see a customer. A second hook, `actionOrderStatusPostUpdate`, records
+outcomes and nothing else.
+
+**`demand_seen` and `demand_confirmed` are kept apart**, because 602 orders
+produced 246 confirmations and 144 deliveries. Q2 is now a query rather than an
+intuition, and P17-B answers it for nobody.
+
+**Observation is not assignment (ADR-226)**, and the code cannot express the
+second: the shadow column is `would_select_id_ts_cooperative`, the repository has
+no `assign()`/`select()`/`allocate()`/`decide()`, the BO panel has **no action**,
+and `operationalModes()` returns an empty array that a test keeps empty.
+
+**Eligibility is SSP-3A's, verbatim** — every excluded candidate is retained with
+the production reason, because a record listing only survivors cannot answer *why
+not me*. **No backfill** (ADR-227): 602 historical orders cannot say who was
+eligible when they were placed, and inventing it would manufacture assignments
+nobody made.
+
+**Geography is recorded, never invented.** `customer_region_resolved` is NULL and
+stays NULL until a resolver exists; a mutation that fabricates a region is caught.
+
+**12 604 assertions / 0** (+620) · **301 files lint-clean** · **653 diagnostics /
+3 known warnings**, six added and all zero · migration idempotent across three
+runs with **zero drift** · **16 mutations, 15 caught**, the survivor proved
+redundantly guarded · **live 33/33, residue none**, driven read-only against a
+real historical order with TEST cooperatives.
+
+**Six mutations survived the first pass** — including one that made the observer
+**SELECT** customer names and phones without storing them, which passed every
+other assertion in the suite.
+
+**A defect in PrestaShop's own API cost an hour and is worth recording:**
+`Db::insert()` with `$null_values = true` converts an **empty string to SQL
+NULL** (`classes/db/Db.php:460`) — the mirror of the pitfall this project already
+knew. Four `NOT NULL DEFAULT ''` columns were made nullable, because "no
+exclusion reason" genuinely is the absence of one.
+
+**Next: turn observation on, and wait.** Then the outcome mapping for this shop's
+custom cancellation states, and the postcode→region resolver — both narrower than
+the engine and both removing a limitation the record will otherwise keep
+reporting. **Not started.**

@@ -3651,3 +3651,65 @@ Nothing was written. 12 001 assertions / 0. 292 files lint-clean. 647
 diagnostics / the same 3 known warnings. 287 files byte-identical after
 mutations. Eleven production fingerprints unchanged, `_PS_MODE_DEV_` false,
 schema 21.
+
+## P17-B — the record that had to refuse to know things *(2026-08-13)*
+
+Most of this phase was spent deciding what **not** to write down.
+
+The customer's region is the clearest case. Every fairness policy P17-C compared
+wants it, and the shop has a `city` field sitting right there — 580 of 788
+saying `-`, 33 saying `City`, 20 saying `À définir`. Inferring a region from
+that would have produced a column full of confident nonsense that no later
+analysis could distinguish from truth. So `customer_region_resolved` is NULL, it
+is expected to stay NULL, and a mutation that fabricates region 6 fails the
+suite. The same for rating, capacity nobody declared, and category
+specialisation that does not exist as a relation: `fact_unavailable` is a value,
+and it is evidence about the system rather than about the seller.
+
+**Six mutations survived the first pass**, and the sharpest one taught me
+something I had got wrong. I had checked that no PII column exists on the
+opportunity table and that no candidate field is customer-shaped — and then a
+mutation added `firstname`, `lastname` and `phone` to the *geography SELECT*,
+stored none of them, and passed everything. Not storing a name is not the same as
+not asking for one: by the time you have selected it, it is in memory, in the
+slow-query log, and one careless column away from the table. The assertion that
+catches it now exists because the mutation embarrassed the assertions that did
+not.
+
+**PrestaShop cost an hour, and the cause is worth writing down.**
+`Db::insert()` with `$null_values = true` turns an **empty string into SQL
+NULL** — `classes/db/Db.php:460`, `$null_values && ($value['value'] === '' || null === $value['value'])`.
+This project already had the mirror of that lesson recorded, that `false` there
+turns NULL into `''`. So an eligible candidate, whose exclusion reason is
+legitimately empty, was silently rejected by a `NOT NULL` column while the
+*ineligible* candidate inserted fine — one row of two, no exception, because
+`addCandidate` catches. The honest fix was not a sentinel string: "no exclusion
+reason" genuinely is the absence of one, so four columns became nullable.
+
+**Two contract mismatches came from picking up an interrupted pass.** I found a
+`OpportunityObserver` I had started and an `AllocationOpportunityObserver` that
+was more complete and used the ledger correctly — so I deleted mine rather than
+keep two answers to the same question, which is the failure mode this programme
+guards against everywhere else. Then the surviving observer called
+`repository->record()` and `priorFor()` against a repository that offered
+`open()` + `addCandidate()` and `priorCounts()`, and declared `observeLine(): array`
+while returning the repository's `int`. Both were found by running the thing
+rather than by reading it.
+
+**One mutation survives and should.** Removing the duplicate guard from
+`record()` changes nothing, because `open()` checks again and a UNIQUE index
+checks after that. Removing **both** is caught. Same shape as P17-C's
+determinism finding: a single-mutation methodology cannot catch a redundantly
+guaranteed invariant, and the answer is the double mutation as evidence, not
+deleting a guard so the other becomes testable.
+
+**And the observation point was an argument with the existing code.**
+`hookActionValidateOrder` returns early for any order without a plan token —
+which is all 602 of them. An observer placed anywhere after that would have seen
+nothing, forever, and reported healthily. It goes first, in its own `try`, and a
+test asserts the ordering rather than trusting it.
+
+Nothing production moved. Eleven fingerprints identical, Pilot 1 intact, zero
+rows in all three new tables, observation OFF, `_PS_MODE_DEV_` false. 12 604
+assertions / 0. 653 diagnostics / the same 3 known warnings. 296 files
+byte-identical after mutations. Live 33/33 with no residue.
