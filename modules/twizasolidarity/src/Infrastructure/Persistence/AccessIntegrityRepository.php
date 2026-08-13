@@ -210,9 +210,19 @@ final class AccessIntegrityRepository
         if (is_file($controller)) {
             $code = self::stripComments((string) file_get_contents($controller));
 
-            if (preg_match('/\b(INSERT\s+INTO|UPDATE\s+`|DELETE\s+FROM)\b/i', $code)
-                || strpos($code, '->insert(') !== false
-                || strpos($code, '->update(') !== false) {
+            /* DATABASE ACCESS, not method names.
+             *
+             * `->update(` also matches `$service->update(...)`, a domain
+             * command SSP-5 added which reaches SQL only through a repository
+             * that narrows it — the opposite of the defect this check exists
+             * for. The controller must hold no Db handle and issue no
+             * statement, and that is what is measured. */
+            if (preg_match('/\b(INSERT\s+INTO|UPDATE\s+`|DELETE\s+FROM|SELECT\s+)\b/i', $code)
+                || strpos($code, 'Db::getInstance') !== false
+                || strpos($code, '->executeS(') !== false
+                || strpos($code, '->getValue(') !== false
+                || strpos($code, '->getRow(') !== false
+                || strpos($code, 'pSQL(') !== false) {
                 $offenders[] = 'cooperativespace.php';
             }
         }

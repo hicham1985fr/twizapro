@@ -133,6 +133,17 @@ final class OfferIntegrityRepository
             $this->promotionWritesForbiddenColumn(),
             $this->reviewActionUnguarded(),
             $this->customerPathReachesPromotion(),
+            /* SSP-5 — cooperative product proposals. */
+            $this->materializedWithoutResult(),
+            $this->proposalProductMissing(),
+            $this->proposalOfferCooperativeMismatch(),
+            $this->proposalDecisionWithoutEmployee(),
+            $this->proposalLinkedTooEarly(),
+            $this->seededOfferNotDraft(),
+            $this->moduleWritesCatalogue(),
+            $this->proposalSurfaceTrustsRequestTenant(),
+            $this->submittedProposalIncomplete(),
+            $this->testFixtureProposals(),
         ];
     }
 
@@ -1602,5 +1613,256 @@ final class OfferIntegrityRepository
             'SHOW COLUMNS FROM `' . _DB_PREFIX_ . pSQL($table) . '` LIKE \'' . pSQL($column) . '\'');
 
         return is_array($rows) && $rows !== [];
+    }
+
+    /* ═══════════════ SSP-5 — cooperative product proposals ═══════════════ */
+
+    /**
+     * A materialised proposal with nothing to show for it.
+     *
+     * `materialized` means an employee linked a canonical product and a draft
+     * offer was seeded, in one transaction. A row in that state missing either
+     * is a transaction that was not one.
+     */
+    private function materializedWithoutResult(): array
+    {
+        if (!$this->tableExists(ProductProposalRepository::TABLE)) {
+            return $this->staticResult('proposal_materialized_without_result', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . ProductProposalRepository::TABLE . '` p
+                 WHERE p.`status` = "materialized"
+                   AND (p.`resulting_id_product` IS NULL
+                        OR p.`resulting_id_ts_cooperative_product_offer` IS NULL
+                        OR p.`materialized_by_employee` IS NULL
+                        OR p.`materialized_at` IS NULL)';
+
+        return $this->result('proposal_materialized_without_result', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT p.`code` ' . $from);
+    }
+
+    /**
+     * A proposal pointing at a catalogue product that no longer exists.
+     *
+     * The module holds `id_product` across a boundary it does not own and
+     * without a foreign key, so a deletion in PrestaShop reports here rather
+     * than cascading (the same reasoning as `offer_product_missing`).
+     */
+    private function proposalProductMissing(): array
+    {
+        if (!$this->tableExists(ProductProposalRepository::TABLE)) {
+            return $this->staticResult('proposal_product_missing', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . ProductProposalRepository::TABLE . '` p
+                 LEFT JOIN `' . _DB_PREFIX_ . 'product` pr ON pr.`id_product` = p.`resulting_id_product`
+                 WHERE p.`resulting_id_product` IS NOT NULL AND pr.`id_product` IS NULL';
+
+        return $this->result('proposal_product_missing', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT p.`code` ' . $from);
+    }
+
+    /**
+     * A proposal whose resulting offer belongs to somebody else.
+     *
+     * The seeded offer takes its cooperative from the proposal, in one
+     * statement. These disagreeing would mean one cooperative's proposal
+     * produced another's supply arrangement — a commercial claim about the
+     * wrong party.
+     */
+    private function proposalOfferCooperativeMismatch(): array
+    {
+        if (!$this->tableExists(ProductProposalRepository::TABLE)) {
+            return $this->staticResult('proposal_offer_cooperative_mismatch', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . ProductProposalRepository::TABLE . '` p
+                 INNER JOIN `' . $this->offers() . '` o
+                     ON o.`id_ts_cooperative_product_offer` = p.`resulting_id_ts_cooperative_product_offer`
+                 WHERE p.`resulting_id_ts_cooperative_product_offer` IS NOT NULL
+                   AND (o.`id_ts_cooperative` <> p.`id_ts_cooperative`
+                        OR o.`id_product` <> p.`resulting_id_product`)';
+
+        return $this->result('proposal_offer_cooperative_mismatch', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT p.`code` ' . $from);
+    }
+
+    /**
+     * A decision with nobody behind it.
+     *
+     * Every state past `submitted` except `withdrawn` is TWIZA's act.
+     * `withdrawn` is excluded because the cooperative takes it.
+     */
+    private function proposalDecisionWithoutEmployee(): array
+    {
+        if (!$this->tableExists(ProductProposalRepository::TABLE)) {
+            return $this->staticResult('proposal_decision_without_employee', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . ProductProposalRepository::TABLE . '` p
+                 WHERE p.`status` IN ("under_review", "changes_requested", "approved",
+                                      "rejected", "materialized")
+                   AND (p.`reviewed_by_employee` IS NULL OR p.`reviewed_by_employee` = 0
+                        OR p.`reviewed_at` IS NULL)';
+
+        return $this->result('proposal_decision_without_employee', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT p.`code` ' . $from);
+    }
+
+    /**
+     * A proposal that carries a catalogue product it has no right to.
+     *
+     * Only a materialised proposal links a product. Anything earlier holding
+     * one means a link was written outside the transaction that is supposed to
+     * be the only way to write it.
+     */
+    private function proposalLinkedTooEarly(): array
+    {
+        if (!$this->tableExists(ProductProposalRepository::TABLE)) {
+            return $this->staticResult('proposal_linked_before_materialisation', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . ProductProposalRepository::TABLE . '` p
+                 WHERE p.`status` <> "materialized"
+                   AND (p.`resulting_id_product` IS NOT NULL
+                        OR p.`resulting_id_ts_cooperative_product_offer` IS NOT NULL)';
+
+        return $this->result('proposal_linked_before_materialisation', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT p.`code` ' . $from);
+    }
+
+    /**
+     * A seeded offer that arrived approved, eligible or active.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE THREE APPROVALS ARE INDEPENDENT (ADR-205).                  │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * A proposal being approved says TWIZA wants the product. It never says
+     * this cooperative may supply it on these terms — that is the offer's own
+     * review. An offer that arrived approved would have skipped it.
+     *
+     * Only offers still carrying the seeding note are examined: once an
+     * employee has approved one through the ordinary review it is expected to
+     * be approved, and this check must not then report it forever.
+     */
+    private function seededOfferNotDraft(): array
+    {
+        if (!$this->tableExists(ProductProposalRepository::TABLE)) {
+            return $this->staticResult('proposal_seeded_offer_not_draft', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . ProductProposalRepository::TABLE . '` p
+                 INNER JOIN `' . $this->offers() . '` o
+                     ON o.`id_ts_cooperative_product_offer` = p.`resulting_id_ts_cooperative_product_offer`
+                 WHERE p.`resulting_id_ts_cooperative_product_offer` IS NOT NULL
+                   AND o.`notes_internal` LIKE "%Seeded from cooperative product proposal%"
+                   AND (o.`active` = 1 OR o.`eligibility_status` = "eligible")';
+
+        return $this->result('proposal_seeded_offer_not_draft', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT o.`code` ' . $from);
+    }
+
+    /**
+     * Anything in this module writing to the PrestaShop catalogue.
+     *
+     * The module has never written to `ps_product` — zero INSERT, UPDATE or
+     * DELETE in its whole source — and D1/ADR-207 made that a decision rather
+     * than a habit. This watches the sentence, because the phase that would
+     * break it is the one that finds manual materialisation tedious.
+     */
+    private function moduleWritesCatalogue(): array
+    {
+        $offenders = [];
+
+        /* This file must NAME the constructs in order to look for them, and a
+           scanner that reads its own needles reports itself. The module has
+           paid for that six times already — ADR-165 — and this check did it
+           again on its very first run, reporting two offenders that were its
+           own search terms. */
+        foreach ($this->source->paths(['src', 'controllers']) as $path) {
+            if (basename($path) === 'OfferIntegrityRepository.php') {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            foreach (['INSERT INTO `\' . _DB_PREFIX_ . \'product',
+                      'UPDATE `\' . _DB_PREFIX_ . \'product',
+                      'DELETE FROM `\' . _DB_PREFIX_ . \'product',
+                      'insert(\'product\'', 'update(\'product\'', 'delete(\'product\'',
+                      'new \Product(', 'new Product('] as $write) {
+                if (strpos($code, $write) !== false) {
+                    $offenders[] = basename($path) . ': ' . trim($write);
+                }
+            }
+        }
+
+        return $this->staticResult('proposal_module_writes_catalogue',
+            self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
+    }
+
+    /**
+     * The proposal write surface trusting a request-supplied cooperative.
+     *
+     * The SSP-1 invariant, held against the newest surface: an identifier may
+     * name a row; it can never establish the context that judges it.
+     */
+    private function proposalSurfaceTrustsRequestTenant(): array
+    {
+        $offenders = [];
+
+        foreach ($this->source->paths(['src/Application/Proposal', 'controllers/front']) as $path) {
+            $code = $this->source->withoutComments($path);
+
+            foreach (['id_ts_cooperative', 'id_cooperative', 'cooperative_id'] as $tenant) {
+                if (preg_match('/(getValue|_GET|_POST|_REQUEST)\s*[\(\[]\s*[\'"][^\'"]*'
+                    . preg_quote($tenant, '/') . '/i', $code)) {
+                    $offenders[] = basename($path) . ' reads ' . $tenant . ' from the request';
+                }
+            }
+        }
+
+        return $this->staticResult('proposal_surface_trusts_request_tenant',
+            self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
+    }
+
+    /**
+     * A submitted proposal TWIZA cannot actually decide on.
+     *
+     * Submission validates, but `changes_requested` lets the cooperative edit
+     * and resubmit, and a shop restored from an older dump may hold rows that
+     * predate the rule. A reviewer opening a proposal with no description has
+     * a dead end, not a decision.
+     */
+    private function submittedProposalIncomplete(): array
+    {
+        if (!$this->tableExists(ProductProposalRepository::TABLE)) {
+            return $this->staticResult('proposal_submitted_incomplete', self::SEVERITY_WARNING, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . ProductProposalRepository::TABLE . '` p
+                 WHERE p.`status` IN ("submitted", "under_review")
+                   AND (TRIM(p.`proposed_name`) = ""
+                        OR p.`proposed_description` IS NULL
+                        OR TRIM(p.`proposed_description`) = ""
+                        OR p.`requested_purchase_price` <= 0)';
+
+        return $this->result('proposal_submitted_incomplete', self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from, 'SELECT p.`code` ' . $from);
+    }
+
+    /** TEST fixtures left behind by a verification run. */
+    private function testFixtureProposals(): array
+    {
+        if (!$this->tableExists(ProductProposalRepository::TABLE)) {
+            return $this->staticResult('proposal_test_fixtures', self::SEVERITY_WARNING, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . ProductProposalRepository::TABLE . '` p
+                 WHERE p.`proposed_name` LIKE "TEST-SSP5%"';
+
+        return $this->result('proposal_test_fixtures', self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from, 'SELECT p.`code` ' . $from);
     }
 }
