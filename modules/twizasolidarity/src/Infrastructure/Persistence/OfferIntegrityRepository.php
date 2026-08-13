@@ -123,6 +123,16 @@ final class OfferIntegrityRepository
             $this->revisionActionMatrixWidened(),
             $this->revisionDecidedWithoutEmployee(),
             $this->testFixtureRevisions(),
+            /* SSP-4 — review, decision and promotion. */
+            $this->approvedRevisionNotPromoted(),
+            $this->decisionWithoutEmployee(),
+            $this->openRevisionCarryingDecision(),
+            $this->approvedPriceChangeWithoutHistory(),
+            $this->priceProvenanceCrossesOffers(),
+            $this->promotionSkipsFingerprint(),
+            $this->promotionWritesForbiddenColumn(),
+            $this->reviewActionUnguarded(),
+            $this->customerPathReachesPromotion(),
         ];
     }
 
@@ -1215,5 +1225,382 @@ final class OfferIntegrityRepository
 
         return $this->result('revision_test_fixtures', self::SEVERITY_WARNING,
             'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /* ═══════════════ SSP-4 — review, decision and promotion ═══════════════ */
+
+    /**
+     * An approved revision whose terms never reached the offer.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE ONE THING THE PROMOTION TRANSACTION EXISTS TO PREVENT.      │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * Approval promotes eight columns and closes the revision in one
+     * transaction, so this can only be non-zero if the transaction was not one
+     * — a rollback that half-committed, a hand-edited row, or a restore from a
+     * dump taken mid-write. Compared column by column, with NULL treated as a
+     * value rather than as "no opinion".
+     */
+    private function approvedRevisionNotPromoted(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_approved_not_promoted', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $r = _DB_PREFIX_ . OfferRevisionRepository::TABLE;
+        $o = $this->offers();
+
+        $from = 'FROM `' . $r . '` r
+                 INNER JOIN `' . $o . '` o
+                     ON o.`id_ts_cooperative_product_offer` = r.`id_ts_cooperative_product_offer`
+                 WHERE r.`revision_status` = "approved"
+                   AND (o.`purchase_price` <> r.`purchase_price`
+                        OR o.`minimum_quantity` <> r.`minimum_quantity`
+                        OR NOT (o.`maximum_quantity` <=> r.`maximum_quantity`)
+                        OR o.`preparation_days_min` <> r.`preparation_days_min`
+                        OR o.`preparation_days_max` <> r.`preparation_days_max`
+                        OR NOT (o.`production_capacity_quantity` <=> r.`production_capacity_quantity`)
+                        OR NOT (o.`production_capacity_period` <=> r.`production_capacity_period`)
+                        OR o.`default_supply_mode` <> r.`default_supply_mode`)';
+
+        return $this->result('revision_approved_not_promoted', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /**
+     * A decision with nobody behind it, or no moment attached to it.
+     *
+     * Every terminal state except `withdrawn` is TWIZA's act, and a decision
+     * that cannot name its employee is the record this table exists to make
+     * impossible to lose. `withdrawn` is deliberately excluded: the
+     * cooperative takes that one, and no employee is involved.
+     */
+    private function decisionWithoutEmployee(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_decision_without_employee', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+                 WHERE r.`revision_status` IN ("approved", "rejected", "conflict")
+                   AND (r.`decided_by_employee` IS NULL OR r.`decided_by_employee` = 0
+                        OR r.`decided_at` IS NULL)';
+
+        return $this->result('revision_decision_without_employee', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /**
+     * A revision still open for review that already carries a decision.
+     *
+     * The reverse of the check above, and it catches a different fault: a
+     * decision that was written and then somehow not accompanied by the state
+     * change, which would leave the revision reviewable a second time by
+     * somebody who cannot see that it was already answered.
+     */
+    private function openRevisionCarryingDecision(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_open_but_decided', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+                 WHERE r.`revision_status` IN ("draft", "submitted")
+                   AND (r.`decided_by_employee` IS NOT NULL OR r.`decided_at` IS NOT NULL
+                        OR r.`decision_reason` <> "")';
+
+        return $this->result('revision_open_but_decided', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /**
+     * An approved price change with no journal row behind it.
+     *
+     * The price journal is the operational record of what an offer has cost
+     * over time, and settlement reconciliation reads it. An approval that moved
+     * the price without appending to it would leave a gap nothing else can
+     * reconstruct.
+     *
+     * Only checked where the provenance column exists — before schema 20 the
+     * link between a price row and the revision that caused it is not recorded,
+     * and guessing at it would produce false findings.
+     */
+    private function approvedPriceChangeWithoutHistory(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)
+            || !$this->columnExists(OfferRepository::TABLE_PRICE_HISTORY, 'id_ts_offer_revision')) {
+            return $this->staticResult('revision_price_change_unjournalled', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $r = _DB_PREFIX_ . OfferRevisionRepository::TABLE;
+        $h = _DB_PREFIX_ . OfferRepository::TABLE_PRICE_HISTORY;
+
+        /* An approved revision whose price differs from the row BEFORE it, and
+           for which no history row names it. */
+        $from = 'FROM `' . $r . '` r
+                 WHERE r.`revision_status` = "approved"
+                   AND NOT EXISTS (
+                       SELECT 1 FROM `' . $h . '` h
+                       WHERE h.`id_ts_offer_revision` = r.`id_ts_offer_revision`)
+                   AND EXISTS (
+                       SELECT 1 FROM `' . $h . '` h2
+                       WHERE h2.`id_ts_cooperative_product_offer` = r.`id_ts_cooperative_product_offer`
+                         AND h2.`new_price` <> r.`purchase_price`
+                         AND h2.`changed_at` <= r.`decided_at`)';
+
+        return $this->result('revision_price_change_unjournalled', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /**
+     * A price row whose provenance points at another offer's revision.
+     *
+     * The link is written by one statement inside the promotion transaction,
+     * so it can only be wrong if something else wrote it. It would misattribute
+     * one cooperative's price change to another's proposal, which is a
+     * commercial claim about the wrong party.
+     */
+    private function priceProvenanceCrossesOffers(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)
+            || !$this->columnExists(OfferRepository::TABLE_PRICE_HISTORY, 'id_ts_offer_revision')) {
+            return $this->staticResult('revision_price_provenance_mismatch', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . OfferRepository::TABLE_PRICE_HISTORY . '` h
+                 INNER JOIN `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+                     ON r.`id_ts_offer_revision` = h.`id_ts_offer_revision`
+                 WHERE h.`id_ts_offer_revision` IS NOT NULL
+                   AND r.`id_ts_cooperative_product_offer` <> h.`id_ts_cooperative_product_offer`';
+
+        return $this->result('revision_price_provenance_mismatch', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT h.`id_ts_offer_price_history` ' . $from);
+    }
+
+    /**
+     * The promotion path stopped checking the fingerprint, or checks it early.
+     *
+     * Two different faults, one check. A promotion with no comparison at all
+     * would overwrite newer terms with a stale proposal. A comparison made
+     * BEFORE the lock proves only that the offer was unchanged at a moment
+     * that has already passed (ADR-216, ADR-218).
+     */
+    private function promotionSkipsFingerprint(): array
+    {
+        $offenders = [];
+
+        foreach ($this->source->paths(['src/Application/Offer']) as $path) {
+            if (basename($path) !== 'OfferRevisionReviewService.php') {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            /* ORDERING IS ONLY MEANINGFUL WITHIN ONE METHOD.
+             *
+             * The first version of this check compared the file positions of
+             * `lockOffer(` and `matches(` and reported the service as broken:
+             * the lock lives in `loadUnderLock()`, which is declared at the
+             * bottom of the class, while the comparison is in `approve()` near
+             * the top. Text position is not execution order, and a check that
+             * confuses them reports correct code. Each claim below is made
+             * against the method that has to satisfy it. */
+            $approve = self::methodBody($code, 'approve');
+            $load = self::methodBody($code, 'loadUnderLock');
+            $file = basename($path);
+
+            if (strpos($approve, 'OfferTermsFingerprint::matches(') === false) {
+                $offenders[] = $file . ': approve() makes no fingerprint comparison';
+            }
+
+            /* The row it compares must be the LOCKED one. `approve()` gets its
+               offer from `loadUnderLock()` and from nowhere else. */
+            if (strpos($load, 'lockOffer(') === false) {
+                $offenders[] = $file . ': the offer is never locked';
+            }
+
+            if (strpos($approve, "\$loaded['offer']") === false
+                && strpos($approve, '$offer = $loaded') === false) {
+                $offenders[] = $file . ': approve() does not take its offer from the locked read';
+            }
+
+            /* Lock order, documented and enforced: revision, then offer. */
+            $lockRevision = strpos($load, 'lockRevision(');
+            $lockOffer = strpos($load, 'lockOffer(');
+
+            if ($lockRevision === false || $lockOffer === false || $lockRevision > $lockOffer) {
+                $offenders[] = $file . ': locks are not taken revision-then-offer';
+            }
+
+            /* And within approve(), comparing precedes promoting. */
+            $compare = strpos($approve, 'OfferTermsFingerprint::matches(');
+            $promote = strpos($approve, 'promoteTerms(');
+
+            if ($compare !== false && $promote !== false && $compare > $promote) {
+                $offenders[] = $file . ': terms are promoted before the fingerprint is compared';
+            }
+        }
+
+        return $this->staticResult('revision_promotion_skips_fingerprint',
+            self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
+    }
+
+    /**
+     * The promotion writes a column it may not write.
+     *
+     * `promoteTerms()` builds its row from a literal list. A column outside
+     * `promotableColumns()` appearing in it would mean an approval could change
+     * an offer's status, eligibility, activity or identity — which is exactly
+     * the reason promotion does not go through `OfferRepository::save()`.
+     */
+    private function promotionWritesForbiddenColumn(): array
+    {
+        $offenders = [];
+
+        foreach ($this->source->paths(['src/Infrastructure/Persistence']) as $path) {
+            if (basename($path) !== 'OfferPromotionRepository.php') {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+            $start = strpos($code, 'function promoteTerms(');
+
+            if ($start === false) {
+                $offenders[] = 'promoteTerms() is missing';
+
+                continue;
+            }
+
+            $rest = substr($code, $start);
+            $end = strpos($rest, "\n    public function ", 1);
+            $body = $end === false ? $rest : substr($rest, 0, $end);
+
+            foreach (OfferPromotionRepository::protectedColumns() as $forbidden) {
+                if (strpos($body, "'" . $forbidden . "' =>") !== false) {
+                    $offenders[] = 'promoteTerms() writes ' . $forbidden;
+                }
+            }
+        }
+
+        return $this->staticResult('revision_promotion_writes_forbidden_column',
+            self::SEVERITY_ERROR, count($offenders), implode(', ', $offenders));
+    }
+
+    /**
+     * A review decision reachable without a POST, a token or a permission.
+     *
+     * PrestaShop requires an authenticated employee and a valid admin token
+     * before a `ModuleAdminController` action runs, and this module's offers
+     * tab additionally requires `tabAccess['edit']` and a POST for every write.
+     * A review action outside that guarded list would inherit none of it.
+     */
+    private function reviewActionUnguarded(): array
+    {
+        $offenders = [];
+
+        foreach ($this->source->paths(['controllers/admin']) as $path) {
+            if (basename($path) !== 'AdminTsCooperativeOffersController.php') {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            foreach (['submitTsRevisionApprove', 'submitTsRevisionReject'] as $action) {
+                if (strpos($code, $action) === false) {
+                    $offenders[] = $action . ' is missing';
+
+                    continue;
+                }
+
+                /* It must appear in the write-actions list, which is what
+                   applies the permission and POST checks. */
+                $guard = strpos($code, '$writeActions = [');
+                $listEnd = $guard === false ? false : strpos($code, '];', $guard);
+
+                if ($guard === false || $listEnd === false
+                    || strpos(substr($code, $guard, $listEnd - $guard), $action) === false) {
+                    $offenders[] = $action . ' is not in the guarded write list';
+                }
+            }
+
+            if (strpos($code, "REQUEST_METHOD'] !== 'POST'") === false) {
+                $offenders[] = 'the tab no longer requires POST for writes';
+            }
+        }
+
+        return $this->staticResult('revision_review_action_unguarded',
+            self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
+    }
+
+    /**
+     * A customer-facing file can reach the promotion writer.
+     *
+     * `OfferPromotionRepository` is the only class that may write an offer's
+     * terms, and it is employee-side. It lives in its own file precisely so
+     * that a customer path holding a reference to it is a visible fact rather
+     * than a possibility (ADR-215, ADR-218).
+     */
+    private function customerPathReachesPromotion(): array
+    {
+        $offenders = [];
+        $customerFacing = [
+            'CooperativeOfferRevisionService.php',
+            'CooperativeSpaceReadModel.php',
+            'CooperativeSpaceRepository.php',
+            'OfferRevisionRepository.php',
+            'cooperativespace.php',
+        ];
+
+        foreach ($this->source->paths(['src', 'controllers/front']) as $path) {
+            if (!in_array(basename($path), $customerFacing, true)) {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            foreach (['OfferPromotionRepository', 'OfferRevisionReviewService'] as $employeeOnly) {
+                if (strpos($code, $employeeOnly) !== false) {
+                    $offenders[] = basename($path) . ' names ' . $employeeOnly;
+                }
+            }
+        }
+
+        return $this->staticResult('revision_customer_path_reaches_promotion',
+            self::SEVERITY_ERROR, count($offenders), implode(', ', $offenders));
+    }
+
+    /**
+     * One method's body, so an ordering claim is made about the method that
+     * has to satisfy it rather than about where a file happens to declare it.
+     *
+     * Slices to the next declaration of any visibility, with no upper bound —
+     * a fixed window is a guess about how long a method is allowed to be.
+     */
+    private static function methodBody(string $code, string $method): string
+    {
+        $start = strpos($code, 'function ' . $method . '(');
+
+        if ($start === false) {
+            return '';
+        }
+
+        $rest = substr($code, $start);
+
+        if (preg_match('/\n    (?:(?:final|abstract|public|private|protected|static)\s+)+function /',
+            $rest, $m, PREG_OFFSET_CAPTURE, 1) === 1) {
+            return substr($rest, 0, $m[0][1]);
+        }
+
+        return $rest;
+    }
+
+    /** Does a column exist? Used to keep pre-schema-20 shops quiet. */
+    private function columnExists(string $table, string $column): bool
+    {
+        $rows = $this->db->executeS(
+            'SHOW COLUMNS FROM `' . _DB_PREFIX_ . pSQL($table) . '` LIKE \'' . pSQL($column) . '\'');
+
+        return is_array($rows) && $rows !== [];
     }
 }
