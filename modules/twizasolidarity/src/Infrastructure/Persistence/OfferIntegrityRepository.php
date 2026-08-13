@@ -22,11 +22,16 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Access\CooperativeAction;
+use Twiza\Solidarity\Domain\Access\CooperativeRole;
+use Twiza\Solidarity\Domain\Access\OwnedResource;
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 use Twiza\Solidarity\Domain\Offer\CapacityPeriod;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
+use Twiza\Solidarity\Domain\Offer\OfferRevisionStatus;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
+use Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
@@ -105,6 +110,19 @@ final class OfferIntegrityRepository
             /* SSP-3A — one canonical eligibility rule. */
             $this->approvedOfferOnInactiveProduct(),
             $this->eligibilityRuleDuplicatedOutsidePolicy(),
+            /* SSP-3B — cooperative offer revisions. */
+            $this->revisionCardinalityGuardMissing(),
+            $this->revisionTwoPendingForOffer(),
+            $this->revisionWithoutOffer(),
+            $this->revisionCooperativeMismatch(),
+            $this->revisionFingerprintIncomplete(),
+            $this->revisionBaseMoved(),
+            $this->customerPathReachesOfferWriter(),
+            $this->supplyConsumerReadsRevisions(),
+            $this->writeSurfaceTrustsRequestTenant(),
+            $this->revisionActionMatrixWidened(),
+            $this->revisionDecidedWithoutEmployee(),
+            $this->testFixtureRevisions(),
         ];
     }
 
@@ -785,5 +803,417 @@ final class OfferIntegrityRepository
             'sample' => implode(', ', $offenders),
             'target' => 'AdminTsCooperativeOffers',
         ];
+    }
+    /* ═══════════════ SSP-3B — cooperative offer revisions ═══════════════ */
+
+    /**
+     * The database is not enforcing "one pending revision per offer".
+     *
+     * D7 says that rule is the DATABASE'S, not PHP's, because two simultaneous
+     * requests can both pass a check made before either wrote. If the generated
+     * column or its unique index is missing — a hand-edited schema, a restore
+     * from a dump taken mid-migration — the guarantee silently becomes a hope.
+     *
+     * ERROR, and it is the first thing to fix: every other revision check below
+     * assumes this one passes.
+     */
+    private function revisionCardinalityGuardMissing(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_cardinality_guard_missing',
+                self::SEVERITY_ERROR, 1, 'the revision table does not exist');
+        }
+
+        $table = _DB_PREFIX_ . OfferRevisionRepository::TABLE;
+        $missing = [];
+
+        $column = $this->db->executeS(
+            'SHOW COLUMNS FROM `' . $table . '` LIKE \'pending_offer_key\'');
+
+        if (!is_array($column) || $column === []) {
+            $missing[] = 'pending_offer_key column';
+        }
+
+        $index = $this->db->executeS(
+            'SHOW INDEX FROM `' . $table . '` WHERE `Key_name` = \'uq_ts_offer_revision_pending\'');
+
+        if (!is_array($index) || $index === []) {
+            $missing[] = 'uq_ts_offer_revision_pending index';
+        } elseif ((int) $index[0]['Non_unique'] !== 0) {
+            $missing[] = 'the pending index exists but is not unique';
+        }
+
+        return $this->staticResult('revision_cardinality_guard_missing',
+            self::SEVERITY_ERROR, count($missing), implode(', ', $missing));
+    }
+
+    /**
+     * Two revisions of one offer are both still open.
+     *
+     * The unique index makes this impossible, which is exactly why it is worth
+     * asking: a count above zero means the guard above is gone, and two
+     * reviewers are about to disagree about which proposal is the real one.
+     */
+    private function revisionTwoPendingForOffer(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_two_pending_for_offer', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM (SELECT `id_ts_cooperative_product_offer` AS o
+                       FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '`
+                       WHERE `revision_status` IN ("draft","submitted")
+                       GROUP BY `id_ts_cooperative_product_offer`
+                       HAVING COUNT(*) > 1) d';
+
+        return $this->result('revision_two_pending_for_offer', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT d.o ' . $from);
+    }
+
+    /** A revision whose offer has been deleted. Evidence pointing at nothing. */
+    private function revisionWithoutOffer(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_offer_missing', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+                 LEFT JOIN `' . _DB_PREFIX_ . OfferRepository::TABLE . '` o
+                     ON o.`id_ts_cooperative_product_offer` = r.`id_ts_cooperative_product_offer`
+                 WHERE o.`id_ts_cooperative_product_offer` IS NULL';
+
+        return $this->result('revision_offer_missing', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /**
+     * A revision whose cooperative is not its offer's cooperative.
+     *
+     * The revision carries the cooperative denormalised so the tenant
+     * predicate never depends on a join. That is only safe while the two
+     * agree, and this is the check that says so — a disagreement is a tenant
+     * boundary that has already been crossed somewhere.
+     */
+    private function revisionCooperativeMismatch(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_cooperative_mismatch', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+                 INNER JOIN `' . _DB_PREFIX_ . OfferRepository::TABLE . '` o
+                     ON o.`id_ts_cooperative_product_offer` = r.`id_ts_cooperative_product_offer`
+                 WHERE o.`id_ts_cooperative` <> r.`id_ts_cooperative`';
+
+        return $this->result('revision_cooperative_mismatch', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /**
+     * A revision with no usable base fingerprint.
+     *
+     * SSP-4 refuses a stale revision by recomputing this and comparing. A row
+     * whose fingerprint is empty or the wrong length cannot be compared at
+     * all, so it would either be approved without the check or refused forever
+     * — and neither is a decision anybody took.
+     */
+    private function revisionFingerprintIncomplete(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_base_fingerprint_incomplete', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+                 WHERE CHAR_LENGTH(r.`base_fingerprint`) <> 64
+                    OR r.`base_fingerprint` REGEXP \'[^0-9a-f]\'';
+
+        return $this->result('revision_base_fingerprint_incomplete', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /**
+     * A pending revision whose offer has moved underneath it.
+     *
+     * WARNING, not an error. It is the ordinary consequence of TWIZA editing an
+     * offer while a cooperative had a proposal open, and SSP-4 will refuse the
+     * approval as a conflict when it happens. Reporting it lets an operator
+     * tell the cooperative before the refusal, rather than after.
+     *
+     * Computed in PHP because the fingerprint's canonicalisation lives in the
+     * domain, and a second implementation of it in SQL is the exact defect
+     * ADR-212 spent a phase removing.
+     */
+    private function revisionBaseMoved(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_base_moved', self::SEVERITY_WARNING, 0, '');
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT r.`code`, r.`base_fingerprint`,
+                    o.`purchase_price`, o.`minimum_quantity`, o.`maximum_quantity`,
+                    o.`preparation_days_min`, o.`preparation_days_max`,
+                    o.`production_capacity_quantity`, o.`production_capacity_period`,
+                    o.`default_supply_mode`
+             FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+             INNER JOIN `' . _DB_PREFIX_ . OfferRepository::TABLE . '` o
+                 ON o.`id_ts_cooperative_product_offer` = r.`id_ts_cooperative_product_offer`
+             WHERE r.`revision_status` IN ("draft","submitted")');
+
+        $stale = [];
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if (!OfferTermsFingerprint::matches((string) $row['base_fingerprint'],
+                OfferTermsFingerprint::of(OfferTermsFingerprint::extract($row)))) {
+                $stale[] = (string) $row['code'];
+            }
+        }
+
+        return $this->staticResult('revision_base_moved', self::SEVERITY_WARNING,
+            count($stale), implode(', ', array_slice($stale, 0, self::SAMPLE_LIMIT)));
+    }
+
+    /**
+     * A cooperative-facing path that can reach the broad offer writer.
+     *
+     * `OfferRepository::save()` writes the WHOLE offer row — `status`,
+     * `eligibility_status` and `active` included. It is the employee's writer.
+     * A customer-facing file that names it is one call away from letting a form
+     * approve its own offer, and no amount of care in the calling code makes
+     * that safe to leave lying around (ADR-215).
+     *
+     * ERROR. Source, through `ModuleSourceIndex` (ADR-199), comments stripped
+     * (ADR-165) — this file discusses the class by name and would otherwise
+     * report itself.
+     */
+    private function customerPathReachesOfferWriter(): array
+    {
+        $offenders = [];
+
+        foreach ($this->customerFacingClosure() as $name => $code) {
+            /* Naming `OfferRepository::TABLE` in a scoped SELECT is fine and is
+               what the revision repository legitimately does. The danger is the
+               WRITERS: `save()` writes the whole offer row including `status`,
+               `eligibility_status` and `active`, and `changeStatus()` moves the
+               offer's own machine. Neither belongs on a customer path. */
+            if (strpos($code, 'OfferRepository') === false) {
+                continue;
+            }
+
+            if (preg_match('/->\s*(save|changeStatus)\s*\(/', $code) === 1) {
+                $offenders[] = $name;
+            }
+        }
+
+        sort($offenders);
+        $offenders = array_values(array_unique($offenders));
+
+        return $this->staticResult('revision_write_path_reaches_offer_writer',
+            self::SEVERITY_ERROR, count($offenders), implode(', ', $offenders));
+    }
+
+    /**
+     * Every module class a front controller can actually reach.
+     *
+     * REACHABILITY, NOT A DIRECTORY, AND NOT AN EXEMPTION LIST.
+     *
+     * The first version of the check above scanned `src/Application/Offer`
+     * wholesale and reported `CooperativeStateCascade` — an employee-triggered
+     * class that names `OfferRepository::TABLE` and no customer can reach. The
+     * honest fix was not to exempt it by name, which is how a scanner goes
+     * blunt one file at a time; it was to ask the question the check is really
+     * asking. A class is customer-facing when a front controller can get to it.
+     *
+     * Starts at `controllers/front`, follows this module's own `use`
+     * statements, and stops when nothing new appears.
+     *
+     * @return array<string, string> basename → comment-stripped source
+     */
+    private function customerFacingClosure(): array
+    {
+        $base = dirname(__DIR__, 2);
+        $seen = [];
+        $queue = [];
+
+        foreach ($this->source->paths(['controllers/front']) as $path) {
+            if (substr($path, -4) === '.php' && basename($path) !== 'index.php') {
+                $queue[] = $path;
+            }
+        }
+
+        while ($queue !== []) {
+            $path = array_shift($queue);
+            $name = basename($path);
+
+            if (isset($seen[$name]) || !is_file($path)) {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+            $seen[$name] = $code;
+
+            /* `use Twiza\Solidarity\Application\Offer\Something;` → the file it
+               names. Anything outside this module's namespace is not ours to
+               follow. */
+            if (preg_match_all('/use\s+Twiza\\\\Solidarity\\\\([A-Za-z0-9_\\\\]+);/', $code, $m) === 0) {
+                continue;
+            }
+
+            foreach ($m[1] as $class) {
+                $queue[] = $base . '/src/' . str_replace('\\', '/', $class) . '.php';
+            }
+        }
+
+        return $seen;
+    }
+
+    /**
+     * A supply-eligibility consumer that reads the revision table.
+     *
+     * The whole of SSP-3B rests on one sentence: a pending revision is not an
+     * offer. The moment availability, replenishment, the back office listing or
+     * the cooperative read model joins this table to decide what can supply,
+     * a proposal nobody approved is operational.
+     *
+     * ERROR, and source-level, because it is a mistake that would pass every
+     * behavioural test on a shop with no pending revisions.
+     */
+    private function supplyConsumerReadsRevisions(): array
+    {
+        $consumers = [
+            'src/Infrastructure/Persistence/AvailabilityRepository.php',
+            'src/Application/Replenishment/ReplenishmentOfferSelectionService.php',
+            'src/Infrastructure/Persistence/OfferRepository.php',
+            'src/Infrastructure/Persistence/CooperativeSpaceRepository.php',
+            'src/Domain/Offer/OfferSupplyEligibility.php',
+        ];
+
+        $offenders = [];
+
+        foreach ($consumers as $relative) {
+            $path = dirname(__DIR__, 3) . '/' . $relative;
+
+            if (!is_file($path)) {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            if (strpos($code, OfferRevisionRepository::TABLE) !== false
+                || strpos($code, 'OfferRevisionRepository') !== false
+                || strpos($code, 'ts_offer_revision') !== false) {
+                $offenders[] = basename($relative);
+            }
+        }
+
+        sort($offenders);
+
+        return $this->staticResult('revision_read_by_supply_consumer',
+            self::SEVERITY_ERROR, count($offenders), implode(', ', $offenders));
+    }
+
+    /**
+     * A write surface that takes the cooperative from the request.
+     *
+     * The SSP-1 invariant, asserted against the files that can now be posted
+     * to: a client-supplied identifier may name a row, never a tenant. A
+     * `getValue('id_ts_cooperative')` anywhere in a front controller or a
+     * write service is that invariant already broken.
+     */
+    private function writeSurfaceTrustsRequestTenant(): array
+    {
+        $offenders = [];
+        $paths = $this->source->paths(['controllers/front', 'src/Application/Offer']);
+
+        foreach ($paths as $path) {
+            if (substr($path, -4) !== '.php') {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            if (preg_match('/(getValue|_REQUEST|_POST|_GET)\s*[\(\[]\s*[\'"][^\'"]*(id_ts_cooperative|cooperative_id)/i', $code) === 1) {
+                $offenders[] = basename($path);
+            }
+        }
+
+        sort($offenders);
+
+        return $this->staticResult('revision_write_surface_trusts_request_tenant',
+            self::SEVERITY_ERROR, count($offenders), implode(', ', $offenders));
+    }
+
+    /**
+     * An action a role should not have, granted by the matrix.
+     *
+     * D2 and D3 are a decision about who speaks for a cooperative, and they
+     * live in one table (`CooperativeAction::matrix()`). This asserts the two
+     * that matter at runtime rather than only in the test suite: an operator
+     * cannot submit and cannot withdraw. A shop running a patched build with a
+     * widened matrix reports it here.
+     */
+    private function revisionActionMatrixWidened(): array
+    {
+        $violations = [];
+
+        foreach ([CooperativeAction::SUBMIT, CooperativeAction::WITHDRAW] as $privileged) {
+            if (CooperativeAction::permits(CooperativeRole::OPERATOR,
+                OwnedResource::OFFER_REVISION, $privileged)) {
+                $violations[] = 'operator may ' . $privileged;
+            }
+        }
+
+        /* And nothing at all on the offer itself: a cooperative proposes, it
+           does not write the operational record (ADR-213). */
+        foreach (CooperativeAction::all() as $action) {
+            foreach (CooperativeRole::all() as $role) {
+                if (CooperativeAction::permits($role, OwnedResource::OFFER, $action)) {
+                    $violations[] = $role . ' may ' . $action . ' the offer itself';
+                }
+            }
+        }
+
+        return $this->staticResult('revision_action_matrix_widened',
+            self::SEVERITY_ERROR, count($violations), implode(', ', $violations));
+    }
+
+    /**
+     * A revision that reached a review outcome without an employee.
+     *
+     * SSP-3B writes no approval, rejection or conflict at all, so any row in
+     * one of those states already came from somewhere this phase does not
+     * have. When SSP-4 ships, the same check keeps meaning what it means:
+     * a decision is an employee's act or it is not a decision.
+     */
+    private function revisionDecidedWithoutEmployee(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_decided_without_employee', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $states = implode(',', array_map(static function (string $s): string {
+            return '"' . pSQL($s) . '"';
+        }, OfferRevisionStatus::reviewOutcomes()));
+
+        $from = 'FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+                 WHERE r.`revision_status` IN (' . $states . ')
+                   AND (r.`decided_by_employee` IS NULL OR r.`decided_by_employee` = 0)';
+
+        return $this->result('revision_decided_without_employee', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
+    }
+
+    /** TEST fixtures left behind by a verification harness. */
+    private function testFixtureRevisions(): array
+    {
+        if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
+            return $this->staticResult('revision_test_fixtures', self::SEVERITY_WARNING, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
+                 WHERE r.`code` LIKE "TEST-%"';
+
+        return $this->result('revision_test_fixtures', self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);
     }
 }
