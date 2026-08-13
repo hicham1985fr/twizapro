@@ -643,7 +643,13 @@ final class CartContextIntegrityRepository
            template still fires this, which is the point — the storefront is
            the surface where an unreviewed page does the most damage
            (ADR-114, ADR-203). */
-        $allowed = ['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl'];
+        /* SSP-3B adds a fourth, and it is a PARTIAL of the third rather than a
+           new page: `_revision-form.tpl` is included by the cooperative area
+           and is unreachable on its own. The underscore is the convention, and
+           it is deliberately not a blanket exemption — a template without one
+           is a new surface and still fires. */
+        $allowed = ['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl',
+            '_revision-form.tpl'];
         $unexpected = [];
 
         foreach ([_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/front',

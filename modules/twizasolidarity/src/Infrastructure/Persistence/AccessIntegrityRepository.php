@@ -157,11 +157,17 @@ final class AccessIntegrityRepository
     }
 
     /**
-     * Has a write control appeared on the read-only surface?
+     * Has an UNGOVERNED write control appeared on the cooperative surface?
      *
-     * SSP-2 ships a window. A form or a submit button on it would be the first
-     * sign that somebody started writing through it before the phase that
-     * governs writing arrived.
+     * SSP-2 shipped a window and this check counted forms, because a form then
+     * would have been the first sign somebody started writing before the phase
+     * that governs writing arrived. That phase is SSP-3B, and it ships forms.
+     *
+     * The check is not retired — it is asked properly. A form is an offender
+     * when it is not governed: no CSRF token, or a field outside the eight
+     * terms a cooperative may propose. And the half that never depended on the
+     * phase is unchanged: the controller must issue no SQL of its own,
+     * whatever it renders (ADR-215).
      */
     private function spaceSurfaceHasWriteAction(): array
     {
@@ -183,9 +189,19 @@ final class AccessIntegrityRepository
                stripped the comments (ADR-165). */
             $markup = preg_replace('/\{\*.*?\*\}/s', '', (string) file_get_contents($template));
 
-            if (preg_match('/<form\b/i', (string) $markup)
-                || preg_match('/type\s*=\s*[\'"]submit/i', (string) $markup)) {
-                $offenders[] = 'cooperativespace.tpl';
+            foreach ($this->ungovernedForms((string) $markup, 'cooperativespace.tpl') as $offender) {
+                $offenders[] = $offender;
+            }
+        }
+
+        /* Its partials too. A form moved into an include would otherwise
+           leave the page looking clean while the door stayed open. */
+        foreach ((array) glob(self::moduleBase() . '/views/templates/front/_*.tpl') as $partial) {
+            $markup = preg_replace('/\{\*.*?\*\}/s', '',
+                (string) file_get_contents((string) $partial));
+
+            foreach ($this->ungovernedForms((string) $markup, basename((string) $partial)) as $offender) {
+                $offenders[] = $offender;
             }
         }
 
@@ -208,6 +224,56 @@ final class AccessIntegrityRepository
             'sample' => implode(', ', $offenders),
             'target' => 'AdminTsCooperativeUsers',
         ];
+    }
+
+    /**
+     * Forms on the cooperative surface that are not governed.
+     *
+     * Ungoverned means one of two things, and both are the same failure with
+     * different symptoms: the form carries no CSRF token, so a third-party page
+     * can submit it; or it names an input outside the eight terms a cooperative
+     * may propose, so something the policy never reviewed can arrive in a POST.
+     *
+     * @return string[]
+     */
+    private function ungovernedForms(string $markup, string $where): array
+    {
+        if (preg_match_all('/<form\b.*?<\/form>/is', $markup, $forms) === 0) {
+            return [];
+        }
+
+        /* Every input the module's own surface is allowed to post. The eight
+           terms, the action, the two identifiers and the token — nothing else
+           has a reader on the other side. */
+        $allowed = ['token', 'ts_revision_action', 'ts_offer_id', 'ts_revision_id'];
+
+        foreach (\Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint::fields() as $field) {
+            $allowed[] = 'ts_' . $field;
+        }
+
+        $offenders = [];
+
+        foreach ($forms[0] as $index => $form) {
+            $reasons = [];
+
+            if (strpos($form, 'name="token"') === false) {
+                $reasons[] = 'no CSRF token';
+            }
+
+            if (preg_match_all('/name="([a-z0-9_]+)"/i', $form, $names) > 0) {
+                foreach (array_unique($names[1]) as $name) {
+                    if (!in_array($name, $allowed, true)) {
+                        $reasons[] = 'unreviewed field ' . $name;
+                    }
+                }
+            }
+
+            if ($reasons !== []) {
+                $offenders[] = $where . ' form#' . ($index + 1) . ' (' . implode(', ', $reasons) . ')';
+            }
+        }
+
+        return $offenders;
     }
 
     /** @return string[] */
