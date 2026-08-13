@@ -104,6 +104,17 @@ final class CooperativeAction
                     self::VIEW, self::CREATE, self::EDIT, self::SUBMIT, self::WITHDRAW,
                 ],
             ],
+
+            /* SSP-5. The same split, for the same reason: describing a
+               product is preparation, and asking TWIZA to carry it speaks
+               for the cooperative. `writableResources()` has listed this
+               resource since SSP-1; this is the phase that activates it. */
+            OwnedResource::PRODUCT_PROPOSAL => [
+                CooperativeRole::OPERATOR => [self::VIEW, self::CREATE, self::EDIT],
+                CooperativeRole::OWNER => [
+                    self::VIEW, self::CREATE, self::EDIT, self::SUBMIT, self::WITHDRAW,
+                ],
+            ],
         ];
     }
 

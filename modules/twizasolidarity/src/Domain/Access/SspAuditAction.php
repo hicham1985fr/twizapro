@@ -63,6 +63,27 @@ final class SspAuditAction
      */
     public const REVISION_REFUSED = 'offer_revision.refused';
 
+    /* ── SSP-5 — cooperative product proposals ───────────────────────── */
+
+    public const PROPOSAL_CREATED = 'product_proposal.created';
+    public const PROPOSAL_UPDATED = 'product_proposal.updated';
+    public const PROPOSAL_SUBMITTED = 'product_proposal.submitted';
+    public const PROPOSAL_WITHDRAWN = 'product_proposal.withdrawn';
+
+    /**
+     * A decision or a materialisation, by an employee.
+     *
+     * The SSP trail records the cooperative's actions and the refusals; an
+     * employee decision is recorded HERE as well as on the proposal row
+     * because it is the one event a cooperative can be told about and cannot
+     * see the back office for.
+     */
+    public const PROPOSAL_REVIEWED = 'product_proposal.reviewed';
+    public const PROPOSAL_MATERIALIZED = 'product_proposal.materialized';
+
+    /** A proposal write a cooperative asked for and did not get. */
+    public const PROPOSAL_REFUSED = 'product_proposal.refused';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -81,6 +102,13 @@ final class SspAuditAction
             self::REVISION_SUBMITTED,
             self::REVISION_WITHDRAWN,
             self::REVISION_REFUSED,
+            self::PROPOSAL_CREATED,
+            self::PROPOSAL_UPDATED,
+            self::PROPOSAL_SUBMITTED,
+            self::PROPOSAL_WITHDRAWN,
+            self::PROPOSAL_REVIEWED,
+            self::PROPOSAL_MATERIALIZED,
+            self::PROPOSAL_REFUSED,
             self::UNKNOWN,
         ];
     }
@@ -130,6 +158,13 @@ final class SspAuditAction
             self::REVISION_SUBMITTED => 'Revision submitted for review',
             self::REVISION_WITHDRAWN => 'Revision withdrawn',
             self::REVISION_REFUSED => 'Revision write refused',
+            self::PROPOSAL_CREATED => 'Product proposal drafted',
+            self::PROPOSAL_UPDATED => 'Product proposal edited',
+            self::PROPOSAL_SUBMITTED => 'Product proposal submitted',
+            self::PROPOSAL_WITHDRAWN => 'Product proposal withdrawn',
+            self::PROPOSAL_REVIEWED => 'Product proposal reviewed',
+            self::PROPOSAL_MATERIALIZED => 'Product proposal materialised',
+            self::PROPOSAL_REFUSED => 'Product proposal write refused',
             self::UNKNOWN => 'Unknown',
         ];
     }

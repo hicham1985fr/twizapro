@@ -211,6 +211,83 @@ final class SspAuditService
         );
     }
 
+    /* ═══════════════════════ Product proposals (SSP-5) ═══════════════════════ */
+
+    /**
+     * Record a cooperative's attempt to write a proposal — granted or not.
+     *
+     * NO PRODUCT DESCRIPTION, NO PRICE, NO NAME. The proposal row holds all of
+     * that and `resource_id` points at it. Copying a proposed product name in
+     * here would duplicate commercial data into a security table, and a
+     * cooperative's unannounced product idea is exactly the kind of thing that
+     * should live in one place with one set of access rules.
+     */
+    public function recordProposal(
+        string $action,
+        CooperativeContext $context,
+        int $idProposal,
+        string $outcome,
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => SspAuditAction::normalise($action),
+            'id_customer' => $context->idCustomer(),
+            'id_ts_cooperative' => $context->idCooperative(),
+            'role' => $context->role(),
+            'resource_type' => \Twiza\Solidarity\Domain\Access\OwnedResource::PRODUCT_PROPOSAL,
+            'resource_id' => max(0, $idProposal),
+            'outcome' => $outcome,
+            'reason' => $reason,
+            'key_parts' => [
+                'prop', $action, $context->idCustomer(), $context->idCooperative(),
+                $idProposal, $outcome, $reason,
+            ],
+        ]);
+    }
+
+    /** A refused proposal write. */
+    public function recordProposalRefused(
+        CooperativeContext $context,
+        int $idProposal,
+        string $reason
+    ): int {
+        return $this->recordProposal(
+            SspAuditAction::PROPOSAL_REFUSED,
+            $context,
+            $idProposal,
+            SspAuditRepository::OUTCOME_DENIED,
+            $reason
+        );
+    }
+
+    /**
+     * An EMPLOYEE decision on a proposal.
+     *
+     * `id_customer` is 0 and `id_employee` names the reviewer: this is TWIZA's
+     * act, not a cooperative's, and the trail should not suggest otherwise.
+     * The cooperative is still recorded, because the event is about it.
+     */
+    public function recordProposalDecision(
+        string $action,
+        int $idEmployee,
+        int $idCooperative,
+        int $idProposal,
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => SspAuditAction::normalise($action),
+            'id_customer' => 0,
+            'id_ts_cooperative' => $idCooperative,
+            'role' => '',
+            'id_employee' => $idEmployee,
+            'resource_type' => \Twiza\Solidarity\Domain\Access\OwnedResource::PRODUCT_PROPOSAL,
+            'resource_id' => max(0, $idProposal),
+            'outcome' => SspAuditRepository::OUTCOME_RECORDED,
+            'reason' => $reason,
+            'key_parts' => ['propdec', $action, $idEmployee, $idCooperative, $idProposal, $reason],
+        ]);
+    }
+
     /* ═══════════════════════ Internals ═══════════════════════ */
 
     /**
