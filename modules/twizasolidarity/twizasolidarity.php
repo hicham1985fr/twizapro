@@ -48,6 +48,8 @@ use Twiza\Solidarity\Infrastructure\Installation\ConfigurationInstaller;
 use Twiza\Solidarity\Infrastructure\Installation\Installer;
 use Twiza\Solidarity\Infrastructure\Installation\TabInstaller;
 use Twiza\Solidarity\Application\Access\CooperativeContextService;
+use Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver;
+use Twiza\Solidarity\Application\Allocation\AllocationOutcomeObserver;
 use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
 use Twiza\Solidarity\Infrastructure\PrestaShop\PlanTokenChannel;
 
@@ -58,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.11.0';
+    public const MODULE_VERSION = '1.12.0';
 
     /**
      * Schema version — the database structure revision.
@@ -66,7 +68,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '21';
+    public const SCHEMA_VERSION = '22';
 
     /** @var Installer|null */
     private $installer;
@@ -508,6 +510,25 @@ class TwizaSolidarity extends Module
      */
     public function hookActionValidateOrder($params)
     {
+        /* ── P17-B: OBSERVE, FIRST AND SEPARATELY ────────────────────────
+
+           Its own try/catch, before anything else, because it must run for
+           EVERY order — including the overwhelming majority that carry no
+           TWIZA plan token and return below. And because an observation
+           failure must never be able to reach the reservation and
+           fulfilment logic that follows: a research record is not worth one
+           broken order (ADR-228). */
+        try {
+            $observedOrder = $params['order'] ?? null;
+
+            if (is_object($observedOrder) && (int) $observedOrder->id > 0) {
+                (new AllocationOpportunityObserver())->observeOrder((int) $observedOrder->id);
+            }
+        } catch (\Throwable $observationError) {
+            /* Swallowed HERE and logged INSIDE the observer. Rethrowing would
+               make the module the reason a paid order failed. */
+        }
+
         try {
             $order = $params['order'] ?? null;
             $cart = $params['cart'] ?? null;
@@ -621,6 +642,31 @@ class TwizaSolidarity extends Module
             } catch (\Throwable $ignored) {
                 /* Even the logging is allowed to fail. */
             }
+        }
+    }
+
+    /**
+     * P17-B — the shop tells us what became of the demand.
+     *
+     * READ-ONLY with respect to the order. It fills an outcome timestamp on
+     * an opportunity and nothing else; it names no cooperative, because none
+     * was ever chosen.
+     */
+    public function hookActionOrderStatusPostUpdate($params)
+    {
+        try {
+            $order = $params['id_order'] ?? null;
+            $status = $params['newOrderStatus'] ?? null;
+
+            $idOrder = (int) (is_object($order) ? $order->id : $order);
+            $idState = is_object($status) ? (int) $status->id : 0;
+
+            if ($idOrder > 0 && $idState > 0) {
+                (new AllocationOutcomeObserver())->observeStateChange($idOrder, $idState);
+            }
+        } catch (\Throwable $e) {
+            /* An order state change must never fail because a research record
+               could not be written. */
         }
     }
 

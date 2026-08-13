@@ -127,7 +127,17 @@ class Installer
                        renders a link for a customer who holds an active
                        cooperative membership and an empty string for everybody
                        else — which is the whole of its behaviour. */
-                    'displayCustomerAccount'];
+                    'displayCustomerAccount',
+                    /* P17-B. The shop tells us what became of a demand it
+                       already recorded. It fills an outcome timestamp on an
+                       observation and returns; it changes no order, and with
+                       observation OFF — the installed default — it does not
+                       even do that (ADR-228).
+
+                       Listed here as well as in upgrade-1.12.0 so a fresh
+                       install and an upgraded one end with the same hook set,
+                       which is the parity P5.75 exists to protect. */
+                    'actionOrderStatusPostUpdate'];
                 $registered = [];
 
                 foreach ($wanted as $hook) {

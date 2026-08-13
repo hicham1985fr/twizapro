@@ -130,6 +130,13 @@ class SchemaInstaller
         /* schema 21 — what a cooperative ASKED TWIZA to carry. Evidence of a
            request, kept whether or not it was ever granted (SSP-5). */
         'ts_product_proposal',
+        /* schema 22 — WHICH COOPERATIVES COULD HAVE SERVED A REAL DEMAND.
+           Research evidence that cannot be recomputed once offers, statuses
+           and stock have moved, which is the whole reason it is written down
+           rather than derived (P17-B, ADR-225). */
+        'ts_allocation_opportunity',
+        'ts_allocation_candidate',
+        'ts_allocation_shadow',
     ];
 
     /**
@@ -232,6 +239,13 @@ class SchemaInstaller
         /* schema 21 — what a cooperative ASKED TWIZA to carry. Evidence of a
            request, kept whether or not it was ever granted (SSP-5). */
         'ts_product_proposal',
+        /* schema 22 — WHICH COOPERATIVES COULD HAVE SERVED A REAL DEMAND.
+           Research evidence that cannot be recomputed once offers, statuses
+           and stock have moved, which is the whole reason it is written down
+           rather than derived (P17-B, ADR-225). */
+        'ts_allocation_opportunity',
+        'ts_allocation_candidate',
+        'ts_allocation_shadow',
     ];
 
     /**
@@ -355,6 +369,16 @@ class SchemaInstaller
         /* Schema 21 — the cooperative product proposal (SSP-5, ADR-207). */
         '21' => [
             'ts_product_proposal',
+        ],
+        /* Schema 22 — the real allocation opportunity record (P17-B, ADR-225).
+           Three tables, because a header, its candidate snapshots and its
+           shadow recommendations have different lifetimes and different
+           cardinalities; folding them into one row would mean storing a
+           candidate list as opaque text nobody can query. */
+        '22' => [
+            'ts_allocation_opportunity',
+            'ts_allocation_candidate',
+            'ts_allocation_shadow',
         ],
     ];
 
