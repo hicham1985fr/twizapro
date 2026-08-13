@@ -123,6 +123,10 @@ class SchemaInstaller
            prevent (SSP-1). */
         'ts_cooperative_user',
         'ts_ssp_audit_event',
+        /* schema 19 — what a cooperative ASKED for. Never operational, and
+           evidence of a request that was made whether or not TWIZA ever
+           granted it. Deleting it would erase the asking (SSP-3B). */
+        'ts_cooperative_product_offer_revision',
     ];
 
     /**
@@ -218,6 +222,10 @@ class SchemaInstaller
            prevent (SSP-1). */
         'ts_cooperative_user',
         'ts_ssp_audit_event',
+        /* schema 19 — what a cooperative ASKED for. Never operational, and
+           evidence of a request that was made whether or not TWIZA ever
+           granted it. Deleting it would erase the asking (SSP-3B). */
+        'ts_cooperative_product_offer_revision',
     ];
 
     /**
@@ -326,6 +334,11 @@ class SchemaInstaller
            there is nothing new to create, and inventing a table to keep the
            shape tidy would be a lie the installer would then act on. */
         '18' => [],
+        /* Schema 19 — the cooperative offer revision, the first table a
+           cooperative writes to (SSP-3B, ADR-213). */
+        '19' => [
+            'ts_cooperative_product_offer_revision',
+        ],
     ];
 
     /** @var \Db */

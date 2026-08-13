@@ -41,7 +41,7 @@ final class ModuleVersionReconciler
     public const MODULE_NAME = 'twizasolidarity';
 
     /** Every schema version this module has ever defined, in order. */
-    public const EXPECTED_SCHEMA_VERSIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18'];
+    public const EXPECTED_SCHEMA_VERSIONS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'];
 
     /**
      * Columns that must exist for the P4 and P5 tables to count as applied.
@@ -69,6 +69,14 @@ final class ModuleVersionReconciler
             'movement_type', 'quantity_delta', 'idempotency_key', 'payload_fingerprint',
             'correlation_key', 'reference_type', 'reverses_movement_id', 'actor_type',
         ],
+        /* SSP-3B. `pending_offer_key` is the generated column the one-pending
+           rule is enforced by; a table created without it would accept two
+           pending revisions and nothing in PHP would notice. */
+        'ts_cooperative_product_offer_revision' => [
+            'id_ts_offer_revision', 'code', 'id_ts_cooperative_product_offer',
+            'id_ts_cooperative', 'revision_status', 'purchase_price',
+            'base_fingerprint', 'created_by_customer', 'pending_offer_key',
+        ],
     ];
 
     /**
@@ -82,6 +90,9 @@ final class ModuleVersionReconciler
         'ts_cooperative_product_offer' => ['code'],
         'ts_stock_batch' => ['code'],
         'ts_stock_movement' => ['idempotency_key'],
+        /* Without this one, "at most one pending revision per offer" is a
+           sentence in a document rather than a guarantee (D7, ADR-213). */
+        'ts_cooperative_product_offer_revision' => ['pending_offer_key'],
     ];
 
     /** @var \Db */

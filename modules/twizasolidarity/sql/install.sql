@@ -2239,3 +2239,96 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_ssp_audit_event` (
   KEY `idx_ts_ssp_audit_event_resource` (`resource_type`, `resource_id`),
   KEY `idx_ts_ssp_audit_event_when` (`occurred_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v19 — cooperative-proposed revisions to an offer's terms (SSP-3B) ───── */
+
+/*
+   A PROPOSAL, NOT AN OFFER.
+
+   The cooperative writes here; `ts_cooperative_product_offer` is untouched
+   while a revision is pending, so the approved terms keep supplying and none
+   of the five SSP-3A eligibility consumers has to change (ADR-208, ADR-212,
+   ADR-213). Nothing in this table is ever operational. SSP-4 promotes an
+   approved revision onto the offer; SSP-3B ships no path that reaches
+   `approved`, `rejected` or `conflict`.
+
+   A FULL PROPOSED TERM SET, NOT FIELD DELTAS. Every other proposed-or-frozen
+   fact in this module is stored whole — batch snapshots, settlement lines,
+   publication lines, `quoted_purchase_price` — and a delta table would need a
+   decoder per field while making staleness harder to detect, not easier.
+
+   NO FOREIGN KEYS, matching the module throughout: ids are held across
+   boundaries and integrity is asserted by diagnostics, so a deletion reports
+   rather than cascades.
+*/
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer_revision` (
+  `id_ts_offer_revision` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+
+  `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL,
+
+  /* Denormalised from the offer so the tenant predicate never depends on a
+     join somebody remembered to write. `revision_cooperative_mismatch`
+     reports the two disagreeing rather than trusting them to agree. */
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+
+  `revision_status` VARCHAR(16) NOT NULL DEFAULT 'draft',
+
+  /* ── The eight revisable commercial terms (D6). Same types as the offer,
+        so a promotion in SSP-4 is a copy and not a conversion. ─────────── */
+  `purchase_price` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+  `minimum_quantity` INT UNSIGNED NOT NULL DEFAULT 1,
+  `maximum_quantity` INT UNSIGNED NULL DEFAULT NULL,
+  `preparation_days_min` INT UNSIGNED NOT NULL DEFAULT 0,
+  `preparation_days_max` INT UNSIGNED NOT NULL DEFAULT 0,
+  `production_capacity_quantity` INT UNSIGNED NULL DEFAULT NULL,
+  `production_capacity_period` VARCHAR(8) NULL DEFAULT NULL,
+  `default_supply_mode` VARCHAR(16) NOT NULL DEFAULT 'consignment',
+
+  /* The base offer's terms as they stood when this revision was created.
+     SSP-4 recomputes it under lock and refuses on mismatch rather than
+     merging a stale proposal over newer accepted facts (ADR-216).
+     NOT `updated_at`: that moves when the cooperative cascade clears
+     `active`, which changes no term under review. */
+  `base_fingerprint` CHAR(64) NOT NULL,
+
+  /* Who, from the SSP side. Customer ids only — no name, no email, no
+     address, no IP. PrestaShop holds those and honours erasure there
+     (ADR-109, ADR-206). */
+  `created_by_customer` INT UNSIGNED NOT NULL,
+  `submitted_by_customer` INT UNSIGNED NULL DEFAULT NULL,
+  `submitted_at` DATETIME NULL DEFAULT NULL,
+  `withdrawn_at` DATETIME NULL DEFAULT NULL,
+
+  /* Reserved for SSP-4, written by nothing in SSP-3B. Present now because a
+     column added later would have to be nullable anyway, and because the
+     review screen's contract is easier to review before it is built. */
+  `decided_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `decided_at` DATETIME NULL DEFAULT NULL,
+  `decision_reason` VARCHAR(255) NOT NULL DEFAULT '',
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  /* ONE PENDING REVISION PER OFFER, ENFORCED BY THE ENGINE (D7).
+
+     The same pattern ADR-211 proved on this installation's MariaDB 11.8 for
+     membership cardinality: MySQL has no partial unique index, so the column
+     holds the offer id WHILE the revision is pending and NULL once it is
+     not, and a UNIQUE index ignores NULLs. Any number of terminal revisions
+     coexist; a second pending one is refused with 1062.
+
+     The state list here must equal OfferRevisionStatus::nonTerminal(). A test
+     pins them against each other — if they drift, the database stops
+     enforcing what the domain believes. */
+  `pending_offer_key` INT UNSIGNED
+      GENERATED ALWAYS AS (IF(`revision_status` IN ('draft','submitted'),
+                              `id_ts_cooperative_product_offer`, NULL)) STORED,
+
+  PRIMARY KEY (`id_ts_offer_revision`),
+  UNIQUE KEY `uq_ts_offer_revision_code` (`code`),
+  UNIQUE KEY `uq_ts_offer_revision_pending` (`pending_offer_key`),
+  KEY `idx_ts_offer_revision_offer` (`id_ts_cooperative_product_offer`, `revision_status`),
+  KEY `idx_ts_offer_revision_coop` (`id_ts_cooperative`, `revision_status`),
+  KEY `idx_ts_offer_revision_created` (`created_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
