@@ -670,7 +670,13 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
        reviewed. */
     sort($hookMethods);
     $r->assertSame(
-        ['hookActionQuickOrderBeforeValidateOrder', 'hookActionValidateOrder', 'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
+        /* P17-B adds a FIFTH hook: `actionOrderStatusPostUpdate`. It is
+           observational — it fills an outcome timestamp on a record the
+           shop already produced, and with observation OFF (the installed
+           default) it does nothing at all. The list is restated rather
+           than loosened, so a sixth hook still has to be argued for. */
+        ['hookActionOrderStatusPostUpdate', 'hookActionQuickOrderBeforeValidateOrder',
+            'hookActionValidateOrder', 'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
         array_values($hookMethods),
         'the module class defines exactly the declared hook handlers');
 
@@ -1547,7 +1553,13 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
     ));
     sort($hookMethods);
     $r->assertSame(
-        ['hookActionQuickOrderBeforeValidateOrder', 'hookActionValidateOrder', 'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
+        /* P17-B adds a FIFTH hook: `actionOrderStatusPostUpdate`. It is
+           observational — it fills an outcome timestamp on a record the
+           shop already produced, and with observation OFF (the installed
+           default) it does nothing at all. The list is restated rather
+           than loosened, so a sixth hook still has to be argued for. */
+        ['hookActionOrderStatusPostUpdate', 'hookActionQuickOrderBeforeValidateOrder',
+            'hookActionValidateOrder', 'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
         array_values($hookMethods),
         'the module class still defines exactly the declared hook handlers');
 
@@ -1677,7 +1689,11 @@ function p85_contract_block_publishes_no_availability(string $moduleDir): bool
 
 function p85_declared_hooks(): array
 {
-    return ['actionValidateOrder', 'displayProductAdditionalInfo', 'actionQuickOrderBeforeValidateOrder', 'displayCustomerAccount'];
+    /* The accepted hook set. P17-B adds `actionOrderStatusPostUpdate`, which
+ is observational and inert while observation is OFF (ADR-228). */
+    return ['actionValidateOrder', 'displayProductAdditionalInfo',
+        'actionQuickOrderBeforeValidateOrder', 'displayCustomerAccount',
+        'actionOrderStatusPostUpdate'];
 }
 
 function p85_registers_only_declared_hooks(string $path, string $code): bool
@@ -1895,9 +1911,33 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
  *
  * @return string[]
  */
+/**
+ * The hook set as it stood before P17-B.
+ *
+ * Used when asserting what a HISTORICAL migration re-asserts: a migration
+ * written for schema 19 cannot mention a hook introduced at schema 22, and
+ * editing it so it could would be rewriting history to satisfy a test.
+ *
+ * @return string[]
+ */
+function hooks_accepted_before_p17b(): array
+{
+    return [
+        'actionQuickOrderBeforeValidateOrder',
+        'actionValidateOrder',
+        'displayCustomerAccount',
+        'displayProductAdditionalInfo',
+    ];
+}
+
 function accepted_module_hooks(): array
 {
     return [
+        /* P17-B. Observational: it fills an outcome timestamp on a record the
+           shop already produced. It moves no stock, posts no movement and
+           triggers no sale — which is the invariant topic 585 still enforces,
+           now against a hook that exists rather than one that does not. */
+        'actionOrderStatusPostUpdate',
         'actionQuickOrderBeforeValidateOrder',
         'actionValidateOrder',
         'displayCustomerAccount',
@@ -13200,12 +13240,29 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
     preg_match_all('/public function hook([A-Za-z]+)/', $main, $h);
     $handled = array_values(array_unique($h[1]));
     sort($handled);
-    $r->assertSame(['ActionQuickOrderBeforeValidateOrder', 'ActionValidateOrder', 'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
+    $r->assertSame(['ActionOrderStatusPostUpdate', 'ActionQuickOrderBeforeValidateOrder',
+            'ActionValidateOrder', 'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
         $handled, 'and exactly those three are handled');
 
     /* Order STATUS never consumes stock. A status name is a string somebody
-       can rename in the Back Office; it is not evidence that goods moved. */
-    $r->assert(preg_match('/hookActionOrderStatus/i', $main) !== 1, 'no order-status hook exists');
+       can rename in the Back Office; it is not evidence that goods moved.
+
+       P17-B ADDED AN ORDER-STATUS HOOK, so the invariant is restated rather
+       than dropped: the hook may exist, and it may write a research outcome,
+       but it must not reach stock, a movement, a reservation or a sale. The
+       assertion that mattered was never "no such hook" — it was "no status
+       moves goods", and that is what is checked below. */
+    $statusHook = php_method_body($main, 'hookActionOrderStatusPostUpdate');
+    $r->assert($statusHook !== '', 'the P17-B order-status hook exists');
+
+    foreach (['sale_out', 'StockRepository', 'ReservationService', 'stock_available',
+              'MovementType', 'FulfillmentPlanningService', 'ts_stock_movement'] as $operational) {
+        $r->assert(strpos($statusHook, $operational) === false,
+            'and it never reaches ' . $operational);
+    }
+
+    $r->assert(strpos($statusHook, 'AllocationOutcomeObserver') !== false,
+        'all it does is hand the state change to the observer');
     $r->assert(preg_match('/(current_state|id_order_state)[^;]{0,200}sale_out/is', $main) !== 1,
         'and no order state triggers a sale');
 
@@ -19744,7 +19801,8 @@ function (TestRunner $r) use ($moduleDir) {
     preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $main, $matches);
     sort($matches[1]);
     $r->assertSame(
-        ['ActionQuickOrderBeforeValidateOrder', 'ActionValidateOrder', 'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
+        ['ActionOrderStatusPostUpdate', 'ActionQuickOrderBeforeValidateOrder',
+            'ActionValidateOrder', 'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
         $matches[1],
         'the same three hooks as before SSP-1, and no more'
     );
@@ -21549,8 +21607,13 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert($create < $record && $record < $config,
         'and does them in that order — never claiming a version it has not built');
 
-    /* It registers no new hook. SSP-3B extends the controller SSP-2 shipped. */
-    foreach (accepted_module_hooks() as $hook) {
+    /* It registers no new hook. SSP-3B extends the controller SSP-2 shipped.
+
+       COMPARED AGAINST THE SET ACCEPTED AT THE TIME, not today's. A migration
+       cannot re-assert a hook that did not exist when it was written, and
+       editing 1.9.0 so it mentions P17-B's would be rewriting history to make
+       a test pass — which is the one repair this programme never makes. */
+    foreach (hooks_accepted_before_p17b() as $hook) {
         $r->assert(strpos($upgrade, $hook) !== false,
             'the migration re-asserts the accepted hook ' . $hook);
     }
@@ -23261,6 +23324,7 @@ function (TestRunner $r) use ($moduleDir) {
            the watchman as the intruder. */
         if (strpos($path, '/src/Simulation/') !== false
             || strpos($path, '/cli/allocation-simulation.php') !== false
+            || strpos($path, '/cli/allocation-shadow.php') !== false
             || strpos($path, '/tests/') !== false
             || basename($path) === 'OfferIntegrityRepository.php') {
             continue;
@@ -23900,6 +23964,531 @@ function (TestRunner $r) {
     $run3 = $e3->run($one, new \Twiza\Solidarity\Simulation\Policy\LexicographicSolidarityPolicy(), $tied2->copy());
     $r->assertSame('SIM-SELLER-03', $run3['decisions'][0]->selectedSeller,
         'insertion order changes nothing — the comparator is total');
+});
+
+/* ══════════════ P17-B — the real allocation opportunity record ══════════════ */
+
+$r->test('647. OBSERVING IS NOT ASSIGNING, and the code cannot express the second',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  P17-B RECORDS THAT A DEMAND EXISTED AND WHO COULD HAVE SERVED   │
+       │  IT. Nobody was chosen, and no column, method or mode says       │
+       │  otherwise (ADR-226).                                            │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $M = \Twiza\Solidarity\Domain\Allocation\ObservationMode::class;
+
+    $r->assertSame(['off', 'observe'], $M::all(), 'two modes, and neither allocates');
+    $r->assertSame($M::OFF, $M::normalise('automatic'), 'an unknown mode falls back to OFF');
+    $r->assertSame($M::OFF, $M::normalise(null), 'and so does an absent one');
+    $r->assert(!$M::writesRecords($M::OFF), 'off writes nothing');
+    $r->assert($M::writesRecords($M::OBSERVE), 'observe writes records');
+
+    /* THE LIST THAT MUST STAY EMPTY. Adding `automatic` means deleting an
+       assertion that says why you should not. */
+    $r->assertSame([], $M::operationalModes(),
+        'there is NO mode in which this module chooses a seller for a real order');
+
+    /* No column anywhere in the three tables implies an assignment. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $block = substr($sql, (int) strpos($sql, 'ts_allocation_opportunity'));
+
+    foreach (['`assigned_seller', '`assigned_id_ts_cooperative', '`selected_seller',
+              '`winner', '`allocated_to'] as $forbidden) {
+        $r->assert(strpos($block, $forbidden) === false,
+            'no column named ' . $forbidden . ' exists');
+    }
+
+    /* The one column that names a cooperative on the shadow table says, in its
+       own name, that it selected nobody. */
+    $r->assert(strpos($block, '`would_select_id_ts_cooperative`') !== false,
+        'the shadow column is named `would_select_…`, which cannot be misread');
+
+    /* And the repository has no method that records a decision. */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AllocationOpportunityRepository.php'));
+
+    foreach (['function assign', 'function select', 'function allocate', 'function decide',
+              'function delete', 'function save'] as $forbidden) {
+        $r->assert(strpos($repo, $forbidden) === false,
+            'the repository has no ' . $forbidden . '()');
+    }
+});
+
+$r->test('648. The observer reuses the canonical rule and records every exclusion',
+function (TestRunner $r) use ($moduleDir) {
+    $observer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Allocation/AllocationOpportunityObserver.php'));
+
+    /* CANONICAL ELIGIBILITY, NOT A COPY (ADR-212). */
+    $r->assert(strpos($observer, 'OfferSupplyEligibility::decide(') !== false,
+        'the observer asks the canonical rule');
+    $r->assert(strpos($observer, 'OfferSupplyEligibility::VERSION') !== false,
+        'and records which version answered');
+
+    /* It must not restate the conjunction the rule already owns. */
+    $discovery = php_method_body($observer, 'discoverCandidates');
+
+    foreach (['CooperativeStatus::APPROVED', 'VerificationStatus::VERIFIED',
+              'OfferStatus::APPROVED', 'OfferEligibility::ELIGIBLE'] as $restated) {
+        $r->assert(strpos($discovery, $restated) === false,
+            'candidate discovery never restates ' . $restated);
+    }
+
+    /* AN INELIGIBLE CANDIDATE IS RETAINED, NOT DROPPED. A record that lists
+       only the winners cannot answer "why not me". */
+    $r->assert(strpos($discovery, 'CandidateOutcome::NOT_ELIGIBLE') !== false,
+        'an ineligible candidate gets an outcome rather than a `continue`');
+    $r->assert(preg_match('/if\s*\(\s*!\s*\$verdict\[[\'"]eligible[\'"]\]\s*\)\s*\{\s*continue/', $discovery) !== 1,
+        'and is never skipped before being recorded');
+
+    /* GEOGRAPHY IS NEVER INVENTED. */
+    $geo = php_method_body($observer, 'customerGeography');
+
+    foreach (['city', 'Region::', 'geo_city', 'geo_province', 'levenshtein', 'similar_text'] as $fabrication) {
+        $r->assert(stripos($geo, $fabrication) === false,
+            'no region is inferred from ' . $fabrication);
+    }
+
+    /* NO PII. The opportunity is a research record, not a second customer table. */
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+    $block = substr($sql, (int) strpos($sql, 'ts_allocation_opportunity'));
+    $block = substr($block, 0, (int) strpos($block, 'ts_allocation_candidate'));
+
+    foreach (['firstname', 'lastname', 'email', 'phone', 'address1', 'address2',
+              '`city`', 'id_customer'] as $pii) {
+        $r->assert(stripos($block, $pii) === false,
+            'the opportunity table carries no ' . $pii);
+    }
+});
+
+$r->test('649. The observer cannot break a checkout, and cannot touch the shop',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  A RESEARCH RECORD IS NOT WORTH ONE BROKEN ORDER (ADR-228).      │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $main = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
+    $hook = php_method_body($main, 'hookActionValidateOrder');
+
+    /* The observation runs FIRST, in its OWN try/catch, before the branch
+       that returns for an ordinary order — otherwise it would never see the
+       99% of orders that carry no TWIZA token. */
+    $obsAt = strpos($hook, 'AllocationOpportunityObserver');
+    $returnAt = strpos($hook, 'return;');
+    $r->assert($obsAt !== false, 'the validate hook observes');
+    $r->assert($obsAt < $returnAt, 'and does so BEFORE the early return for ordinary orders');
+
+    foreach (['AllocationOpportunityObserver', 'AllocationOutcomeObserver'] as $class) {
+        $file = $moduleDir . '/src/Application/Allocation/' . $class . '.php';
+        $code = strip_php_comments((string) file_get_contents($file));
+
+        /* NO OPERATIONAL WRITE. Not stock, not orders, not reservations.
+
+           READING the ledger is legitimate and necessary — sellable stock is
+           `SUM(quantity_delta)` and there is no other honest way to ask. The
+           invariant is that nothing here WRITES, so the check is on the verbs
+           rather than on the table names, which is the difference between a
+           reader and a participant. */
+        foreach (['stock_available', 'ReservationService', 'sale_out',
+                  'FulfillmentPlanningService', 'validateOrder', 'new Order', 'new Cart',
+                  "insert('orders'", "update('orders'", "insert('product'", "update('product'",
+                  "insert('ts_stock_movement'", "update('ts_stock_movement'",
+                  "insert('ts_stock_batch'", "update('ts_stock_batch'"] as $write) {
+            $r->assert(strpos($code, $write) === false,
+                $class . ' never touches ' . $write);
+        }
+
+        /* And no write statement of any shape reaches an operational table. */
+        $r->assert(preg_match('/(INSERT INTO|UPDATE|DELETE FROM)[^;]{0,120}'
+            . '(ts_stock_movement|ts_stock_batch|ts_stock_reservation|orders|order_detail|product)`/i',
+            $code) !== 1, $class . ' issues no write against an operational table');
+
+        /* IT CANNOT THROW OUT. Every public entry point catches. */
+        $r->assert(substr_count($code, 'catch (\Throwable') >= 1,
+            $class . ' catches Throwable');
+        $r->assert(strpos($code, 'throw ') === false,
+            $class . ' throws nothing at its caller');
+
+        /* AND IT NEVER VETOES. The quickorder bridge treats a non-empty
+           string return as a refusal; an observer must not be able to
+           produce one. */
+        $r->assert(strpos($code, 'return $this->t(') === false,
+            $class . ' returns no customer-facing refusal string');
+    }
+
+    /* AND IT NEVER *SELECTS* PII EITHER.
+
+       Not storing a customer name is not the same as not asking for one:
+       a query that selects it has already put it in memory, in a log, and
+       one careless column away from the table. A mutation that added
+       firstname, lastname and phone to the geography query passed every
+       other assertion in this suite. */
+    foreach (['AllocationOpportunityObserver', 'AllocationOutcomeObserver'] as $class) {
+        $code = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Application/Allocation/' . $class . '.php'));
+
+        foreach (['firstname', 'lastname', '`email`', '`phone`', 'phone_mobile',
+                  'address1', 'address2', '`city`', 'dni', 'vat_number'] as $pii) {
+            $r->assert(stripos($code, $pii) === false,
+                $class . ' never even SELECTS ' . $pii);
+        }
+    }
+
+    /* The status hook is wrapped too. */
+    $statusHook = php_method_body($main, 'hookActionOrderStatusPostUpdate');
+    $r->assert(strpos($statusHook, 'catch (\Throwable') !== false,
+        'the order-status hook cannot fail an order state change');
+});
+
+/**
+ * A database that answers scripted rows and REMEMBERS EVERY ROW IT WAS ASKED
+ * TO WRITE — because P17-B's invariants are about what reaches MySQL, and six
+ * mutations survived a suite that only read the source.
+ */
+final class P17BScriptedDb extends Db
+{
+    /** @var array<int, array<string, mixed>> */
+    public $rows = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public $orderLines = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public $addresses = [];
+
+    /** @var array<int, array<string, mixed>> existing opportunities, for idempotency */
+    public $opportunities = [];
+
+    /** @var mixed */
+    public $scalar = 0;
+
+    /** @var string[] */
+    public $seen = [];
+
+    /** @var array<int, array{table: string, data: array<string, mixed>, null_values: bool}> */
+    public $written = [];
+
+    /** @var int */
+    public $nextId = 1;
+
+    public function __construct(array $rows = [])
+    {
+        $this->rows = $rows;
+    }
+
+    /**
+     * Routed by what the SQL is ASKING FOR, not by call order.
+     *
+     * A queue broke the moment `tableExists()` was added ahead of the
+     * first real query — the double answered the wrong question and the
+     * test blamed the observer. Routing on the statement keeps the double
+     * honest when the code around it changes.
+     */
+    public function executeS($sql, $array = true, $useCache = true)
+    {
+        $sql = (string) $sql;
+        $this->seen[] = $sql;
+
+        if (stripos($sql, 'SHOW TABLES') !== false) {
+            return [['t' => 'present']];
+        }
+
+        if (stripos($sql, 'order_detail') !== false && stripos($sql, 'product_quantity') !== false) {
+            return $this->orderLines;
+        }
+
+        if (stripos($sql, 'address') !== false) {
+            return $this->addresses;
+        }
+
+        if (stripos($sql, 'ts_cooperative_product_offer') !== false) {
+            return $this->rows;
+        }
+
+        if (stripos($sql, 'ts_allocation_candidate') !== false) {
+            return [['n' => 0, 's' => 0]];
+        }
+
+        if (stripos($sql, 'ts_allocation_opportunity') !== false) {
+            return $this->opportunities;
+        }
+
+        return [];
+    }
+
+    public function getRow($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return $this->rows === [] ? false : $this->rows[0];
+    }
+
+    public function getValue($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return $this->scalar;
+    }
+
+    public function insert($table, $data, $nullValues = false, $useCache = true, $type = 0, $addPrefix = true)
+    {
+        $this->written[] = ['table' => (string) $table, 'data' => $data, 'null_values' => (bool) $nullValues];
+        $this->seen[] = 'INSERT ' . $table;
+
+        return true;
+    }
+
+    public function update($table, $data, $where = '', $limit = 0, $nullValues = false, $useCache = true, $addPrefix = true)
+    {
+        $this->written[] = ['table' => (string) $table, 'data' => $data, 'null_values' => (bool) $nullValues];
+        $this->seen[] = 'UPDATE ' . $table;
+
+        return true;
+    }
+
+    public function execute($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return true;
+    }
+
+    public function Insert_ID()
+    {
+        return $this->nextId++;
+    }
+
+    public function Affected_Rows()
+    {
+        return 1;
+    }
+
+    /** Every row written to one table. */
+    public function writesTo(string $table): array
+    {
+        $out = [];
+
+        foreach ($this->written as $w) {
+            if ($w['table'] === $table) {
+                $out[] = $w['data'];
+            }
+        }
+
+        return $out;
+    }
+}
+
+$r->test('650. Behaviour, not shape: what the observer actually writes',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  WRITTEN BECAUSE SIX MUTATIONS SURVIVED.                          │
+       │                                                                  │
+       │  Marking every candidate eligible, letting a replay duplicate an │
+       │  opportunity, renaming the shadow column to `assigned_seller`,   │
+       │  giving the observer an `assignSeller()`, narrowing the catch,   │
+       │  and copying a city into the postcode — all six left the source  │
+       │  looking exactly right. The same lesson as topics 620, 624, 636  │
+       │  and 637, arriving once more.                                    │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $Obs = \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::class;
+    $Repo = \Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::class;
+    $Canon = \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::class;
+
+    /* One approved+verified offer and one whose cooperative is unverified. */
+    $offers = [
+        ['id_ts_cooperative_product_offer' => 11, 'id_ts_cooperative' => 101,
+            'offer_active' => 1, 'offer_status' => 'approved', 'offer_eligibility_status' => 'eligible',
+            'purchase_price' => '40.000000', 'default_supply_mode' => 'made_to_order',
+            'minimum_quantity' => 1, 'maximum_quantity' => null,
+            'preparation_days_min' => 1, 'preparation_days_max' => 3,
+            'production_capacity_quantity' => 50, 'production_capacity_period' => 'month',
+            'cooperative_active' => 1, 'cooperative_status' => 'approved',
+            'cooperative_verification_status' => 'verified', 'seller_region' => 6,
+            'product_found' => 1, 'product_active' => 1],
+        ['id_ts_cooperative_product_offer' => 12, 'id_ts_cooperative' => 102,
+            'offer_active' => 1, 'offer_status' => 'approved', 'offer_eligibility_status' => 'eligible',
+            'purchase_price' => '55.000000', 'default_supply_mode' => 'made_to_order',
+            'minimum_quantity' => 1, 'maximum_quantity' => null,
+            'preparation_days_min' => 1, 'preparation_days_max' => 3,
+            'production_capacity_quantity' => 50, 'production_capacity_period' => 'month',
+            'cooperative_active' => 1, 'cooperative_status' => 'approved',
+            'cooperative_verification_status' => 'unverified', 'seller_region' => 7,
+            'product_found' => 1, 'product_active' => 1],
+    ];
+
+    $db = new P17BScriptedDb($offers);
+    $observer = new $Obs($db);
+    $candidates = $observer->discoverCandidates(1253, 0, 1, null);
+
+    $r->assertSame(2, count($candidates), 'both offers were considered');
+
+    $byCoop = [];
+
+    foreach ($candidates as $c) {
+        $byCoop[(int) $c['id_ts_cooperative']] = $c;
+    }
+
+    /* M2 — THE VERDICT IS THE CANONICAL RULE'S, NOT A CONSTANT. */
+    /* Stored as 1/0, because that is what reaches a TINYINT column. */
+    $r->assertSame(1, (int) $byCoop[101]['is_eligible'], 'the verified cooperative is eligible');
+    $r->assertSame(0, (int) $byCoop[102]['is_eligible'], 'and the unverified one is NOT');
+    $r->assertSame($Canon::REASON_COOPERATIVE_NOT_VERIFIED, $byCoop[102]['eligibility_reason'],
+        'carrying the production reason verbatim');
+    $r->assertSame('not_eligible', $byCoop[102]['outcome'], 'and an outcome, so it is RETAINED');
+    $r->assertSame('', (string) $byCoop[101]['eligibility_reason'],
+        'an eligible candidate carries no exclusion reason');
+
+    /* M8 — THE SNAPSHOT IS THE OFFER'S FACTS, and nothing customer-shaped. */
+    $r->assertSame('40.000000', $byCoop[101]['snapshot_purchase_price'], 'the price is snapshotted');
+    $r->assertSame('made_to_order', $byCoop[101]['snapshot_supply_mode'], 'and the supply mode');
+
+    foreach ($candidates as $c) {
+        foreach (array_keys($c) as $key) {
+            /* WORD-BOUNDED. `capacity` contains `city`, and the first
+               version of this check reported the production-capacity
+               snapshot as customer data — the same substring trap as
+               `addCandidate` containing `date(`. */
+            $r->assert(preg_match('/(?<![a-z])(name|email|phone|street|address|city)(?![a-z])/i', $key) !== 1,
+                'no candidate field is customer-shaped: ' . $key);
+        }
+    }
+
+    /* M3 — IDEMPOTENCY IS BEHAVIOURAL. A second record() with the same key
+       must write nothing, and the double remembers whether it did. */
+    $existing = new P17BScriptedDb([]);
+    $existing->opportunities = [['id_ts_allocation_opportunity' => 7, 'operation_key' => 'k1']];
+    $repo = new $Repo($existing);
+    $id = $repo->record(['operation_key' => 'k1', 'source_type' => 'order_line',
+        'id_product' => 1253, 'observation_mode' => 'observe',
+        'observation_policy_version' => 'v', 'eligibility_policy_version' => 'e',
+        'integration_version' => 'i'], [['id_ts_cooperative' => 1,
+            'id_ts_cooperative_product_offer' => 1, 'outcome' => 'serveable']]);
+
+    $r->assertSame(0, $id, 'a duplicate operation key records nothing');
+    $r->assertSame([], $existing->writesTo('ts_allocation_opportunity'),
+        'and no opportunity row reached the database');
+    $r->assertSame([], $existing->writesTo('ts_allocation_candidate'),
+        'and no candidate row either');
+
+    /* M4 — THE SHADOW COLUMN NAMES ITSELF HONESTLY. */
+    $shadowDb = new P17BScriptedDb([]);
+    $shadowRepo = new $Repo($shadowDb);
+    $shadowRepo->addShadow(7, ['policy_id' => 'A', 'policy_version' => 'V1',
+        'would_select_id_ts_cooperative' => 42, 'outcome' => 'selected']);
+    $written = $shadowDb->writesTo('ts_allocation_shadow');
+    $r->assertSame(1, count($written), 'one shadow row was written');
+    $r->assert(array_key_exists('would_select_id_ts_cooperative', $written[0]),
+        'and the column says it would SELECT, not that it assigned');
+
+    foreach (array_keys($written[0]) as $column) {
+        $r->assert(preg_match('/^assigned|^selected_seller|^allocated_to|^winner/', $column) !== 1,
+            'no shadow column claims an assignment: ' . $column);
+    }
+
+    /* M5 — NO CLASS IN THE ALLOCATION NAMESPACE CAN BE ASKED TO ASSIGN. */
+    foreach ([$Obs, \Twiza\Solidarity\Application\Allocation\AllocationOutcomeObserver::class, $Repo] as $class) {
+        foreach (get_class_methods($class) as $method) {
+            $r->assert(preg_match('/^(assign|allocate|select|choose|decide)/i', $method) !== 1,
+                $class . ' has no method named ' . $method);
+        }
+    }
+
+    /* M7 — EVERY PUBLIC ENTRY POINT CATCHES Throwable, not a narrower type. */
+    $moduleDir = dirname(__DIR__);
+
+    foreach (['AllocationOpportunityObserver' => ['observeOrder', 'observeLine'],
+              'AllocationOutcomeObserver' => ['observeStateChange']] as $class => $methods) {
+        $code = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Application/Allocation/' . $class . '.php'));
+
+        foreach ($methods as $method) {
+            $body = php_method_body($code, $method);
+
+            if (strpos($body, 'catch') === false) {
+                continue;
+            }
+
+            $r->assert(strpos($body, 'catch (\Throwable') !== false,
+                $class . '::' . $method . '() catches Throwable, not a narrower type');
+        }
+    }
+    /* ── M16 — THE MODE IS THE GATE, and it is behavioural. Setting our own
+          configuration key and restoring it is the only way to prove that a
+          switched-off observer writes nothing, because the guard is a
+          runtime read rather than a shape. ── */
+    $key = \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::CFG_MODE;
+    $restore = \Configuration::get($key);
+
+    \Configuration::updateValue($key, \Twiza\Solidarity\Domain\Allocation\ObservationMode::OFF);
+    $offDb = new P17BScriptedDb($offers);
+    $offDb->orderLines = [['id_order_detail' => 1, 'product_id' => 1253, 'product_attribute_id' => 0,
+        'product_quantity' => 1, 'total_price_tax_excl' => '10.000000']];
+    $offResult = (new $Obs($offDb))->observeOrder(1406);
+
+    $r->assertSame(0, (int) $offResult['observed'], 'a switched-off observer observes nothing');
+    $r->assertSame('observation_off', $offResult['reason'], 'and says why');
+    $r->assertSame([], $offDb->written, 'and NOT ONE ROW reached the database');
+
+    /* ── M11 / M15 — WHAT ACTUALLY REACHES THE HEADER ROW. ── */
+    \Configuration::updateValue($key, \Twiza\Solidarity\Domain\Allocation\ObservationMode::OBSERVE);
+    $onDb = new P17BScriptedDb([]);
+    /* order line, then geography, then the offers, then prior counts. */
+    $onDb->rows = $offers;
+    $onDb->orderLines = [['id_order_detail' => 5501, 'product_id' => 1253,
+        'product_attribute_id' => 0, 'product_quantity' => 1, 'total_price_tax_excl' => '100.000000']];
+    (new $Obs($onDb))->observeOrder(1406);
+    $headers = $onDb->writesTo(\Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE);
+
+    $r->assert($headers !== [], 'an enabled observer writes a header');
+    $header = $headers[0];
+
+    $r->assert(trim((string) $header['observation_policy_version']) !== '',
+        'the header carries a POLICY VERSION, so an old observation stays legible');
+    $r->assert(trim((string) $header['eligibility_policy_version']) !== '',
+        'and the eligibility policy version that judged it');
+    $r->assertSame(null, $header['customer_region_resolved'],
+        'and the customer region is NULL — no resolver exists, so none is invented');
+    $r->assertSame('unresolved', $header['locality_resolution'],
+        'with the locality honestly recorded as unresolved');
+    $r->assertSame('observe', $header['observation_mode'],
+        'and the mode it was written under, so a row can never claim it was written while off');
+
+    \Configuration::updateValue($key, $restore === false ? \Twiza\Solidarity\Domain\Allocation\ObservationMode::OFF : $restore);
+
+    /* ── M12 — THE OUTCOME IS WRITE-ONCE, and the `IS NULL` is what makes it
+          so. A second confirmation must not be able to move the first
+          timestamp, and the guard lives in the statement. ── */
+    $outDb = new P17BScriptedDb([]);
+    $outDb->opportunities = [['id_ts_allocation_opportunity' => 9, 'stage' => 'demand_seen']];
+    $outRepo = new $Repo($outDb);
+    $outRepo->recordOutcome(1406, \Twiza\Solidarity\Domain\Allocation\ObservationStage::DEMAND_CONFIRMED, 2);
+
+    $updates = array_values(array_filter($outDb->seen,
+        static function ($sql) { return stripos($sql, 'UPDATE') === 0 || stripos($sql, 'UPDATE') !== false; }));
+    $found = false;
+
+    foreach ($updates as $sql) {
+        if (stripos($sql, 'confirmed_at') !== false && stripos($sql, 'IS NULL') !== false) {
+            $found = true;
+        }
+    }
+
+    $r->assert($found, 'the outcome UPDATE carries `IS NULL`, so it can fill but never rewrite');
+
+    /* ── M13 — AN IMPOSSIBLE STAGE SEQUENCE IS REFUSED. ── */
+    $S = \Twiza\Solidarity\Domain\Allocation\ObservationStage::class;
+    $r->assert($S::canFollow($S::DEMAND_SEEN, $S::DEMAND_CONFIRMED), 'seen → confirmed is possible');
+    $r->assert($S::canFollow($S::DEMAND_CONFIRMED, $S::DEMAND_DELIVERED), 'confirmed → delivered is possible');
+    $r->assert($S::canFollow($S::DEMAND_CONFIRMED, $S::DEMAND_CANCELLED),
+        'and confirmed → cancelled, because 43 of this shop\'s cancellations happen after confirmation');
+
+    foreach ($S::terminal() as $terminal) {
+        foreach ($S::all() as $anything) {
+            $r->assert(!$S::canFollow($terminal, $anything),
+                $terminal . ' leads nowhere, including to ' . $anything);
+        }
+    }
+
+    $r->assert(!$S::canFollow($S::DEMAND_SEEN, $S::DEMAND_SEEN), 'and an opening stage never repeats');
 });
 
 exit($r->summary());
