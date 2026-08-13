@@ -3178,3 +3178,65 @@ run twice with zero drift. 10 774 assertions / 0. 263 files lint-clean. 627
 diagnostics / 3 known warnings — the same three as before the phase. Live
 verification 103/103 with zero residue. Pilot 1, `stock_available`, the ledger,
 the publication and membership #140 byte-identical.
+
+## SSP-4 — TWIZA reviews, decides and promotes (2026-08-13)
+
+**The transaction is the phase.** Everything else is arrangement around one
+requirement: it must be impossible to hold a revision marked `approved` whose
+terms never reached the offer, or an offer carrying promoted terms whose
+revision is still `submitted`. Lock the revision, lock the offer, recompute the
+fingerprint **from the locked row**, compare, promote, journal, close — guarded
+by the status the lock was taken on — commit or roll back the lot.
+
+**No new tab.** The brief asked whether the existing Cooperative offers tab was
+the right home before creating one, and it is: a proposal is a thing that
+happens to an offer, and the tab already carries employee authentication, the
+admin token, `tabAccess['edit']` and a POST requirement for every write. The
+two review actions joined that guarded list and inherited all four. A new tab
+would have re-declared each of them, which is four more places to get wrong.
+
+**A diagnostic I wrote reported correct code as broken, and it was right to
+fail.** `revision_promotion_skips_fingerprint` compared the file positions of
+`lockOffer(` and `matches(`; the lock lives in `loadUnderLock()` at the bottom
+of the class and the comparison in `approve()` near the top, so text position
+said "compared before locked" while execution order said the opposite. Each
+claim is now made against the method that has to satisfy it. Position is not
+order, and a check that confuses them reports the innocent.
+
+**One mutation survived the first pass**: removing both review actions from the
+guarded write list. Topic 626 was finding the action names in the dispatch block
+below the list — present while the guard was gone. It now asserts membership of
+the `$writeActions` array specifically. Nineteen of twenty were caught first
+time; twenty of twenty on the second.
+
+**Topic 619 failed against my own version bump, one phase after I cured thirty
+topics of exactly that.** It asserted `'19'` and `'1.9.0'` as literals. The
+invariant is the agreement between the constants and the newest migration on
+disk, not the numbers; it now reads that.
+
+**The live harness asked the schema for something the schema correctly
+refused.** Four TEST offers on one cooperative and one product violate
+`uq_ts_offer_coop_product_attr` — one offer per (cooperative, product,
+combination). 1062. Four cooperatives, one offer each; the rule was right and
+the fixture was wrong.
+
+**The `ps_module` row lagged the code, and the reconciler said so.** Invoking
+the migration directly updates `ts_schema_version` and the configuration keys
+but not `ps_module.version`, which the Back Office normally writes.
+`module_version_row_mismatch` and `module_version_stale_schema_current` both
+fired — P5.75 built them for precisely this state — and `reconcile()` verified
+the schema was genuinely complete before correcting the row. A repair that
+checks first.
+
+**D10 is resolved, one phase after it was deferred.** SSP-3B declined the
+price-history provenance column because nothing there wrote a price; SSP-4 is
+that writer, so the column is now justified rather than speculative. Nullable,
+never backfilled, and the actor is unchanged: a cooperative proposes a number
+and the price becomes operational because a named employee approved it.
+
+11 013 assertions / 0. 267 module files lint-clean. 636 diagnostics / 3 known
+warnings — the same three as before. Migration run three times, zero drift after
+the first, no price-history row read or moved. 20 mutations, 20 caught, 288
+files byte-identical afterwards. Live 70/70, residue none, all 12 business
+counters returned, Pilot 1 and `stock_available` byte-identical, and no revision
+was ever created for offer #289.

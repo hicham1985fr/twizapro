@@ -1421,3 +1421,47 @@ downstream order-chain proof before SSP-6 · correct tax configuration and
 explicit settlement governance before SSP-7 (ADR-209) · PRODUCT-P17 fair
 allocation, outside SSP · ADR-201 authoritative publication · PRODUCT-P18
 release and hardening.
+
+## SSP-4 — TWIZA offer revision review and promotion — **done** (2026-08-13)
+
+The employee side of the workflow SSP-3B deliberately stopped before. See
+[SSP4_REVIEW.md](SSP4_REVIEW.md) and ADR-218 … ADR-220.
+
+**No new tab and no new hook.** The review extends the Cooperative offers tab
+that has administered offers since P4, inheriting its employee authentication,
+admin token, `tabAccess['edit']` check and POST requirement rather than
+reinventing any of them.
+
+**Approval is one transaction**: lock the revision, lock the offer, recompute
+the fingerprint from the *locked* row, refuse on mismatch, write eight columns,
+journal the price only if it moved, close the revision guarded by its expected
+status. Rollback or commit, never half.
+
+**A stale proposal conflicts and merges nothing.** Verified live: an offer
+TWIZA moved to 65 kept 65 while a proposal of 70 was closed as superseded.
+
+**Schema 20, module 1.10.0** — one nullable `id_ts_offer_revision` on the price
+history. Provenance, not identity: the actor is still the employee who approved
+it, `ActorType` is unchanged, historical rows keep NULL and nothing is
+backfilled. This resolves the D10 deferral SSP-3B recorded in ADR-217.
+
+**Approving terms is not granting eligibility.** The promotion writes eight
+commercial columns and never `status`, `eligibility_status` or `active`.
+SSP-3A remains canonical and unchanged, and an inactive product still makes an
+offer ineligible after an approval.
+
+11 013 assertions / 0 · 267 files lint-clean · 636 diagnostics / 3 known
+warnings · **20 mutations, 20 caught** · migration idempotent across three runs
+· live verification 70/70 with zero residue · Pilot 1 and `stock_available`
+byte-identical, and no revision was ever created for offer #289.
+
+**Next slice not started.** The accepted roadmap's remaining SSP phases are
+product proposals and manual materialisation, assigned-order visibility, and
+financial visibility. Which of them comes next is a governance question, not a
+numbering one — see the reassessment in the closure report.
+
+**Gates remaining, unchanged:** `quickorder` contract proof and a real
+downstream order-chain proof before assigned-order visibility · correct tax
+configuration and explicit settlement governance before financial visibility
+(ADR-209) · PRODUCT-P17 fair allocation, outside SSP · ADR-201 authoritative
+publication · PRODUCT-P18 release and hardening.

@@ -184,3 +184,24 @@ replenishment, price history, membership and the audit log itself.
 
 The invariant survived first contact with a write: a client-supplied identifier
 may name a row; it can never establish the context that judges it.
+
+## The employee side, as built (SSP-4, 2026-08-13)
+
+`writableResources()` is unchanged at three, and the cooperative gained no new
+privilege: `approve` and `reject` are not `CooperativeAction` verbs and never
+become any role's.
+
+One class may write an offer's commercial terms —
+`OfferPromotionRepository` — and it is employee-side, in its own file, with a
+literal eight-column list. `OfferRepository::save()` remains unreachable from
+every customer-facing path, now asserted by a diagnostic as well as a test.
+
+The review inherits its authorization rather than declaring any: PrestaShop's
+employee authentication and admin token, then the offers tab's own
+`tabAccess['edit']` and POST requirement. A review action outside that guarded
+list is an ERROR-level diagnostic.
+
+What the review still may not touch is unchanged and now proven by mutation:
+`eligibility_status`, `active`, offer identity, the catalogue, the sale price,
+tax configuration, `stock_available`, the ledger, publications, reservations,
+fulfilments and settlements.

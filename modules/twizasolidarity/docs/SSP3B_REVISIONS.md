@@ -189,3 +189,21 @@ See also: [DECISIONS.md](DECISIONS.md) ADR-213 … ADR-217 ·
 [SSP3A_ELIGIBILITY.md](SSP3A_ELIGIBILITY.md) ·
 [SSP_STATE_MACHINES.md](SSP_STATE_MACHINES.md) ·
 [SSP_BOUNDARIES.md](SSP_BOUNDARIES.md) · [DIAGNOSTICS.md](DIAGNOSTICS.md)
+
+## SSP-4 has taken the other half (2026-08-13)
+
+§12 above listed approve, reject, conflict execution, promotion and the
+operational price-history transition as SSP-4's. They are built — see
+[SSP4_REVIEW.md](SSP4_REVIEW.md) and ADR-218 … ADR-220.
+
+Two things SSP-3B left open are now closed:
+
+- **the D10 provenance column** was deferred here for want of a consumer, and
+  SSP-4 is that consumer. `ts_offer_price_history.id_ts_offer_revision` exists,
+  nullable, never backfilled. `ActorType` is still not widened (ADR-219).
+- **the three declared-but-unreached review states** are reachable, by exactly
+  one employee-side service and by nothing else.
+
+Everything else in this document stands unchanged. In particular the
+cooperative's side gained no new privilege: creating the next proposal after a
+decision is still the SSP-3B path described above.

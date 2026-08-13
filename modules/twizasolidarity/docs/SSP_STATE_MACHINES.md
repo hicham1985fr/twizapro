@@ -235,3 +235,29 @@ a terminal one is evidence (D8). A cooperative wanting another attempt creates a
 new revision with its own identity and its own trail.
 
 See [SSP3B_REVISIONS.md](SSP3B_REVISIONS.md) and ADR-213.
+
+## The three review states are reachable now (SSP-4, 2026-08-13)
+
+SSP-3B declared `approved`, `rejected` and `conflict` and reached none of them.
+SSP-4 is the only thing that reaches them, and only through one employee-side
+service.
+
+```
+submitted ──┬──→ approved   promotes eight columns onto the offer
+            ├──→ rejected   offer untouched, reason required
+            └──→ conflict   base moved; offer untouched, nothing merged
+```
+
+All three are terminal, as they always were, and all three record
+`decided_by_employee`, `decided_at` and `decision_reason`. `withdrawn` remains
+the cooperative's exit and records no employee — the one terminal state that is
+not TWIZA's act.
+
+**The transition is guarded by its own expected status.** The close carries
+`revision_status = 'submitted'` in its WHERE clause, so a second reviewer
+writes zero rows and reads back the first decision unchanged. The state machine
+and the concurrency guarantee are the same statement.
+
+**The offer machine is still untouched.** `approved` still leads only to
+`suspended` or `archived`. A promotion changes commercial terms; it moves no
+offer status, which is precisely why the revision machine exists (ADR-213).

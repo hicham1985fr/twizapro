@@ -5266,3 +5266,97 @@ CLI only, and its own approval.
   governance review offered is **deferred**: it would couple this phase to an
   SSP-4 writer that does not exist, and speculative coupling is what the review
   said to avoid.
+
+---
+
+### ADR-218 — A promotion is one transaction, and the fingerprint is read from the locked row
+
+- **Date.** 2026-08-13 (SSP-4). **Status.** **accepted.**
+  **Extends ADR-213 and ADR-216; supersedes neither.**
+- **The invariant.** It must be impossible to hold a revision marked
+  `approved` whose terms never reached the offer, and equally impossible to
+  hold an offer carrying promoted terms whose revision is still `submitted`.
+  One transaction, or neither.
+- **The order, and it is the same order everywhere.**
+  BEGIN → lock the **revision** → lock the **offer** → re-read both under the
+  locks → recompute the fingerprint from the locked offer → compare → validate
+  → write eight columns → journal the price only if it moved → close the
+  revision guarded by its expected status → COMMIT.
+  Revision before offer: the revision is what the reviewer named, the offer is
+  what it points at. Two reviewers taking them in opposite orders would
+  deadlock at best (ADR-059). `executeS()`, never `getRow()`, because
+  PrestaShop appends `LIMIT 1` after `FOR UPDATE` (ADR-118).
+- **Why the fingerprint is recomputed INSIDE the lock.** A comparison made
+  before it proves the offer was unchanged at a moment that has already passed;
+  a back-office edit can land between that read and the write. The only reading
+  that can justify a promotion is one taken from the row the promotion is about
+  to overwrite, while it is held. A diagnostic asserts the ordering **within
+  the method**, after a first version compared file positions across methods
+  and reported correct code as broken.
+- **Replay writes nothing and rewrites nothing.** The close is guarded by
+  `revision_status = 'submitted'` in its own WHERE clause, so a reviewer who
+  loses a race writes zero rows and is told `already_decided` — with the
+  **first** decision's employee and timestamp returned unchanged. Approve after
+  reject, reject after approve, review after conflict and any decision on a
+  withdrawn revision are all refused the same way.
+- **A decision names an employee or it does not happen.** `approve()` and
+  `reject()` refuse before opening a transaction when no employee is supplied.
+- **Rejection takes no fingerprint.** It changes nothing, so a moved base
+  cannot make it unsafe — and refusing a stale revision as a conflict instead
+  would take the decision away from a reviewer who has already read it and said
+  no. A rejection reason is required and may not be blank: it is what the
+  cooperative reads, and "no" without a sentence is a support ticket.
+
+---
+
+### ADR-219 — Price-history provenance: the employee is still the actor
+
+- **Date.** 2026-08-13 (SSP-4). **Status.** **accepted.**
+  **Resolves the D10 deferral recorded in ADR-217. ADR-204 holds.**
+- **What SSP-3B decided, and why it deferred.** It declined to add the column
+  because nothing in that phase wrote a price; adding it would have coupled the
+  phase to a writer that did not exist. SSP-4 is that writer.
+- **Decision.** `ts_offer_price_history` gains a nullable
+  `id_ts_offer_revision`. Schema 20, module 1.10.0, additive.
+- **It is provenance, not identity.** The actor is unchanged and remains
+  truthful: a cooperative proposes a number, and the price becomes operational
+  because a **named employee approved it**. `changed_by_employee` is that
+  employee. `ActorType` is **not** widened.
+- **Nullable, and never backfilled.** Every row written before SSP-4, and every
+  row the back-office form writes directly, keeps NULL — which is the truth:
+  those prices came from no proposal. The migration refuses if the column is
+  not nullable, and refuses if the row count moves at all. Inventing a revision
+  id for a historical price would be provenance nobody could check.
+- **One row, and only when the price moved.** A revision that changes only the
+  capacity promotes the capacity and journals nothing. A price journal entry
+  for a price that did not change would be a fabricated commercial event.
+- **What it buys.** A settlement question — *why did this cooperative's price
+  change on that date* — now resolves from the journal to the revision to the
+  cooperative's own proposal and its SSP audit trail, without anybody
+  reconstructing it from timestamps.
+
+---
+
+### ADR-220 — Approving terms is not granting eligibility
+
+- **Date.** 2026-08-13 (SSP-4). **Status.** **accepted.**
+  **ADR-208 and ADR-212 are untouched and remain canonical.**
+- **Decision.** A promotion writes exactly the eight revisable commercial
+  terms. It never writes `status`, `eligibility_status` or `active`, never
+  reactivates a cooperative, a product or an offer, and never touches identity.
+- **Why this needed saying.** "TWIZA approved this offer's new terms" and "this
+  offer can supply" are two different sentences, and the tempting shortcut is
+  to let the first imply the second. It does not: an offer whose catalogue
+  product is inactive stays operationally ineligible after an approval, for
+  exactly the reason it was before — `OfferSupplyEligibility` decides, from the
+  same eight facts, and it has never heard of a revision.
+- **The narrow writer is the mechanism.** `OfferPromotionRepository` builds its
+  UPDATE from a literal eight-column list and lives in its own class,
+  employee-side, so a customer-facing path holding a reference to it is a
+  visible fact rather than a possibility. `OfferRepository::save()` — which
+  writes the whole row including governance state — is unreachable from the
+  review path, asserted by a test and by a diagnostic (ADR-215).
+- **The promotable set and the fingerprinted set are the same set**, held
+  against each other by a test. A column that could be promoted but not
+  fingerprinted could be overwritten by a stale proposal without the staleness
+  ever being noticed.

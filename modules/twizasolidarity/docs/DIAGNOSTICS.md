@@ -633,3 +633,48 @@ outside the accepted design wrote it.
 
 `revision_test_fixtures` — **WARNING**. Fixtures left behind by a verification
 run.
+
+## SSP-4 — nine checks on the decision and the promotion
+
+**636 checks / 3 known warnings.** Five read rows, four read source.
+
+`revision_approved_not_promoted` — **ERROR**, and the one the transaction exists
+to prevent: an approved revision whose terms never reached the offer. Compared
+column by column with `<=>`, so NULL is a value rather than an absence of
+opinion.
+
+`revision_decision_without_employee` — **ERROR**. Every terminal state except
+`withdrawn` is TWIZA's act; `withdrawn` is excluded because no employee is
+involved in it.
+
+`revision_open_but_decided` — **ERROR**. The reverse fault: a decision written
+without the state change, leaving a revision reviewable a second time by
+somebody who cannot see it was already answered.
+
+`revision_price_change_unjournalled` — **ERROR**. An approved price change with
+no journal row behind it. Only checked where schema 20 exists — before it, the
+link is not recorded and guessing would produce false findings.
+
+`revision_price_provenance_mismatch` — **ERROR**. A price row whose provenance
+points at another offer's revision, which would attribute one cooperative's
+price change to another's proposal.
+
+`revision_promotion_skips_fingerprint` — **ERROR**, source. That `approve()`
+compares the fingerprint, that the offer is locked, that the comparison uses the
+locked row, that the locks are taken revision-then-offer, and that comparing
+precedes promoting.
+
+Its first version compared file positions and reported the service as broken:
+the lock lives in `loadUnderLock()`, declared at the bottom of the class, while
+the comparison is in `approve()` near the top. Text position is not execution
+order, and each claim is now made against the method that has to satisfy it.
+
+`revision_promotion_writes_forbidden_column` — **ERROR**, source. `promoteTerms()`
+naming any column outside the promotable eight.
+
+`revision_review_action_unguarded` — **ERROR**, source. A review action missing
+from the tab's guarded write list, or the tab no longer requiring POST.
+
+`revision_customer_path_reaches_promotion` — **ERROR**, source. A
+customer-facing file naming `OfferPromotionRepository` or
+`OfferRevisionReviewService`.
