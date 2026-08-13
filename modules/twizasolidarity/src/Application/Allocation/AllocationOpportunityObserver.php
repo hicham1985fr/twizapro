@@ -1,0 +1,453 @@
+<?php
+/**
+ * TWIZA Solidarity — the observer. It watches an order line and writes nothing else.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  OBSERVATION IS NOT ASSIGNMENT.                                        │
+ * │                                                                        │
+ * │  This class records that a real demand existed and which cooperatives  │
+ * │  COULD have served it. It selects nobody, reserves nothing, obliges    │
+ * │  nobody, and cannot change an order, a cart, stock or a reservation.   │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * FAIL-SAFE, NOT FAIL-SILENT
+ *
+ * It runs inside `actionValidateOrder`, where an order already exists and the
+ * customer has already committed (ADR-106). A research record must never be
+ * the reason a valid order breaks, so every path is wrapped and every failure
+ * returns a reason. The failure is LOGGED — swallowing it entirely would make
+ * a broken observer indistinguishable from a quiet shop.
+ *
+ * ELIGIBILITY IS NOT RESTATED HERE
+ *
+ * Candidates are discovered from real approved offers on the product, and the
+ * verdict comes from `OfferSupplyEligibility::decide()` — the same rule, the
+ * same eight facts, the same reasons stored verbatim (ADR-212).
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Application\Allocation;
+
+use Twiza\Solidarity\Domain\Allocation\CandidateOutcome;
+use Twiza\Solidarity\Domain\Allocation\LocalityFact;
+use Twiza\Solidarity\Domain\Allocation\ObservationMode;
+use Twiza\Solidarity\Domain\Allocation\ObservationStage;
+use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
+use Twiza\Solidarity\Domain\Offer\SupplyMode;
+use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
+use Twiza\Solidarity\Infrastructure\PrestaShop\Logger;
+
+final class AllocationOpportunityObserver
+{
+    public const CFG_MODE = 'TS_ALLOCATION_OBSERVATION_MODE';
+    public const CFG_SHADOW = 'TS_ALLOCATION_SHADOW_POLICIES';
+
+    public const SOURCE_ORDER_LINE = 'order_line';
+
+    /** @var \Db */
+    private $db;
+
+    /** @var AllocationOpportunityRepository */
+    private $repository;
+
+    /** @var Logger */
+    private $logger;
+
+    /** @var string|null injected so tests need no Configuration */
+    private $modeOverride;
+
+    public function __construct(
+        ?\Db $db = null,
+        ?AllocationOpportunityRepository $repository = null,
+        ?Logger $logger = null,
+        ?string $modeOverride = null
+    ) {
+        $this->db = $db ?: \Db::getInstance();
+        $this->repository = $repository ?: new AllocationOpportunityRepository($this->db);
+        $this->logger = $logger ?: new Logger();
+        $this->modeOverride = $modeOverride;
+    }
+
+    /** Conservative: anything unknown, absent or misspelled means off. */
+    public function mode(): string
+    {
+        if ($this->modeOverride !== null) {
+            return ObservationMode::normalise($this->modeOverride);
+        }
+
+        if (!class_exists('\Configuration')) {
+            return ObservationMode::OFF;
+        }
+
+        $value = \Configuration::get(self::CFG_MODE);
+
+        return ObservationMode::normalise($value === false ? null : (string) $value);
+    }
+
+    public function isEnabled(): bool
+    {
+        return ObservationMode::writesRecords($this->mode());
+    }
+
+    /**
+     * Observe every line of a real order.
+     *
+     * @return array{observed: int, skipped: int, reason: string}
+     */
+    public function observeOrder(int $idOrder): array
+    {
+        if (!$this->isEnabled()) {
+            return ['observed' => 0, 'skipped' => 0, 'reason' => 'observation_off'];
+        }
+
+        if ($idOrder <= 0) {
+            return ['observed' => 0, 'skipped' => 0, 'reason' => 'no_order'];
+        }
+
+        try {
+            if (!$this->repository->tableExists()) {
+                return ['observed' => 0, 'skipped' => 0, 'reason' => 'table_missing'];
+            }
+
+            $lines = (array) $this->db->executeS(
+                'SELECT `id_order_detail`, `product_id`, `product_attribute_id`,
+                        `product_quantity`, `total_price_tax_excl`
+                   FROM `' . _DB_PREFIX_ . 'order_detail`
+                  WHERE `id_order` = ' . (int) $idOrder . '
+                  ORDER BY `id_order_detail` ASC');
+
+            $observed = 0;
+            $skipped = 0;
+
+            foreach ($lines as $line) {
+                $result = $this->observeLine($idOrder, $line);
+                $result['recorded'] ? ++$observed : ++$skipped;
+            }
+
+            return ['observed' => $observed, 'skipped' => $skipped, 'reason' => ''];
+        } catch (\Throwable $e) {
+            /* LOGGED, NEVER RETHROWN. The order is already valid. */
+            $this->logger->error('allocation_observation_failed', [
+                'id_order' => $idOrder,
+                'message' => $e->getMessage(),
+            ]);
+
+            return ['observed' => 0, 'skipped' => 0, 'reason' => 'exception'];
+        }
+    }
+
+    /**
+     * One order line becomes one opportunity.
+     *
+     * @param array<string, mixed> $line
+     *
+     * @return array{recorded: bool, id: int, reason: string}
+     */
+    public function observeLine(int $idOrder, array $line): array
+    {
+        $idOrderDetail = (int) ($line['id_order_detail'] ?? 0);
+        $idProduct = (int) ($line['product_id'] ?? 0);
+        $idAttribute = (int) ($line['product_attribute_id'] ?? 0);
+        $quantity = max(1, (int) ($line['product_quantity'] ?? 1));
+
+        if ($idProduct <= 0 || $idOrderDetail <= 0) {
+            return ['recorded' => false, 'id' => 0, 'reason' => 'incomplete_source'];
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $geography = $this->customerGeography($idOrder);
+        $candidates = $this->discoverCandidates($idProduct, $idAttribute, $quantity, $geography['region']);
+
+        $eligible = 0;
+        $serveable = 0;
+
+        foreach ($candidates as $c) {
+            if ((int) $c['is_eligible'] === 1) {
+                ++$eligible;
+            }
+
+            if (CandidateOutcome::isServeable((string) $c['outcome'])) {
+                ++$serveable;
+            }
+        }
+
+        $header = [
+            'source_type' => self::SOURCE_ORDER_LINE,
+            'id_order' => $idOrder,
+            'id_order_detail' => $idOrderDetail,
+            'id_cart' => (int) $this->db->getValue(
+                'SELECT `id_cart` FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_order` = ' . (int) $idOrder) ?: null,
+            'id_product' => $idProduct,
+            'id_product_attribute' => $idAttribute,
+            'requested_quantity' => $quantity,
+            'line_value_tax_excl' => number_format((float) ($line['total_price_tax_excl'] ?? 0), 6, '.', ''),
+            'currency_iso' => pSQL($this->currencyFor($idOrder)),
+            'customer_id_country' => $geography['id_country'],
+            'customer_id_state' => $geography['id_state'],
+            'customer_postcode' => $geography['postcode'] === null ? null : pSQL($geography['postcode']),
+            /* NULL, and expected to stay NULL: no address → region resolver
+               exists on this installation, and inventing one here would
+               fabricate the very fact the record is meant to measure. */
+            'customer_region_resolved' => $geography['region'],
+            /* UNRESOLVED, not CUSTOMER_UNRESOLVED: at header level no seller is
+               in view, so "the customer side could not be resolved" would claim
+               a comparison that was never attempted. The per-candidate
+               `locality_fact` is where the two sides actually meet. */
+            'locality_resolution' => pSQL($geography['region'] === null
+                ? LocalityFact::UNRESOLVED : LocalityFact::SAME_REGION),
+            'candidate_count' => count($candidates),
+            'eligible_count' => $eligible,
+            'serveable_count' => $serveable,
+            'observation_mode' => pSQL($this->mode()),
+            'observation_policy_version' => AllocationOpportunityRepository::OBSERVATION_POLICY_VERSION,
+            'eligibility_policy_version' => OfferSupplyEligibility::VERSION,
+            'integration_version' => AllocationOpportunityRepository::INTEGRATION_VERSION,
+            'stage' => ObservationStage::opening(),
+            'demand_seen_at' => $now,
+            'confirmed_at' => null,
+            'cancelled_at' => null,
+            'delivered_at' => null,
+            'outcome_order_state' => null,
+            'operation_key' => AllocationOpportunityRepository::operationKey(
+                self::SOURCE_ORDER_LINE, $idOrder, $idOrderDetail, $idProduct),
+            'created_at' => $now,
+        ];
+
+        foreach ($candidates as &$candidate) {
+            $candidate['created_at'] = $now;
+        }
+        unset($candidate);
+
+        /* `record()` answers with an id, or 0 when the operation key already
+           exists. Zero is not a failure — it is the idempotency guarantee
+           reporting that this line was already observed, which the caller
+           counts as `skipped` rather than as an error. */
+        $id = $this->repository->record($header, $candidates);
+
+        return [
+            'recorded' => $id > 0,
+            'id' => $id,
+            'reason' => $id > 0 ? '' : 'already_observed',
+        ];
+    }
+
+    /**
+     * Real approved offers on this product, judged by the canonical rule.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function discoverCandidates(int $idProduct, int $idAttribute, int $quantity, ?int $customerRegion): array
+    {
+        $rows = (array) $this->db->executeS(
+            'SELECT o.`id_ts_cooperative_product_offer`, o.`id_ts_cooperative`, o.`active` AS `offer_active`,
+                    o.`status` AS `offer_status`, o.`eligibility_status` AS `offer_eligibility_status`,
+                    o.`purchase_price`, o.`default_supply_mode`, o.`minimum_quantity`, o.`maximum_quantity`,
+                    o.`preparation_days_min`, o.`preparation_days_max`,
+                    o.`production_capacity_quantity`, o.`production_capacity_period`,
+                    c.`active` AS `cooperative_active`, c.`status` AS `cooperative_status`,
+                    c.`verification_status` AS `cooperative_verification_status`,
+                    c.`id_ts_geo_region` AS `seller_region`,
+                    p.`id_product` AS `product_found`, p.`active` AS `product_active`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                   ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+               LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
+              WHERE o.`id_product` = ' . (int) $idProduct . '
+                AND o.`id_product_attribute` = ' . (int) $idAttribute . '
+              ORDER BY o.`id_ts_cooperative_product_offer` ASC');
+
+        $out = [];
+        $order = 0;
+
+        foreach ($rows as $row) {
+            /* THE CANONICAL RULE. Its eight facts, its verdict, its words. */
+            $verdict = OfferSupplyEligibility::decide([
+                'offer_active' => $row['offer_active'],
+                'offer_status' => $row['offer_status'],
+                'offer_eligibility_status' => $row['offer_eligibility_status'],
+                'cooperative_active' => $row['cooperative_active'],
+                'cooperative_status' => $row['cooperative_status'],
+                'cooperative_verification_status' => $row['cooperative_verification_status'],
+                'product_found' => $row['product_found'],
+                'product_active' => $row['product_active'],
+            ]);
+
+            $prior = $this->repository->priorFor((int) $row['id_ts_cooperative']);
+            $sellerRegion = $row['seller_region'] === null ? null : (int) $row['seller_region'];
+            $stock = $this->sellableStockFor((int) $row['id_ts_cooperative_product_offer']);
+
+            $outcome = $verdict['eligible']
+                ? $this->serveability($row, $quantity, $stock)
+                : ['outcome' => CandidateOutcome::NOT_ELIGIBLE, 'reason' => $verdict['reason']];
+
+            $out[] = [
+                'id_ts_cooperative' => (int) $row['id_ts_cooperative'],
+                'id_ts_cooperative_product_offer' => (int) $row['id_ts_cooperative_product_offer'],
+                'is_eligible' => $verdict['eligible'] ? 1 : 0,
+                'eligibility_reason' => pSQL((string) $verdict['reason']),
+                'outcome' => pSQL($outcome['outcome']),
+                'outcome_reason' => pSQL($outcome['reason']),
+                'snapshot_purchase_price' => $row['purchase_price'],
+                'snapshot_supply_mode' => $row['default_supply_mode'] === null
+                    ? null : pSQL((string) $row['default_supply_mode']),
+                'snapshot_minimum_quantity' => $row['minimum_quantity'] === null
+                    ? null : (int) $row['minimum_quantity'],
+                'snapshot_maximum_quantity' => $row['maximum_quantity'] === null
+                    ? null : (int) $row['maximum_quantity'],
+                'snapshot_preparation_days_min' => $row['preparation_days_min'] === null
+                    ? null : (int) $row['preparation_days_min'],
+                'snapshot_preparation_days_max' => $row['preparation_days_max'] === null
+                    ? null : (int) $row['preparation_days_max'],
+                'snapshot_declared_capacity' => $row['production_capacity_quantity'] === null
+                    ? null : (int) $row['production_capacity_quantity'],
+                'snapshot_capacity_period' => $row['production_capacity_period'] === null
+                    ? null : pSQL((string) $row['production_capacity_period']),
+                'snapshot_sellable_stock' => $stock,
+                'snapshot_seller_region' => $sellerRegion,
+                'locality_fact' => pSQL(LocalityFact::compare($customerRegion, $sellerRegion)),
+                'prior_opportunity_count' => $prior['opportunities'],
+                'prior_serveable_count' => $prior['serveable'],
+                'enumeration_order' => $order++,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Can this offer serve THIS demand — the question SSP-3A does not answer.
+     *
+     * `capacity != stock` (ADR-091) survives as two disjoint branches: a
+     * made-to-order offer is asked about capacity and never about stock, and a
+     * stock-backed one the reverse. Neither number is ever added to the other.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array{outcome: string, reason: string}
+     */
+    private function serveability(array $row, int $quantity, ?int $stock): array
+    {
+        $min = (int) ($row['minimum_quantity'] ?? 1);
+        $max = $row['maximum_quantity'] === null ? null : (int) $row['maximum_quantity'];
+
+        if ($quantity < max(1, $min)) {
+            return ['outcome' => CandidateOutcome::BELOW_MINIMUM_QUANTITY, 'reason' => 'quantity_below_minimum'];
+        }
+
+        if ($max !== null && $max > 0 && $quantity > $max) {
+            return ['outcome' => CandidateOutcome::ABOVE_MAXIMUM_QUANTITY, 'reason' => 'quantity_above_maximum'];
+        }
+
+        if ((string) $row['default_supply_mode'] === SupplyMode::MADE_TO_ORDER) {
+            $capacity = $row['production_capacity_quantity'];
+
+            if ($capacity === null) {
+                /* Recorded, not guessed. A missing capacity is a fact about
+                   the configuration, not a reason to blame the seller. */
+                return ['outcome' => CandidateOutcome::FACT_UNAVAILABLE, 'reason' => 'capacity_not_declared'];
+            }
+
+            if ((int) $capacity < $quantity) {
+                return ['outcome' => CandidateOutcome::INSUFFICIENT_CAPACITY, 'reason' => 'declared_capacity_below_demand'];
+            }
+
+            return ['outcome' => CandidateOutcome::SERVEABLE, 'reason' => ''];
+        }
+
+        if ($stock === null) {
+            return ['outcome' => CandidateOutcome::FACT_UNAVAILABLE, 'reason' => 'stock_unreadable'];
+        }
+
+        if ($stock < $quantity) {
+            return ['outcome' => CandidateOutcome::INSUFFICIENT_STOCK, 'reason' => 'sellable_stock_below_demand'];
+        }
+
+        return ['outcome' => CandidateOutcome::SERVEABLE, 'reason' => ''];
+    }
+
+    /**
+     * Units the ledger holds for this offer's open batches.
+     *
+     * A batch carries no quantity column — the ledger does, and that is the
+     * point of ADR-005: stock is the sum of movements, never a stored number
+     * somebody could edit. NULL means the fact could not be read, which the
+     * candidate row records as `fact_unavailable` rather than as zero.
+     *
+     * This is a COARSE snapshot, not `AvailabilityService`'s ten-quantity
+     * answer (P7A). Running the full policy per candidate inside checkout
+     * would be the N+1 §18 warns about, and the observer needs an order of
+     * magnitude, not a sellable-stock ruling it has no authority to make.
+     */
+    /**
+     * The currency the shop recorded on the order.
+     *
+     * Read rather than assumed: one opportunity's value is comparable to
+     * another's only if both name their unit, and the shop already knows.
+     */
+    private function currencyFor(int $idOrder): string
+    {
+        $iso = $this->db->getValue(
+            'SELECT c.`iso_code` FROM `' . _DB_PREFIX_ . 'orders` o
+             INNER JOIN `' . _DB_PREFIX_ . 'currency` c ON c.`id_currency` = o.`id_currency`
+             WHERE o.`id_order` = ' . (int) $idOrder);
+
+        return ($iso === false || $iso === null || $iso === '') ? 'MAD' : (string) $iso;
+    }
+
+    private function sellableStockFor(int $idOffer): ?int
+    {
+        try {
+            $value = $this->db->getValue(
+                'SELECT COALESCE(SUM(m.`quantity_delta`), 0)
+                   FROM `' . _DB_PREFIX_ . 'ts_stock_movement` m
+                   INNER JOIN `' . _DB_PREFIX_ . 'ts_stock_batch` b
+                       ON b.`id_ts_stock_batch` = m.`id_ts_stock_batch`
+                  WHERE b.`id_ts_cooperative_product_offer` = ' . (int) $idOffer . '
+                    AND b.`status` = \'open\'');
+
+            return $value === false || $value === null ? null : max(0, (int) $value);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * What is actually known about where the customer is.
+     *
+     * NO INFERENCE. The city string is not read at all — 580 of 788 addresses
+     * on this shop carry `city = "-"`, and a region guessed from that would
+     * be indistinguishable from a real one forever after.
+     *
+     * @return array{id_country: int|null, id_state: int|null, postcode: string|null, region: int|null}
+     */
+    private function customerGeography(int $idOrder): array
+    {
+        try {
+            $rows = (array) $this->db->executeS(
+                'SELECT a.`id_country`, a.`id_state`, a.`postcode`
+                   FROM `' . _DB_PREFIX_ . 'orders` o
+                   INNER JOIN `' . _DB_PREFIX_ . 'address` a ON a.`id_address` = o.`id_address_delivery`
+                  WHERE o.`id_order` = ' . (int) $idOrder);
+
+            if ($rows === []) {
+                return ['id_country' => null, 'id_state' => null, 'postcode' => null, 'region' => null];
+            }
+
+            $postcode = trim((string) ($rows[0]['postcode'] ?? ''));
+
+            return [
+                'id_country' => $rows[0]['id_country'] === null ? null : (int) $rows[0]['id_country'],
+                'id_state' => $rows[0]['id_state'] === null ? null : (int) $rows[0]['id_state'],
+                'postcode' => $postcode === '' ? null : substr($postcode, 0, 16),
+                /* Deliberately NULL. There is no resolver, and this record's
+                   job is to make that measurable rather than to paper over it. */
+                'region' => null,
+            ];
+        } catch (\Throwable $e) {
+            return ['id_country' => null, 'id_state' => null, 'postcode' => null, 'region' => null];
+        }
+    }
+}
