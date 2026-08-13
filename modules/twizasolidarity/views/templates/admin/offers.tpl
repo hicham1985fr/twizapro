@@ -662,3 +662,150 @@
     </form>
   </div>
 {/if}
+
+{* ─────────────── SSP-4 — cooperative revision review ───────────────
+   CURRENT APPROVED TERMS and PROPOSED TERMS are two columns of one table and
+   are never merged into an editable form. TWIZA decides on the proposal as
+   submitted: there is no edit-before-approve, no partial approval and no
+   merge — if the numbers are wrong the answer is a rejection with a reason,
+   and the cooperative sends a new proposal (ADR-218).
+*}
+<div class="panel" id="ts-revisions">
+  <div class="panel-heading">
+    <i class="icon-exchange"></i> {l s='Cooperative proposals' d='Modules.Twizasolidarity.Admin'}
+    <span class="badge">{$ts_revisions|@count}</span>
+  </div>
+
+  <p class="help-block">
+    {l s='A cooperative can propose different commercial terms for one of its approved offers. Nothing it proposes is in force: the offer keeps supplying under its approved terms until you approve the proposal here.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  {if !$ts_revisions}
+    <p class="text-muted">{l s='No cooperative has proposed new terms yet.' d='Modules.Twizasolidarity.Admin'}</p>
+  {else}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{l s='Proposal' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Cooperative' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Offer' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='State' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='Submitted' d='Modules.Twizasolidarity.Admin'}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {foreach from=$ts_revisions item=rev}
+          <tr>
+            <td><code>{$rev.code|escape:'html':'UTF-8'}</code></td>
+            <td>{$rev.cooperative_code|escape:'html':'UTF-8'}</td>
+            <td><code>{$rev.offer_code|escape:'html':'UTF-8'}</code></td>
+            <td>
+              {if $rev.revision_status == 'submitted'}
+                <span class="badge badge-warning">{l s='awaiting review' d='Modules.Twizasolidarity.Admin'}</span>
+              {else}
+                <span class="badge">{$rev.revision_status|escape:'html':'UTF-8'}</span>
+              {/if}
+            </td>
+            <td>{if $rev.submitted_at}{$rev.submitted_at|escape:'html':'UTF-8'}{else}—{/if}</td>
+            <td class="text-right">
+              <a class="btn btn-default btn-sm"
+                 href="{$ts_link|escape:'html':'UTF-8'}&amp;review={$rev.id_ts_offer_revision|intval}#ts-review">
+                {l s='Review' d='Modules.Twizasolidarity.Admin'}
+              </a>
+            </td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+  {/if}
+</div>
+
+{if $ts_review}
+  <div class="panel" id="ts-review">
+    <div class="panel-heading">
+      <i class="icon-balance-scale"></i>
+      {l s='Reviewing proposal %code%' sprintf=['%code%' => $ts_review.revision.code] d='Modules.Twizasolidarity.Admin'}
+    </div>
+
+    <div class="alert alert-info">
+      {l s='Proposed by cooperative customer #%customer% on %created%.' sprintf=['%customer%' => $ts_review.revision.created_by_customer, '%created%' => $ts_review.revision.created_at] d='Modules.Twizasolidarity.Admin'}
+      {if $ts_review.revision.submitted_at}
+        {l s='Submitted by customer #%customer% on %submitted%.' sprintf=['%customer%' => $ts_review.revision.submitted_by_customer, '%submitted%' => $ts_review.revision.submitted_at] d='Modules.Twizasolidarity.Admin'}
+      {/if}
+    </div>
+
+    {if $ts_review.base_moved}
+      <div class="alert alert-warning">
+        <strong>{l s='This offer has changed since the proposal was prepared.' d='Modules.Twizasolidarity.Admin'}</strong>
+        {l s='Approving it will not overwrite the newer terms: the proposal will be closed as superseded and the cooperative can send a new one. Nothing is merged.' d='Modules.Twizasolidarity.Admin'}
+      </div>
+    {/if}
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{l s='Term' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='CURRENT — in force now' d='Modules.Twizasolidarity.Admin'}</th>
+          <th>{l s='PROPOSED — not in force' d='Modules.Twizasolidarity.Admin'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {foreach from=$ts_review.diff item=row}
+          <tr{if $row.changed} class="warning"{/if}>
+            <td>{$row.field|escape:'html':'UTF-8'}</td>
+            <td>{if $row.current === null}<em>{l s='not set' d='Modules.Twizasolidarity.Admin'}</em>{else}{$row.current|escape:'html':'UTF-8'}{/if}</td>
+            <td>
+              {if $row.proposed === null}<em>{l s='not set' d='Modules.Twizasolidarity.Admin'}</em>{else}{$row.proposed|escape:'html':'UTF-8'}{/if}
+              {if $row.changed}<span class="badge badge-warning">{l s='changed' d='Modules.Twizasolidarity.Admin'}</span>{/if}
+            </td>
+          </tr>
+        {/foreach}
+      </tbody>
+    </table>
+
+    <p class="help-block">
+      {l s='%n% of these terms differ. Approving promotes the proposed column onto the offer and nothing else: the status, the eligibility, the active flag, the product and the cooperative are not touched, and whether the offer can actually supply is still decided by the canonical eligibility rule.' sprintf=['%n%' => $ts_review.changed_count] d='Modules.Twizasolidarity.Admin'}
+    </p>
+
+    {if $ts_review.reviewable}
+      <div class="row">
+        <div class="col-lg-6">
+          <form method="post" action="{$ts_link|escape:'html':'UTF-8'}">
+            <input type="hidden" name="id_ts_offer_revision" value="{$ts_review.revision.id_ts_offer_revision|intval}">
+            <div class="form-group">
+              <label>{l s='Note for the price journal (optional)' d='Modules.Twizasolidarity.Admin'}</label>
+              <input type="text" class="form-control" name="review_note" maxlength="255">
+            </div>
+            <button type="submit" name="submitTsRevisionApprove" value="1" class="btn btn-primary">
+              <i class="icon-check"></i> {l s='Approve and promote these terms' d='Modules.Twizasolidarity.Admin'}
+            </button>
+          </form>
+        </div>
+
+        <div class="col-lg-6">
+          <form method="post" action="{$ts_link|escape:'html':'UTF-8'}">
+            <input type="hidden" name="id_ts_offer_revision" value="{$ts_review.revision.id_ts_offer_revision|intval}">
+            <div class="form-group">
+              <label>{l s='Reason for rejecting — the cooperative reads this' d='Modules.Twizasolidarity.Admin'} <sup>*</sup></label>
+              <input type="text" class="form-control" name="review_reason" maxlength="255" required>
+            </div>
+            <button type="submit" name="submitTsRevisionReject" value="1" class="btn btn-default">
+              <i class="icon-remove"></i> {l s='Reject this proposal' d='Modules.Twizasolidarity.Admin'}
+            </button>
+          </form>
+        </div>
+      </div>
+    {else}
+      <div class="alert alert-info">
+        {l s='This proposal has already been decided: %state%.' sprintf=['%state%' => $ts_review.revision.revision_status] d='Modules.Twizasolidarity.Admin'}
+        {if $ts_review.revision.decision_reason}
+          <br>{$ts_review.revision.decision_reason|escape:'html':'UTF-8'}
+        {/if}
+        {if $ts_review.revision.decided_by_employee}
+          <br>{l s='Decided by employee #%employee% on %when%.' sprintf=['%employee%' => $ts_review.revision.decided_by_employee, '%when%' => $ts_review.revision.decided_at] d='Modules.Twizasolidarity.Admin'}
+        {/if}
+      </div>
+    {/if}
+  </div>
+{/if}

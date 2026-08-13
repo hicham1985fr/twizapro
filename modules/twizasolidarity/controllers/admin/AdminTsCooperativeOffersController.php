@@ -20,6 +20,9 @@ use Twiza\Solidarity\Domain\Offer\OfferValidator;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Infrastructure\Catalogue\ProductCatalogue;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
+use Twiza\Solidarity\Application\Offer\OfferRevisionReviewService;
+use Twiza\Solidarity\Domain\Offer\RevisionReviewOutcome;
+use Twiza\Solidarity\Infrastructure\Persistence\OfferPromotionRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -185,6 +188,13 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'submitTsOfferStatus',
             'submitTsOfferToggle',
             'submitTsOfferEligibility',
+
+            /* SSP-4. Guarded by exactly the same three gates as every other
+               write on this tab: edit permission, POST, and PrestaShop's own
+               admin token, which ModuleAdminController has already checked
+               before postProcess() is reached. */
+            'submitTsRevisionApprove',
+            'submitTsRevisionReject',
         ];
 
         $isWrite = false;
@@ -217,6 +227,10 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             $this->processToggle();
         } elseif (Tools::isSubmit('submitTsOfferEligibility')) {
             $this->processEligibility();
+        } elseif (Tools::isSubmit('submitTsRevisionApprove')) {
+            $this->processRevisionDecision(true);
+        } elseif (Tools::isSubmit('submitTsRevisionReject')) {
+            $this->processRevisionDecision(false);
         }
 
         return parent::postProcess();
@@ -402,6 +416,77 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
 
     /* ═══════════════════════════ Rendering ═══════════════════════════ */
 
+    /**
+     * Approve or reject one submitted revision (SSP-4).
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE CONTROLLER READS AN ID AND A REASON. NOTHING ELSE.          │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * The proposed values are NOT read from the request. They are already in
+     * the revision row, and re-sending them alongside the decision would let a
+     * crafted form approve numbers TWIZA never saw. The same goes for the
+     * cooperative, the revision's state, the base fingerprint and the
+     * reviewer: every one of them is read from the database or from the
+     * authenticated employee context inside the transaction (ADR-218).
+     *
+     * PrestaShop has already required an authenticated employee and a valid
+     * admin token before `postProcess()` runs, and `postProcess()` has already
+     * required `tabAccess['edit']` and a POST for this action.
+     */
+    private function processRevisionDecision(bool $approve): void
+    {
+        $idRevision = (int) Tools::getValue('id_ts_offer_revision');
+        $employeeId = (int) ($this->context->employee->id ?? 0);
+
+        if ($employeeId <= 0) {
+            $this->errors[] = $this->module->t('A decision needs an identified employee.');
+
+            return;
+        }
+
+        $service = new OfferRevisionReviewService();
+
+        if ($approve) {
+            $result = $service->approve($idRevision, $employeeId,
+                trim((string) Tools::getValue('review_note')));
+        } else {
+            $result = $service->reject($idRevision, $employeeId,
+                (string) Tools::getValue('review_reason'));
+        }
+
+        switch ($result['outcome']) {
+            case RevisionReviewOutcome::APPROVED:
+                $this->confirmations[] = $result['price_changed']
+                    ? $this->module->t('Revision approved. The new terms are now in force and the price change is journalled.')
+                    : $this->module->t('Revision approved. The new terms are now in force; the price did not change, so no price-history row was added.');
+                break;
+
+            case RevisionReviewOutcome::REJECTED:
+                $this->confirmations[] = $this->module->t('Revision rejected. The offer is unchanged.');
+                break;
+
+            case RevisionReviewOutcome::CONFLICT:
+                $this->warnings[] = $this->module->t('This offer changed after the cooperative prepared the proposal, so nothing was promoted. The revision is closed and the cooperative can send a new one.');
+                break;
+
+            case RevisionReviewOutcome::ALREADY_DECIDED:
+                $this->warnings[] = $this->module->t('This revision was already decided. The first decision stands.');
+                break;
+
+            case RevisionReviewOutcome::INVALID_STATE:
+                $this->errors[] = $this->module->t('This revision is not open for review.');
+                break;
+
+            default:
+                $this->errors[] = $this->module->t('The decision was refused: ') . $result['reason'];
+
+                foreach ($result['errors'] as $error) {
+                    $this->errors[] = $error;
+                }
+        }
+    }
+
     private function renderPage(): string
     {
         $idLang = (int) $this->context->language->id;
@@ -451,6 +536,16 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             $selectedProduct = $this->catalogue->describeProduct((int) $edit['id_product'], $idLang);
         }
 
+        /* One revision opened for review, when the reviewer asked for it.
+           `review` names a row; it establishes nothing — the service reads
+           the authoritative values itself. */
+        $review = null;
+        $reviewId = (int) Tools::getValue('review');
+
+        if ($reviewId > 0) {
+            $review = (new OfferRevisionReviewService())->reviewView($reviewId);
+        }
+
         $cascade = new CooperativeStateCascade();
 
         $this->context->smarty->assign([
@@ -473,6 +568,14 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'ts_edit_combinations' => $editCombinations,
             'ts_edit_blockers' => $editBlockers,
             'ts_active_offer_counts' => $this->activeOfferCounts($cascade, $rows),
+
+            /* SSP-4 — the review queue, and one revision opened for decision.
+               The diff is COMPUTED by the service from the offer and the
+               revision; it is never stored, because a stored diff is a third
+               copy of the truth that goes stale when either side moves. */
+            'ts_revisions' => (new OfferPromotionRepository())->submittedQueue(),
+            'ts_review' => $review,
+            'ts_review_outcomes' => RevisionReviewOutcome::labels(),
             'ts_link' => self::$currentIndex . '&token=' . $this->token,
         ]);
 
