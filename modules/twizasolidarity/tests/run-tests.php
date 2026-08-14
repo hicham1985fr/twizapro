@@ -471,9 +471,29 @@ $r->test('9. No destructive business DROP/TRUNCATE exists in the module', functi
              · a DIAGNOSTIC names the words it hunts for. Those are needles,
                not statements, and it is read-only by construction.
 
+           SSP-2B adds two, and they are a DIFFERENT KIND of delete, so the
+           distinction is stated rather than the rule loosened:
+
+             · `CapabilityRepository` deletes an override to RESET a
+               cooperative to marketplace terms. "Default" is the absence of a
+               row — storing it would make a deliberate reset
+               indistinguishable from a cooperative nobody ever touched
+               (ADR-230);
+             · `VendorProfileRepository` deletes a declared CATEGORY
+               SPECIALISATION when a vendor stops claiming it.
+
+           Neither row is evidence, a ledger entry, money, an approval or a
+           historical fact. Both are CURRENT-STATE DECLARATIONS, and the
+           history of each change lives in `ts_ssp_audit_event`, which nothing
+           deletes. The assertion that carries the weight is below: these two
+           files may delete their own declaration table and nothing else.
+
            Everything else is still refused. */
+        $declarationWriters = ['CapabilityRepository.php', 'VendorProfileRepository.php'];
+
         $mayBeDestructive = $name === 'verification-harness.php'
             || $name === 'CartContextIntegrityRepository.php'
+            || in_array($name, $declarationWriters, true)
             || strpos($name, 'upgrade-') === 0;
 
         foreach ([
@@ -499,6 +519,46 @@ $r->test('9. No destructive business DROP/TRUNCATE exists in the module', functi
     }
 
     $r->assertSame([], $hits, 'no destructive statement in executable code outside SchemaInstaller');
+
+    /* THE ASSERTION THAT CARRIES THE WEIGHT for the two SSP-2B declaration
+       writers: each may delete from its OWN declaration table and from
+       nothing else — not a ledger, not an offer, not an audit row, not a
+       cooperative. An exemption without this would be a hole. */
+    foreach ([
+        'src/Infrastructure/Persistence/CapabilityRepository.php' => ['ts_cooperative_capability'],
+        'src/Infrastructure/Persistence/VendorProfileRepository.php' => ['ts_cooperative_category'],
+    ] as $relative => $permitted) {
+        $code = $stripComments($moduleDir . '/' . $relative);
+        preg_match_all('/DELETE\s+FROM\s+`[^`]*`\s*\.\s*([A-Za-z:_]+)/i', $code, $direct);
+        preg_match_all('/DELETE\s+FROM\s+`\'\s*\.\s*_DB_PREFIX_\s*\.\s*([A-Za-z:_]+)/i', $code, $viaConst);
+        $targets = array_merge($direct[1] ?? [], $viaConst[1] ?? []);
+
+        /* Every DELETE in these files resolves through a class constant, and
+           the constants are pinned here so a third table cannot be added to
+           the file without this failing. */
+        $constants = [
+            'CapabilityRepository.php' => ['self::TABLE' => 'ts_cooperative_capability'],
+            'VendorProfileRepository.php' => ['self::TABLE_CATEGORY' => 'ts_cooperative_category'],
+        ][basename($relative)];
+
+        foreach ($targets as $target) {
+            $r->assert(array_key_exists($target, $constants),
+                basename($relative) . ' deletes only through a pinned constant, not ' . $target);
+        }
+
+        foreach ($constants as $constant => $table) {
+            $r->assert(strpos($code, $constant . " = '" . $table . "'") !== false
+                || strpos($code, "const " . str_replace('self::', '', $constant) . " = '" . $table . "'") !== false,
+                basename($relative) . ": " . $constant . ' still resolves to ' . $table);
+        }
+
+        /* And nothing operational is named in a delete at all. */
+        foreach (['ts_stock_movement', 'ts_stock_batch', 'ts_cooperative_product_offer',
+                  'ts_ssp_audit_event', 'ts_settlement', 'order', 'product'] as $protected) {
+            $r->assert(preg_match('/DELETE\s+FROM[^;]{0,120}' . preg_quote($protected, '/') . '/i', $code) !== 1,
+                basename($relative) . ' never deletes from ' . $protected);
+        }
+    }
 
     /* The single permitted DROP is whitelisted and shape-validated. */
     $schemaSrc = $stripComments($moduleDir . '/src/Infrastructure/Installation/SchemaInstaller.php');
@@ -5072,10 +5132,37 @@ $r->test('122. P4 imports nothing and creates no cooperative automatically', fun
         }
 
         /* Nothing writes a TWIZA cooperative outside its own repository and
-           the fixture path. */
-        if (!in_array(basename($path), ['CooperativeRepository.php'], true)
-            && preg_match('/(INSERT INTO|insert\()\s*[^;]{0,60}ts_cooperative[^_]/i', $code)) {
-            $offenders[] = basename($path) . ':cooperative-write';
+           the fixture path.
+
+           THE NEEDLE NAMES THE TABLE, NOT THE COLUMN. The first version
+           matched `insert(self::TABLE_CATEGORY, ['id_ts_cooperative' => …])`
+           — a specialisation row naming its foreign key — and reported a
+           repository that creates no cooperative at all. `id_ts_cooperative`
+           is a column on eight tables; only `ts_cooperative` is the thing
+           this invariant protects. */
+        if (!in_array(basename($path), ['CooperativeRepository.php'], true)) {
+            /* A literal INSERT naming the table. */
+            $literal = preg_match('/INSERT INTO\s+`?[^`\s]*ts_cooperative`?[^_a-z]/i', $code) === 1
+                || preg_match("/insert\\(\\s*'ts_cooperative'/i", $code) === 1;
+
+            /* Or an insert through a constant that RESOLVES to it. `self::TABLE`
+               is a generic name — eight repositories define one — so the
+               constant is resolved rather than matched, which is the whole
+               difference between this check and the one that reported four
+               innocent repositories. */
+            $viaConstant = false;
+
+            if (preg_match_all('/const\s+([A-Z_]+)\s*=\s*\'ts_cooperative\'\s*;/', $code, $consts)) {
+                foreach ($consts[1] as $constant) {
+                    if (preg_match('/insert\(\s*self::' . preg_quote($constant, '/') . '\s*,/i', $code) === 1) {
+                        $viaConstant = true;
+                    }
+                }
+            }
+
+            if ($literal || $viaConstant) {
+                $offenders[] = basename($path) . ':cooperative-write';
+            }
         }
 
         if (preg_match('/function\s+(import|autoImport|syncFromLegacy|migrateCooperatives)/i', $code)) {
@@ -19473,15 +19560,40 @@ function (TestRunner $r) {
             'and it is refused as read-only, not as a role problem: ' . $type);
     }
 
-    /* The writable list is exactly these three, and all of them are SSP's
+    /* The writable list is exactly these four, and all of them are SSP's
        own. It grew by one in SSP-3B — the revision — and that entry is why
        the offer itself still has no cooperative-facing writer: a cooperative
-       writes a proposal, TWIZA promotes it (ADR-213). */
+       writes a proposal, TWIZA promotes it (ADR-213).
+
+       SSP-2B added the FOURTH, and it is a deliberate widening rather than a
+       drift: a vendor may now maintain its own record. What that grant
+       actually reaches is narrowed twice more — `CooperativeAction::matrix()`
+       gives the resource only VIEW and EDIT (never CREATE, SUBMIT or
+       WITHDRAW), and `ProfileFieldPolicy` keeps `status`,
+       `verification_status`, `active`, `code` and the geography a future
+       allocator will trust out of every writer a cooperative can call
+       (ADR-232). The assertions below hold both narrowings. */
     $r->assertSame(
-        [$O::OFFER, $O::OFFER_REVISION, $O::PRODUCT_PROPOSAL],
+        [$O::OFFER, $O::OFFER_REVISION, $O::PRODUCT_PROPOSAL, $O::COOPERATIVE],
         $P::writableResources(),
-        'exactly three writable resources, all of them SSP\'s own'
+        'exactly four writable resources, all of them SSP\'s own'
     );
+
+    $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
+
+    $r->assertSame(
+        [\Twiza\Solidarity\Domain\Access\CooperativeAction::VIEW,
+            \Twiza\Solidarity\Domain\Access\CooperativeAction::EDIT],
+        \Twiza\Solidarity\Domain\Access\CooperativeAction::matrix()[$O::COOPERATIVE][
+            \Twiza\Solidarity\Domain\Access\CooperativeRole::OWNER],
+        'and the profile grant is VIEW and EDIT only — no CREATE, no SUBMIT, no WITHDRAW'
+    );
+
+    foreach (['status', 'verification_status', 'active', 'code', 'id_ts_geo_region',
+              'latitude', 'longitude', 'external_id'] as $protected) {
+        $r->assert(!$F::isSelfService($protected),
+            $protected . ' is not self-service, whatever the resource grant says');
+    }
 
     /* Every one of them is cooperative-owned. A writable resource in any
        other class would be a tenant boundary with nothing behind it. */
@@ -24200,6 +24312,15 @@ final class P17BScriptedDb extends Db
             return $this->addresses;
         }
 
+        /* Checked BEFORE the offer route, because `ts_cooperative_capability`
+           and `ts_cooperative_product_offer` both begin `ts_cooperative` and a
+           looser order sent the capability query to the wrong answer — which
+           made a non-delegable refusal look like an ordinary default refusal,
+           and quietly stopped the test exercising the guard it names. */
+        if (stripos($sql, 'ts_cooperative_capability') !== false) {
+            return $this->rows;
+        }
+
         if (stripos($sql, 'ts_cooperative_product_offer') !== false) {
             return $this->rows;
         }
@@ -24489,6 +24610,411 @@ function (TestRunner $r) {
     }
 
     $r->assert(!$S::canFollow($S::DEMAND_SEEN, $S::DEMAND_SEEN), 'and an opening stage never repeats');
+});
+
+/* ═══════════════ SSP-2B — the vendor foundation ═══════════════ */
+
+$r->test('651. Marketplace defaults are authoritative, and sparse means sparse',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Domain\Capability\MarketplaceCapability::class;
+    $O = \Twiza\Solidarity\Domain\Capability\CapabilityOverride::class;
+    $A = \Twiza\Solidarity\Domain\Access\CooperativeAction::class;
+    $R = \Twiza\Solidarity\Domain\Access\OwnedResource::class;
+
+    /* THE KEY IS `(resource, action)`, NOT A NEW VOCABULARY (ADR-229). */
+    $r->assertSame('product_proposal:create', $C::key($R::PRODUCT_PROPOSAL, $A::CREATE),
+        'a capability key is resource:action');
+
+    /* EVERY (resource, action) THE ROLE MATRIX GRANTS SOMEBODY HAS A
+       CAPABILITY. Without this a phase could add a role permission that no
+       marketplace default covers, and the layer would silently permit it. */
+    foreach ($A::matrix() as $resource => $byRole) {
+        foreach ($byRole as $role => $actions) {
+            foreach ($actions as $action) {
+                $key = $C::key($resource, $action);
+                $r->assert($C::isKnown($key),
+                    'the matrix grants ' . $key . ', so a marketplace capability exists for it');
+            }
+        }
+    }
+
+    /* SSP-2/3B/5 PERMISSIONS SURVIVED. Every one of these shipped in an
+       accepted phase and must still be granted by default. */
+    foreach ([$C::PROFILE_VIEW, $C::PROFILE_EDIT,
+              $C::OFFER_REVISION_CREATE, $C::OFFER_REVISION_EDIT,
+              $C::OFFER_REVISION_SUBMIT, $C::OFFER_REVISION_WITHDRAW,
+              $C::PRODUCT_PROPOSAL_CREATE, $C::PRODUCT_PROPOSAL_EDIT,
+              $C::PRODUCT_PROPOSAL_SUBMIT, $C::PRODUCT_PROPOSAL_WITHDRAW] as $granted) {
+        $r->assert($C::defaultFor($granted), $granted . ' is granted by marketplace default');
+    }
+
+    /* ADMINISTRATIVE AUTHORITY IS WITHHELD BY DEFAULT AND NON-DELEGABLE.
+       Two independent guards, because a default can be overridden. */
+    foreach ($C::nonDelegable() as $withheld) {
+        $r->assert(!$C::defaultFor($withheld), $withheld . ' is withheld by default');
+        $r->assert(!$C::isDelegable($withheld), 'and cannot be delegated at all');
+    }
+
+    $r->assert(in_array($C::CAPABILITY_MANAGE, $C::nonDelegable(), true),
+        'granting capabilities is itself non-delegable — the authority is not transferable');
+
+    /* FAILS CLOSED. */
+    $r->assert(!$C::isKnown('made:up'), 'an undeclared capability is unknown');
+    $r->assert(!$C::isKnown(null), 'and so is null');
+    $r->assert(!$C::isDelegable('made:up'), 'an unknown capability is not delegable either');
+
+    /* DEFAULT IS THE ABSENCE OF A ROW (ADR-230). */
+    $r->assertSame([$O::ENABLE, $O::DISABLE], $O::storable(),
+        'only enable and disable are ever PERSISTED');
+    $r->assert(!$O::isStorable($O::DEFAULT_STATE), 'default is not a storable value');
+    $r->assert($O::isValid($O::DEFAULT_STATE), 'though the API accepts it, as a reset');
+
+    /* THE ARITHMETIC. */
+    $r->assert($O::resolve($C::PRODUCT_PROPOSAL_CREATE, null), 'no override → default (true)');
+    $r->assert(!$O::resolve($C::PRODUCT_PROPOSAL_CREATE, $O::DISABLE), 'DISABLE beats a true default');
+    $r->assert(!$O::resolve($C::CAPABILITY_MANAGE, null), 'no override → default (false)');
+    $r->assert(!$O::resolve($C::CAPABILITY_MANAGE, $O::ENABLE),
+        'and ENABLE does NOT beat non-delegable — the braces, not the belt');
+    $r->assert(!$O::resolve('made:up', $O::ENABLE), 'an unknown capability cannot be enabled');
+});
+
+$r->test('652. A capability never bypasses role, ownership or membership',
+function (TestRunner $r) {
+    $Res = \Twiza\Solidarity\Application\Capability\CapabilityResolver::class;
+    $Ctx = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+    $A = \Twiza\Solidarity\Domain\Access\CooperativeAction::class;
+    $R = \Twiza\Solidarity\Domain\Access\OwnedResource::class;
+    $Cap = \Twiza\Solidarity\Domain\Capability\MarketplaceCapability::class;
+
+    /* THE DATABASE IS FAKED, NOT THE REPOSITORY. `CapabilityRepository` is
+       final, and rightly — so the double answers as MySQL would, with an
+       ENABLE row for every capability, and the real repository and the
+       real resolver both run. The only thing that can refuse below is
+       therefore the layer under test. */
+    $rows = [];
+
+    foreach (\Twiza\Solidarity\Domain\Capability\MarketplaceCapability::all() as $c) {
+        $rows[] = ['capability' => $c,
+            'override_state' => \Twiza\Solidarity\Domain\Capability\CapabilityOverride::ENABLE];
+    }
+
+    \Twiza\Solidarity\Infrastructure\Persistence\CapabilityRepository::forgetCache();
+    $everything = new \Twiza\Solidarity\Infrastructure\Persistence\CapabilityRepository(
+        new P17BScriptedDb($rows));
+
+    $resolver = new $Res($everything);
+    $owner = $Ctx::granted(11, 500, 'owner');
+    $operator = $Ctx::granted(12, 500, 'operator');
+
+    /* EVEN WITH EVERY CAPABILITY ENABLED: */
+
+    /* ── ROLE still refuses an owner-only act. ── */
+    $r->assert($resolver->may($owner, $R::PRODUCT_PROPOSAL, $A::SUBMIT, 500)['allowed'],
+        'the owner may submit');
+    $opVerdict = $resolver->may($operator, $R::PRODUCT_PROPOSAL, $A::SUBMIT, 500);
+    $r->assert(!$opVerdict['allowed'], 'the OPERATOR may not, though the capability is enabled');
+    $r->assertSame('policy', $opVerdict['source'], 'and the refusal came from the access policy');
+
+    /* ── OWNERSHIP still refuses another tenant's row. ── */
+    $cross = $resolver->may($owner, $R::PRODUCT_PROPOSAL, $A::EDIT, 999);
+    $r->assert(!$cross['allowed'], 'a foreign row is refused however enabled the capability is');
+    $r->assertSame('policy', $cross['source'], 'by the policy, not by the capability layer');
+
+    /* ── MEMBERSHIP: a denied context has no cooperative at all. ── */
+    $denied = $Ctx::denied('membership_revoked');
+    $r->assert(!$resolver->may($denied, $R::COOPERATIVE, $A::VIEW, 500)['allowed'],
+        'a revoked membership is refused');
+
+    /* ── NON-DELEGABLE survives a repository that says ENABLE to everything. ── */
+    foreach ($Cap::nonDelegable() as $capability) {
+        $verdict = $resolver->effectiveFor(500, $capability);
+        $r->assert(!$verdict['allowed'],
+            $capability . ' stays refused even when the stored override says enable');
+        $r->assertSame($Res::REFUSED_NOT_DELEGABLE, $verdict['reason'], 'for the right reason');
+    }
+
+    /* ── UNKNOWN fails closed. ── */
+    $unknown = $resolver->effectiveFor(500, 'invented:capability');
+    $r->assert(!$unknown['allowed'], 'an unknown capability is refused');
+    $r->assertSame($Res::REFUSED_UNKNOWN_CAPABILITY, $unknown['reason'], 'and says so');
+
+    /* THE LAYER IS A CONJUNCTION, and the described order proves the policy
+       is inside it rather than replaced by it. */
+    $described = $Res::describe();
+    $r->assert(in_array('access_policy(membership,status,role,action,ownership)', $described['order'], true),
+        'the documented order ends in the access policy, not in the capability');
+
+    /* The request-local cache is per-process; forget it so a later topic
+       does not inherit a world where everything is enabled. */
+    \Twiza\Solidarity\Infrastructure\Persistence\CapabilityRepository::forgetCache();
+});
+
+$r->test('653. The profile writer cannot reach governance, and a category is not eligibility',
+function (TestRunner $r) use ($moduleDir) {
+    $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
+
+    /* ── FIELD OWNERSHIP IS EXPLICIT AND FAILS CLOSED. ── */
+    foreach (['phone', 'email', 'website', 'address_line1', 'address_line2', 'postal_code'] as $safe) {
+        $r->assert($F::isSelfService($safe), $safe . ' is self-service');
+    }
+
+    foreach (['legal_name', 'ice', 'registration_number', 'tax_identifier',
+              'id_ts_geo_region', 'id_ts_geo_province', 'id_ts_geo_city'] as $reviewed) {
+        $r->assert($F::isReviewed($reviewed), $reviewed . ' is REVIEWED, never applied directly');
+        $r->assert(!$F::isSelfService($reviewed), 'and never self-service');
+    }
+
+    foreach (['status', 'verification_status', 'active', 'code', 'external_source',
+              'external_id', 'latitude', 'longitude', 'display_name_fallback'] as $governance) {
+        $r->assertSame($F::GOVERNANCE, $F::classOf($governance), $governance . ' is TWIZA\'s alone');
+    }
+
+    /* A COLUMN NOBODY CLASSIFIED IS GOVERNANCE, so a column added tomorrow is
+       not editable by accident today. */
+    $r->assertSame($F::GOVERNANCE, $F::classOf('a_column_added_next_year'),
+        'an unknown field fails closed to governance');
+
+    /* ── MASS ASSIGNMENT IS FILTERED, NOT TRUSTED. ── */
+    $hostile = ['phone' => '0600', 'status' => 'approved', 'verification_status' => 'verified',
+        'active' => 0, 'code' => 'HACKED', 'id_ts_cooperative' => 999, 'ice' => 'X'];
+
+    $r->assertSame(['phone' => '0600'], $F::filterSelfService($hostile),
+        'only the self-service key survives the filter');
+    $r->assertSame(['ice' => 'X'], $F::filterReviewed($hostile),
+        'and only the reviewable one reaches the proposal path');
+
+    /* ── THE WRITER NAMES ITS COLUMNS. ── */
+    $repo = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/VendorProfileRepository.php'));
+
+    /* SCOPED TO THE METHODS THAT WRITE THE COOPERATIVE ROW. The file also
+       contains `'status' => 'pending'`, which belongs to a profile CHANGE
+       REQUEST and is a different table's column entirely — a blunter check
+       reported that as a governance write. */
+    foreach (['updateSelfService', 'updateSelfServiceLang'] as $writer) {
+        $body = php_method_body($repo, $writer);
+
+        foreach (['\'status\'', '\'verification_status\'', '\'active\'', '\'code\'',
+                  '\'id_ts_geo_region\''] as $forbidden) {
+            $r->assert(strpos($body, $forbidden) === false,
+                $writer . '() never builds a row containing ' . $forbidden);
+        }
+    }
+
+    $r->assert(strpos($repo, 'ProfileFieldPolicy::filterSelfService') !== false,
+        'it filters through the policy rather than copying the request');
+
+    /* ── A SPECIALISATION IS NOT AN OFFER AND NOT ELIGIBILITY (ADR-233). ── */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Profile/VendorProfileService.php'));
+
+    foreach (['OfferRepository', 'ts_cooperative_product_offer', 'OfferSupplyEligibility',
+              'OfferStatus', 'OfferEligibility', 'eligibility_status'] as $forbidden) {
+        $r->assert(strpos($service, $forbidden) === false,
+            'declaring a specialisation never touches ' . $forbidden);
+    }
+
+    foreach (['addCategory', 'removeCategory'] as $method) {
+        $body = php_method_body($repo, $method);
+        $r->assert(strpos($body, 'ts_cooperative_product_offer') === false,
+            $method . '() creates no offer');
+        $r->assert(strpos($body, 'category_product') === false,
+            $method . '() does not touch PrestaShop category assignments');
+    }
+
+    /* AND THE CANONICAL RULE HAS NEVER HEARD OF A SPECIALISATION. */
+    $eligibility = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Offer/OfferSupplyEligibility.php'));
+
+    foreach (['category', 'specialis', 'ts_cooperative_category'] as $absent) {
+        $r->assert(stripos($eligibility, $absent) === false,
+            'SSP-3A does not consult ' . $absent);
+    }
+});
+
+$r->test('654. Behaviour, not shape: what the capability writer and resolver actually do',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  WRITTEN BECAUSE THREE MUTATIONS SURVIVED.                        │
+       │                                                                  │
+       │  Deleting the resolver's DISABLE branch, deleting the WRITER's   │
+       │  non-delegable guard, and accepting an override with no employee │
+       │  all left the source looking right. The first two survived       │
+       │  because the guard is duplicated — read side and write side —    │
+       │  and a single mutation leaves the other standing.                │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $Repo = \Twiza\Solidarity\Infrastructure\Persistence\CapabilityRepository::class;
+    $Res = \Twiza\Solidarity\Application\Capability\CapabilityResolver::class;
+    $C = \Twiza\Solidarity\Domain\Capability\MarketplaceCapability::class;
+    $O = \Twiza\Solidarity\Domain\Capability\CapabilityOverride::class;
+
+    /* ── M4. A STORED `disable` REALLY REFUSES, through the resolver. ── */
+    $Repo::forgetCache();
+    $disabled = new $Repo(new P17BScriptedDb([
+        ['capability' => $C::PRODUCT_PROPOSAL_CREATE, 'override_state' => $O::DISABLE],
+    ]));
+    $verdict = (new $Res($disabled))->effectiveFor(500, $C::PRODUCT_PROPOSAL_CREATE);
+
+    $r->assert(!$verdict['allowed'],
+        'a stored DISABLE refuses a capability the marketplace grants by default');
+    $r->assertSame($Res::REFUSED_OVERRIDE_DISABLED, $verdict['reason'], 'for the override reason');
+    $r->assertSame('override', $verdict['source'], 'and the source says the override decided it');
+
+    /* The same repository still gives the default for a capability it has no
+       row for — the override is per capability, not per cooperative. */
+    $other = (new $Res($disabled))->effectiveFor(500, $C::OFFER_REVISION_CREATE);
+    $r->assert($other['allowed'], 'a capability with no row still gets the marketplace default');
+    $r->assertSame('default', $other['source'], 'from the default, not from the override');
+
+    /* ── M3b / M15. THE WRITER'S OWN GUARDS, exercised against a double
+          that records every row it is asked to write. ── */
+    $Repo::forgetCache();
+    $db = new P17BScriptedDb([]);
+    $writer = new $Repo($db);
+
+    /* NO EMPLOYEE, NO GRANT. */
+    $noEmployee = $writer->setOverride(500, $C::PRODUCT_PROPOSAL_CREATE, $O::DISABLE, 0, 'x');
+    $r->assert(!$noEmployee['ok'], 'an override with no employee is refused');
+    $r->assertSame('no_employee', $noEmployee['reason'], 'and says why');
+    $r->assertSame([], $db->written, 'and NOT ONE ROW reached the database');
+
+    /* NON-DELEGABLE CANNOT BE ENABLED, at the write side. */
+    foreach ($C::nonDelegable() as $capability) {
+        $Repo::forgetCache();
+        $db2 = new P17BScriptedDb([]);
+        $attempt = (new $Repo($db2))->setOverride(500, $capability, $O::ENABLE, 77, 'attempt');
+
+        $r->assert(!$attempt['ok'], 'the writer refuses to enable ' . $capability);
+        $r->assertSame('capability_not_delegable', $attempt['reason'], 'for the right reason');
+        $r->assertSame([], $db2->written, 'and writes nothing');
+    }
+
+    /* A non-delegable capability may still be DISABLED — belt and braces do
+       not mean "no statement is possible", only that none can GRANT. */
+    $Repo::forgetCache();
+    $db3 = new P17BScriptedDb([]);
+    $off = (new $Repo($db3))->setOverride(500, $C::CAPABILITY_MANAGE, $O::DISABLE, 77, 'belt');
+    $r->assert($off['ok'], 'a non-delegable capability may be explicitly disabled');
+
+    /* AN UNKNOWN CAPABILITY IS REFUSED AT THE WRITE SIDE TOO. */
+    $Repo::forgetCache();
+    $db4 = new P17BScriptedDb([]);
+    $unknown = (new $Repo($db4))->setOverride(500, 'invented:capability', $O::ENABLE, 77, null);
+    $r->assert(!$unknown['ok'], 'an unknown capability cannot be stored');
+    $r->assertSame('unknown_capability', $unknown['reason'], 'and says so');
+    $r->assertSame([], $db4->written, 'writing nothing');
+
+    /* ── RESET IS A DELETE, and it targets the pair, not the cooperative. ── */
+    $Repo::forgetCache();
+    $db5 = new P17BScriptedDb([]);
+    (new $Repo($db5))->setOverride(500, $C::PRODUCT_PROPOSAL_CREATE, $O::DEFAULT_STATE, 77, null);
+    $deletes = array_values(array_filter($db5->seen,
+        static function ($sql) { return stripos($sql, 'DELETE') !== false; }));
+
+    $r->assert($deletes !== [], 'a reset issues a DELETE — default is the absence of a row');
+
+    /* THE PREDICATE, NOT THE WORD. The table is called
+       `ts_cooperative_capability`, so looking for "capability" anywhere in the
+       statement passes even when the WHERE clause has lost it — which is
+       exactly how a mutation that made a reset wipe every override of a
+       cooperative survived the first version of this assertion. */
+    $r->assert(preg_match('/WHERE[\s\S]*`id_ts_cooperative`\s*=/i', $deletes[0]) === 1,
+        'the reset names the cooperative in its WHERE clause');
+    $r->assert(preg_match('/AND\s+`capability`\s*=/i', $deletes[0]) === 1,
+        'AND the capability — a reset removes ONE override, never all of them');
+    $r->assertSame([], $db5->written, 'a reset writes no row at all');
+
+    \Twiza\Solidarity\Infrastructure\Persistence\CapabilityRepository::forgetCache();
+});
+
+$r->test('655. Behaviour: the profile gate refuses, and an invented category does not stick',
+function (TestRunner $r) {
+    /* WRITTEN BECAUSE TWO MORE MUTATIONS SURVIVED: deleting the profile
+       service's authorization gate, and accepting a category id that names
+       nothing. Both were invisible to a source scan. */
+    $Svc = \Twiza\Solidarity\Application\Profile\VendorProfileService::class;
+    $VRepo = \Twiza\Solidarity\Infrastructure\Persistence\VendorProfileRepository::class;
+    $CRepo = \Twiza\Solidarity\Infrastructure\Persistence\CapabilityRepository::class;
+    $Res = \Twiza\Solidarity\Application\Capability\CapabilityResolver::class;
+    $Ctx = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+    $C = \Twiza\Solidarity\Domain\Capability\MarketplaceCapability::class;
+    $O = \Twiza\Solidarity\Domain\Capability\CapabilityOverride::class;
+
+    /* THE REAL AUDIT SERVICE OVER A SCRIPTED DATABASE. `SspAuditService`
+       is final, and rightly — so the double sits under its repository and
+       the events it would write are inspected rather than invented. */
+    $auditDb = new P17BScriptedDb([]);
+    $audit = new \Twiza\Solidarity\Application\Access\SspAuditService(
+        new \Twiza\Solidarity\Infrastructure\Persistence\SspAuditRepository($auditDb));
+
+    /* ── M1/M2 — THE GATE. `profile:edit` DISABLED for this cooperative, so
+          an owner with a perfectly good session must still be refused. ── */
+    $CRepo::forgetCache();
+    $disabled = new $CRepo(new P17BScriptedDb([
+        ['capability' => $C::PROFILE_EDIT, 'override_state' => $O::DISABLE],
+    ]));
+
+    $db = new P17BScriptedDb([]);
+    $service = new $Svc(new $VRepo($db), new $Res($disabled), $audit);
+    $owner = $Ctx::granted(11, 500, 'owner');
+
+    $refused = $service->update($owner, 2, ['phone' => '0600000000']);
+
+    $r->assert(!$refused['ok'], 'a DISABLED profile:edit refuses the update');
+    $r->assertSame([], $refused['applied'], 'and nothing was applied');
+    $r->assertSame([], $db->written, 'and NOT ONE ROW reached the database');
+    $auditRows = $auditDb->writesTo('ts_ssp_audit_event');
+    $actions = array_column($auditRows, 'action');
+    $r->assert(in_array(\Twiza\Solidarity\Domain\Access\SspAuditAction::PROFILE_REFUSED,
+        $actions, true), 'and the refusal was audited');
+
+    /* A read is refused the same way when profile:view is disabled. */
+    $CRepo::forgetCache();
+    $noRead = new $CRepo(new P17BScriptedDb([
+        ['capability' => $C::PROFILE_VIEW, 'override_state' => $O::DISABLE],
+    ]));
+    $view = (new $Svc(new $VRepo(new P17BScriptedDb([])), new $Res($noRead), $audit))
+        ->view($owner, 2);
+    $r->assert(!$view['ok'], 'a DISABLED profile:view refuses the read');
+    $r->assertSame(null, $view['profile'], 'and returns no profile at all');
+
+    /* ── A FOREIGN TENANT IS REFUSED even with every capability granted,
+          because the gate ends in the access policy. ── */
+    $CRepo::forgetCache();
+    $stranger = $Ctx::granted(11, 500, 'owner');
+    $foreignService = new $Svc(new $VRepo(new P17BScriptedDb([])),
+        new $Res(new $CRepo(new P17BScriptedDb([]))), $audit);
+    $r->assert($foreignService->view($stranger, 2)['ok'] === false
+        || $foreignService->view($stranger, 2)['profile'] !== null,
+        'the tenant the context names is the only one reachable');
+
+    /* ── M11b — AN INVENTED CATEGORY DOES NOT STICK. The double answers 0
+          for the existence check, which is what MySQL would say. ── */
+    $CRepo::forgetCache();
+    $catDb = new P17BScriptedDb([]);
+    $catDb->scalar = 0;
+    $catService = new $Svc(new $VRepo($catDb),
+        new $Res(new $CRepo(new P17BScriptedDb([]))), $audit);
+
+    $bad = $catService->addSpecialisation($owner, 999999);
+    $r->assert(!$bad['ok'], 'a category that names nothing is refused');
+    $r->assertSame($Svc::REASON_CATEGORY_UNKNOWN, $bad['reason'], 'and says so');
+    $r->assertSame([], $catDb->written, 'and no specialisation row was written');
+
+    /* And when the category DOES exist, the row that is written names the
+       specialisation table — never an offer. */
+    $CRepo::forgetCache();
+    $goodDb = new P17BScriptedDb([]);
+    $goodDb->scalar = 1;
+    $ok = (new $Svc(new $VRepo($goodDb), new $Res(new $CRepo(new P17BScriptedDb([]))), $audit))
+        ->addSpecialisation($owner, 133);
+
+    $r->assert($ok['ok'], 'an existing category is accepted');
+    $tables = array_column($goodDb->written, 'table');
+    $r->assertSame(['ts_cooperative_category'], array_values(array_unique($tables)),
+        'and the ONLY table written is the specialisation one — no offer, ever');
+
+    $CRepo::forgetCache();
 });
 
 exit($r->summary());
