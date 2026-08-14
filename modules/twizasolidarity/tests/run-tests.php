@@ -1548,7 +1548,30 @@ $r->test('35. Nothing imports or links legacy records automatically', function (
                reports noise instead of defects. */
             $contents = strip_php_comments((string) file_get_contents($fileInfo->getPathname()));
 
-            if (preg_match('/\\bfunction\\s+\\w*(import|migrateLegacy|copyFromLegacy|autoLink)\\w*\\s*\\(/i', $contents)
+            /* ┌──────────────────────────────────────────────────────────┐
+               │  RESTATED AT P17-B.2 — AND NARROWED, NOT WIDENED.        │
+               └──────────────────────────────────────────────────────────┘
+
+               The invariant is "nothing imports or links LEGACY RECORDS
+               AUTOMATICALLY": the module must never create a cooperative, a
+               product or an offer from `cooperativemaker` behind anybody's
+               back (ADR-016).
+
+               `GeographyImporter` is none of those things. It reads a CSV of
+               national reference geography an owner supplied, it is reachable
+               only from a CLI tool that is dry-run by default, and it writes
+               only to geography tables. Matching it on the bare word `import`
+               would be matching the name rather than the behaviour.
+
+               So it is exempted BY NAME — never by loosening the pattern —
+               and the three properties that make the exemption true are
+               asserted below rather than assumed. `importLegacy`,
+               `migrateLegacy`, `copyFromLegacy` and `autoLink` remain
+               forbidden everywhere, including inside it. */
+            $isGeographyImporter = $fileInfo->getFilename() === 'GeographyImporter.php';
+
+            if ((!$isGeographyImporter
+                    && preg_match('/\\bfunction\\s+\\w*(import|migrateLegacy|copyFromLegacy|autoLink)\\w*\\s*\\(/i', $contents))
                 || preg_match('/\\b(importLegacy|migrateLegacy|copyFromLegacy|autoLink)\\b/i', $contents)) {
                 $offenders[] = $fileInfo->getFilename();
             }
@@ -1556,6 +1579,51 @@ $r->test('35. Nothing imports or links legacy records automatically', function (
     }
 
     $r->assertSame([], $offenders, 'no source file contains an import or auto-link routine');
+
+    /* ── THE EXEMPTION, PAID FOR ─────────────────────────────────────────
+       1. Nothing automatic reaches it. */
+    $callers = [];
+
+    foreach ([$moduleDir . '/src', $moduleDir . '/controllers', $moduleDir . '/upgrade',
+              $moduleDir . '/twizasolidarity.php'] as $target) {
+        $paths = is_dir($target)
+            ? iterator_to_array(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($target)))
+            : [$target => new SplFileInfo($target)];
+
+        foreach ($paths as $info) {
+            if (!$info->isFile() || $info->getExtension() !== 'php') {
+                continue;
+            }
+
+            if ($info->getFilename() === 'GeographyImporter.php') {
+                continue;
+            }
+
+            $code = strip_php_comments((string) file_get_contents($info->getPathname()));
+
+            if (strpos($code, 'GeographyImporter') !== false) {
+                $callers[] = $info->getFilename();
+            }
+        }
+    }
+
+    $r->assertSame([], $callers,
+        'the geography importer is named by NO install, upgrade, hook or controller path');
+
+    /* 2. It writes only geography. */
+    $importerCode = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Geography/GeographyImporter.php'));
+
+    foreach (['ts_cooperative', 'ts_cooperative_product_offer', 'ts_stock_batch',
+              'ts_stock_movement', 'ts_product_proposal', 'product', 'orders'] as $forbidden) {
+        $r->assert(strpos($importerCode, '\'' . $forbidden . '\'') === false,
+            'the importer never names the ' . $forbidden . ' table');
+    }
+
+    /* 3. It cannot run from the web. */
+    $cli = (string) file_get_contents($moduleDir . '/cli/geography-import.php');
+    $r->assert(strpos($cli, "PHP_SAPI !== 'cli'") !== false,
+        'and its only entry point refuses anything that is not the command line');
 
     /* The seeder seeds regions only — never cooperatives. */
     $seeder = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/RegionSeeder.php');
@@ -2003,6 +2071,32 @@ function accepted_module_hooks(): array
         'displayCustomerAccount',
         'displayProductAdditionalInfo',
     ];
+}
+
+/**
+ * ONE `CREATE TABLE` STATEMENT, and nothing after it.
+ *
+ * Introduced at P17-B.2 because two PII assertions were reading from their
+ * table to the end of `install.sql`, which made every later table answer for
+ * them. `ts_geo_postcode` was simply the first table to contain a word one of
+ * those lists forbade — the defect had been latent since P8.
+ *
+ * Returns '' when the table is absent, so a caller can tell "no such table"
+ * from "the table declares nothing".
+ */
+function ts_create_table_block(string $sql, string $table): string
+{
+    $start = strpos($sql, 'PREFIX_' . $table . '` (');
+
+    if ($start === false) {
+        return '';
+    }
+
+    $end = strpos($sql, 'ENGINE=ENGINE_TYPE', $start);
+
+    return $end === false
+        ? substr($sql, $start)
+        : substr($sql, $start, $end - $start);
 }
 
 function strip_php_comments(string $source): string
@@ -5165,7 +5259,15 @@ $r->test('122. P4 imports nothing and creates no cooperative automatically', fun
             }
         }
 
-        if (preg_match('/function\s+(import|autoImport|syncFromLegacy|migrateCooperatives)/i', $code)) {
+        /* Exempted by name for the reason set out at topic 35: the geography
+           importer reads owner-supplied reference geography from a CLI tool,
+           creates no cooperative and touches no legacy record. Topic 35
+           asserts the three properties that make the exemption true; here the
+           narrower rule — nothing creates a cooperative automatically — is
+           still applied to it in full by the `cooperative-write` check above,
+           which runs before this one and is not exempted. */
+        if (basename($path) !== 'GeographyImporter.php'
+            && preg_match('/function\s+(import|autoImport|syncFromLegacy|migrateCooperatives)/i', $code)) {
             $offenders[] = basename($path) . ':import-routine';
         }
     }
@@ -10991,18 +11093,60 @@ $r->test('281. A context carries no customer personal data', function (TestRunne
     /* Checked by COLUMN NAME, because the realistic failure is somebody
        adding a `phone` column in good faith rather than smuggling a phone
        number into a detail field (ADR-109). */
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  RESTATED AT P17-B.2. THE INVARIANT IS UNCHANGED; ITS            │
+       │  IMPLEMENTATION WAS NEVER BOUNDED.                                │
+       └──────────────────────────────────────────────────────────────────┘
+
+       `$block` used to be `substr($sql, $start)` — everything from the cart
+       context table TO THE END OF THE FILE. It passed for eighteen schema
+       versions because no later table happened to declare a column named in
+       the list, and then `ts_geo_postcode` declared `postcode` and this test
+       reported the cart context for a column three thousand lines away.
+
+       That is a false positive, and the same bug is a false NEGATIVE waiting
+       to happen the other way: a PII column added to the cart context would
+       have been reported identically whether it was there or in any table
+       after it, so the failure would not have said what was wrong.
+
+       Bounded to the statement it names, the assertion is strictly stronger.
+       A mutation adding `phone` to `ts_cart_context` still fails it. */
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
-    $start = strpos($sql, 'PREFIX_ts_cart_context`');
-    $block = substr($sql, $start);
+    $block = ts_create_table_block($sql, 'ts_cart_context');
+    $r->assert($block !== '', 'the cart context table was found in install.sql');
 
     foreach (['phone', 'email', 'firstname', 'lastname', 'address', 'postcode',
               'ip_address', 'customer_name', 'payment'] as $pii) {
         $r->assert(stripos($block, '`' . $pii . '`') === false, 'no ' . $pii . ' column');
     }
 
-    /* Only PrestaShop IDs are referenced. */
+    /* ── Only PrestaShop IDs are referenced, never copies of the entity.
+       ┌──────────────────────────────────────────────────────────────────┐
+       │  THE SECOND ASSERTION USED TO NAME THE WRONG TABLE.               │
+       └──────────────────────────────────────────────────────────────────┘
+
+       `ts_cart_context` HAS NO `id_order` COLUMN, and correctly so — a cart
+       context exists before any order does. The old assertion passed because
+       the unbounded `$block` ran to the end of `install.sql` and found
+       `id_order` in a table declared later.
+
+       The invariant it meant to pin is real, so it is kept and pointed at
+       the table that actually carries the link: `ts_order_context`, which is
+       where P8 records that a cart context became an order (ADR-102). */
     $r->assert(strpos($block, '`id_cart`') !== false, 'the cart is referenced by id');
-    $r->assert(strpos($block, '`id_order`') !== false, 'and so is the order');
+    $r->assert(strpos($block, '`id_order`') === false,
+        'and the cart context does NOT carry an order id — it predates the order');
+
+    $orderBlock = ts_create_table_block($sql, 'ts_order_context');
+    $r->assert(strpos($orderBlock, '`id_order`') !== false,
+        'the order is referenced by id, on the table that records the order');
+    $r->assert(strpos($orderBlock, '`id_ts_cart_context`') !== false,
+        'and it points back at the cart context rather than copying it');
+
+    foreach (['phone', 'email', 'firstname', 'lastname', 'postcode'] as $pii) {
+        $r->assert(stripos($orderBlock, '`' . $pii . '`') === false,
+            'the order context carries no ' . $pii . ' column either');
+    }
 
     /* And the services never reach for personal data either. */
     foreach (p8_source_files($moduleDir) as $path) {
@@ -12504,9 +12648,12 @@ $r->test('338. The 0.9.0 migration is additive and records its version last', fu
 });
 
 $r->test('339. Reservations carry no customer personal data', function (TestRunner $r) use ($moduleDir) {
+    /* Bounded at P17-B.2 for the reason given at topic 281: the old
+       `substr($sql, $start)` read to the end of the file, so a column in any
+       later table answered for this one. */
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
-    $start = strpos($sql, 'PREFIX_ts_stock_reservation`');
-    $block = substr($sql, (int) $start);
+    $block = ts_create_table_block($sql, 'ts_stock_reservation');
+    $r->assert($block !== '', 'the reservation table was found in install.sql');
 
     foreach (['phone', 'email', 'firstname', 'lastname', 'address', 'postcode', 'ip_address'] as $pii) {
         $r->assert(stripos($block, '`' . $pii . '`') === false, 'no ' . $pii . ' column');
@@ -25015,6 +25162,921 @@ function (TestRunner $r) {
         'and the ONLY table written is the specialisation one — no offer, ever');
 
     $CRepo::forgetCache();
+});
+
+/* ══════════════════════════════════════════════════════════════════════════
+   P17-B.2 — the geography reference and the customer locality resolver.
+
+   The double below answers the five queries `GeoReferenceRepository` makes,
+   routed by what the SQL asks for rather than by call order — the same lesson
+   `P17BScriptedDb` learned when `tableExists()` moved.
+
+   ROUTING ORDER MATTERS AND IS NOT ALPHABETICAL. The city query names
+   `id_ts_geo_province` and `id_ts_geo_region` in its SELECT list, so a looser
+   order would send it to the province answer and every city test would fail
+   for a reason that has nothing to do with the resolver.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+final class GeoScriptedDb extends Db
+{
+    /** @var array<int, array<string, mixed>> */
+    public $regions = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public $provinces = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public $cities = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public $aliases = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public $postcodes = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public $addresses = [];
+
+    /** @var int */
+    public $moroccoId = 151;
+
+    /** @var mixed */
+    public $scalar = 0;
+
+    /** @var string[] */
+    public $seen = [];
+
+    /** @var array<int, array{table: string, data: array<string, mixed>}> */
+    public $written = [];
+
+    /** @var int */
+    public $nextId = 1;
+
+    /**
+     * Make one query explode.
+     *
+     * `CustomerLocalityResolver` is `final` — the same lesson `SspAuditService`
+     * taught at SSP-2B — so a throwing resolver cannot be built by
+     * subclassing. The failure has to be injected where a real one would
+     * happen: at the database.
+     *
+     * @var string
+     */
+    public $throwOn = '';
+
+    public function executeS($sql, $array = true, $useCache = true)
+    {
+        $sql = (string) $sql;
+        $this->seen[] = $sql;
+
+        if ($this->throwOn !== '' && stripos($sql, $this->throwOn) !== false) {
+            throw new \RuntimeException('reference exploded');
+        }
+
+        if (stripos($sql, 'SHOW TABLES') !== false || stripos($sql, 'SHOW INDEX') !== false) {
+            return [['t' => 'present', 'Non_unique' => 0]];
+        }
+
+        if (stripos($sql, 'iso_code') !== false && stripos($sql, 'country') !== false) {
+            return $this->moroccoId > 0 ? [['id_country' => $this->moroccoId]] : [];
+        }
+
+        /* ── `idByCode()` HONOURS ITS WHERE CLAUSE.
+              A double that ignored it returned the first row of the table for
+              every code, so `MA-06-CAS` resolved to the Rabat province and a
+              cross-region hierarchy validated cleanly — the test named the
+              guard and never reached it. */
+        if (preg_match('/`code` = \'([^\']*)\'/', $sql, $codeMatch)) {
+            foreach ($this->bucketFor($sql) as $row) {
+                if (strcasecmp((string) ($row['code'] ?? ''), $codeMatch[1]) === 0) {
+                    return [['id' => (int) $row['id']]];
+                }
+            }
+
+            return [];
+        }
+
+        if (stripos($sql, 'ts_geo_postcode') !== false) {
+            return $this->postcodes;
+        }
+
+        if (stripos($sql, 'ts_geo_alias') !== false) {
+            return $this->aliases;
+        }
+
+        if (stripos($sql, 'ts_geo_city') !== false) {
+            return $this->byCode($sql, $this->cities);
+        }
+
+        if (stripos($sql, 'ts_geo_province') !== false) {
+            return $this->byCode($sql, $this->provinces);
+        }
+
+        if (stripos($sql, 'ts_geo_region') !== false) {
+            return $this->byCode($sql, $this->regions);
+        }
+
+        if (stripos($sql, 'address') !== false) {
+            return $this->addresses;
+        }
+
+        if (stripos($sql, 'lang') !== false) {
+            return [['id_lang' => 2, 'iso_code' => 'fr'], ['id_lang' => 3, 'iso_code' => 'ar']];
+        }
+
+        return [];
+    }
+
+    /**
+     * Which reference the statement is asking about.
+     *
+     * Same precedence trap as `executeS()`: the city query names
+     * `id_ts_geo_province` in its SELECT list, so city must be tested first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function bucketFor(string $sql): array
+    {
+        if (stripos($sql, 'ts_geo_city') !== false) {
+            return $this->cities;
+        }
+
+        if (stripos($sql, 'ts_geo_province') !== false) {
+            return $this->provinces;
+        }
+
+        if (stripos($sql, 'ts_geo_region') !== false) {
+            return $this->regions;
+        }
+
+        return [];
+    }
+
+    /**
+     * Honour `WHERE \`code\` = '…'` instead of ignoring it.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  ADDED BECAUSE THE DOUBLE WAS LYING, AND THE TEST BELIEVED IT.    │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * `idByCode()` asks for one row by code. A double that returned the whole
+     * list handed back the FIRST province for every code, so the fixture
+     * naming a province in another region resolved to one in the right region
+     * and `verifyHierarchy()` was never reached — the assertion passed on
+     * `province_unknown` reasoning it had never exercised.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function byCode(string $sql, array $rows): array
+    {
+        if (!preg_match('/`code`\s*=\s*\'([^\']*)\'/i', $sql, $match)) {
+            return $rows;
+        }
+
+        $wanted = $match[1];
+        $out = [];
+
+        foreach ($rows as $row) {
+            if (isset($row['code']) && (string) $row['code'] === $wanted) {
+                $out[] = $row;
+            }
+        }
+
+        return $out;
+    }
+
+    public function getRow($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return false;
+    }
+
+    public function getValue($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return $this->scalar;
+    }
+
+    public function insert($table, $data, $nullValues = false, $useCache = true, $type = 0, $addPrefix = true)
+    {
+        $this->written[] = ['table' => (string) $table, 'data' => $data];
+        $this->seen[] = 'INSERT ' . $table;
+
+        return true;
+    }
+
+    public function update($table, $data, $where = '', $limit = 0, $nullValues = false, $useCache = true, $addPrefix = true)
+    {
+        $this->written[] = ['table' => (string) $table, 'data' => $data];
+        $this->seen[] = 'UPDATE ' . $table;
+
+        return true;
+    }
+
+    public function delete($table, $where = '', $limit = 0, $useCache = true, $addPrefix = true)
+    {
+        $this->written[] = ['table' => (string) $table, 'data' => ['__delete' => $where]];
+        $this->seen[] = 'DELETE ' . $table;
+
+        return true;
+    }
+
+    public function execute($sql, $useCache = true)
+    {
+        $this->seen[] = (string) $sql;
+
+        return true;
+    }
+
+    public function Insert_ID()
+    {
+        return $this->nextId++;
+    }
+
+    public function Affected_Rows()
+    {
+        return 1;
+    }
+
+    /** A reference wired for the tests: two regions, two provinces, three cities. */
+    public static function withReference(): self
+    {
+        $db = new self();
+
+        $db->regions = [
+            ['id' => 4, 'code' => 'MA-04', 'name' => 'Rabat-Salé-Kénitra'],
+            ['id' => 6, 'code' => 'MA-06', 'name' => 'Casablanca-Settat'],
+        ];
+
+        $db->provinces = [
+            ['id' => 40, 'region' => 4, 'code' => 'MA-04-RAB', 'name' => 'Rabat'],
+            ['id' => 60, 'region' => 6, 'code' => 'MA-06-CAS', 'name' => 'Casablanca'],
+        ];
+
+        /* `Tahanaout` exists twice on purpose — once in each region — because
+           ambiguity is the case the resolver must REFUSE rather than break. */
+        $db->cities = [
+            ['id' => 400, 'region' => 4, 'province' => 40, 'code' => 'RABAT', 'name' => 'Rabat'],
+            ['id' => 600, 'region' => 6, 'province' => 60, 'code' => 'CASABLANCA', 'name' => 'Casablanca'],
+            ['id' => 401, 'region' => 4, 'province' => 40, 'code' => 'TAHA-R', 'name' => 'Tahanaout'],
+            ['id' => 601, 'region' => 6, 'province' => 60, 'code' => 'TAHA-C', 'name' => 'Tahanaout'],
+        ];
+
+        $db->aliases = [
+            ['scope' => 'city', 'id_target' => 600, 'alias_normalised' => 'casa'],
+            ['scope' => 'city', 'id_target' => 600, 'alias_normalised' => 'الدار البيضاء'],
+            ['scope' => 'city', 'id_target' => 400, 'alias_normalised' => 'rbat ville'],
+        ];
+
+        $db->postcodes = [
+            ['postcode' => '10000', 'id_ts_geo_region' => 4, 'id_ts_geo_province' => 40,
+                'id_ts_geo_city' => 400, 'is_ambiguous' => 0],
+            ['postcode' => '20000', 'id_ts_geo_region' => 6, 'id_ts_geo_province' => 60,
+                'id_ts_geo_city' => null, 'is_ambiguous' => 1],
+        ];
+
+        return $db;
+    }
+}
+
+/** Fresh maps and a fresh country id for every fixture. */
+function ts_geo_reset(): void
+{
+    \Twiza\Solidarity\Infrastructure\Persistence\GeoReferenceRepository::forgetCache();
+    \Twiza\Solidarity\Application\Geography\CustomerLocalityResolver::forgetCountryCache();
+}
+
+$r->test('656. Normalisation is deterministic, and it never transliterates',
+function (TestRunner $r) {
+    $N = \Twiza\Solidarity\Domain\Geography\GeoNormaliser::class;
+    $P = \Twiza\Solidarity\Domain\Geography\PostcodeFormat::class;
+
+    /* ── The fold that is safe: one word, several keyboards. ── */
+    $r->assertSame('rabat', $N::normalise('Rabat'), 'plain');
+    $r->assertSame('rabat', $N::normalise('  RABAT  '), 'case and padding');
+    $r->assertSame('rabat', $N::normalise('Rabat.'), 'trailing punctuation');
+    $r->assertSame('fes', $N::normalise('Fès'), 'Latin diacritics fold');
+    $r->assertSame('sale', $N::normalise('Salé'), 'and again');
+    $r->assertSame('sidi slimane', $N::normalise('Sidi-Slimane'), 'a hyphen separates, it does not vanish');
+    $r->assertSame('l oriental', $N::normalise("L’Oriental"), 'a curly apostrophe is an apostrophe');
+
+    /* ── IDEMPOTENCE. A key that depends on how many times it was computed
+          cannot be reasoned about, and the reference stores it precomputed. ── */
+    foreach (['Rabat', 'Fès', "L’Oriental", 'الدار البيضاء', 'Sidi-Slimane', '  '] as $sample) {
+        $r->assertSame($N::normalise($sample), $N::normalise($N::normalise($sample)),
+            'normalise() is idempotent for ' . $sample);
+    }
+
+    /* ── NO TRANSLITERATION. This is the invariant §7 asks for, and the
+          reason cross-script equivalence needs an explicit alias row. ── */
+    $r->assert($N::normalise('الدار البيضاء') !== $N::normalise('Casablanca'),
+        'an Arabic name and a Latin name are NOT folded together');
+    $r->assert($N::normalise('الرباط') !== $N::normalise('Rabat'), 'and again, for Rabat');
+    $r->assertSame($N::SCRIPT_ARABIC, $N::script('الدار البيضاء'), 'Arabic is recognised as Arabic');
+    $r->assertSame($N::SCRIPT_LATIN, $N::script('Casablanca'), 'Latin as Latin');
+    $r->assert(!$N::scriptsAgree($N::SCRIPT_ARABIC, $N::SCRIPT_LATIN), 'and the two never agree');
+    $r->assert(!$N::scriptsAgree($N::SCRIPT_MIXED, $N::SCRIPT_MIXED),
+        'mixed input is sent to the alias table rather than matched directly');
+
+    /* ── PLACEHOLDERS. Every one of these is a value this shop's software
+          writes, and 643 of 853 Moroccan addresses carry the first. ── */
+    foreach (['-', '--', '', '   ', '.', 'City', 'À définir', 'd', 'r'] as $placeholder) {
+        $r->assert($N::isPlaceholder($placeholder),
+            '"' . $placeholder . '" is the absence of an answer');
+    }
+
+    $r->assert(!$N::isPlaceholder('Rabat'), 'a real name is not a placeholder');
+    $r->assert(!$N::isPlaceholder('Fès'), 'nor an accented one');
+    $r->assert(!$N::isPlaceholder('الرباط'), 'nor an Arabic one');
+
+    /* ── POSTCODE. `00000` is well-formed AND uninformative, and keeping the
+          two questions apart is what lets a diagnostic count them. ── */
+    $r->assertSame('10000', $P::normalise('10000'), 'five digits');
+    $r->assertSame('10000', $P::normalise('10 000'), 'a space is not a digit');
+    $r->assertSame('40000', $P::normalise('٤٠٠٠٠'), 'Arabic-Indic digits are the same number');
+    $r->assertSame(null, $P::normalise('1000'), 'four digits is not a Moroccan postcode');
+    $r->assertSame(null, $P::normalise('ABCDE'), 'nor five letters');
+    $r->assert($P::isWellFormed('00000'), '00000 IS well formed');
+    $r->assert($P::isPlaceholder('00000'), 'and it IS a software placeholder');
+    $r->assert(!$P::isInformative('00000'), 'so it is never acted on');
+    $r->assert($P::isInformative('10000'), 'while a real one is');
+    $r->assertSame('software_placeholder', $P::classify('00000'), 'and classify() says which');
+    $r->assertSame('absent', $P::classify(''), 'absent is its own answer');
+    $r->assertSame('malformed', $P::classify('12'), 'and malformed is another');
+});
+
+$r->test('657. Behaviour: what the resolver actually answers, and what it refuses',
+function (TestRunner $r) {
+    $Res = \Twiza\Solidarity\Application\Geography\CustomerLocalityResolver::class;
+    $C = \Twiza\Solidarity\Domain\Geography\LocalityConfidence::class;
+
+    ts_geo_reset();
+    $db = GeoScriptedDb::withReference();
+    $resolver = new $Res($db);
+
+    $ma = 151;
+
+    /* ── A. exact postcode → the whole chain ── */
+    $a = $resolver->resolve(['id_country' => $ma, 'postcode' => '10000', 'city' => '-']);
+    $r->assertSame($C::EXACT_POSTCODE, $a->confidence(), 'A: an informative postcode is the strongest signal');
+    $r->assertSame(4, $a->idRegion(), 'A: region');
+    $r->assertSame(40, $a->idProvince(), 'A: province');
+    $r->assertSame(400, $a->idCity(), 'A: city');
+    $r->assert($a->reason() !== '', 'A: and it carries a reason');
+
+    /* ── B. exact city, no postcode ── */
+    $b = $resolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'Casablanca']);
+    $r->assertSame($C::EXACT_CITY, $b->confidence(), 'B: the city name alone resolves');
+    $r->assertSame(6, $b->idRegion(), 'B: to the right region');
+    $r->assertSame(600, $b->idCity(), 'B: and the right city');
+
+    /* ── C. an accepted alias ── */
+    $c = $resolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'Casa']);
+    $r->assertSame($C::EXACT_ALIAS, $c->confidence(), 'C: an alias resolves, and says it was an alias');
+    $r->assertSame(600, $c->idCity(), 'C: to the target somebody accepted');
+
+    /* ── D. AMBIGUOUS — the case that must refuse ── */
+    $d = $resolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'Tahanaout']);
+    $r->assertSame($C::AMBIGUOUS, $d->confidence(), 'D: a name in two regions is ambiguous');
+    $r->assertSame(null, $d->idRegion(), 'D: AND CARRIES NO REGION — not the first row, not the lowest id');
+    $r->assert($d->isAmbiguous(), 'D: the flag says so too');
+    $r->assert(!$C::resolvesRegion($C::AMBIGUOUS), 'D: ambiguity is not in the resolving set at all');
+
+    /* ── E. postcode + city together resolve what neither could alone ── */
+    $e = $resolver->resolve(['id_country' => $ma, 'postcode' => '20000', 'city' => 'Tahanaout']);
+    $r->assertSame($C::EXACT_CITY, $e->confidence(), 'E: the combination is unambiguous');
+    $r->assertSame(601, $e->idCity(), 'E: and picks the one inside the postcode region');
+    $r->assertSame('city_postcode', $e->source(), 'E: the source names both signals');
+
+    /* ── F. malformed postcode falls through to the city ── */
+    $f = $resolver->resolve(['id_country' => $ma, 'postcode' => '1X', 'city' => 'Rabat']);
+    $r->assertSame($C::EXACT_CITY, $f->confidence(), 'F: a malformed postcode is ignored, not guessed at');
+    $r->assertSame(400, $f->idCity(), 'F: and the city still answers');
+
+    /* ── G/H. city "-" and blank city ── */
+    $g = $resolver->resolve(['id_country' => $ma, 'postcode' => '00000', 'city' => '-']);
+    $r->assertSame($C::UNRESOLVED, $g->confidence(), 'G: a placeholder city and a placeholder postcode resolve nothing');
+    $r->assertSame('address_carries_only_software_defaults', $g->reason(),
+        'G: and the reason names the real cause — the checkout, not the customer');
+    $h = $resolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => '']);
+    $r->assertSame($C::UNRESOLVED, $h->confidence(), 'H: a blank city resolves nothing');
+    $r->assertSame('city_absent', $h->reason(), 'H: and says which part was missing');
+
+    /* ── I. Morocco, real name, not in the reference ── */
+    $i = $resolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'Taroudant']);
+    $r->assertSame($C::UNRESOLVED, $i->confidence(), 'I: an unknown real city resolves nothing');
+    $r->assertSame('city_not_in_reference', $i->reason(), 'I: and the reason blames the reference, correctly');
+
+    /* ── J. NOT MOROCCO — never forced into a Moroccan region ── */
+    $j = $resolver->resolve(['id_country' => 8, 'postcode' => '75001', 'city' => 'Paris']);
+    $r->assertSame($C::UNSUPPORTED_COUNTRY, $j->confidence(), 'J: a French address is answered, not forced');
+    $r->assert(!$j->countrySupported(), 'J: and says the country is unsupported');
+    $r->assertSame(null, $j->idRegion(), 'J: WITH NO MOROCCAN REGION');
+    $r->assertSame('country_not_supported', $j->reason(), 'J: and the reason is the country');
+
+    /* A French city that happens to share a Moroccan alias is still refused,
+       because the country gate runs before any lookup. */
+    $jb = $resolver->resolve(['id_country' => 8, 'postcode' => '10000', 'city' => 'Casa']);
+    $r->assertSame($C::UNSUPPORTED_COUNTRY, $jb->confidence(),
+        'J: the gate runs FIRST — a matching alias does not get a chance');
+
+    /* ── K/L. Arabic and French aliases ── */
+    $k = $resolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'الدار البيضاء']);
+    $r->assertSame($C::EXACT_ALIAS, $k->confidence(), 'K: an Arabic alias resolves');
+    $r->assertSame(600, $k->idCity(), 'K: to Casablanca, because a person said so');
+    $l = $resolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'Rbat Ville']);
+    $r->assertSame($C::EXACT_ALIAS, $l->confidence(), 'L: a French-side variant resolves through its alias');
+    $r->assertSame(400, $l->idCity(), 'L: to Rabat');
+
+    /* ── NO FUZZY AUTHORITATIVE MATCH. `Rbat` is one edit from `Rabat` and
+          must NOT become it (§13). The suggestion is a separate answer. ── */
+    $fuzzy = $resolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'Rbat']);
+    $r->assertSame($C::UNRESOLVED, $fuzzy->confidence(), 'a one-edit near-miss resolves NOTHING');
+    $r->assertSame(null, $fuzzy->idRegion(), 'and carries no region');
+    $r->assertSame(null, $fuzzy->suggestion(), 'and resolve() offers no suggestion at all');
+    $r->assertSame('rabat', $resolver->suggest('Rbat'),
+        'the near-miss is available, but only from a method the resolution path never calls');
+
+    /* ── AN AMBIGUOUS POSTCODE keeps its region and gives up its city ── */
+    $amb = $resolver->resolve(['id_country' => $ma, 'postcode' => '20000', 'city' => '-']);
+    $r->assertSame($C::REGION_ONLY, $amb->confidence(), 'an ambiguous postcode resolves the region only');
+    $r->assertSame(6, $amb->idRegion(), 'the region it does know');
+    $r->assertSame(null, $amb->idCity(), 'AND NO CITY — it cannot narrow, so it does not pretend to');
+
+    /* ── PROVINCE-ONLY and REGION-ONLY, by name ── */
+    ts_geo_reset();
+    $bare = new GeoScriptedDb();
+    $bare->regions = [['id' => 4, 'code' => 'MA-04', 'name' => 'Rabat-Salé-Kénitra']];
+    $bare->provinces = [['id' => 40, 'region' => 4, 'code' => 'MA-04-KEN', 'name' => 'Kénitra']];
+    $bareResolver = new $Res($bare);
+
+    $prov = $bareResolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'Kenitra']);
+    $r->assertSame($C::PROVINCE_ONLY, $prov->confidence(), 'a province name gives a province');
+    $r->assertSame(40, $prov->idProvince(), 'the province');
+    $r->assertSame(4, $prov->idRegion(), 'and its region, which follows from it');
+    $r->assertSame(null, $prov->idCity(), 'BUT NO CITY — the customer named a province');
+
+    $reg = $bareResolver->resolve(['id_country' => $ma, 'postcode' => '', 'city' => 'MA-04']);
+    $r->assertSame($C::REGION_ONLY, $reg->confidence(), 'a region code gives a region');
+    $r->assertSame(null, $reg->idProvince(), 'and no province is invented inside it');
+
+    /* ── PRECEDENCE is a comparison, not an ordering of ifs ── */
+    $r->assert($C::strongerThan($C::EXACT_POSTCODE, $C::EXACT_CITY), 'postcode outranks city');
+    $r->assert($C::strongerThan($C::EXACT_CITY, $C::EXACT_ALIAS), 'canonical outranks alias');
+    $r->assert($C::strongerThan($C::EXACT_ALIAS, $C::PROVINCE_ONLY), 'city outranks province');
+    $r->assert($C::strongerThan($C::PROVINCE_ONLY, $C::REGION_ONLY), 'province outranks region');
+    $r->assert(!$C::strongerThan($C::REGION_ONLY, $C::EXACT_POSTCODE),
+        'AND WEAK EVIDENCE NEVER OUTRANKS STRONG — the §12 invariant');
+    $r->assert(!$C::resolvesRegion($C::UNRESOLVED) && !$C::resolvesRegion($C::UNSUPPORTED_COUNTRY),
+        'neither unresolved nor unsupported puts a region on the record');
+
+    ts_geo_reset();
+});
+
+$r->test('658. Behaviour: the resolver reads, and the address it read is unchanged',
+function (TestRunner $r) {
+    $Res = \Twiza\Solidarity\Application\Geography\CustomerLocalityResolver::class;
+    $Resolution = \Twiza\Solidarity\Domain\Geography\LocalityResolution::class;
+
+    ts_geo_reset();
+    $db = GeoScriptedDb::withReference();
+    $db->addresses = [['id_country' => 151, 'postcode' => '10000', 'city' => 'Rabat', 'id_state' => 0]];
+    $resolver = new $Res($db);
+
+    /* ── §16 — MEASURED, NOT ASSERTED FROM THE SOURCE. Every resolution the
+          suite can think of, then a count of the rows that would have
+          reached MySQL. ── */
+    foreach ([
+        ['id_country' => 151, 'postcode' => '10000', 'city' => 'Rabat'],
+        ['id_country' => 151, 'postcode' => '00000', 'city' => '-'],
+        ['id_country' => 151, 'postcode' => '', 'city' => 'Tahanaout'],
+        ['id_country' => 151, 'postcode' => 'XX', 'city' => 'Casa'],
+        ['id_country' => 8, 'postcode' => '75001', 'city' => 'Paris'],
+    ] as $address) {
+        $resolver->resolve($address);
+    }
+
+    $resolver->resolveForOrder(1406);
+    $resolver->suggest('Rbat');
+
+    $r->assertSame([], $db->written,
+        'NOT ONE ROW was written by any resolution — no normalised city written back, ever');
+
+    $writes = 0;
+
+    foreach ($db->seen as $statement) {
+        if (preg_match('/^\s*(INSERT|UPDATE|DELETE|REPLACE|ALTER|DROP|TRUNCATE)/i', $statement)) {
+            ++$writes;
+        }
+    }
+
+    $r->assertSame(0, $writes, 'and not one statement the resolver issued was a write');
+
+    /* ── A RESOLUTION CANNOT EXIST WITHOUT ITS REASON (§15). ── */
+    $ordered = $resolver->resolve(['id_country' => 151, 'postcode' => '10000', 'city' => 'Rabat']);
+    $r->assert($ordered->reason() !== '', 'a resolved answer carries a reason');
+    $r->assert($ordered->source() !== '', 'and a source');
+    $array = $ordered->toArray();
+
+    foreach (['confidence', 'source', 'reason', 'id_region', 'country_supported'] as $key) {
+        $r->assert(array_key_exists($key, $array), 'the record shape carries ' . $key);
+    }
+
+    /* And the constructor REFUSES a region without a resolving confidence,
+       rather than trusting the caller to have got it right. */
+    $contradiction = $Resolution::resolved(151, 4, null, null, null,
+        \Twiza\Solidarity\Domain\Geography\LocalityConfidence::UNRESOLVED, 'x', 'y');
+    $r->assertSame(null, $contradiction->idRegion(),
+        'a region offered with a non-resolving confidence is DROPPED, not stored');
+
+    $noRegion = $Resolution::resolved(151, null, 40, 400, null,
+        \Twiza\Solidarity\Domain\Geography\LocalityConfidence::EXACT_CITY, 'city', 'z');
+    $r->assertSame(null, $noRegion->idCity(),
+        'and a city with no region behind it is dropped too — no half-answers');
+
+    /* ── §18 — the same-region fact, which is a FACT and not a ranking. ── */
+    $Fact = \Twiza\Solidarity\Domain\Allocation\LocalityFact::class;
+    $r->assertSame($Fact::SAME_REGION, $Fact::compare(4, 4), 'same region');
+    $r->assertSame($Fact::DIFFERENT_REGION, $Fact::compare(4, 6), 'different region');
+    $r->assertSame($Fact::CUSTOMER_UNRESOLVED, $Fact::compare(null, 6), 'customer unknown');
+    $r->assertSame($Fact::SELLER_UNRESOLVED, $Fact::compare(4, null), 'seller unknown');
+    $r->assertSame($Fact::UNRESOLVED, $Fact::compare(null, null), 'both unknown');
+    $r->assert($Fact::compare(null, null) !== $Fact::SAME_REGION,
+        'AND "BOTH UNKNOWN" IS NEVER "SAME REGION" — two unknowns are not a match');
+    $r->assert($Fact::compare(0, 0) !== $Fact::SAME_REGION, 'nor are two zeroes');
+
+    foreach ($Fact::all() as $value) {
+        $r->assert(strpos($value, 'priority') === false && strpos($value, 'score') === false
+            && strpos($value, 'prefer') === false && strpos($value, 'rank') === false,
+            'no locality fact is a ranking word: ' . $value);
+    }
+
+    ts_geo_reset();
+});
+
+$r->test('659. Behaviour: the observer records locality, and never depends on it',
+function (TestRunner $r) {
+    $Obs = \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::class;
+    $Repo = \Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::class;
+    $Res = \Twiza\Solidarity\Application\Geography\CustomerLocalityResolver::class;
+
+    $offers = [
+        ['id_ts_cooperative_product_offer' => 11, 'id_ts_cooperative' => 101,
+            'offer_active' => 1, 'offer_status' => 'approved', 'offer_eligibility_status' => 'eligible',
+            'purchase_price' => '10.000000', 'default_supply_mode' => 'stock',
+            'minimum_quantity' => 1, 'maximum_quantity' => null,
+            'preparation_days_min' => null, 'preparation_days_max' => null,
+            'production_capacity_quantity' => null, 'production_capacity_period' => null,
+            'cooperative_active' => 1, 'cooperative_status' => 'approved',
+            'cooperative_verification_status' => 'verified', 'seller_region' => 6,
+            'product_found' => 1253, 'product_active' => 1],
+    ];
+
+    /* ── AN UNRESOLVED LOCALITY STILL PRODUCES AN OPPORTUNITY. This is the
+          §20/§21 invariant, and it matters more than any other assertion in
+          this topic: 99% of this shop's addresses are unresolved, so an
+          observer that skipped them would record a biased sample and the
+          bias would be invisible. ── */
+    ts_geo_reset();
+    $obsDb = new P17BScriptedDb($offers);
+    $obsDb->orderLines = [['id_order_detail' => 5001, 'product_id' => 1253,
+        'product_attribute_id' => 0, 'product_quantity' => 1, 'total_price_tax_excl' => '100.00']];
+    $obsDb->addresses = [['id_country' => 151, 'postcode' => '00000', 'city' => '-', 'id_state' => 0]];
+
+    $geoDb = GeoScriptedDb::withReference();
+    $geoDb->addresses = [['id_country' => 151, 'postcode' => '00000', 'city' => '-']];
+
+    $observer = new $Obs($obsDb, new $Repo($obsDb), null, 'observe', new $Res($geoDb));
+    $result = $observer->observeOrder(1406);
+
+    $r->assertSame(1, $result['observed'], 'an order whose locality is unknown IS observed');
+    $headers = $obsDb->writesTo($Repo::TABLE);
+    $r->assertSame(1, count($headers), 'and exactly one opportunity header was written');
+
+    $header = $headers[0];
+    $r->assertSame(null, $header['customer_region_resolved'], 'with NO region, because none was resolvable');
+    $r->assertSame('unresolved', $header['locality_resolution'], 'the confidence class says unresolved');
+    $r->assertSame('address_carries_only_software_defaults', $header['locality_reason'],
+        'and the REASON names the cause — which is what makes the record readable later');
+    $r->assertSame($Res::VERSION, $header['locality_resolver_version'],
+        'the resolver that produced it is on the row');
+    $r->assert($header['locality_resolution'] !== 'same_region',
+        'AND NEVER `same_region` AT HEADER LEVEL — no seller is in view there');
+
+    /* ── A RESOLVED LOCALITY lands with its whole provenance. ── */
+    ts_geo_reset();
+    $resolvedDb = new P17BScriptedDb($offers);
+    $resolvedDb->orderLines = [['id_order_detail' => 5002, 'product_id' => 1253,
+        'product_attribute_id' => 0, 'product_quantity' => 1, 'total_price_tax_excl' => '100.00']];
+    $resolvedDb->addresses = [['id_country' => 151, 'postcode' => '20000', 'city' => 'Casablanca', 'id_state' => 0]];
+
+    $geoDb2 = GeoScriptedDb::withReference();
+    $geoDb2->addresses = [['id_country' => 151, 'postcode' => '20000', 'city' => 'Casablanca']];
+
+    (new $Obs($resolvedDb, new $Repo($resolvedDb), null, 'observe', new $Res($geoDb2)))
+        ->observeOrder(1407);
+
+    $resolvedHeader = $resolvedDb->writesTo($Repo::TABLE)[0];
+    $r->assertSame(6, $resolvedHeader['customer_region_resolved'], 'the resolved region is stored');
+    $r->assertSame(600, $resolvedHeader['customer_city_resolved'], 'and the city');
+    $r->assertSame('exact_city', $resolvedHeader['locality_resolution'], 'with its confidence class');
+    $r->assert(!empty($resolvedHeader['locality_source']), 'AND NEVER A REGION WITHOUT A SOURCE');
+    $r->assert(!empty($resolvedHeader['locality_reason']), 'nor without a reason');
+
+    /* The candidate row is where the two sides meet, and the seller is in
+       region 6 too — so the FACT is same_region, and it is only a fact. */
+    $candidates = $resolvedDb->writesTo(\Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE_CANDIDATE);
+    $r->assertSame(1, count($candidates), 'one candidate was snapshotted');
+    $r->assertSame('same_region', $candidates[0]['locality_fact'],
+        'and the customer/seller comparison lives on the CANDIDATE, not the header');
+    $r->assertSame(6, $candidates[0]['snapshot_seller_region'], 'with the seller region it compared against');
+    $r->assert(!array_key_exists('priority', $candidates[0])
+        && !array_key_exists('rank', $candidates[0])
+        && !array_key_exists('score', $candidates[0]),
+        'AND THE CANDIDATE CARRIES NO PRIORITY, RANK OR SCORE — this phase allocates nothing');
+
+    /* ── THE SELLER REGION COMES FROM THE DATABASE, NEVER THE REQUEST.
+          ┌──────────────────────────────────────────────────────────────┐
+          │  ADDED BECAUSE A MUTATION SURVIVED.                          │
+          └──────────────────────────────────────────────────────────────┘
+          Reading `$_GET['region']` ahead of the offer row left every existing
+          assertion green — the fixture simply never set one. A request
+          parameter deciding a seller's region is the exact shape the standing
+          rule forbids, and on an observation record it would poison the
+          fairness data rather than break anything visibly. ── */
+    ts_geo_reset();
+    $forgedGet = $_GET;
+    $_GET['region'] = 999;
+    $_REQUEST['region'] = 999;
+
+    $forgeDb = new P17BScriptedDb($offers);
+    $forgeDb->orderLines = [['id_order_detail' => 5004, 'product_id' => 1253,
+        'product_attribute_id' => 0, 'product_quantity' => 1, 'total_price_tax_excl' => '100.00']];
+    $forgeDb->addresses = [['id_country' => 151, 'postcode' => '20000', 'city' => 'Casablanca', 'id_state' => 0]];
+
+    $forgeGeo = GeoScriptedDb::withReference();
+    $forgeGeo->addresses = [['id_country' => 151, 'postcode' => '20000', 'city' => 'Casablanca']];
+
+    (new $Obs($forgeDb, new $Repo($forgeDb), null, 'observe', new $Res($forgeGeo)))
+        ->observeOrder(1409);
+
+    $forged = $forgeDb->writesTo(\Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository::TABLE_CANDIDATE);
+    $r->assertSame(6, $forged[0]['snapshot_seller_region'],
+        'the seller region is the one on the OFFER ROW, not the one in the request');
+    $r->assert($forged[0]['snapshot_seller_region'] !== 999,
+        'a forged region parameter reaches the record nowhere');
+    $r->assertSame('same_region', $forged[0]['locality_fact'],
+        'and the locality fact is computed from the real region');
+
+    $_GET = $forgedGet;
+    unset($_REQUEST['region']);
+
+    /* ── A THROWING RESOLVER DOES NOT STOP OBSERVATION (§21). ── */
+    ts_geo_reset();
+    $throwDb = new P17BScriptedDb($offers);
+    $throwDb->orderLines = [['id_order_detail' => 5003, 'product_id' => 1253,
+        'product_attribute_id' => 0, 'product_quantity' => 1, 'total_price_tax_excl' => '100.00']];
+    $throwDb->addresses = [['id_country' => 151, 'postcode' => '10000', 'city' => 'Rabat', 'id_state' => 0]];
+
+    /* The resolver is `final`, so the failure is injected at the database —
+       which is where a real one would come from anyway. */
+    $explodingDb = GeoScriptedDb::withReference();
+    $explodingDb->throwOn = 'id_address_delivery';
+
+    $survivor = (new $Obs($throwDb, new $Repo($throwDb), null, 'observe', new $Res($explodingDb)))
+        ->observeOrder(1408);
+
+    $r->assertSame(1, $survivor['observed'],
+        'A RESOLVER THAT THROWS STILL LEAVES AN OBSERVATION — it is not a veto');
+    $r->assertSame('', $survivor['reason'], 'and the observation reports no failure of its own');
+    $survivorHeader = $throwDb->writesTo($Repo::TABLE)[0];
+    $r->assertSame(null, $survivorHeader['customer_region_resolved'], 'the region is unknown');
+    $r->assertSame('resolver_exception', $survivorHeader['locality_reason'],
+        'and the reason records exactly what went wrong');
+
+    ts_geo_reset();
+});
+
+$r->test('660. Behaviour: the import gates refuse before they write',
+function (TestRunner $r) {
+    $Imp = \Twiza\Solidarity\Infrastructure\Geography\GeographyImporter::class;
+    $GeoRepo = \Twiza\Solidarity\Infrastructure\Persistence\GeoReferenceRepository::class;
+
+    /* ── THE TEMPLATE IS THE PARSER'S EXPECTATION, so a template that is
+          written can always be imported. ── */
+    $temp = sys_get_temp_dir() . '/ts-geo-' . getmypid();
+    @mkdir($temp, 0700, true);
+
+    ts_geo_reset();
+    $db = GeoScriptedDb::withReference();
+    $importer = new $Imp($db,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db),
+        new $GeoRepo($db));
+
+    foreach ($Imp::kinds() as $kind) {
+        $path = $temp . '/' . $kind . '.csv';
+        $importer->writeTemplate($kind, $path);
+        $header = trim((string) file_get_contents($path));
+        $r->assertSame(implode(',', $Imp::headers()[$kind]), $header,
+            'the ' . $kind . ' template names exactly the columns the parser wants');
+
+        /* An empty file of the right shape validates and imports nothing. */
+        $empty = $importer->import($kind, $path, false);
+        $r->assertSame([], $empty['errors'], 'and a header-only ' . $kind . ' file is valid');
+        $r->assertSame(0, $empty['applied'], 'and applies nothing');
+    }
+
+    $write = static function (string $path, array $lines): void {
+        file_put_contents($path, implode("\n", $lines) . "\n");
+    };
+
+    /* ── `00000` IS REFUSED. The single most expensive row this phase could
+          acquire: it would resolve 82.8% of this shop's addresses at the
+          highest confidence the resolver has. ── */
+    $path = $temp . '/postcodes.csv';
+    $write($path, ['postcode,region_code,province_code,city_code,is_ambiguous',
+        '00000,MA-04,MA-04-RAB,RABAT,0']);
+    $placeholder = $importer->import($Imp::KIND_POSTCODES, $path, false);
+    $r->assert($placeholder['errors'] !== [], '00000 is REFUSED by the importer');
+    $r->assert(strpos(implode(' ', $placeholder['errors']), 'software_placeholder') !== false,
+        'and the error names it as software output, not as a malformed number');
+    $r->assertSame([], $db->written, 'and NOTHING was written — a bad file imports nothing at all');
+
+    /* The repository refuses it too, so a caller that skips the importer
+       still cannot store it. */
+    ts_geo_reset();
+    $direct = (new $GeoRepo(GeoScriptedDb::withReference()))
+        ->storePostcode('00000', 4, 40, 400, false, 'manual');
+    $r->assert(!$direct['stored'], 'and the repository refuses it independently of the importer');
+    $r->assertSame('postcode_is_software_placeholder', $direct['reason'], 'for the same reason');
+
+    /* ── AN AMBIGUOUS POSTCODE MAY NOT NAME A CITY (§9). ── */
+    ts_geo_reset();
+    $db2 = GeoScriptedDb::withReference();
+    $importer2 = new $Imp($db2,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db2), new $GeoRepo($db2));
+    $write($path, ['postcode,region_code,province_code,city_code,is_ambiguous',
+        '20000,MA-06,MA-06-CAS,CASABLANCA,1']);
+    $ambiguous = $importer2->import($Imp::KIND_POSTCODES, $path, false);
+    $r->assert(strpos(implode(' ', $ambiguous['errors']), 'ambiguous_postcode_cannot_name_a_city') !== false,
+        'an ambiguous mapping that names a city is refused');
+    $r->assertSame([], $db2->written, 'and again nothing was written');
+
+    /* ── A CITY IN THE WRONG PROVINCE IS REFUSED (§6, §24). ── */
+    ts_geo_reset();
+    $db3 = GeoScriptedDb::withReference();
+    $importer3 = new $Imp($db3,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db3), new $GeoRepo($db3));
+    $write($path, ['postcode,region_code,province_code,city_code,is_ambiguous',
+        '10001,MA-04,MA-06-CAS,,0']);
+    $crossed = $importer3->import($Imp::KIND_POSTCODES, $path, false);
+    $r->assert(strpos(implode(' ', $crossed['errors']), 'province_belongs_to_another_region') !== false,
+        'a province from another region is refused');
+
+    ts_geo_reset();
+    $db3b = GeoScriptedDb::withReference();
+    $r->assertSame('city_belongs_to_another_region',
+        (new $GeoRepo($db3b))->verifyHierarchy(4, 40, 600),
+        'and a city from another region is refused by the hierarchy check itself');
+    $r->assertSame('', (new $GeoRepo($db3b))->verifyHierarchy(4, 40, 400),
+        'while a sound chain passes');
+
+    /* ── AN ALIAS COLLISION FAILS THE WHOLE FILE (§8). ── */
+    ts_geo_reset();
+    $db4 = GeoScriptedDb::withReference();
+    $importer4 = new $Imp($db4,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db4), new $GeoRepo($db4));
+    $aliasPath = $temp . '/aliases.csv';
+    $write($aliasPath, ['scope,target_code,alias', 'city,RABAT,Dar', 'city,CASABLANCA,Dar']);
+    $collision = $importer4->import($Imp::KIND_ALIASES, $aliasPath, false);
+    $r->assert(strpos(implode(' ', $collision['errors']), 'alias_collision') !== false,
+        'one alias pointing at two targets is a collision');
+    $r->assertSame([], $db4->written, 'and the file imports NOTHING, not just the bad row');
+
+    /* ── AND THE REPOSITORY REFUSES A COLLISION INDEPENDENTLY.
+          ┌──────────────────────────────────────────────────────────────┐
+          │  ADDED BECAUSE A MUTATION SURVIVED.                          │
+          └──────────────────────────────────────────────────────────────┘
+          Turning `storeAlias()`'s collision into `already_present` left the
+          suite green: the importer's own file-level check still caught the
+          two-row fixture above, so the second guard was never reached. A
+          caller that skips the importer — a BO screen, a fixture — would have
+          silently repointed an existing alias, changing how every historical
+          address resolves without anybody deciding to. ── */
+    ts_geo_reset();
+    $db5 = GeoScriptedDb::withReference();
+    $repo5 = new $GeoRepo($db5);
+
+    $r->assertSame('alias_collision',
+        $repo5->storeAlias('city', 400, 'Casa', 'manual')['reason'],
+        'an alias already pointing elsewhere is refused at the repository, not repointed');
+    $r->assertSame([], $db5->written, 'and no row was written by the refusal');
+    $r->assertSame('already_present',
+        $repo5->storeAlias('city', 600, 'Casa', 'manual')['reason'],
+        'while the SAME target is merely already present — the two answers are distinct');
+
+    /* A placeholder can never become an alias, or `-` would resolve. */
+    $r->assertSame('alias_not_meaningful',
+        $repo5->storeAlias('city', 400, '-', 'manual')['reason'],
+        'a placeholder is refused as an alias');
+    $r->assertSame('target_missing',
+        $repo5->storeAlias('city', 999999, 'Nowhere', 'manual')['reason'],
+        'and an alias pointing at nothing is refused');
+
+    /* ── A DUPLICATE CANONICAL CODE FAILS THE FILE (§6). Two rows sharing a
+          code are one place written twice, and importing both would make
+          every address in it permanently ambiguous. ── */
+    ts_geo_reset();
+    $db7 = GeoScriptedDb::withReference();
+    $importer7 = new $Imp($db7,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db7), new $GeoRepo($db7));
+    $provincePath = $temp . '/provinces.csv';
+    $write($provincePath, ['province_code,region_code,area_type,name_fr,name_ar,name_en,position',
+        'MA-04-NEW,MA-04,province,Khemisset,الخميسات,Khemisset,1',
+        'MA-04-NEW,MA-04,province,Sidi Kacem,سيدي قاسم,Sidi Kacem,2']);
+    $duplicate = $importer7->import($Imp::KIND_PROVINCES, $provincePath, false);
+    $r->assert(strpos(implode(' ', $duplicate['errors']), 'duplicate_code') !== false,
+        'two provinces sharing a code is refused');
+    $r->assertSame([], $db7->written, 'and the file imports nothing');
+
+    /* And two DIFFERENT codes whose NAMES normalise together inside one
+       region are the same failure wearing a different hat. */
+    ts_geo_reset();
+    $db8 = GeoScriptedDb::withReference();
+    $importer8 = new $Imp($db8,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db8), new $GeoRepo($db8));
+    $write($provincePath, ['province_code,region_code,area_type,name_fr,name_ar,name_en,position',
+        'MA-04-A,MA-04,province,Khémisset,الخميسات,Khemisset,1',
+        'MA-04-B,MA-04,province,KHEMISSET,الخميسات,Khemisset,2']);
+    $variant = $importer8->import($Imp::KIND_PROVINCES, $provincePath, false);
+    $r->assert(strpos(implode(' ', $variant['errors']), 'name_collides_within_region') !== false,
+        'a spelling variant does not become a second canonical entity');
+
+    /* ── A DUPLICATE CANONICAL CODE FAILS THE FILE (§6). Two rows claiming
+          one code are one place written twice, and importing both would make
+          every address in it permanently ambiguous. ── */
+    ts_geo_reset();
+    $db7 = GeoScriptedDb::withReference();
+    $importer7 = new $Imp($db7,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db7), new $GeoRepo($db7));
+    $provincePath = $temp . '/provinces.csv';
+    $write($provincePath, ['province_code,region_code,area_type,name_fr,name_ar,name_en,position',
+        'MA-04-XXX,MA-04,province,Alpha,ألفا,Alpha,1',
+        'MA-04-XXX,MA-04,province,Beta,بيتا,Beta,2']);
+    $duplicate = $importer7->import($Imp::KIND_PROVINCES, $provincePath, false);
+    $r->assert(strpos(implode(' ', $duplicate['errors']), 'duplicate_code') !== false,
+        'two provinces sharing a code are refused');
+    $r->assertSame([], $db7->written, 'and the file imports nothing at all');
+
+    /* The city file has its own code check, and its own mutation: the first
+       version of this topic tested only provinces, so removing the CITY
+       duplicate-code guard left the suite green. */
+    ts_geo_reset();
+    $db9 = GeoScriptedDb::withReference();
+    $importer9 = new $Imp($db9,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db9), new $GeoRepo($db9));
+    $cityPath = $temp . '/cities.csv';
+    $write($cityPath, ['city_code,region_code,province_code,name_fr,name_ar,name_en,postal_code,position',
+        'MA-04-CTY,MA-04,MA-04-RAB,Alpha,ألفا,Alpha,,1',
+        'MA-04-CTY,MA-04,MA-04-RAB,Beta,بيتا,Beta,,2']);
+    $duplicateCity = $importer9->import($Imp::KIND_CITIES, $cityPath, false);
+    $r->assert(strpos(implode(' ', $duplicateCity['errors']), 'duplicate_code') !== false,
+        'two cities sharing a code are refused too');
+    $r->assertSame([], $db9->written, 'and that file imports nothing either');
+
+    /* Two DIFFERENT codes whose NAMES normalise together inside one region are
+       the same trap wearing a different hat. */
+    ts_geo_reset();
+    $db8 = GeoScriptedDb::withReference();
+    $importer8 = new $Imp($db8,
+        new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db8), new $GeoRepo($db8));
+    $write($provincePath, ['province_code,region_code,area_type,name_fr,name_ar,name_en,position',
+        'MA-04-AAA,MA-04,province,Kénitra,القنيطرة,Kenitra,1',
+        'MA-04-BBB,MA-04,province,KENITRA,القنيطرة,Kenitra,2']);
+    $collided = $importer8->import($Imp::KIND_PROVINCES, $provincePath, false);
+    $r->assert(strpos(implode(' ', $collided['errors']), 'name_collides_within_region') !== false,
+        'and so are two spellings of one name inside one region');
+
+    /* ── A HEADER THAT DOES NOT MATCH IS REFUSED WHOLE. ── */
+    $write($path, ['postcode,region_code', '10000,MA-04']);
+    ts_geo_reset();
+    $db6 = GeoScriptedDb::withReference();
+    $bad = (new $Imp($db6, new \Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository($db6),
+        new $GeoRepo($db6)))->import($Imp::KIND_POSTCODES, $path, false);
+    $r->assert(strpos(implode(' ', $bad['errors']), 'header_mismatch') !== false,
+        'a file with the wrong columns is refused before a single row is read');
+    $r->assertSame(0, $bad['rows'], 'and no row was even parsed');
+
+    foreach (glob($temp . '/*') ?: [] as $file) {
+        @unlink($file);
+    }
+
+    @rmdir($temp);
+    ts_geo_reset();
 });
 
 exit($r->summary());
