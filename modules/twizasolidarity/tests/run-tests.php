@@ -318,10 +318,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(12, count(TabInstaller::tabs()), 'eleven tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns');
+    $r->assertSame(13, count(TabInstaller::tabs()), 'thirteen tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns + cooperative users + order outcomes');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers', 'AdminTsOrderOutcomes'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -5323,7 +5323,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(12, count(TabInstaller::tabs()), 'eleven tabs after P13');
+    $r->assertSame(13, count(TabInstaller::tabs()), 'thirteen tabs after P17-B.1');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -6905,7 +6905,7 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(12, count(TabInstaller::tabs()), 'eleven tabs after P13');
+    $r->assertSame(13, count(TabInstaller::tabs()), 'thirteen tabs after P17-B.1');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -17708,7 +17708,10 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
         'and P14 declares its own');
 
     $r->assertSame(12, count(MovementType::all()), 'no movement type was added');
-    $r->assertSame(12, count(TabInstaller::tabs()), 'and no tab — the panel lives on the health screen');
+    /* P15 still adds no tab of its own — its panel lives on the health screen.
+       The count moved to 13 because P17-B.1 added the order outcomes screen,
+       which is a different phase adding a different surface. */
+    $r->assertSame(13, count(TabInstaller::tabs()), 'P15 adds no tab; the thirteenth belongs to P17-B.1');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -26745,6 +26748,513 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($code, $forbidden) === false,
             'the crosswalk performs no ' . $forbidden);
     }
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-B.1 — order outcome mapping and attribution.
+
+   Every test below asks the code a QUESTION and checks the ANSWER. Where a
+   test reads source instead, it is because the guarantee IS structural —
+   append-only is a property of a class's method list, and no amount of
+   calling can prove the absence of a method somebody has not added yet.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 664. The outcome vocabulary is closed, and its predicates obey it ─── */
+$r->test('664. The outcome vocabulary is closed and its predicates agree with it',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    $all = $F::all();
+    $r->assertSame(count($all), count(array_unique($all)), 'no outcome is declared twice');
+    $r->assert(count($all) > 0, 'the vocabulary is not empty');
+
+    foreach ($all as $outcome) {
+        $r->assert($F::isValid($outcome), $outcome . ' is valid');
+    }
+
+    $r->assert(!$F::isValid('delivered_ish'), 'an invented outcome is refused');
+    $r->assert(!$F::isValid(null), 'null is refused');
+    $r->assert(!$F::isValid(''), 'the empty string is refused');
+
+    /* Every predicate must answer only about members of the vocabulary. A
+       predicate that returned true for a non-member would let a typo behave
+       like a fact. */
+    foreach (['isTerminal', 'reachedCustomer', 'isAfterCollection'] as $predicate) {
+        $r->assert($F::$predicate('not_a_real_outcome') === false,
+            $predicate . '() refuses a non-member');
+        $r->assert($F::$predicate(null) === false, $predicate . '() refuses null');
+    }
+});
+
+/* ── 665. Delivered is not the end in this store ────────────────────────── */
+$r->test('665. DELIVERED is not terminal here, and closure is', function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    /* 60 of this store's 145 delivery events are followed by something else —
+       payment collection and closure. Treating delivery as the end would
+       discard the entire cash-on-delivery tail. */
+    $r->assert(!$F::isTerminal($F::DELIVERED), 'delivered is not terminal');
+    $r->assert($F::isTerminal($F::ORDER_CLOSED), 'closure is');
+    $r->assert($F::isTerminal($F::CANCELLED), 'cancellation is');
+    $r->assert($F::isTerminal($F::RETURNED), 'a return is');
+    $r->assert($F::isTerminal($F::REFUNDED), 'a refund is');
+
+    $r->assert(!$F::isTerminal($F::ORDER_PLACED), 'intake is not');
+    $r->assert(!$F::isTerminal($F::PAYMENT_COLLECTED), 'nor is payment');
+
+    /* The collection boundary is what makes seller attribution conceivable. */
+    $r->assert(!$F::isAfterCollection($F::ORDER_PLACED), 'intake is before collection');
+    $r->assert(!$F::isAfterCollection($F::CUSTOMER_CONFIRMED), 'so is confirmation');
+    $r->assert(!$F::isAfterCollection($F::PREPARATION_STARTED), 'so is preparation');
+    $r->assert($F::isAfterCollection($F::GOODS_COLLECTED), 'collection is not');
+    $r->assert($F::isAfterCollection($F::DELIVERED), 'nor is delivery');
+});
+
+/* ── 666. Silence and naming are different things ───────────────────────── */
+$r->test('666. Attribution separates "nothing to attribute" from "cannot tell"',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+
+    $r->assert($P::namesAParty($P::CUSTOMER), 'customer names a party');
+    $r->assert($P::namesAParty($P::SELLER), 'so does seller');
+    $r->assert($P::namesAParty($P::PLATFORM), 'so does platform');
+    $r->assert($P::namesAParty($P::CARRIER), 'so does carrier');
+
+    $r->assert(!$P::namesAParty($P::NOT_APPLICABLE), 'not_applicable names nobody');
+    $r->assert(!$P::namesAParty($P::UNDETERMINED), 'undetermined names nobody');
+
+    $r->assert($P::isSilent($P::NOT_APPLICABLE), 'not_applicable is silent');
+    $r->assert($P::isSilent($P::UNDETERMINED), 'undetermined is silent');
+    $r->assert(!$P::isSilent($P::CUSTOMER), 'a named party is not silent');
+
+    /* Every member is exactly one of the two: a value that were neither would
+       be invisible to code that handled both. */
+    foreach ($P::all() as $party) {
+        $r->assert($P::namesAParty($party) !== $P::isSilent($party),
+            $party . ' is either a name or a silence, never both or neither');
+    }
+});
+
+/* ── 667. A seller needs an identity ────────────────────────────────────── */
+$r->test('667. Seller attribution is refused without an identified seller',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    $r->assert(!$A::mayAttributeToSeller(null, true, $F::DELIVERED),
+        'a null seller id is refused even when involvement is claimed');
+    $r->assert(!$A::mayAttributeToSeller(0, true, $F::DELIVERED),
+        'seller id 0 is refused');
+    $r->assert(!$A::mayAttributeToSeller(-1, true, $F::DELIVERED),
+        'a negative seller id is refused');
+    $r->assert($A::mayAttributeToSeller(303, true, $F::DELIVERED),
+        'a real seller, involved, after collection, is allowed');
+});
+
+/* ── 668. A seller needs to have been involved ──────────────────────────── */
+$r->test('668. Seller attribution is refused without recorded involvement',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    /* This is the guarantee that matters most on this installation: 602 real
+       orders exist and not one of them has a fulfilment or settlement line, so
+       an identity alone must never be enough. */
+    $r->assert(!$A::mayAttributeToSeller(303, false, $F::DELIVERED),
+        'an identified seller who was not involved is refused');
+    $r->assert($A::mayAttributeToSeller(303, true, $F::DELIVERED),
+        'and allowed once involvement is recorded');
+});
+
+/* ── 669. Nothing before collection is in a seller's hands ──────────────── */
+$r->test('669. Seller attribution is refused for outcomes before collection',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    foreach ([$F::ORDER_PLACED, $F::CUSTOMER_CONTACT_ATTEMPTED, $F::CUSTOMER_CONFIRMED,
+        $F::PREPARATION_STARTED] as $early) {
+        $r->assert(!$A::mayAttributeToSeller(303, true, $early),
+            $early . ' happens before goods leave, so no seller answers for it');
+    }
+
+    foreach ([$F::GOODS_COLLECTED, $F::DISPATCHED, $F::DELIVERED, $F::RETURNED] as $late) {
+        $r->assert($A::mayAttributeToSeller(303, true, $late),
+            $late . ' is at or after collection');
+    }
+});
+
+/* ── 670. The three conditions are independently necessary ──────────────── */
+$r->test('670. Each seller condition is necessary on its own', function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    /* All three satisfied. */
+    $r->assert($A::mayAttributeToSeller(303, true, $F::DELIVERED), 'the full case passes');
+
+    /* Each one removed in turn must fail. A guarantee whose conditions are
+       redundant survives a single mutation, and this is where that is checked
+       rather than assumed. */
+    $r->assert(!$A::mayAttributeToSeller(null, true, $F::DELIVERED), 'identity alone removed');
+    $r->assert(!$A::mayAttributeToSeller(303, false, $F::DELIVERED), 'involvement alone removed');
+    $r->assert(!$A::mayAttributeToSeller(303, true, $F::ORDER_PLACED), 'lateness alone removed');
+});
+
+/* ── 671. settle() answers, it never throws ─────────────────────────────── */
+$r->test('671. settle() degrades to undetermined instead of raising',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle('nonsense', $C::SAFE, 303, true, $F::DELIVERED),
+        'an invalid proposal becomes undetermined');
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle(null, $C::SAFE, 303, true, $F::DELIVERED),
+        'so does a null proposal');
+
+    /* A named party on an unsettled entry is downgraded, not passed through. */
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle($P::CUSTOMER, $C::REVIEW_REQUIRED, null, false, $F::CANCELLED),
+        'customer on a review_required entry is downgraded');
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle($P::PLATFORM, $C::UNKNOWN, null, false, $F::CANCELLED),
+        'platform on an unknown entry is downgraded');
+    $r->assertSame($P::CUSTOMER,
+        $A::settle($P::CUSTOMER, $C::SAFE, null, false, $F::CANCELLED),
+        'customer on a safe entry survives');
+
+    /* Seller is refused even on a SAFE entry when the seller was not involved. */
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle($P::SELLER, $C::SAFE, 303, false, $F::DELIVERED),
+        'seller on a safe entry is still refused without involvement');
+
+    /* A silence is never upgraded into a name. */
+    $r->assertSame($P::NOT_APPLICABLE,
+        $A::settle($P::NOT_APPLICABLE, $C::SAFE, 303, true, $F::DELIVERED),
+        'not_applicable stays not_applicable');
+});
+
+/* ── 672. Which outcomes raise a question at all ────────────────────────── */
+$r->test('672. Only endings without delivery raise a question of responsibility',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    foreach ([$F::CANCELLED, $F::RETURNED, $F::REFUNDED] as $bad) {
+        $r->assert($A::raisesAttributionQuestion($bad), $bad . ' raises a question');
+        $r->assertSame($P::UNDETERMINED, $A::defaultFor($bad),
+            'and its default is undetermined, not blameless');
+    }
+
+    foreach ([$F::ORDER_PLACED, $F::DELIVERED, $F::ORDER_CLOSED, $F::PAYMENT_COLLECTED] as $fine) {
+        $r->assert(!$A::raisesAttributionQuestion($fine), $fine . ' raises none');
+        $r->assertSame($P::NOT_APPLICABLE, $A::defaultFor($fine),
+            'and its default says so explicitly');
+    }
+});
+
+/* ── 673. The map is internally coherent ────────────────────────────────── */
+$r->test('673. Every mapping entry uses valid vocabulary throughout',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+
+    $states = $M::mappedStates();
+    $r->assert(count($states) > 0, 'the map is not empty');
+    $r->assertSame(count($states), count(array_unique($states)), 'no state is mapped twice');
+
+    foreach ($states as $id) {
+        $entry = $M::entry($id);
+        $r->assert($entry !== null, 'state ' . $id . ' has an entry');
+        $r->assert($F::isValid($entry['outcome']), 'state ' . $id . ' has a valid outcome');
+        $r->assert($P::isValid($entry['attribution']), 'state ' . $id . ' has a valid attribution');
+        $r->assert($C::isValid($entry['confidence']), 'state ' . $id . ' has a valid confidence');
+        $r->assert($entry['name'] !== '', 'state ' . $id . ' records the name it was written against');
+        $r->assert(strlen($entry['evidence']) > 20,
+            'state ' . $id . ' says WHY, at more than a token length');
+    }
+});
+
+/* ── 674. The map never proposes a seller ───────────────────────────────── */
+$r->test('674. No mapping entry proposes SELLER at any confidence',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+
+    /* An order status cannot know whether a seller was involved. If the map
+       ever proposed one, the only thing standing between a status and a
+       fabricated seller record would be AttributionPolicy — a single layer. */
+    foreach ($M::mappedStates() as $id) {
+        $r->assert($M::proposedAttributionFor($id) !== $P::SELLER,
+            'state ' . $id . ' does not propose a seller');
+    }
+});
+
+/* ── 675. Only settled entries may name anyone ──────────────────────────── */
+$r->test('675. A party is named only where the meaning is settled',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+
+    foreach ($M::mappedStates() as $id) {
+        $entry = $M::entry($id);
+
+        if ($P::namesAParty($entry['attribution'])) {
+            $r->assertSame($C::SAFE, $entry['confidence'],
+                'state ' . $id . ' names ' . $entry['attribution'] . ', so it must be settled');
+        }
+    }
+
+    /* And the states the owner has still to settle name nobody. */
+    foreach ($M::statesAwaitingOwner() as $id) {
+        $r->assertSame($P::UNDETERMINED, $M::proposedAttributionFor($id),
+            'state ' . $id . ' awaits a decision and therefore names nobody');
+    }
+});
+
+/* ── 676. An unmapped state is answered, not refused ────────────────────── */
+$r->test('676. An unknown state yields not_observable rather than an exception',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+
+    $absent = 999999;
+    $r->assert(!$M::covers($absent), 'the state is genuinely unmapped');
+    $r->assert($M::entry($absent) === null, 'and has no entry');
+
+    $r->assertSame($F::NOT_OBSERVABLE, $M::outcomeFor($absent),
+        'its outcome is not_observable');
+    $r->assertSame($C::UNKNOWN, $M::confidenceFor($absent), 'its confidence is unknown');
+    $r->assertSame($P::UNDETERMINED, $M::proposedAttributionFor($absent),
+        'and it names nobody');
+});
+
+/* ── 677. Renaming a state is detected ──────────────────────────────────── */
+$r->test('677. Name drift is detected, and absent states are not invented',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+
+    $states = $M::mappedStates();
+    $first = $states[0];
+    $entry = $M::entry($first);
+
+    /* Identical names: no drift. */
+    $r->assertSame([], $M::driftedEntries([$first => $entry['name']]),
+        'a matching name is not drift');
+
+    /* A renamed state IS drift, and the report carries both names. */
+    $drift = $M::driftedEntries([$first => 'Something Else Entirely']);
+    $r->assertSame(1, count($drift), 'a renamed state is reported');
+    $r->assertSame($entry['name'], $drift[$first]['expected'], 'the expected name is carried');
+    $r->assertSame('Something Else Entirely', $drift[$first]['actual'], 'and the actual one');
+
+    /* A state absent from the live catalogue is NOT drift: it is absence, and
+       reporting it as a rename would be a different and wrong claim. */
+    $r->assertSame([], $M::driftedEntries([]), 'an empty catalogue reports no drift');
+
+    /* An unmapped live state is not drift either. */
+    $r->assertSame([], $M::driftedEntries([999999 => 'Invented']),
+        'a state the map does not govern cannot have drifted');
+});
+
+/* ── 678. Live states the map does not govern ───────────────────────────── */
+$r->test('678. Ungoverned live states are reported exactly', function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+
+    $mapped = $M::mappedStates();
+
+    $r->assertSame([], $M::ungovernedStates($mapped),
+        'a catalogue the map fully covers reports nothing');
+    $r->assertSame([], $M::ungovernedStates([]), 'an empty catalogue reports nothing');
+
+    $withExtra = array_merge($mapped, [424242]);
+    $r->assertSame([424242], array_values($M::ungovernedStates($withExtra)),
+        'a new state is reported, and only it');
+});
+
+/* ── 679. What makes two observations the same observation ──────────────── */
+$r->test('679. The fingerprint moves with meaning and ignores everything else',
+function (TestRunner $r) {
+    $I = \Twiza\Solidarity\Domain\Outcome\OutcomeIdentity::class;
+
+    $base = [$I::SCOPE_ORDER, 443, null, 1000, 'delivered', 'not_applicable',
+        'safe', 'order_state_mapping', 'v1'];
+
+    $of = static function (array $a) use ($I) {
+        return $I::fingerprint($a[0], $a[1], $a[2], $a[3], $a[4], $a[5], $a[6], $a[7], $a[8]);
+    };
+
+    $original = $of($base);
+    $r->assertSame($original, $of($base), 'the same inputs give the same fingerprint');
+    $r->assertSame(40, strlen($original), 'it is a sha1');
+
+    /* Every meaning-bearing field must change it. */
+    $changes = [
+        0 => $I::SCOPE_LINE, 1 => 444, 2 => 7, 3 => 1001, 4 => 'cancelled',
+        5 => 'customer', 6 => 'review_required', 7 => 'manual_decision', 8 => 'v2',
+    ];
+
+    foreach ($changes as $index => $value) {
+        $variant = $base;
+        $variant[$index] = $value;
+        $r->assert($of($variant) !== $original,
+            'changing field ' . $index . ' changes the fingerprint');
+    }
+
+    /* The separator must stop adjacent fields from running together: without
+       it, order 12 event 3 and order 1 event 23 would collide. */
+    $a = $I::fingerprint($I::SCOPE_ORDER, 12, null, 3, 'delivered', 'not_applicable',
+        'safe', 'order_state_mapping', 'v1');
+    $b = $I::fingerprint($I::SCOPE_ORDER, 1, null, 223, 'delivered', 'not_applicable',
+        'safe', 'order_state_mapping', 'v1');
+    $r->assert($a !== $b, 'adjacent numeric fields cannot collide');
+
+    /* A revisited state is a distinct fact, distinguished by its event. */
+    $firstVisit = $of($base);
+    $second = $base;
+    $second[3] = 2000;
+    $r->assert($of($second) !== $firstVisit,
+        'the same state visited twice yields two distinct facts');
+});
+
+/* ── 680. What may be recorded at all ───────────────────────────────────── */
+$r->test('680. Incoherent facts are refused before they reach the log',
+function (TestRunner $r) {
+    $I = \Twiza\Solidarity\Domain\Outcome\OutcomeIdentity::class;
+
+    $ok = static function ($scope, $order, $detail, $outcome, $party, $confidence, $prov) use ($I) {
+        return $I::isRecordable($scope, $order, $detail, $outcome, $party, $confidence, $prov);
+    };
+
+    $r->assert($ok($I::SCOPE_ORDER, 443, null, 'delivered', 'not_applicable', 'safe',
+        'order_state_mapping'), 'a coherent order-scoped fact is recordable');
+
+    $r->assert(!$ok('invented_scope', 443, null, 'delivered', 'not_applicable', 'safe',
+        'order_state_mapping'), 'an unknown scope is refused');
+    $r->assert(!$ok($I::SCOPE_ORDER, 0, null, 'delivered', 'not_applicable', 'safe',
+        'order_state_mapping'), 'order 0 is refused');
+    $r->assert(!$ok($I::SCOPE_ORDER, -5, null, 'delivered', 'not_applicable', 'safe',
+        'order_state_mapping'), 'a negative order is refused');
+
+    /* Granularity coherence, both directions. */
+    $r->assert(!$ok($I::SCOPE_ORDER, 443, 9, 'delivered', 'not_applicable', 'safe',
+        'order_state_mapping'), 'an order-scoped fact naming a line is refused');
+    $r->assert(!$ok($I::SCOPE_LINE, 443, null, 'delivered', 'not_applicable', 'safe',
+        'order_state_mapping'), 'a line-scoped fact without a line is refused');
+    $r->assert($ok($I::SCOPE_LINE, 443, 9, 'delivered', 'not_applicable', 'safe',
+        'order_state_mapping'), 'a line-scoped fact with a line is recordable');
+
+    /* Vocabulary, each axis independently. */
+    $r->assert(!$ok($I::SCOPE_ORDER, 443, null, 'invented', 'not_applicable', 'safe',
+        'order_state_mapping'), 'an invented outcome is refused');
+    $r->assert(!$ok($I::SCOPE_ORDER, 443, null, 'delivered', 'invented', 'safe',
+        'order_state_mapping'), 'an invented party is refused');
+    $r->assert(!$ok($I::SCOPE_ORDER, 443, null, 'delivered', 'not_applicable', 'invented',
+        'order_state_mapping'), 'an invented confidence is refused');
+    $r->assert(!$ok($I::SCOPE_ORDER, 443, null, 'delivered', 'not_applicable', 'safe',
+        'invented'), 'an invented provenance is refused');
+});
+
+/* ── 681. The storage boundary repeats the naming rule ──────────────────── */
+$r->test('681. A named party is refused at the storage boundary too',
+function (TestRunner $r) {
+    $I = \Twiza\Solidarity\Domain\Outcome\OutcomeIdentity::class;
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+
+    /* AttributionPolicy already enforces this. It is restated here so that a
+       caller which bypasses the policy still cannot write a guess — two
+       independent layers, which a single mutation cannot remove. */
+    foreach ([$C::REVIEW_REQUIRED, $C::UNKNOWN] as $unsettled) {
+        foreach ($P::all() as $party) {
+            $recordable = $I::isRecordable($I::SCOPE_ORDER, 443, null, 'cancelled',
+                $party, $unsettled, 'order_state_mapping');
+
+            $r->assertSame(!$P::namesAParty($party), $recordable,
+                $party . ' on a ' . $unsettled . ' entry is recordable only if it names nobody');
+        }
+    }
+
+    /* On a settled entry, every party is recordable. */
+    foreach ($P::all() as $party) {
+        $r->assert($I::isRecordable($I::SCOPE_ORDER, 443, null, 'cancelled', $party,
+            $C::SAFE, 'order_state_mapping'), $party . ' is recordable on a safe entry');
+    }
+});
+
+/* ── 682. The log is append-only, structurally ──────────────────────────── */
+$r->test('682. Nothing in the outcome layer updates or deletes the log',
+function (TestRunner $r) use ($moduleDir) {
+    /* Structural on purpose: no amount of calling can prove the absence of a
+       method nobody has written yet, and append-only dies the day somebody
+       adds a helpful markSuperseded(). */
+    $files = [
+        $moduleDir . '/src/Infrastructure/Persistence/OrderOutcomeRepository.php',
+        $moduleDir . '/src/Application/Outcome/OrderOutcomeObserver.php',
+        $moduleDir . '/controllers/admin/AdminTsOrderOutcomesController.php',
+    ];
+
+    foreach ($files as $file) {
+        $code = strip_php_comments((string) file_get_contents($file));
+
+        foreach (['->update(', '->delete(', 'UPDATE `', 'DELETE FROM', 'TRUNCATE',
+            'REPLACE INTO'] as $forbidden) {
+            $r->assert(stripos($code, $forbidden) === false,
+                basename($file) . ' contains no ' . $forbidden);
+        }
+    }
+
+    /* The repository must also carry no method that sounds like a correction. */
+    $repository = get_class_methods(
+        \Twiza\Solidarity\Infrastructure\Persistence\OrderOutcomeRepository::class);
+
+    foreach ($repository as $method) {
+        foreach (['update', 'delete', 'remove', 'purge', 'supersede', 'amend'] as $verb) {
+            $r->assert(stripos($method, $verb) === false,
+                'the repository has no ' . $method . '() — a correction is an append');
+        }
+    }
+});
+
+/* ── 683. The unsettled states are exactly the ones that say so ─────────── */
+$r->test('683. The states awaiting an owner decision are named and consistent',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+
+    $awaiting = $M::statesAwaitingOwner();
+
+    /* The list must agree with the entries themselves, in both directions. */
+    foreach ($awaiting as $id) {
+        $r->assert($C::awaitsOwner($M::confidenceFor($id)),
+            'state ' . $id . ' is listed and is review_required');
+    }
+
+    foreach ($M::mappedStates() as $id) {
+        if ($C::awaitsOwner($M::confidenceFor($id))) {
+            $r->assert(in_array($id, $awaiting, true),
+                'state ' . $id . ' is review_required and therefore listed');
+        }
+    }
+
+    $r->assert(count($awaiting) > 0,
+        'this store genuinely has unsettled states — a zero here would mean the '
+        . 'ambiguity had been silently resolved rather than surfaced');
+
+    /* The mapping version must be a real, non-empty identifier: it is stored
+       beside every fact and is the only thing distinguishing one reading of
+       history from another. */
+    $r->assert(is_string($M::VERSION) && $M::VERSION !== '', 'the map declares a version');
+    $r->assert(strpos($M::VERSION, 'p17b1') === 0, 'and names the phase that authored it');
 });
 
 exit($r->summary());
