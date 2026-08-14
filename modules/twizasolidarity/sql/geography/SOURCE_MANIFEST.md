@@ -119,3 +119,67 @@ decision, not the transformer's.
 4. **2018 content.** Any administrative change since is absent.
 5. **Province vs prefecture not distinguished.** The source does not say which,
    so every second-level unit is imported as `area_type = province`.
+
+---
+
+# Source B — urban postcodes (GEO-DATA-1B, 2026-08-14)
+
+| | |
+|---|---|
+| **Publisher** | Poste Maroc / Barid Al-Maghrib |
+| **Portal** | [data.gov.ma](https://data.gov.ma) |
+| **Dataset** | *Codes postaux des quartiers* — "Liste des codes postaux des quartiers du Maroc (par ville)" |
+| **Dataset page** | `https://www.data.gov.ma/data/fr/dataset/codes-postaux-des-quartiers` |
+| **Resource** | `codes-postaux-quartiers-2018.xlsx` |
+| **Resource URL** | `https://data.gov.ma/data/fr/dataset/e0093dbf-38f0-440a-91da-ad3f0243f378/resource/7f257007-d512-4a2e-9f7f-ba29ee4ac8b1/download/codes-postaux-quartiers-2018.xlsx` |
+| **Licence** | Open Data Commons Open Database License (**ODbL**) |
+| **Portal last modified** | 2021-12-13 · content September 2018 |
+| **Acquired for assessment** | 2026-08-14 |
+| **sha256** | `1cbf06f99add1467863478f5925f0c756b52a328c979113409a02e727e5ef092` |
+| **Shape** | 10 026 rows · `VILLE` · `QUARTIER` · `NOUVEAU CODE POSTAL` |
+| **Contents** | 34 cities · 279 distinct postcodes · **carries the `10` and `20` urban series Source A lacks** |
+| **Semantics** | `quartier_postcode` — addressable, mergeable with Source A's locality codes |
+| **Languages** | French/Latin only — **no Arabic**, same as Source A |
+
+## What it does and does not give
+
+**Gives:** every round urban code, each naming exactly one city — `10000`
+Rabat, `11000` Salé, `14000` Kénitra, `20000` Casablanca, `30000` Fès, `40000`
+Marrakech, `50000` Meknès, `80000` Agadir, `90000` Tanger. These are official
+postal codes, not ecommerce convention.
+
+**Does not give: any parent.** No region column, no province column. 10 of its
+34 cities — Rabat, Casablanca, Tanger, Agadir, Oujda, Temara, Mohammadia,
+El Jadida, Inezgane, Tiflet — have no parent in Source A either, because those
+prefectures have no rural localities to appear there.
+
+**Measured consequence: Source B alone resolves 0.0% of every population.**
+
+## Source C — REQUIRED, and not yet sourced
+
+An authoritative **city → province** crosswalk for roughly eleven prefecture
+seats. Measured worth: it takes QO-GEO-1-compliant coverage from **23.6% to
+80.9%** — more than either postal register contributes, from about eleven rows.
+
+Candidate authorities to assess in a follow-up: HCP's administrative division
+publications, the 2015 regionalisation decree schedules, or an official
+administrative dataset on data.gov.ma. **Not assessed in this phase.**
+
+## Companion register re-assessed and still excluded
+
+`codes-postaux-agences-2018.xlsx` (sha256
+`8f8c9e71c775835f7d82ba982f5b85febafe11f26396651d06c0e8f741286bf4`) carries the
+urban series **and** a province column — but its postcodes are **agency office
+codes**, a different postal concept from a delivery locality, and its
+`REGION_POSTALE` is a **pre-2015 postal region** (`RABAT`, `MEKNES`, `AGADIR`).
+Excluded on semantics, not on authority.
+
+Its one genuine contribution is evidentiary: it shows every Errachidia agency
+under the pre-2015 label `MEKNES`, which is what identifies Source A's line 637
+as relabelling residue rather than a competing classification.
+
+## Composite licence position
+
+Both sources are ODbL from the same publisher. A composite derived database
+inherits share-alike from both. Unchanged from Source A's assessment: **no
+source data is committed**, and the licensing decision is the owner's.

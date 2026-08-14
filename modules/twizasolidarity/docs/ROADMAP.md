@@ -2116,3 +2116,49 @@ files byte-identical · **no production geography imported**.
 
 **Next: the owner's decision on the source**, and a second resource for urban
 postcodes. Allocation weighting remains unjustifiable on 0% order coverage.
+
+## GEO-DATA-1B — the urban half, and the piece neither dataset has
+
+**No schema change · no version change · no production import · 2026-08-14.**
+
+**Source B found and validated:** *Codes postaux des quartiers*, same publisher
+(Poste Maroc), same portal (data.gov.ma), same ODbL. 10 026 rows, 34 cities,
+279 postcodes — **including every round urban code**: `10000` Rabat, `20000`
+Casablanca, `30000` Fès, `40000` Marrakech, `80000` Agadir, `90000` Tanger.
+
+**The round codes are official.** Each appears in Barid Al-Maghrib's own
+register naming exactly one city. Not ecommerce folklore, not aliases —
+canonical postal codes for those cities' central quartiers.
+
+**And Source B carries no parent at all.** No region column, no province
+column. Ten of its 34 cities — Rabat, Casablanca, Tanger, Agadir, Oujda among
+them — have no parent in Source A either, because those prefectures have no
+rural localities to appear there.
+
+**Coverage, measured:**
+
+| scenario | orders (602) | QO-GEO-1-compliant (89) |
+|---|---|---|
+| A only | 0.0% | 22.5% |
+| **B only** | 0.0% | **0.0%** |
+| A + B | 0.0% | 23.6% |
+| **A + B + crosswalk** | 0.5% | **80.9%** |
+
+**Eleven crosswalk rows are worth more than either dataset.** They take the
+compliant population from 23.6% to 80.9% — +57 points — and they are the
+smallest piece and the only one not yet sourced. Rabat alone is 47 of the
+shop's usable city inputs and resolves under no scenario without them.
+
+**Errachidia settled by independent evidence**: HCP and decree n°2.15.10 place
+it in Drâa-Tafilalet, and the 2011 edition plus the agency register both show
+the disputed row under the pre-2015 postal region `MEKNES` — relabelling
+residue, not a competing classification. All 46 rows stay refused; the
+correction is decision D4.
+
+**13 477 assertions / 0** (+107) · **185 quickorder / 0** · **344 files
+lint-clean** · **671 diagnostics / the same 3 known warnings** · **12 mutations,
+12 caught**, 366 files byte-identical · **no production geography written** —
+all four tables still empty · fingerprints identical.
+
+**Next: GEO-DATA-1C**, once the owner has answered seven decisions and an
+authoritative city→province crosswalk exists.

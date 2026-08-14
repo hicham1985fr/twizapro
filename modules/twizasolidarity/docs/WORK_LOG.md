@@ -3957,3 +3957,50 @@ Nothing production moved. Thirteen fingerprints identical, the twelve regions
 untouched, all four geography tables still empty, 858 addresses and 602 orders
 unchanged, observation still `observe`, no schema and no version change in
 either module.
+
+## 2026-08-14 — GEO-DATA-1B: ten thousand rows that resolve nothing
+
+I found the urban dataset on the first search — *Codes postaux des quartiers*,
+same publisher, same portal, same licence, and it contains `10000` and `20000`.
+For about ten minutes it looked like the phase was over.
+
+Then I looked at its columns: `VILLE`, `QUARTIER`, `NOUVEAU CODE POSTAL`. **No
+region. No province.** And the ten cities it covers that matter most — Rabat,
+Casablanca, Tanger, Agadir, Oujda — have no parent in Source A either, because
+prefecture seats have no rural localities to appear in a rural register.
+
+So Source B alone resolves **0.0% of every population**, and A+B moves the
+compliant population from 22.5% to 23.6%. Ten thousand rows, one percentage
+point.
+
+The thing that actually matters turned out to be **eleven rows**: a city→province
+crosswalk for those prefecture seats takes the compliant population to **80.9%**.
+The most valuable missing piece is by far the smallest, and it is the one I was
+not sent to look for.
+
+**The round codes are official, and I am glad I checked.** The brief was right
+to be suspicious — "do not accept them because customers commonly type them" —
+but the evidence went the other way: `10000` appears in Barid Al-Maghrib's own
+quartiers register against five Rabat quartiers. It is canonical. Had I assumed
+either way without looking I would have got the governance decision wrong.
+
+**Errachidia is now settled, and still refused.** HCP and the 2015 decree both
+say Drâa-Tafilalet; the 2011 edition and the agency register both show the
+disputed row under the pre-2015 postal region `MEKNES`. It is relabelling
+residue. The evidence is as good as it gets — and
+`settleProvinceContradiction()` still returns nothing for a 45-to-1 split,
+because the vote was never the reason and a tool that outranks its source once
+will do it again where I am not watching.
+
+**One mutation survived, and it was the one that mattered.** The refusal
+decision lived in the CLI where no test could reach it, so a mutation resolving
+Errachidia to the majority passed the entire suite. Moving the decision into
+`CompositeSourcePolicy` made it visible; three separate mutations now die on it.
+
+I also emptied the transformer file with a bad shell restore mid-phase and
+recovered it from the commit — an argument for committing the working pieces
+before starting the mutation round, which I had done.
+
+Nothing production moved. All four geography tables still empty, thirteen
+fingerprints identical, observation still `observe`, no schema and no version
+change, and no ODbL data committed anywhere.
