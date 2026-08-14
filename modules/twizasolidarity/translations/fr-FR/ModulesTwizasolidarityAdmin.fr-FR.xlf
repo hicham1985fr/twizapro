@@ -5993,6 +5993,50 @@
         <source>A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor&apos;s permissions; it may not extend them into its own authority.</source>
         <target>Une capacité marquée JAMAIS ne peut être accordée à une coopérative par aucune dérogation. TWIZA peut étendre les permissions d&apos;un vendeur ; elle ne peut pas les étendre jusqu&apos;à sa propre autorité.</target>
       </trans-unit>
+      <trans-unit id="568018362154a3a218e067014153e1f0097e1c63" resname="Active cities with no province between them and their region">
+        <source>Active cities with no province between them and their region</source>
+        <target>Villes actives sans province entre elles et leur région</target>
+      </trans-unit>
+      <trans-unit id="7aea6d5421992a609db644cafd91caf85780b44e" resname="Aliases pointing at a canonical entry that no longer exists">
+        <source>Aliases pointing at a canonical entry that no longer exists</source>
+        <target>Alias pointant vers une entrée canonique qui n’existe plus</target>
+      </trans-unit>
+      <trans-unit id="50b9134b8f4231fde6bfea4163bd05398d65901a" resname="Aliases whose stored key the normaliser would not produce">
+        <source>Aliases whose stored key the normaliser would not produce</source>
+        <target>Alias dont la clé stockée ne correspond pas à celle du normaliseur</target>
+      </trans-unit>
+      <trans-unit id="306a3551760b8d1df996c48a85a00a9c2fe26c8c" resname="A uniqueness guard on the geography reference is missing">
+        <source>A uniqueness guard on the geography reference is missing</source>
+        <target>Une garantie d’unicité du référentiel géographique est absente</target>
+      </trans-unit>
+      <trans-unit id="39638ff1c2d33b76d5236bb748a8154bbfb49342" resname="Postcode mappings whose province or city sits in another region">
+        <source>Postcode mappings whose province or city sits in another region</source>
+        <target>Correspondances de code postal dont la province ou la ville relève d’une autre région</target>
+      </trans-unit>
+      <trans-unit id="838ee66f06e70e957fade5846fff6ce55b6aeed2" resname="Ambiguous postcode mappings that name a city anyway">
+        <source>Ambiguous postcode mappings that name a city anyway</source>
+        <target>Correspondances de code postal ambiguës qui désignent malgré tout une ville</target>
+      </trans-unit>
+      <trans-unit id="9286e2df60c530f8174232d4ee7a6cb45fe6810f" resname="A mapping exists for a postcode written by software, not customers">
+        <source>A mapping exists for a postcode written by software, not customers</source>
+        <target>Une correspondance existe pour un code postal écrit par le logiciel, non par les clients</target>
+      </trans-unit>
+      <trans-unit id="b5d4154fdaf40d3695e792d9c2461656f12343ea" resname="Duplicate province or city codes">
+        <source>Duplicate province or city codes</source>
+        <target>Codes de province ou de ville en double</target>
+      </trans-unit>
+      <trans-unit id="7ee4e4d82d3a686e467811fc2484156d96be0e23" resname="Observations carrying a region with no record of how it was resolved">
+        <source>Observations carrying a region with no record of how it was resolved</source>
+        <target>Observations portant une région sans trace de la manière dont elle a été résolue</target>
+      </trans-unit>
+      <trans-unit id="fc33ffe721764a48c4cb8e3b4635906558c25649" resname="The geography layer contains a write to the customer address table">
+        <source>The geography layer contains a write to the customer address table</source>
+        <target>La couche géographique contient une écriture dans la table des adresses clients</target>
+      </trans-unit>
+      <trans-unit id="a0de007c354b1ea6a3dabb46389149cb531901e8" resname="The observer treats an unresolved locality as a reason to stop">
+        <source>The observer treats an unresolved locality as a reason to stop</source>
+        <target>L’observateur traite une localité non résolue comme une raison de s’arrêter</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

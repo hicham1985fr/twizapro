@@ -25,6 +25,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AvailabilityParityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfillmentIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\GeographyIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReplenishmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReservationIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ParityIntegrityRepository;
@@ -366,6 +367,18 @@ class DiagnosticsService
             'cooperative_missing_default_translation' => 'Cooperatives without a name in the store default language',
             'cooperative_missing_region' => 'Cooperatives linked to a region that no longer exists',
             'province_missing_region' => 'Provinces linked to a region that no longer exists',
+            /* ── P17-B.2 — the geography resolver's reference ── */
+            'geo_city_without_province' => 'Active cities with no province between them and their region',
+            'geo_alias_target_missing' => 'Aliases pointing at a canonical entry that no longer exists',
+            'geo_alias_not_normalised' => 'Aliases whose stored key the normaliser would not produce',
+            'geo_reference_guard_missing' => 'A uniqueness guard on the geography reference is missing',
+            'geo_postcode_chain_invalid' => 'Postcode mappings whose province or city sits in another region',
+            'geo_postcode_ambiguous_names_city' => 'Ambiguous postcode mappings that name a city anyway',
+            'geo_postcode_placeholder_mapped' => 'A mapping exists for a postcode written by software, not customers',
+            'geo_duplicate_canonical_code' => 'Duplicate province or city codes',
+            'geo_locality_without_provenance' => 'Observations carrying a region with no record of how it was resolved',
+            'geo_resolver_writes_address' => 'The geography layer contains a write to the customer address table',
+            'geo_observer_requires_locality' => 'The observer treats an unresolved locality as a reason to stop',
             'city_province_region_mismatch' => 'Cities whose province belongs to a different region',
             'cooperative_province_region_mismatch' => 'Cooperatives whose province belongs to a different region',
             'cooperative_city_region_mismatch' => 'Cooperatives whose city belongs to a different region',
@@ -1061,6 +1074,14 @@ class DiagnosticsService
            ambiguity rather than guessing (ADR-210). */
         $accessChecks = new AccessIntegrityRepository();
         $checks = array_merge($checks, $accessChecks->runAll());
+
+        /* P17-B.2 checks. The reference is empty on this installation, so all
+           of these read zero — and that is the point: the two that matter
+           (`geo_postcode_placeholder_mapped`, `geo_resolver_writes_address`)
+           guard failures that only become possible once somebody imports a
+           dataset or edits the resolver. Empty before schema 24. */
+        $geographyChecks = new GeographyIntegrityRepository();
+        $checks = array_merge($checks, $geographyChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(

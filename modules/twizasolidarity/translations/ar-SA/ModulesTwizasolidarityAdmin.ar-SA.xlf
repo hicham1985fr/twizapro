@@ -5993,6 +5993,50 @@
         <source>A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor&apos;s permissions; it may not extend them into its own authority.</source>
         <target>الصلاحية الموسومة بـ«أبدًا» لا يمكن منحها لتعاونية عبر أي استثناء. يمكن لتويزا أن توسّع صلاحيات البائع، لكنها لا توسّعها لتشمل سلطتها هي.</target>
       </trans-unit>
+      <trans-unit id="568018362154a3a218e067014153e1f0097e1c63" resname="Active cities with no province between them and their region">
+        <source>Active cities with no province between them and their region</source>
+        <target>مدن نشطة بدون إقليم يربطها بجهتها</target>
+      </trans-unit>
+      <trans-unit id="7aea6d5421992a609db644cafd91caf85780b44e" resname="Aliases pointing at a canonical entry that no longer exists">
+        <source>Aliases pointing at a canonical entry that no longer exists</source>
+        <target>أسماء بديلة تشير إلى مدخل مرجعي لم يعد موجودًا</target>
+      </trans-unit>
+      <trans-unit id="50b9134b8f4231fde6bfea4163bd05398d65901a" resname="Aliases whose stored key the normaliser would not produce">
+        <source>Aliases whose stored key the normaliser would not produce</source>
+        <target>أسماء بديلة مفتاحها المخزَّن لا يطابق ما ينتجه التوحيد</target>
+      </trans-unit>
+      <trans-unit id="306a3551760b8d1df996c48a85a00a9c2fe26c8c" resname="A uniqueness guard on the geography reference is missing">
+        <source>A uniqueness guard on the geography reference is missing</source>
+        <target>ضمانة التفرد في المرجع الجغرافي غير موجودة</target>
+      </trans-unit>
+      <trans-unit id="39638ff1c2d33b76d5236bb748a8154bbfb49342" resname="Postcode mappings whose province or city sits in another region">
+        <source>Postcode mappings whose province or city sits in another region</source>
+        <target>روابط رمز بريدي إقليمها أو مدينتها تابعة لجهة أخرى</target>
+      </trans-unit>
+      <trans-unit id="838ee66f06e70e957fade5846fff6ce55b6aeed2" resname="Ambiguous postcode mappings that name a city anyway">
+        <source>Ambiguous postcode mappings that name a city anyway</source>
+        <target>روابط رمز بريدي ملتبسة تسمّي مدينة رغم ذلك</target>
+      </trans-unit>
+      <trans-unit id="9286e2df60c530f8174232d4ee7a6cb45fe6810f" resname="A mapping exists for a postcode written by software, not customers">
+        <source>A mapping exists for a postcode written by software, not customers</source>
+        <target>توجد رابطة لرمز بريدي كتبه البرنامج لا الزبناء</target>
+      </trans-unit>
+      <trans-unit id="b5d4154fdaf40d3695e792d9c2461656f12343ea" resname="Duplicate province or city codes">
+        <source>Duplicate province or city codes</source>
+        <target>رموز أقاليم أو مدن مكرَّرة</target>
+      </trans-unit>
+      <trans-unit id="7ee4e4d82d3a686e467811fc2484156d96be0e23" resname="Observations carrying a region with no record of how it was resolved">
+        <source>Observations carrying a region with no record of how it was resolved</source>
+        <target>ملاحظات تحمل جهة دون أثر لكيفية تحديدها</target>
+      </trans-unit>
+      <trans-unit id="fc33ffe721764a48c4cb8e3b4635906558c25649" resname="The geography layer contains a write to the customer address table">
+        <source>The geography layer contains a write to the customer address table</source>
+        <target>الطبقة الجغرافية تتضمن كتابة في جدول عناوين الزبناء</target>
+      </trans-unit>
+      <trans-unit id="a0de007c354b1ea6a3dabb46389149cb531901e8" resname="The observer treats an unresolved locality as a reason to stop">
+        <source>The observer treats an unresolved locality as a reason to stop</source>
+        <target>المراقب يعتبر الموقع غير المحدَّد سببًا للتوقف</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
