@@ -2495,16 +2495,32 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_opportunity` (
   `line_value_tax_excl` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
   `currency_iso` VARCHAR(3) NOT NULL DEFAULT 'MAD',
 
-  /* GEOGRAPHY AS ACTUALLY KNOWN. `customer_region_resolved` is NULL on this
-     installation and is expected to stay NULL until a resolver exists: there
-     is no path from a PrestaShop address to a TWIZA region, and 580 of 788
-     addresses carry `city = "-"`. The raw fields are kept coarse deliberately
-     — country and postcode classify; they do not identify. */
+  /* GEOGRAPHY AS ACTUALLY KNOWN. The raw fields are kept coarse deliberately
+     — country and postcode classify; they do not identify. The street address
+     is never read (§10).
+
+     P17-B.2 gave this block a resolver, so `customer_region_resolved` can now
+     hold a value — but only alongside the provenance that produced it.
+     `locality_resolution` carries the CONFIDENCE CLASS (`exact_postcode`,
+     `exact_city`, `ambiguous`, `unresolved`, …) and `locality_reason` the
+     sentence behind it, because §15's question — "why did this address become
+     Region X?" — cannot be answered by an id on its own (ADR-239).
+
+     Every P17-B.2 column is NULLable and NULL means "recorded before the
+     resolver existed", which is a fact about the observation rather than about
+     the customer. Nothing is backfilled (ADR-241). */
   `customer_id_country` INT UNSIGNED NULL DEFAULT NULL,
   `customer_id_state` INT UNSIGNED NULL DEFAULT NULL,
   `customer_postcode` VARCHAR(16) NULL DEFAULT NULL,
   `customer_region_resolved` INT UNSIGNED NULL DEFAULT NULL,
   `locality_resolution` VARCHAR(24) NOT NULL DEFAULT 'unresolved',
+  `customer_province_resolved` INT UNSIGNED NULL DEFAULT NULL,
+  `customer_city_resolved` INT UNSIGNED NULL DEFAULT NULL,
+  `customer_country_supported` TINYINT(1) UNSIGNED NULL DEFAULT NULL,
+  `locality_source` VARCHAR(24) NULL DEFAULT NULL,
+  `locality_reason` VARCHAR(64) NULL DEFAULT NULL,
+  `locality_ambiguous` TINYINT(1) UNSIGNED NULL DEFAULT NULL,
+  `locality_resolver_version` VARCHAR(48) NULL DEFAULT NULL,
 
   /* WHAT WAS FOUND. */
   `candidate_count` INT UNSIGNED NOT NULL DEFAULT 0,
@@ -2726,4 +2742,68 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_profile_change` (
   UNIQUE KEY `uq_ts_profile_change_pending` (`pending_key`),
   KEY `idx_ts_profile_change_coop` (`id_ts_cooperative`, `status`),
   KEY `idx_ts_profile_change_status` (`status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v24 — geography reference: alias and postcode (P17-B.2) ──────────────
+   Two tables, and neither replaces the region/province/city model that has
+   existed since schema 2. That model is adequate (§3); what was missing was
+   any way to get from what a customer TYPED to an entry inside it.
+
+   Both are EMPTY on install, and stay empty until an owner-accepted dataset
+   is imported. An empty reference means the resolver answers `unresolved`,
+   which is the truth about this installation rather than a fault (ADR-238). */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_alias` (
+  `id_ts_geo_alias` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* WHAT THIS ALIAS IS AN ALIAS FOR. `Rabat` is legitimately both a city and
+     a prefecture, so a scope-less alias table would report a real duplicate
+     as a collision and refuse a correct import. */
+  `scope` VARCHAR(16) NOT NULL,
+  `id_target` INT UNSIGNED NOT NULL,
+
+  /* THE MATCHING KEY, stored already normalised so the resolver never
+     normalises the reference at read time — 12 regions is cheap, several
+     thousand localities on a checkout path is not (§22). */
+  `alias_normalised` VARCHAR(128) NOT NULL,
+  `alias_raw` VARCHAR(128) NOT NULL,
+
+  /* Which script the alias is written in, so a test can prove that every
+     cross-script match went through a row somebody accepted (§7). */
+  `script` VARCHAR(8) NOT NULL DEFAULT 'latin',
+  `source` VARCHAR(32) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_geo_alias`),
+  /* §8 — "aliases must map to exactly one canonical geography target". The
+     application checks it so the reason is readable; the index makes it true
+     even when somebody bypasses the application. */
+  UNIQUE KEY `uq_ts_geo_alias_key` (`scope`, `alias_normalised`),
+  KEY `idx_ts_geo_alias_target` (`scope`, `id_target`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_postcode` (
+  `id_ts_geo_postcode` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `postcode` VARCHAR(8) NOT NULL,
+
+  /* THE CHAIN, DENORMALISED ON PURPOSE. A postcode resolution is one array
+     lookup and must not become a three-table join per address. The importer
+     verifies the chain before it is written, so the copy cannot drift into a
+     contradiction the way a cached join would. */
+  `id_ts_geo_region` INT UNSIGNED NOT NULL,
+  `id_ts_geo_province` INT UNSIGNED NULL DEFAULT NULL,
+  `id_ts_geo_city` INT UNSIGNED NULL DEFAULT NULL,
+
+  /* §9 — a postcode covering several localities keeps its region and gives up
+     its city. `is_ambiguous = 1` with a non-NULL city is refused at write
+     time, because that combination claims a precision the data does not have. */
+  `is_ambiguous` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
+  `source` VARCHAR(32) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_geo_postcode`),
+  UNIQUE KEY `uq_ts_geo_postcode` (`postcode`),
+  KEY `idx_ts_geo_postcode_region` (`id_ts_geo_region`),
+  KEY `idx_ts_geo_postcode_city` (`id_ts_geo_city`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

@@ -144,6 +144,9 @@ class SchemaInstaller
         'ts_cooperative_capability',
         'ts_cooperative_category',
         'ts_cooperative_profile_change',
+        /* schema 24 — the geography resolver's reference */
+        'ts_geo_alias',
+        'ts_geo_postcode',
     ];
 
     /**
@@ -260,6 +263,12 @@ class SchemaInstaller
         'ts_cooperative_capability',
         'ts_cooperative_category',
         'ts_cooperative_profile_change',
+        /* schema 24 — reference geography an owner supplied and TWIZA
+           accepted. It is not derived from anything and cannot be
+           regenerated, so an uninstall that dropped it would throw away
+           work somebody did rather than a cache (P17-B.2). */
+        'ts_geo_alias',
+        'ts_geo_postcode',
     ];
 
     /**
@@ -401,6 +410,14 @@ class SchemaInstaller
             'ts_cooperative_capability',
             'ts_cooperative_category',
             'ts_cooperative_profile_change',
+        ],
+        /* Schema 24 — the geography resolver's reference (P17-B.2, ADR-238).
+           Two tables, both EMPTY until an owner-accepted dataset is imported.
+           They do not replace the schema-2 region/province/city model; they
+           are the missing bridge from a typed address into it. */
+        '24' => [
+            'ts_geo_alias',
+            'ts_geo_postcode',
         ],
     ];
 
