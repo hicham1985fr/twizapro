@@ -2149,7 +2149,7 @@ compliant population from 23.6% to 80.9% — +57 points — and they are the
 smallest piece and the only one not yet sourced. Rabat alone is 47 of the
 shop's usable city inputs and resolves under no scenario without them.
 
-**Errachidia settled by independent evidence**: HCP and decree n°2.15.10 place
+**Errachidia settled by independent evidence**: HCP and decree n° 2-15-40 place
 it in Drâa-Tafilalet, and the 2011 edition plus the agency register both show
 the disputed row under the pre-2015 postal region `MEKNES` — relabelling
 residue, not a competing classification. All 46 rows stay refused; the
@@ -2162,3 +2162,39 @@ all four tables still empty · fingerprints identical.
 
 **Next: GEO-DATA-1C**, once the owner has answered seven decisions and an
 authoritative city→province crosswalk exists.
+
+## GEO-DATA-1B.1 — the unsourced crosswalk is now sourced
+
+**No schema change · no version change · no production import · 2026-08-14.**
+
+GEO-DATA-1B's ten-row crosswalk was an analytical device worth +57 points and
+barred from production because nothing stood behind it. It now has two
+independent authorities behind every row.
+
+**Primary: HCP**, through its regional directorates' published composition of
+each region, citing **décret n° 2-15-40 du 20 février 2015** (BO n° 6340).
+**Corroborating: Barid Al-Maghrib's own agency register**, which carries a
+province column. **They agree on all ten. No conflicts.**
+
+Eight prefectures, two provinces — no province invented to hold a city. Two
+spelling reconciliations recorded explicitly rather than folded: `MOHAMMADIA`
+vs `MOHAMMEDIA`, `ELJADIDA` vs `EL JADIDA`.
+
+**The sourced artefact reproduces the analytical projection exactly**:
+QO-GEO-1-compliant coverage 23.6% → **80.9%**, all addresses 2.5% → 8.9%.
+
+**Errachidia**: HCP and the decree confirm Drâa-Tafilalet, and the 2011 edition
+plus the agency register both show the disputed row under the pre-2015 postal
+region `MEKNES` — relabelling residue. Recorded as a proposal,
+`errachidiaCorrectionApplies()` returns false, no transform reads it. It would
+recover 46 rows and **+0.0% coverage** — the value is reference completeness.
+
+**A citation correction**: GEO-DATA-1B cited the decree as n°2.15.10. It is
+**n° 2-15-40**. Corrected in every file.
+
+**13 618 assertions / 0** (+141) · **185 quickorder / 0** · **345 files
+lint-clean** · **671 diagnostics / the same 3 known warnings** · **13 mutations,
+13 caught**, 373 files byte-identical · **no production geography written** ·
+fingerprints identical · observation `observe`.
+
+**Next: GEO-DATA-1C**, gated only on owner decisions D1–D4 and D8.

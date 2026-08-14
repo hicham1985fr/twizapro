@@ -117,7 +117,7 @@ other city combined — needs the crosswalk.
 
 | evidence | says |
 |---|---|
-| HCP, and decree **n°2.15.10 of 20 February 2015** | Errachidia is in **Drâa-Tafilalet**, and is its capital |
+| HCP, and decree **n° 2-15-40 of 20 February 2015** | Errachidia is in **Drâa-Tafilalet**, and is its capital |
 | Source A, 45 rows | `DRAA TAFILALET` |
 | Source A, 1 row (line 637, `JBIYEL`, `52476`) | `FES MEKNES` |
 | Source A **2011 edition**, same row | `MEKNES` — the **pre-2015 postal region** |

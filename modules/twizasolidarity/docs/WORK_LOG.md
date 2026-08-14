@@ -4004,3 +4004,43 @@ before starting the mutation round, which I had done.
 Nothing production moved. All four geography tables still empty, thirteen
 fingerprints identical, observation still `observe`, no schema and no version
 change, and no ODbL data committed anywhere.
+
+## 2026-08-14 — GEO-DATA-1B.1: ten rows, two authorities, and a wrong decree number
+
+The crosswalk went from "an analytical device I invented to measure a gap" to
+"ten rows each carrying two independent citations" in one afternoon, and the
+part I did not expect was how much corroboration was already sitting in a file
+I had excluded.
+
+The **BAM agency register** was rejected in GEO-DATA-1B on semantics — its
+postcodes are office codes, not places. But it carries a **province column**,
+and that column independently places every one of the ten cities under exactly
+the parent HCP names. Excluded as a postcode source, decisive as corroborating
+evidence for a different fact. Worth remembering: a source can be wrong for one
+purpose and authoritative for another.
+
+**Tiflet** was the one I could not get from HCP's regional pages, because it is
+not a prefecture seat — it is a municipality inside Khémisset. The agency
+register settled it: three Tiflet agencies, all under province `KHEMISSET`, and
+HCP puts Khémisset in Rabat-Salé-Kénitra.
+
+**I had the decree number wrong.** GEO-DATA-1B cited "n°2.15.10"; it is **n°
+2-15-40** (BO n° 6340, 5 March 2015). It came in from a search snippet and I
+repeated it into four files, including a provenance record. A wrong citation in
+a provenance record is precisely the failure this whole programme exists to
+prevent, and it survived a full phase. Corrected everywhere.
+
+**Four mutations survived the first pass, all the same shape.** Every gate in
+the crosswalk loader — unknown status, conflict row, ungoverned region,
+laundered provenance — was unreachable, because the committed file is clean and
+the tests only asserted that the DATA is good. Driving the loader with
+deliberately bad files killed three. The fourth, the provenance exclusion list,
+turned out to be redundant against `Wikipedia` and `manually mapped` — the
+acceptance whitelist already refuses anything naming no authority. It earns its
+place only against *laundering*: "HCP figures via Wikipedia". That is now the
+test.
+
+Nothing production moved. All four geography tables still empty, thirteen
+fingerprints identical, observation still `observe`, no schema and no version
+change, and still no ODbL register data committed — only ten factual rows with
+their citations.

@@ -183,3 +183,98 @@ as relabelling residue rather than a competing classification.
 Both sources are ODbL from the same publisher. A composite derived database
 inherits share-alike from both. Unchanged from Source A's assessment: **no
 source data is committed**, and the licensing decision is the owner's.
+
+---
+
+# Source C — administrative crosswalk (GEO-DATA-1B.1, 2026-08-14)
+
+**Artefact:** `crosswalk-city-province.csv` — committed, 10 rows.
+
+| | |
+|---|---|
+| **Primary authority** | **HCP** (Haut-Commissariat au Plan), through its regional directorates' published composition of each region |
+| **Legal basis cited by HCP** | **décret n° 2-15-40 du 20 février 2015**, Bulletin Officiel n° 6340 (5 March 2015) — fixed the 12 regions and the prefectures and provinces composing them |
+| **Corroborating authority** | Barid Al-Maghrib **agency register** (`codes-postaux-agences-2018.xlsx`, sha256 `8f8c9e71…`), which carries a province column |
+| **Acquired** | 2026-08-14 |
+| **Status** | **Proposed. Not imported.** Owner decision **D8**. |
+
+## Why this artefact IS committed while the postal registers are not
+
+It is a **derived mapping of ten factual administrative relationships**, each
+with its citation — not a copy of any source's database. §10 permits committing
+a derived mapping where the licence allows; ten statements of the form "Rabat is
+the seat of the Prefecture of Rabat, which is in Rabat-Salé-Kénitra" are facts
+about public administration, recorded with provenance.
+
+The ODbL registers themselves remain uncommitted.
+
+## The ten rows, and their two independent authorities
+
+| Source B spelling | canonical parent | type | region | HCP | BAM agency register |
+|---|---|---|---|---|---|
+| RABAT | Rabat | prefecture | MA-04 | ✓ | `RABAT` |
+| CASABLANCA | Casablanca | prefecture | MA-06 | ✓ | `CASABLANCA` |
+| TANGER | Tanger-Assilah | prefecture | MA-01 | ✓ | `TANGER ASSILAH` |
+| AGADIR | Agadir Ida-Outanane | prefecture | MA-09 | ✓ | `AGADIR IDA OU TANAN` |
+| OUJDA | Oujda-Angad | prefecture | MA-02 | ✓ | `OUJDA ANGAD` |
+| TEMARA | Skhirate-Témara | prefecture | MA-04 | ✓ | `SKHIRATE-TEMARA` |
+| MOHAMMADIA | Mohammedia | prefecture | MA-06 | ✓ | `MOHAMMEDIA` |
+| ELJADIDA | El Jadida | province | MA-06 | ✓ | `EL JADIDA` |
+| INEZGANE | Inezgane-Aït Melloul | prefecture | MA-09 | ✓ | `INEZGANE AIT MELLOUL` |
+| TIFLET | Khémisset | province | MA-04 | ✓ | `KHEMISSET` |
+
+**Two independent authorities agree on all ten.** No conflicts.
+
+### Spelling reconciliations, explicit and not folded
+
+- `MOHAMMADIA` (Source B) vs **`MOHAMMEDIA`** (HCP, agency register) — differ by
+  a letter; they do **not** normalise together, which is exactly why a row is
+  needed rather than a fold.
+- `ELJADIDA` (Source B) vs **`EL JADIDA`** — differ by a space; a normaliser
+  does not insert one.
+
+### Prefecture vs province, preserved
+
+Eight rows are **prefectures** (Rabat, Casablanca, Tanger-Assilah, Agadir
+Ida-Outanane, Oujda-Angad, Skhirate-Témara, Mohammedia, Inezgane-Aït Melloul)
+and two are **provinces** (El Jadida, Khémisset). No province was invented to
+hold a city; Tiflet sits inside Khémisset because that is where it is.
+
+## Coverage this buys — measured, not projected
+
+| population | A + B | **A + B + Source C** |
+|---|---|---|
+| all Moroccan addresses (853) | 2.5% | **8.9%** |
+| addresses used by orders (602) | 0.0% | 0.5% |
+| historical Quick Order (708) | 0.0% | 0.8% |
+| **QO-GEO-1-compliant (89)** | **23.6%** | **80.9%** |
+
+Ten rows, +57 points on the population that represents future checkouts. The
+sourced artefact reproduces the GEO-DATA-1B analytical projection exactly.
+
+## Proposed Errachidia correction — recorded, inert, and separate
+
+Recorded in `CityProvinceCrosswalk::proposedErrachidiaCorrection()`.
+`errachidiaCorrectionApplies()` returns **false**, and no transform reads it.
+
+| | |
+|---|---|
+| source | Source A (`codes-postaux-localites-2018`) |
+| province | `ERRACHIDIA` |
+| observed | 45 rows `DRAA TAFILALET`, 1 row `FES MEKNES` (line 637, JBIYEL, 52476) |
+| authoritative region | **Drâa-Tafilalet / MA-08** |
+| provenance | HCP Drâa-Tafilalet; décret n° 2-15-40 — Errachidia is a province of Drâa-Tafilalet and its chef-lieu |
+| corroboration | BAM 2011 edition and agency register both carry the row under the **pre-2015 postal region `MEKNES`** |
+| classification | pre-2015 postal-region relabelling residue |
+| recovers | 46 Source A rows: 1 province, 46 localities, 46 postcodes |
+| coverage delta on this shop | **+0.0%** — no customer is in Errachidia; the value is reference completeness |
+| status | **proposed, awaiting D4** |
+
+## Reproducing
+
+The HCP regional composition statements are published on each regional
+directorate's site under `hcp.ma/region-*`. The corroborating province column is
+in the BAM agency register already recorded above. `crosswalk-city-province.csv`
+carries the citation for every row; `CityProvinceCrosswalk::load()` refuses any
+row whose provenance is empty, names an excluded source class, or quotes an
+authority *through* one.
