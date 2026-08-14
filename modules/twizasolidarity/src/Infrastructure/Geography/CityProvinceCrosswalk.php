@@ -285,13 +285,57 @@ final class CityProvinceCrosswalk
             'corroboration' => 'Barid Al-Maghrib 2011 locality edition and the agency '
                 . 'register both carry this row under the PRE-2015 postal region MEKNES',
             'classification' => 'pre-2015 postal-region relabelling residue',
-            'status' => 'proposed_awaiting_owner_approval',
+            'status' => 'approved_d4_geo_data_1c',
+            'approved' => 'GEO-DATA-1C — owner decision D4, 2026-08-14',
         ];
     }
 
-    /** Whether the proposed correction is active. It is not, and D4 is why. */
+    /**
+     * Whether the correction is active. It now is, and D4 is why.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  APPROVED BY THE OWNER AT GEO-DATA-1C, NOT BY A MAJORITY VOTE.    │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * `CompositeSourcePolicy::settleProvinceContradiction()` still returns
+     * nothing for a 45-to-1 split, and that is deliberate: the tool did not
+     * change its mind. What changed is that a person weighed HCP, décret
+     * n° 2-15-40 and two older editions of the register carrying the disputed
+     * row under the pre-2015 label `MEKNES`, and decided.
+     *
+     * The correction is SOURCE-SPECIFIC and PROVINCE-SPECIFIC. It is not a
+     * "majority wins" mechanism, and `appliesTo()` is what keeps it that way.
+     */
     public static function errachidiaCorrectionApplies(): bool
     {
-        return false;
+        return true;
+    }
+
+    /**
+     * Does the approved correction apply to THIS source and THIS province?
+     *
+     * Both must match. A second contradicted province — in this source or any
+     * other — gets nothing from this method and is refused exactly as before.
+     */
+    public static function appliesTo(string $source, string $province): bool
+    {
+        if (!self::errachidiaCorrectionApplies()) {
+            return false;
+        }
+
+        $correction = self::proposedErrachidiaCorrection();
+
+        return $source === $correction['source']
+            && BamSourceMapping::identity($province) === BamSourceMapping::identity($correction['province']);
+    }
+
+    /** The region the approved correction assigns, or '' when it does not apply. */
+    public static function correctedRegionFor(string $source, string $province): string
+    {
+        if (!self::appliesTo($source, $province)) {
+            return '';
+        }
+
+        return self::proposedErrachidiaCorrection()['twiza_region_code'];
     }
 }
