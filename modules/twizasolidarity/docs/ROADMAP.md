@@ -2036,3 +2036,39 @@ ALLOCATION POLICY**, and the dataset is the smaller half of the problem.
 **Next: nothing started.** Two owner decisions gate progress — supply an
 authoritative province/city/postcode dataset, and decide whether the checkout
 should collect a postcode at all.
+
+## QO-GEO-1 — reliable delivery geography at checkout
+
+**quickorder 1.4.2 → 1.5.0 · twizasolidarity schema and version unchanged · 2026-08-14.**
+
+P17-B.2 measured a **0.7% ceiling** on what any resolver could resolve and named
+the cause: `quickorder` had no city field and no postcode field, and wrote `-`
+and `00000` on every address it created. The owner authorised a narrow
+correction to that capture path. This is it.
+
+**Fixed.** The form collects a city (required) and a postcode (optional, never
+invented). Server-side validation refuses placeholders and `00000` while
+preserving the customer's own spelling and script. An empty postcode is stored
+as the empty string, which is what PrestaShop itself means by absent.
+
+**Also fixed, found while tracing the flow.** `createAddress()` called
+`Address::update()` on an address orders already pointed at — rewriting the
+recorded delivery address of every past order by that customer. **57 addresses
+back more than one order, covering 156 of 602 orders; one backs 35.** A used
+address is now retired and replaced, never edited.
+
+**185 quickorder assertions / 0** (a new suite) · **13 354 twizasolidarity
+assertions / 0** · **671 diagnostics / the same 3 known warnings** · **16
+mutations, 16 caught**, 364 files byte-identical · zero TEST residue · no schema
+change in either module.
+
+**The TWIZA baseline moved deliberately** — two diagnostics fired when the
+version changed, which is what they are for — and three test pins were restated
+from a bare version literal to the contract properties they were standing in for.
+
+**Result: INPUT QUALITY READY, not GEOGRAPHIC RESOLUTION READY.** 100% of
+accepted submissions now carry a usable city and 0% carry a fabricated value.
+Historical data is unchanged and is not claimed to improve.
+
+**Next: nothing started.** The national geography dataset remains the open owner
+decision from P17-B.2.

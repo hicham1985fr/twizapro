@@ -3874,3 +3874,43 @@ Nothing production moved. Thirteen fingerprints identical, cooperative #303 and
 the 858 addresses untouched, both new tables empty, observation still `observe`,
 `_PS_MODE_DEV_` false. 13 347 assertions / 0. 671 diagnostics / the same 3 known
 warnings. Live 67/67, zero residue.
+
+## 2026-08-14 — QO-GEO-1, and the second defect I was not looking for
+
+The brief was three lines of `quickorder`: a form with no city field, a
+controller that turned the resulting blank into `-`, and an address created with
+`postcode = '00000'`. Those three lines are the entire reason P17-B.2's resolver
+had a 0.7% ceiling.
+
+Tracing the flow to write them up, I found something worse. `createAddress()`
+reused the customer's existing Quick Order address and called `update()` on it.
+`Address::update()` mutates in place, and orders reference addresses by id — so
+a returning customer typing a new address rewrote the recorded delivery address
+of every order they had ever placed. **57 addresses back more than one order,
+covering 156 of 602. One backs 35.** Collecting better data would have made it
+worse, so it was fixed in the same phase: a used address is retired and
+replaced, exactly as PrestaShop's own `delete()` does.
+
+**`00000` is the thing I spent longest getting right.** It is five digits. Every
+structural check passes it. The temptation is to treat "malformed" and
+"fabricated" as one question, and the whole value of `PostcodeFormat` and
+`QuickOrderAddressInput` is that they are two.
+
+**I removed the redundant `pSQL()` from the city and left it everywhere else.**
+`ObjectModel::formatValue()` escapes again, so `M'Diq` — a real Moroccan town —
+was being stored with a literal backslash. That is squarely this phase's
+business for the city and squarely not for `firstname`. Reported, not fixed.
+
+**Three mutations survived the first pass, and two were my own fault.** The
+city-default mutation added unreachable code rather than a defect. The
+resolver-call mutation was caught — it made the suite die — and my harness read
+"no RESULT: FAILED" as a pass, which is the wrong success criterion for a
+process that can fatal. The third was real: deleting `validateProduct()` entirely
+satisfied every ordering assertion, because `strpos()` returns `false` and
+`false < 5` is true in PHP. Existence is now asserted before order.
+
+Nothing production moved. Thirteen fingerprints identical, 858 addresses
+unchanged, 602 orders unchanged, observation still `observe`, no schema change
+in either module. 145 → 185 quickorder assertions / 0. 13 354 twizasolidarity
+assertions / 0. 671 diagnostics / the same 3 known warnings. 16 mutations, 16
+caught, 364 files byte-identical. Zero TEST residue.
