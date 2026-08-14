@@ -34,6 +34,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\SettlementIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AccessIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\StockIntegrityRepository;
@@ -379,6 +380,21 @@ class DiagnosticsService
             'geo_locality_without_provenance' => 'Observations carrying a region with no record of how it was resolved',
             'geo_resolver_writes_address' => 'The geography layer contains a write to the customer address table',
             'geo_observer_requires_locality' => 'The observer treats an unresolved locality as a reason to stop',
+
+            /* P17-B.1 — the order outcome log. */
+            'outcome_seller_without_involvement' => 'Outcomes attributed to a seller that was never involved',
+            'outcome_party_on_unsettled_entry' => 'Outcomes naming a party on a mapping entry the owner has not settled',
+            'outcome_identified_seller_not_involved' => 'Outcomes carrying a seller id without recorded involvement',
+            'outcome_invalid_vocabulary' => 'Outcome rows using a word outside the taxonomy',
+            'outcome_scope_contradicts_detail' => 'Outcome rows claiming two granularities at once',
+            'outcome_orphan_order' => 'Outcome rows for orders that no longer exist',
+            'outcome_orphan_history_event' => 'Outcome rows citing a deleted order history event',
+            'outcome_missing_uniqueness_index' => 'The outcome log has lost the index that makes it idempotent',
+            'outcome_duplicate_fingerprint' => 'The same outcome observation recorded more than once',
+            'outcome_stale_map_version' => 'Outcomes recorded under a superseded mapping version',
+            'outcome_ungoverned_state' => 'Order states the outcome mapping does not cover',
+            'outcome_state_name_drift' => 'Order states renamed since the outcome mapping was written',
+            'outcome_log_is_mutated' => 'Module code that updates or deletes the append-only outcome log',
             'city_province_region_mismatch' => 'Cities whose province belongs to a different region',
             'cooperative_province_region_mismatch' => 'Cooperatives whose province belongs to a different region',
             'cooperative_city_region_mismatch' => 'Cooperatives whose city belongs to a different region',
@@ -1082,6 +1098,14 @@ class DiagnosticsService
            dataset or edits the resolver. Empty before schema 24. */
         $geographyChecks = new GeographyIntegrityRepository();
         $checks = array_merge($checks, $geographyChecks->runAll());
+
+        /* P17-B.1 checks. The log is empty on this installation, so most read
+           zero — but `outcome_ungoverned_state`, `outcome_state_name_drift`
+           and `outcome_log_is_mutated` are answered from the live order-state
+           catalogue and the module source, and are meaningful with no
+           outcome rows at all. Absent before schema 25. */
+        $outcomeChecks = new OutcomeIntegrityRepository();
+        $checks = array_merge($checks, $outcomeChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
