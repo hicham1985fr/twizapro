@@ -5461,6 +5461,490 @@
         <source>Shadow</source>
         <target>Ombre</target>
       </trans-unit>
+      <trans-unit id="b5b01f07915852d61de40d2296cce69f29ee37fc" resname="Cooperatives, geography and the physical sales-point network for the TWIZA solidarity marketplace. Administrative records only: no product offers, no stock quantities and no order behaviour yet.">
+        <source>Cooperatives, geography and the physical sales-point network for the TWIZA solidarity marketplace. Administrative records only: no product offers, no stock quantities and no order behaviour yet.</source>
+        <target>Coopératives, géographie et réseau physique de points de vente pour la place de marché solidaire TWIZA. Enregistrements administratifs uniquement : aucune offre de produit, aucune quantité de stock et aucun comportement de commande pour l&apos;instant.</target>
+      </trans-unit>
+      <trans-unit id="75ce3b70b0fc5ae44fed7b4a20280bdfe34fd4d1" resname="This link is informational only.">
+        <source>This link is informational only.</source>
+        <target>Ce lien est purement informatif.</target>
+      </trans-unit>
+      <trans-unit id="7dd6883b756fa7bbacffee5cde9e4ad258605a58" resname="It is NOT synchronised. Nothing is imported automatically, no data is ever copied from the legacy record, and that record is never modified or deleted. If the legacy module is uninstalled, this link simply becomes broken and is reported as a warning.">
+        <source>It is NOT synchronised. Nothing is imported automatically, no data is ever copied from the legacy record, and that record is never modified or deleted. If the legacy module is uninstalled, this link simply becomes broken and is reported as a warning.</source>
+        <target>Il n&apos;est PAS synchronisé. Rien n&apos;est importé automatiquement, aucune donnée n&apos;est jamais copiée depuis l&apos;enregistrement hérité, et cet enregistrement n&apos;est ni modifié ni supprimé. Si le module hérité est désinstallé, ce lien devient simplement rompu et est signalé comme un avertissement.</target>
+      </trans-unit>
+      <trans-unit id="62bfe87afe4171e0cc8a3ec1c28e7e958e26a4da" resname="Current link state:">
+        <source>Current link state:</source>
+        <target>État actuel du lien :</target>
+      </trans-unit>
+      <trans-unit id="5ed587fc97e04529469cfe85199c51b3c9733429" resname="Link exists">
+        <source>Link exists</source>
+        <target>Lien existant</target>
+      </trans-unit>
+      <trans-unit id="04d7afa5cd2c48d12fc76a1f482c16308208218b" resname="Link broken — the legacy record no longer exists">
+        <source>Link broken — the legacy record no longer exists</source>
+        <target>Lien rompu — l&apos;enregistrement hérité n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="f39b62c6c70a517596e86a1350fa62a3c6fd33ed" resname="Source recorded, no id yet">
+        <source>Source recorded, no id yet</source>
+        <target>Source enregistrée, pas encore d&apos;identifiant</target>
+      </trans-unit>
+      <trans-unit id="991bbd562e638bd46292603d0ae7bdc31786e1e6" resname="Source cannot be checked automatically">
+        <source>Source cannot be checked automatically</source>
+        <target>La source ne peut pas être vérifiée automatiquement</target>
+      </trans-unit>
+      <trans-unit id="0c8940ca53974eb7ec957277a1f38371d837fa83" resname="Record not linked">
+        <source>Record not linked</source>
+        <target>Enregistrement non lié</target>
+      </trans-unit>
+      <trans-unit id="a045ab14c7bbe2b50781e44b6664d734e280b185" resname="Regions are seeded with the 12 Moroccan regions and cannot be deleted. Provinces, prefectures and cities are added here as you need them: a record that is still referenced can only be disabled, while one nothing points at can be permanently deleted.">
+        <source>Regions are seeded with the 12 Moroccan regions and cannot be deleted. Provinces, prefectures and cities are added here as you need them: a record that is still referenced can only be disabled, while one nothing points at can be permanently deleted.</source>
+        <target>Les régions sont initialisées avec les 12 régions du Maroc et ne peuvent pas être supprimées. Les provinces, préfectures et villes sont ajoutées ici selon vos besoins : un enregistrement encore référencé ne peut qu&apos;être désactivé, tandis qu&apos;un enregistrement vers lequel rien ne pointe peut être supprimé définitivement.</target>
+      </trans-unit>
+      <trans-unit id="9ad3dc4c49e6eb44b469f74acd40a49ff511ad1f" resname="seeded">
+        <source>seeded</source>
+        <target>initialisé</target>
+      </trans-unit>
+      <trans-unit id="b9ef06c1dc4ccfd7bc9ee3695ec3abce3e0b7f14" resname="Availability preview">
+        <source>Availability preview</source>
+        <target>Aperçu de la disponibilité</target>
+      </trans-unit>
+      <trans-unit id="0e344978d04653b53db143201924748c04dce9c2" resname="Preview only.">
+        <source>Preview only.</source>
+        <target>Aperçu uniquement.</target>
+      </trans-unit>
+      <trans-unit id="4f66e28384a35316cc5ad5546d7a6fbd76375c83" resname="These figures are derived from the TWIZA ledger. They are not synchronized with PrestaShop stock, are not used by checkout, and reserve nothing.">
+        <source>These figures are derived from the TWIZA ledger. They are not synchronized with PrestaShop stock, are not used by checkout, and reserve nothing.</source>
+        <target>Ces chiffres sont dérivés du grand livre TWIZA. Ils ne sont pas synchronisés avec le stock PrestaShop, ne sont pas utilisés lors de la commande, et ne réservent rien.</target>
+      </trans-unit>
+      <trans-unit id="ea9c55c5ccefdb1cdd3ba01aadbfffd293d77428" resname="Product ID">
+        <source>Product ID</source>
+        <target>Identifiant du produit</target>
+      </trans-unit>
+      <trans-unit id="cafcf0a791e9ad1c7471ad524d9b3c65e64db299" resname="Combination ID (0 = whole product)">
+        <source>Combination ID (0 = whole product)</source>
+        <target>Identifiant de la déclinaison (0 = produit entier)</target>
+      </trans-unit>
+      <trans-unit id="3eeed17e4a4c6f5fbdb4d01653b3dcc1ef9a2dbf" resname="Any sales point">
+        <source>Any sales point</source>
+        <target>N&apos;importe quel point de vente</target>
+      </trans-unit>
+      <trans-unit id="104a4db3793292c241a4349951451863d81eb08e" resname="Requested quantity">
+        <source>Requested quantity</source>
+        <target>Quantité demandée</target>
+      </trans-unit>
+      <trans-unit id="a39c8add1d6a3192ae9de4310a39d7d730cd7ca4" resname="Preview availability">
+        <source>Preview availability</source>
+        <target>Prévisualiser la disponibilité</target>
+      </trans-unit>
+      <trans-unit id="fcb0885159dfe15b8d42ad42750ddc7b6729c66d" resname="requested">
+        <source>requested</source>
+        <target>demandé</target>
+      </trans-unit>
+      <trans-unit id="ae9604578af1029524b36b0cfed8d58060f78ed4" resname="Physical on hand">
+        <source>Physical on hand</source>
+        <target>Physique en stock</target>
+      </trans-unit>
+      <trans-unit id="5bf2d1b21e02a8374389f5c7bd3f553098bf4151" resname="Sellable candidate">
+        <source>Sellable candidate</source>
+        <target>Candidat vendable</target>
+      </trans-unit>
+      <trans-unit id="0abb8ead196b1ad905012287ed2b513eb998f804" resname="On display">
+        <source>On display</source>
+        <target>En exposition</target>
+      </trans-unit>
+      <trans-unit id="9d97417a3b30493349a9cccf506fc20ffc169c1b" resname="Evaluated for">
+        <source>Evaluated for</source>
+        <target>Évalué pour</target>
+      </trans-unit>
+      <trans-unit id="e470b8458356c018f6cc0f2f804156e04801e815" resname="Reconciles">
+        <source>Reconciles</source>
+        <target>Se réconcilie</target>
+      </trans-unit>
+      <trans-unit id="a0509b7780628bd9d9abc7eb8a2163477341053a" resname="NO">
+        <source>NO</source>
+        <target>NON</target>
+      </trans-unit>
+      <trans-unit id="428a00f67d91a5bc87034fbd4636a28dd9123312" resname="Why quantities are not sellable">
+        <source>Why quantities are not sellable</source>
+        <target>Pourquoi certaines quantités ne sont pas vendables</target>
+      </trans-unit>
+      <trans-unit id="081e15b9b56fc78f52a5f790a270236269e47f8b" resname="Nothing is excluded.">
+        <source>Nothing is excluded.</source>
+        <target>Rien n&apos;est exclu.</target>
+      </trans-unit>
+      <trans-unit id="2a7c4b894e3f50576fc07050bc5be141fed0679f" resname="By sales point">
+        <source>By sales point</source>
+        <target>Par point de vente</target>
+      </trans-unit>
+      <trans-unit id="919b82a0b4b5d5896760f3a05f1930eaf0d6d1e1" resname="Physical">
+        <source>Physical</source>
+        <target>Physique</target>
+      </trans-unit>
+      <trans-unit id="67a00fc88ecc51627cd932ad62b2581c0ee9001f" resname="No stock at any sales point.">
+        <source>No stock at any sales point.</source>
+        <target>Aucun stock dans aucun point de vente.</target>
+      </trans-unit>
+      <trans-unit id="0a66d869e9adc5feb73905ec6e873ca8f5c4614a" resname="Future supply">
+        <source>Future supply</source>
+        <target>Approvisionnement futur</target>
+      </trans-unit>
+      <trans-unit id="7391fd92361fc9e444fd1637850ac2f58dc5929f" resname="No eligible offer could supply this product.">
+        <source>No eligible offer could supply this product.</source>
+        <target>Aucune offre éligible ne pourrait fournir ce produit.</target>
+      </trans-unit>
+      <trans-unit id="e00ac23f2ac2ff73ad4f3c4b263d6c5bbfb80190" resname="Kind">
+        <source>Kind</source>
+        <target>Nature</target>
+      </trans-unit>
+      <trans-unit id="a0701f9078fee92354f5eee9306553cb28a77ddd" resname="No reference">
+        <source>No reference</source>
+        <target>Aucune référence</target>
+      </trans-unit>
+      <trans-unit id="e871ac37c9635034f838a6510724585f74cbf998" resname="Search by id, name or reference">
+        <source>Search by id, name or reference</source>
+        <target>Rechercher par identifiant, nom ou référence</target>
+      </trans-unit>
+      <trans-unit id="509629da31848674dadc0c830757e494baaa0bf3" resname="Type at least two characters, or an exact product id.">
+        <source>Type at least two characters, or an exact product id.</source>
+        <target>Saisissez au moins deux caractères, ou un identifiant de produit exact.</target>
+      </trans-unit>
+      <trans-unit id="2ee9c88bd706cf715abb60d98d30a7d4e5b8e481" resname="A combination offer is the more specific one for that combination. Choosing a different product clears this.">
+        <source>A combination offer is the more specific one for that combination. Choosing a different product clears this.</source>
+        <target>Une offre sur déclinaison est la plus spécifique pour cette déclinaison. Choisir un autre produit efface ce champ.</target>
+      </trans-unit>
+      <trans-unit id="862b30a58efabf0a61bd21ee61f25ebd42602a1c" resname="This product has no combinations.">
+        <source>This product has no combinations.</source>
+        <target>Ce produit n&apos;a aucune déclinaison.</target>
+      </trans-unit>
+      <trans-unit id="f600e7227ceb643fc71c33cb15b65af5fc1e7739" resname="Cooperative proposals">
+        <source>Cooperative proposals</source>
+        <target>Propositions des coopératives</target>
+      </trans-unit>
+      <trans-unit id="ee6c7d09996578323d4fc597a92f7eed41048146" resname="A cooperative can propose different commercial terms for one of its approved offers. Nothing it proposes is in force: the offer keeps supplying under its approved terms until you approve the proposal here.">
+        <source>A cooperative can propose different commercial terms for one of its approved offers. Nothing it proposes is in force: the offer keeps supplying under its approved terms until you approve the proposal here.</source>
+        <target>Une coopérative peut proposer d&apos;autres conditions commerciales pour l&apos;une de ses offres approuvées. Rien de ce qu&apos;elle propose n&apos;est en vigueur : l&apos;offre continue de fournir selon ses conditions approuvées jusqu&apos;à ce que vous approuviez la proposition ici.</target>
+      </trans-unit>
+      <trans-unit id="cd593461f2d1d9bc760e76316913321d07add5b4" resname="No cooperative has proposed new terms yet.">
+        <source>No cooperative has proposed new terms yet.</source>
+        <target>Aucune coopérative n&apos;a encore proposé de nouvelles conditions.</target>
+      </trans-unit>
+      <trans-unit id="929017ada05ac8077c3ebc10b0f695a210b9db02" resname="Proposal">
+        <source>Proposal</source>
+        <target>Proposition</target>
+      </trans-unit>
+      <trans-unit id="a72502067518684f9deeec70cf119fd26326cd33" resname="State">
+        <source>State</source>
+        <target>État</target>
+      </trans-unit>
+      <trans-unit id="2e00359b9802d1fa28aa05450482d8df1c0cf61f" resname="Submitted">
+        <source>Submitted</source>
+        <target>Soumise</target>
+      </trans-unit>
+      <trans-unit id="7ba3705953ea87a833c1b5c3d1ae28ec28a52198" resname="awaiting review">
+        <source>awaiting review</source>
+        <target>en attente d&apos;examen</target>
+      </trans-unit>
+      <trans-unit id="e29a79fe0c349724caeaa1762fa917f5543248ca" resname="Review">
+        <source>Review</source>
+        <target>Examiner</target>
+      </trans-unit>
+      <trans-unit id="370e5baf4e0ffcbffe915ff02252e808b5153336" resname="Reviewing proposal %code%">
+        <source>Reviewing proposal %code%</source>
+        <target>Examen de la proposition %code%</target>
+      </trans-unit>
+      <trans-unit id="c65a29e0641f96f35369555b35cc17be8c36f761" resname="Proposed by cooperative customer #%customer% on %created%.">
+        <source>Proposed by cooperative customer #%customer% on %created%.</source>
+        <target>Proposée par le client coopérateur n° %customer% le %created%.</target>
+      </trans-unit>
+      <trans-unit id="09bd450afad3cdfe10279cd78b0ea782c94e89cb" resname="Submitted by customer #%customer% on %submitted%.">
+        <source>Submitted by customer #%customer% on %submitted%.</source>
+        <target>Soumise par le client n° %customer% le %submitted%.</target>
+      </trans-unit>
+      <trans-unit id="6bb2c1a7594025021a5cd308a8548e2f6e972f11" resname="This offer has changed since the proposal was prepared.">
+        <source>This offer has changed since the proposal was prepared.</source>
+        <target>Cette offre a changé depuis la préparation de la proposition.</target>
+      </trans-unit>
+      <trans-unit id="88af70c1dcc8fe8ea3ec4bfced0eed30708f4405" resname="Approving it will not overwrite the newer terms: the proposal will be closed as superseded and the cooperative can send a new one. Nothing is merged.">
+        <source>Approving it will not overwrite the newer terms: the proposal will be closed as superseded and the cooperative can send a new one. Nothing is merged.</source>
+        <target>L&apos;approuver n&apos;écrasera pas les conditions plus récentes : la proposition sera close comme dépassée et la coopérative pourra en envoyer une nouvelle. Rien n&apos;est fusionné.</target>
+      </trans-unit>
+      <trans-unit id="770bce19da07e2e1106cc2efe505cb8d89227491" resname="Term">
+        <source>Term</source>
+        <target>Condition</target>
+      </trans-unit>
+      <trans-unit id="ec4dd8643b2d1c9bc83dd69355c9eea805bca02e" resname="CURRENT — in force now">
+        <source>CURRENT — in force now</source>
+        <target>ACTUEL — en vigueur</target>
+      </trans-unit>
+      <trans-unit id="bf4c5ca19d1569a9bdbf92df77e296f8d2d6aab7" resname="PROPOSED — not in force">
+        <source>PROPOSED — not in force</source>
+        <target>PROPOSÉ — non en vigueur</target>
+      </trans-unit>
+      <trans-unit id="ef374c577ee18d782c8ec29e6d1cf434f623b4e1" resname="not set">
+        <source>not set</source>
+        <target>non défini</target>
+      </trans-unit>
+      <trans-unit id="37c6c57bedf4305ef41249c1794760b5cb8fad17" resname="changed">
+        <source>changed</source>
+        <target>modifié</target>
+      </trans-unit>
+      <trans-unit id="5f11e163f83d58da1e26c9c5deb9e57b1be22143" resname="%n% of these terms differ. Approving promotes the proposed column onto the offer and nothing else: the status, the eligibility, the active flag, the product and the cooperative are not touched, and whether the offer can actually supply is still decided by the canonical eligibility rule.">
+        <source>%n% of these terms differ. Approving promotes the proposed column onto the offer and nothing else: the status, the eligibility, the active flag, the product and the cooperative are not touched, and whether the offer can actually supply is still decided by the canonical eligibility rule.</source>
+        <target>%n% de ces conditions diffèrent. Approuver promeut la colonne proposée sur l&apos;offre et rien d&apos;autre : le statut, l&apos;éligibilité, l&apos;indicateur actif, le produit et la coopérative ne sont pas touchés, et la capacité réelle de l&apos;offre à fournir reste décidée par la règle d&apos;éligibilité canonique.</target>
+      </trans-unit>
+      <trans-unit id="6402496abef01b0875d7617af6c44defa6b6f6cb" resname="Note for the price journal (optional)">
+        <source>Note for the price journal (optional)</source>
+        <target>Note pour le journal des prix (facultatif)</target>
+      </trans-unit>
+      <trans-unit id="ba84a8318a0b5fd4e9d2e281c5ca5f167811f462" resname="Approve and promote these terms">
+        <source>Approve and promote these terms</source>
+        <target>Approuver et promouvoir ces conditions</target>
+      </trans-unit>
+      <trans-unit id="a85e9c4f25d3110a49bedcd9d288e1ae48d22367" resname="Reason for rejecting — the cooperative reads this">
+        <source>Reason for rejecting — the cooperative reads this</source>
+        <target>Motif du refus — la coopérative le lira</target>
+      </trans-unit>
+      <trans-unit id="09f46fae288a821003b32c53b0af3230c4ffaa1d" resname="Reject this proposal">
+        <source>Reject this proposal</source>
+        <target>Refuser cette proposition</target>
+      </trans-unit>
+      <trans-unit id="91852982d86af9a53de5055ddae8058113ac4a8f" resname="This proposal has already been decided: %state%.">
+        <source>This proposal has already been decided: %state%.</source>
+        <target>Cette proposition a déjà été tranchée : %state%.</target>
+      </trans-unit>
+      <trans-unit id="615fdbc223c9a6eb8711276cf9f670ad8d60abdf" resname="Decided by employee #%employee% on %when%.">
+        <source>Decided by employee #%employee% on %when%.</source>
+        <target>Tranchée par l&apos;employé n° %employee% le %when%.</target>
+      </trans-unit>
+      <trans-unit id="d73d8b87c6974d2ac5e6b9aa5ae4b298bdc3bdf8" resname="Cooperative product proposals">
+        <source>Cooperative product proposals</source>
+        <target>Propositions de produits des coopératives</target>
+      </trans-unit>
+      <trans-unit id="75cc1d5aa6a23cb8d97336631e83f6f77b27b836" resname="A cooperative can propose a product TWIZA does not carry. Approving a proposal does NOT create a catalogue product: you create or choose the product yourself, then link it here. Only then is a draft offer created, and that offer still needs its own approval.">
+        <source>A cooperative can propose a product TWIZA does not carry. Approving a proposal does NOT create a catalogue product: you create or choose the product yourself, then link it here. Only then is a draft offer created, and that offer still needs its own approval.</source>
+        <target>Une coopérative peut proposer un produit que TWIZA ne référence pas. Approuver une proposition ne crée PAS de produit au catalogue : vous créez ou choisissez le produit vous-même, puis vous le liez ici. Ce n&apos;est qu&apos;alors qu&apos;une offre brouillon est créée, et cette offre nécessite encore sa propre approbation.</target>
+      </trans-unit>
+      <trans-unit id="63beaba192dcdaa4cf2eadc6dca154a0692f7ca0" resname="No cooperative has proposed a product yet.">
+        <source>No cooperative has proposed a product yet.</source>
+        <target>Aucune coopérative n&apos;a encore proposé de produit.</target>
+      </trans-unit>
+      <trans-unit id="ff2fb4b9fb3ef34f3f9a30b15d31b820c0192ade" resname="Proposed product">
+        <source>Proposed product</source>
+        <target>Produit proposé</target>
+      </trans-unit>
+      <trans-unit id="1201d6ff5c34717227ef4762d57bae34dda85762" resname="Catalogue product">
+        <source>Catalogue product</source>
+        <target>Produit du catalogue</target>
+      </trans-unit>
+      <trans-unit id="11ad8a72dc283a3358f506b1b98b9b7aa64f2088" resname="Proposal %code%">
+        <source>Proposal %code%</source>
+        <target>Proposition %code%</target>
+      </trans-unit>
+      <trans-unit id="55f8ebc805e65b5b71ddafdae390e3be2bcd69af" resname="Description">
+        <source>Description</source>
+        <target>Description</target>
+      </trans-unit>
+      <trans-unit id="164be8402de06537810451c32a3954f382305506" resname="Suggested category">
+        <source>Suggested category</source>
+        <target>Catégorie suggérée</target>
+      </trans-unit>
+      <trans-unit id="99e063f5083f73339105135785b25728a4e4b5c2" resname="Requested purchase price">
+        <source>Requested purchase price</source>
+        <target>Prix d&apos;achat demandé</target>
+      </trans-unit>
+      <trans-unit id="5ba069b22e47106751d02ec3136024e0053e00cc" resname="Lead time">
+        <source>Lead time</source>
+        <target>Délai de préparation</target>
+      </trans-unit>
+      <trans-unit id="6807f451acc66e024230e8a706c2e9b6167809f1" resname="not stated">
+        <source>not stated</source>
+        <target>non précisé</target>
+      </trans-unit>
+      <trans-unit id="e8bac6317f87f2c5d304641967b547ec5d26490c" resname="Your last note">
+        <source>Your last note</source>
+        <target>Votre dernière note</target>
+      </trans-unit>
+      <trans-unit id="b284312bf1331e8eb84054bbd62fa95756c0646a" resname="TWIZA sets the customer price and the tax configuration when the catalogue product is created. Nothing on this screen does either, and the requested purchase price above is what TWIZA would pay the cooperative — never a selling price.">
+        <source>TWIZA sets the customer price and the tax configuration when the catalogue product is created. Nothing on this screen does either, and the requested purchase price above is what TWIZA would pay the cooperative — never a selling price.</source>
+        <target>TWIZA fixe le prix client et la configuration de TVA lors de la création du produit au catalogue. Rien sur cet écran ne fait l&apos;un ou l&apos;autre, et le prix d&apos;achat demandé ci-dessus est ce que TWIZA paierait à la coopérative — jamais un prix de vente.</target>
+      </trans-unit>
+      <trans-unit id="9348c28e0a715ded175a5544207e485d31c26537" resname="Open this for review">
+        <source>Open this for review</source>
+        <target>Ouvrir pour examen</target>
+      </trans-unit>
+      <trans-unit id="b4daaa5781de94428cb66f59481ed7e3b53b1c25" resname="Approve the idea">
+        <source>Approve the idea</source>
+        <target>Approuver l&apos;idée</target>
+      </trans-unit>
+      <trans-unit id="e0a7af7874e75182a7883924a7b34dc610a6d766" resname="This creates NO catalogue product.">
+        <source>This creates NO catalogue product.</source>
+        <target>Cela ne crée AUCUN produit au catalogue.</target>
+      </trans-unit>
+      <trans-unit id="b803ea492c5fb459c7e694aeb8530370a3b27c38" resname="What should the cooperative change?">
+        <source>What should the cooperative change?</source>
+        <target>Que doit changer la coopérative ?</target>
+      </trans-unit>
+      <trans-unit id="66bb1fd38bfbd3cda54b28d1b016f5b65edf58f4" resname="Ask for changes">
+        <source>Ask for changes</source>
+        <target>Demander des modifications</target>
+      </trans-unit>
+      <trans-unit id="9c259529f5b2a212f21f76800d3cd80d4866202f" resname="Approved. Now create or choose the catalogue product yourself.">
+        <source>Approved. Now create or choose the catalogue product yourself.</source>
+        <target>Approuvée. Créez ou choisissez maintenant vous-même le produit au catalogue.</target>
+      </trans-unit>
+      <trans-unit id="98f4ecd6bf0ad920aa033ed1ea0f1943c8b11eb1" resname="Use the ordinary Catalogue screens, where you can set the tax rules group, the customer price, the category and the translations. Then come back and enter the product ID below. This module never creates a product for you.">
+        <source>Use the ordinary Catalogue screens, where you can set the tax rules group, the customer price, the category and the translations. Then come back and enter the product ID below. This module never creates a product for you.</source>
+        <target>Utilisez les écrans Catalogue habituels, où vous pouvez définir le groupe de règles de TVA, le prix client, la catégorie et les traductions. Revenez ensuite saisir l&apos;identifiant du produit ci-dessous. Ce module ne crée jamais de produit à votre place.</target>
+      </trans-unit>
+      <trans-unit id="dddd23e4b2fe1549f100814d7b624d58872a9691" resname="Canonical product ID">
+        <source>Canonical product ID</source>
+        <target>Identifiant du produit canonique</target>
+      </trans-unit>
+      <trans-unit id="92cc5c0d2111178c21373b91d74e08ee143db594" resname="Link this product and create the draft offer">
+        <source>Link this product and create the draft offer</source>
+        <target>Lier ce produit et créer l&apos;offre brouillon</target>
+      </trans-unit>
+      <trans-unit id="42a7bfef5c7b057e92701e622c5bf5fbe076d3e1" resname="This proposal is closed: %state%.">
+        <source>This proposal is closed: %state%.</source>
+        <target>Cette proposition est close : %state%.</target>
+      </trans-unit>
+      <trans-unit id="5164e296809ad00cb74872582d2ffa5217dd6569" resname="Catalogue product #%product%, draft offer #%offer%.">
+        <source>Catalogue product #%product%, draft offer #%offer%.</source>
+        <target>Produit du catalogue n° %product%, offre brouillon n° %offer%.</target>
+      </trans-unit>
+      <trans-unit id="32e60a403c73f158e102614eb11e4fcb79099617" resname="Cooperative accounts">
+        <source>Cooperative accounts</source>
+        <target>Comptes coopérative</target>
+      </trans-unit>
+      <trans-unit id="6b8f8319abe5e27f9ae4b3688e7324fb6da25820" resname="A cooperative account is an existing store customer who is allowed to act for one cooperative. It is not a Back Office account, it carries no password of its own, and it grants nothing beyond that cooperative.">
+        <source>A cooperative account is an existing store customer who is allowed to act for one cooperative. It is not a Back Office account, it carries no password of its own, and it grants nothing beyond that cooperative.</source>
+        <target>Un compte coopérative est un client existant de la boutique autorisé à agir pour une seule coopérative. Ce n&apos;est pas un compte du Back Office, il ne porte aucun mot de passe propre, et il n&apos;accorde rien au-delà de cette coopérative.</target>
+      </trans-unit>
+      <trans-unit id="0c91ac17b7356ae1075617c59377c9210a3518fd" resname="Mapping is explicit. Nothing here is inferred from a matching email address, name or phone number, and no membership is ever created by an upgrade.">
+        <source>Mapping is explicit. Nothing here is inferred from a matching email address, name or phone number, and no membership is ever created by an upgrade.</source>
+        <target>L&apos;association est explicite. Rien ici n&apos;est déduit d&apos;une adresse e-mail, d&apos;un nom ou d&apos;un numéro de téléphone concordants, et aucune adhésion n&apos;est jamais créée par une mise à jour.</target>
+      </trans-unit>
+      <trans-unit id="eb06399562c34ea18e22d2e84ccc66e2a15ec0bf" resname="Check a customer first">
+        <source>Check a customer first</source>
+        <target>Vérifiez d&apos;abord un client</target>
+      </trans-unit>
+      <trans-unit id="5c28aa20aa41df85163628ea492e9c9e8c1bf9a5" resname="A membership is created from an id typed into a box, and a typo in that box gives a stranger the run of a cooperative. Look the id up before you grant it. This is not a search by name — the mapping must stay deliberate.">
+        <source>A membership is created from an id typed into a box, and a typo in that box gives a stranger the run of a cooperative. Look the id up before you grant it. This is not a search by name — the mapping must stay deliberate.</source>
+        <target>Une adhésion est créée à partir d&apos;un identifiant saisi dans un champ, et une faute de frappe dans ce champ livre une coopérative à un inconnu. Vérifiez l&apos;identifiant avant de l&apos;accorder. Ceci n&apos;est pas une recherche par nom — l&apos;association doit rester délibérée.</target>
+      </trans-unit>
+      <trans-unit id="1186e5df47b2a93caf3467d8dadbf270735cc3d6" resname="Customer ID">
+        <source>Customer ID</source>
+        <target>Identifiant du client</target>
+      </trans-unit>
+      <trans-unit id="6d7049b88568d8f67d8482c3e0db4726e9bd8036" resname="Look up">
+        <source>Look up</source>
+        <target>Vérifier</target>
+      </trans-unit>
+      <trans-unit id="c23ec462da49a89253392b4f9d7b065bbfcc1195" resname="No such customer, or the account has been deleted.">
+        <source>No such customer, or the account has been deleted.</source>
+        <target>Client introuvable, ou compte supprimé.</target>
+      </trans-unit>
+      <trans-unit id="0e85749a6f40d4614b87411e141fe8109099bc4f" resname="Customer">
+        <source>Customer</source>
+        <target>Client</target>
+      </trans-unit>
+      <trans-unit id="34720ac3857f8d99be098a1de31c5a0a323f89bb" resname="Account state">
+        <source>Account state</source>
+        <target>État du compte</target>
+      </trans-unit>
+      <trans-unit id="46838ce5e0cf6e4c7a06c8fc318b278320be791e" resname="Cooperative access">
+        <source>Cooperative access</source>
+        <target>Accès coopérative</target>
+      </trans-unit>
+      <trans-unit id="cdc5bf17f6e993a74944a18d48d38e6e17208c1a" resname="One customer may act for one cooperative. Revoke this before granting another.">
+        <source>One customer may act for one cooperative. Revoke this before granting another.</source>
+        <target>Un client ne peut agir que pour une seule coopérative. Révoquez celle-ci avant d&apos;en accorder une autre.</target>
+      </trans-unit>
+      <trans-unit id="bf9452cbdac59c96c442f2dd290af14b4bfd9f2c" resname="none — free to link">
+        <source>none — free to link</source>
+        <target>aucune — libre d&apos;être liée</target>
+      </trans-unit>
+      <trans-unit id="6c7847a0cd6fc3153107ee4830bb7a1d70ac4cad" resname="Grant access">
+        <source>Grant access</source>
+        <target>Accorder l&apos;accès</target>
+      </trans-unit>
+      <trans-unit id="b4ae06ea1d3248e75a9459d696baaaf0c918b5db" resname="The PrestaShop customer, by id. The customer must already exist.">
+        <source>The PrestaShop customer, by id. The customer must already exist.</source>
+        <target>Le client PrestaShop, par identifiant. Le client doit déjà exister.</target>
+      </trans-unit>
+      <trans-unit id="c3b69e661eec835d1cd1e1b4efa5b43d53c6001f" resname="Choose…">
+        <source>Choose…</source>
+        <target>Choisir…</target>
+      </trans-unit>
+      <trans-unit id="c3f104d1365744b538bfde9f4adb6a6df4b80355" resname="Role">
+        <source>Role</source>
+        <target>Rôle</target>
+      </trans-unit>
+      <trans-unit id="c02329c48f348eb633688f33c499b18b31dcb947" resname="Grant">
+        <source>Grant</source>
+        <target>Accorder</target>
+      </trans-unit>
+      <trans-unit id="e351fc50739c2400b9ba922780ed89ef6898eba5" resname="Memberships">
+        <source>Memberships</source>
+        <target>Adhésions</target>
+      </trans-unit>
+      <trans-unit id="c834ed6c6ee62778de2878150839a8eeb88ab59b" resname="No cooperative account exists yet. That is the expected state until somebody is deliberately given one.">
+        <source>No cooperative account exists yet. That is the expected state until somebody is deliberately given one.</source>
+        <target>Aucun compte coopérative n&apos;existe encore. C&apos;est l&apos;état attendu tant que personne n&apos;en a délibérément reçu un.</target>
+      </trans-unit>
+      <trans-unit id="43b11ec486dd57233b0d1de336aa501937635986" resname="Granted">
+        <source>Granted</source>
+        <target>Accordée</target>
+      </trans-unit>
+      <trans-unit id="85f17ac049c4218273f708cd24197325bd4369b9" resname="Revoked">
+        <source>Revoked</source>
+        <target>Révoquée</target>
+      </trans-unit>
+      <trans-unit id="2bfd1baec01066d8ded8b45a33b3303abf10ce06" resname="Active, but does not resolve">
+        <source>Active, but does not resolve</source>
+        <target>Active, mais ne se résout pas</target>
+      </trans-unit>
+      <trans-unit id="dd533b2d88328ca0b952af4b6d2e939ea5e46fb5" resname="The cooperative is not approved, verified and active.">
+        <source>The cooperative is not approved, verified and active.</source>
+        <target>La coopérative n&apos;est pas approuvée, vérifiée et active.</target>
+      </trans-unit>
+      <trans-unit id="1e3a857bd2e3096e636641d9ac86fc2f6d0a517c" resname="by employee">
+        <source>by employee</source>
+        <target>par l&apos;employé</target>
+      </trans-unit>
+      <trans-unit id="0be720759ff04d13c5706881d5d227a2621f91a6" resname="Revoke">
+        <source>Revoke</source>
+        <target>Révoquer</target>
+      </trans-unit>
+      <trans-unit id="3cbe6d6b9a8d1596bb5bca12e14d81c9e108a1a3" resname="Restore">
+        <source>Restore</source>
+        <target>Rétablir</target>
+      </trans-unit>
+      <trans-unit id="a47b5cd9ff9e0c585c34d32b078be4f42941506b" resname="Access audit trail">
+        <source>Access audit trail</source>
+        <target>Journal d&apos;audit des accès</target>
+      </trans-unit>
+      <trans-unit id="0a4ad16a4e5d7225d82e0bcdb80b8f2744ec92c0" resname="Append-only. Nothing in the module updates or deletes one of these rows. Refusals are recorded as well as grants, because the question after an incident is what was turned away.">
+        <source>Append-only. Nothing in the module updates or deletes one of these rows. Refusals are recorded as well as grants, because the question after an incident is what was turned away.</source>
+        <target>En ajout seul. Rien dans le module ne met à jour ni ne supprime l&apos;une de ces lignes. Les refus sont enregistrés au même titre que les octrois, car la question après un incident est de savoir ce qui a été écarté.</target>
+      </trans-unit>
+      <trans-unit id="6f80100998ec39648bf92aa95c339334e2ea741b" resname="Refusals so far:">
+        <source>Refusals so far:</source>
+        <target>Refus à ce jour :</target>
+      </trans-unit>
+      <trans-unit id="72163b9b39f9de348fa342999add0e7fdd144701" resname="No access event has been recorded yet.">
+        <source>No access event has been recorded yet.</source>
+        <target>Aucun événement d&apos;accès n&apos;a encore été enregistré.</target>
+      </trans-unit>
+      <trans-unit id="97c89a4d6630adeb18fa12ba9976a31413fe293e" resname="Action">
+        <source>Action</source>
+        <target>Action</target>
+      </trans-unit>
+      <trans-unit id="d3f0610632bbef35bfaa389ca89023fd50c6dd62" resname="Outcome">
+        <source>Outcome</source>
+        <target>Résultat</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
