@@ -222,6 +222,66 @@ final class SspAuditService
      * cooperative's unannounced product idea is exactly the kind of thing that
      * should live in one place with one set of access rules.
      */
+    /**
+     * SSP-2B — a cooperative maintaining its own record.
+     *
+     * A dedicated recorder rather than `recordRevision()` reused, because the
+     * resource is the COOPERATIVE and a trail that files a profile edit under
+     * `offer_revision` is a trail that answers the wrong question later.
+     */
+    public function recordProfile(
+        string $action,
+        CooperativeContext $context,
+        string $outcome,
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => SspAuditAction::normalise($action),
+            'id_customer' => $context->idCustomer(),
+            'id_ts_cooperative' => $context->idCooperative(),
+            'role' => $context->role(),
+            'id_employee' => 0,
+            'resource_type' => \Twiza\Solidarity\Domain\Access\OwnedResource::COOPERATIVE,
+            'resource_id' => $context->idCooperative(),
+            'outcome' => $outcome,
+            'reason' => $reason,
+            /* The idempotency key the trail has required since SSP-1. An
+               event with no key is refused by the repository, which is how
+               a replayed request cannot double-record an act. */
+            'key_parts' => [$action, $context->idCooperative(), $context->idCustomer(), $reason],
+        ]);
+    }
+
+    /**
+     * SSP-2B — TWIZA changing what a cooperative may do.
+     *
+     * `id_customer` is 0 and `id_employee` is required: a capability change is
+     * an act of the marketplace, never of the vendor, and the trail says so
+     * even when somebody later wonders whether a vendor could have done it
+     * (ADR-231).
+     */
+    public function recordCapability(
+        string $action,
+        int $idEmployee,
+        int $idCooperative,
+        string $capability,
+        string $outcome,
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => SspAuditAction::normalise($action),
+            'id_customer' => 0,
+            'id_ts_cooperative' => $idCooperative,
+            'role' => '',
+            'id_employee' => $idEmployee,
+            'resource_type' => \Twiza\Solidarity\Domain\Access\OwnedResource::COOPERATIVE,
+            'resource_id' => $idCooperative,
+            'outcome' => $outcome,
+            'reason' => substr($capability . ($reason === '' ? '' : ' — ' . $reason), 0, 64),
+            'key_parts' => [$action, $idCooperative, $idEmployee, $capability, $reason],
+        ]);
+    }
+
     public function recordProposal(
         string $action,
         CooperativeContext $context,
