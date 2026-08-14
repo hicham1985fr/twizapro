@@ -11223,15 +11223,59 @@ $r->test('284. quickorder is not modified, and does not know TWIZA exists', func
         $r->assert(stripos($code, 'Twiza\\Solidarity') === false, $name . ' uses no TWIZA class');
     }
 
-    /* The baseline this phase was accepted against. */
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  BASELINE RESTATED 1.4.2 → 1.5.0 AT QO-GEO-1.                    │
+       └──────────────────────────────────────────────────────────────────┘
+
+       quickorder's delivery-address capture was corrected under owner
+       authorisation: the form collects a real city and postcode instead of
+       writing `-` and `00000`. The version moved deliberately, so the pin
+       moves with it.
+
+       A bare version literal was always a weak guard — it detects that
+       something changed and says nothing about what. The properties the
+       contract actually depends on are now asserted beside it, so a future
+       quickorder release that keeps the version and breaks the contract is
+       caught too. */
     $main = (string) file_get_contents($qo . '/quickorder.php');
-    $r->assert(strpos($main, "\$this->version         = '1.4.2'") !== false,
-        'quickorder is at 1.4.2, the version this contract was agreed against');
+    $r->assert(strpos($main, "\$this->version         = '1.5.0'") !== false,
+        'quickorder is at 1.5.0, the version this contract was agreed against');
+
+    $r->assert(\Twiza\Solidarity\Infrastructure\Persistence\CartContextIntegrityRepository::EXPECTED_QUICKORDER_VERSION
+        === '1.5.0', 'and the diagnostic expects the same baseline this test does');
 
     /* And it still works with TWIZA absent: it registers its own hooks and
        calls the core API, neither of which depends on us. */
     $r->assert(strpos($main, "registerHook('displayProductAdditionalInfo')") !== false,
         'it still registers its own product hook');
+
+    /* THE CONTRACT, stated as behaviour rather than as a number. */
+    $qoForm = (string) file_get_contents($qo . '/views/templates/hook/quickorder_form.tpl');
+    $qoSubmit = (string) file_get_contents($qo . '/controllers/front/submit.php');
+
+    $r->assert(strpos($qoForm, 'quickorder:beforeSubmit') !== false,
+        'the P8.5 extension event is still dispatched');
+    $r->assert(strpos($qoSubmit, 'actionQuickOrderBeforeValidateOrder') !== false,
+        'and the pre-validation hook is still fired');
+    $r->assert(stripos($qoSubmit, 'twiza') === false,
+        'while the submit controller still names no TWIZA at all');
+
+    /* QO-GEO-1 also fixed the data TWIZA reads. Asserted here because a
+       revert would silently restore the fabricated geography that P17-B.2
+       measured, and nothing else in this suite looks at quickorder's
+       address path. */
+    /* Comments stripped from both, because each file explains in prose why
+       the fabricated value is gone — and quoting it is not writing it.
+       ADR-165, one module over. */
+    $qoSubmitCode = strip_php_comments($qoSubmit);
+    $qoFormCode = preg_replace(['/\{\*.*?\*\}/s', '!/\*.*?\*/!s'], ' ', $qoForm);
+
+    $r->assert(strpos($qoSubmitCode, "'00000'") === false,
+        'and it no longer fabricates a postcode');
+    $r->assert(strpos((string) $qoFormCode, "fd.append('city', '')") === false,
+        'nor posts an empty city');
+    $r->assert(strpos((string) $qoFormCode, "getElementById('qo_city')") !== false,
+        'it posts the city the customer typed');
 });
 
 $r->test('285. A plan describes one order line, exactly', function (TestRunner $r) use ($moduleDir) {
@@ -11799,7 +11843,8 @@ $r->test('307. Quick Order still works with no listener at all', function (TestR
     $code = (string) file_get_contents($main);
 
     $r->assert(stripos($code, 'twizasolidarity') === false, 'the module class names no TWIZA');
-    $r->assert(strpos($code, "\$this->version         = '1.4.2'") !== false,
+    /* Baseline restated 1.4.2 -> 1.5.0 at QO-GEO-1; see topic 284. */
+    $r->assert(strpos($code, "\$this->version         = '1.5.0'") !== false,
         'and is at the version this contract was agreed against');
 
     /* No new dependency and no new table. */
@@ -12679,8 +12724,9 @@ $r->test('340. quickorder is untouched by P9', function (TestRunner $r) {
     /* P9 adds no hook and changes no quickorder file. The two P8.5 extension
        points are all it needs. */
     $main = (string) file_get_contents($qo . '/quickorder.php');
-    $r->assert(strpos($main, "\$this->version         = '1.4.2'") !== false,
-        'quickorder is still at the accepted 1.4.2 baseline');
+    /* Baseline restated 1.4.2 -> 1.5.0 at QO-GEO-1; see topic 284. */
+    $r->assert(strpos($main, "\$this->version         = '1.5.0'") !== false,
+        'quickorder is still at the accepted 1.5.0 baseline');
     $r->assert(stripos($main, 'reservation') === false, 'and knows nothing of reservations');
 
     $submit = (string) file_get_contents($qo . '/controllers/front/submit.php');

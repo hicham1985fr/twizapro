@@ -490,8 +490,12 @@ final class ReservationIntegrityRepository
                 count($frontOffice), implode(', ', $frontOffice)),
             /* 48 */ $this->staticResult('reservation_defines_fulfilment_entity', self::SEVERITY_ERROR,
                 count($fulfilment), implode(', ', $fulfilment)),
+            /* 49 — baseline moved 1.4.2 → 1.5.0 at QO-GEO-1. The constant is
+                    resolved rather than repeated so the two guards cannot
+                    drift apart and disagree about what the baseline is. */
             /* 49 */ $this->staticResult('quickorder_baseline_changed', self::SEVERITY_WARNING,
-                $qoVersion === '1.4.2' ? 0 : 1, $qoVersion),
+                $qoVersion === CartContextIntegrityRepository::EXPECTED_QUICKORDER_VERSION ? 0 : 1,
+                $qoVersion),
             /* 50 */ $this->staticResult('reservation_service_unavailable', self::SEVERITY_ERROR,
                 $this->serviceUnavailable() ? 1 : 0, 'ReservationService'),
         ];

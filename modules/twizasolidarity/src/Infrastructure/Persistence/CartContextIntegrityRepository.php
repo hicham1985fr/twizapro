@@ -546,8 +546,21 @@ final class CartContextIntegrityRepository
         ];
     }
 
-    /** The quickorder version this contract was agreed against. */
-    public const EXPECTED_QUICKORDER_VERSION = '1.4.2';
+    /**
+     * The quickorder version this contract was agreed against.
+     *
+     * 1.4.2 → 1.5.0 at QO-GEO-1, which fixed quickorder's delivery-address
+     * capture: the form now collects a real city and postcode instead of
+     * writing `-` and `00000`. Both guards fired when the version moved, which
+     * is what they are for — the baseline is a decision, not a default.
+     *
+     * The contract itself is unchanged: quickorder still names no TWIZA class,
+     * declares no dependency, dispatches `quickorder:beforeSubmit` and fires
+     * `actionQuickOrderBeforeValidateOrder`. Topics 284, 302 and 340 assert
+     * each of those separately, so this constant is no longer the only thing
+     * standing between TWIZA and a quickorder that changed underneath it.
+     */
+    public const EXPECTED_QUICKORDER_VERSION = '1.5.0';
 
     private function quickorderVersion(): string
     {
