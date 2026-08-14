@@ -36,6 +36,11 @@ class TabInstaller
        and revokes cooperative memberships here, and nowhere else. */
     public const COOPERATIVE_USERS_TAB_CLASS = 'AdminTsCooperativeUsers';
 
+    /* P17-B.1. Read-only. It shows how each of this store's order states is
+       being read, and which readings the owner has still to settle — the one
+       decision this phase deliberately does not take on anybody's behalf. */
+    public const ORDER_OUTCOMES_TAB_CLASS = 'AdminTsOrderOutcomes';
+
     /** @var string */
     private $moduleName;
 
@@ -73,6 +78,7 @@ class TabInstaller
             ['class' => self::SETTLEMENTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'account_balance_wallet'],
             ['class' => self::RETURNS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'assignment_return'],
             ['class' => self::COOPERATIVE_USERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'badge'],
+            ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'fact_check'],
         ];
     }
 
@@ -155,6 +161,11 @@ class TabInstaller
                 'fr' => 'Comptes coopératives',
                 'ar' => 'حسابات التعاونيات',
                 'en' => 'Cooperative accounts',
+            ],
+            self::ORDER_OUTCOMES_TAB_CLASS => [
+                'fr' => 'Résultats de commande',
+                'ar' => 'نتائج الطلبات',
+                'en' => 'Order outcomes',
             ],
         ];
     }
