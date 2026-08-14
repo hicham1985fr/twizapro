@@ -31,10 +31,12 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Allocation;
 
+use Twiza\Solidarity\Application\Geography\CustomerLocalityResolver;
 use Twiza\Solidarity\Domain\Allocation\CandidateOutcome;
 use Twiza\Solidarity\Domain\Allocation\LocalityFact;
 use Twiza\Solidarity\Domain\Allocation\ObservationMode;
 use Twiza\Solidarity\Domain\Allocation\ObservationStage;
+use Twiza\Solidarity\Domain\Geography\LocalityResolution;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
 use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
@@ -59,16 +61,21 @@ final class AllocationOpportunityObserver
     /** @var string|null injected so tests need no Configuration */
     private $modeOverride;
 
+    /** @var CustomerLocalityResolver|null built on first use */
+    private $resolver;
+
     public function __construct(
         ?\Db $db = null,
         ?AllocationOpportunityRepository $repository = null,
         ?Logger $logger = null,
-        ?string $modeOverride = null
+        ?string $modeOverride = null,
+        ?CustomerLocalityResolver $resolver = null
     ) {
         $this->db = $db ?: \Db::getInstance();
         $this->repository = $repository ?: new AllocationOpportunityRepository($this->db);
         $this->logger = $logger ?: new Logger();
         $this->modeOverride = $modeOverride;
+        $this->resolver = $resolver;
     }
 
     /** Conservative: anything unknown, absent or misspelled means off. */
@@ -188,16 +195,30 @@ final class AllocationOpportunityObserver
             'customer_id_country' => $geography['id_country'],
             'customer_id_state' => $geography['id_state'],
             'customer_postcode' => $geography['postcode'] === null ? null : pSQL($geography['postcode']),
-            /* NULL, and expected to stay NULL: no address → region resolver
-               exists on this installation, and inventing one here would
-               fabricate the very fact the record is meant to measure. */
             'customer_region_resolved' => $geography['region'],
-            /* UNRESOLVED, not CUSTOMER_UNRESOLVED: at header level no seller is
-               in view, so "the customer side could not be resolved" would claim
-               a comparison that was never attempted. The per-candidate
-               `locality_fact` is where the two sides actually meet. */
-            'locality_resolution' => pSQL($geography['region'] === null
-                ? LocalityFact::UNRESOLVED : LocalityFact::SAME_REGION),
+            'customer_province_resolved' => $geography['locality']['id_province'],
+            'customer_city_resolved' => $geography['locality']['id_city'],
+            'customer_country_supported' => $geography['locality']['country_supported'],
+
+            /* ┌────────────────────────────────────────────────────────────┐
+               │  A CONFIDENCE CLASS, NOT A LOCALITY FACT.                  │
+               └────────────────────────────────────────────────────────────┘
+
+               Before P17-B.2 this column held a `LocalityFact` — and wrote
+               `same_region` whenever a region resolved, which claimed a
+               comparison no seller had taken part in. At header level there is
+               no seller in view, so the only honest thing to record is HOW the
+               customer's own locality was established.
+
+               The two sides meet on the candidate row, where `locality_fact`
+               still holds `LocalityFact::compare()`'s verdict (§18). Nothing
+               was migrated, because there are no rows to migrate and because
+               observation records what was known when it ran (ADR-241). */
+            'locality_resolution' => pSQL((string) $geography['locality']['confidence']),
+            'locality_source' => pSQL((string) $geography['locality']['source']),
+            'locality_reason' => pSQL((string) $geography['locality']['reason']),
+            'locality_ambiguous' => $geography['locality']['ambiguous'],
+            'locality_resolver_version' => CustomerLocalityResolver::VERSION,
             'candidate_count' => count($candidates),
             'eligible_count' => $eligible,
             'serveable_count' => $serveable,
@@ -417,37 +438,71 @@ final class AllocationOpportunityObserver
     /**
      * What is actually known about where the customer is.
      *
-     * NO INFERENCE. The city string is not read at all — 580 of 788 addresses
-     * on this shop carry `city = "-"`, and a region guessed from that would
-     * be indistinguishable from a real one forever after.
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  P17-B.2 GAVE THIS METHOD A RESOLVER. IT DID NOT GIVE IT A GUESS. │
+     * └──────────────────────────────────────────────────────────────────┘
      *
-     * @return array{id_country: int|null, id_state: int|null, postcode: string|null, region: int|null}
+     * Until P17-B.2 the region was hard-coded NULL, because no path existed
+     * from a PrestaShop address to a TWIZA region. `CustomerLocalityResolver`
+     * is that path, and it fails closed: an unmapped city, an ambiguous name
+     * and a `00000` postcode all come back unresolved with a reason attached.
+     *
+     * CALLED ONCE PER OPPORTUNITY, never once per candidate (§22). The answer
+     * is passed down to `discoverCandidates()`, which compares it against each
+     * seller's own region without asking the resolver again.
+     *
+     * @return array{id_country: int|null, id_state: int|null, postcode: string|null,
+     *               region: int|null, locality: array<string, mixed>}
      */
     private function customerGeography(int $idOrder): array
     {
+        $idState = null;
+
         try {
             $rows = (array) $this->db->executeS(
-                'SELECT a.`id_country`, a.`id_state`, a.`postcode`
+                'SELECT a.`id_state`
                    FROM `' . _DB_PREFIX_ . 'orders` o
                    INNER JOIN `' . _DB_PREFIX_ . 'address` a ON a.`id_address` = o.`id_address_delivery`
                   WHERE o.`id_order` = ' . (int) $idOrder);
 
-            if ($rows === []) {
-                return ['id_country' => null, 'id_state' => null, 'postcode' => null, 'region' => null];
+            if ($rows !== []) {
+                $idState = $rows[0]['id_state'] === null ? null : (int) $rows[0]['id_state'];
             }
-
-            $postcode = trim((string) ($rows[0]['postcode'] ?? ''));
-
-            return [
-                'id_country' => $rows[0]['id_country'] === null ? null : (int) $rows[0]['id_country'],
-                'id_state' => $rows[0]['id_state'] === null ? null : (int) $rows[0]['id_state'],
-                'postcode' => $postcode === '' ? null : substr($postcode, 0, 16),
-                /* Deliberately NULL. There is no resolver, and this record's
-                   job is to make that measurable rather than to paper over it. */
-                'region' => null,
-            ];
         } catch (\Throwable $e) {
-            return ['id_country' => null, 'id_state' => null, 'postcode' => null, 'region' => null];
+            $idState = null;
         }
+
+        /* §21 — the resolver may not make observation less safe. It catches
+           its own failures and answers `unresolved`; this second wrapper
+           exists because "the resolver cannot throw" must remain true even if
+           somebody later makes it throw. */
+        try {
+            $resolution = $this->resolver()->resolveForOrder($idOrder);
+        } catch (\Throwable $e) {
+            $this->logger->error('locality_resolution_failed', [
+                'id_order' => $idOrder,
+                'message' => $e->getMessage(),
+            ]);
+
+            $resolution = LocalityResolution::unresolved(null, null, 'resolver_exception');
+        }
+
+        return [
+            'id_country' => $resolution->idCountry(),
+            'id_state' => $idState,
+            'postcode' => $resolution->postcode(),
+            'region' => $resolution->idRegion(),
+            'locality' => $resolution->toArray(),
+        ];
+    }
+
+    /** Built lazily so a caller that never observes never loads the reference. */
+    private function resolver(): CustomerLocalityResolver
+    {
+        if ($this->resolver === null) {
+            $this->resolver = new CustomerLocalityResolver($this->db);
+        }
+
+        return $this->resolver;
     }
 }

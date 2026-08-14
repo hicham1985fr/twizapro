@@ -123,6 +123,26 @@ final class AllocationOpportunityRepository
                 ? (int) $row['customer_region_resolved'] : null,
             'locality_resolution' => pSQL((string) ($row['locality_resolution'] ?? 'unresolved')),
 
+            /* ── P17-B.2 — the provenance, without which a region id is a
+                  claim nobody can check (§15, ADR-239). Every one of these is
+                  NULL when the caller did not resolve, and NULL therefore
+                  means "observed before the resolver existed" rather than
+                  "resolved to nothing". */
+            'customer_province_resolved' => isset($row['customer_province_resolved'])
+                ? (int) $row['customer_province_resolved'] : null,
+            'customer_city_resolved' => isset($row['customer_city_resolved'])
+                ? (int) $row['customer_city_resolved'] : null,
+            'customer_country_supported' => isset($row['customer_country_supported'])
+                ? (int) $row['customer_country_supported'] : null,
+            'locality_source' => isset($row['locality_source'])
+                ? pSQL((string) $row['locality_source']) : null,
+            'locality_reason' => isset($row['locality_reason'])
+                ? pSQL((string) $row['locality_reason']) : null,
+            'locality_ambiguous' => isset($row['locality_ambiguous'])
+                ? (int) $row['locality_ambiguous'] : null,
+            'locality_resolver_version' => isset($row['locality_resolver_version'])
+                ? pSQL((string) $row['locality_resolver_version']) : null,
+
             'candidate_count' => (int) ($row['candidate_count'] ?? 0),
             'eligible_count' => (int) ($row['eligible_count'] ?? 0),
             'serveable_count' => (int) ($row['serveable_count'] ?? 0),
