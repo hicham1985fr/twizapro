@@ -26125,4 +26125,131 @@ function (TestRunner $r) {
     ts_geo_reset();
 });
 
+$r->test('661. GEO-DATA-1: how an external source maps onto governed geography',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  BOTH DEFECTS FOUND WHILE BUILDING THE TRANSFORM WERE DECISIONS  │
+       │  OF EXACTLY THIS KIND, AND BOTH WERE INVISIBLE IN A SCRIPT THAT  │
+       │  ONLY PRINTED TOTALS.                                            │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $M = \Twiza\Solidarity\Infrastructure\Geography\BamSourceMapping::class;
+
+    /* ── THE TWELVE ACCEPTED REGIONS ARE THE TARGET, AND THE ONLY TARGET.
+          §4: external data maps INTO them; it never replaces them. ── */
+    $r->assertSame(12, count($M::targetRegions()), 'the mapping targets exactly twelve regions');
+
+    $seeded = \Twiza\Solidarity\Infrastructure\Installation\RegionSeeder::regions();
+    $seededCodes = array_column($seeded, 'code');
+    sort($seededCodes);
+    $targets = $M::targetRegions();
+    sort($targets);
+
+    $r->assertSame($seededCodes, $targets,
+        'and they are EXACTLY the codes RegionSeeder accepted at P2 — no new region is invented');
+
+    /* ── AN UNMAPPED LABEL IS REFUSED, NEVER MATCHED TO THE NEAREST. ── */
+    foreach (['ATLANTIS', 'CASA', 'MARRAKESH', 'TANGIER', '', '   ', 'MA-06'] as $unknown) {
+        $r->assertSame('', $M::regionFor($unknown),
+            'an unmapped label resolves to nothing: "' . $unknown . '"');
+    }
+
+    /* ── THE LOOKUP IS KEYED THE WAY THE INPUT IS KEYED.
+          ┌────────────────────────────────────────────────────────────┐
+          │  WRITTEN BECAUSE THIS EXACT BUG COST A WHOLE REGION.       │
+          └────────────────────────────────────────────────────────────┘
+          `identity("L'ORIENTAL")` folds the apostrophe to a space. Against a
+          table still keyed with the apostrophe, all 142 rows of that region
+          were refused as unmapped and the transform produced ELEVEN regions
+          while reporting success. ── */
+    $r->assertSame('MA-02', $M::regionFor("L'ORIENTAL"), "L'ORIENTAL maps, apostrophe and all");
+    $r->assertSame('MA-02', $M::regionFor('L ORIENTAL'), 'and so does its folded form');
+    $r->assertSame('MA-02', $M::regionFor("l'oriental"), 'and its lower case');
+
+    foreach ($M::regionLabels() as $label => $code) {
+        $r->assertSame($code, $M::regionFor($label),
+            'every label in the table resolves through the lookup: ' . $label);
+    }
+
+    /* Two labels, one region — a localisation issue, not a second region. */
+    $r->assertSame('MA-06', $M::regionFor('CASABLANCA SETTAT'), 'the current label');
+    $r->assertSame('MA-06', $M::regionFor('GRAND CASABLANCA SETTAT'),
+        'and the pre-2015 one, mapping to the SAME region');
+    $r->assertSame(14, count($M::regionLabels()), 'fourteen labels');
+    $r->assertSame(12, count($M::targetRegions()), 'twelve regions — the surplus is spelling');
+
+    /* ── IDENTITY IS SPELLING-INSENSITIVE AND NOTHING MORE. ── */
+    $r->assertSame($M::identity('TAOURIRT'), $M::identity('TAOURIRT '),
+        'a trailing space is spelling');
+    $r->assertSame($M::identity('OUJDA ANGAD'), $M::identity('OUJDA  ANGAD'),
+        'a double space is spelling');
+    $r->assertSame($M::identity('EL KELAA DES SRAGHNA'), $M::identity('EL KELÂA DES SRAGHNA'),
+        'an accent is spelling');
+    $r->assertSame($M::identity("M'diq Fnideq"), $M::identity('M\'diq-Fnideq'),
+        'a hyphen is spelling');
+
+    /* AND IT FOLDS NO FURTHER. Merging these would be a judgement. */
+    $r->assert($M::identity('EL KELAA DES SRAGHNA') !== $M::identity('EL KELAA DES SRAGHNAS'),
+        'singular and plural are NOT merged — that is a judgement, not a fold');
+    $r->assert($M::identity('RABAT') !== $M::identity('RBAT'),
+        'and a near miss is not merged either');
+    $r->assert($M::identity('CASABLANCA') !== $M::identity('الدار البيضاء'),
+        'NOR ARE TWO SCRIPTS — no transliteration, here or anywhere');
+
+    /* The identity must agree with the normaliser the importer and resolver
+       key on, or codes collide at import for names the resolver treats as
+       one. */
+    $N = \Twiza\Solidarity\Domain\Geography\GeoNormaliser::class;
+
+    foreach (['M\'diq-Fnideq', 'EL KELÂA DES SRAGHNA', 'TAOURIRT ', "L'ORIENTAL",
+        'Sidi   Slimane', 'الدار البيضاء'] as $sample) {
+        $r->assertSame(strtoupper($N::normalise($sample)), $M::identity($sample),
+            'identity() agrees with GeoNormaliser for ' . $sample);
+    }
+
+    /* ── ASSIGNED CODES: deterministic, and unmistakably TWIZA's. ── */
+    $first = $M::provinceCode('MA-04', 'Kénitra');
+    $r->assertSame($first, $M::provinceCode('MA-04', 'Kénitra'), 'a province code is deterministic');
+    $r->assertSame($first, $M::provinceCode('MA-04', 'KENITRA '),
+        'and depends on identity, not spelling — so a re-import creates no duplicate');
+    $r->assert(strpos($first, 'TSP-') === 0, 'it is prefixed TSP, never an official-looking code');
+    $r->assert($M::provinceCode('MA-04', 'Kénitra') !== $M::provinceCode('MA-03', 'Kénitra'),
+        'the same name in two regions is two provinces');
+
+    $city = $M::cityCode('MA-06', 'Casablanca', 'Bouskoura');
+    $r->assert(strpos($city, 'TSC-') === 0, 'a city code is prefixed TSC');
+    $r->assert($M::cityCode('MA-06', 'Casablanca', 'Bouskoura')
+        !== $M::cityCode('MA-06', 'Nouaceur', 'Bouskoura'),
+        'the same locality name under two provinces is two cities');
+
+    $V = \Twiza\Solidarity\Domain\Geography\GeographyValidator::class;
+
+    foreach ([$first, $city, $M::provinceCode('MA-01', "M'diq-Fnideq"),
+        $M::cityCode('MA-08', 'Errachidia', 'Arhbalou Nkerdouss')] as $generated) {
+        $r->assert((bool) preg_match($V::CODE_PATTERN, $generated),
+            'the generated code passes the schema rule: ' . $generated);
+        $r->assert(strlen($generated) <= 32, 'and fits the column: ' . $generated);
+    }
+
+    /* ── DISPLAY IS PRESENTATION, AND FEEDS NOTHING. ── */
+    $r->assertSame('Casablanca', $M::displayName('CASABLANCA'), 'the source shouts; display does not');
+    $r->assert($M::displayName('CASABLANCA') !== $M::identity('CASABLANCA'),
+        'and display is never the identity');
+
+    /* ── THE CLI IS A CLI, AND WRITES NO DATABASE. ── */
+    $cli = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/cli/geography-transform-bam.php'));
+
+    $r->assert(strpos($cli, "PHP_SAPI !== 'cli'") !== false, 'the transformer refuses the web');
+
+    foreach (['->insert(', '->update(', '->delete(', 'INSERT INTO', 'UPDATE `', 'DELETE FROM'] as $write) {
+        $r->assert(strpos($cli, $write) === false,
+            'and issues no ' . trim($write) . ' — it writes CSV, nothing else');
+    }
+
+    foreach (['curl_', 'file_get_contents(\'http', 'fopen(\'http', 'fsockopen'] as $network) {
+        $r->assert(strpos($cli, $network) === false,
+            'and makes no network request (' . $network . ') — §5 forbids runtime scraping');
+    }
+});
+
 exit($r->summary());
