@@ -95,6 +95,20 @@ Thumbs.db
 /hicham/
 *.csv
 
+# Exception: the geography governance artefacts. These carry NO personal data —
+# they are import templates (header rows only) and a ten-row administrative
+# crosswalk in which every row cites its authority. They are deliverables that
+# must be reviewable in version control.
+#
+# The blanket *.csv rule had silently swallowed them: GEO-DATA-1 reported the
+# templates as committed and they were not, which is exactly the kind of quiet
+# gap a governance phase is supposed to close.
+#
+# The ODbL postal registers are still NOT committed — they are not here, and
+# nothing below un-ignores them.
+!modules/twizasolidarity/sql/geography/*.template.csv
+!modules/twizasolidarity/sql/geography/crosswalk-city-province.csv
+
 # ── 6. REPRODUCIBLE DEPENDENCIES ────────────────────────────────────────────
 /node_modules/
 **/node_modules/

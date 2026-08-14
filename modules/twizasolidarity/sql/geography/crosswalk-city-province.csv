@@ -1,0 +1,11 @@
+source_city_name,canonical_city_name,canonical_parent,area_type,canonical_region,twiza_region_code,source_reference,source_date,corroboration,mapping_status
+RABAT,Rabat,Rabat,prefecture,Rabat-Salé-Kénitra,MA-04,HCP Direction Régionale Rabat-Salé-Kénitra — composition régionale (décret n° 2-15-40),2015-02-20,"BAM agency register: province=RABAT",confirmed
+CASABLANCA,Casablanca,Casablanca,prefecture,Casablanca-Settat,MA-06,HCP Direction Régionale Casablanca-Settat — composition régionale,2015-02-20,"BAM agency register: province=CASABLANCA",confirmed
+TANGER,Tanger,Tanger-Assilah,prefecture,Tanger-Tétouan-Al Hoceïma,MA-01,HCP Direction Régionale Tanger-Tétouan-Al Hoceima — 2 préfectures et 6 provinces,2015-02-20,"BAM agency register: province=TANGER ASSILAH",confirmed
+AGADIR,Agadir,Agadir Ida-Outanane,prefecture,Souss-Massa,MA-09,HCP Direction Régionale Souss-Massa — 2 préfectures et 4 provinces,2015-02-20,"BAM agency register: province=AGADIR IDA OU TANAN",confirmed
+OUJDA,Oujda,Oujda-Angad,prefecture,L'Oriental,MA-02,HCP Direction Régionale de l'Oriental — préfecture d'Oujda-Angad et 7 provinces,2015-02-20,"BAM agency register: province=OUJDA ANGAD",confirmed
+TEMARA,Témara,Skhirate-Témara,prefecture,Rabat-Salé-Kénitra,MA-04,HCP Direction Régionale Rabat-Salé-Kénitra — 3 préfectures et 4 provinces,2015-02-20,"BAM agency register: province=SKHIRATE-TEMARA",confirmed
+MOHAMMADIA,Mohammedia,Mohammedia,prefecture,Casablanca-Settat,MA-06,HCP Direction Régionale Casablanca-Settat — préfecture de Mohammadia,2015-02-20,"BAM agency register: province=MOHAMMEDIA",confirmed
+ELJADIDA,El Jadida,El Jadida,province,Casablanca-Settat,MA-06,HCP Direction Régionale Casablanca-Settat — province d'El Jadida,2015-02-20,"BAM agency register: province=EL JADIDA",confirmed
+INEZGANE,Inezgane,Inezgane-Aït Melloul,prefecture,Souss-Massa,MA-09,HCP Direction Régionale Souss-Massa — 2 préfectures et 4 provinces,2015-02-20,"BAM agency register: province=INEZGANE AIT MELLOUL",confirmed
+TIFLET,Tiflet,Khémisset,province,Rabat-Salé-Kénitra,MA-04,HCP Direction Régionale Rabat-Salé-Kénitra — province de Khémisset,2015-02-20,"BAM agency register: Tiflet agencies under province=KHEMISSET",confirmed
