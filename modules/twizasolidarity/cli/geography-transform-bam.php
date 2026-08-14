@@ -51,6 +51,7 @@
 declare(strict_types=1);
 
 use Twiza\Solidarity\Infrastructure\Geography\BamSourceMapping;
+use Twiza\Solidarity\Infrastructure\Geography\CompositeSourcePolicy;
 
 if (PHP_SAPI !== 'cli') {
     header('HTTP/1.1 403 Forbidden');
@@ -175,10 +176,21 @@ foreach ($rows as $row) {
         continue;
     }
 
-    if (isset($contradicted[BamSourceMapping::identity($row['province'])])) {
-        /* Counted, not resolved. A majority vote is still a guess. */
-        $contradictionRows[BamSourceMapping::identity($row['province'])][] = $row;
-        continue;
+    $provinceKey = BamSourceMapping::identity($row['province']);
+
+    if (isset($contradicted[$provinceKey])) {
+        /* Counted, not resolved — and the decision belongs to the POLICY, not
+           to this script, so it can be tested and mutated. It returns '' for
+           every contradiction, including a 45-to-1 split. */
+        $settled = CompositeSourcePolicy::settleProvinceContradiction(
+            array_fill_keys($contradicted[$provinceKey], 1));
+
+        if ($settled === '') {
+            $contradictionRows[$provinceKey][] = $row;
+            continue;
+        }
+
+        $regionCode = $settled;
     }
 
     if ($row['locality'] === '') {
