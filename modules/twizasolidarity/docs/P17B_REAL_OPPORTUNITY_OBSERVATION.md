@@ -290,3 +290,37 @@ limitation the record itself will otherwise keep reporting, and neither routes
 an order.
 
 **Not started.**
+
+---
+
+## Addendum — P17-B.2 gave the observer a resolver (2026-08-14)
+
+Until schema 24 this document said `customer_region_resolved` was NULL and
+expected to stay NULL, because no path existed from a PrestaShop address to a
+TWIZA region. `CustomerLocalityResolver` is that path. Three things about it
+matter to a reader of an opportunity row:
+
+**1. `locality_resolution` changed meaning, and nothing was migrated.** It used
+to hold a `LocalityFact` and wrote `same_region` whenever a region resolved —
+which claimed a customer/seller comparison no seller had taken part in, at a
+level where no seller is in view. It never fired, because the region was always
+NULL. It now carries the **confidence class** (`exact_postcode`, `exact_city`,
+`exact_alias`, `province_only`, `region_only`, `ambiguous`, `unresolved`,
+`unsupported_country`), which is what the column name always said. The
+customer/seller comparison is unchanged and stays on `ts_allocation_candidate`.`locality_fact`.
+
+**2. A region never appears without its provenance.** `locality_source`,
+`locality_reason`, `locality_ambiguous` and `locality_resolver_version` are
+written together with it, and a diagnostic
+(`geo_locality_without_provenance`) counts any row where one is present without
+the others (ADR-239).
+
+**3. Locality is never a precondition.** An address that resolves to nothing
+still produces an opportunity, and a resolver that throws still produces one with
+`locality_reason = resolver_exception`. This is asserted behaviourally at topic
+659 and watched by `geo_observer_requires_locality`, because the failure mode —
+a well-meaning `if (!$resolution->isResolved()) return;` — would silently drop
+99% of this shop's orders from the record and the bias would be invisible.
+
+**Rows recorded before schema 24 keep NULL in all seven columns.** There is no
+backfill and there will not be one without its own governance (ADR-241).

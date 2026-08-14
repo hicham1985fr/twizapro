@@ -753,3 +753,37 @@ not-yet-approved classification. It is **not implemented**, because the expected
 rate is exactly what remains undecided — writing the check now would encode an
 answer nobody has given. **The existing warning is not weakened or removed in
 the meantime.**
+
+## P17-B.2 — geography reference and resolver (11 checks, schema 24)
+
+Added by `GeographyIntegrityRepository`. `province_missing_region` and
+`city_province_region_mismatch` already existed since P2 and were **not**
+duplicated. All eleven read zero on this installation, because the reference is
+empty — they guard failures that become possible the moment a dataset arrives.
+
+| key | severity | what it catches |
+|---|---|---|
+| `geo_city_without_province` | warning | an active city hanging off a region with no province between |
+| `geo_alias_target_missing` | error | an alias pointing at a canonical entry that was deleted |
+| `geo_alias_not_normalised` | error | a stored key the normaliser would not produce — it matches nothing, silently |
+| `geo_reference_guard_missing` | error | the UNIQUE index behind "one alias, one target" or "one mapping per postcode" is gone |
+| `geo_postcode_chain_invalid` | error | a mapping whose province or city sits in another region |
+| `geo_postcode_ambiguous_names_city` | error | `is_ambiguous = 1` with a city — a precision the flag denies |
+| `geo_postcode_placeholder_mapped` | error | **a mapping for `00000`** |
+| `geo_duplicate_canonical_code` | error | two provinces or two cities sharing a code |
+| `geo_locality_without_provenance` | error | an observation carrying a region with no record of how it was resolved |
+| `geo_resolver_writes_address` | error | source: the geography layer contains a write to `address` |
+| `geo_observer_requires_locality` | error | source: the observer treats an unresolved locality as a reason to stop |
+
+**Read `geo_postcode_placeholder_mapped` first.** `quickorder` writes `00000` on
+every address its checkout creates and 706 of this shop's 853 Moroccan addresses
+carry it. One mapping row would resolve four fifths of the shop to a single
+region at the strongest confidence the resolver has, and every locality statistic
+taken afterwards would be wrong in a way that looks like data. It is refused by
+`GeoReferenceRepository::storePostcode()` and by the importer; this check exists
+for the row that arrives another way.
+
+**`geo_resolver_writes_address` is a source check** because §16's guarantee is the
+kind broken by a well-meaning "while we are here, let us tidy the city field"
+edit, and it produces no bad row until it has already rewritten a customer's
+address.

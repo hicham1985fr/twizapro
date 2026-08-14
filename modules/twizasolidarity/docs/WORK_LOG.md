@@ -3774,3 +3774,103 @@ membership #140 untouched, three new tables empty, observation still `observe`,
 `_PS_MODE_DEV_` false. 12 993 assertions / 0. 660 diagnostics / the same 3 known
 warnings. 16 mutations, 16 caught, 305 files byte-identical. Live 55/55, zero
 residue.
+
+---
+
+### 2026-08-14 — P17-B.2, and the measurement that mattered more than the code
+
+I expected this phase to be blocked on the dataset. It is — §33 applies, and the
+importer and template are what P17-B.2 delivers instead of a national list I
+would have had to invent. But the dataset is the second problem.
+
+**The first is that this shop does not ask its customers where they live.**
+`quickorder` writes `postcode = '00000'` literally, and `-` for a missing city.
+706 of 853 Moroccan addresses carry the first, 643 carry the second. Of the 602
+delivery addresses attached to real orders, **three** have an informative
+postcode and **two** have a usable city name. So the ceiling on any resolver,
+with a perfect national dataset behind it, is **0.7% of orders**.
+
+That number decided the shape of the coverage report. Reporting a single
+percentage would have blamed the resolver for a form field that does not exist,
+so the report separates what the address *carries* from what the resolver *did*
+with it. The first is a fact about checkout and cannot be improved by any amount
+of reference data.
+
+**`00000` is the trap this phase exists to avoid.** It is five digits, all
+numeric, and passes every test you would write for a Moroccan postcode. One
+mapping row for it would resolve four fifths of the shop to a single region at
+`exact_postcode` confidence, and the resulting statistics would look like
+excellent coverage. It is refused in three independent places, and I gave the
+diagnostic the loudest comment in the file.
+
+**I did not let the resolver guess once.** `Rbat` is one edit from `Rabat`; it
+resolves to nothing, and the suggestion lives in a method `resolve()` never
+calls, so there is no branch in which it could become authoritative. A city name
+appearing in two regions returns `ambiguous` with **no region at all** — not the
+first row, not the lowest id. A fabricated locality is indistinguishable from a
+real one forever afterwards, and every fairness measurement taken later would
+inherit it silently.
+
+**Two of my predecessors' assertions were wrong, and mutation is not what found
+them — the new table was.** `ts_geo_postcode` declares a column called
+`postcode`, and two PII checks that had been reading from their own table to the
+end of `install.sql` lit up. Bounding them revealed the second defect: the cart
+context has never had an `id_order` column, and the assertion claiming it did had
+been matching a table three thousand lines below since P8. Both restated to what
+they meant, both re-mutated to prove they still bite.
+
+**The header column was carrying the wrong kind of value.** P17-B's
+`locality_resolution` held a `LocalityFact` and wrote `same_region` whenever a
+region resolved — claiming a comparison no seller had taken part in. It never
+fired, because the region was hard-coded NULL. It now carries the confidence
+class, which is what its name always said, and the customer/seller comparison
+stays where the two sides actually meet: the candidate row.
+
+Nothing production moved. Cooperative #303, the twelve regions, every address,
+`stock_available`, the ledger — all byte-identical. Both new tables empty,
+observation still `observe`, `_PS_MODE_DEV_` false. 13 333 assertions / 0. 671
+diagnostics / the same 3 known warnings. Live 58/58, zero residue.
+
+## 2026-08-14 — P17-B.2, and the answer was in `quickorder` all along
+
+I built the resolver the brief asked for and then measured what it could
+possibly resolve. **Four addresses out of 602.**
+
+`quickorder/controllers/front/submit.php:487` reads
+`$addr->postcode = '00000'`, and line 449 defaults the city to `'-'`. That is
+99.5% of the delivery addresses on this shop. No province list, however
+authoritative, changes that number — which is why the coverage report separates
+"what the address carries" from "what the resolver resolved". Reporting only the
+product of the two would have blamed the resolver for a missing form field.
+
+`00000` is the trap I spent longest guarding. It is five digits; every
+structural test passes it. One mapping row would have resolved 82.8% of Moroccan
+addresses to a single region at the highest confidence the resolver has, and the
+statistics would have looked excellent. It is refused three times now.
+
+**I did not write a province list.** It would have taken twenty minutes and been
+indistinguishable from an accepted one six months later. The search is recorded:
+`RegionSeeder` has the 12 accepted regions, `landingpagecod` has a sentence
+naming cities inside a language-model prompt, PrestaShop has zero Moroccan
+states. None of that is a dataset.
+
+**Two accepted invariants were restated, and both had been passing for the wrong
+reason.** Topics 281 and 339 read `substr($sql, $start)` — from their table to
+the end of `install.sql`. `ts_geo_postcode` was simply the first later table to
+declare a word one of the lists forbade. Bounding them revealed that
+**`ts_cart_context` has no `id_order` column**: "and so is the order" had been
+matching a table three thousand lines away for eighteen schema versions.
+
+**Five mutations survived the first pass.** Three were real gaps — the
+repository's alias-collision guard was shadowed by the importer's, the city
+duplicate-code check was never tested because I had only written the province
+case, and nothing asserted that the seller region cannot come from `$_GET`. The
+other two are one invariant guarded twice: the resolver catches its own failure
+and the observer catches it again, so neither mutation alone can be seen. The
+honest answer was the double mutation, not deleting a guard to make the other
+testable.
+
+Nothing production moved. Thirteen fingerprints identical, cooperative #303 and
+the 858 addresses untouched, both new tables empty, observation still `observe`,
+`_PS_MODE_DEV_` false. 13 347 assertions / 0. 671 diagnostics / the same 3 known
+warnings. Live 67/67, zero residue.

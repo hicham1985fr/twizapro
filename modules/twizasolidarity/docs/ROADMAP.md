@@ -1937,3 +1937,102 @@ quietly turning a non-delegable refusal into an ordinary default refusal.
 
 **Next: nothing started.** The vendor foundation now exists; what it is *for* —
 allocation — remains gated on the data P17-B is collecting.
+
+---
+
+## P17-B.2 — Morocco geography reference and the customer → region resolver (2026-08-14)
+
+**Schema 24 / v1.14.0.** Two reference tables (`ts_geo_alias`, `ts_geo_postcode`),
+seven additive nullable locality columns on `ts_allocation_opportunity`, a
+deterministic resolver, a validated CLI importer, a read-only coverage report and
+eleven diagnostics. **Both new tables are empty and no province, city, postcode or
+alias was created.**
+
+**The reference dataset does not exist here, so it was not invented.** The
+repository was searched (§5): the twelve P2 regions are authoritative and
+untouched; a prompt string in `landingpagecod` naming 20 cities is instruction
+text for a language model, not a dataset; PrestaShop holds **0 states** for
+Morocco. §33 applies — schema and resolver built, national data not populated,
+exact import template shipped in `sql/geography/` (ADR-238).
+
+**The larger blocker is upstream of the dataset, and it is measured.**
+`quickorder/controllers/front/submit.php:487` writes `postcode = '00000'` on every
+address its one-page checkout creates, and line 276 defaults the city to `-`.
+
+| | all addresses | delivery addresses on orders |
+|---|---|---|
+| Moroccan | 853 | 602 |
+| informative postcode | 37 (4.3%) | 3 (0.5%) |
+| usable city name | 95 (11.1%) | 2 (0.3%) |
+| **either — the ceiling on any resolver** | **99 (11.6%)** | **4 (0.7%)** |
+
+A complete national dataset would resolve at most **0.7%** of the addresses
+attached to orders. **INSUFFICIENT FOR ALLOCATION POLICY**, and the reason is the
+address form rather than the reference.
+
+**Fails closed everywhere.** Ambiguity resolves to nothing rather than the first
+row (ADR-236); `00000` is refused at import, at the repository and by a diagnostic
+(ADR-237); a non-Moroccan address is answered `unsupported_country` before any
+lookup runs; no fuzzy match is ever authoritative, and the near-miss suggestion
+lives in a method the resolution path does not call (§13). Cross-script
+equivalence is an accepted alias — the module transliterates nowhere (ADR-235).
+
+**A region is never stored without its provenance** (ADR-239): confidence class,
+source and reason travel with it, and `LocalityResolution` has no constructor
+that can produce one without the other. **Nothing is backfilled** (ADR-241).
+**Facts only, never a ranking** (ADR-240).
+
+**13 333 assertions / 0** (+340) · **315 files lint-clean** · **671 diagnostics /
+the same 3 known warnings**, eleven added and all zero · migration idempotent
+across three runs with **zero drift** across 71 facts, **0 rows created** ·
+**live 58/58, zero fixture residue** · resolution **0.016 ms warm**, one
+reference load per request.
+
+**Two long-standing test defects found and restated.** The PII assertions at
+topics 281 and 339 read `substr($sql, $start)` — from their table **to the end of
+`install.sql`** — so every later table answered for them; `ts_geo_postcode` was
+simply the first to declare a forbidden word. Bounded to their own statement, one
+of them then revealed that `ts_cart_context` **has no `id_order` column** and
+never did: the assertion "and so is the order" had been passing on a match three
+thousand lines away for eighteen schema versions.
+
+**Next: nothing started.** Two owner decisions gate any further geography work —
+supply a province/city/postcode dataset, and decide whether the quickorder
+address form should collect a locality at all.
+
+## P17-B.2 — Morocco geography reference and the address → region resolver
+
+**Schema 24 · module 1.14.0 · 2026-08-14 · PARTIAL by design.**
+
+The bridge from a PrestaShop delivery address into the TWIZA region model now
+exists and is proven. The **data it needs does not**, and P17-B.2 refused to
+invent it (§33, ADR-238).
+
+**Built.** `GeoNormaliser` (folds, never transliterates), `PostcodeFormat`
+(well-formed ≠ informative), `LocalityConfidence` (eight classes, not a score),
+`LocalityResolution` (immutable, reason-carrying), `CustomerLocalityResolver`
+(read-only, fails closed), `GeoReferenceRepository`, `GeographyImporter` (§6
+quality gates, dry-run by default), two CLI tools and two empty reference
+tables. Seven nullable provenance columns on the observation.
+
+**Not built.** No allocation engine, ranking, weight, quota or distance. No
+coordinates, no geocoding, no runtime HTTP. No fuzzy authoritative match. No
+customer-address write. No backfill. No national reference data.
+
+**13 347 assertions / 0** (+354) · **322 files lint-clean** · **671 diagnostics
+/ the same 3 known warnings**, eleven added and all zero · migration idempotent
+across **five runs, zero drift** across 71 facts · **live 67/67, zero fixture
+residue** · **19 mutations, 17 caught singly**; M16 and M19 survive alone
+because the observer fail-safe is guaranteed twice, and the double mutation
+removing both is caught. 323 files byte-identical after every run.
+
+**The finding that matters more than the phase.** Measured read-only over real
+data: of **602** delivery addresses on orders, **3** carry an informative
+postcode and **2** a usable city — a **0.7% ceiling** on any resolver, because
+`quickorder` writes `postcode = '00000'` and `city = '-'`. Across all 853
+Moroccan addresses the ceiling is **11.6%**. Verdict: **INSUFFICIENT FOR
+ALLOCATION POLICY**, and the dataset is the smaller half of the problem.
+
+**Next: nothing started.** Two owner decisions gate progress — supply an
+authoritative province/city/postcode dataset, and decide whether the checkout
+should collect a postcode at all.

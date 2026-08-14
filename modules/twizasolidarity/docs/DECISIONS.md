@@ -5719,3 +5719,151 @@ CLI only, and its own approval.
   and `specialisation_used_as_eligibility` is an **ERROR** diagnostic scanning
   every supply path. Native category ids are reused rather than a second
   taxonomy built.
+
+### ADR-234 — Customer geography is resolved on demand, never copied
+
+- **Date.** 2026-08-14 (P17-B.2). **Status.** **accepted.**
+- **Context.** TWIZA needs to know which region an order came from. The obvious
+  implementations are a second address table, or a "normalise on save" pass that
+  cleans PrestaShop's `address` rows into something matchable.
+- **Decision.** Neither. `CustomerLocalityResolver` reads
+  `address.id_country`, `address.postcode` and `address.city` at the moment it
+  is asked, and **writes nothing** — no normalised city back, no corrected
+  postcode, no second copy of the customer. The street address is not parsed at
+  all: it carries names and phone numbers, and reading it would turn a research
+  record into a duplicate of the customer's personal data.
+- **Consequences.** A future data-cleaning workflow is possible and will be a
+  separate, governed thing — it will not live behind a method called
+  `resolve()`. Enforced by `geo_resolver_writes_address` (**ERROR**), which
+  scans the three geography directories for any write to `address`, and by
+  topic 658, which drives every resolution the suite can think of and counts
+  the rows that would have reached MySQL. The count is zero.
+
+### ADR-235 — Cross-script equivalence is an accepted alias, never a transliteration
+
+- **Date.** 2026-08-14 (P17-B.2). **Status.** **accepted.**
+- **Context.** Moroccan addresses arrive in French and in Arabic. An algorithm
+  that transliterates `الدار البيضاء` and compares it to `Casablanca` looks like
+  the obvious answer.
+- **Decision.** The module **transliterates nowhere**. `GeoNormaliser` folds
+  case, whitespace, punctuation, Arabic-Indic digits and Latin diacritics —
+  changes that make one word comparable to itself — and stops. `الدار البيضاء`
+  reaches Casablanca only through a row in `ts_geo_alias` that a person
+  accepted.
+- **Consequences.** Coverage is lower and every match is defensible.
+  Transliteration fails silently in both directions — `سلا`/`Salé` come apart,
+  `فاس`/`Fès` come together only under the right table — and a wrong region is
+  indistinguishable from a right one forever afterwards. `script()` records
+  which script each input was written in, and mixed-script input is refused
+  from canonical matching so it must go through an alias somebody decided on.
+
+### ADR-236 — Ambiguity resolves to nothing, and V1 has no authoritative fuzzy match
+
+- **Date.** 2026-08-14 (P17-B.2). **Status.** **accepted.**
+- **Context.** Two cities share a name in two regions. A city name is one edit
+  away from a canonical entry. Both cases have a tempting answer.
+- **Decision.** A name matching more than one place returns `ambiguous`, which
+  **carries no region at all** — not the first row, not the lowest id, not the
+  most populous. A near-miss returns `unresolved`. `LocalityConfidence::
+  resolving()` deliberately omits `ambiguous`, so the class system itself
+  refuses to put a region on an ambiguous record.
+- **Consequences.** Prefer a false-negative locality over a false geographic
+  attribution: an unknown region is visibly unknown, a wrong one is not.
+  A near-miss is still available as `CustomerLocalityResolver::suggest()`, a
+  method **the resolution path never calls** — so a suggestion cannot become a
+  resolution by an edit to a branch. The one exception is evidence rather than
+  a tie-break: when a postcode has already fixed a region and exactly one
+  same-named city sits in it, the combination is unambiguous and resolves.
+
+### ADR-237 — `00000` is a line of code, not a postcode
+
+- **Date.** 2026-08-14 (P17-B.2). **Status.** **accepted.**
+- **Context.** `quickorder/controllers/front/submit.php:487` writes
+  `$addr->postcode = '00000'` on every address its one-page checkout creates,
+  because that form has no postcode field. 706 of this shop's 853 Moroccan
+  addresses carry it. It is five digits and passes every structural test.
+- **Decision.** `PostcodeFormat` separates **well-formed** from
+  **informative**. `00000` is well-formed and is never acted on. The importer
+  refuses to store a mapping for it, `GeoReferenceRepository::storePostcode()`
+  refuses independently, and `geo_postcode_placeholder_mapped` is an **ERROR**
+  diagnostic for the row that arrives another way.
+- **Consequences.** One mapping row for `00000` would resolve 82.8% of this
+  shop's Moroccan addresses to a single region at `exact_postcode` confidence,
+  and the resulting statistics would look like excellent coverage. It is the
+  most expensive single row this phase could acquire, and it is guarded three
+  times. Only values traceable to a line of code are listed as placeholders —
+  `11111` occurs three times here and may have been typed by a person, so it
+  stays informative and simply fails to map.
+
+### ADR-238 — National reference geography is imported, never seeded from memory
+
+- **Date.** 2026-08-14 (P17-B.2). **Status.** **accepted.**
+- **Context.** The twelve regions were accepted at P2. `ts_geo_province` and
+  `ts_geo_city` are empty, and a resolver without them can resolve almost
+  nothing. Writing a Moroccan province list would take minutes.
+- **Decision.** **No.** The repository was searched — `RegionSeeder` (the 12
+  accepted regions), a prompt hint in `landingpagecod` naming 20 cities,
+  editorial copy in `twizacontent`, a third-party sample CSV, and PrestaShop's
+  `state` table (**0 rows** for Morocco). None is an authoritative dataset, so
+  schema 24 creates `ts_geo_alias` and `ts_geo_postcode` **empty** and the
+  phase stops there. `sql/geography/` holds the import templates, generated
+  from the parser so they cannot drift.
+- **Consequences.** The resolver is correct and currently resolves nothing
+  below region level, which the coverage report states plainly rather than
+  hiding. A list written from memory would be indistinguishable from an
+  accepted one in six months, and every address resolved through it would
+  carry that uncertainty silently. The dataset is an owner decision, and the
+  phase reports `PARTIAL` rather than manufacturing one.
+
+### ADR-239 — A locality fact carries its provenance, or it is not stored
+
+- **Date.** 2026-08-14 (P17-B.2). **Status.** **accepted.**
+- **Context.** The cheap version of this feature stores `id_region` on the
+  observation. Six months later somebody asks why an order became Region 6 and
+  there is no answer.
+- **Decision.** `LocalityResolution` is immutable, private-constructor, and
+  every named constructor **takes a reason**; a region offered with a
+  non-resolving confidence is dropped rather than stored. The observation
+  carries `locality_resolution` (the confidence class), `locality_source`,
+  `locality_reason`, `locality_ambiguous` and `locality_resolver_version`
+  alongside the ids. `geo_locality_without_provenance` is an **ERROR**.
+- **Consequences.** `locality_resolution` changed meaning: it used to hold a
+  `LocalityFact` and wrote `same_region` whenever a region resolved, which
+  claimed a comparison no seller had taken part in. It now holds the confidence
+  class, which is what the column name always said. Nothing was migrated —
+  there were zero rows — and the customer/seller comparison stays where it
+  belongs, on the candidate.
+
+### ADR-240 — A locality fact is not an allocation priority
+
+- **Date.** 2026-08-14 (P17-B.2). **Status.** **accepted.**
+- **Context.** Once `same_region` is computable, a same-region preference is
+  one line away. P17-C measured what that line does: locality ahead of fairness
+  fragments the marketplace, and no locality weight has been owner-approved.
+- **Decision.** P17-B.2 produces **facts only**. `LocalityFact::compare()`
+  answers `same_region` / `different_region` / `customer_unresolved` /
+  `seller_unresolved` / `unresolved` and nothing else. No weight, no score, no
+  rank, no distance — no Haversine, no coordinates, no map API (§19). The
+  candidate row carries no `priority`, `rank` or `score` column, which topic
+  659 asserts against the rows that would actually reach MySQL.
+- **Consequences.** Statistics such as "a same-region candidate was available"
+  become measurable, and nothing acts on them. `compare(null, null)` is
+  `unresolved` and never `same_region`: two unknowns are not a match, and on
+  this shop almost every comparison has at least one unknown side.
+
+### ADR-241 — Observation records what was known when it ran; nothing is backfilled
+
+- **Date.** 2026-08-14 (P17-B.2). **Status.** **accepted.**
+- **Context.** Schema 24 adds seven locality columns to
+  `ts_allocation_opportunity`. The reflex is to populate them for existing rows.
+- **Decision.** Every new column is **nullable and left NULL** for rows already
+  recorded, and the migration contains no backfill. NULL means "observed before
+  a resolver existed" — a fact about the observation rather than about the
+  customer. This holds even though the count is zero today: the rule is
+  nullable because backfill is forbidden, not because the count made it
+  convenient.
+- **Consequences.** Extends ADR-227 (no fabricated fairness history) to
+  geography. A future dataset import will improve resolution for observations
+  taken **after** it, and historical rows will keep saying that they were taken
+  earlier — which is the difference between a research record and a summary.
+  Re-resolving history would need its own governance.
