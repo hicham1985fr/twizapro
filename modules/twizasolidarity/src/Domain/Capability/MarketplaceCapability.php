@@ -1,0 +1,215 @@
+<?php
+/**
+ * TWIZA Solidarity — what the marketplace lets a vendor do, by default.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  A CAPABILITY IS `(resource, action)` — THE KEY THE MODULE ALREADY      │
+ * │  USES. There is no second vocabulary, because two names for one        │
+ * │  question is two answers waiting to disagree (ADR-229).                │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * `CooperativeAction::matrix()` already answers *role × resource × action*.
+ * What it cannot answer is "may THIS cooperative do it at all" — a marketplace
+ * question, not a role question. That is this class, and it sits ABOVE the
+ * role rather than beside it.
+ *
+ * WHY DEFAULTS LIVE HERE AND NOT IN A TABLE
+ *
+ * A default in a row is a default nobody can read without a database. Keeping
+ * it in code, versioned, means the question "what does an ordinary approved
+ * cooperative get?" has one answer, in one place, that a diff can show.
+ * The table holds only DEVIATIONS (ADR-230).
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Domain\Capability;
+
+use Twiza\Solidarity\Domain\Access\CooperativeAction;
+use Twiza\Solidarity\Domain\Access\OwnedResource;
+
+final class MarketplaceCapability
+{
+    /** The vendor's own business record. */
+    public const PROFILE_VIEW = 'cooperative:view';
+    public const PROFILE_EDIT = 'cooperative:edit';
+
+    /** Supply terms on an approved offer (SSP-3B). */
+    public const OFFER_REVISION_VIEW = 'cooperative_product_offer_revision:view';
+    public const OFFER_REVISION_CREATE = 'cooperative_product_offer_revision:create';
+    public const OFFER_REVISION_EDIT = 'cooperative_product_offer_revision:edit';
+    public const OFFER_REVISION_SUBMIT = 'cooperative_product_offer_revision:submit';
+    public const OFFER_REVISION_WITHDRAW = 'cooperative_product_offer_revision:withdraw';
+
+    /** Asking TWIZA to carry a product (SSP-5). */
+    public const PRODUCT_PROPOSAL_VIEW = 'product_proposal:view';
+    public const PRODUCT_PROPOSAL_CREATE = 'product_proposal:create';
+    public const PRODUCT_PROPOSAL_EDIT = 'product_proposal:edit';
+    public const PRODUCT_PROPOSAL_SUBMIT = 'product_proposal:submit';
+    public const PRODUCT_PROPOSAL_WITHDRAW = 'product_proposal:withdraw';
+
+    /**
+     * ADMINISTRATIVE AUTHORITY. Named so it can be REFUSED, never granted.
+     *
+     * These exist in the vocabulary precisely so that an override naming one
+     * is rejected by a rule rather than by nobody having thought of it.
+     */
+    public const CAPABILITY_MANAGE = 'capability:manage';
+    public const SELLER_VERIFY = 'cooperative:verify';
+    public const SELLER_SUSPEND = 'cooperative:suspend';
+    public const CATALOGUE_PRICE_MANAGE = 'catalogue_product:manage_price';
+    public const TAX_MANAGE = 'catalogue_product:manage_tax';
+    public const OFFER_EMPLOYEE_REVIEW = 'cooperative_product_offer:review';
+    public const PROPOSAL_EMPLOYEE_REVIEW = 'product_proposal:review';
+
+    /** Build the key the same way everywhere, or two callers disagree. */
+    public static function key(string $resourceType, string $action): string
+    {
+        return $resourceType . ':' . $action;
+    }
+
+    /**
+     * The marketplace default for an ordinary approved, verified, active
+     * cooperative.
+     *
+     * RECONSTRUCTED FROM WHAT SSP-2, SSP-3B AND SSP-5 ALREADY SHIPPED, not
+     * invented: every `true` below is a permission a cooperative has had
+     * since the phase that delivered it, and a test holds this map against
+     * `CooperativeAction::matrix()` so the two cannot drift.
+     *
+     * @return array<string, bool>
+     */
+    public static function defaults(): array
+    {
+        return [
+            /* SSP-2B. The profile a vendor may read and maintain. */
+            self::PROFILE_VIEW => true,
+            self::PROFILE_EDIT => true,
+
+            /* SSP-3B, as delivered. */
+            self::OFFER_REVISION_VIEW => true,
+            self::OFFER_REVISION_CREATE => true,
+            self::OFFER_REVISION_EDIT => true,
+            self::OFFER_REVISION_SUBMIT => true,
+            self::OFFER_REVISION_WITHDRAW => true,
+
+            /* SSP-5, as delivered. */
+            self::PRODUCT_PROPOSAL_VIEW => true,
+            self::PRODUCT_PROPOSAL_CREATE => true,
+            self::PRODUCT_PROPOSAL_EDIT => true,
+            self::PRODUCT_PROPOSAL_SUBMIT => true,
+            self::PRODUCT_PROPOSAL_WITHDRAW => true,
+
+            /* Administrative. FALSE, and also non-delegable — the default is
+               belt, the delegability rule is braces, and both are needed
+               because a default can be overridden and a rule cannot. */
+            self::CAPABILITY_MANAGE => false,
+            self::SELLER_VERIFY => false,
+            self::SELLER_SUSPEND => false,
+            self::CATALOGUE_PRICE_MANAGE => false,
+            self::TAX_MANAGE => false,
+            self::OFFER_EMPLOYEE_REVIEW => false,
+            self::PROPOSAL_EMPLOYEE_REVIEW => false,
+        ];
+    }
+
+    /** @return string[] */
+    public static function all(): array
+    {
+        return array_keys(self::defaults());
+    }
+
+    /** Fails closed: a capability nobody declared is not a capability. */
+    public static function isKnown(?string $capability): bool
+    {
+        return $capability !== null && array_key_exists($capability, self::defaults());
+    }
+
+    public static function defaultFor(string $capability): bool
+    {
+        return self::defaults()[$capability] ?? false;
+    }
+
+    /**
+     * Capabilities TWIZA will never hand to a vendor, whatever an override says.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE ONE INVARIANT THIS WHOLE LAYER EXISTS TO PROTECT.            │
+     * │                                                                  │
+     * │  An employee may extend a cooperative's permissions. They may not │
+     * │  extend them INTO TWIZA's own authority — because the point of   │
+     * │  the marketplace being the authority is that the authority is not │
+     * │  transferable (ADR-231).                                          │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * @return string[]
+     */
+    public static function nonDelegable(): array
+    {
+        return [
+            /* Granting capabilities is the authority itself. A vendor that
+               could grant would need no other capability. */
+            self::CAPABILITY_MANAGE,
+
+            /* Governance over the vendor cannot belong to the vendor. */
+            self::SELLER_VERIFY,
+            self::SELLER_SUSPEND,
+
+            /* ADR-224: TWIZA owns the customer price and the tax
+               configuration, and PrestaShop computes the tax. */
+            self::CATALOGUE_PRICE_MANAGE,
+            self::TAX_MANAGE,
+
+            /* ADR-205: the three approvals are independent, and none of them
+               is the applicant's to make. */
+            self::OFFER_EMPLOYEE_REVIEW,
+            self::PROPOSAL_EMPLOYEE_REVIEW,
+        ];
+    }
+
+    public static function isDelegable(string $capability): bool
+    {
+        return self::isKnown($capability) && !in_array($capability, self::nonDelegable(), true);
+    }
+
+    /**
+     * The capabilities that correspond to a (resource, action) the role matrix
+     * already governs.
+     *
+     * A test holds this against `CooperativeAction::matrix()`: every pair the
+     * matrix grants somebody must have a capability, or the capability layer
+     * would silently permit something no marketplace default covers.
+     *
+     * @return array<string, array{resource: string, action: string}>
+     */
+    public static function resourceActionMap(): array
+    {
+        $map = [];
+
+        foreach ([OwnedResource::COOPERATIVE, OwnedResource::OFFER_REVISION,
+                  OwnedResource::PRODUCT_PROPOSAL] as $resource) {
+            foreach (CooperativeAction::all() as $action) {
+                $key = self::key($resource, $action);
+
+                if (self::isKnown($key)) {
+                    $map[$key] = ['resource' => $resource, 'action' => $action];
+                }
+            }
+        }
+
+        return $map;
+    }
+
+    /** @return array<string, mixed> */
+    public static function describe(): array
+    {
+        return [
+            'version' => 'MARKETPLACE_CAPABILITY_V1',
+            'capabilities' => count(self::all()),
+            'granted_by_default' => count(array_filter(self::defaults())),
+            'non_delegable' => self::nonDelegable(),
+        ];
+    }
+}

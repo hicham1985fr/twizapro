@@ -85,6 +85,19 @@ final class CooperativeAccessPolicy
             OwnedResource::OFFER_REVISION,
 
             OwnedResource::PRODUCT_PROPOSAL,
+
+            /* SSP-2B. The vendor's OWN record — and only the harmless half of
+               it. `ProfileFieldPolicy` is the second narrowing: `status`,
+               `verification_status`, `active`, `code` and the geography a
+               future allocator will trust are not reachable by any writer a
+               cooperative can call, so listing the resource here grants a
+               telephone number and a description, not a governance state
+               (ADR-232).
+
+               This is the fourth entry, and the first added since SSP-3B. It
+               is a deliberate widening of the write surface and is recorded
+               as one. */
+            OwnedResource::COOPERATIVE,
         ];
     }
 

@@ -115,6 +115,32 @@ final class CooperativeAction
                     self::VIEW, self::CREATE, self::EDIT, self::SUBMIT, self::WITHDRAW,
                 ],
             ],
+
+            /* SSP-2B — the vendor's own record.
+               ┌──────────────────────────────────────────────────────────┐
+               │  NO SPLIT HERE, AND THAT IS DELIBERATE.                   │
+               └──────────────────────────────────────────────────────────┘
+
+               Elsewhere the operator prepares and the owner commits, because
+               submitting speaks to TWIZA on the cooperative's behalf. A
+               telephone number does not speak to anybody: correcting it is
+               housekeeping, and requiring the owner for it would mean a
+               cooperative whose owner is away cannot fix a wrong number.
+
+               The fields that DO carry weight — the legal name, the ICE, the
+               region a future allocator will trust — are not made editable by
+               this grant at all. They are proposed and reviewed
+               (`ProfileFieldPolicy`, ADR-232), so `edit` here can only ever
+               reach the harmless half.
+
+               There is no CREATE: a cooperative is created by TWIZA, and no
+               role has ever been able to make one. And no SUBMIT or WITHDRAW,
+               because a profile is not a proposal — the review workflow lives
+               on the change request, not on the record. */
+            OwnedResource::COOPERATIVE => [
+                CooperativeRole::OPERATOR => [self::VIEW, self::EDIT],
+                CooperativeRole::OWNER => [self::VIEW, self::EDIT],
+            ],
         ];
     }
 

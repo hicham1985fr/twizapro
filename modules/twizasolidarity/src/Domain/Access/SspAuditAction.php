@@ -84,6 +84,19 @@ final class SspAuditAction
     /** A proposal write a cooperative asked for and did not get. */
     public const PROPOSAL_REFUSED = 'product_proposal.refused';
 
+    /* SSP-2B — the vendor foundation. Capability changes are TWIZA acts and
+       carry an employee; profile acts are the cooperative's and carry a
+       customer. The trail SSP-1 built distinguishes them already. */
+    public const CAPABILITY_GRANTED = 'capability.granted';
+    public const CAPABILITY_REVOKED = 'capability.revoked';
+    public const CAPABILITY_RESET = 'capability.reset';
+    public const CAPABILITY_REFUSED = 'capability.refused';
+    public const PROFILE_UPDATED = 'profile.updated';
+    public const PROFILE_CHANGE_REQUESTED = 'profile.change_requested';
+    public const PROFILE_REFUSED = 'profile.refused';
+    public const SPECIALISATION_ADDED = 'specialisation.added';
+    public const SPECIALISATION_REMOVED = 'specialisation.removed';
+
     public const UNKNOWN = 'unknown';
 
     /** @return string[] */
@@ -109,6 +122,15 @@ final class SspAuditAction
             self::PROPOSAL_REVIEWED,
             self::PROPOSAL_MATERIALIZED,
             self::PROPOSAL_REFUSED,
+            self::CAPABILITY_GRANTED,
+            self::CAPABILITY_REVOKED,
+            self::CAPABILITY_RESET,
+            self::CAPABILITY_REFUSED,
+            self::PROFILE_UPDATED,
+            self::PROFILE_CHANGE_REQUESTED,
+            self::PROFILE_REFUSED,
+            self::SPECIALISATION_ADDED,
+            self::SPECIALISATION_REMOVED,
             self::UNKNOWN,
         ];
     }
