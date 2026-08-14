@@ -26414,6 +26414,16 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(strpos($composite, 'areaTypeWinner') !== false,
         'the composite transform asks the policy about area_type');
+
+    /* And asks it about the CROSSWALK'S answer, not about nothing. Passing ''
+       would call the policy and ignore it — the mutation that survived until
+       this assertion existed. The behavioural proof lives in the live import
+       harness, which is what found the defect in the first place; this is the
+       part a unit suite can hold. */
+    $r->assert((bool) preg_match(
+        '/areaTypeWinner\(\s*\$provinces\[\$provinceCode\]\[.area_type.\],\s*\$evidence\[.area_type.\]/s',
+        $composite),
+        'passing the crosswalk\'s OWN area type, never a literal or an empty string');
     $r->assert(!preg_match('/\[.area_type.\]\s*=\s*\$evidence\[.area_type.\]\s*;/', $composite),
         'AND NEVER ASSIGNS THE CROSSWALK\'S AREA TYPE DIRECTLY');
     $r->assert(strpos($composite, 'reconcilePostcode') !== false,
