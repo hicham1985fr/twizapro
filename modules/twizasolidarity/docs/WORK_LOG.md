@@ -3713,3 +3713,64 @@ Nothing production moved. Eleven fingerprints identical, Pilot 1 intact, zero
 rows in all three new tables, observation OFF, `_PS_MODE_DEV_` false. 12 604
 assertions / 0. 653 diagnostics / the same 3 known warnings. 296 files
 byte-identical after mutations. Live 33/33 with no residue.
+
+## SSP-2B — the layer that had to refuse to grant *(2026-08-14)*
+
+The owner asked for two things that pull against each other: TWIZA must be able
+to **extend** one cooperative's permissions, and a cooperative must **never** be
+able to reach TWIZA's own authority. Most of this phase is the seam between
+them.
+
+The answer is that some authority is **non-delegable**, and the guard is
+duplicated on purpose — the writer refuses to create the row and the reader
+refuses to honour one that exists anyway. I only found out how load-bearing the
+duplication was when mutation testing removed each half separately and **both
+survived**: the other guard was still standing. Removing the writer's guard
+alone left a system that stored a bad row and correctly ignored it. That is
+defence in depth working, and it needed a behavioural test on each side rather
+than one test on the pair.
+
+**The layer is a conjunction, and that is the whole design.** It would have been
+easy to make the capability the answer — resolve it, return it, done. Instead it
+runs *before* `CooperativeAccessPolicy::mayPerform()` and cannot skip it, so
+membership, governance status, role, action and row ownership all still decide.
+The mutation that replaces the policy call with `allowed => true` fails six
+assertions, which is the number I wanted to see.
+
+**Defaults in code, deviations in the table.** The alternative — a row per
+capability per cooperative — would have put twenty rows of no information into
+the table on day one and made "what does an ordinary cooperative get?" a
+question you need a database to answer. So default is the *absence* of a row, a
+reset is a `DELETE`, and the migration seeds nothing. All three tables closed the
+phase at zero rows, which is the correct initial state and says exactly what it
+looks like.
+
+**Two of my own tests were wrong in ways only mutation could show.** One
+asserted that a reset's `DELETE` "names the capability" by looking for the word
+— and the table is called `ts_cooperative_capability`, so the assertion passed
+even with the predicate deleted, which is a reset that wipes every override a
+cooperative has. The other was a scripted database routing
+`ts_cooperative_capability` into the `ts_cooperative_product_offer` branch,
+because one string is a prefix of the other; the effect was that a non-delegable
+refusal arrived for the *default* reason, and the test that claimed to exercise
+the guard never reached it.
+
+**Two accepted invariants had to be restated rather than loosened.** Topic 9
+forbids `DELETE FROM` outside the installer; a capability reset and a dropped
+specialisation are both deletes. They are **current-state declarations**, not
+evidence — the history lives in the audit trail, which nothing deletes — so the
+exemption is narrow and carries a new assertion that each file may delete from
+its own declaration table and nothing else. And topic 122's needle for "nothing
+creates a cooperative" matched `insert(self::TABLE_CATEGORY, ['id_ts_cooperative' => …])`
+— a foreign **key column**, not the table. It now resolves the constant.
+
+**Geography went to the reviewed side, and I changed my mind doing it.** A
+telephone number is a fact the cooperative knows best; a region is a lever on
+future allocation fairness. Self-serving it would have handed vendors a quiet
+hand on the scale before the scale exists.
+
+Nothing production moved. Eight fingerprints identical, cooperative #303 and
+membership #140 untouched, three new tables empty, observation still `observe`,
+`_PS_MODE_DEV_` false. 12 993 assertions / 0. 660 diagnostics / the same 3 known
+warnings. 16 mutations, 16 caught, 305 files byte-identical. Live 55/55, zero
+residue.

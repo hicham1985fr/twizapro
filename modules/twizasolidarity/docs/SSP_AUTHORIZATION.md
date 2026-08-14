@@ -138,3 +138,49 @@ refusal must never confirm that somebody else's row exists.
 controller compares no role and hard-codes no `'owner'`.
 
 See [SSP3B_REVISIONS.md](SSP3B_REVISIONS.md) §4 and ADR-214.
+
+---
+
+## The marketplace layer (SSP-2B, 2026-08-14)
+
+SSP-1 answered *role × resource*. SSP-3B added the *action* dimension. SSP-2B
+adds the one question neither could ask: **may this COOPERATIVE do it at all** —
+which is a marketplace question, not a role question.
+
+```
+MARKETPLACE DEFAULT      MarketplaceCapability::defaults()   code, versioned
+        ↓
+PER-COOPERATIVE OVERRIDE ts_cooperative_capability           SPARSE: deviations only
+        ↓
+NON-DELEGABLE GUARD      nonDelegable()                      an ENABLE cannot beat it
+        ↓
+ACCESS POLICY            mayPerform()                        membership · governance
+                                                             status · role · action
+                                                             · row ownership
+        ↓
+GRANT or REFUSE
+```
+
+**It is a conjunction, never a substitute.** The capability layer runs *before*
+`CooperativeAccessPolicy` and cannot skip it. A granted capability therefore
+never buys an operator an owner-only act and never crosses a tenant boundary —
+proved by mutation, not asserted.
+
+**A capability is `(resource, action)`** — the key the matrix already uses
+(ADR-229). **Defaults live in code and the table holds only deviations**, so an
+empty table means everybody is on marketplace terms (ADR-230). **Default is the
+absence of a row**, and a reset is a `DELETE` of that one pair.
+
+**Fails closed on:** an unknown capability · an unknown resource or action · an
+inactive membership · a foreign row · a stored ENABLE on something
+non-delegable · an unclassified profile field.
+
+**Non-delegable, permanently** (ADR-231): `capability:manage`,
+`cooperative:verify`, `cooperative:suspend`,
+`catalogue_product:manage_price`, `catalogue_product:manage_tax`,
+`cooperative_product_offer:review`, `product_proposal:review`.
+
+TWIZA may extend a vendor's permissions. It may not extend them into its own
+authority, and the code cannot express the attempt: the administration service
+requires an employee, no front controller may reference it, and the Back Office
+offers one capability per submission with no bulk grant.

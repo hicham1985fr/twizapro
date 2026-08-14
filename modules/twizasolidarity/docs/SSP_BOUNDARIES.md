@@ -257,3 +257,34 @@ price is a second answer.**
 
 Enforced by topic 637, which walks every non-test PHP file and was proved against
 six mutations.
+
+## The vendor foundation (SSP-2B, 2026-08-14)
+
+`writableResources()` was three for two phases. It is now **four**:
+`OFFER` · `OFFER_REVISION` · `PRODUCT_PROPOSAL` · **`COOPERATIVE`**.
+
+That is a deliberate widening and is recorded as one. What the fourth entry
+actually reaches is narrowed twice more:
+
+- **the action matrix** grants the resource only `VIEW` and `EDIT` — never
+  `CREATE` (a cooperative is created by TWIZA), never `SUBMIT` or `WITHDRAW`
+  (a profile is not a proposal);
+- **`ProfileFieldPolicy`** keeps `status`, `verification_status`, `active`,
+  `code`, the coordinates and the external link out of every writer a
+  cooperative can call, and an **unclassified column fails closed to
+  governance** — so a column added next year is not editable by accident today.
+
+**Geography is reviewed, not self-service.** A region is a lever on future
+solidarity allocation, so a cooperative proposes it and an employee applies it
+(ADR-232). The verified value is never overwritten by a proposal.
+
+**Craft specialisation is descriptive** (ADR-233). It creates no offer, makes no
+product supply-eligible, and `OfferSupplyEligibility` has never heard of it. An
+approved offer remains the only authority on what a vendor may supply.
+
+`neverWritableResources()` is unchanged: the ledger, receiving, reservation,
+fulfilment, settlement, return, publication, parity, catalogue product,
+replenishment, price history, **membership** and the audit log.
+
+**No allocation engine was introduced**, no order was assigned, and P17-B
+observation remained `observe` throughout.

@@ -1883,3 +1883,57 @@ exclusion reason" genuinely is the absence of one.
 custom cancellation states, and the postcode→region resolver — both narrower than
 the engine and both removing a limitation the record will otherwise keep
 reporting. **Not started.**
+
+---
+
+## SSP-2B — Vendor profile, capabilities and allocation-ready data — **done** (2026-08-14)
+
+**Schema 23 · module 1.13.0 · three SPARSE tables · no allocation engine.** No
+order assigned, no seller chosen, P17-B still `observe`. See
+[DECISIONS.md](DECISIONS.md) ADR-229…233.
+
+**The capability layer is a conjunction, not a substitute.** Marketplace default
+→ per-cooperative override → non-delegable guard → **the access policy SSP-1 and
+SSP-3B already built**. A granted capability never buys an operator an
+owner-only act and never crosses a tenant boundary; replacing the policy call
+with `allowed => true` fails six assertions.
+
+**A capability is `(resource, action)`** — no second vocabulary (ADR-229), and a
+test walks the action matrix to prove every pair it grants has one.
+
+**Defaults live in code; the table holds only deviations** (ADR-230). Default is
+the **absence of a row**, and a reset is a `DELETE` of that one pair. **The
+migration seeds nothing**, and the existing cooperative kept every permission
+SSP-2/3B/5 gave it — because those are defaults, not rows. All three tables hold
+**0 rows** at closure.
+
+**TWIZA can extend a vendor's permissions but not into its own authority**
+(ADR-231). Seven capabilities are permanently non-delegable, refused **at write
+time and again at read time** — a hand-written `enable` row on `tax:manage` is
+still refused when read.
+
+**`writableResources()` is now four**, and the fourth is narrowed twice more:
+VIEW/EDIT only, and `ProfileFieldPolicy` keeps governance out of every writer a
+cooperative can call, with unclassified columns failing closed (ADR-232).
+**Geography is reviewed, not self-service** — a region is a lever on future
+allocation fairness, so it is proposed and an employee applies it.
+
+**Craft specialisation is descriptive** (ADR-233): native PrestaShop category
+ids, no second taxonomy, creates no offer, and `OfferSupplyEligibility` has never
+heard of it. Proven live — declaring a category left the offer table
+byte-identical.
+
+**12 993 assertions / 0** (+189) · **310 files lint-clean** · **660 diagnostics
+/ 3 known warnings**, seven added and all zero · migration idempotent across
+three runs with **zero drift** · **16 mutations, 16 caught**, 305 files
+byte-identical · **live 55/55, zero fixture residue**.
+
+**Five mutations survived the first pass**, three of them because a guard is
+duplicated read-side and write-side and a single mutation leaves the other
+standing. Two test defects found by mutation and fixed: an assertion that looked
+for the word `capability` in a `DELETE`, which the **table name** contains; and
+a scripted double that routed `ts_cooperative_capability` to the offer branch,
+quietly turning a non-delegable refusal into an ordinary default refusal.
+
+**Next: nothing started.** The vendor foundation now exists; what it is *for* —
+allocation — remains gated on the data P17-B is collecting.

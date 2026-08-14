@@ -5616,3 +5616,106 @@ CLI only, and its own approval.
   `try`, so a failure cannot reach the reservation and fulfilment logic below.
   The observer is switched **OFF** by default, and a row written while off is an
   ERROR diagnostic.
+
+---
+
+### ADR-229 — A capability is `(resource, action)`; there is no second vocabulary
+
+- **Date.** 2026-08-14 (SSP-2B). **Status.** **accepted.**
+- **Context.** The marketplace needs to say "may THIS cooperative do this at
+  all" — a question `CooperativeAction::matrix()` cannot answer, because it
+  answers *role × resource × action*. The obvious move is a new list of
+  capability names: `offer.submit`, `product.propose`, and so on.
+- **Decision.** **A capability key IS `resource:action`.** `offer.submit` is not
+  a new concept — it is `(OFFER_REVISION, SUBMIT)`, which the matrix already
+  expresses and `mayPerform()` already evaluates. A parallel string vocabulary
+  would be a second source of truth for one question.
+- **Consequences.** A test walks `CooperativeAction::matrix()` and asserts every
+  `(resource, action)` it grants somebody has a marketplace capability — so a
+  future phase cannot add a role permission the capability layer does not cover.
+
+---
+
+### ADR-230 — Marketplace defaults live in code; the table holds only deviations
+
+- **Date.** 2026-08-14 (SSP-2B). **Status.** **accepted.**
+- **Decision.** `MarketplaceCapability::defaults()` is authoritative and
+  versioned. `ts_cooperative_capability` is **sparse**: a row exists only where
+  a cooperative differs. **"Default" is the absence of a row, never a stored
+  value**, and a reset is a `DELETE`.
+- **Alternatives.** *(a) A row per capability per cooperative.* Rejected: ~20
+  rows of no information each, and "what is the default?" becomes a question you
+  need a database to answer. *(b) A stored `default` state.* Rejected: it makes
+  a deliberately reset cooperative indistinguishable from one nobody touched.
+- **Consequences.** An empty table means everybody is on marketplace terms —
+  the truth today and the desired steady state. The migration seeds **nothing**,
+  and the existing cooperative keeps every permission SSP-2/3B/5 gave it,
+  because those permissions are defaults rather than rows.
+
+---
+
+### ADR-231 — Some authority is non-delegable, and an override cannot reach it
+
+- **Date.** 2026-08-14 (SSP-2B). **Status.** **accepted.**
+- **Context.** The owner requires that TWIZA be able to **extend** one
+  cooperative's permissions, not only narrow them. That is a real need and it
+  is granted. It also opens the only hole this layer could have.
+- **Decision.** `MarketplaceCapability::nonDelegable()` names the authorities
+  TWIZA never hands over: **granting capabilities itself**, verifying or
+  suspending a seller, the customer price, the tax configuration, and the
+  employee review of offers and proposals. An override naming one is refused
+  **at write time and again at read time** — belt and braces, because a default
+  can be overridden and a rule cannot.
+- **And the capability layer is a CONJUNCTION, never a substitute.** It runs
+  before `CooperativeAccessPolicy::mayPerform()` and cannot skip it, so an
+  ENABLE never buys an operator an owner-only act and never crosses a tenant
+  boundary. Proven by mutation: replacing the policy call with `allowed => true`
+  fails six assertions.
+- **Consequences.** A cooperative can never grant itself anything: the
+  administration service requires an employee id and refuses without one, no
+  front controller may reference it (an ERROR diagnostic watches), and the Back
+  Office has one capability per submission with no bulk grant.
+
+---
+
+### ADR-232 — A vendor maintains the harmless half of its own record
+
+- **Date.** 2026-08-14 (SSP-2B). **Status.** **accepted.**
+- **Decision.** Profile fields are classified in three: **self-service**
+  (telephone, email, website, address lines, postcode, display name,
+  description) applied directly; **reviewed** (legal name, ICE, registration
+  number, tax identifier, **and geography**) proposed and applied only by an
+  employee; **governance** (`status`, `verification_status`, `active`, `code`,
+  coordinates, external link) not editable and not proposable. An unclassified
+  column **fails closed to governance**.
+- **Why geography is reviewed rather than self-service.** A telephone number is
+  a fact the cooperative knows best and nobody profits from mis-stating. A
+  **region** is different: the architecture review established that locality
+  will weigh in solidarity allocation, so a self-served region is a lever on
+  future opportunity.
+- **Consequences.** `writableResources()` gains its fourth entry —
+  `COOPERATIVE`, the first widening since SSP-3B — and it is narrowed twice
+  more: the action matrix grants only VIEW and EDIT (no CREATE, SUBMIT or
+  WITHDRAW), and `ProfileFieldPolicy` keeps governance out of every writer a
+  cooperative can call. A proposed change **never overwrites the verified
+  value**, and one pending change per field is enforced by the ADR-211
+  generated-column pattern.
+
+---
+
+### ADR-233 — Craft specialisation is descriptive; it is never supply eligibility
+
+- **Date.** 2026-08-14 (SSP-2B). **Status.** **accepted.**
+- **Context.** A vendor should be able to say what it makes. The temptation is
+  to let that answer whether it may supply a product.
+- **Decision.** A specialisation is a **declaration**, stored as native
+  PrestaShop category ids. It creates no offer, makes no product
+  supply-eligible, and is never consulted by `OfferSupplyEligibility`. **An
+  approved offer remains the only authority on what a vendor may supply**
+  (ADR-205, ADR-212). A cooperative may specialise in a category and remain
+  ineligible for every product in it.
+- **Consequences.** Enforced three ways: the profile service names no offer
+  class at all; `OfferSupplyEligibility` contains no reference to a category;
+  and `specialisation_used_as_eligibility` is an **ERROR** diagnostic scanning
+  every supply path. Native category ids are reused rather than a second
+  taxonomy built.
