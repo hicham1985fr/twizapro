@@ -27114,7 +27114,7 @@ function (TestRunner $r) {
        it, order 12 event 3 and order 1 event 23 would collide. */
     $a = $I::fingerprint($I::SCOPE_ORDER, 12, null, 3, 'delivered', 'not_applicable',
         'safe', 'order_state_mapping', 'v1');
-    $b = $I::fingerprint($I::SCOPE_ORDER, 1, null, 223, 'delivered', 'not_applicable',
+    $b = $I::fingerprint($I::SCOPE_ORDER, 1, null, 23, 'delivered', 'not_applicable',
         'safe', 'order_state_mapping', 'v1');
     $r->assert($a !== $b, 'adjacent numeric fields cannot collide');
 

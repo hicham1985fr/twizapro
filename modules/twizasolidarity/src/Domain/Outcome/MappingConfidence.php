@@ -59,17 +59,15 @@ final class MappingConfidence
         return $value !== null && in_array($value, self::all(), true);
     }
 
-    /**
-     * True only for SAFE.
+    /*
+     * There was an `isSettled()` here. It had no caller and no test, and a
+     * mutation flipping it to `!== UNKNOWN` — which would let REVIEW_REQUIRED
+     * pass as usable — survived the whole suite untouched.
      *
-     * Written as an explicit identity rather than "not unknown", so that
-     * REVIEW_REQUIRED can never drift into the usable set by the addition of
-     * some future third doubtful value.
+     * It was removed rather than given a test. `mayNameAParty()` below already
+     * states that identity in the one place it is load-bearing, and a second,
+     * uncalled copy of a rule is how the two versions drift apart.
      */
-    public static function isSettled(?string $value): bool
-    {
-        return $value === self::SAFE;
-    }
 
     /** True when an owner decision is outstanding for this entry. */
     public static function awaitsOwner(?string $value): bool
