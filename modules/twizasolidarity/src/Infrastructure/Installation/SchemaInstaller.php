@@ -137,6 +137,13 @@ class SchemaInstaller
         'ts_allocation_opportunity',
         'ts_allocation_candidate',
         'ts_allocation_shadow',
+        /* schema 23 — what TWIZA granted this vendor beyond marketplace
+           terms, what it says it makes, and what it asked to correct in
+           its own verified identity. Evidence of governance, kept
+           whether or not it was ever exercised (SSP-2B). */
+        'ts_cooperative_capability',
+        'ts_cooperative_category',
+        'ts_cooperative_profile_change',
     ];
 
     /**
@@ -246,6 +253,13 @@ class SchemaInstaller
         'ts_allocation_opportunity',
         'ts_allocation_candidate',
         'ts_allocation_shadow',
+        /* schema 23 — what TWIZA granted this vendor beyond marketplace
+           terms, what it says it makes, and what it asked to correct in
+           its own verified identity. Evidence of governance, kept
+           whether or not it was ever exercised (SSP-2B). */
+        'ts_cooperative_capability',
+        'ts_cooperative_category',
+        'ts_cooperative_profile_change',
     ];
 
     /**
@@ -379,6 +393,14 @@ class SchemaInstaller
             'ts_allocation_opportunity',
             'ts_allocation_candidate',
             'ts_allocation_shadow',
+        ],
+        /* Schema 23 — the vendor foundation (SSP-2B, ADR-229…232). Three
+           SPARSE tables: an empty capability table means every cooperative
+           is on marketplace terms, which is the truth and the goal. */
+        '23' => [
+            'ts_cooperative_capability',
+            'ts_cooperative_category',
+            'ts_cooperative_profile_change',
         ],
     ];
 

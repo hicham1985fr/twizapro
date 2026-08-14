@@ -2619,3 +2619,111 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_shadow` (
   UNIQUE KEY `uq_ts_shadow_policy` (`id_ts_allocation_opportunity`, `policy_id`),
   KEY `idx_ts_shadow_policy` (`policy_id`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SSP-2B — VENDOR CAPABILITIES, SPECIALISATION AND PROFILE REVIEW (schema 23)
+
+   ┌────────────────────────────────────────────────────────────────────────┐
+   │  THREE SPARSE TABLES. NONE OF THEM ADDS A COLUMN TO `ts_cooperative`,  │
+   │  AND NONE OF THEM STORES A DEFAULT.                                    │
+   └────────────────────────────────────────────────────────────────────────┘
+
+   The marketplace default for every capability lives in code, versioned, in
+   `MarketplaceCapability::defaults()`. These tables hold only DEVIATIONS —
+   so an empty table means "everybody is on marketplace terms", which is both
+   the truth today and the desired steady state (ADR-230).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_capability` (
+  `id_ts_cooperative_capability` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+
+  /* `resource:action` — the key `CooperativeAction::matrix()` already uses.
+     There is no second vocabulary (ADR-229). */
+  `capability` VARCHAR(64) NOT NULL,
+
+  /* `enable` or `disable` ONLY. "default" is the ABSENCE of a row, never a
+     stored value, or a cooperative on marketplace terms would be
+     indistinguishable from one somebody deliberately reset. */
+  `override_state` VARCHAR(16) NOT NULL,
+
+  /* WHO, WHEN AND WHY. An override with no employee behind it is a
+     permission nobody granted, and a diagnostic reports one. */
+  `granted_by_employee` INT UNSIGNED NOT NULL,
+  `reason` VARCHAR(255) NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_cooperative_capability`),
+  /* One statement per capability per cooperative. Two rows disagreeing about
+     the same question is a state the database refuses to hold. */
+  UNIQUE KEY `uq_ts_capability_pair` (`id_ts_cooperative`, `capability`),
+  KEY `idx_ts_capability_cooperative` (`id_ts_cooperative`),
+  KEY `idx_ts_capability_key` (`capability`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_category` (
+  `id_ts_cooperative_category` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+
+  /* A NATIVE PrestaShop category id. The catalogue taxonomy is not
+     duplicated — TWIZA owns the catalogue, and a second tree would be a
+     second answer to "what is this product" (ADR-224's habit, applied to
+     categories). */
+  `id_category` INT UNSIGNED NOT NULL,
+
+  /* WHO SAID SO. A specialisation is descriptive, so the cooperative
+     maintains it directly; the column records that rather than implying an
+     approval that did not happen. */
+  `declared_by_customer` INT UNSIGNED NULL DEFAULT NULL,
+  `declared_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_cooperative_category`),
+  UNIQUE KEY `uq_ts_coop_category` (`id_ts_cooperative`, `id_category`),
+  KEY `idx_ts_coop_category_cat` (`id_category`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_profile_change` (
+  `id_ts_cooperative_profile_change` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+
+  /* ONE FIELD PER ROW. A batched "profile change" would have to be approved
+     or refused whole, and an employee who accepts a corrected ICE should not
+     be forced to accept a region change in the same click. */
+  `field` VARCHAR(48) NOT NULL,
+
+  /* The verified value AS IT STOOD when the change was proposed. Kept so an
+     approval can be shown to have replaced something specific, and so a
+     rejected proposal leaves the old value provably untouched. */
+  `current_value` VARCHAR(255) NULL DEFAULT NULL,
+  `proposed_value` VARCHAR(255) NULL DEFAULT NULL,
+
+  `status` VARCHAR(16) NOT NULL DEFAULT 'pending',
+  `requested_by_customer` INT UNSIGNED NOT NULL,
+  `requested_at` DATETIME NOT NULL,
+  `reviewed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `reviewed_at` DATETIME NULL DEFAULT NULL,
+  `review_reason` VARCHAR(255) NULL DEFAULT NULL,
+
+  /* ONE PENDING CHANGE PER FIELD PER COOPERATIVE, enforced by MariaDB with
+     the ADR-211 generated-column pattern: the key carries a value while the
+     row is pending and NULL once it is decided, and a UNIQUE index ignores
+     NULLs — so any number of decided proposals for the same field coexist,
+     which is what keeping evidence means. */
+  `pending_key` CHAR(64)
+      GENERATED ALWAYS AS (
+          IF(`status` = 'pending',
+             SHA2(CONCAT(`id_ts_cooperative`, '|', `field`), 256),
+             NULL)
+      ) STORED,
+
+  `created_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_cooperative_profile_change`),
+  UNIQUE KEY `uq_ts_profile_change_pending` (`pending_key`),
+  KEY `idx_ts_profile_change_coop` (`id_ts_cooperative`, `status`),
+  KEY `idx_ts_profile_change_status` (`status`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
