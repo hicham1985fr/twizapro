@@ -2807,3 +2807,67 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_geo_postcode` (
   KEY `idx_ts_geo_postcode_region` (`id_ts_geo_region`),
   KEY `idx_ts_geo_postcode_city` (`id_ts_geo_city`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ─────────────────────────────────────────────────────────────────────────
+   P17-B.1 — the order outcome log.
+
+   APPEND-ONLY. Nothing in the application updates or deletes a row here.
+   A correction is a NEW row that contradicts an old one, and both survive:
+   the point of the log is to make an earlier reading of an order legible
+   after the reading has changed.
+
+   It records FACTS AND ATTRIBUTION SEPARATELY, because an order status says
+   what happened and never says who caused it. Seven of this store's states
+   are cancellations and only two of them name a party.
+   ───────────────────────────────────────────────────────────────────────── */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_outcome` (
+  `id_ts_order_outcome` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* WHAT THE FACT IS ABOUT. `scope` is 'order' for everything this phase
+     produces; 'line' and 'fulfilment' exist so that finer granularity later
+     is an added row rather than a migration of every row already written. */
+  `scope` VARCHAR(16) NOT NULL DEFAULT 'order',
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_order_detail` INT UNSIGNED NULL DEFAULT NULL,
+
+  /* WHERE IT CAME FROM. The state and the history event are kept so that a
+     recorded fact can be traced back to the exact moment that produced it —
+     16 orders visit the same state twice, and without the event id the second
+     visit would be indistinguishable from the first. */
+  `id_order_state` INT UNSIGNED NULL DEFAULT NULL,
+  `id_order_history` INT UNSIGNED NULL DEFAULT NULL,
+
+  `outcome` VARCHAR(48) NOT NULL,
+  `attribution` VARCHAR(32) NOT NULL,
+
+  /* DOUBT, CARRIED. Without this column a certain reading and a disputed one
+     are the same row, and everything downstream counts them alike. */
+  `confidence` VARCHAR(24) NOT NULL,
+  `provenance` VARCHAR(40) NOT NULL,
+  `map_version` VARCHAR(48) NOT NULL,
+
+  /* THE SELLER, IF THERE GENUINELY WAS ONE. Nullable because for every order
+     in this store there is not: production holds zero fulfilment and zero
+     settlement lines, the only two places an order can acquire a seller.
+     `seller_involved` is stored rather than inferred from `id_seller` so that
+     "a seller was involved but is not identified" remains expressible. */
+  `id_seller` INT UNSIGNED NULL DEFAULT NULL,
+  `seller_involved` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
+  /* WHEN THE FACT HAPPENED, which is not when it was recorded. */
+  `observed_at` DATETIME NOT NULL,
+  `recorded_at` DATETIME NOT NULL,
+  `recorded_by_actor_type` VARCHAR(16) NOT NULL DEFAULT 'system',
+  `recorded_by_actor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* IDEMPOTENCY, ENFORCED BY THE DATABASE. Re-observation is a duplicate key,
+     not an application-level check that a second process could race. */
+  `fingerprint` CHAR(40) NOT NULL,
+
+  PRIMARY KEY (`id_ts_order_outcome`),
+  UNIQUE KEY `uq_ts_order_outcome_fingerprint` (`fingerprint`),
+  KEY `idx_ts_order_outcome_order` (`id_order`, `scope`),
+  KEY `idx_ts_order_outcome_fact` (`outcome`, `confidence`),
+  KEY `idx_ts_order_outcome_seller` (`id_seller`, `seller_involved`),
+  KEY `idx_ts_order_outcome_observed` (`observed_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

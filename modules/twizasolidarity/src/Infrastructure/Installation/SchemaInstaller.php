@@ -147,6 +147,8 @@ class SchemaInstaller
         /* schema 24 — the geography resolver's reference */
         'ts_geo_alias',
         'ts_geo_postcode',
+        /* schema 25 — the append-only order outcome log */
+        'ts_order_outcome',
     ];
 
     /**
@@ -269,6 +271,11 @@ class SchemaInstaller
            work somebody did rather than a cache (P17-B.2). */
         'ts_geo_alias',
         'ts_geo_postcode',
+        /* schema 25 — how this store's orders were read, and under which
+           mapping version. Append-only evidence that cannot be recomputed:
+           re-deriving it later would produce today's reading of history,
+           not the reading that was actually recorded (P17-B.1). */
+        'ts_order_outcome',
     ];
 
     /**
@@ -418,6 +425,13 @@ class SchemaInstaller
         '24' => [
             'ts_geo_alias',
             'ts_geo_postcode',
+        ],
+        /* Schema 25 — the order outcome log (P17-B.1, ADR-242…244). ONE
+           table, append-only, and empty on arrival: eight of this store's
+           31 order states still await an owner decision, so nothing is
+           backfilled under a mapping version that is about to change. */
+        '25' => [
+            'ts_order_outcome',
         ],
     ];
 
