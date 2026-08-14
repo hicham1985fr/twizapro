@@ -99,6 +99,52 @@ records consequences *after* it.
 11. No PrestaShop core modification. No overrides. Hooks, services, controllers and own tables only.
 12. Install and uninstall are safe; business data is never destroyed except through an explicit
     administrative action.
+13. **Every user-facing string ships translated in French and Arabic, in the same phase that
+    introduces it.** A phase is not done while a screen it added still speaks English.
+
+## 7.1 Translation is part of the work, not a follow-up
+
+**The rule.** A new `{l s='…' d='Modules.Twizasolidarity.X'}` or `->trans(…)` is not finished
+until the matching `<trans-unit>` exists in **both** catalogues:
+
+```
+translations/fr-FR/ModulesTwizasolidarity{Admin,Shop}.fr-FR.xlf
+translations/ar-SA/ModulesTwizasolidarity{Admin,Shop}.ar-SA.xlf
+```
+
+**Why this is a principle and not a preference.** The shop's default language is **Arabic**, and
+its operators read Arabic and French — not English. A screen that renders English is not
+"untranslated", it is **unusable by the people it was built for**. The 2026-08-14 audit found
+**121 Back Office strings** that had shipped across several accepted phases and were displaying in
+English in both languages: the whole *Cooperative accounts* screen, both proposal panels on the
+offers screen, and the availability preview. Every one of those phases had passed its own tests.
+
+**What is required, per string**
+
+| | |
+| --- | --- |
+| `id` | exactly `sha1(source)` — the loader matches on it, and a hand-written id silently never resolves |
+| Domain | `…Admin` for Back Office, `…Shop` for the front office. `controllers/front/` uses **Shop** |
+| Both files | fr-FR **and** ar-SA. A unit in one and not the other is a defect the parity check catches |
+| Placeholders | `%code%`, `%n%`, `%customer%` … reproduced **exactly** in both targets |
+| Arabic | actually in Arabic script. English left in a `<target>` is worse than a missing unit, because it looks translated |
+
+**What does not need translating.** A French target identical to its English source is often
+correct — *Note*, *Province*, *Latitude*, *Migration*, *Inspection*, *Publication*. `ICE` stays
+`ICE` in Arabic: it is what a Moroccan reads on a company record.
+
+**Verify before closing a phase.** Extract every `{l …}` and `->trans(…)` from `.tpl` and `.php`,
+resolve each to `sha1(source)`, and assert it exists in both catalogues. Do not trust a regex that
+stops at the first quote — `{l s='…' sprintf=[…] d='…'}` and `{l s='…' js=1 d='…'}` are real, and a
+naive pattern reports false gaps and hides true ones.
+
+**PrestaShop caches compiled catalogues** in `var/cache/prod/translations/` and, in production
+mode, **does not re-check freshness**. After editing a `.xlf`, remove `catalogue.*.php` and
+`catalogue.*.php.meta` from that directory — and nothing else in `var/cache`.
+
+**A translator resolves only the CONTEXT language.** Asking `trans(..., 'fr-FR')` while the context
+language is Arabic returns the English source and looks exactly like a broken catalogue. Set
+`Context::getContext()->language` before verifying.
 
 ## 8. V1 boundaries (in scope)
 
