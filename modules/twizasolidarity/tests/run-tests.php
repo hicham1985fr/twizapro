@@ -2084,6 +2084,31 @@ function accepted_module_hooks(): array
  * Returns '' when the table is absent, so a caller can tell "no such table"
  * from "the table declares nothing".
  */
+/**
+ * Every PHP file under a directory, or [] when it does not exist.
+ *
+ * @return string[]
+ */
+function ts_source_files_under(string $directory): array
+{
+    if (!is_dir($directory)) {
+        return [];
+    }
+
+    $out = [];
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory));
+
+    foreach ($iterator as $info) {
+        if ($info->isFile() && $info->getExtension() === 'php') {
+            $out[] = $info->getPathname();
+        }
+    }
+
+    sort($out);
+
+    return $out;
+}
+
 function ts_create_table_block(string $sql, string $table): string
 {
     $start = strpos($sql, 'PREFIX_' . $table . '` (');
@@ -26250,6 +26275,136 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($cli, $network) === false,
             'and makes no network request (' . $network . ') — §5 forbids runtime scraping');
     }
+});
+
+$r->test('662. GEO-DATA-1B: which source owns which fact, and what a disagreement means',
+function (TestRunner $r) use ($moduleDir) {
+    $P = \Twiza\Solidarity\Infrastructure\Geography\CompositeSourcePolicy::class;
+
+    /* ── NOTHING EXTERNAL WRITES A REGION. §4, as code. ── */
+    $r->assertSame(['TWIZA'], $P::precedence()[$P::FACT_REGION_IDENTITY],
+        'region identity belongs to TWIZA and to nobody else');
+
+    foreach ([$P::SOURCE_LOCALITIES, $P::SOURCE_QUARTIERS, $P::SOURCE_AGENCIES,
+        $P::SOURCE_CROSSWALK] as $source) {
+        $r->assert(!$P::maySupply($source, $P::FACT_REGION_IDENTITY),
+            $source . ' may NOT supply a region identity');
+    }
+
+    /* ── AN ALIAS IS A HUMAN DECISION, NOT A SOURCE'S. ── */
+    $r->assertSame(['OWNER'], $P::precedence()[$P::FACT_ALIAS], 'aliases are owner-governed');
+    $r->assert(!$P::maySupply($P::SOURCE_QUARTIERS, $P::FACT_ALIAS),
+        'and no register may create one by itself');
+
+    /* ── SOURCE B CANNOT PLACE ITSELF. The whole composite problem. ── */
+    $r->assert($P::carriesHierarchy($P::SOURCE_LOCALITIES), 'Source A carries a hierarchy');
+    $r->assert(!$P::carriesHierarchy($P::SOURCE_QUARTIERS),
+        'SOURCE B DOES NOT — it has no region and no province column at all');
+    $r->assert(!$P::carriesHierarchy($P::SOURCE_AGENCIES),
+        'nor does the agency register, whose region field is pre-2015');
+    $r->assert($P::carriesHierarchy($P::SOURCE_CROSSWALK), 'a crosswalk exists to supply exactly that');
+
+    /* ── PRECEDENCE IS DETERMINISTIC AND DOES NOT DEPEND ON ARGUMENT ORDER. ── */
+    $r->assertSame($P::SOURCE_LOCALITIES,
+        $P::winner($P::FACT_POSTCODE, $P::SOURCE_LOCALITIES, $P::SOURCE_QUARTIERS),
+        'A outranks B for a postcode');
+    $r->assertSame($P::SOURCE_LOCALITIES,
+        $P::winner($P::FACT_POSTCODE, $P::SOURCE_QUARTIERS, $P::SOURCE_LOCALITIES),
+        'AND THE ANSWER IS THE SAME WHICHEVER WAY ROUND IT IS ASKED');
+    $r->assertSame($P::SOURCE_CROSSWALK,
+        $P::winner($P::FACT_HIERARCHY, $P::SOURCE_LOCALITIES, $P::SOURCE_CROSSWALK),
+        'an administrative crosswalk outranks a postal register on hierarchy');
+    $r->assertSame('', $P::winner($P::FACT_REGION_IDENTITY, $P::SOURCE_LOCALITIES, $P::SOURCE_QUARTIERS),
+        'and neither may win a fact neither may supply');
+
+    /* ── POSTCODE SEMANTICS ARE NOT ONE THING (§16). ── */
+    $r->assertSame($P::SEMANTIC_LOCALITY, $P::semanticsOf($P::SOURCE_LOCALITIES), 'A: locality codes');
+    $r->assertSame($P::SEMANTIC_QUARTIER, $P::semanticsOf($P::SOURCE_QUARTIERS), 'B: quartier codes');
+    $r->assertSame($P::SEMANTIC_AGENCY, $P::semanticsOf($P::SOURCE_AGENCIES), 'agencies: office codes');
+    $r->assertSame($P::SEMANTIC_UNKNOWN, $P::semanticsOf('some-scraped-list'),
+        'and an unknown source has UNCERTAIN semantics, never a default');
+
+    $r->assert($P::semanticsCompatible($P::SEMANTIC_LOCALITY, $P::SEMANTIC_QUARTIER),
+        'a locality code and a quartier code both answer "where is this address"');
+    $r->assert(!$P::semanticsCompatible($P::SEMANTIC_LOCALITY, $P::SEMANTIC_AGENCY),
+        'AN AGENCY CODE ANSWERS A DIFFERENT QUESTION and is never merged in');
+    $r->assert(!$P::semanticsCompatible($P::SEMANTIC_QUARTIER, $P::SEMANTIC_UNKNOWN),
+        'nor is anything whose semantics are unknown');
+
+    /* ── A PRE-2015 POSTAL REGION IS NEVER CURRENT GEOGRAPHY (§6). ── */
+    $r->assert(!$P::isCurrentAdministrativeLabel($P::SOURCE_AGENCIES, 'REGION_POSTALE'),
+        'the agency register\'s region field is PRE-2015 and cannot determine a current region');
+    $r->assert($P::isCurrentAdministrativeLabel($P::SOURCE_LOCALITIES, 'REGION_POSTALE'),
+        'while the 2018 locality edition was relabelled to the twelve');
+    $r->assert(!$P::isCurrentAdministrativeLabel($P::SOURCE_QUARTIERS, 'VILLE'),
+        'and a city name is not an administrative region label at all');
+
+    /* ── A DISAGREEMENT IS AMBIGUITY, NOT A CHOICE. ── */
+    $r->assertSame('MA-04', $P::reconcilePostcode('MA-04', 'MA-04'), 'agreement resolves');
+    $r->assertSame('MA-04', $P::reconcilePostcode('MA-04', null), 'one source alone resolves');
+    $r->assertSame('MA-06', $P::reconcilePostcode(null, 'MA-06'), 'from either side');
+    $r->assertSame('', $P::reconcilePostcode('MA-04', 'MA-06'),
+        'AND A DISAGREEMENT RESOLVES NOTHING — no winner is picked');
+    $r->assertSame('', $P::reconcilePostcode('MA-06', 'MA-04'),
+        'whichever way round the two are given');
+
+    /* ── A PROVINCE CONTRADICTION IS NEVER SETTLED BY VOTE.
+          ┌────────────────────────────────────────────────────────────┐
+          │  WRITTEN BECAUSE A MUTATION SURVIVED.                       │
+          └────────────────────────────────────────────────────────────┘
+          The decision lived in the CLI, where nothing could see it, and a
+          mutation that resolved Errachidia to the 45-row majority passed the
+          whole suite. The evidence for MA-08 is genuinely good — HCP and
+          decree n°2.15.10 both place Errachidia in Drâa-Tafilalet — and the
+          vote is still not the reason. ── */
+    $r->assertSame('', $P::settleProvinceContradiction(['MA-08' => 45, 'MA-03' => 1]),
+        'a 45-to-1 split settles NOTHING');
+    $r->assertSame('', $P::settleProvinceContradiction(['MA-03' => 1, 'MA-08' => 45]),
+        'and the order the votes arrive in changes nothing either');
+    $r->assertSame('', $P::settleProvinceContradiction(['MA-08' => 999, 'MA-03' => 1]),
+        'nor does the size of the majority');
+    $r->assertSame('MA-08', $P::settleProvinceContradiction(['MA-08' => 45]),
+        'while an uncontradicted province simply resolves');
+    $r->assertSame('', $P::settleProvinceContradiction([]), 'and no votes resolve nothing');
+
+    /* The CLI must ASK the policy rather than decide for itself. */
+    $transformer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/cli/geography-transform-bam.php'));
+
+    $r->assert(strpos($transformer, 'settleProvinceContradiction') !== false,
+        'the transformer asks the policy to settle a contradiction');
+    $r->assert(!preg_match('/\$regionCode\s*=\s*[\'"]MA-[0-9]{2}[\'"]/', $transformer),
+        'AND NEVER HARD-CODES A REGION FOR ONE');
+
+    /* ── EVERY CONFLICT CLASS IS NAMED (§12). ── */
+    $classes = $P::conflictClasses();
+
+    foreach (['spelling', 'postcode_many_cities', 'city_many_postcodes',
+        'province_many_regions', 'historical_vs_current', 'agency_vs_locality',
+        'source_version', 'recent_but_weaker'] as $class) {
+        $r->assert(isset($classes[$class]), 'the conflict class "' . $class . '" is named');
+    }
+
+    /* ── THE POLICY IS PURE: no I/O anywhere in it. ── */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Geography/CompositeSourcePolicy.php'));
+
+    foreach (['Db::', '->insert(', '->update(', 'file_get_contents', 'fopen',
+        'curl_', 'Configuration::'] as $forbidden) {
+        $r->assert(strpos($code, $forbidden) === false,
+            'the policy performs no ' . $forbidden . ' — it decides, it does not act');
+    }
+
+    /* ── AND NOTHING IN THE MODULE IMPORTS IT ON A REQUEST PATH. ── */
+    $callers = [];
+
+    foreach (ts_source_files_under($moduleDir . '/controllers') as $path) {
+        if (strpos(strip_php_comments((string) file_get_contents($path)), 'CompositeSourcePolicy') !== false) {
+            $callers[] = basename($path);
+        }
+    }
+
+    $r->assertSame([], $callers, 'no controller reaches for the source policy');
 });
 
 exit($r->summary());
