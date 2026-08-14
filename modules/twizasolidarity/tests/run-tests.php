@@ -26527,17 +26527,48 @@ function (TestRunner $r) use ($moduleDir) {
         'so Rabat resolves to nothing — which is the 23.6%-vs-80.9% difference');
 
     /* ── ERRACHIDIA: RECORDED, INERT, AND SEPARATE. ── */
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  RESTATED AT GEO-DATA-1C. D4 WAS ANSWERED.                       │
+       └──────────────────────────────────────────────────────────────────┘
+
+       These two assertions pinned "still a proposal" and "not applied", which
+       was the accepted invariant until the owner approved D4. The invariant
+       that MATTERS is not that the correction is inert — it is that it can
+       never become a generic "majority wins" rule. That is what is asserted
+       now, and it is a stronger claim than the one it replaces. */
     $correction = $X::proposedErrachidiaCorrection();
-    $r->assertSame('MA-08', $correction['twiza_region_code'], 'the proposal names Drâa-Tafilalet');
-    $r->assertSame('proposed_awaiting_owner_approval', $correction['status'],
-        'and says it is only a proposal');
+    $r->assertSame('MA-08', $correction['twiza_region_code'], 'the correction names Drâa-Tafilalet');
+    $r->assertSame('approved_d4_geo_data_1c', $correction['status'],
+        'and records the approval that made it applicable');
+    $r->assert(isset($correction['approved']) && $correction['approved'] !== '',
+        'naming when and by which decision');
     $r->assert(strpos($correction['provenance'], '2-15-40') !== false,
         'citing the decree that fixed the regions');
     $r->assert(strpos($correction['provenance'], 'HCP') !== false, 'and HCP');
     $r->assert(strpos($correction['corroboration'], 'MEKNES') !== false,
         'with the pre-2015 label that identifies it as relabelling residue');
-    $r->assert(!$X::errachidiaCorrectionApplies(),
-        'AND IT IS NOT APPLIED — D4 has not been answered');
+    $r->assert($X::errachidiaCorrectionApplies(), 'and it is now applied');
+
+    /* ── AND IT IS STILL NOT A MAJORITY RULE. ──
+       The policy did not change its mind: a 45-to-1 split still settles
+       nothing. What changed is that a person decided, for one source and one
+       province, with the evidence recorded. */
+    $P = \Twiza\Solidarity\Infrastructure\Geography\CompositeSourcePolicy::class;
+    $r->assertSame('', $P::settleProvinceContradiction(['MA-08' => 45, 'MA-03' => 1]),
+        'a 45-to-1 split STILL settles nothing by itself');
+
+    $r->assert($X::appliesTo($P::SOURCE_LOCALITIES, 'ERRACHIDIA'),
+        'the correction applies to Source A / Errachidia');
+    $r->assert($X::appliesTo($P::SOURCE_LOCALITIES, 'errachidia '),
+        'keyed on identity, so spelling noise does not lose it');
+    $r->assert(!$X::appliesTo($P::SOURCE_QUARTIERS, 'ERRACHIDIA'),
+        'AND NOT TO ANOTHER SOURCE');
+    $r->assert(!$X::appliesTo($P::SOURCE_LOCALITIES, 'TAOURIRT'),
+        'NOR TO ANOTHER PROVINCE — it is one row, not a mechanism');
+    $r->assertSame('MA-08', $X::correctedRegionFor($P::SOURCE_LOCALITIES, 'ERRACHIDIA'),
+        'and it yields exactly the approved region');
+    $r->assertSame('', $X::correctedRegionFor($P::SOURCE_LOCALITIES, 'BERKANE'),
+        'while any other contradicted province would still be refused');
 
     $r->assert(!isset($loaded['rows'][\Twiza\Solidarity\Infrastructure\Geography\BamSourceMapping::identity('ERRACHIDIA')]),
         'the correction is NOT smuggled into the crosswalk — it is a different kind of claim');
