@@ -2072,3 +2072,47 @@ Historical data is unchanged and is not claimed to improve.
 
 **Next: nothing started.** The national geography dataset remains the open owner
 decision from P17-B.2.
+
+## GEO-DATA-1 — authoritative Morocco geography: assessed, not imported
+
+**No schema change · no version change · 2026-08-14 · SOURCE APPROVAL REQUIRED.**
+
+P17-B.2 stopped short of inventing a national dataset. This phase found a real
+one, proved it imports cleanly, measured exactly what it would buy — and
+stopped at the governance gate, because §7/§35 reserve source approval for the
+owner.
+
+**The source.** *Codes postaux des localités*, published by **Poste Maroc /
+Barid Al-Maghrib** on **data.gov.ma**, Morocco's official open data portal,
+under **ODbL**. Official publisher, official portal, documented licence.
+
+**It maps cleanly.** 14 source labels → **12 of 12 governed regions**, 0
+unmapped. **75 provinces** — exactly Morocco's 13 prefectures + 62 provinces.
+1723 localities, 1724 postcode mappings, all unambiguous, **0 referential
+orphans**, byte-identical across two runs.
+
+**46 rows refused, none guessed.** `ERRACHIDIA` is labelled MA-08 on 45 rows and
+MA-03 on one. A 45-to-1 majority is still a guess, so all 46 are refused and the
+split is reported for the owner to settle at source.
+
+**And here is the finding that matters.** Projected against real data, with the
+resolver's own vocabulary:
+
+| population | total | would resolve |
+|---|---|---|
+| all Moroccan addresses | 853 | 20 (**2.3%**) |
+| **addresses used by orders** | **602** | **0 (0.0%)** |
+| historical Quick Order addresses | 708 | 0 (0.0%) |
+| QO-GEO-1-compliant addresses | 89 | 20 (**22.5%**) |
+
+**Zero.** The file is a *rural and secondary locality* register: it carries no
+`10000`, `20000`, `30000`, `40000`, `80000` or `90000`, and skips the `10` and
+`20` prefixes entirely. This shop's orders are urban.
+
+**13 424 twizasolidarity assertions / 0** (+70) · **185 quickorder / 0** ·
+**671 diagnostics / the same 3 known warnings** · **live 73/73, zero residue** ·
+**45 mutations re-run, 43 caught**, the two by-design survivors unchanged, 366
+files byte-identical · **no production geography imported**.
+
+**Next: the owner's decision on the source**, and a second resource for urban
+postcodes. Allocation weighting remains unjustifiable on 0% order coverage.

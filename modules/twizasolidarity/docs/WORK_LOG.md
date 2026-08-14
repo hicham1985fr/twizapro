@@ -3914,3 +3914,46 @@ unchanged, 602 orders unchanged, observation still `observe`, no schema change
 in either module. 145 → 185 quickorder assertions / 0. 13 354 twizasolidarity
 assertions / 0. 671 diagnostics / the same 3 known warnings. 16 mutations, 16
 caught, 364 files byte-identical. Zero TEST residue.
+
+## 2026-08-14 — GEO-DATA-1: the dataset is real, and it resolves nothing
+
+I found the authoritative source quickly — Poste Maroc publishes locality
+postcodes on data.gov.ma under ODbL, which is about as good as provenance gets.
+It maps onto the twelve governed regions with 14 labels and no leftovers, and
+produces exactly 75 provinces, which is Morocco's official 13 prefectures plus
+62 provinces. That number arriving by itself was the moment I believed the
+mapping.
+
+Then I measured what it would buy, and the answer is **0% of order addresses**.
+The file has no `10000` and no `20000`; its prefixes skip the `10` and `20`
+series entirely. It is a rural register, and this shop sells to cities. The two
+real order addresses on the whole shop carry `10000 / Rabat`, and `10000` is in
+neither BAM register — the agency file lists `10002`, `10003`, `10004`, because
+BAM registers agencies and localities, not the round code customers type.
+
+So the honest recommendation is not "import it". It is "import it for what it is
+worth — provinces and rural coverage — and find a second source for urban
+postcodes", and that is the owner's call to make.
+
+**Three defects, all mine, all caught by things built earlier.**
+
+The importer's §6 name-collision gate refused my file because I hashed raw
+source strings: `"TAOURIRT "` and `TAOURIRT` became two provinces. Then, fixing
+that, I folded the input but not the lookup table — `identity("L'ORIENTAL")` is
+`L ORIENTAL`, the table was still keyed with the apostrophe, and 142 rows
+vanished into "unmapped" while the transform cheerfully reported success with
+**eleven** regions. Then the new test caught that `sha1()` is lower-case hex
+while `GeographyValidator::CODE_PATTERN` is upper-case only: the import worked,
+but solely because MySQL's collation is case-insensitive. That last one would
+have survived every functional test and died on a collation change years later.
+
+The `ERRACHIDIA` contradiction — 45 rows saying one region, 1 saying another —
+is the case I am most confident about. Errachidia is obviously in
+Drâa-Tafilalet. The transformer still refuses all 46 rows, because a 45-to-1
+majority is a vote, not a fact, and a tool that outvotes its source once will do
+it again where I am not watching.
+
+Nothing production moved. Thirteen fingerprints identical, the twelve regions
+untouched, all four geography tables still empty, 858 addresses and 602 orders
+unchanged, observation still `observe`, no schema and no version change in
+either module.
