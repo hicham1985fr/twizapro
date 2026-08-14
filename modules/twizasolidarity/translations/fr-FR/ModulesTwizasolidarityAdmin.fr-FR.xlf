@@ -6037,6 +6037,138 @@
         <source>The observer treats an unresolved locality as a reason to stop</source>
         <target>L’observateur traite une localité non résolue comme une raison de s’arrêter</target>
       </trans-unit>
+      <trans-unit id="226f65936e6d6df17b5bcad68169981c75960f83" resname="Order outcomes">
+        <source>Order outcomes</source>
+        <target>Résultats de commande</target>
+      </trans-unit>
+      <trans-unit id="5ed88e05d5f60dd41669e371011f59e5488d66be" resname="An order status says what happened. It does not say who caused it. This screen shows how each of this store&apos;s order states is currently read, and which readings still need your decision. Nothing here can be edited: changing what a state means is a governance decision, recorded as a new mapping version.">
+        <source>An order status says what happened. It does not say who caused it. This screen shows how each of this store&apos;s order states is currently read, and which readings still need your decision. Nothing here can be edited: changing what a state means is a governance decision, recorded as a new mapping version.</source>
+        <target>Un statut de commande dit ce qui s&apos;est passé. Il ne dit pas qui en est la cause. Cet écran montre comment chaque statut de cette boutique est lu aujourd&apos;hui, et quelles lectures attendent encore votre décision. Rien n&apos;est modifiable ici : changer le sens d&apos;un statut est une décision de gouvernance, enregistrée comme une nouvelle version de correspondance.</target>
+      </trans-unit>
+      <trans-unit id="a0457d567650221ffb376ac291422d112b33f1b2" resname="The store, read through this mapping">
+        <source>The store, read through this mapping</source>
+        <target>La boutique, lue à travers cette correspondance</target>
+      </trans-unit>
+      <trans-unit id="9658403816409e66eba2175f8eff8b53a9681573" resname="orders">
+        <source>orders</source>
+        <target>commandes</target>
+      </trans-unit>
+      <trans-unit id="c1ae707167d65c283678a00f89dd43674d185bfb" resname="history events read">
+        <source>history events read</source>
+        <target>événements d&apos;historique lus</target>
+      </trans-unit>
+      <trans-unit id="0027ae4f75f1e324ce8d01ee616031fbca775aa6" resname="orders whose every state is settled">
+        <source>orders whose every state is settled</source>
+        <target>commandes dont chaque statut est tranché</target>
+      </trans-unit>
+      <trans-unit id="abd61eccee2faad4d27bb28fd5cb13686603c514" resname="orders touching a state you have still to settle">
+        <source>orders touching a state you have still to settle</source>
+        <target>commandes touchant un statut qu&apos;il vous reste à trancher</target>
+      </trans-unit>
+      <trans-unit id="e9a7703077467c94df25f0dc195ed12663b84767" resname="facts recorded in the outcome log">
+        <source>facts recorded in the outcome log</source>
+        <target>faits enregistrés dans le journal des résultats</target>
+      </trans-unit>
+      <trans-unit id="0c9b44c702e9a2cf9261a3c76427287d8fcee38d" resname="The log carries more than one mapping version:">
+        <source>The log carries more than one mapping version:</source>
+        <target>Le journal porte plusieurs versions de correspondance :</target>
+      </trans-unit>
+      <trans-unit id="c5497bca58468ae64aed6c0fd921109217988db3" resname="Events">
+        <source>Events</source>
+        <target>Événements</target>
+      </trans-unit>
+      <trans-unit id="62efe9e3a113e262f621e76c626bc91c4ee51f79" resname="Every order state and how it is read">
+        <source>Every order state and how it is read</source>
+        <target>Chaque statut de commande et sa lecture</target>
+      </trans-unit>
+      <trans-unit id="a5f9ce1a431d0f9f771eb74ef4cdad0dcf88f4f0" resname="Read as">
+        <source>Read as</source>
+        <target>Lu comme</target>
+      </trans-unit>
+      <trans-unit id="daab00ea3521f42556f1f148673475d279a8e051" resname="Attributed to">
+        <source>Attributed to</source>
+        <target>Attribué à</target>
+      </trans-unit>
+      <trans-unit id="cf06927d24e3ffa88b8a496a5e86f42d70c3114a" resname="renamed since mapping">
+        <source>renamed since mapping</source>
+        <target>renommé depuis la correspondance</target>
+      </trans-unit>
+      <trans-unit id="45807bf2eca8459ac5eb6e74ab273b85abf0c840" resname="settled">
+        <source>settled</source>
+        <target>tranché</target>
+      </trans-unit>
+      <trans-unit id="07de2ef353bb8db11048044460cd00009624f518" resname="needs your decision">
+        <source>needs your decision</source>
+        <target>nécessite votre décision</target>
+      </trans-unit>
+      <trans-unit id="724c317dafa1611c23b0a329fc6cb939d21cf250" resname="no usable meaning">
+        <source>no usable meaning</source>
+        <target>aucune signification exploitable</target>
+      </trans-unit>
+      <trans-unit id="edab5b722e47ca07c181f85b6cfc39df79dc69aa" resname="Waiting on you">
+        <source>Waiting on you</source>
+        <target>En attente de votre décision</target>
+      </trans-unit>
+      <trans-unit id="8b6a669b928a96b16eac4aa32bd4879bb3da5ebb" resname="These states are certainly cancellations, refunds or payments, and the record does not say which party they belong to. Until you decide, every outcome derived from them is stored as undetermined — never guessed, and never counted against a seller.">
+        <source>These states are certainly cancellations, refunds or payments, and the record does not say which party they belong to. Until you decide, every outcome derived from them is stored as undetermined — never guessed, and never counted against a seller.</source>
+        <target>Ces statuts sont assurément des annulations, des remboursements ou des paiements, et le dossier ne dit pas à quelle partie ils reviennent. Tant que vous n&apos;avez pas tranché, chaque résultat qui en découle est enregistré comme indéterminé — jamais deviné, et jamais imputé à un vendeur.</target>
+      </trans-unit>
+      <trans-unit id="8f00c1886be71bf0e4c43a16696047a231da9123" resname="You do not have permission to view this.">
+        <source>You do not have permission to view this.</source>
+        <target>Vous n&apos;avez pas la permission de consulter ceci.</target>
+      </trans-unit>
+      <trans-unit id="5a8e8f08504496077e0fa22a72e2c2797aee6ef7" resname="Outcomes attributed to a seller that was never involved">
+        <source>Outcomes attributed to a seller that was never involved</source>
+        <target>Résultats attribués à un vendeur qui n&apos;a jamais été impliqué</target>
+      </trans-unit>
+      <trans-unit id="b556bfac1925ad0450ebdd956b41b95dfda5bb36" resname="Outcomes naming a party on a mapping entry the owner has not settled">
+        <source>Outcomes naming a party on a mapping entry the owner has not settled</source>
+        <target>Résultats nommant une partie sur une entrée de correspondance non tranchée par le propriétaire</target>
+      </trans-unit>
+      <trans-unit id="4b8996efd8e554b533ce3ac3dc864937a07cd5dc" resname="Outcomes carrying a seller id without recorded involvement">
+        <source>Outcomes carrying a seller id without recorded involvement</source>
+        <target>Résultats portant un identifiant de vendeur sans implication enregistrée</target>
+      </trans-unit>
+      <trans-unit id="af3f371dcbb6bd8ac6f7a36a6ab2acdccb51b48b" resname="Outcome rows using a word outside the taxonomy">
+        <source>Outcome rows using a word outside the taxonomy</source>
+        <target>Lignes de résultat utilisant un terme hors taxonomie</target>
+      </trans-unit>
+      <trans-unit id="66c35b836222f4509d1d87fba323b6bcbb0a51a4" resname="Outcome rows claiming two granularities at once">
+        <source>Outcome rows claiming two granularities at once</source>
+        <target>Lignes de résultat revendiquant deux granularités à la fois</target>
+      </trans-unit>
+      <trans-unit id="e76c6a0255c73e2da1ed6a76b90f9f7bb383612d" resname="Outcome rows for orders that no longer exist">
+        <source>Outcome rows for orders that no longer exist</source>
+        <target>Lignes de résultat pour des commandes qui n&apos;existent plus</target>
+      </trans-unit>
+      <trans-unit id="6358279719c4fce81b8d9dad23cc3797ccccd13e" resname="Outcome rows citing a deleted order history event">
+        <source>Outcome rows citing a deleted order history event</source>
+        <target>Lignes de résultat citant un événement d&apos;historique supprimé</target>
+      </trans-unit>
+      <trans-unit id="e02e7abe56188506114bd5f9ca09dec73047fc68" resname="The outcome log has lost the index that makes it idempotent">
+        <source>The outcome log has lost the index that makes it idempotent</source>
+        <target>Le journal des résultats a perdu l&apos;index qui le rend idempotent</target>
+      </trans-unit>
+      <trans-unit id="966005aedca5f8bcac6a197a519149072287bfb0" resname="The same outcome observation recorded more than once">
+        <source>The same outcome observation recorded more than once</source>
+        <target>La même observation de résultat enregistrée plusieurs fois</target>
+      </trans-unit>
+      <trans-unit id="dd7e151305a016b5172d56d3186600187c9faec8" resname="Outcomes recorded under a superseded mapping version">
+        <source>Outcomes recorded under a superseded mapping version</source>
+        <target>Résultats enregistrés sous une version de correspondance obsolète</target>
+      </trans-unit>
+      <trans-unit id="be9eef92de883d6010d99a6d7f71abf0d1f56830" resname="Order states the outcome mapping does not cover">
+        <source>Order states the outcome mapping does not cover</source>
+        <target>Statuts de commande non couverts par la correspondance des résultats</target>
+      </trans-unit>
+      <trans-unit id="57014ccc9c3a1484fe1a55a59411a7a998d7bdde" resname="Order states renamed since the outcome mapping was written">
+        <source>Order states renamed since the outcome mapping was written</source>
+        <target>Statuts de commande renommés depuis l&apos;écriture de la correspondance</target>
+      </trans-unit>
+      <trans-unit id="34d8e8f4b8840ee615ac08b76f1248073d5c9730" resname="Module code that updates or deletes the append-only outcome log">
+        <source>Module code that updates or deletes the append-only outcome log</source>
+        <target>Code du module qui met à jour ou supprime le journal des résultats en ajout seul</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
