@@ -4089,3 +4089,47 @@ like one in six months without this note.
 Nothing else moved. Thirteen fingerprints identical, 858 addresses untouched
 with their 643 hyphens and 706 zeroes intact as historical truth, cooperative
 #303 unchanged, observation still `observe`, no schema and no version change.
+
+## 2026-08-14 — GEO-DATA-1C: the import went in, and my mutation harness had been lying
+
+The import itself was the easy part: transform, dry run, one transaction, nine
+in-transaction invariants, commit. 79 provinces, 1803 cities, 2025 postcodes,
+and every coverage projection from GEO-DATA-1B.1 reproduced to the decimal —
+8.9%, 0.5%, 0.8%, **80.9%**. That agreement between a projection built from
+in-memory maps and a measurement taken through the real resolver against the
+real database is the strongest signal this chain has produced.
+
+**Two defects, both caught by verification rather than by review.**
+
+The first: where Source A and Source B disagree about a postcode's *region*, I
+kept A's region and dropped only the city, reasoning that A outranks B. That
+confuses precedence with certainty. Precedence decides who wins a fact A can
+see; it does not make a contested region unambiguous. Ten codes now resolve
+through nothing, which is the truth.
+
+The second: the live harness told me 5 prefectures were stored as provinces.
+Source A types everything `province` because it cannot tell the two apart, and
+it is processed first, so it silently overwrote what HCP actually says. Silence
+from a source is not a claim. The fix cost a full delete-and-reimport of this
+phase's own rows — legitimate, because the tables were provably empty at
+preflight and nothing historical was touched.
+
+**And then the thing that actually worries me.** A stray system reminder showed
+`if (false)` sitting in production code — a mutation from an earlier harness
+that had never been restored. Checking properly turned up a second one, a
+flipped return in `CompositeSourcePolicy`. My harnesses restored from their own
+`.bak` files and *reported* success without verifying it.
+
+The import had already run by then. So I restored everything from git, re-ran
+the transform from clean code, and compared: **byte-identical to what had been
+imported**. The data is sound. But it was sound by luck of timing, not by
+construction.
+
+Every mutation from here restores through git and the runner aborts if the tree
+is not clean afterwards. Two mutations I had recorded as CAUGHT turned out to
+have been caught for the wrong reason — nothing in the suite read the composite
+transformer at all — and both are now genuinely covered.
+
+Nothing else moved: addresses and orders byte-identical, seller geography
+untouched, observation still `observe`, schema 24, quickorder 1.5.0, zero TEST
+residue.

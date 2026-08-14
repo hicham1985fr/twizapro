@@ -2239,3 +2239,48 @@ memberships and observation all byte-identical · **observation still `observe`*
 
 **Next: nothing started.** Locality is now knowable for 80.9% of clean inputs.
 Whether it should *matter* to allocation is a separate decision.
+
+## GEO-DATA-1C — the approved composite is live in production
+
+**Schema 24 unchanged · module 1.14.0 unchanged · 2026-08-14.**
+
+The first production geography import. Owner approvals D1–D4 and D8 explicit.
+
+**Imported, in one transaction:** 79 provinces and prefectures, 1803 cities,
+2025 postcode mappings. **12 regions unchanged.** 0 refused, 0 orphans, 0
+aliases. Re-run four more times: zero semantic drift.
+
+**Errachidia recovered** — D4 applied, 46 rows, MA-08, with HCP and décret
+n° 2-15-40 behind it. Still not a majority rule: `appliesTo()` matches source
+AND province, so no other contradiction gains anything.
+
+**Two decisions the first draft got wrong**, both found by verification:
+
+- Where A and B disagree about a postcode's **region**, the mapping is now
+  removed entirely. Keeping A's region because A outranks B confused precedence
+  with certainty. Ten codes dropped and named.
+- Where the crosswalk says **prefecture** and Source A said province, the
+  crosswalk wins. A cannot tell the two apart and is processed first, so five
+  real prefectures were stored as provinces. Silence is not a claim.
+
+**Coverage, actual against live data — every projection reproduced exactly:**
+
+| population | before | after |
+|---|---|---|
+| all Moroccan addresses (853) | 0.0% | **8.9%** |
+| addresses used by orders (602) | 0.0% | **0.5%** |
+| historical Quick Order (708) | 0.0% | **0.8%** |
+| **QO-GEO-1-compliant (89)** | 0.0% | **80.9%** |
+
+**13 649 assertions / 0** (+31) · **185 quickorder / 0** · **347 files
+lint-clean** · **671 diagnostics / the same 3 known warnings** · **live 65/65** ·
+mutations: **9 new caught**, plus 17/19 P17-B.2, 16/16 QO-GEO-1, 9/10
+GEO-DATA-1B re-run · resolution **0.0005–0.0224 ms**.
+
+**Nothing else moved.** `ps_address` and orders byte-identical, seller
+geography untouched, P17-B still `observe` with no backfill, quickorder 1.5.0.
+
+**Next: still not P17-D.** Locality is now knowable for 80.9% of clean inputs
+and 0.5% of historical orders. Whether it *should* weigh in allocation is a
+separate decision, and the honest input to it is how much clean demand
+accumulates from here.
