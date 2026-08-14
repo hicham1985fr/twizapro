@@ -26420,10 +26420,15 @@ function (TestRunner $r) use ($moduleDir) {
        this assertion existed. The behavioural proof lives in the live import
        harness, which is what found the defect in the first place; this is the
        part a unit suite can hold. */
-    $r->assert((bool) preg_match(
+    $areaTypeCalls = preg_match_all('/areaTypeWinner\(/', $composite);
+    $areaTypeWithEvidence = preg_match_all(
         '/areaTypeWinner\(\s*\$provinces\[\$provinceCode\]\[.area_type.\],\s*\$evidence\[.area_type.\]/s',
-        $composite),
-        'passing the crosswalk\'s OWN area type, never a literal or an empty string');
+        $composite);
+
+    $r->assert($areaTypeCalls > 0, 'the policy is actually called');
+    $r->assertSame($areaTypeCalls, $areaTypeWithEvidence,
+        'EVERY call passes the crosswalk\'s own area type — there are two call sites, '
+        . 'and mutating only the assignment slipped past an assertion that checked one');
     $r->assert(!preg_match('/\[.area_type.\]\s*=\s*\$evidence\[.area_type.\]\s*;/', $composite),
         'AND NEVER ASSIGNS THE CROSSWALK\'S AREA TYPE DIRECTLY');
     $r->assert(strpos($composite, 'reconcilePostcode') !== false,
