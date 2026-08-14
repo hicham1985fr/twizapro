@@ -2198,3 +2198,44 @@ lint-clean** · **671 diagnostics / the same 3 known warnings** · **13 mutation
 fingerprints identical · observation `observe`.
 
 **Next: GEO-DATA-1C**, gated only on owner decisions D1–D4 and D8.
+
+## GEO-DATA-1C — the reference geography is live
+
+**Schema 24 unchanged · module 1.14.0 unchanged · production import · 2026-08-14.**
+
+The owner approved D1, D2, D3, D4 and D8. The composite is imported.
+
+**12 regions (untouched) · 79 provinces and prefectures · 1 803 cities ·
+2 025 postcode mappings · 0 aliases.** One transaction, validated from inside
+it before commit, re-run twice with **zero semantic drift**.
+
+**Coverage, measured rather than projected — and every projection reproduced
+exactly:** all Moroccan addresses **8.9%**, order addresses **0.5%**,
+historical Quick Order **0.8%**, **QO-GEO-1-compliant 80.9%**.
+
+`Rabat + 10000`, `Casablanca + 20000`, `Salé + 11000`, `Kénitra + 14000`,
+`Fès + 30000`, `Marrakech + 40000`, `Meknès + 50000`, `Agadir + 80000`,
+`Tanger + 90000` — all `exact_postcode`, all the right region. Arabic still
+resolves nothing, because no source supplies Arabic labels and nothing
+transliterates.
+
+**Two corrections made during the phase, both caught by verification:**
+
+Ten postcodes where A and B name **different regions** were first kept with
+A's region and only the city dropped. Precedence decides who wins a fact one
+source can see — it does not make a contested region unambiguous. The mappings
+are now removed entirely.
+
+Five real prefectures — Agadir Ida-Outanane, Oujda-Angad, Skhirate-Témara,
+Mohammedia, Inezgane-Aït Melloul — were stored as `province`, because Source A
+does not distinguish the two and is processed first. Source C outranks A on
+hierarchy and prefecture-vs-province is a hierarchy fact, so `area_type` is now
+upgraded from C. **This phase's own import was reset and redone** to fix it.
+
+**13 626 assertions / 0** · **185 quickorder / 0** · **347 files lint-clean** ·
+**671 diagnostics / the same 3 known warnings** · **65/65 live checks** ·
+**resolution 0.02 ms** on 3 919 reference rows · addresses, orders, Pilot 1,
+memberships and observation all byte-identical · **observation still `observe`**.
+
+**Next: nothing started.** Locality is now knowable for 80.9% of clean inputs.
+Whether it should *matter* to allocation is a separate decision.

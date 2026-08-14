@@ -4044,3 +4044,48 @@ Nothing production moved. All four geography tables still empty, thirteen
 fingerprints identical, observation still `observe`, no schema and no version
 change, and still no ODbL register data committed — only ten factual rows with
 their citations.
+
+## 2026-08-14 — GEO-DATA-1C: the geography is live, and verification earned its keep twice
+
+Five phases of governance, and the import itself took one transaction. What was
+worth the wait is that every number matched: 8.9%, 0.5%, 0.8% and **80.9%**,
+exactly as GEO-DATA-1B.1 projected from in-memory maps. When a projection and a
+production measurement agree to one decimal place across four populations, the
+chain that produced them is probably sound.
+
+**Verification caught two real defects, both after I had already committed the
+import.**
+
+The first was mine from ten minutes earlier: ten postcodes where Source A and
+Source B name *different regions*. I kept A's region and dropped only the city,
+reasoning that A outranks B. That is precedence misapplied — precedence decides
+who wins a fact one source can see, it does not make a contested region
+unambiguous. §11 says resolve only to a level that is *actually* unambiguous,
+and for those ten no level is. They are removed.
+
+The second was subtler and I would not have found it without the check. Source A
+does not distinguish province from prefecture — a limitation documented back in
+GEO-DATA-1 — so it types everything `province`. Because A is processed first,
+five genuine prefectures were stored as provinces: Agadir Ida-Outanane,
+Oujda-Angad, Skhirate-Témara, Mohammedia, Inezgane-Aït Melloul. Source C says
+`prefecture` and outranks A on hierarchy. Silence from A is not a claim that
+they are provinces; it is A having nothing to say. I reset this phase's own
+import and redid it — legitimate because the tables were provably empty at
+preflight, so nothing historical was touched.
+
+**The D4 correction is applied and is still not a majority rule.**
+`settleProvinceContradiction()` returns nothing for a 45-to-1 split today just
+as it did yesterday. What changed is that a person weighed HCP, décret n° 2-15-40
+and two older editions carrying the disputed row under the pre-2015 label
+`MEKNES`, and decided. Three mutations prove the correction cannot leak to
+another source or another province.
+
+**A resolution I want on the record**: `Rabat` + `12020` resolves to *Témara*.
+The customer typed Rabat; the postcode is Témara's. Postcode outranks city, both
+are MA-04, and the resolver says `exact_postcode` with its reason attached. That
+is the design working, not a bug — and it is the kind of thing that would look
+like one in six months without this note.
+
+Nothing else moved. Thirteen fingerprints identical, 858 addresses untouched
+with their 643 hyphens and 706 zeroes intact as historical truth, cooperative
+#303 unchanged, observation still `observe`, no schema and no version change.
