@@ -359,3 +359,75 @@
   {/if}
 
 </div>
+
+{* ═══════════════════════════════════════════════════════════════════════════
+   SSP-2B — MARKETPLACE CAPABILITIES FOR ONE COOPERATIVE
+
+   Employee-only. One capability per submission: there is deliberately no
+   grant-all button and no "super vendor" preset, because a permission that can
+   be handed over in one click is a permission nobody weighed (ADR-231).
+   ═══════════════════════════════════════════════════════════════════════════ *}
+{if isset($ts_capabilities) && $ts_capabilities.available}
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-key"></i>
+    {l s='Marketplace capabilities' d='Modules.Twizasolidarity.Admin'}
+  </div>
+
+  <p class="help-block">
+    {l s='What this cooperative may do. Blank means it is on marketplace terms — the default is held in code, and a row exists here only where TWIZA has deliberately decided otherwise.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>{l s='Capability' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Marketplace default' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Override' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Effective' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Delegable' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Changed by' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Change' d='Modules.Twizasolidarity.Admin'}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {foreach from=$ts_capabilities.rows item=cap}
+      <tr>
+        <td><code>{$cap.capability|escape:'html':'UTF-8'}</code></td>
+        <td>{if $cap.default}{l s='granted' d='Modules.Twizasolidarity.Admin'}{else}{l s='withheld' d='Modules.Twizasolidarity.Admin'}{/if}</td>
+        <td>{$cap.override|escape:'html':'UTF-8'}</td>
+        <td>
+          {if $cap.effective}<span class="badge badge-success">{l s='yes' d='Modules.Twizasolidarity.Admin'}</span>
+          {else}<span class="badge">{l s='no' d='Modules.Twizasolidarity.Admin'}</span>{/if}
+          <small>({$cap.source|escape:'html':'UTF-8'})</small>
+        </td>
+        <td>
+          {if $cap.delegable}{l s='yes' d='Modules.Twizasolidarity.Admin'}
+          {else}<strong>{l s='NEVER — TWIZA authority' d='Modules.Twizasolidarity.Admin'}</strong>{/if}
+        </td>
+        <td><small>{if $cap.granted_by_employee}#{$cap.granted_by_employee|escape:'html':'UTF-8'} {$cap.updated_at|escape:'html':'UTF-8'}{/if}</small></td>
+        <td>
+          <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}">
+            <input type="hidden" name="id_ts_cooperative" value="{$ts_capabilities.id_ts_cooperative|escape:'html':'UTF-8'}" />
+            <input type="hidden" name="ts_capability" value="{$cap.capability|escape:'html':'UTF-8'}" />
+            <select name="ts_override_state">
+              {foreach from=$ts_capabilities.states key=state item=label}
+                <option value="{$state|escape:'html':'UTF-8'}"{if $state == $cap.override} selected="selected"{/if}>{$label|escape:'html':'UTF-8'}</option>
+              {/foreach}
+            </select>
+            <input type="text" name="ts_override_reason" placeholder="{l s='Reason' d='Modules.Twizasolidarity.Admin'}" />
+            <button type="submit" name="submitTsCapability" class="btn btn-default">
+              {l s='Apply' d='Modules.Twizasolidarity.Admin'}
+            </button>
+          </form>
+        </td>
+      </tr>
+      {/foreach}
+    </tbody>
+  </table>
+
+  <p class="help-block">
+    {l s='A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor\'s permissions; it may not extend them into its own authority.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+</div>
+{/if}

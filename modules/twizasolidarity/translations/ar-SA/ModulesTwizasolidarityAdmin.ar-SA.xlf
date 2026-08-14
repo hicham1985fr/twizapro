@@ -5945,6 +5945,54 @@
         <source>Outcome</source>
         <target>النتيجة</target>
       </trans-unit>
+      <trans-unit id="19406706d4494d0cb11d41197a67d9453ce5088d" resname="Marketplace capabilities">
+        <source>Marketplace capabilities</source>
+        <target>صلاحيات السوق</target>
+      </trans-unit>
+      <trans-unit id="6eb2b4340b35f29829bdd441f146951d920372ac" resname="What this cooperative may do. Blank means it is on marketplace terms — the default is held in code, and a row exists here only where TWIZA has deliberately decided otherwise.">
+        <source>What this cooperative may do. Blank means it is on marketplace terms — the default is held in code, and a row exists here only where TWIZA has deliberately decided otherwise.</source>
+        <target>ما يمكن لهذه التعاونية فعله. الفراغ يعني أنها على شروط السوق: القيمة الافتراضية محفوظة في الكود، ولا يوجد سطر هنا إلا حيث قرّرت تويزا خلاف ذلك عن قصد.</target>
+      </trans-unit>
+      <trans-unit id="7e66a3420ebace5a2b708c9d1dbecdc3eab09ab4" resname="Marketplace default">
+        <source>Marketplace default</source>
+        <target>الافتراضي في السوق</target>
+      </trans-unit>
+      <trans-unit id="84219262228fd04cf972a0330569bfde39825c30" resname="Override">
+        <source>Override</source>
+        <target>استثناء</target>
+      </trans-unit>
+      <trans-unit id="b034605d102ec6fa1b03dc159d1128d2c4c8206a" resname="Effective">
+        <source>Effective</source>
+        <target>الأثر الفعلي</target>
+      </trans-unit>
+      <trans-unit id="920280af0a58edbe1f5d79c0f48be17164aefeee" resname="Delegable">
+        <source>Delegable</source>
+        <target>قابل للتفويض</target>
+      </trans-unit>
+      <trans-unit id="ed8e9c116b19a3e02bd463bc5d09cae2f39dbbc1" resname="Changed by">
+        <source>Changed by</source>
+        <target>غيّرها</target>
+      </trans-unit>
+      <trans-unit id="fc8a86cd0e0346dc2f2597a0409e8fc3b0c7393f" resname="granted">
+        <source>granted</source>
+        <target>ممنوحة</target>
+      </trans-unit>
+      <trans-unit id="7b2121e5050cb1a168dfae0ea8e422c77d74f34a" resname="withheld">
+        <source>withheld</source>
+        <target>محجوبة</target>
+      </trans-unit>
+      <trans-unit id="826e9d66ce1b16df4bfb033c3dc97bfc73c5db67" resname="NEVER — TWIZA authority">
+        <source>NEVER — TWIZA authority</source>
+        <target>أبدًا — سلطة تويزا</target>
+      </trans-unit>
+      <trans-unit id="cfea419c3b4e8b02ee586e70a28bf846e44cdda4" resname="Apply">
+        <source>Apply</source>
+        <target>تطبيق</target>
+      </trans-unit>
+      <trans-unit id="0b887c108d54031168465342a191a6607342db76" resname="A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor&apos;s permissions; it may not extend them into its own authority.">
+        <source>A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor&apos;s permissions; it may not extend them into its own authority.</source>
+        <target>الصلاحية الموسومة بـ«أبدًا» لا يمكن منحها لتعاونية عبر أي استثناء. يمكن لتويزا أن توسّع صلاحيات البائع، لكنها لا توسّعها لتشمل سلطتها هي.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

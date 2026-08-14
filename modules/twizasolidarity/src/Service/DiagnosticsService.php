@@ -454,6 +454,14 @@ class DiagnosticsService
             'simulation_reachable_from_production' => 'Production code referencing the P17-C allocation simulation',
             /* P17-B — the observer must stay an observer. */
             'observation_behaves_like_allocation' => 'Allocation observation code that names a chosen seller',
+            /* SSP-2B — the vendor foundation. */
+            'capability_override_unknown' => 'Capability overrides naming a capability the marketplace never declared',
+            'capability_override_not_delegable' => 'Capability overrides granting an authority TWIZA never delegates',
+            'capability_override_without_employee' => 'Capability overrides with no employee behind them',
+            'specialisation_orphan' => 'Craft specialisations pointing at a missing category or cooperative',
+            'specialisation_used_as_eligibility' => 'A supply path reading craft specialisation as eligibility',
+            'capability_administration_reachable_from_front' => 'Capability administration reachable from the front office',
+            'profile_change_decided_without_employee' => 'Profile change requests decided with no employee behind them',
             'opportunity_candidate_contradicts_eligibility' => 'Candidates whose eligibility flag and reason disagree',
             'opportunity_without_source_identity' => 'Opportunities that cannot be traced back to an order line',
             'opportunity_written_while_observation_off' => 'Opportunities recorded while observation was not in observe mode',

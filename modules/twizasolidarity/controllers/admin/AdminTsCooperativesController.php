@@ -25,6 +25,9 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+use Twiza\Solidarity\Application\Capability\CapabilityAdministrationService;
+use Twiza\Solidarity\Domain\Capability\CapabilityOverride;
+
 class AdminTsCooperativesController extends ModuleAdminController
 {
     /** @var CooperativeRepository */
@@ -68,7 +71,8 @@ class AdminTsCooperativesController extends ModuleAdminController
     {
         $isWrite = Tools::isSubmit('submitTsCooperative')
             || Tools::isSubmit('submitTsCooperativeToggle')
-            || Tools::isSubmit('submitTsCooperativeArchive');
+            || Tools::isSubmit('submitTsCooperativeArchive')
+            || Tools::isSubmit('submitTsCapability');
 
         if ($isWrite) {
             if (!$this->viewAccess() || !$this->tabAccess['edit']) {
@@ -90,9 +94,72 @@ class AdminTsCooperativesController extends ModuleAdminController
             $this->processToggle();
         } elseif (Tools::isSubmit('submitTsCooperativeArchive')) {
             $this->processArchive();
+        } elseif (Tools::isSubmit('submitTsCapability')) {
+            $this->processCapabilityOverride();
         }
 
         return parent::postProcess();
+    }
+
+    /**
+     * SSP-2B — set or clear ONE capability override for ONE cooperative.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  ONE CAPABILITY PER SUBMISSION. There is deliberately no         │
+     * │  grant-all, no "super vendor" preset and no bulk form: a         │
+     * │  permission that can be handed over in one click is a permission │
+     * │  nobody weighed (ADR-231).                                        │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * The employee comes from PrestaShop's authenticated context, never from
+     * the request — the same rule the cooperative side has followed since
+     * SSP-1, applied to the side that grants.
+     */
+    private function processCapabilityOverride(): void
+    {
+        $idCooperative = (int) Tools::getValue('id_ts_cooperative');
+        $capability = (string) Tools::getValue('ts_capability');
+        $state = (string) Tools::getValue('ts_override_state');
+        $reason = trim((string) Tools::getValue('ts_override_reason'));
+
+        $idEmployee = (int) (isset($this->context->employee) ? $this->context->employee->id : 0);
+
+        if ($idEmployee <= 0) {
+            $this->errors[] = $this->module->t('No authenticated employee.');
+
+            return;
+        }
+
+        $result = (new CapabilityAdministrationService())->set(
+            $idEmployee, $idCooperative, $capability, $state, $reason === '' ? null : $reason);
+
+        if (!$result['ok']) {
+            $this->errors[] = sprintf(
+                $this->module->t('The capability was not changed: %s'), $result['reason']);
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Capability updated.');
+    }
+
+    /**
+     * Everything an employee needs to judge one cooperative's permissions.
+     *
+     * @return array<string, mixed>
+     */
+    private function capabilityPanel(int $idCooperative): array
+    {
+        if ($idCooperative <= 0) {
+            return ['available' => false, 'rows' => [], 'id_ts_cooperative' => 0];
+        }
+
+        return [
+            'available' => true,
+            'id_ts_cooperative' => $idCooperative,
+            'rows' => (new CapabilityAdministrationService())->describeFor($idCooperative),
+            'states' => CapabilityOverride::labels(),
+        ];
     }
 
     private function processTsCooperativeSave(): void
@@ -308,6 +375,9 @@ class AdminTsCooperativesController extends ModuleAdminController
 
         $this->context->smarty->assign([
             'ts_cooperatives' => $rows,
+            /* SSP-2B — capability administration. Employee-only, one
+               capability per submission, and no bulk grant anywhere. */
+            'ts_capabilities' => $this->capabilityPanel((int) Tools::getValue('id_ts_cooperative')),
             'ts_count' => count($rows),
             'ts_languages' => $languages,
             'ts_default_lang' => $this->defaultLangId,

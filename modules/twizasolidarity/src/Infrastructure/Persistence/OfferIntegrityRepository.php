@@ -33,6 +33,7 @@ use Twiza\Solidarity\Domain\Offer\OfferRevisionStatus;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
+use Twiza\Solidarity\Domain\Capability\MarketplaceCapability;
 use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
 final class OfferIntegrityRepository
@@ -143,6 +144,13 @@ final class OfferIntegrityRepository
             $this->moduleWritesCatalogue(),
             $this->simulationReachableFromProduction(),
             $this->observationBehavesLikeAllocation(),
+            $this->capabilityOverrideUnknown(),
+            $this->capabilityOverrideNotDelegable(),
+            $this->capabilityOverrideWithoutEmployee(),
+            $this->specialisationOrphan(),
+            $this->specialisationUsedAsEligibility(),
+            $this->capabilityAdministrationReachableFromFront(),
+            $this->profileChangeDecidedWithoutEmployee(),
             $this->opportunityCandidateContradictsEligibility(),
             $this->opportunityWithoutSourceIdentity(),
             $this->opportunityWrittenWhileObservationOff(),
@@ -1837,6 +1845,185 @@ final class OfferIntegrityRepository
      * ERROR, because an observational record that starts naming a chosen
      * seller is an allocator nobody governed.
      */
+    /**
+     * SSP-2B — an override naming a capability the marketplace never declared.
+     *
+     * The resolver fails closed on one, so it grants nothing; but a row that
+     * cannot be resolved is a permission somebody believes they granted, and
+     * that belief is the thing worth reporting.
+     */
+    private function capabilityOverrideUnknown(): array
+    {
+        if (!$this->tableExists('ts_cooperative_capability')) {
+            return $this->staticResult('capability_override_unknown', self::SEVERITY_WARNING, 0, '');
+        }
+
+        $known = MarketplaceCapability::all();
+        $quoted = [];
+
+        foreach ($known as $capability) {
+            $quoted[] = '\'' . pSQL($capability) . '\'';
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative_capability`
+                 WHERE `capability` NOT IN (' . implode(',', $quoted) . ')';
+
+        return $this->result('capability_override_unknown', self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from, 'SELECT `capability` ' . $from);
+    }
+
+    /**
+     * SSP-2B — a stored ENABLE on a capability TWIZA never delegates.
+     *
+     * ERROR. The writer refuses to create one and the resolver refuses to
+     * honour one, so a row here means something wrote past both — which is
+     * the single failure this layer exists to prevent (ADR-231).
+     */
+    private function capabilityOverrideNotDelegable(): array
+    {
+        if (!$this->tableExists('ts_cooperative_capability')) {
+            return $this->staticResult('capability_override_not_delegable', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $quoted = [];
+
+        foreach (MarketplaceCapability::nonDelegable() as $capability) {
+            $quoted[] = '\'' . pSQL($capability) . '\'';
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative_capability`
+                 WHERE `override_state` = \'enable\'
+                   AND `capability` IN (' . implode(',', $quoted) . ')';
+
+        return $this->result('capability_override_not_delegable', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT CONCAT(`id_ts_cooperative`, \':\', `capability`) ' . $from);
+    }
+
+    /**
+     * SSP-2B — an override nobody is accountable for.
+     *
+     * The column is NOT NULL, so a zero means a writer bypassed the service
+     * that requires an employee.
+     */
+    private function capabilityOverrideWithoutEmployee(): array
+    {
+        if (!$this->tableExists('ts_cooperative_capability')) {
+            return $this->staticResult('capability_override_without_employee', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative_capability`
+                 WHERE COALESCE(`granted_by_employee`, 0) <= 0
+                    OR `override_state` NOT IN (\'enable\', \'disable\')';
+
+        return $this->result('capability_override_without_employee', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT CONCAT(`id_ts_cooperative`, \':\', `capability`) ' . $from);
+    }
+
+    /**
+     * SSP-2B — a specialisation pointing at a category that no longer exists,
+     * or at a cooperative that does not.
+     */
+    private function specialisationOrphan(): array
+    {
+        if (!$this->tableExists('ts_cooperative_category')) {
+            return $this->staticResult('specialisation_orphan', self::SEVERITY_WARNING, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative_category` sc
+                 LEFT JOIN `' . _DB_PREFIX_ . 'category` c ON c.`id_category` = sc.`id_category`
+                 LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative` co
+                     ON co.`id_ts_cooperative` = sc.`id_ts_cooperative`
+                 WHERE c.`id_category` IS NULL OR co.`id_ts_cooperative` IS NULL';
+
+        return $this->result('specialisation_orphan', self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT sc.`id_ts_cooperative_category` ' . $from);
+    }
+
+    /**
+     * SSP-2B — a specialisation being read as supply eligibility.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  ERROR. A CATEGORY IS DESCRIPTIVE (ADR-233). The day a supply    │
+     * │  path joins the specialisation table, an approved offer has      │
+     * │  stopped being the authority on what a vendor may supply.        │
+     * └──────────────────────────────────────────────────────────────────┘
+     */
+    private function specialisationUsedAsEligibility(): array
+    {
+        $offenders = [];
+
+        /* This file names the needle in order to hunt it — ADR-165, and by
+           now the module knows the shape of that mistake. */
+        foreach ($this->source->paths(['src/Domain/Offer', 'src/Domain/Availability',
+            'src/Application/Availability', 'src/Application/Reservation']) as $path) {
+            if (basename($path) === 'OfferIntegrityRepository.php') {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            foreach (['ts_cooperative_category', 'specialisation', 'VendorProfileRepository'] as $needle) {
+                if (strpos($code, $needle) !== false) {
+                    $offenders[] = basename($path) . ': ' . $needle;
+                }
+            }
+        }
+
+        return $this->staticResult('specialisation_used_as_eligibility',
+            self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
+    }
+
+    /**
+     * SSP-2B — capability administration reachable from the front office.
+     *
+     * ERROR. A cooperative must never manage its own capabilities, and the
+     * cheapest way for that to stop being true is a front controller that
+     * imports the administration service (ADR-231).
+     */
+    private function capabilityAdministrationReachableFromFront(): array
+    {
+        $offenders = [];
+
+        foreach ($this->source->paths(['controllers/front']) as $path) {
+            $code = $this->source->withoutComments($path);
+
+            foreach (['CapabilityAdministrationService', 'CapabilityRepository',
+                      'setOverride', 'CapabilityOverride'] as $needle) {
+                if (strpos($code, $needle) !== false) {
+                    $offenders[] = basename($path) . ': ' . $needle;
+                }
+            }
+        }
+
+        return $this->staticResult('capability_administration_reachable_from_front',
+            self::SEVERITY_ERROR, count($offenders), implode('; ', $offenders));
+    }
+
+    /**
+     * SSP-2B — a profile change request that decided itself.
+     *
+     * A reviewed field is applied by an EMPLOYEE. A row that left `pending`
+     * with no employee behind it is a verified identity nobody approved.
+     */
+    private function profileChangeDecidedWithoutEmployee(): array
+    {
+        if (!$this->tableExists('ts_cooperative_profile_change')) {
+            return $this->staticResult('profile_change_decided_without_employee',
+                self::SEVERITY_ERROR, 0, '');
+        }
+
+        $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative_profile_change`
+                 WHERE `status` <> \'pending\'
+                   AND COALESCE(`reviewed_by_employee`, 0) <= 0';
+
+        return $this->result('profile_change_decided_without_employee', self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT `id_ts_cooperative_profile_change` ' . $from);
+    }
+
     private function observationBehavesLikeAllocation(): array
     {
         $offenders = [];
