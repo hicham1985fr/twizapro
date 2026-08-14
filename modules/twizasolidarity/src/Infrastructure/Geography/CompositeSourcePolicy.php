@@ -233,6 +233,39 @@ final class CompositeSourcePolicy
     }
 
     /**
+     * Which source decides whether a second-level unit is a province or a prefecture?
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  SILENCE IS NOT A CLAIM.                                          │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * Source A does not distinguish the two — a documented limitation — and
+     * types every second-level unit `province`. Because A is processed first,
+     * five real prefectures were stored as provinces: Agadir Ida-Outanane,
+     * Oujda-Angad, Skhirate-Témara, Mohammedia and Inezgane-Aït Melloul.
+     *
+     * `area_type` is a HIERARCHY fact, and the crosswalk outranks Source A on
+     * hierarchy (D3). So where the crosswalk speaks, it decides; where it is
+     * silent, Source A's default stands because nothing better exists.
+     *
+     * @param string $fromSourceA   what Source A stored (always `province`)
+     * @param string $fromCrosswalk what the crosswalk says, or '' if silent
+     */
+    public static function areaTypeWinner(string $fromSourceA, string $fromCrosswalk): string
+    {
+        if ($fromCrosswalk === '') {
+            return $fromSourceA;
+        }
+
+        if (!in_array($fromCrosswalk, ['province', 'prefecture'], true)) {
+            /* An area type nobody recognises decides nothing. */
+            return $fromSourceA;
+        }
+
+        return $fromCrosswalk;
+    }
+
+    /**
      * The conflict classes §12 asks to be named rather than resolved by row order.
      *
      * @return array<string, string>

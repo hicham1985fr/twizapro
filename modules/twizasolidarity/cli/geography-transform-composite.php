@@ -334,7 +334,9 @@ foreach ($bByCity as $cityKey => $info) {
                 'position' => 0,
                 '__source' => CompositeSourcePolicy::SOURCE_CROSSWALK,
             ];
-        } elseif ($provinces[$provinceCode]['area_type'] !== $evidence['area_type']) {
+        } elseif ($provinces[$provinceCode]['area_type']
+            !== CompositeSourcePolicy::areaTypeWinner(
+                $provinces[$provinceCode]['area_type'], $evidence['area_type'])) {
             /* ┌──────────────────────────────────────────────────────────┐
                │  SOURCE C OUTRANKS SOURCE A ON HIERARCHY (D3), AND       │
                │  "PREFECTURE OR PROVINCE" IS A HIERARCHY FACT.           │
@@ -349,7 +351,8 @@ foreach ($bByCity as $cityKey => $info) {
                The model has `area_type` precisely so the distinction can be
                kept, and HCP is the authority on it. Silence from A is not a
                claim that they are provinces; it is A having nothing to say. */
-            $provinces[$provinceCode]['area_type'] = $evidence['area_type'];
+            $provinces[$provinceCode]['area_type'] = CompositeSourcePolicy::areaTypeWinner(
+                $provinces[$provinceCode]['area_type'], $evidence['area_type']);
             $provinces[$provinceCode]['__area_type_from'] = CompositeSourcePolicy::SOURCE_CROSSWALK;
             ++$areaTypeUpgraded;
         }

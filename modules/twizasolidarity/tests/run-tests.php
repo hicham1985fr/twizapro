@@ -26385,6 +26385,62 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(isset($classes[$class]), 'the conflict class "' . $class . '" is named');
     }
 
+    /* ── AREA TYPE: THE CROSSWALK DECIDES, SILENCE DOES NOT.
+          ┌────────────────────────────────────────────────────────────┐
+          │  WRITTEN BECAUSE THE COMPOSITE TRANSFORM HAD NO COVERAGE.  │
+          └────────────────────────────────────────────────────────────┘
+          Source A types every second-level unit `province` because it cannot
+          tell the two apart, and it is processed first — so five real
+          prefectures were stored as provinces until the crosswalk was allowed
+          to correct them. `area_type` is a hierarchy fact, and the crosswalk
+          outranks Source A on hierarchy. ── */
+    $r->assertSame('prefecture', $P::areaTypeWinner('province', 'prefecture'),
+        'the crosswalk upgrades a province to a prefecture');
+    $r->assertSame('province', $P::areaTypeWinner('province', 'province'),
+        'and leaves a genuine province alone');
+    $r->assertSame('province', $P::areaTypeWinner('province', ''),
+        'SILENCE FROM THE CROSSWALK IS NOT A CLAIM — Source A\'s default stands');
+    $r->assertSame('province', $P::areaTypeWinner('province', 'commune'),
+        'and an area type nobody recognises decides nothing');
+    $r->assertSame($P::SOURCE_CROSSWALK,
+        $P::winner($P::FACT_HIERARCHY, $P::SOURCE_LOCALITIES, $P::SOURCE_CROSSWALK),
+        'which is the same precedence the hierarchy table already states');
+
+    /* ── THE COMPOSITE TRANSFORM'S TWO DECISIONS, AT THE SOURCE.
+          It is a CLI, so what can be pinned here is that it DELEGATES rather
+          than deciding for itself — the same shape as the Errachidia case. ── */
+    $composite = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/cli/geography-transform-composite.php'));
+
+    $r->assert(strpos($composite, 'areaTypeWinner') !== false,
+        'the composite transform asks the policy about area_type');
+    $r->assert(!preg_match('/\[.area_type.\]\s*=\s*\$evidence\[.area_type.\]\s*;/', $composite),
+        'AND NEVER ASSIGNS THE CROSSWALK\'S AREA TYPE DIRECTLY');
+    $r->assert(strpos($composite, 'reconcilePostcode') !== false,
+        'and asks the policy what a postcode disagreement means');
+    $r->assert(strpos($composite, 'unset($postcodes[$postcode]);') !== false,
+        'REMOVING a mapping whose region two sources contest — no level is safe');
+    $r->assert(strpos($composite, 'settleProvinceContradiction') !== false,
+        'and still asks before settling a province contradiction');
+    $r->assert(strpos($composite, 'correctedRegionFor') !== false,
+        'reaching the approved correction only through the crosswalk');
+
+    foreach (['->insert(', '->update(', 'INSERT INTO', 'UPDATE `', 'curl_'] as $forbidden) {
+        $r->assert(strpos($composite, $forbidden) === false,
+            'the composite transform issues no ' . trim($forbidden) . ' — it writes CSV');
+    }
+
+    /* ── THE IMPORT DRIVER IS TRANSACTIONAL AND REVERSIBLE. ── */
+    $driver = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/cli/geography-import-composite.php'));
+
+    $r->assert(strpos($driver, 'START TRANSACTION') !== false, 'the import opens a transaction');
+    $r->assert(strpos($driver, 'ROLLBACK') !== false, 'and can roll back');
+    $r->assert(strpos($driver, 'COMMIT') !== false, 'and commits only at the end');
+    $r->assert(strpos($driver, "PHP_SAPI !== 'cli'") !== false, 'and refuses the web');
+    $r->assert(strpos($driver, 'regions must still be 12') !== false,
+        'revalidating the region count while still inside the transaction');
+
     /* ── THE POLICY IS PURE: no I/O anywhere in it. ── */
     $code = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Infrastructure/Geography/CompositeSourcePolicy.php'));
