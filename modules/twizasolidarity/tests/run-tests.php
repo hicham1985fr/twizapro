@@ -26355,7 +26355,7 @@ function (TestRunner $r) use ($moduleDir) {
           The decision lived in the CLI, where nothing could see it, and a
           mutation that resolved Errachidia to the 45-row majority passed the
           whole suite. The evidence for MA-08 is genuinely good — HCP and
-          decree n°2.15.10 both place Errachidia in Drâa-Tafilalet — and the
+          decree n° 2-15-40 both place Errachidia in Drâa-Tafilalet — and the
           vote is still not the reason. ── */
     $r->assertSame('', $P::settleProvinceContradiction(['MA-08' => 45, 'MA-03' => 1]),
         'a 45-to-1 split settles NOTHING');
@@ -26405,6 +26405,244 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     $r->assertSame([], $callers, 'no controller reaches for the source policy');
+});
+
+$r->test('663. GEO-DATA-1B.1: the crosswalk, and the provenance it refuses to do without',
+function (TestRunner $r) use ($moduleDir) {
+    $X = \Twiza\Solidarity\Infrastructure\Geography\CityProvinceCrosswalk::class;
+    $M = \Twiza\Solidarity\Infrastructure\Geography\BamSourceMapping::class;
+
+    $crosswalk = new $X();
+    $r->assert($crosswalk->exists(), 'the crosswalk artefact is committed');
+
+    $loaded = $crosswalk->load();
+    $r->assertSame([], $loaded['errors'], 'and it loads with no errors');
+    $r->assertSame(10, count($loaded['rows']), 'carrying the ten cities Source B cannot place');
+
+    /* ── EVERY ROW TARGETS ONE OF THE GOVERNED TWELVE. ── */
+    $governed = array_flip($M::targetRegions());
+
+    foreach ($loaded['rows'] as $key => $row) {
+        $r->assert(isset($governed[$row['twiza_region_code']]),
+            $row['source_city_name'] . ' targets a governed region');
+        $r->assert($row['canonical_parent'] !== '',
+            $row['source_city_name'] . ' has a province or prefecture parent');
+        $r->assert(in_array($row['area_type'], ['province', 'prefecture'], true),
+            $row['source_city_name'] . ' says which of the two it is');
+        $r->assertSame($X::STATUS_CONFIRMED, $row['mapping_status'],
+            $row['source_city_name'] . ' is confirmed, not assumed');
+    }
+
+    /* ── ONE CITY, ONE PARENT — enforced by the loader, not by hope. ── */
+    $r->assertSame(count($loaded['rows']), count(array_unique(array_keys($loaded['rows']))),
+        'no source city key appears twice');
+
+    /* ── PREFECTURE AND PROVINCE ARE BOTH REPRESENTED AND KEPT DISTINCT. ── */
+    $types = array_count_values(array_column($loaded['rows'], 'area_type'));
+    $r->assert(($types['prefecture'] ?? 0) > 0, 'prefecture seats are typed as prefectures');
+    $r->assert(($types['province'] ?? 0) > 0, 'and cities inside provinces as provinces');
+    $r->assertSame('prefecture', $loaded['rows'][$M::identity('RABAT')]['area_type'],
+        'Rabat is a PREFECTURE, not a province invented to hold it');
+    $r->assertSame('province', $loaded['rows'][$M::identity('TIFLET')]['area_type'],
+        'while Tiflet sits inside the province of Khemisset');
+    $r->assertSame('Khémisset', $loaded['rows'][$M::identity('TIFLET')]['canonical_parent'],
+        'and names that province');
+
+    /* ── SPELLING IS RECONCILED EXPLICITLY, NEVER BY A FOLD. ── */
+    $mohammadia = $loaded['rows'][$M::identity('MOHAMMADIA')];
+    $r->assertSame('MOHAMMADIA', $mohammadia['source_city_name'], 'Source B spells it MOHAMMADIA');
+    $r->assertSame('Mohammedia', $mohammadia['canonical_city_name'], 'the authority spells it MOHAMMEDIA');
+    $r->assert($M::identity('MOHAMMADIA') !== $M::identity('MOHAMMEDIA'),
+        'AND THE TWO DO NOT FOLD TOGETHER — which is exactly why an explicit row is needed');
+
+    $elJadida = $loaded['rows'][$M::identity('ELJADIDA')];
+    $r->assertSame('El Jadida', $elJadida['canonical_city_name'], 'ELJADIDA reconciles to El Jadida');
+    $r->assert($M::identity('ELJADIDA') !== $M::identity('EL JADIDA'),
+        'and those do not fold together either — a space is not punctuation to insert');
+
+    /* ── A CITY NOBODY SOURCED RESOLVES TO NOTHING. ── */
+    foreach (['NOWHERE', 'RBAT', 'CASA', '', 'MARRAKECH'] as $absent) {
+        $r->assertSame('', $crosswalk->regionFor($absent),
+            'the crosswalk is silent about "' . $absent . '" rather than guessing');
+    }
+
+    $r->assertSame('MA-04', $crosswalk->regionFor('RABAT'), 'while a sourced city resolves');
+    $r->assertSame('MA-04', $crosswalk->regionFor('rabat '),
+        'and the lookup keys on identity, so spelling noise does not lose it');
+
+    /* ── PROVENANCE IS NOT OPTIONAL, AND NOT ANY OLD STRING. ── */
+    foreach ($loaded['rows'] as $row) {
+        $r->assert($X::provenanceIsAcceptable($row['source_reference']),
+            $row['source_city_name'] . ' cites an acceptable authority');
+        $r->assert($row['corroboration'] !== '',
+            $row['source_city_name'] . ' records a second, independent agreement');
+    }
+
+    foreach (['', '   ', 'manually mapped', 'manual', 'assumed', 'inferred',
+        'Wikipedia', 'from a GitHub repo', 'cybo.com', 'postcodebase'] as $bad) {
+        $r->assert(!$X::provenanceIsAcceptable($bad),
+            'a citation of "' . $bad . '" is REFUSED');
+    }
+
+    foreach (['HCP Direction Régionale Souss-Massa',
+        'décret n° 2-15-40 du 20 février 2015', 'data.gov.ma administrative dataset',
+        'Bulletin Officiel n° 6340'] as $good) {
+        $r->assert($X::provenanceIsAcceptable($good), 'while "' . $good . '" is accepted');
+    }
+
+    /* ── LAUNDERING.
+          ┌────────────────────────────────────────────────────────────┐
+          │  WRITTEN BECAUSE A MUTATION SURVIVED.                       │
+          └────────────────────────────────────────────────────────────┘
+          Deleting the exclusion list changed nothing for `Wikipedia` or
+          `manually mapped`, because the acceptance whitelist already refuses
+          anything that names no authority. The exclusion list earns its place
+          only against a citation that names BOTH — "HCP figures, via
+          Wikipedia" — which is precisely how an excluded source gets in
+          wearing an authority's name. ── */
+    foreach ([
+        'HCP figures via Wikipedia',
+        'décret n° 2-15-40, transcribed from a GitHub repo',
+        'data.gov.ma dataset as republished by cybo.com',
+        'HCP — manually mapped by me',
+        'Bulletin Officiel, inferred',
+    ] as $laundered) {
+        $r->assert(!$X::provenanceIsAcceptable($laundered),
+            'an authority quoted THROUGH an excluded source is still refused: "' . $laundered . '"');
+    }
+
+    /* ── ROW ORDER DOES NOT CHANGE THE RESULT. ── */
+    $first = $crosswalk->load();
+    $second = $crosswalk->load();
+    $r->assertSame(array_keys($first['rows']), array_keys($second['rows']),
+        'loading twice gives the same keys in the same order');
+    $r->assertSame($first['rows'], $second['rows'], 'and the same rows');
+
+    /* ── REMOVING THE CROSSWALK COSTS COVERAGE. The point of the artefact. ── */
+    $missing = new $X('/nonexistent/crosswalk.csv');
+    $absent = $missing->load();
+    $r->assertSame([], $absent['rows'], 'without the file there are no mappings');
+    $r->assert($absent['errors'] !== [], 'and its absence is reported, not silently tolerated');
+    $r->assertSame('', $missing->regionFor('RABAT'),
+        'so Rabat resolves to nothing — which is the 23.6%-vs-80.9% difference');
+
+    /* ── ERRACHIDIA: RECORDED, INERT, AND SEPARATE. ── */
+    $correction = $X::proposedErrachidiaCorrection();
+    $r->assertSame('MA-08', $correction['twiza_region_code'], 'the proposal names Drâa-Tafilalet');
+    $r->assertSame('proposed_awaiting_owner_approval', $correction['status'],
+        'and says it is only a proposal');
+    $r->assert(strpos($correction['provenance'], '2-15-40') !== false,
+        'citing the decree that fixed the regions');
+    $r->assert(strpos($correction['provenance'], 'HCP') !== false, 'and HCP');
+    $r->assert(strpos($correction['corroboration'], 'MEKNES') !== false,
+        'with the pre-2015 label that identifies it as relabelling residue');
+    $r->assert(!$X::errachidiaCorrectionApplies(),
+        'AND IT IS NOT APPLIED — D4 has not been answered');
+
+    $r->assert(!isset($loaded['rows'][\Twiza\Solidarity\Infrastructure\Geography\BamSourceMapping::identity('ERRACHIDIA')]),
+        'the correction is NOT smuggled into the crosswalk — it is a different kind of claim');
+
+    /* The transformer must not consult it either. */
+    $transformer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/cli/geography-transform-bam.php'));
+    $r->assert(strpos($transformer, 'errachidiaCorrectionApplies') === false
+        && strpos($transformer, 'proposedErrachidiaCorrection') === false,
+        'and no transform reads it');
+
+    /* ── THE LOADER'S REFUSALS, DRIVEN WITH REAL BAD FILES.
+          ┌────────────────────────────────────────────────────────────┐
+          │  WRITTEN BECAUSE FOUR MUTATIONS SURVIVED.                   │
+          └────────────────────────────────────────────────────────────┘
+          Every gate below was unreachable from the suite: the committed
+          artefact is clean, so asserting the DATA is good says nothing about
+          what happens when it is not. Deleting the status check, the conflict
+          check, the governed-region check and the excluded-provenance check
+          all passed the entire suite. ── */
+    $temp = sys_get_temp_dir() . '/geo-crosswalk-' . getmypid();
+    @mkdir($temp, 0700, true);
+
+    $header = implode(',', $X::COLUMNS);
+
+    $writeCrosswalk = static function (string $path, array $dataRows) use ($header): void {
+        file_put_contents($path, $header . "\n" . implode("\n", $dataRows) . "\n");
+    };
+
+    $sound = 'RABAT,Rabat,Rabat,prefecture,Rabat-Salé-Kénitra,MA-04,'
+        . 'HCP Direction Régionale Rabat-Salé-Kénitra,2015-02-20,BAM agency register,confirmed';
+
+    $loadWith = static function (array $dataRows) use ($temp, $writeCrosswalk, $X) {
+        $path = $temp . '/case.csv';
+        $writeCrosswalk($path, $dataRows);
+
+        return (new $X($path))->load();
+    };
+
+    $control = $loadWith([$sound]);
+    $r->assertSame(1, count($control['rows']), 'the control row loads');
+    $r->assertSame([], $control['errors'], 'with no errors');
+
+    /* An unknown status is not "confirmed by default". */
+    $unknownStatus = $loadWith([str_replace(',confirmed', ',probably', $sound)]);
+    $r->assertSame(0, count($unknownStatus['rows']), 'an unknown status is REFUSED');
+    $r->assert(strpos(implode(' ', $unknownStatus['errors']), 'status_unknown') !== false,
+        'and named as unknown');
+
+    /* A row the sources disagreed about is recorded and NOT mapped. */
+    $conflict = $loadWith([str_replace(',confirmed', ',conflict', $sound)]);
+    $r->assertSame(0, count($conflict['rows']), 'a CONFLICT row is not mapped');
+    $r->assert(strpos(implode(' ', $conflict['errors']), 'conflict_not_mapped') !== false,
+        'and says so rather than disappearing');
+
+    /* A thirteenth region cannot arrive through the file. */
+    $ungoverned = $loadWith([str_replace(',MA-04,', ',MA-13,', $sound)]);
+    $r->assertSame(0, count($ungoverned['rows']), 'an ungoverned region code is REFUSED');
+    $r->assert(strpos(implode(' ', $ungoverned['errors']), 'region_not_governed') !== false,
+        'because nothing external supplies a region');
+
+    /* Excluded provenance is refused at load, not only by the helper. */
+    foreach (['manually mapped', 'Wikipedia', 'a GitHub repo', ''] as $badSource) {
+        $bad = $loadWith([str_replace(',HCP Direction Régionale Rabat-Salé-Kénitra,',
+            ',' . $badSource . ',', $sound)]);
+        $r->assertSame(0, count($bad['rows']),
+            'a row sourced "' . ($badSource === '' ? '(empty)' : $badSource) . '" is REFUSED at load');
+        $r->assert(strpos(implode(' ', $bad['errors']), 'provenance_unacceptable') !== false,
+            'and the reason names the provenance');
+    }
+
+    /* A missing parent, an invalid area type, a duplicate city. */
+    $noParent = $loadWith([str_replace(',Rabat,prefecture,', ',,prefecture,', $sound)]);
+    $r->assertSame(0, count($noParent['rows']), 'a row with no parent is REFUSED');
+
+    $badType = $loadWith([str_replace(',prefecture,', ',commune,', $sound)]);
+    $r->assertSame(0, count($badType['rows']), 'an area type outside province/prefecture is REFUSED');
+
+    $duplicate = $loadWith([$sound, str_replace(',MA-04,', ',MA-06,', $sound)]);
+    $r->assertSame(0, count($duplicate['rows']),
+        'a city claimed twice keeps NEITHER row — a second row is a contradiction, not an update');
+    $r->assert(strpos(implode(' ', $duplicate['errors']), 'duplicate_source_city') !== false,
+        'and the duplication is reported');
+
+    /* A wrong header is refused whole. */
+    file_put_contents($temp . '/bad-header.csv', "city,region\nRabat,MA-04\n");
+    $badHeader = (new $X($temp . '/bad-header.csv'))->load();
+    $r->assertSame(0, count($badHeader['rows']), 'a file with the wrong columns is refused whole');
+    $r->assert(strpos(implode(' ', $badHeader['errors']), 'header_mismatch') !== false,
+        'before a single row is read');
+
+    foreach (glob($temp . '/*') ?: [] as $file) {
+        @unlink($file);
+    }
+
+    @rmdir($temp);
+
+    /* ── THE ARTEFACT AND THE LOADER ARE PURE OF I/O BEYOND THE FILE. ── */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Geography/CityProvinceCrosswalk.php'));
+
+    foreach (['Db::', '->insert(', '->update(', '->delete(', 'curl_', 'Configuration::'] as $forbidden) {
+        $r->assert(strpos($code, $forbidden) === false,
+            'the crosswalk performs no ' . $forbidden);
+    }
 });
 
 exit($r->summary());

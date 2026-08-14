@@ -209,7 +209,7 @@ final class CompositeSourcePolicy
      * └──────────────────────────────────────────────────────────────────┘
      *
      * Source A labels `ERRACHIDIA` as Drâa-Tafilalet on 45 rows and
-     * Fès-Meknès on one. The 45 are right — HCP and decree n°2.15.10 of
+     * Fès-Meknès on one. The 45 are right — HCP and decree n° 2-15-40 of
      * 20 February 2015 both place Errachidia in Drâa-Tafilalet, and the older
      * editions of this very register show the row carrying the PRE-2015 postal
      * region `MEKNES`, which the 2018 relabelling translated mechanically.
