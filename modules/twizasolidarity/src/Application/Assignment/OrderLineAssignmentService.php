@@ -23,6 +23,7 @@ namespace Twiza\Solidarity\Application\Assignment;
 
 use Twiza\Solidarity\Domain\Assignment\AssignmentPolicy;
 use Twiza\Solidarity\Domain\Assignment\AssignmentStatus;
+use Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Infrastructure\Persistence\OrderLineAssignmentRepository;
 
@@ -299,6 +300,16 @@ final class OrderLineAssignmentService
                 'currency_iso' => $offer['currency_iso'] ?? null,
                 'supply_mode' => $offer['default_supply_mode'] ?? null,
 
+                /* P17-D2 — the offer row itself, handed on so the repository
+                   can observe capacity and lead time from it.
+
+                   This is the SAME array `AssignmentPolicy::mayAssign()` just
+                   judged, a few lines above. There is no second offer query
+                   anywhere between the decision and the record, so the values
+                   persisted cannot differ from the values the assignment was
+                   actually made under — and no re-read can slip in between. */
+                'offer_row' => $offer,
+
                 'quantity' => $quantity,
                 'actor_id' => $idEmployee,
                 'supersedes' => $supersedes,
@@ -343,6 +354,15 @@ final class OrderLineAssignmentService
             'SELECT o.`id_ts_cooperative_product_offer`, o.`id_ts_cooperative`,
                     o.`id_product`, o.`id_product_attribute`, o.`purchase_price`,
                     o.`currency_iso`, o.`default_supply_mode`,
+
+                    /* P17-D2 — observed in THIS read, the same one the policy
+                       judges and the same one the row is written from. There is
+                       deliberately no second offer query: a value re-read after
+                       the decision could differ from the value the decision was
+                       made under, and nothing afterwards could tell. */
+                    o.`production_capacity_quantity`, o.`production_capacity_period`,
+                    o.`preparation_days_min`, o.`preparation_days_max`,
+
                     o.`active`        AS `offer_active`,
                     o.`status`        AS `offer_status`,
                     o.`eligibility_status` AS `offer_eligibility_status`,

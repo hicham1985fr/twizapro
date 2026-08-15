@@ -28,6 +28,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Assignment\AssignmentPolicy;
 use Twiza\Solidarity\Domain\Assignment\AssignmentStatus;
+use Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot;
 
 final class OrderLineAssignmentRepository
 {
@@ -110,6 +111,12 @@ final class OrderLineAssignmentRepository
 
         $now = date('Y-m-d H:i:s');
 
+        /* Observed ONCE, here, from the offer row the decision was made under.
+           A caller that supplies no row gets four nulls — "not observed" —
+           and never four zeros. */
+        $terms = AssignmentTermsSnapshot::observe(
+            is_array($assignment['offer_row'] ?? null) ? $assignment['offer_row'] : []);
+
         $row = [
             'id_order' => (int) $assignment['id_order'],
             'id_order_detail' => $idOrderDetail,
@@ -123,6 +130,26 @@ final class OrderLineAssignmentRepository
                 ? null : pSQL((string) $assignment['currency_iso']),
             'supply_mode_snapshot' => $assignment['supply_mode'] === null
                 ? null : pSQL((string) $assignment['supply_mode']),
+
+            /* P17-D2 — what the offer declared it could do, at this instant.
+               ┌────────────────────────────────────────────────────────────┐
+               │  NULL IS WRITTEN AS NULL. `Db::insert()` is called with    │
+               │  $null_values = true below, which is the only reason a     │
+               │  null survives instead of becoming ''. Without it an       │
+               │  unobserved capacity would land as an empty string and     │
+               │  read back as 0.                                           │
+               └────────────────────────────────────────────────────────────┘
+               These are NOT part of the fingerprint: two assignments of the
+               same line to the same cooperative at the same quantity are the
+               same decision whether or not the cooperative edited its
+               declared capacity in between. Including them would let a
+               catalogue edit manufacture a duplicate assignment. */
+            'capacity_quantity_snapshot' => $terms['capacity_quantity'],
+            'capacity_period_snapshot' => $terms['capacity_period'] === null
+                ? null : pSQL((string) $terms['capacity_period']),
+            'preparation_days_min_snapshot' => $terms['preparation_days_min'],
+            'preparation_days_max_snapshot' => $terms['preparation_days_max'],
+
             'assigned_quantity' => $quantity,
 
             /* Only `assigned` may be created. A caller cannot post a status and
