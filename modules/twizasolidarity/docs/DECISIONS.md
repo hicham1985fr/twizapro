@@ -5928,3 +5928,49 @@ CLI only, and its own approval.
   interpretation changed stays legible. Extends ADR-241 from geography to
   outcomes: nothing is backfilled under a mapping version that is about to
   change.
+
+### ADR-245 — Outcome confidence and attribution evidence are separate axes
+
+- **Date.** 2026-08-15 (P17-B.1A). **Status.** **accepted.**
+- **Context.** P17-B.1 carried one `MappingConfidence` per entry, and it did two
+  jobs: it said how settled the OUTCOME was, and it decided whether the entry
+  could NAME a party. The two agreed while every settled outcome also had a
+  known party, so the conflation was invisible. The owner then approved seven
+  outcomes as settled while approving **no party** for six of them. Promoting
+  those entries to SAFE under the old model would have granted them permission
+  to name a party — on 24 of 31 states — which is exactly what the approval
+  withheld.
+- **Decision.** Two fields. `MappingConfidence` keeps the OUTCOME question.
+  `AttributionEvidence` (HIGH / MEDIUM / LOW / INSUFFICIENT — the vocabulary the
+  P17-B.1G review and the owner's approval were written in) answers whether
+  anybody may be named. **HIGH alone may name a party.** MEDIUM may assert that
+  *nobody* is answerable, a deliberately lower bar because saying "this is
+  nobody's failure" makes no claim about anybody. `MappingConfidence::mayNameAParty()`
+  was **removed**, not deprecated. The storage boundary re-reads the level out
+  of the governed map rather than trusting its caller.
+- **Consequences.** Doubt now survives the recording of certainty. A future
+  phase that settles an outcome cannot accidentally settle its attribution, and
+  `outcome_named_party_without_evidence` fails loudly if one tries. The cost is
+  a sixth field on every map entry; the alternative was a single field forced to
+  lie about one axis or the other.
+
+### ADR-246 — A refused mapping is a governed state, not a gap
+
+- **Date.** 2026-08-15 (P17-B.1A). **Status.** **accepted.**
+- **Context.** State 30 "Payée" was measured in P17-B.1G as a one-off batch: 58
+  events, one operator, nine hours, 43 minutes after that operator gained
+  closure permission, never repeated while deliveries continued two more months;
+  all 58 orders already held money and 190 money-carrying orders never reached
+  it. The owner refused to settle it. The tidy-looking options were to delete
+  the entry or to map it to the nearest plausible outcome.
+- **Decision.** It stays **in** the map, governed, as `NOT_OBSERVABLE` /
+  `REVIEW_REQUIRED`, and its previous `PAYMENT_COLLECTED` claim was
+  **withdrawn**. A refusal is recorded as explicitly as an approval, with its
+  evidence, and is protected by two dedicated diagnostics, a test that pins all
+  four forbidden outcomes, and a live suite that asks production directly.
+- **Consequences.** "Nobody has decided" is now a first-class, queryable state
+  rather than an absence someone will later mistake for an oversight. The 58
+  affected orders remain visibly unsettled instead of quietly acquiring a
+  payment history the shop never had. Extends ADR-242: an order status is
+  evidence of what happened, and sometimes the honest reading is that it is
+  evidence of nothing.

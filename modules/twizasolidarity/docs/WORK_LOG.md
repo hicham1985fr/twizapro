@@ -4197,3 +4197,55 @@ geography untouched, observation still `observe`, `_PS_MODE_DEV_` false, zero
 fixture residue. The log ships **empty** — backfilling 602 orders under a
 mapping version that eight pending decisions are about to change would have
 manufactured exactly the confident history this phase exists to avoid.
+
+---
+
+## P17-B.1A — activating the approved outcome mapping (2026-08-15)
+
+I could not activate the mapping without first changing an architecture, and I
+nearly missed why. The owner's decisions read as a simple table edit: move seven
+states to settled, leave one alone. But the field I would have edited was doing
+two jobs. `MappingConfidence` said how settled the outcome was AND decided
+whether the entry could name a party, and those had agreed until now purely
+because every settled outcome had also had a known party.
+
+Promoting six states whose party the owner explicitly refused would therefore
+have granted them permission to name one — on 24 of 31 states, silently, as a
+side effect of recording a certainty. The brief anticipated this almost exactly
+("do NOT fake a single HIGH confidence for the whole record"), which is the
+second time a governance brief has caught a design flaw before I did.
+
+**What the tests told me I had got wrong.** Two of my own new assertions were
+false. I wrote "no activated cancellation can ever be attributed to a seller"
+and the suite disagreed about state 7: a **refund happens after delivery**, so a
+genuinely involved seller could answer for one. The blanket claim was tidier and
+untrue, and the test now says the real thing and checks the actual guards. I
+also forbade the outcome layer from containing `order_state` or `PS_OS_`, which
+the map's own evidence prose names deliberately — prose is data, not behaviour.
+
+**Two mutations survived, and they were different kinds of survivor.** The
+repository trusting caller-supplied evidence survived because every other layer
+was covered and the *last* one was not — a real gap, now closed with a test. The
+observer deciding state 30 for itself survived for a different reason: the unit
+suite runs against `test_` stubs and cannot drive an observer that needs real
+order history. The guarantee was held; nothing DB-free could reach the code
+holding it. I wrote a small live suite that asks production directly rather than
+recording a false catch or a fake test double.
+
+**Diagnostics that were wrong.** My first `outcome_mapping_logic_duplicated`
+flagged three files for switching on a `$status` — batch status, availability
+type, stock status. None was an order state. A diagnostic that reports the
+innocent teaches operators to ignore it, so it now requires the file to mention
+order states at all. The translation-conflict check had the same problem in
+reverse: my first version flagged 10 states including three that agree perfectly
+well, so it now looks in one direction only — Arabic claiming a payment where
+French does not, which is the actual defect in this store.
+
+**What I did not do.** No backfill. Sweeping 602 orders through a brand-new
+mapping version would have manufactured the confident history this whole line of
+work exists to avoid, and the log still holds zero rows. No schema bump: 25
+already describes the log truthfully and an empty migration would invent a
+version to describe a change that lives entirely in code.
+
+Orders touching an unsettled state: 248 → 58, all of them state 30. Fingerprints
+identical across seventeen tables. Zero residue.

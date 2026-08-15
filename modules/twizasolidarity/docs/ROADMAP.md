@@ -2319,3 +2319,38 @@ Geography untouched. Observation still `observe`. Nothing backfilled.
 between this and any reliability figure. Until they are settled the honest
 value is `undetermined`, and a score built on it would be a score built on a
 guess.
+
+---
+
+## P17-B.1A — approved outcome mapping activation ✅
+
+**Map `p17b1-outcome-map-1.0.0` → `p17b1a-outcome-map-1.1.0`. Schema 25 and
+module 1.15.0 unchanged — the governance change is carried by the map version,
+which is what every observation persists.**
+
+Seven owner-approved outcomes activated; the eighth **refused** and its
+`PAYMENT_COLLECTED` claim withdrawn. Orders touching an unsettled state:
+**248 (41.2%) → 58 (9.6%)**, all of them state 30.
+
+Outcome confidence and attribution evidence are now **separate axes** (ADR-245).
+Seven outcomes became settled; six of them still name nobody, and the second
+field is what keeps those two facts apart. `MappingConfidence::mayNameAParty()`
+was removed so the conflation cannot return.
+
+| | states | events | orders |
+|---|---|---|---|
+| SAFE outcome | 24 | 2491 (97.7%) | **544 settled (90.4%)** |
+| REVIEW_REQUIRED | 1 | 58 (2.3%) | **58 (9.6%)** |
+| UNKNOWN | 6 | 0 | — |
+
+**14 727 assertions / 0** (+445) · **692 diagnostics / 0 errors** (21 outcome
+checks) · **16/16 mutations caught** · live verification with **zero fingerprint
+drift** across seventeen tables · FR + AR both at **1553 units**.
+
+**Nothing was backfilled.** The outcome log still holds 0 rows.
+
+**Next: still not P17-D.** 142 orders across states 17 and 22 will keep an
+undetermined party for ever, because this store records cancellation reasons
+nowhere. The next problem is capturing OUTCOME, REASON, PARTY, EVIDENCE, ACTOR
+and TIMESTAMP as six separate facts — and defining the smallest taxonomy that
+fits the real workflow, not one proposed in advance.
