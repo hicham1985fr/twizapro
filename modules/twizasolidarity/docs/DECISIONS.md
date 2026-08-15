@@ -6078,3 +6078,51 @@ CLI only, and its own approval.
   `fact_snapshot_catalogue_version_missing` is nonetheless registered, reading
   zero, so that if a later phase does introduce a snapshot it must carry the
   catalogue version that produced it.
+
+### ADR-252 — Assignment-time terms live on the assignment row, not in a table
+
+- **Date.** 2026-08-15 (P17-D2). **Status.** **accepted.**
+- **Context.** P17-D1 could not answer "what capacity had this cooperative
+  declared when it received the work" because the only available values were the
+  offer's terms today, and the offer is freely mutable. Capturing them needed a
+  home. An append-only snapshot table is the shape this kind of evidence usually
+  takes, and it was the obvious first guess.
+- **Decision.** Four nullable columns on `ts_order_line_assignment` instead. An
+  assignment row already IS one decision: append-only, superseded rather than
+  edited, and already carrying `purchase_price_snapshot`,
+  `currency_iso_snapshot` and `supply_mode_snapshot` — three snapshots of
+  exactly this kind. The terms belong to that decision and can never outlive it.
+- **Consequences.** Atomicity comes free: the insert is one statement, so an
+  assignment without its snapshot cannot exist and there is no orphan class to
+  manage, no second write to keep in step, and no join on every read. The cost
+  is that the assignment table grows a column per captured term, which is the
+  right trade while the terms are few and belong to exactly one row. A term that
+  ever needed its own lifecycle — revisions, multiple observations over time —
+  would justify revisiting this.
+
+### ADR-253 — A snapshot is what the decision read, not what the rule required
+
+- **Date.** 2026-08-15 (P17-D2). **Status.** **accepted.**
+- **Context.** The phase was framed around capacity and lead time as
+  constraints. Reading the code showed they are not:
+  `OfferSupplyEligibility::requiredFields()` names eight fields and neither is
+  among them, and `AssignmentPolicy::mayAssign()` constrains on the ORDER LINE'S
+  quantity, never on the offer's capacity. Both terms are informational — shown
+  to the operator in the candidate list and nowhere else.
+- **Decision.** Capture them anyway, and say plainly what they are: the values
+  the cooperative had declared, and that the operator was shown, at the instant
+  of choosing. The snapshot is observed in the single offer read the decision
+  already performs, so the persisted values are provably the values the policy
+  judged — but no claim is made that they constrained anything. Eligibility
+  remains the sole authority and gains no new inputs.
+- **Consequences.** "What did they say they could do?" becomes answerable
+  truthfully; "were they within capacity?" does not, because nothing ever
+  enforced capacity. A later phase that wants capacity to constrain assignment
+  must add it to the canonical eligibility component, not to the snapshot — and
+  `assignment_capacity_recomputed` watches for a second implementation growing
+  outside it. The three source scans this ADR introduced all reported innocent
+  files first (the offer ADMIN screen legitimately reads a capacity from the
+  request; the assignment row legitimately stores an id whose NAME contains the
+  offer table's; the P17-C simulation models capacity on purpose), and each was
+  narrowed to what it actually guards — a diagnostic that accuses the innocent
+  is one operators learn to ignore.
