@@ -2970,6 +2970,20 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_line_assignment` (
   `currency_iso_snapshot` VARCHAR(3) NULL DEFAULT NULL,
   `supply_mode_snapshot` VARCHAR(32) NULL DEFAULT NULL,
 
+  /* P17-D2 — WHAT THE COOPERATIVE HAD DECLARED IT COULD DO, at that instant.
+     Neither of these constrains eligibility; both were shown to the operator
+     who chose. Every one is NULLABLE WITH NO DEFAULT on purpose: NULL means
+     nobody observed it, and a default of 0 would have turned every unobserved
+     assignment into a measured capacity of none.
+
+     The period travels with the quantity because "50" is not a capacity —
+     fifty per day and fifty per month are different facts. Lead time is a
+     pair because the offer model has no scalar for it. */
+  `capacity_quantity_snapshot` INT UNSIGNED NULL DEFAULT NULL,
+  `capacity_period_snapshot` VARCHAR(8) NULL DEFAULT NULL,
+  `preparation_days_min_snapshot` INT UNSIGNED NULL DEFAULT NULL,
+  `preparation_days_max_snapshot` INT UNSIGNED NULL DEFAULT NULL,
+
   `assigned_quantity` INT UNSIGNED NOT NULL,
 
   `assignment_status` VARCHAR(24) NOT NULL,

@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.17.0';
+    public const MODULE_VERSION = '1.18.0';
 
     /**
      * Schema version — the database structure revision.
@@ -68,7 +68,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '27';
+    public const SCHEMA_VERSION = '28';
 
     /** @var Installer|null */
     private $installer;
@@ -801,6 +801,13 @@ class TwizaSolidarity extends Module
                 'quantity' => (int) $line['product_quantity'],
                 'assigned_quantity' => $assignments->assignedQuantity($idLine),
                 'active' => $active,
+
+                /* P17-D2 — what the offer said WHEN THIS LINE WAS ASSIGNED.
+                   Read out of the assignment row already loaded above, so the
+                   panel costs no extra query, and never out of the offer,
+                   which may have changed since. */
+                'terms' => $active === null ? null : $this->assignmentTermsForDisplay($active),
+
                 'candidates' => $candidates,
                 'history_count' => count($history),
                 'cooperative_names' => $this->cooperativeNames(),
@@ -817,6 +824,45 @@ class TwizaSolidarity extends Module
     }
 
     /** @return array<int,string> id_ts_cooperative => code */
+    /**
+     * P17-D2 — the assignment-time terms, phrased for an operator.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  DESCRIBES ONE PAST DECISION. IT DOES NOT ASSESS A COOPERATIVE.    │
+     * │                                                                    │
+     * │  No score, no rank, no "preferred", no colour standing for         │
+     * │  quality. Where an observation is missing the row says so in       │
+     * │  words, because a blank cell beside a number reads as zero.        │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<string,mixed> $assignment the row already loaded
+     *
+     * @return array<string,mixed>
+     */
+    private function assignmentTermsForDisplay(array $assignment): array
+    {
+        $capacityQuantity = $assignment['capacity_quantity_snapshot'] === null
+            ? null : (int) $assignment['capacity_quantity_snapshot'];
+        $capacityPeriod = $assignment['capacity_period_snapshot'] === null
+            ? null : (string) $assignment['capacity_period_snapshot'];
+        $min = $assignment['preparation_days_min_snapshot'] === null
+            ? null : (int) $assignment['preparation_days_min_snapshot'];
+        $max = $assignment['preparation_days_max_snapshot'] === null
+            ? null : (int) $assignment['preparation_days_max_snapshot'];
+
+        $snapshot = \Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot::class;
+
+        return [
+            'recorded' => !$snapshot::isEmpty($capacityQuantity, $capacityPeriod, $min, $max),
+            'capacity_known' => $snapshot::isReadableCapacity($capacityQuantity, $capacityPeriod),
+            'capacity_quantity' => $capacityQuantity,
+            'capacity_period' => $capacityPeriod,
+            'lead_known' => $snapshot::isTrustworthyLeadTime($min, $max),
+            'lead_min' => $min,
+            'lead_max' => $max,
+        ];
+    }
+
     private function cooperativeNames(): array
     {
         $names = [];

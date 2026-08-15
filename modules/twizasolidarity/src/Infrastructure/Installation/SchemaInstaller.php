@@ -452,6 +452,11 @@ class SchemaInstaller
         '27' => [
             'ts_order_line_assignment',
         ],
+        /* Schema 28 — assignment-time snapshot capture (P17-D2, ADR-252).
+           NO TABLE. Four nullable columns on `ts_order_line_assignment`,
+           because an assignment row already IS one decision and the terms it
+           was made under belong to that row and can never outlive it. */
+        '28' => [],
     ];
 
     /** @var \Db */
