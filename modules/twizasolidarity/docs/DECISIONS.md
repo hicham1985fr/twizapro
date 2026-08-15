@@ -5974,3 +5974,42 @@ CLI only, and its own approval.
   payment history the shop never had. Extends ADR-242: an order status is
   evidence of what happened, and sometimes the honest reading is that it is
   evidence of nothing.
+
+### ADR-247 — A reason is recorded as a separate act from the transition it explains
+
+- **Date.** 2026-08-15 (P17-B.1R). **Status.** **accepted.**
+- **Context.** Structured capture is most reliable when demanded at the moment
+  of the transition. In this installation every state change funnels through
+  `OrderHistory::changeIdOrderState()`, but blocking there is not universal:
+  `orderworkflowphases` exempts SuperAdmin and any context with no employee,
+  and PrestaShop's native status dropdown offers no field to collect a reason
+  in. Both are legitimate production paths used daily.
+- **Decision.** The transition is **never refused**. The decision is a separate
+  governed act, anchored to the specific `id_order_history` event, and every
+  uncaptured cancellation stays visibly outstanding through
+  `eventsAwaitingDecision()`. The party is derived from the governed policy and
+  the actor from the authenticated context, so neither can be posted.
+- **Consequences.** Capture is voluntary and therefore incomplete — a real cost,
+  measured rather than hidden. In exchange, no order-management path can be
+  broken by this phase, and no event is ever silently lost or invented. If
+  capture proves too sparse, making it mandatory is a later decision about ONE
+  path rather than a rewrite of this model.
+
+### ADR-248 — Evidence kind carries a ceiling on what it may prove
+
+- **Date.** 2026-08-15 (P17-B.1R). **Status.** **accepted.**
+- **Context.** P17-B.1A established that a party may be named only on HIGH
+  evidence. Left there, an operator choosing a reason from a dropdown would
+  supply the evidence level themselves, and the guarantee would reduce to
+  whichever option was clicked.
+- **Decision.** How a fact was learned determines the most it can prove.
+  Recorded facts — the system's own data, the workflow's own event log — may
+  reach HIGH. A person's account, whether their own observation or a customer's
+  statement relayed, stops at MEDIUM: enough to assert that nobody is
+  answerable, never enough to name somebody. The level is computed from the
+  reason and the evidence kind together, never accepted from the caller.
+- **Consequences.** No single click can manufacture an attribution, which is
+  what makes "insufficient evidence → UNDETERMINED, never SELLER" hold in
+  practice rather than on paper. The cost is that genuinely certain operator
+  knowledge is recorded as MEDIUM; that is the correct trade when the harm of a
+  false attribution is a seller silently losing allocation priority.
