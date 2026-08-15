@@ -160,9 +160,13 @@ final class OrderOutcomeObserver
             $outcome = OrderStateOutcomeMap::outcomeFor($idState);
             $confidence = OrderStateOutcomeMap::confidenceFor($idState);
 
+            /* The PARTY is settled against evidence about the party, not
+               against how settled the outcome is. Passing $confidence here
+               would let a state whose outcome the owner approved name a party
+               the owner did not. */
             $attribution = AttributionPolicy::settle(
                 OrderStateOutcomeMap::proposedAttributionFor($idState),
-                $confidence,
+                OrderStateOutcomeMap::attributionEvidenceFor($idState),
                 $involvement['id_seller'],
                 $involvement['involved'],
                 $outcome

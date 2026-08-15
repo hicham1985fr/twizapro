@@ -19,10 +19,13 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Outcome\AttributionEvidence;
 use Twiza\Solidarity\Domain\Outcome\AttributionParty;
 use Twiza\Solidarity\Domain\Outcome\MappingConfidence;
+use Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap;
 use Twiza\Solidarity\Domain\Outcome\OutcomeFact;
 use Twiza\Solidarity\Domain\Outcome\OutcomeIdentity;
+use Twiza\Solidarity\Domain\Outcome\OutcomeProvenance;
 
 final class OrderOutcomeRepository
 {
@@ -80,10 +83,20 @@ final class OrderOutcomeRepository
         $provenance = (string) $fact['provenance'];
         $mapVersion = (string) $fact['map_version'];
 
+        /* THE EVIDENCE IS NOT TAKEN FROM THE CALLER.
+           For a mapping-derived fact the boundary reads the attribution
+           evidence back out of the governed map itself, so a caller that
+           bypassed `AttributionPolicy` cannot simply assert HIGH and write a
+           party the map never entitled it to name. */
+        $attributionEvidence = $provenance === OutcomeProvenance::ORDER_STATE_MAPPING
+            && $idOrderState !== null
+                ? OrderStateOutcomeMap::attributionEvidenceFor($idOrderState)
+                : (string) ($fact['attribution_evidence'] ?? AttributionEvidence::INSUFFICIENT);
+
         /* Validated HERE, at the boundary, and not merely by whoever called.
            The log cannot be repaired afterwards, only contradicted. */
         if (!OutcomeIdentity::isRecordable($scope, $idOrder, $idOrderDetail,
-            $outcome, $attribution, $confidence, $provenance)) {
+            $outcome, $attribution, $confidence, $provenance, $attributionEvidence)) {
             throw new \InvalidArgumentException(
                 'Refusing to record an incoherent outcome for order ' . $idOrder
                 . ' (' . $scope . '/' . $outcome . '/' . $attribution . '/' . $confidence . ').');
