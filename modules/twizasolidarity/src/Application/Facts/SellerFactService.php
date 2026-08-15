@@ -290,6 +290,14 @@ final class SellerFactService
            "nothing observed yet" would promise that using the store will
            eventually produce the number, and it never will. */
         foreach (SellerFactCatalogue::refusedCodes() as $code) {
+            /* Never overwrites a fact already decided above. The party facts
+               consult the same catalogue and answer for themselves; if this
+               loop overwrote them, their answer could not be wrong — and so
+               could not be tested. */
+            if (array_key_exists($code, $facts)) {
+                continue;
+            }
+
             $entry = SellerFactCatalogue::entry($code);
             $facts[$code] = MeasuredValue::unmeasured(
                 MeasurementState::NO_EVIDENCE_PATH, $entry['evidence'], $window);
@@ -366,8 +374,14 @@ final class SellerFactService
 
             /* THE RULE. A party no governed evidence can name is not zero for
                this cooperative — it is unmeasurable, and stays unmeasurable
-               however many outcomes were observed. */
-            if (!SellerResponsibilityPolicy::partyIsProducible($party)) {
+               however many outcomes were observed.
+
+               Asked of the CATALOGUE, which derived the answer from the
+               governed sources once. Asking the policy again here would put
+               the same rule behind two independent gates, and a rule that two
+               places enforce is a rule neither place can be tested for:
+               breaking one leaves the other quietly holding it up. */
+            if (!SellerFactCatalogue::isImplemented($code)) {
                 $facts[$code] = MeasuredValue::unmeasured(
                     MeasurementState::NO_EVIDENCE_PATH, $source, $window);
                 continue;
