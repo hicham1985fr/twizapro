@@ -28041,6 +28041,35 @@ function (TestRunner $r) {
     $r->assert($of(1000) !== $of(1000, null, 'now with an explanation'),
         'a changed note is a different decision, so a correction is appended');
 
+    /* THE VERSIONS ARE PART OF THE IDENTITY.
+
+       A mutation dropping them survived the first suite. It matters for the
+       same reason the outcome map's version does: when the taxonomy changes,
+       every re-classified event must yield a NEW fingerprint so the new
+       reading is appended beside the old one. Without the versions the
+       re-classification is swallowed as a duplicate and the change becomes
+       invisible — the log would silently keep the superseded vocabulary. */
+    $base = $I::fingerprint(1000, $R::CUSTOMER_UNREACHABLE, 'undetermined',
+        $K::OPERATOR_OBSERVATION, 'insufficient', '', 'tax-1', 'pol-1');
+
+    $r->assert($base !== $I::fingerprint(1000, $R::CUSTOMER_UNREACHABLE, 'undetermined',
+        $K::OPERATOR_OBSERVATION, 'insufficient', '', 'tax-2', 'pol-1'),
+        'a new taxonomy version is a new decision');
+    $r->assert($base !== $I::fingerprint(1000, $R::CUSTOMER_UNREACHABLE, 'undetermined',
+        $K::OPERATOR_OBSERVATION, 'insufficient', '', 'tax-1', 'pol-2'),
+        'a new party-policy version is a new decision');
+
+    /* And the remaining meaning-bearing fields, so none can quietly leave. */
+    $r->assert($base !== $I::fingerprint(1000, $R::CUSTOMER_UNREACHABLE, 'customer',
+        $K::OPERATOR_OBSERVATION, 'insufficient', '', 'tax-1', 'pol-1'),
+        'a different party is a different decision');
+    $r->assert($base !== $I::fingerprint(1000, $R::CUSTOMER_UNREACHABLE, 'undetermined',
+        $K::WORKFLOW_FACT, 'insufficient', '', 'tax-1', 'pol-1'),
+        'a different evidence kind is a different decision');
+    $r->assert($base !== $I::fingerprint(1000, $R::CUSTOMER_UNREACHABLE, 'undetermined',
+        $K::OPERATOR_OBSERVATION, 'high', '', 'tax-1', 'pol-1'),
+        'a different evidence level is a different decision');
+
     /* Refusals that protect the log from incoherent rows. */
     $r->assert(!$I::isRecordable(0, $R::CUSTOMER_UNREACHABLE, $K::WORKFLOW_FACT, ''),
         'a decision with no event is refused');
