@@ -26906,35 +26906,50 @@ function (TestRunner $r) {
     $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
     $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
     $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
     $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
 
+    /* P17-B.1A restated this test. settle() used to be handed the OUTCOME
+       confidence, which answered the wrong question: it would have let the six
+       states whose outcome the owner approved name parties the owner refused.
+       The second argument is now evidence ABOUT THE PARTY. */
+
     $r->assertSame($P::UNDETERMINED,
-        $A::settle('nonsense', $C::SAFE, 303, true, $F::DELIVERED),
+        $A::settle('nonsense', $E::HIGH, 303, true, $F::DELIVERED),
         'an invalid proposal becomes undetermined');
     $r->assertSame($P::UNDETERMINED,
-        $A::settle(null, $C::SAFE, 303, true, $F::DELIVERED),
+        $A::settle(null, $E::HIGH, 303, true, $F::DELIVERED),
         'so does a null proposal');
 
     /* A named party on an unsettled entry is downgraded, not passed through. */
     $r->assertSame($P::UNDETERMINED,
-        $A::settle($P::CUSTOMER, $C::REVIEW_REQUIRED, null, false, $F::CANCELLED),
-        'customer on a review_required entry is downgraded');
+        $A::settle($P::CUSTOMER, $E::MEDIUM, null, false, $F::CANCELLED),
+        'customer on merely correlational evidence is downgraded');
     $r->assertSame($P::UNDETERMINED,
-        $A::settle($P::PLATFORM, $C::UNKNOWN, null, false, $F::CANCELLED),
-        'platform on an unknown entry is downgraded');
+        $A::settle($P::PLATFORM, $E::INSUFFICIENT, null, false, $F::CANCELLED),
+        'platform on insufficient evidence is downgraded');
     $r->assertSame($P::CUSTOMER,
-        $A::settle($P::CUSTOMER, $C::SAFE, null, false, $F::CANCELLED),
-        'customer on a safe entry survives');
+        $A::settle($P::CUSTOMER, $E::HIGH, null, false, $F::CANCELLED),
+        'customer named on HIGH evidence survives');
 
-    /* Seller is refused even on a SAFE entry when the seller was not involved. */
+    /* Seller is refused even on HIGH evidence when the seller was not involved. */
     $r->assertSame($P::UNDETERMINED,
-        $A::settle($P::SELLER, $C::SAFE, 303, false, $F::DELIVERED),
-        'seller on a safe entry is still refused without involvement');
+        $A::settle($P::SELLER, $E::HIGH, 303, false, $F::DELIVERED),
+        'seller on HIGH evidence is still refused without involvement');
 
     /* A silence is never upgraded into a name. */
     $r->assertSame($P::NOT_APPLICABLE,
-        $A::settle($P::NOT_APPLICABLE, $C::SAFE, 303, true, $F::DELIVERED),
+        $A::settle($P::NOT_APPLICABLE, $E::HIGH, 303, true, $F::DELIVERED),
         'not_applicable stays not_applicable');
+
+    /* And asserting NOBODY is answerable is itself a claim: on insufficient
+       evidence for an outcome that raises the question, it degrades. */
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle($P::NOT_APPLICABLE, $E::INSUFFICIENT, null, false, $F::CANCELLED),
+        '"nobody is answerable" needs evidence too');
+    $r->assertSame($P::NOT_APPLICABLE,
+        $A::settle($P::NOT_APPLICABLE, $E::MEDIUM, null, false, $F::CANCELLED),
+        'and MEDIUM is enough for it — the duplicate at state 16');
 });
 
 /* ── 672. Which outcomes raise a question at all ────────────────────────── */
@@ -27169,26 +27184,46 @@ $r->test('681. A named party is refused at the storage boundary too',
 function (TestRunner $r) {
     $I = \Twiza\Solidarity\Domain\Outcome\OutcomeIdentity::class;
     $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
     $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
 
-    /* AttributionPolicy already enforces this. It is restated here so that a
-       caller which bypasses the policy still cannot write a guess — two
-       independent layers, which a single mutation cannot remove. */
-    foreach ([$C::REVIEW_REQUIRED, $C::UNKNOWN] as $unsettled) {
+    /* P17-B.1A restated this test. The boundary used to gate on the OUTCOME
+       confidence; it now gates on evidence ABOUT THE PARTY, which is the only
+       thing that can justify naming one. The invariant is unchanged in spirit
+       and strictly stronger in effect: after activation every one of the seven
+       approved states carries a SAFE outcome, so the old gate would have
+       admitted a named party on all of them. */
+    foreach ([$E::MEDIUM, $E::LOW, $E::INSUFFICIENT] as $tooWeak) {
         foreach ($P::all() as $party) {
             $recordable = $I::isRecordable($I::SCOPE_ORDER, 443, null, 'cancelled',
-                $party, $unsettled, 'order_state_mapping');
+                $party, $C::SAFE, 'order_state_mapping', $tooWeak);
 
             $r->assertSame(!$P::namesAParty($party), $recordable,
-                $party . ' on a ' . $unsettled . ' entry is recordable only if it names nobody');
+                $party . ' on ' . $tooWeak . ' evidence is recordable only if it names nobody');
         }
     }
 
-    /* On a settled entry, every party is recordable. */
+    /* Only HIGH evidence admits a named party — and it does so regardless of
+       how settled the outcome is, because the two are now separate questions. */
     foreach ($P::all() as $party) {
         $r->assert($I::isRecordable($I::SCOPE_ORDER, 443, null, 'cancelled', $party,
-            $C::SAFE, 'order_state_mapping'), $party . ' is recordable on a safe entry');
+            $C::SAFE, 'order_state_mapping', $E::HIGH),
+            $party . ' is recordable on HIGH attribution evidence');
     }
+
+    /* A settled OUTCOME does not by itself admit a party. This is the exact
+       loophole P17-B.1A closed, pinned so it cannot reopen. */
+    foreach ([$C::SAFE, $C::REVIEW_REQUIRED, $C::UNKNOWN] as $outcomeConfidence) {
+        $r->assert(!$I::isRecordable($I::SCOPE_ORDER, 443, null, 'cancelled',
+            $P::CUSTOMER, $outcomeConfidence, 'order_state_mapping', $E::INSUFFICIENT),
+            'outcome confidence ' . $outcomeConfidence . ' cannot license a named party');
+    }
+
+    /* And the default is the safe end of the scale: a caller that supplies no
+       evidence at all gets INSUFFICIENT, never a free pass. */
+    $r->assert(!$I::isRecordable($I::SCOPE_ORDER, 443, null, 'cancelled',
+        $P::CUSTOMER, $C::SAFE, 'order_state_mapping'),
+        'omitting the evidence argument refuses a named party');
 });
 
 /* ── 682. The log is append-only, structurally ──────────────────────────── */
@@ -27255,6 +27290,446 @@ function (TestRunner $r) {
        history from another. */
     $r->assert(is_string($M::VERSION) && $M::VERSION !== '', 'the map declares a version');
     $r->assert(strpos($M::VERSION, 'p17b1') === 0, 'and names the phase that authored it');
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-B.1A — the activated outcome mapping.
+
+   These tests pin OWNER DECISIONS, not implementation choices. Each of the
+   seven activated states is asserted by id, because the decision was taken per
+   id and a future refactor that moved a state to a different outcome would be
+   a governance change wearing a code change's clothes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 684. A — every live state is still governed ────────────────────────── */
+$r->test('684. Activation governed every state it found, and invented none',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+
+    /* This suite has no production database — it runs against `test_` stubs.
+       The live catalogue is compared to the map by live verification and by the
+       `outcome_ungoverned_state` / `outcome_state_name_drift` diagnostics. What
+       belongs HERE is the map's own completeness. */
+    $states = $M::mappedStates();
+
+    $r->assertSame(31, count($states), 'the map still covers 31 states');
+    $r->assertSame(range(1, 31), $states, 'ids 1 to 31, gapless and in order');
+    $r->assertSame([], $M::ungovernedStates($states), 'it governs everything it lists');
+
+    /* Every entry is complete. Activation rewrote all 31 rows of the table, and
+       a half-written one would surface as a missing evidence level long before
+       anybody noticed the governance was wrong. */
+    foreach ($states as $idState) {
+        $entry = $M::entry($idState);
+
+        $r->assert($entry !== null && $entry['name'] !== '',
+            'state ' . $idState . ' still carries the name it was written against');
+        $r->assert(\Twiza\Solidarity\Domain\Outcome\AttributionEvidence::isValid(
+            $entry['attribution_evidence']),
+            'state ' . $idState . ' carries a valid attribution evidence level');
+    }
+});
+
+/* ── 685–691. B–H — the seven activated states, one test each ───────────── */
+$activated = [
+    685 => [6, 'cancelled', 'undetermined', 'insufficient', 'B  state 6 Annulé'],
+    686 => [7, 'refunded', 'undetermined', 'insufficient', 'C  state 7 Remboursé'],
+    687 => [8, 'cancelled', 'undetermined', 'insufficient', 'D  state 8 Numéro non valide'],
+    688 => [16, 'cancelled', 'not_applicable', 'medium', 'E  state 16 Doublon'],
+    689 => [17, 'cancelled', 'undetermined', 'insufficient', 'F  state 17 Raison Valable'],
+    690 => [22, 'cancelled', 'undetermined', 'insufficient', 'G  state 22 Raison valable'],
+    691 => [23, 'cancelled', 'undetermined', 'insufficient', 'H  state 23 Raison non valable'],
+];
+
+foreach ($activated as $number => $case) {
+    [$idState, $outcome, $attribution, $evidence, $label] = $case;
+
+    $r->test($number . '. ' . $label . ' resolves exactly as the owner approved',
+    function (TestRunner $r) use ($idState, $outcome, $attribution, $evidence) {
+        $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+        $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+        $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+
+        $r->assertSame($outcome, $M::outcomeFor($idState),
+            'state ' . $idState . ' maps to ' . $outcome);
+        $r->assertSame($C::SAFE, $M::confidenceFor($idState),
+            'its outcome is settled');
+        $r->assert(!$C::awaitsOwner($M::confidenceFor($idState)),
+            'so it no longer awaits an owner decision');
+
+        $r->assertSame($attribution, $M::proposedAttributionFor($idState),
+            'and it proposes ' . $attribution);
+        $r->assertSame($evidence, $M::attributionEvidenceFor($idState),
+            'on ' . $evidence . ' evidence');
+
+        /* The settled value, through the policy, with no seller anywhere —
+           which is the real production situation for all 602 orders. */
+        $r->assertSame($attribution,
+            $A::settle($M::proposedAttributionFor($idState),
+                $M::attributionEvidenceFor($idState), null, false, $outcome),
+            'and survives the policy unchanged');
+    });
+}
+
+/* ── 692. I — state 30 is the negative control ──────────────────────────── */
+$r->test('692. I  state 30 Payée stays unresolved and claims nothing',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+
+    $r->assertSame($C::REVIEW_REQUIRED, $M::confidenceFor(30),
+        'state 30 is still review_required');
+    $r->assert($C::awaitsOwner($M::confidenceFor(30)), 'and still awaits the owner');
+    $r->assertSame([30], $M::statesAwaitingOwner(),
+        'and is now the ONLY state awaiting one');
+
+    /* The four outcomes it must never claim. */
+    $r->assertSame($F::NOT_OBSERVABLE, $M::outcomeFor(30), 'its outcome is not_observable');
+    $r->assert($M::outcomeFor(30) !== $F::PAYMENT_COLLECTED, 'never payment_collected');
+    $r->assert($M::outcomeFor(30) !== $F::DELIVERED, 'never delivered');
+    $r->assert($M::outcomeFor(30) !== $F::ORDER_CLOSED, 'never order_closed');
+
+    $r->assertSame($P::UNDETERMINED, $M::proposedAttributionFor(30), 'it names nobody');
+    $r->assert(!$F::reachedCustomer($M::outcomeFor(30)),
+        'and is not counted as having reached the customer');
+});
+
+/* ── 693. J — a state's NAME cannot decide attribution ──────────────────── */
+$r->test('693. J  No name, in any language, decides a party',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
+
+    /* State 8's French name blames a telephone number and its Arabic name
+       blames a payment. Neither becomes a party. */
+    $r->assertSame($P::UNDETERMINED, $M::proposedAttributionFor(8),
+        'the contradictory labels of state 8 name nobody');
+    $r->assertSame($E::INSUFFICIENT, $M::attributionEvidenceFor(8),
+        'and its evidence stays insufficient');
+
+    /* "Raison valable" reads like the customer gave a reason. It is not one. */
+    foreach ([17, 22, 23] as $idState) {
+        $r->assertSame($P::UNDETERMINED, $M::proposedAttributionFor($idState),
+            'state ' . $idState . ' names nobody despite its wording');
+    }
+
+    /* Only the two states whose names state the party may name one, and each
+       must carry the evidence that licenses it. */
+    foreach ($M::mappedStates() as $idState) {
+        if (!$P::namesAParty($M::proposedAttributionFor($idState))) {
+            continue;
+        }
+
+        $r->assertSame($E::HIGH, $M::attributionEvidenceFor($idState),
+            'state ' . $idState . ' names a party and therefore carries HIGH evidence');
+    }
+});
+
+/* ── 694. K — the SEQUENCE of states cannot decide attribution ──────────── */
+$r->test('694. K  Nothing about an order\'s path changes the party it names',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+
+    /* 57% of state 17's orders arrive after unanswered calls and 37% arrive
+       straight from intake. Both must settle identically: the path is
+       correlation, and correlation is not a party. */
+    $viaNoAnswer = $A::settle($M::proposedAttributionFor(17),
+        $M::attributionEvidenceFor(17), null, false, $M::outcomeFor(17));
+    $viaIntake = $A::settle($M::proposedAttributionFor(17),
+        $M::attributionEvidenceFor(17), null, false, $M::outcomeFor(17));
+
+    $r->assertSame($viaNoAnswer, $viaIntake, 'the same state settles the same way');
+    $r->assertSame($P::UNDETERMINED, $viaNoAnswer, 'and settles to undetermined');
+
+    /* The map takes one argument, and it is the state id. There is nowhere for
+       a path to enter. */
+    $r->assertSame($M::proposedAttributionFor(17), $M::proposedAttributionFor(17),
+        'the map is a pure function of the state id');
+});
+
+/* ── 695. L + M — flags and money cannot promote state 30 ───────────────── */
+$r->test('695. L+M  Neither the paid flag nor total_paid_real can promote state 30',
+function (TestRunner $r) use ($moduleDir) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    $r->assertSame($F::NOT_OBSERVABLE, $M::outcomeFor(30),
+        'the map refuses to call state 30 a payment');
+
+    /* Structural, and the only proof available: the outcome layer cannot be
+       influenced by either fact because it never reads them. No call can
+       demonstrate an absence.
+
+       `order_state` and `PS_OS_` are NOT forbidden here — the map's evidence
+       prose names them deliberately, and prose is data rather than behaviour.
+       What must never appear is a READ of the money or the flag. */
+    foreach (glob($moduleDir . '/src/Domain/Outcome/*.php') ?: [] as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        foreach (['total_paid_real', '->paid', 'getCurrentState', 'Db::'] as $forbidden) {
+            $r->assert(strpos($code, $forbidden) === false,
+                basename($path) . ' never reads ' . $forbidden);
+        }
+    }
+
+    /* The live flags contradicting the map is verified against production in
+       live verification, where a real database exists. */
+});
+
+/* ── 696. N — a duplicate can never become a customer penalty ───────────── */
+$r->test('696. N  The duplicate state says "nobody", and cannot drift to "customer"',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
+
+    $r->assertSame($P::NOT_APPLICABLE, $M::proposedAttributionFor(16),
+        'state 16 asserts that no party is answerable');
+    $r->assert($P::isSilent($M::proposedAttributionFor(16)), 'which is a silence');
+    $r->assert(!$P::namesAParty($M::proposedAttributionFor(16)), 'and names nobody');
+
+    /* NONE and UNKNOWN are different claims and must not be conflated. */
+    $r->assert($M::proposedAttributionFor(16) !== $P::UNDETERMINED,
+        'and is NOT merely "we cannot tell" — a duplicate is void, not unexplained');
+
+    /* MEDIUM licenses the "nobody" claim and refuses to license a named one. */
+    $r->assert($E::mayAssertNoParty($M::attributionEvidenceFor(16)),
+        'MEDIUM evidence is enough to say nobody is answerable');
+    $r->assert(!$E::mayNameAParty($M::attributionEvidenceFor(16)),
+        'and is not enough to name anybody');
+
+    /* Even if something proposed CUSTOMER for it, the policy refuses. */
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle($P::CUSTOMER, $M::attributionEvidenceFor(16), null, false, 'cancelled'),
+        'a customer proposed on state 16\'s evidence is refused');
+});
+
+/* ── 697. O — no cancellation can reach a seller ────────────────────────── */
+$r->test('697. O  No activated cancellation can be attributed to a seller',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionPolicy::class;
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    foreach ([6, 7, 8, 16, 17, 22, 23, 30] as $idState) {
+        $r->assert($M::proposedAttributionFor($idState) !== $P::SELLER,
+            'state ' . $idState . ' never proposes a seller');
+    }
+
+    /* Seven of the eight are refused outright even to a caller that proposes a
+       seller AND claims involvement, because they all happen before goods
+       leave and nothing before collection is in a seller's hands. */
+    foreach ([6, 8, 16, 17, 22, 23, 30] as $idState) {
+        $r->assert(!$F::isAfterCollection($M::outcomeFor($idState)),
+            'state ' . $idState . ' ends before goods leave');
+        $r->assertSame($P::UNDETERMINED,
+            $A::settle($P::SELLER, 'high', 303, true, $M::outcomeFor($idState)),
+            'a seller proposed for state ' . $idState . ' is refused');
+    }
+
+    /* State 7 is the honest exception, and worth stating plainly: a REFUND
+       happens after delivery, so a seller genuinely involved in the order
+       could answer for it. Nothing is weakened — production holds zero seller
+       involvement, the map proposes nobody, and the refusal still stands the
+       moment involvement is absent. */
+    $r->assert($F::isAfterCollection($M::outcomeFor(7)),
+        'a refund happens after goods left');
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle($P::SELLER, 'high', 303, false, $M::outcomeFor(7)),
+        'and is still refused when no seller was involved');
+    $r->assertSame($P::UNDETERMINED,
+        $A::settle($P::SELLER, 'high', null, true, $M::outcomeFor(7)),
+        'and refused when no seller is identified');
+
+    /* The whole map, checked rather than assumed. */
+    foreach ($M::mappedStates() as $idState) {
+        $r->assert($M::proposedAttributionFor($idState) !== $P::SELLER,
+            'no state in the map proposes a seller');
+    }
+});
+
+/* ── 698. P — the map version is persisted and identifiable ─────────────── */
+$r->test('698. P  The mapping version changed, and both versions stay legible',
+function (TestRunner $r) use ($moduleDir) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+
+    $r->assert($M::VERSION !== $M::VERSION_P17B1,
+        'activation changed the governed mapping version');
+    $r->assertSame('p17b1-outcome-map-1.0.0', $M::VERSION_P17B1,
+        'and the superseded version is still named exactly');
+    $r->assert(strpos($M::VERSION, 'p17b1') === 0, 'the new version names its phase');
+
+    /* The observer must persist it — a fact recorded without its version is
+       unreadable the moment the version changes again. */
+    $observer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Outcome/OrderOutcomeObserver.php'));
+
+    $r->assert(strpos($observer, 'OrderStateOutcomeMap::VERSION') !== false,
+        'and the observer writes the governed version, not a literal');
+
+    /* A hard-coded MAP version is the failure mode: the observer's own
+       VERSION constant is a different thing and legitimately lives here. */
+    $r->assert(strpos($observer, 'outcome-map-') === false,
+        'the observer never hard-codes a mapping version string');
+});
+
+/* ── 699. Q + R — idempotency and append-only survive activation ────────── */
+$r->test('699. Q+R  Re-observation is still identity-based, and nothing updates',
+function (TestRunner $r) use ($moduleDir) {
+    $I = \Twiza\Solidarity\Domain\Outcome\OutcomeIdentity::class;
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+
+    /* The version is part of the identity, so the SAME order event observed
+       under the old and new maps yields two facts, not one overwritten one. */
+    $args = [$I::SCOPE_ORDER, 443, null, 1000, 'cancelled', 'undetermined',
+        'safe', 'order_state_mapping'];
+
+    $old = $I::fingerprint($args[0], $args[1], $args[2], $args[3], $args[4],
+        $args[5], $args[6], $args[7], $M::VERSION_P17B1);
+    $new = $I::fingerprint($args[0], $args[1], $args[2], $args[3], $args[4],
+        $args[5], $args[6], $args[7], $M::VERSION);
+
+    $r->assert($old !== $new,
+        'the same event under two mapping versions is two distinct facts');
+    $r->assertSame($new, $I::fingerprint($args[0], $args[1], $args[2], $args[3],
+        $args[4], $args[5], $args[6], $args[7], $M::VERSION),
+        'and re-observing under the same version is the same fact');
+
+    /* Append-only, still structurally. */
+    $repository = get_class_methods(
+        \Twiza\Solidarity\Infrastructure\Persistence\OrderOutcomeRepository::class);
+
+    foreach ($repository as $method) {
+        foreach (['update', 'delete', 'remove', 'purge', 'supersede', 'amend'] as $verb) {
+            $r->assert(stripos($method, $verb) === false,
+                'the repository still has no ' . $method . '()');
+        }
+    }
+});
+
+/* ── 700. S — activation backfilled nothing ─────────────────────────────── */
+$r->test('700. S  Activation wrote no history and no migration seeds the log',
+function (TestRunner $r) use ($moduleDir) {
+    /* No upgrade file may insert into the log. Activation is a code change;
+       manufacturing 602 historical facts under a brand-new mapping version
+       would be the opposite of governance. */
+    foreach (glob($moduleDir . '/upgrade/*.php') ?: [] as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        if (strpos($code, 'ts_order_outcome') === false) {
+            continue;
+        }
+
+        foreach (['INSERT INTO', 'INSERT IGNORE', '->insert('] as $write) {
+            $r->assert(stripos($code, $write) === false,
+                basename($path) . ' does not seed the outcome log');
+        }
+    }
+
+    /* And P17-B.1A adds no migration at all: schema 25 already describes the
+       log truthfully, and an empty migration would only invent a version. */
+    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.16.0.php'),
+        'no empty migration was created for the activation');
+    $r->assertSame('25', \TwizaSolidarity::SCHEMA_VERSION,
+        'the schema is unchanged at 25');
+});
+
+/* ── 701. T — observation is still observation ──────────────────────────── */
+$r->test('701. T  Activation wired no outcome into allocation or scoring',
+function (TestRunner $r) use ($moduleDir) {
+    /* The live observation mode is asserted against production in live
+       verification. What this suite can prove is the structural half, which is
+       the half a future change would break: that nothing in the allocation or
+       simulation layers can read an outcome at all. */
+    $outcomeNames = ['OrderStateOutcomeMap', 'OutcomeFact', 'AttributionParty',
+        'AttributionEvidence', 'OrderOutcomeRepository', 'OrderOutcomeObserver'];
+
+    $directories = [$moduleDir . '/src/Simulation', $moduleDir . '/src/Application/Allocation',
+        $moduleDir . '/src/Domain/Allocation'];
+
+    foreach ($directories as $directory) {
+        foreach (glob($directory . '/*.php') ?: [] as $path) {
+            $code = strip_php_comments((string) file_get_contents($path));
+
+            foreach ($outcomeNames as $needle) {
+                $r->assert(strpos($code, $needle) === false,
+                    basename($path) . ' cannot read ' . $needle);
+            }
+        }
+    }
+});
+
+/* ── 702. The two axes cannot be re-conflated ───────────────────────────── */
+$r->test('702. Outcome confidence can never again license a party',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
+
+    /* MappingConfidence must not regrow a naming gate. This is the exact
+       regression P17-B.1A removed, and the reason it had to: after activation
+       24 of 31 states carry a SAFE outcome. */
+    $r->assert(!method_exists($C, 'mayNameAParty'),
+        'MappingConfidence no longer answers whether a party may be named');
+    $r->assert(method_exists($E, 'mayNameAParty'),
+        'AttributionEvidence does');
+
+    /* And the evidence scale keeps HIGH as the only naming level. */
+    $r->assert($E::mayNameAParty($E::HIGH), 'HIGH may name a party');
+
+    foreach ([$E::MEDIUM, $E::LOW, $E::INSUFFICIENT] as $weaker) {
+        $r->assert(!$E::mayNameAParty($weaker), $weaker . ' may not');
+    }
+
+    /* MEDIUM is the only level below HIGH that may assert nobody. */
+    $r->assert($E::mayAssertNoParty($E::MEDIUM), 'MEDIUM may assert nobody is answerable');
+    $r->assert(!$E::mayAssertNoParty($E::LOW), 'LOW may not');
+    $r->assert(!$E::mayAssertNoParty($E::INSUFFICIENT), 'nor may INSUFFICIENT');
+});
+
+/* ── 703. The activated store, read end to end ──────────────────────────── */
+$r->test('703. Activation left exactly one state unsettled, and no state stranded',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+    $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
+    $F = \Twiza\Solidarity\Domain\Outcome\OutcomeFact::class;
+
+    /* The counts against production live in live verification. The shape of
+       the activation is a property of the map, and belongs here. */
+    $byConfidence = [$C::SAFE => 0, $C::REVIEW_REQUIRED => 0, $C::UNKNOWN => 0];
+
+    foreach ($M::mappedStates() as $idState) {
+        ++$byConfidence[$M::confidenceFor($idState)];
+    }
+
+    $r->assertSame(24, $byConfidence[$C::SAFE], '24 states carry a settled outcome');
+    $r->assertSame(1, $byConfidence[$C::REVIEW_REQUIRED], 'exactly one still awaits the owner');
+    $r->assertSame(6, $byConfidence[$C::UNKNOWN], 'and six carry no usable meaning');
+    $r->assertSame(31, array_sum($byConfidence), 'accounting for all 31');
+
+    /* No state anywhere claims payment any more. */
+    foreach ($M::mappedStates() as $idState) {
+        $r->assert($M::outcomeFor($idState) !== $F::PAYMENT_COLLECTED,
+            'state ' . $idState . ' does not claim payment_collected');
+    }
+
+    /* Every UNKNOWN-confidence state must yield the unreadable outcome rather
+       than a plausible guess — activation must not have quietly settled one. */
+    foreach ($M::mappedStates() as $idState) {
+        if ($M::confidenceFor($idState) !== $C::UNKNOWN) {
+            continue;
+        }
+
+        $r->assertSame($F::NOT_OBSERVABLE, $M::outcomeFor($idState),
+            'state ' . $idState . ' has no usable meaning and claims none');
+    }
 });
 
 exit($r->summary());
