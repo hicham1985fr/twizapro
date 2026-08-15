@@ -61,6 +61,49 @@
             <td>{$row.history_count-1|intval} {l s='(kept, never overwritten)' d='Modules.Twizasolidarity.Admin'}</td>
           </tr>
           {/if}
+
+          {* P17-D2 — what the cooperative had declared AT THIS MOMENT. Read
+             from the assignment, never from the offer, so a later catalogue
+             edit cannot restate it. Descriptive only: no score, no rank, no
+             judgement of the cooperative. *}
+          {if $row.terms}
+          <tr>
+            <th>{l s='Capacity when assigned' d='Modules.Twizasolidarity.Admin'}</th>
+            <td>
+              {if $row.terms.capacity_known}
+                {$row.terms.capacity_quantity|intval}
+                {l s='per' d='Modules.Twizasolidarity.Admin'}
+                {$row.terms.capacity_period|escape:'html':'UTF-8'}
+              {else}
+                <span class="text-muted">
+                  {l s='not recorded at the time of assignment' d='Modules.Twizasolidarity.Admin'}
+                </span>
+              {/if}
+            </td>
+          </tr>
+          <tr>
+            <th>{l s='Lead time when assigned' d='Modules.Twizasolidarity.Admin'}</th>
+            <td>
+              {if $row.terms.lead_known}
+                {$row.terms.lead_min|intval}–{$row.terms.lead_max|intval}
+                {l s='days' d='Modules.Twizasolidarity.Admin'}
+              {else}
+                <span class="text-muted">
+                  {l s='not recorded at the time of assignment' d='Modules.Twizasolidarity.Admin'}
+                </span>
+              {/if}
+            </td>
+          </tr>
+          {if !$row.terms.recorded}
+          <tr>
+            <td colspan="2" class="text-muted">
+              <small>
+                {l s='This assignment predates assignment-time evidence. The offer\'s terms today are not what it was made under, and are deliberately not shown here.' d='Modules.Twizasolidarity.Admin'}
+              </small>
+            </td>
+          </tr>
+          {/if}
+          {/if}
         </table>
 
         <form method="post" action="{$ts_assign_action|escape:'html':'UTF-8'}"

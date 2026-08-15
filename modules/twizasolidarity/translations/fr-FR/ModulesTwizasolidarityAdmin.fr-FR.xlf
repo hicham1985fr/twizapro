@@ -6481,6 +6481,50 @@
         <source>&quot;Nothing observed yet&quot; becomes a number as the store is used. &quot;No evidence path exists&quot; does not, and will only change when a governed phase builds the evidence.</source>
         <target>« Rien observé pour l&apos;instant » deviendra un nombre à mesure que la boutique est utilisée. « Aucun chemin de preuve » ne le deviendra pas, et ne changera que lorsqu&apos;une phase gouvernée aura construit la preuve.</target>
       </trans-unit>
+      <trans-unit id="c41015e0645c555b62a1e9598e05762b4559a7f5" resname="Code that rewrites what an assignment was made under">
+        <source>Code that rewrites what an assignment was made under</source>
+        <target>Du code qui réécrit les conditions sous lesquelles une affectation a été faite</target>
+      </trans-unit>
+      <trans-unit id="56fa1dc7573bb9fbe7406edc4eac0523f9fd8d3f" resname="Assignment-time terms taken from the request instead of the offer">
+        <source>Assignment-time terms taken from the request instead of the offer</source>
+        <target>Conditions au moment de l&apos;affectation prises dans la requête au lieu de l&apos;offre</target>
+      </trans-unit>
+      <trans-unit id="7302477823c0fe5a2051720b9926b5efdbd3f336" resname="Historical terms read from the offer as it is today">
+        <source>Historical terms read from the offer as it is today</source>
+        <target>Conditions historiques lues sur l&apos;offre telle qu&apos;elle est aujourd&apos;hui</target>
+      </trans-unit>
+      <trans-unit id="ac8a5e76be700f141351a8f31afedcf442ee73d8" resname="Capacity decided outside the canonical eligibility rule">
+        <source>Capacity decided outside the canonical eligibility rule</source>
+        <target>Capacité décidée en dehors de la règle d&apos;éligibilité canonique</target>
+      </trans-unit>
+      <trans-unit id="f4fc3a6e02fb5b29503b20885c608635ce7c4bb0" resname="Assignments recorded since activation without lead-time evidence">
+        <source>Assignments recorded since activation without lead-time evidence</source>
+        <target>Affectations enregistrées depuis l&apos;activation sans preuve de délai de préparation</target>
+      </trans-unit>
+      <trans-unit id="a04d96ddc544ba238a873f44b57783467ddf45b8" resname="A recorded lead-time range whose maximum is below its minimum">
+        <source>A recorded lead-time range whose maximum is below its minimum</source>
+        <target>Une plage de délai enregistrée dont le maximum est inférieur au minimum</target>
+      </trans-unit>
+      <trans-unit id="87c4250afd25700a822d7ef6d1d8675483b6e3e3" resname="Capacity when assigned">
+        <source>Capacity when assigned</source>
+        <target>Capacité au moment de l&apos;affectation</target>
+      </trans-unit>
+      <trans-unit id="862a4c546833dd74e637aef8e6279f4f32fe6f40" resname="Lead time when assigned">
+        <source>Lead time when assigned</source>
+        <target>Délai au moment de l&apos;affectation</target>
+      </trans-unit>
+      <trans-unit id="8205aed0c460f4ecd16c764157a7dd5afa286b11" resname="per">
+        <source>per</source>
+        <target>par</target>
+      </trans-unit>
+      <trans-unit id="1011c9367d106f0b2fade5450ebdbecaa24ce6f5" resname="not recorded at the time of assignment">
+        <source>not recorded at the time of assignment</source>
+        <target>non enregistré au moment de l&apos;affectation</target>
+      </trans-unit>
+      <trans-unit id="d4c3481b3397cb62b6055c7b3e58dbbc2e90e61d" resname="This assignment predates assignment-time evidence. The offer&apos;s terms today are not what it was made under, and are deliberately not shown here.">
+        <source>This assignment predates assignment-time evidence. The offer&apos;s terms today are not what it was made under, and are deliberately not shown here.</source>
+        <target>Cette affectation est antérieure à la preuve au moment de l&apos;affectation. Les conditions actuelles de l&apos;offre ne sont pas celles sous lesquelles elle a été faite, et ne sont volontairement pas affichées ici.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

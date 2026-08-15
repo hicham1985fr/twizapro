@@ -6481,6 +6481,50 @@
         <source>&quot;Nothing observed yet&quot; becomes a number as the store is used. &quot;No evidence path exists&quot; does not, and will only change when a governed phase builds the evidence.</source>
         <target>«لم يُرصد شيء بعد» يصير رقما مع استعمال المتجر. أما «لا يوجد مسار دليل» فلا يصير، ولن يتغير إلا حين تبني مرحلة محكومة الدليل نفسه.</target>
       </trans-unit>
+      <trans-unit id="c41015e0645c555b62a1e9598e05762b4559a7f5" resname="Code that rewrites what an assignment was made under">
+        <source>Code that rewrites what an assignment was made under</source>
+        <target>شيفرة تعيد كتابة الشروط التي تمّ الإسناد بموجبها</target>
+      </trans-unit>
+      <trans-unit id="56fa1dc7573bb9fbe7406edc4eac0523f9fd8d3f" resname="Assignment-time terms taken from the request instead of the offer">
+        <source>Assignment-time terms taken from the request instead of the offer</source>
+        <target>شروط لحظة الإسناد مأخوذة من الطلب بدل العرض</target>
+      </trans-unit>
+      <trans-unit id="7302477823c0fe5a2051720b9926b5efdbd3f336" resname="Historical terms read from the offer as it is today">
+        <source>Historical terms read from the offer as it is today</source>
+        <target>شروط تاريخية تُقرأ من العرض بحالته اليوم</target>
+      </trans-unit>
+      <trans-unit id="ac8a5e76be700f141351a8f31afedcf442ee73d8" resname="Capacity decided outside the canonical eligibility rule">
+        <source>Capacity decided outside the canonical eligibility rule</source>
+        <target>طاقة إنتاجية تُقرَّر خارج قاعدة الأهلية المرجعية</target>
+      </trans-unit>
+      <trans-unit id="f4fc3a6e02fb5b29503b20885c608635ce7c4bb0" resname="Assignments recorded since activation without lead-time evidence">
+        <source>Assignments recorded since activation without lead-time evidence</source>
+        <target>إسنادات مسجّلة منذ التفعيل بدون دليل على مدة التحضير</target>
+      </trans-unit>
+      <trans-unit id="a04d96ddc544ba238a873f44b57783467ddf45b8" resname="A recorded lead-time range whose maximum is below its minimum">
+        <source>A recorded lead-time range whose maximum is below its minimum</source>
+        <target>مجال مدة تحضير مسجَّل حدّه الأقصى أدنى من حدّه الأدنى</target>
+      </trans-unit>
+      <trans-unit id="87c4250afd25700a822d7ef6d1d8675483b6e3e3" resname="Capacity when assigned">
+        <source>Capacity when assigned</source>
+        <target>الطاقة عند الإسناد</target>
+      </trans-unit>
+      <trans-unit id="862a4c546833dd74e637aef8e6279f4f32fe6f40" resname="Lead time when assigned">
+        <source>Lead time when assigned</source>
+        <target>مدة التحضير عند الإسناد</target>
+      </trans-unit>
+      <trans-unit id="8205aed0c460f4ecd16c764157a7dd5afa286b11" resname="per">
+        <source>per</source>
+        <target>لكل</target>
+      </trans-unit>
+      <trans-unit id="1011c9367d106f0b2fade5450ebdbecaa24ce6f5" resname="not recorded at the time of assignment">
+        <source>not recorded at the time of assignment</source>
+        <target>لم يُسجَّل وقت الإسناد</target>
+      </trans-unit>
+      <trans-unit id="d4c3481b3397cb62b6055c7b3e58dbbc2e90e61d" resname="This assignment predates assignment-time evidence. The offer&apos;s terms today are not what it was made under, and are deliberately not shown here.">
+        <source>This assignment predates assignment-time evidence. The offer&apos;s terms today are not what it was made under, and are deliberately not shown here.</source>
+        <target>هذا الإسناد سابق لتسجيل أدلة لحظة الإسناد. شروط العرض اليوم ليست هي الشروط التي تمّ بموجبها، ولا تُعرض هنا عن قصد.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -29037,4 +29037,275 @@ function (TestRunner $r) {
     }
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D2 — assignment-time snapshot capture.
+
+   The offer is MUTABLE. What an assignment was made under is not. These tests
+   hold that line, and the one beneath it: an unobserved term is NULL, and NULL
+   is never a capacity of zero.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 741. Observation: absent is null, never zero ───────────────────────── */
+$r->test('741. An unobserved offer term is null, not zero',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot::class;
+
+    /* An empty row is what a caller that supplied nothing looks like. Every
+       column must come back null — the shape that means "nobody observed
+       this" — and not 0, which would mean "declared none". */
+    $nothing = $S::observe([]);
+
+    foreach ($nothing as $field => $value) {
+        $r->assertSame(null, $value, $field . ' is null when nothing was observed');
+    }
+
+    $observed = $S::observe([
+        'production_capacity_quantity' => 10,
+        'production_capacity_period' => 'week',
+        'preparation_days_min' => 3,
+        'preparation_days_max' => 5,
+    ]);
+
+    $r->assertSame(10, $observed['capacity_quantity'], 'a declared capacity is kept');
+    $r->assertSame('week', $observed['capacity_period'], 'with its period');
+    $r->assertSame(3, $observed['preparation_days_min'], 'and the lead-time minimum');
+    $r->assertSame(5, $observed['preparation_days_max'], 'and the maximum');
+
+    /* A DECLARED zero is a real declaration and survives; an ABSENT value does
+       not become one. The two must not converge. */
+    $zero = $S::observe([
+        'production_capacity_quantity' => 0,
+        'production_capacity_period' => 'day',
+        'preparation_days_min' => 0,
+        'preparation_days_max' => 0,
+    ]);
+
+    $r->assertSame(0, $zero['capacity_quantity'], 'a declared zero capacity is preserved');
+    $r->assert($zero['capacity_quantity'] !== $nothing['capacity_quantity'],
+        'and is a different fact from an unobserved capacity');
+
+    /* An empty string is a form that was left blank, not a zero. */
+    $blank = $S::observe(['production_capacity_quantity' => '', 'preparation_days_min' => '']);
+    $r->assertSame(null, $blank['capacity_quantity'], 'a blank capacity is unobserved');
+    $r->assertSame(null, $blank['preparation_days_min'], 'a blank lead time is unobserved');
+
+    /* A negative reading is impossible, and storing it would put a broken
+       number beyond the reach of every later question. */
+    $negative = $S::observe(['production_capacity_quantity' => -5, 'preparation_days_min' => -1]);
+    $r->assertSame(null, $negative['capacity_quantity'], 'a negative capacity is refused');
+    $r->assertSame(null, $negative['preparation_days_min'], 'a negative lead time is refused');
+
+    /* A period outside the governed vocabulary qualifies nothing. */
+    $bogus = $S::observe([
+        'production_capacity_quantity' => 7,
+        'production_capacity_period' => 'fortnight',
+    ]);
+    $r->assertSame(null, $bogus['capacity_period'], 'an unknown period is discarded');
+});
+
+/* ── 742. A number without its unit is not a capacity ───────────────────── */
+$r->test('742. Capacity is only readable when both halves were observed',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot::class;
+
+    $r->assert($S::isReadableCapacity(10, 'week'), '10 per week is a capacity');
+    $r->assert($S::isReadableCapacity(0, 'day'), 'and so is a declared zero per day');
+
+    /* This store's ONE production offer carries a period of `month` against a
+       quantity of NULL, so this is not a hypothetical shape. */
+    $r->assert(!$S::isReadableCapacity(null, 'month'),
+        'a period with no quantity is not a capacity');
+    $r->assert(!$S::isReadableCapacity(10, null),
+        'and a quantity with no period is not one either');
+    $r->assert(!$S::isReadableCapacity(10, 'fortnight'),
+        'nor a quantity qualified by an unknown period');
+});
+
+/* ── 743. A lead time the source cannot vouch for ───────────────────────── */
+$r->test('743. A 0–0 lead time is stored but never trusted',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot::class;
+
+    $r->assert($S::isTrustworthyLeadTime(3, 5), '3–5 days is a usable range');
+    $r->assert($S::isTrustworthyLeadTime(0, 2), 'and so is 0–2, which says something');
+
+    /* `preparation_days_min`/`max` are NOT NULL DEFAULT 0 at source, so 0–0
+       cannot be told apart from a form nobody filled in. Recorded faithfully,
+       reported as nothing. */
+    $r->assert(!$S::isTrustworthyLeadTime(0, 0),
+        '0–0 is not reported as a measured same-day capability');
+    $r->assert(!$S::isTrustworthyLeadTime(null, 5), 'a missing minimum is not a range');
+    $r->assert(!$S::isTrustworthyLeadTime(3, null), 'nor a missing maximum');
+    $r->assert(!$S::isTrustworthyLeadTime(9, 2), 'and a maximum below its minimum is incoherent');
+
+    /* Nothing observed at all — an assignment older than the evidence. */
+    $r->assert($S::isEmpty(null, null, null, null), 'four nulls is an assignment with no evidence');
+    $r->assert(!$S::isEmpty(null, 'month', null, null), 'one observation is not none');
+});
+
+/* ── 744. The two facts became measurable, and say so honestly ──────────── */
+$r->test('744. Capacity and lead time at assignment are now implemented',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Domain\Facts\SellerFactCatalogue::class;
+    $G = \Twiza\Solidarity\Domain\Facts\FactGrain::class;
+
+    foreach (['capacity_at_assignment', 'lead_time_at_assignment'] as $code) {
+        $entry = $C::entry($code);
+
+        $r->assert($C::isImplemented($code), $code . ' is implemented now');
+        $r->assertSame('', $entry['refusal'], $code . ' carries no refusal reason');
+        $r->assertSame($G::ASSIGNMENT, $entry['grain'], $code . ' is an assignment-grain fact');
+
+        /* An absent snapshot is UNKNOWN. If this ever became "zero" the whole
+           point of the phase would be lost in one word. */
+        $r->assertSame($C::ABSENCE_UNKNOWN, $entry['absence_means'],
+            $code . ' treats a missing snapshot as unknown');
+
+        /* These describe one past decision; they cannot be recomputed. */
+        $r->assertSame(false, $entry['historical_computation'],
+            $code . ' cannot be computed after the fact');
+        $r->assertSame(\Twiza\Solidarity\Domain\Facts\FactEvidenceSource::ASSIGNMENT_LOG,
+            $entry['evidence'], $code . ' is evidenced by the assignment, not the offer');
+    }
+
+    /* A declared capacity of zero is meaningful — the source column is
+       nullable, so zero was chosen. A lead time of zero is not. */
+    $r->assertSame(true, $C::entry('capacity_at_assignment')['zero_is_meaningful'],
+        'a declared zero capacity means something');
+    $r->assertSame(false, $C::entry('lead_time_at_assignment')['zero_is_meaningful'],
+        'a zero lead time does not, because the column defaults to it');
+
+    $r->assertSame([], $C::incompleteEntries(), 'every catalogue entry is still complete');
+});
+
+/* ── 745. A per-decision fact is never rolled up to a cooperative ───────── */
+$r->test('745. Assignment-grain facts stay out of the cooperative response',
+function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Facts/SellerFactService.php'));
+
+    /* An average of declared capacities is a number nobody declared, so the
+       cooperative reader must skip assignment-grain facts entirely. */
+    $r->assert(strpos($service, 'FactGrain::ASSIGNMENT') !== false,
+        'the cooperative reader knows about the assignment grain');
+    $r->assert(strpos($service, 'function assignmentFacts') !== false,
+        'and a separate reader serves it');
+
+    /* No averaging anywhere near the snapshot. */
+    foreach (['AVG(', 'array_sum($capacit', 'average'] as $rollup) {
+        $r->assert(stripos($service, $rollup) === false,
+            'the fact service performs no ' . trim($rollup) . ' over snapshots');
+    }
+});
+
+/* ── 746. The evidence cannot be restated ───────────────────────────────── */
+$r->test('746. Nothing updates a snapshot, and no reader reaches the offer',
+function (TestRunner $r) use ($moduleDir) {
+    $columns = ['capacity_quantity_snapshot', 'capacity_period_snapshot',
+        'preparation_days_min_snapshot', 'preparation_days_max_snapshot'];
+
+    /* THE IMMUTABILITY RULE. Supersession may touch the status, the active key
+       and the audit columns — never the evidence. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OrderLineAssignmentRepository.php'));
+
+    foreach ($columns as $column) {
+        $r->assert(!preg_match('/UPDATE[^;]{0,400}\b' . preg_quote($column, '/') . '\s*`?\s*=/is',
+            $repository), 'no UPDATE rewrites ' . $column);
+    }
+
+    /* THE READER RULE. The offer is mutable; reading it for a historical term
+       would restate every past assignment the next time a term changed. */
+    $factRepository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SellerFactRepository.php'));
+
+    foreach (['production_capacity_quantity', 'production_capacity_period',
+              'preparation_days_min', 'preparation_days_max'] as $liveTerm) {
+        $r->assert(!preg_match('/\b' . preg_quote($liveTerm, '/') . '\b(?!_snapshot)/',
+            $factRepository), 'the fact reader never reads the live ' . $liveTerm);
+    }
+
+    /* The snapshot columns, on the other hand, must be read. */
+    foreach ($columns as $column) {
+        $r->assert(strpos($factRepository, $column) !== false,
+            'the fact reader does read ' . $column);
+    }
+});
+
+/* ── 747. One decision, one offer read ──────────────────────────────────── */
+$r->test('747. The values persisted are the values the policy judged',
+function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Assignment/OrderLineAssignmentService.php'));
+
+    /* THE ATOMICITY PROPERTY, and it is structural rather than transactional:
+       the same $offer array is judged and then written. A re-read between the
+       two is what would let them differ, and there is none. */
+    $r->assert(preg_match('/function assign\(.*?\n    \}/s', $service, $assign) === 1,
+        'assign() can be isolated');
+    $r->assertSame(1, substr_count($assign[0], '$this->offer('),
+        'assign() reads the offer exactly once');
+
+    /* …and hands THAT array on. `assign()` judges it and delegates; `write()`
+       puts it in the row. Both halves are asserted, because the property is
+       the chain: one read, judged, then written, with no re-read between. */
+    $r->assert(preg_match('/\$this->write\(\$line, \$offer,/', $assign[0]) === 1,
+        'and passes the judged row to write()');
+    $r->assert(strpos($service, "'offer_row' => \$offer") !== false,
+        'which persists that same row as the observation source');
+
+    /* The offer read must actually select the columns the snapshot observes,
+       or every capture would silently be null. */
+    foreach (\Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot::observedOfferFields()
+             as $field) {
+        $r->assert(strpos($service, $field) !== false,
+            'the offer read selects ' . $field);
+    }
+
+    /* The decision still belongs to the canonical eligibility rule. Capacity
+       is NOT one of its inputs in this installation, and snapshot capture must
+       not have quietly made it one. */
+    $E = \Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility::class;
+    $required = $E::requiredFields();
+
+    foreach (['production_capacity_quantity', 'preparation_days_min'] as $notARule) {
+        $r->assert(!in_array($notARule, $required, true),
+            $notARule . ' is observed, not used as an eligibility rule');
+    }
+});
+
+/* ── 748. The operator surface describes, it does not judge ─────────────── */
+$r->test('748. The assignment panel shows terms without ranking anybody',
+function (TestRunner $r) use ($moduleDir) {
+    $raw = (string) file_get_contents(
+        $moduleDir . '/views/templates/admin/orderassignment.tpl');
+
+    /* ADR-165: the template's own comments explain that there is no score and
+       no ranking, so only what an employee can SEE is scanned. */
+    $markup = (string) preg_replace('/\{\*.*?\*\}/s', '', $raw);
+
+    $r->assert(strpos($markup, 'terms.capacity_known') !== false,
+        'the panel shows capacity at assignment');
+    $r->assert(strpos($markup, 'terms.lead_known') !== false,
+        'and lead time at assignment');
+
+    foreach (['score', 'rank', 'preferred', 'best',
+              'label-success', 'label-danger', 'star'] as $verdict) {
+        $r->assert(stripos($markup, $verdict) === false,
+            'the panel shows no "' . $verdict . '"');
+    }
+
+    /* "recommended" needs the affirmative form, not the bare word: the panel
+       says "There is no recommended cooperative", and a scan for the word
+       alone reported the sentence that denies ranking as evidence of it. */
+    $r->assert(!preg_match('/(?<!no )recommended/i', $markup),
+        'the panel recommends no cooperative — and says so');
+
+    /* No candidate may be pre-selected, and the list must stay unordered. */
+    $r->assert(!preg_match('/<option[^>]*\bselected\b/i', $markup),
+        'no candidate offer is preselected');
+    $r->assert(stripos($markup, 'order by') === false,
+        'the panel does not reorder candidates');
+});
+
 exit($r->summary());
