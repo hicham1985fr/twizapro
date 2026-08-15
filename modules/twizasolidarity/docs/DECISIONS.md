@@ -5867,3 +5867,64 @@ CLI only, and its own approval.
   taken **after** it, and historical rows will keep saying that they were taken
   earlier — which is the difference between a research record and a summary.
   Re-resolving history would need its own governance.
+
+### ADR-242 — An order status is evidence of what happened, never of who is answerable
+
+- **Date.** 2026-08-14 (P17-B.1). **Status.** **accepted.**
+- **Context.** This store runs a Moroccan cash-on-delivery call-centre workflow
+  with 31 order states, 23 of them used across 602 orders and 2549 history
+  events. Seven states are cancellations. The temptation is to read a
+  cancellation as a failure and a failure as somebody's fault.
+- **Decision.** Outcome and attribution are **two separate axes**, recorded in
+  separate columns from separate vocabularies. A state maps to an outcome
+  always; it maps to a party **only when its own name states one**. Two states
+  do — "Blacklist" is a platform decision and "Pas de réponse" is a customer
+  one. Five do not, and they are recorded as `undetermined`, which is a value,
+  not a gap. The PrestaShop `paid`/`shipped` flags are **rejected as evidence**:
+  state 2 "1 Confirmée" carries `paid=1` on a shop where only 248 of 602 orders
+  hold money, and state 30 "Payée" carries `paid=0`.
+- **Consequences.** 41.2% of this store's orders touch at least one state whose
+  meaning the owner has still to settle, and that number is visible rather than
+  averaged away. Any future reliability work inherits `undetermined` as a
+  first-class input it must handle, instead of inheriting a confident zero.
+
+### ADR-243 — No seller is attributed without an operational record of involvement
+
+- **Date.** 2026-08-14 (P17-B.1). **Status.** **accepted.**
+- **Context.** Production holds 602 orders and **zero** order→seller links.
+  Exactly two tables could carry one: `ts_order_fulfillment`, which reaches a
+  sales point — and a sales point is not a seller, since `ts_sales_point` has no
+  owner column and the only one in production is a platform warehouse — and
+  `ts_settlement_line`, whose `id_ts_cooperative_snapshot` points at a table
+  that **does not exist** in this database. Both are empty.
+- **Decision.** Seller attribution requires **three independent conditions**: an
+  identified seller, a recorded involvement, and an outcome at or after
+  collection. They are checked separately and none is implied by another. The
+  governed mapping never proposes `seller` at any confidence, so a status alone
+  can never reach the guard. Involvement is **queried and returns its basis**,
+  never a bare boolean.
+- **Consequences.** No order in this store can presently carry seller
+  attribution, and that is the correct answer rather than a limitation. Three
+  layers must be weakened together to produce a fabricated seller record; the
+  mutation suite removes each in turn and each is caught alone.
+
+### ADR-244 — The outcome log is append-only, and a correction is an append
+
+- **Date.** 2026-08-14 (P17-B.1). **Status.** **accepted.**
+- **Context.** Eight of the 31 states await an owner decision. Those decisions
+  will change what past orders mean, and the obvious implementation is to
+  rewrite the affected rows.
+- **Decision.** `ts_order_outcome` is **append-only**: the repository has no
+  update and no delete, not by convention but by absence of any method that
+  emits either statement, and a source diagnostic enforces it across the whole
+  module. Identity — and therefore idempotency — comes from a fingerprint over
+  every meaning-bearing field, including the **history event** (16 orders visit
+  the same state twice) and the **mapping version** (so a re-reading appends
+  beside the old reading rather than replacing it). Uniqueness is enforced by a
+  database index, not by an application check two observers could both pass.
+  The migration creates the table **empty and backfills nothing**.
+- **Consequences.** When the owner settles the ambiguous states, the store gains
+  a second reading of its history and keeps the first, and the moment the
+  interpretation changed stays legible. Extends ADR-241 from geography to
+  outcomes: nothing is backfilled under a mapping version that is about to
+  change.

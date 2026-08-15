@@ -2284,3 +2284,38 @@ geography untouched, P17-B still `observe` with no backfill, quickorder 1.5.0.
 and 0.5% of historical orders. Whether it *should* weigh in allocation is a
 separate decision, and the honest input to it is how much clean demand
 accumulates from here.
+
+---
+
+## P17-B.1 — order outcome mapping & attribution foundation ✅
+
+**Schema 25 · module 1.15.0 · one table, created empty.**
+
+Raw outcome facts and explicit attribution, kept on **separate axes**: an order
+status says what happened and never says who caused it. 31 real order states
+governed by id, 2549 history events read.
+
+| Confidence | States | Events | Orders |
+|---|---|---|---|
+| SAFE | 17 | 2296 (90.1%) | **354 fully settled (58.8%)** |
+| REVIEW_REQUIRED | 8 | 253 (9.9%) | **248 touched (41.2%)** |
+| UNKNOWN | 6 | 0 | — |
+
+**No order can carry seller attribution**, and that is the correct answer: the
+two schema paths from an order to a seller are empty, one of them reaches a
+platform warehouse with no owner column, and the other points at a table that
+does not exist. Three independent conditions guard it, and the mapping never
+proposes `seller` at any confidence.
+
+**14 291 assertions / 0** (+642) · **684 diagnostics / the same 3 known
+warnings** · **16/16 applicable mutations caught** (2 first-pass survivors, both
+real defects, both fixed) · harness self-test **9/9** including SIGTERM
+mid-run · FR + AR both at **1541 units**.
+
+**Nothing else moved.** Orders, order history and order states byte-identical.
+Geography untouched. Observation still `observe`. Nothing backfilled.
+
+**Next: still not P17-D.** Eight owner decisions covering 248 orders stand
+between this and any reliability figure. Until they are settled the honest
+value is `undetermined`, and a score built on it would be a score built on a
+guess.

@@ -4133,3 +4133,67 @@ transformer at all — and both are now genuinely covered.
 Nothing else moved: addresses and orders byte-identical, seller geography
 untouched, observation still `observe`, schema 24, quickorder 1.5.0, zero TEST
 residue.
+
+---
+
+## P17-B.1 — order outcome mapping and attribution (2026-08-14)
+
+I fixed the harness before I wrote a line of the phase, because the previous
+phase's failure was mine and the brief was explicit that it must not recur. Six
+defects, not one. The one that mattered: `git diff --quiet -- FILE` is **silent
+for an untracked file**, so a mutation on a new file would pass the pre-check,
+fail to restore, and pass the post-check too. The old harness would have lied
+about exactly the files this phase was about to create. It also had no `trap`,
+so a killed test run left production mutated — which is probably how the
+GEO-DATA-1C pair actually happened.
+
+Then I tested the harness against its own failure modes rather than asserting
+it was fixed. Nine cases, including sending it SIGTERM mid-run and checking the
+file came back. Two of my first attempts failed and **the harness was right
+both times** — `const` → `konst` is a parse error, not a caught mutation, and
+it correctly said so.
+
+**What the store turned out to be.** I expected a handful of statuses. There
+are 31, and they encode a Moroccan call-centre workflow with stage prefixes.
+The useful discovery was the opposite of what I went looking for: state 2
+"1 Confirmée" is flagged `paid = 1` on a shop that is 99.5% cash-on-delivery
+and where only 248 of 602 orders hold money, and state 30 "Payée" is flagged
+`paid = 0`. If I had used the flags as evidence — the obvious thing to do — the
+mapping would have called a telephone confirmation a payment.
+
+**The number I did not expect.** 90.1% of history events map to a settled
+meaning, which reads like a finished job. But 41.2% of *orders* touch at least
+one unsettled state, because a single ambiguous event contaminates the whole
+order. The per-event figure is the flattering one and the per-order figure is
+the true one, and this is the same lesson GEO-DATA-1B taught about national
+totals hiding urban failure.
+
+**On seller attribution.** I nearly asserted that no order has a seller, then
+checked, and my first check was wrong — I grepped for `id_sales_point` when the
+column is `id_ts_sales_point`, and reported zero linking tables when there are
+two. Checking properly gave a better answer than the one I almost shipped:
+`ts_settlement_line` points at `ts_cooperative_snapshot`, **a table that does
+not exist in this database**, and the only sales point in production is a
+platform warehouse with no owner column. So the honest statement is not "no
+seller data yet" but "there is currently no traversable path from an order to a
+cooperative at all".
+
+**The tests told me something I did not want to hear.** The suite failed after
+my controller landed, and one failure was not a stale count: the module forbids
+SQL in controllers, and mine queried `order_state_lang` directly. I moved it to
+the repository. The other four were genuine count changes and I restated them
+with the reason, including keeping test 530's original claim intact — P15 still
+adds no tab; the thirteenth is mine.
+
+**Two mutations survived, and both were my fault, not the suite's.**
+`isSettled()` had no caller and no test — dead code with a documented rationale,
+which is the most convincing kind. I deleted it rather than propping it up with
+a test. And my fingerprint collision assertion used the pair (12, 3) against
+(1, 223), which cannot collide either way; the pair I meant was (1, 23). The
+test had been passing while testing nothing.
+
+Nothing else moved: orders, order history and order states byte-identical,
+geography untouched, observation still `observe`, `_PS_MODE_DEV_` false, zero
+fixture residue. The log ships **empty** — backfilling 602 orders under a
+mapping version that eight pending decisions are about to change would have
+manufactured exactly the confident history this phase exists to avoid.
