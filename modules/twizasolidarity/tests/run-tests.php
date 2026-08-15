@@ -28389,4 +28389,243 @@ function (TestRunner $r) use ($moduleDir) {
         'the outstanding-evidence diagnostic applies the boundary');
 });
 
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D0 — order-line seller assignment.
+
+   ASSIGNMENT (who was selected) is not OPPORTUNITY (who could have served) and
+   not the BATCH CHAIN (whose stock was consumed). These tests hold those apart.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 722. The lifecycle keeps assigned, accepted and fulfilled apart ────── */
+$r->test('722. Assigned is not accepted and neither is fulfilled',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Assignment\AssignmentStatus::class;
+
+    foreach ($S::all() as $status) {
+        $r->assert($S::isValid($status), $status . ' is valid');
+    }
+
+    $r->assert(!$S::isValid('invented'), 'an invented status is refused');
+
+    /* Only `assigned` may be created. A caller cannot post `fulfilled` and
+       manufacture a completed job. */
+    $r->assert($S::isCreatable($S::ASSIGNED), 'assigned may be created');
+
+    foreach ([$S::ACCEPTED, $S::DECLINED, $S::CANCELLED, $S::SUPERSEDED, $S::FULFILLED] as $later) {
+        $r->assert(!$S::isCreatable($later), $later . ' may not be created directly');
+    }
+
+    /* Active holds the line; terminal does not. */
+    $r->assert($S::isActive($S::ASSIGNED) && $S::isActive($S::ACCEPTED), 'both live states are active');
+
+    foreach ([$S::DECLINED, $S::CANCELLED, $S::SUPERSEDED, $S::FULFILLED] as $done) {
+        $r->assert(!$S::isActive($done), $done . ' does not hold the line');
+        $r->assert($S::isTerminal($done), 'and is terminal');
+    }
+
+    /* A declined or cancelled assignment is never revived — the line is
+       assigned again, which is a NEW assignment with its own provenance. */
+    $r->assertSame([], $S::transitions()[$S::DECLINED], 'declined is a dead end');
+    $r->assertSame([], $S::transitions()[$S::CANCELLED], 'so is cancelled');
+    $r->assert(!$S::mayTransition($S::CANCELLED, $S::ASSIGNED), 'a cancelled assignment cannot be revived');
+    $r->assert($S::mayTransition($S::ASSIGNED, $S::SUPERSEDED), 'an active one may be superseded');
+});
+
+/* ── 723. Involvement is a fact, and a different one from holding the line ─ */
+$r->test('723. A superseded assignment still proves the cooperative was involved',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Assignment\AssignmentStatus::class;
+
+    /* The distinction that matters for any future reliability work: a
+       cooperative that held a line and lost it WAS involved, even though it
+       holds nothing now. */
+    $r->assert($S::provesInvolvement($S::SUPERSEDED), 'superseded proves involvement');
+    $r->assert(!$S::isActive($S::SUPERSEDED), 'while not being active');
+
+    $r->assert($S::provesInvolvement($S::ASSIGNED), 'assigned proves it');
+    $r->assert($S::provesInvolvement($S::FULFILLED), 'fulfilled proves it');
+
+    /* Declined does NOT: the cooperative was asked and refused, so they were
+       never involved in the work. */
+    $r->assert(!$S::provesInvolvement($S::DECLINED), 'declined does not prove involvement in the work');
+    $r->assert(!$S::provesInvolvement($S::CANCELLED), 'nor does a withdrawn assignment');
+});
+
+/* ── 724. Eligibility is asked, never restated ──────────────────────────── */
+$r->test('724. The assignment policy defers to the canonical eligibility rule',
+function (TestRunner $r) use ($moduleDir) {
+    $P = \Twiza\Solidarity\Domain\Assignment\AssignmentPolicy::class;
+
+    $r->assertSame('OFFER_SUPPLY_ELIGIBILITY_V1', $P::eligibilityVersion(),
+        'it records the canonical eligibility version');
+
+    /* An eligible row that satisfies every other condition. */
+    $eligible = ['offer_active' => 1, 'offer_status' => 'approved',
+        'offer_eligibility_status' => 'eligible', 'cooperative_active' => 1,
+        'cooperative_status' => 'approved', 'cooperative_verification_status' => 'verified',
+        'product_found' => 1, 'product_active' => 1];
+
+    $allowed = $P::mayAssign($eligible, 7, 7, 100, 0, 100, 0, 10, 0, 5, false);
+    $r->assert($allowed['allowed'], 'an eligible, well-formed assignment is allowed');
+
+    /* Ineligible in the canonical sense is refused, whatever else is right. */
+    $ineligible = $eligible;
+    $ineligible['offer_eligibility_status'] = 'ineligible';
+    $refused = $P::mayAssign($ineligible, 7, 7, 100, 0, 100, 0, 10, 0, 5, false);
+    $r->assert(!$refused['allowed'], 'an ineligible offer is refused');
+    $r->assertSame($P::REASON_ELIGIBILITY, $refused['reason'], 'for the eligibility reason');
+
+    /* The policy must not re-implement the rule: it holds no status literals. */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Assignment/AssignmentPolicy.php'));
+
+    foreach (["'approved'", "'eligible'", "'verified'"] as $literal) {
+        $r->assert(strpos($code, $literal) === false,
+            'the policy does not restate ' . $literal);
+    }
+});
+
+/* ── 725. Ownership, product and quantity ───────────────────────────────── */
+$r->test('725. An offer must be the cooperative\'s own, for the right product',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Assignment\AssignmentPolicy::class;
+
+    $row = ['offer_active' => 1, 'offer_status' => 'approved',
+        'offer_eligibility_status' => 'eligible', 'cooperative_active' => 1,
+        'cooperative_status' => 'approved', 'cooperative_verification_status' => 'verified',
+        'product_found' => 1, 'product_active' => 1];
+
+    /* Offer belongs to cooperative 9 but cooperative 7 is being assigned. */
+    $d = $P::mayAssign($row, 7, 9, 100, 0, 100, 0, 10, 0, 5, false);
+    $r->assertSame($P::REASON_OFFER_NOT_OWNED, $d['reason'], 'a borrowed offer is refused');
+
+    /* Offer is for product 200; the line is product 100. */
+    $d = $P::mayAssign($row, 7, 7, 200, 0, 100, 0, 10, 0, 5, false);
+    $r->assertSame($P::REASON_OFFER_WRONG_PRODUCT, $d['reason'], 'the wrong product is refused');
+
+    /* Same product, different combination. */
+    $d = $P::mayAssign($row, 7, 7, 100, 3, 100, 0, 10, 0, 5, false);
+    $r->assertSame($P::REASON_OFFER_WRONG_PRODUCT, $d['reason'], 'the wrong combination too');
+
+    /* Quantity. */
+    $d = $P::mayAssign($row, 7, 7, 100, 0, 100, 0, 10, 0, 0, false);
+    $r->assertSame($P::REASON_QUANTITY_INVALID, $d['reason'], 'zero is refused');
+
+    $d = $P::mayAssign($row, 7, 7, 100, 0, 100, 0, 10, 0, -3, false);
+    $r->assertSame($P::REASON_QUANTITY_INVALID, $d['reason'], 'negative is refused');
+
+    $d = $P::mayAssign($row, 7, 7, 100, 0, 100, 0, 10, 0, 11, false);
+    $r->assertSame($P::REASON_QUANTITY_EXCEEDS_LINE, $d['reason'], 'more than the line is refused');
+
+    /* 6 already assigned, asking for 5 of a 10-line. */
+    $d = $P::mayAssign($row, 7, 7, 100, 0, 100, 0, 10, 6, 5, false);
+    $r->assertSame($P::REASON_QUANTITY_EXCEEDS_REMAINING, $d['reason'],
+        'more than what remains is refused');
+
+    /* One active assignment per line. */
+    $d = $P::mayAssign($row, 7, 7, 100, 0, 100, 0, 10, 0, 5, true);
+    $r->assertSame($P::REASON_ALREADY_ASSIGNED, $d['reason'], 'a held line is refused');
+
+    /* Remaining never goes negative — an over-assigned line is a defect to
+       report, not one to "fix" with a negative assignment. */
+    $r->assertSame(0, $P::remainingQuantity(10, 15), 'remaining is never negative');
+    $r->assertSame(4, $P::remainingQuantity(10, 6), 'and is otherwise the difference');
+});
+
+/* ── 726. No automatic seller selection exists ──────────────────────────── */
+$r->test('726. Nothing in the assignment layer chooses a seller',
+function (TestRunner $r) use ($moduleDir) {
+    $files = array_merge(
+        glob($moduleDir . '/src/Domain/Assignment/*.php') ?: [],
+        glob($moduleDir . '/src/Application/Assignment/*.php') ?: [],
+        glob($moduleDir . '/src/Infrastructure/Persistence/OrderLineAssignmentRepository.php') ?: []);
+
+    $r->assert(count($files) >= 4, 'the assignment layer was found');
+
+    foreach ($files as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        /* The forbidden shapes: a chooser, a ranker, a scorer. */
+        foreach (['function chooseSeller', 'function chooseCooperative', 'function selectSeller',
+            'function allocate', 'function rank', 'function score'] as $forbidden) {
+            $r->assert(stripos($code, $forbidden) === false,
+                basename($path) . ' has no ' . $forbidden . '()');
+        }
+
+        /* And no sorting of candidates, which is ranking by another name. */
+        foreach (['usort(', 'uasort(', 'array_multisort('] as $sorter) {
+            $r->assert(strpos($code, $sorter) === false,
+                basename($path) . ' does not sort candidates (' . $sorter . ')');
+        }
+
+        foreach (['reliabilit', 'penalt', 'turnover', 'fairness'] as $scoring) {
+            $r->assert(stripos($code, $scoring) === false,
+                basename($path) . ' mentions no ' . $scoring);
+        }
+    }
+});
+
+/* ── 727. Neither the observer nor the simulation can assign ────────────── */
+$r->test('727. P17-B observation and P17-C simulation cannot create assignments',
+function (TestRunner $r) use ($moduleDir) {
+    $names = ['OrderLineAssignmentRepository', 'OrderLineAssignmentService',
+        'AssignmentPolicy', 'AssignmentStatus', 'ts_order_line_assignment'];
+
+    $directories = [$moduleDir . '/src/Application/Allocation', $moduleDir . '/src/Domain/Allocation',
+        $moduleDir . '/src/Simulation', $moduleDir . '/src/Simulation/Policy',
+        $moduleDir . '/src/Simulation/Domain'];
+
+    foreach ($directories as $directory) {
+        foreach (glob($directory . '/*.php') ?: [] as $path) {
+            $code = strip_php_comments((string) file_get_contents($path));
+
+            foreach ($names as $needle) {
+                $r->assert(strpos($code, $needle) === false,
+                    basename($path) . ' cannot reach ' . $needle);
+            }
+        }
+    }
+
+    /* And the reason/outcome layers must not assign either. */
+    foreach (array_merge(glob($moduleDir . '/src/Domain/Reason/*.php') ?: [],
+        glob($moduleDir . '/src/Domain/Outcome/*.php') ?: []) as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        $r->assert(strpos($code, 'ts_order_line_assignment') === false,
+            basename($path) . ' does not write assignments');
+    }
+});
+
+/* ── 728. Seller identity is never rewritten ────────────────────────────── */
+$r->test('728. No code path updates a recorded cooperative id',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OrderLineAssignmentRepository.php'));
+
+    /* Supersession is allowed to touch status, the active key and the audit
+       columns. It must never touch the seller, the offer or the quantity. */
+    foreach (['id_ts_cooperative', 'id_ts_cooperative_product_offer', 'assigned_quantity'] as $frozen) {
+        $r->assert(!preg_match('/SET[^;]*' . preg_quote($frozen, '/') . '\s*=/i', $code),
+            'no UPDATE assigns ' . $frozen);
+    }
+
+    /* Nor may anything delete history. */
+    foreach (['DELETE FROM', 'TRUNCATE'] as $destructive) {
+        $r->assert(stripos($code, $destructive) === false,
+            'the repository emits no ' . $destructive);
+    }
+
+    /* The fingerprint must include what makes a decision distinct, so that
+       A → B → A is three decisions rather than a duplicate of the first. */
+    $R = \Twiza\Solidarity\Infrastructure\Persistence\OrderLineAssignmentRepository::class;
+
+    $base = $R::fingerprint(10, 7, 100, 5, null);
+    $r->assertSame($base, $R::fingerprint(10, 7, 100, 5, null), 'the same decision is the same key');
+    $r->assert($base !== $R::fingerprint(10, 9, 100, 5, null), 'a different cooperative differs');
+    $r->assert($base !== $R::fingerprint(10, 7, 200, 5, null), 'a different offer differs');
+    $r->assert($base !== $R::fingerprint(10, 7, 100, 6, null), 'a different quantity differs');
+    $r->assert($base !== $R::fingerprint(10, 7, 100, 5, 3), 'and superseding a row differs');
+});
+
 exit($r->summary());
