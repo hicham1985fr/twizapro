@@ -27634,12 +27634,27 @@ function (TestRunner $r) use ($moduleDir) {
         }
     }
 
-    /* And P17-B.1A adds no migration at all: schema 25 already describes the
-       log truthfully, and an empty migration would only invent a version. */
-    $r->assert(!file_exists($moduleDir . '/upgrade/upgrade-1.16.0.php'),
-        'no empty migration was created for the activation');
-    $r->assertSame('25', \TwizaSolidarity::SCHEMA_VERSION,
-        'the schema is unchanged at 25');
+    /* P17-B.1A itself added no migration — schema 25 already described the
+       outcome log truthfully, and an empty migration would only have invented
+       a version.
+
+       P17-B.1R then added upgrade-1.16.0.php for a genuinely new table
+       (`ts_order_outcome_decision`), which is a different claim and does not
+       weaken this one. What must remain true is what the assertion above
+       already proves: NO migration, of any version, seeds the outcome log. */
+    $r->assert(file_exists($moduleDir . '/upgrade/upgrade-1.15.0.php'),
+        'the activation-era migration is the one that created the outcome log');
+
+    $activation = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/upgrade/upgrade-1.15.0.php'));
+
+    foreach (['INSERT INTO', 'INSERT IGNORE', '->insert('] as $write) {
+        $r->assert(stripos($activation, $write) === false,
+            'and it writes no row of its own');
+    }
+
+    $r->assert(version_compare(\TwizaSolidarity::SCHEMA_VERSION, '25', '>='),
+        'the schema is at or beyond the one activation established');
 });
 
 /* ── 701. T — observation is still observation ──────────────────────────── */
@@ -27791,6 +27806,378 @@ function (TestRunner $r) {
 
         $r->assertSame($F::NOT_OBSERVABLE, $M::outcomeFor($idState),
             'state ' . $idState . ' has no usable meaning and claims none');
+    }
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-B.1R — structured cancellation reason and responsibility.
+
+   The invariant these tests exist for: A REASON IS NOT A RESPONSIBILITY.
+   False attribution is worse than missing attribution, because a seller who
+   loses allocation priority to a dropdown never gets those orders back.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 705. The taxonomy is closed, versioned and small ───────────────────── */
+$r->test('705. The reason taxonomy is closed, versioned and derived',
+function (TestRunner $r) {
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+
+    $all = $R::all();
+    $r->assertSame(count($all), count(array_unique($all)), 'no code appears twice');
+    $r->assert(count($all) <= 8, 'the taxonomy stays small enough to be answerable');
+
+    foreach ($all as $code) {
+        $r->assert($R::isValid($code), $code . ' is valid');
+        $r->assert(strpos($code, ' ') === false, $code . ' is machine-readable');
+        $r->assertSame(strtolower($code), $code, $code . ' is language-independent');
+    }
+
+    $r->assert(!$R::isValid('seller_out_of_stock'),
+        'a reason no operator could answer is not in the taxonomy');
+    $r->assert(!$R::isValid(null) && !$R::isValid(''), 'null and empty are refused');
+
+    $r->assert(is_string($R::TAXONOMY_VERSION) && $R::TAXONOMY_VERSION !== '',
+        'the taxonomy declares a version');
+
+    /* No seller-shaped code exists at all: this store cannot identify one. */
+    foreach ($all as $code) {
+        $r->assert(strpos($code, 'seller') === false,
+            $code . ' does not claim knowledge of a seller');
+    }
+});
+
+/* ── 706. Capture is required exactly where the state does not say why ──── */
+$r->test('706. Only the four states that do not explain themselves need a reason',
+function (TestRunner $r) {
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+
+    $r->assertSame([6, 17, 22, 23], $R::statesRequiringCapture(),
+        'the four unexplained states, and only those');
+
+    /* States whose own name gives the reason must NOT ask for it again. */
+    foreach ([8, 15, 16, 21, 7] as $selfExplaining) {
+        $r->assert(!$R::stateRequiresCapture($selfExplaining),
+            'state ' . $selfExplaining . ' already names its reason');
+    }
+
+    foreach ([6, 17, 22, 23] as $unexplained) {
+        $r->assert($R::stateRequiresCapture($unexplained),
+            'state ' . $unexplained . ' does not, so it is captured');
+    }
+
+    /* And a state that is not an ending at all is never captured. */
+    foreach ([1, 2, 5, 13, 30] as $notAnEnding) {
+        $r->assert(!$R::stateRequiresCapture($notAnEnding),
+            'state ' . $notAnEnding . ' is not a governed cancellation');
+    }
+});
+
+/* ── 707. THE invariant: a reason never names a party by itself ─────────── */
+$r->test('707. No reason implies a responsible party on its own',
+function (TestRunner $r) {
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+    $K = \Twiza\Solidarity\Domain\Reason\ReasonEvidenceKind::class;
+    $P = \Twiza\Solidarity\Domain\Reason\ReasonPartyPolicy::class;
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+
+    /* Every reason, under every evidence kind. Anything not deliberately
+       governed must come back undetermined. */
+    $named = 0;
+
+    foreach ($R::all() as $reason) {
+        foreach ($K::all() as $kind) {
+            $party = $P::proposedParty($reason, $kind);
+
+            $r->assert($A::isValid($party),
+                $reason . '/' . $kind . ' yields a valid party');
+
+            if ($A::namesAParty($party)) {
+                ++$named;
+            }
+        }
+    }
+
+    /* A tiny, deliberate whitelist — not a mapping table with an entry per
+       reason. If this number grows, somebody has started guessing. */
+    $r->assert($named <= 3, 'only a handful of combinations name anybody at all');
+
+    /* The named ones, by name, so a change is a decision and not a drift. */
+    $r->assertSame($A::CUSTOMER,
+        $P::proposedParty($R::CUSTOMER_UNREACHABLE, $K::WORKFLOW_FACT),
+        'unreachable, proven by the workflow log, is the customer');
+    $r->assertSame($A::CUSTOMER,
+        $P::proposedParty($R::CUSTOMER_REFUSED, $K::CUSTOMER_STATEMENT),
+        'refused, stated by the customer, is the customer');
+
+    /* The same reasons on weaker evidence name nobody. */
+    $r->assertSame($A::UNDETERMINED,
+        $P::proposedParty($R::CUSTOMER_UNREACHABLE, $K::OPERATOR_OBSERVATION),
+        'an operator merely saying "unreachable" names nobody');
+    $r->assertSame($A::UNDETERMINED,
+        $P::proposedParty($R::CUSTOMER_REFUSED, $K::OPERATOR_OBSERVATION),
+        'nor does an operator\'s impression that they refused');
+
+    /* The three the brief names explicitly as non-implications. */
+    foreach ($K::all() as $kind) {
+        $r->assertSame($A::UNDETERMINED, $P::proposedParty($R::DELIVERY_FAILED, $kind),
+            'a failed delivery never convicts the carrier (' . $kind . ')');
+        $r->assertSame($A::UNDETERMINED, $P::proposedParty($R::INVALID_CONTACT, $kind),
+            'an unusable number never convicts the customer (' . $kind . ')');
+        $r->assertSame($A::UNDETERMINED, $P::proposedParty($R::OTHER, $kind),
+            'a free-text "other" never names anybody (' . $kind . ')');
+    }
+});
+
+/* ── 708. NONE and UNKNOWN stay different ───────────────────────────────── */
+$r->test('708. A duplicate says "nobody", not "we cannot tell"',
+function (TestRunner $r) {
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+    $K = \Twiza\Solidarity\Domain\Reason\ReasonEvidenceKind::class;
+    $P = \Twiza\Solidarity\Domain\Reason\ReasonPartyPolicy::class;
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
+
+    $party = $P::proposedParty($R::DUPLICATE_ORDER, $K::SYSTEM_FACT);
+
+    $r->assertSame($A::NOT_APPLICABLE, $party, 'a system-proven duplicate is nobody\'s failure');
+    $r->assert($party !== $A::UNDETERMINED, 'and is NOT merely undetermined');
+    $r->assert($A::isSilent($party), 'it is a silence');
+    $r->assert(!$A::namesAParty($party), 'it names nobody');
+
+    /* MEDIUM: enough to close the question, never enough to open one against
+       the customer — matching state 16's activated outcome mapping. */
+    $r->assertSame($E::MEDIUM, $P::evidenceLevel($R::DUPLICATE_ORDER, $K::SYSTEM_FACT),
+        'and it rests on medium evidence');
+
+    /* Without the system fact, even a duplicate names nobody AND asserts
+       nothing — an operator's belief that it was a duplicate is not proof. */
+    $r->assertSame($A::UNDETERMINED,
+        $P::proposedParty($R::DUPLICATE_ORDER, $K::OPERATOR_OBSERVATION),
+        'an operator merely believing it was a duplicate settles nothing');
+});
+
+/* ── 709. Evidence ceilings — a click cannot manufacture proof ──────────── */
+$r->test('709. A person\'s account can never reach the level that names a party',
+function (TestRunner $r) {
+    $K = \Twiza\Solidarity\Domain\Reason\ReasonEvidenceKind::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
+
+    foreach ($K::all() as $kind) {
+        $r->assert($E::isValid($K::strengthCeiling($kind)),
+            $kind . ' has a valid ceiling');
+    }
+
+    /* Recorded facts may reach the naming level; accounts may not. */
+    $r->assertSame($E::HIGH, $K::strengthCeiling($K::SYSTEM_FACT), 'a system fact may reach HIGH');
+    $r->assertSame($E::HIGH, $K::strengthCeiling($K::WORKFLOW_FACT), 'so may a workflow fact');
+    $r->assertSame($E::MEDIUM, $K::strengthCeiling($K::OPERATOR_OBSERVATION),
+        'an operator observation stops at MEDIUM');
+    $r->assertSame($E::MEDIUM, $K::strengthCeiling($K::CUSTOMER_STATEMENT),
+        'and so does a relayed customer statement');
+
+    $r->assert(!$E::mayNameAParty($K::strengthCeiling($K::OPERATOR_OBSERVATION)),
+        'so an operator observation alone can never name a party');
+
+    $r->assert($K::isRecorded($K::SYSTEM_FACT) && $K::isRecorded($K::WORKFLOW_FACT),
+        'recorded kinds are distinguishable from accounts');
+    $r->assert(!$K::isRecorded($K::OPERATOR_OBSERVATION),
+        'and an account is not a record');
+
+    /* Nothing in the taxonomy may propose a seller, under any evidence. */
+    $r->assert(\Twiza\Solidarity\Domain\Reason\ReasonPartyPolicy::neverProposesSeller(),
+        'no governed combination proposes a seller');
+});
+
+/* ── 710. "other" costs a note ──────────────────────────────────────────── */
+$r->test('710. The escape hatch requires an explanation',
+function (TestRunner $r) {
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+    $I = \Twiza\Solidarity\Domain\Reason\DecisionIdentity::class;
+    $K = \Twiza\Solidarity\Domain\Reason\ReasonEvidenceKind::class;
+
+    $r->assert($R::requiresNote($R::OTHER), 'other requires a note');
+
+    foreach ($R::all() as $code) {
+        if ($code === $R::OTHER) {
+            continue;
+        }
+
+        $r->assert(!$R::requiresNote($code),
+            $code . ' does not, so the field does not train people to type "x"');
+    }
+
+    /* Behaviourally, at the boundary. */
+    $r->assert(!$I::isRecordable(1000, $R::OTHER, $K::OPERATOR_OBSERVATION, ''),
+        'other with no note is refused');
+    $r->assert(!$I::isRecordable(1000, $R::OTHER, $K::OPERATOR_OBSERVATION, '   '),
+        'and whitespace is not an explanation');
+    $r->assert($I::isRecordable(1000, $R::OTHER, $K::OPERATOR_OBSERVATION, 'Customer moved abroad'),
+        'other with a note is recordable');
+    $r->assert($I::isRecordable(1000, $R::CUSTOMER_UNREACHABLE, $K::WORKFLOW_FACT, ''),
+        'a governed reason needs no note');
+});
+
+/* ── 711. The event, not the order, is the identity ─────────────────────── */
+$r->test('711. Two cancellations of one order are two decisions',
+function (TestRunner $r) {
+    $I = \Twiza\Solidarity\Domain\Reason\DecisionIdentity::class;
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+    $K = \Twiza\Solidarity\Domain\Reason\ReasonEvidenceKind::class;
+
+    $of = static function ($event, $reason = null, $note = '') use ($I, $R, $K) {
+        return $I::fingerprint($event, $reason ?? $R::CUSTOMER_UNREACHABLE, 'undetermined',
+            $K::OPERATOR_OBSERVATION, 'insufficient', $note, 'tax-1', 'pol-1');
+    };
+
+    $r->assertSame($of(1000), $of(1000), 'the same decision replayed is the same fingerprint');
+    $r->assertSame(40, strlen($of(1000)), 'it is a sha1');
+
+    /* 16 of this store's orders revisit a state; keyed on the order the second
+       cancellation would vanish. */
+    $r->assert($of(1000) !== $of(2000),
+        'the same reason on a different event is a different decision');
+    $r->assert($of(1000) !== $of(1000, $R::CUSTOMER_REFUSED),
+        'a different reason is a different decision');
+    $r->assert($of(1000) !== $of(1000, null, 'now with an explanation'),
+        'a changed note is a different decision, so a correction is appended');
+
+    /* Refusals that protect the log from incoherent rows. */
+    $r->assert(!$I::isRecordable(0, $R::CUSTOMER_UNREACHABLE, $K::WORKFLOW_FACT, ''),
+        'a decision with no event is refused');
+    $r->assert(!$I::isRecordable(1000, 'invented_reason', $K::WORKFLOW_FACT, ''),
+        'an ungoverned reason is refused');
+    $r->assert(!$I::isRecordable(1000, $R::CUSTOMER_UNREACHABLE, 'invented_kind', ''),
+        'an ungoverned evidence kind is refused');
+});
+
+/* ── 712. A delivery cannot fail before dispatch ────────────────────────── */
+$r->test('712. Stage-inappropriate reasons are not offered',
+function (TestRunner $r) {
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+
+    $r->assert(!$R::isAvailableAfterDispatch($R::DELIVERY_FAILED, false),
+        'a delivery cannot have failed before anything was dispatched');
+    $r->assert($R::isAvailableAfterDispatch($R::DELIVERY_FAILED, true),
+        'and can once goods have moved');
+
+    foreach ([$R::CUSTOMER_UNREACHABLE, $R::CUSTOMER_REFUSED, $R::INVALID_CONTACT,
+        $R::DUPLICATE_ORDER, $R::OTHER] as $anyStage) {
+        $r->assert($R::isAvailableAfterDispatch($anyStage, false),
+            $anyStage . ' is answerable at any stage');
+    }
+
+    $r->assert(!$R::isAvailableAfterDispatch('invented', true), 'an invented code is never offered');
+});
+
+/* ── 713. The party is derived, never posted ───────────────────────────── */
+$r->test('713. Nothing lets a caller choose the responsible party',
+function (TestRunner $r) use ($moduleDir) {
+    /* Structural, and the right kind of structural: the guarantee is the
+       ABSENCE of a path from input to `responsible_party`, and no call can
+       demonstrate an absence. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OutcomeDecisionRepository.php'));
+
+    /* The party must be assigned from the policy and from nowhere else. */
+    $r->assert(strpos($repository, 'ReasonPartyPolicy::proposedParty') !== false,
+        'the repository derives the party from the governed policy');
+    $r->assert(!preg_match('/\$decision\s*\[\s*[\'"](responsible_)?party/', $repository),
+        'and never reads a party from the decision it was handed');
+
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Outcome/CancellationDecisionService.php'));
+
+    $r->assert(!preg_match('/[\'"](responsible_)?party[\'"]\s*=>/', $service),
+        'the service never passes a party through');
+    $r->assert(strpos($service, 'Tools::getValue') === false,
+        'and never reads the request itself');
+});
+
+/* ── 714. Nothing in this phase can reach allocation ────────────────────── */
+$r->test('714. Cancellation reasons cannot enter any ranking',
+function (TestRunner $r) use ($moduleDir) {
+    $names = ['CancellationReason', 'ReasonPartyPolicy', 'ReasonEvidenceKind',
+        'OutcomeDecisionRepository', 'CancellationDecisionService'];
+
+    foreach ([$moduleDir . '/src/Simulation', $moduleDir . '/src/Simulation/Policy',
+        $moduleDir . '/src/Application/Allocation', $moduleDir . '/src/Domain/Allocation'] as $directory) {
+        foreach (glob($directory . '/*.php') ?: [] as $path) {
+            $code = strip_php_comments((string) file_get_contents($path));
+
+            foreach ($names as $needle) {
+                $r->assert(strpos($code, $needle) === false,
+                    basename($path) . ' cannot read ' . $needle);
+            }
+        }
+    }
+
+    /* And the reason layer must not reach for scoring vocabulary itself. */
+    foreach (glob($moduleDir . '/src/Domain/Reason/*.php') ?: [] as $path) {
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        foreach (['score', 'ranking', 'penalt', 'weight'] as $scoring) {
+            $r->assert(stripos($code, $scoring) === false,
+                basename($path) . ' contains no ' . $scoring);
+        }
+    }
+});
+
+/* ── 715. The taxonomy and policy are versioned together ────────────────── */
+$r->test('715. Every decision can be traced to the vocabulary that classified it',
+function (TestRunner $r) use ($moduleDir) {
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+    $P = \Twiza\Solidarity\Domain\Reason\ReasonPartyPolicy::class;
+
+    $r->assert(strpos($R::TAXONOMY_VERSION, 'p17b1r') === 0,
+        'the taxonomy names the phase that authored it');
+    $r->assert(strpos($P::VERSION, 'p17b1r') === 0, 'and so does the party policy');
+    $r->assert($R::TAXONOMY_VERSION !== $P::VERSION,
+        'they are separate versions, because they can change independently');
+
+    /* Both must be persisted, from the constants rather than as literals. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OutcomeDecisionRepository.php'));
+
+    $r->assert(strpos($repository, 'CancellationReason::TAXONOMY_VERSION') !== false,
+        'the repository persists the taxonomy version');
+    $r->assert(strpos($repository, 'ReasonPartyPolicy::VERSION') !== false,
+        'and the policy version');
+    $r->assert(strpos($repository, '\'p17b1r-') === false,
+        'never as a hard-coded string');
+});
+
+/* ── 716. The log is append-only ────────────────────────────────────────── */
+$r->test('716. A correction supersedes; nothing is rewritten',
+function (TestRunner $r) use ($moduleDir) {
+    $methods = get_class_methods(
+        \Twiza\Solidarity\Infrastructure\Persistence\OutcomeDecisionRepository::class);
+
+    foreach ($methods as $method) {
+        foreach (['update', 'delete', 'remove', 'purge', 'amend', 'correct'] as $verb) {
+            $r->assert(stripos($method, $verb) === false,
+                'the repository has no ' . $method . '()');
+        }
+    }
+
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OutcomeDecisionRepository.php'));
+
+    foreach (['->update(', '->delete(', 'UPDATE `', 'DELETE FROM', 'TRUNCATE'] as $forbidden) {
+        $r->assert(stripos($code, $forbidden) === false, 'it emits no ' . $forbidden);
+    }
+
+    /* No migration may classify a historical cancellation. */
+    foreach (glob($moduleDir . '/upgrade/*.php') ?: [] as $path) {
+        $migration = strip_php_comments((string) file_get_contents($path));
+
+        if (strpos($migration, 'ts_order_outcome_decision') === false) {
+            continue;
+        }
+
+        foreach (['INSERT INTO', 'INSERT IGNORE', '->insert('] as $write) {
+            $r->assert(stripos($migration, $write) === false,
+                basename($path) . ' classifies no historical cancellation');
+        }
     }
 });
 

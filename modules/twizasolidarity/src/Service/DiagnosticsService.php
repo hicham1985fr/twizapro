@@ -34,6 +34,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\SettlementIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AccessIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\DecisionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -404,6 +405,23 @@ class DiagnosticsService
             'outcome_map_version_not_persisted' => 'Outcomes recorded without a recognisable mapping version',
             'outcome_mapping_logic_duplicated' => 'Order-state meaning decided somewhere other than the governed map',
             'outcome_reachable_from_seller_scoring' => 'Outcome facts reachable from seller scoring or ranking code',
+            /* P17-B.1R — structured cancellation decisions. */
+            'decision_reason_proposes_seller' => 'The reason policy now proposes a seller',
+            'decision_reason_implies_party' => 'Code that turns a cancellation reason into a responsible party',
+            'decision_actor_from_request' => 'Actor identity read from the request instead of the session',
+            'decision_reachable_from_seller_scoring' => 'Cancellation reasons reachable from seller scoring or ranking',
+            'decision_historical_backfill' => 'A migration or script classifying historical cancellations',
+            'decision_reason_not_governed' => 'Decisions using a reason code outside the taxonomy',
+            'decision_taxonomy_version_missing' => 'Decisions recorded without a taxonomy or policy version',
+            'decision_note_missing' => 'Decisions whose reason requires a note but carry none',
+            'decision_party_policy_would_not_support' => 'Decisions naming a party the governed policy would not produce',
+            'decision_party_without_evidence' => 'Decisions naming a party without evidence that licenses it',
+            'decision_event_mismatch' => 'Decisions attached to the wrong order-history event',
+            'decision_duplicate_fingerprint' => 'The same cancellation decision recorded more than once',
+            'decision_actor_not_identified' => 'Employee decisions recorded without an identified employee',
+            'decision_other_overused' => 'The generic reason is being used often enough to suggest the taxonomy is wrong',
+            'decision_events_awaiting_reason' => 'Cancellations with no recorded reason',
+
             'order_state_semantic_translation_conflict' => 'Order states whose translations do not mean the same thing',
             'city_province_region_mismatch' => 'Cities whose province belongs to a different region',
             'cooperative_province_region_mismatch' => 'Cooperatives whose province belongs to a different region',
@@ -1116,6 +1134,12 @@ class DiagnosticsService
            outcome rows at all. Absent before schema 25. */
         $outcomeChecks = new OutcomeIntegrityRepository();
         $checks = array_merge($checks, $outcomeChecks->runAll());
+
+        /* P17-B.1R checks. Five are structural and answer with zero rows —
+           they guard the reason/party firewall, actor identity and the ban on
+           historical classification. The rest read the decision log. */
+        $decisionChecks = new DecisionIntegrityRepository();
+        $checks = array_merge($checks, $decisionChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
