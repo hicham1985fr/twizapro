@@ -395,6 +395,16 @@ class DiagnosticsService
             'outcome_ungoverned_state' => 'Order states the outcome mapping does not cover',
             'outcome_state_name_drift' => 'Order states renamed since the outcome mapping was written',
             'outcome_log_is_mutated' => 'Module code that updates or deletes the append-only outcome log',
+
+            /* P17-B.1A — guards on the activated mapping. */
+            'outcome_named_party_without_evidence' => 'Mapping entries naming a party without evidence about that party',
+            'outcome_duplicate_state_not_void' => 'The duplicate-order state no longer says that nobody is answerable',
+            'outcome_unresolved_state_promoted' => 'A state the owner left unresolved has been marked settled',
+            'outcome_unresolved_state_claims_payment' => 'The unresolved state now claims payment, delivery or closure',
+            'outcome_map_version_not_persisted' => 'Outcomes recorded without a recognisable mapping version',
+            'outcome_mapping_logic_duplicated' => 'Order-state meaning decided somewhere other than the governed map',
+            'outcome_reachable_from_seller_scoring' => 'Outcome facts reachable from seller scoring or ranking code',
+            'order_state_semantic_translation_conflict' => 'Order states whose translations do not mean the same thing',
             'city_province_region_mismatch' => 'Cities whose province belongs to a different region',
             'cooperative_province_region_mismatch' => 'Cooperatives whose province belongs to a different region',
             'cooperative_city_region_mismatch' => 'Cooperatives whose city belongs to a different region',
