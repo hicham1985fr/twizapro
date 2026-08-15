@@ -6217,6 +6217,106 @@
         <source>Order states whose translations do not mean the same thing</source>
         <target>حالات طلب لا تعني ترجماتها الشيء نفسه</target>
       </trans-unit>
+      <trans-unit id="634b7bad1fdcf5f128217a1dee86c32cabaf7165" resname="Cancellation evidence">
+        <source>Cancellation evidence</source>
+        <target>أدلة الإلغاء</target>
+      </trans-unit>
+      <trans-unit id="2f8ba24b200db8316c93603a9f1c50bd54b00817" resname="This transition needs a structured reason.">
+        <source>This transition needs a structured reason.</source>
+        <target>تتطلب هذه العملية سببًا مُهيكلًا.</target>
+      </trans-unit>
+      <trans-unit id="d791d39c87eba60bdff022ba309538b346e77b82" resname="How was this established?">
+        <source>How was this established?</source>
+        <target>كيف تم إثبات ذلك؟</target>
+      </trans-unit>
+      <trans-unit id="6cc781fc2c3fe432d0612a5bd5111d1f1b799e93" resname="Required only when the reason is &quot;Autre&quot;. A note never decides who is responsible.">
+        <source>Required only when the reason is &quot;Autre&quot;. A note never decides who is responsible.</source>
+        <target>مطلوبة فقط عندما يكون السبب «أخرى». الملاحظة لا تحدد المسؤول أبدًا.</target>
+      </trans-unit>
+      <trans-unit id="7445b2733b7c7c5181f4e6f8275bc09077dfd250" resname="The responsible party is derived from the evidence, not chosen here.">
+        <source>The responsible party is derived from the evidence, not chosen here.</source>
+        <target>يُستنتج الطرف المسؤول من الأدلة، ولا يُختار هنا.</target>
+      </trans-unit>
+      <trans-unit id="09dfd1b7ef31aadb3b5c92ca6d31e6b14812cce3" resname="Record evidence">
+        <source>Record evidence</source>
+        <target>تسجيل الأدلة</target>
+      </trans-unit>
+      <trans-unit id="89d06998308b2c05f89ec5e107241f822b48d9d6" resname="Responsible party">
+        <source>Responsible party</source>
+        <target>الطرف المسؤول</target>
+      </trans-unit>
+      <trans-unit id="7ea014de7bfb6a4e7c9a0ecd32b46d5a5e5e0666" resname="Evidence">
+        <source>Evidence</source>
+        <target>الدليل</target>
+      </trans-unit>
+      <trans-unit id="737aaa997690a6bbe5c9682ba6ac1911746a7b16" resname="derived">
+        <source>derived</source>
+        <target>مُستنتج</target>
+      </trans-unit>
+      <trans-unit id="798875da60e995a4f9e14063e601a1e084723847" resname="This cancellation predates structured evidence capture; no reason is expected.">
+        <source>This cancellation predates structured evidence capture; no reason is expected.</source>
+        <target>هذا الإلغاء سابق لبدء التسجيل المُهيكل؛ لا يُنتظر أي سبب.</target>
+      </trans-unit>
+      <trans-unit id="09432dc26ef0d875eea817c24176a3146f69e709" resname="Evidence recorded.">
+        <source>Evidence recorded.</source>
+        <target>تم تسجيل الأدلة.</target>
+      </trans-unit>
+      <trans-unit id="1f5e96b7bd0818b7f417099460bf72e124fc1bbe" resname="That evidence was already recorded.">
+        <source>That evidence was already recorded.</source>
+        <target>سبق تسجيل هذه الأدلة.</target>
+      </trans-unit>
+      <trans-unit id="1659ec462dd95d494770e39d5e08374da968e8f5" resname="You do not have permission to record evidence.">
+        <source>You do not have permission to record evidence.</source>
+        <target>ليست لديك صلاحية تسجيل الأدلة.</target>
+      </trans-unit>
+      <trans-unit id="bcfa820732c177b7aa023bf898063e41d206dc06" resname="Evidence can only be recorded through a form submission.">
+        <source>Evidence can only be recorded through a form submission.</source>
+        <target>لا يمكن تسجيل الأدلة إلا عبر إرسال النموذج.</target>
+      </trans-unit>
+      <trans-unit id="7a622a352800c010a6f894679a5cab05adb14582" resname="Client injoignable">
+        <source>Client injoignable</source>
+        <target>العميل غير قابل للاتصال</target>
+      </trans-unit>
+      <trans-unit id="02ed8add3f48baf7d1239816502ae6033a9ccc23" resname="Client a refusé">
+        <source>Client a refusé</source>
+        <target>العميل رفض</target>
+      </trans-unit>
+      <trans-unit id="177754c471791fa3de318a669a28aa6aac918f9a" resname="Coordonnées inutilisables">
+        <source>Coordonnées inutilisables</source>
+        <target>بيانات اتصال غير صالحة</target>
+      </trans-unit>
+      <trans-unit id="1da228df620b2b3222c74c2effbcfdf0db9bfa8b" resname="Commande en double">
+        <source>Commande en double</source>
+        <target>طلب مكرر</target>
+      </trans-unit>
+      <trans-unit id="16b48b6977d4824e9492e0c3e333bfa8f8d377fa" resname="Livraison non aboutie">
+        <source>Livraison non aboutie</source>
+        <target>التسليم لم يتم</target>
+      </trans-unit>
+      <trans-unit id="fde577bb8afa94d64882e2e2970da121fd661a8b" resname="Autre (préciser)">
+        <source>Autre (préciser)</source>
+        <target>أخرى (يُرجى التوضيح)</target>
+      </trans-unit>
+      <trans-unit id="ce319f70048e7bce9a95dea08c6a531582ca703b" resname="Constat de l&apos;opérateur">
+        <source>Constat de l&apos;opérateur</source>
+        <target>معاينة المشغّل</target>
+      </trans-unit>
+      <trans-unit id="00477cfcf774b26101af195a7b977436534cdf8d" resname="Déclaration du client">
+        <source>Déclaration du client</source>
+        <target>تصريح العميل</target>
+      </trans-unit>
+      <trans-unit id="c794cd75abd66acc711bc08db4337e57c3c8d6b2" resname="Fait établi par le système">
+        <source>Fait établi par le système</source>
+        <target>واقعة أثبتها النظام</target>
+      </trans-unit>
+      <trans-unit id="ab48501bab7a870f2543f0d3251f078d593b5a14" resname="Fait établi par l&apos;historique">
+        <source>Fait établi par l&apos;historique</source>
+        <target>واقعة أثبتها السجل</target>
+      </trans-unit>
+      <trans-unit id="ad98df193964096977cb55efecf9907bec09e3a6" resname="Cancellations with no recorded reason">
+        <source>Cancellations with no recorded reason</source>
+        <target>إلغاءات بدون سبب مسجَّل</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
