@@ -91,6 +91,8 @@ final class OfferIntegrityRepository
             $this->activeWithInvalidPrice(),
             $this->activeWithInvalidQuantities(),
             $this->invalidPreparationRange(),
+            $this->halfDeclaredPreparation(),
+            $this->preparationColumnNotNullable(),
             $this->madeToOrderWithoutDelay(),
             $this->invalidSupplyMode(),
             $this->archivedStillActive(),
@@ -484,6 +486,74 @@ final class OfferIntegrityRepository
         );
     }
 
+    /**
+     * A pair with one side declared and the other not.
+     *
+     * Not storable through `OfferLeadTime`, which refuses it — so a row in
+     * this state came from somewhere that bypassed the domain, and neither
+     * half can be trusted. Reported, never repaired: turning NULL/5 into 0/5
+     * would invent the same-day promise this phase exists to remove.
+     */
+    private function halfDeclaredPreparation(): array
+    {
+        $from = 'FROM `' . $this->offers() . '` o
+                 WHERE (o.`preparation_days_min` IS NULL) <> (o.`preparation_days_max` IS NULL)';
+
+        return $this->result(
+            'offer_half_declared_preparation',
+            self::SEVERITY_ERROR,
+            'SELECT COUNT(*) ' . $from,
+            'SELECT o.`code` ' . $from
+        );
+    }
+
+    /**
+     * The schema itself: absence must remain representable.
+     *
+     * If either column is put back to NOT NULL, or regains a DEFAULT of 0,
+     * every future blank form field becomes a same-day promise again — and
+     * nothing else in the system would look wrong.
+     */
+    private function preparationColumnNotNullable(): array
+    {
+        $offenders = 0;
+        $sample = [];
+
+        foreach (['preparation_days_min', 'preparation_days_max'] as $column) {
+            $meta = (array) $this->db->executeS(
+                'SELECT `IS_NULLABLE`, `COLUMN_DEFAULT` FROM information_schema.`COLUMNS`
+                  WHERE `TABLE_SCHEMA` = DATABASE()
+                    AND `TABLE_NAME` = \'' . pSQL($this->offers()) . '\'
+                    AND `COLUMN_NAME` = \'' . pSQL($column) . '\'');
+
+            if ($meta === []) {
+                continue;
+            }
+
+            $default = $meta[0]['COLUMN_DEFAULT'];
+            /* MariaDB reports "no default" as the literal string NULL. */
+            $hasZeroDefault = $default !== null
+                && strtoupper(trim((string) $default)) !== 'NULL'
+                && trim((string) $default) !== '';
+
+            if (strtoupper((string) $meta[0]['IS_NULLABLE']) !== 'YES') {
+                ++$offenders;
+                $sample[] = $column . ' is NOT NULL';
+            } elseif ($hasZeroDefault) {
+                ++$offenders;
+                $sample[] = $column . ' defaults to ' . (string) $default;
+            }
+        }
+
+        return [
+            'key' => 'offer_preparation_not_nullable',
+            'severity' => self::SEVERITY_ERROR,
+            'count' => $offenders,
+            'sample' => implode('; ', $sample),
+            'target' => 'AdminTsCooperativeOffers',
+        ];
+    }
+
     private function invalidPreparationRange(): array
     {
         $from = 'FROM `' . $this->offers() . '` o
@@ -499,9 +569,13 @@ final class OfferIntegrityRepository
 
     private function madeToOrderWithoutDelay(): array
     {
+        /* P17-D2.1 — NULL-SAFE. `max < 1` is NULL in SQL, not true, so once
+           the column became nullable a made-to-order offer that declared
+           NOTHING slipped past this check entirely — the exact offer the rule
+           exists to catch. */
         $from = 'FROM `' . $this->offers() . '` o
                  WHERE o.`default_supply_mode` = \'' . pSQL(SupplyMode::MADE_TO_ORDER) . '\'
-                   AND o.`preparation_days_max` < 1';
+                   AND (o.`preparation_days_max` IS NULL OR o.`preparation_days_max` < 1)';
 
         return $this->result(
             'offer_made_to_order_without_delay',

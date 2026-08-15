@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
@@ -308,8 +309,8 @@ final class OfferRepository
                 'minimum_quantity' => max(1, (int) ($data['minimum_quantity'] ?? 1)),
                 'maximum_quantity' => ($data['maximum_quantity'] === null || $data['maximum_quantity'] === '')
                     ? null : (int) $data['maximum_quantity'],
-                'preparation_days_min' => max(0, (int) ($data['preparation_days_min'] ?? 0)),
-                'preparation_days_max' => max(0, (int) ($data['preparation_days_max'] ?? 0)),
+                'preparation_days_min' => OfferLeadTime::toStorage($data['preparation_days_min'] ?? null),
+                'preparation_days_max' => OfferLeadTime::toStorage($data['preparation_days_max'] ?? null),
                 'production_capacity_quantity' => ($data['production_capacity_quantity'] === null || $data['production_capacity_quantity'] === '')
                     ? null : (int) $data['production_capacity_quantity'],
                 'production_capacity_period' => ($data['production_capacity_period'] === null || $data['production_capacity_period'] === '')

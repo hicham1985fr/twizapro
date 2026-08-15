@@ -33,6 +33,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 use Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint;
 use Twiza\Solidarity\Domain\Offer\OfferValidator;
 
@@ -214,8 +215,8 @@ class OfferPromotionRepository
             'purchase_price' => OfferValidator::formatPrice($revision['purchase_price'] ?? 0),
             'minimum_quantity' => max(1, (int) ($revision['minimum_quantity'] ?? 1)),
             'maximum_quantity' => self::nullableInt($revision['maximum_quantity'] ?? null),
-            'preparation_days_min' => max(0, (int) ($revision['preparation_days_min'] ?? 0)),
-            'preparation_days_max' => max(0, (int) ($revision['preparation_days_max'] ?? 0)),
+            'preparation_days_min' => OfferLeadTime::toStorage($revision['preparation_days_min'] ?? null),
+            'preparation_days_max' => OfferLeadTime::toStorage($revision['preparation_days_max'] ?? null),
             'production_capacity_quantity' => self::nullableInt($revision['production_capacity_quantity'] ?? null),
             'production_capacity_period' => self::nullableString($revision['production_capacity_period'] ?? null),
             'default_supply_mode' => pSQL((string) ($revision['default_supply_mode'] ?? '')),

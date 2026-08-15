@@ -29308,4 +29308,171 @@ function (TestRunner $r) use ($moduleDir) {
         'the panel does not reorder candidates');
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D2.1 — lead-time absence is not zero.
+
+   `(int) ''` is 0 in PHP, and the columns were NOT NULL DEFAULT 0, so a blank
+   form field became a same-day promise on every write path. These tests hold
+   the repaired line.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 749. Reading a form value: absence, zero and nonsense are three things ─ */
+$r->test('749. Blank is absence, "0" is zero, and neither is the other',
+function (TestRunner $r) {
+    $L = \Twiza\Solidarity\Domain\Offer\OfferLeadTime::class;
+
+    /* THE WHOLE DEFECT, IN ONE ASSERTION. */
+    $r->assertSame(null, $L::readDays(''), 'a blank field is absence');
+    $r->assertSame(null, $L::readDays(null), 'a missing field is absence');
+    $r->assertSame(null, $L::readDays('   '), 'a field of spaces is absence too');
+    $r->assertSame(0, $L::readDays('0'), 'but an explicit "0" is a zero');
+    $r->assertSame(0, $L::readDays(0), 'and so is an integer 0');
+    $r->assert($L::readDays('') !== $L::readDays('0'),
+        'absence and zero are different values');
+
+    $r->assertSame(3, $L::readDays('3'), 'a number reads as itself');
+    $r->assertSame(3, $L::readDays(3), 'as an int too');
+
+    /* Present but unusable. Refused, never rounded and never defaulted. */
+    $r->assertSame(false, $L::readDays('abc'), 'a word is refused');
+    $r->assertSame(false, $L::readDays('3.5'), 'a fractional day is refused');
+    $r->assertSame(false, $L::readDays(true), 'a boolean is refused');
+
+    /* Storage never receives `false`: an unparseable value becomes absence,
+       which is the truthful reading, while the validator refuses it anyway. */
+    $r->assertSame(null, $L::toStorage('abc'), 'unparseable input stores as absence');
+    $r->assertSame(0, $L::toStorage('0'), 'and a zero still stores as zero');
+    $r->assertSame(null, $L::toStorage(''), 'and blank still stores as absence');
+});
+
+/* ── 750. The pair is a pair ────────────────────────────────────────────── */
+$r->test('750. Both blank or both coherent — never one of each',
+function (TestRunner $r) {
+    $L = \Twiza\Solidarity\Domain\Offer\OfferLeadTime::class;
+
+    $r->assertSame($L::STATE_UNDECLARED, $L::state(null, null), 'NULL/NULL is undeclared');
+    $r->assertSame($L::STATE_DECLARED, $L::state(0, 0), '0/0 is a declaration');
+    $r->assertSame($L::STATE_DECLARED, $L::state(3, 5), 'so is 3/5');
+    $r->assertSame($L::STATE_DECLARED, $L::state(4, 4), 'and 4/4');
+
+    /* Half a pair is not a value with an obvious intention. */
+    $r->assertSame($L::STATE_MALFORMED, $L::state(null, 5), 'NULL/5 is malformed');
+    $r->assertSame($L::STATE_MALFORMED, $L::state(5, null), '5/NULL is malformed');
+    $r->assertSame($L::STATE_MALFORMED, $L::state(7, 3), '7/3 is malformed');
+    $r->assertSame($L::STATE_MALFORMED, $L::state(-1, 3), 'a negative minimum is malformed');
+    $r->assertSame($L::STATE_MALFORMED, $L::state(3, -1), 'a negative maximum is malformed');
+
+    /* Validation REFUSES rather than repairs. Turning NULL/5 into 0/5 would
+       invent the same-day promise this phase exists to remove. */
+    $r->assert($L::validate(null, 5, 'purchased') !== [], 'NULL/5 is refused');
+    $r->assert($L::validate(5, null, 'purchased') !== [], '5/NULL is refused');
+    $r->assert($L::validate(7, 3, 'purchased') !== [], '7/3 is refused');
+    $r->assert($L::validate(-1, 3, 'purchased') !== [], 'a negative is refused');
+
+    $r->assertSame([], $L::validate(null, null, 'purchased'),
+        'both blank is accepted for a stock offer');
+    $r->assertSame([], $L::validate(0, 0, 'purchased'),
+        'and so is an explicit same-day declaration');
+    $r->assertSame([], $L::validate(3, 5, 'purchased'), 'and an ordinary range');
+
+    /* Goods made after the order is placed take time by definition, so
+       "unknown" is not an answer a made-to-order offer may give. */
+    $r->assert($L::validate(null, null, 'made_to_order') !== [],
+        'a made-to-order offer may not leave the delay undeclared');
+    $r->assert($L::validate(0, 0, 'made_to_order') !== [],
+        'nor declare same-day');
+    $r->assertSame([], $L::validate(1, 2, 'made_to_order'),
+        'but a real window is fine');
+});
+
+/* ── 751. Silence never ranks as speed ──────────────────────────────────── */
+$r->test('751. An undeclared lead time is not the fastest offer',
+function (TestRunner $r) {
+    $L = \Twiza\Solidarity\Domain\Offer\OfferLeadTime::class;
+    $P = \Twiza\Solidarity\Domain\Replenishment\OfferSelectionPolicy::class;
+
+    $r->assert($L::speedRank(null) > $L::speedRank(365),
+        'undeclared sorts behind a declared year');
+    $r->assertSame(0, $L::speedRank(0), 'a declared zero still ranks as zero');
+
+    /* The replenishment comparator read `(int) ($row[…] ?? 0)`, which was
+       harmless while the column could not be NULL. */
+    $rows = [
+        ['id_ts_cooperative_product_offer' => 1, 'id_product_attribute' => 0,
+         'preparation_days_min' => 5, 'preparation_days_max' => 5,
+         'purchase_price' => '1', 'created_at' => '2020-01-01'],
+        ['id_ts_cooperative_product_offer' => 2, 'id_product_attribute' => 0,
+         'preparation_days_min' => null, 'preparation_days_max' => null,
+         'purchase_price' => '1', 'created_at' => '2020-01-01'],
+        ['id_ts_cooperative_product_offer' => 3, 'id_product_attribute' => 0,
+         'preparation_days_min' => 0, 'preparation_days_max' => 0,
+         'purchase_price' => '1', 'created_at' => '2020-01-01'],
+    ];
+
+    $ordered = array_map(static function (array $row) {
+        return (int) $row['id_ts_cooperative_product_offer'];
+    }, $P::rank($rows, 0));
+
+    $r->assertSame([3, 1, 2], $ordered,
+        'declared same-day, then five days, then the offer that declared nothing');
+});
+
+/* ── 752. Nothing on any write path turns absence into zero ─────────────── */
+$r->test('752. No write path casts a blank lead time to 0',
+function (TestRunner $r) use ($moduleDir) {
+    $writers = [
+        '/src/Infrastructure/Persistence/OfferRepository.php',
+        '/src/Infrastructure/Persistence/OfferRevisionRepository.php',
+        '/src/Infrastructure/Persistence/OfferPromotionRepository.php',
+        '/src/Infrastructure/Persistence/ProductProposalRepository.php',
+    ];
+
+    foreach ($writers as $file) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $file));
+
+        foreach (['min', 'max'] as $side) {
+            $column = 'preparation_days_' . $side;
+
+            /* The old shape, in every one of its disguises. */
+            foreach (['max(0, (int)', '?? 0)', '(int) $data[\'' . $column,
+                      '(int) $terms[\'' . $column] as $coercion) {
+                $r->assert(strpos($code, $coercion . '') === false
+                    || strpos($code, $column) === false
+                    || !preg_match('/' . preg_quote($column, '/')
+                        . '\'\]\s*=>\s*(max\(0|\(int\))/', $code),
+                    basename($file) . ' does not coerce ' . $column);
+            }
+
+            $r->assert(preg_match('/\'' . preg_quote($column, '/')
+                . '\'\s*=>\s*OfferLeadTime::toStorage/', $code) === 1,
+                basename($file) . ' stores ' . $column . ' through the contract');
+        }
+    }
+});
+
+/* ── 753. The editing surfaces can express absence ──────────────────────── */
+$r->test('753. Blank is enterable, and an undeclared delay is not shown as 0',
+function (TestRunner $r) use ($moduleDir) {
+    $offers = (string) file_get_contents($moduleDir . '/views/templates/admin/offers.tpl');
+    $revision = (string) file_get_contents($moduleDir . '/views/templates/front/_revision-form.tpl');
+
+    /* A new offer must NOT arrive with 0 already typed in, and an existing
+       NULL must render blank rather than as `|intval` → 0. */
+    $r->assert(strpos($offers, 'value="{if $ts_edit}{$ts_edit.preparation_days_min|intval}{else}0{/if}"') === false,
+        'the BO form no longer pre-fills zero');
+    $r->assert(strpos($offers, '$ts_edit.preparation_days_min !== null') !== false,
+        'and renders an undeclared minimum as blank');
+    $r->assert(strpos($offers, '$ts_edit.preparation_days_max !== null') !== false,
+        'and an undeclared maximum too');
+
+    $r->assert(strpos($revision, 'value="{$values.preparation_days_min|intval}"') === false,
+        'the vendor form no longer renders NULL as 0');
+    $r->assert(strpos($revision, '$values.preparation_days_min !== null') !== false,
+        'it renders an undeclared minimum as blank');
+
+    /* And the list must not print "0–0 days" for a pair nobody declared. */
+    $r->assert(strpos($offers, 'not declared') !== false,
+        'the offer list says "not declared" rather than showing zeros');
+});
+
 exit($r->summary());

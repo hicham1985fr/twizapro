@@ -122,7 +122,7 @@
           </td>
           <td>{$o.purchase_price|escape:'html':'UTF-8'} {$o.currency_iso|escape:'html':'UTF-8'}</td>
           <td>{$o.default_supply_mode|escape:'html':'UTF-8'}</td>
-          <td>{$o.preparation_days_min|intval}–{$o.preparation_days_max|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}</td>
+          <td>{if $o.preparation_days_min === null || $o.preparation_days_max === null}<span class="text-muted">{l s='not declared' d='Modules.Twizasolidarity.Admin'}</span>{elseif $o.preparation_days_min == 0 && $o.preparation_days_max == 0}{l s='same day' d='Modules.Twizasolidarity.Admin'}{else}{$o.preparation_days_min|intval}–{$o.preparation_days_max|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}{/if}</td>
           <td>
             {if $o.production_capacity_quantity}
               {$o.production_capacity_quantity|intval} / {$o.production_capacity_period|escape:'html':'UTF-8'}
@@ -333,12 +333,12 @@
       <div class="col-lg-3">
         <label>{l s='Minimum days' d='Modules.Twizasolidarity.Admin'}</label>
         <input type="number" min="0" class="form-control" name="preparation_days_min"
-               value="{if $ts_edit}{$ts_edit.preparation_days_min|intval}{else}0{/if}" />
+               value="{if $ts_edit && $ts_edit.preparation_days_min !== null}{$ts_edit.preparation_days_min|intval}{/if}" />
       </div>
       <div class="col-lg-3">
         <label>{l s='Maximum days' d='Modules.Twizasolidarity.Admin'}</label>
         <input type="number" min="0" class="form-control" name="preparation_days_max"
-               value="{if $ts_edit}{$ts_edit.preparation_days_max|intval}{else}0{/if}" />
+               value="{if $ts_edit && $ts_edit.preparation_days_max !== null}{$ts_edit.preparation_days_max|intval}{/if}" />
         <p class="help-block">{l s='A made-to-order offer needs at least one day.' d='Modules.Twizasolidarity.Admin'}</p>
       </div>
     </div>
@@ -893,7 +893,7 @@
       <dt>{l s='Requested purchase price' d='Modules.Twizasolidarity.Admin'}</dt>
       <dd>{$ts_proposal.requested_purchase_price|string_format:"%.2f"} {$ts_proposal.currency_iso|escape:'html':'UTF-8'}</dd>
       <dt>{l s='Lead time' d='Modules.Twizasolidarity.Admin'}</dt>
-      <dd>{$ts_proposal.preparation_days_min|intval}–{$ts_proposal.preparation_days_max|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}</dd>
+      <dd>{if $ts_proposal.preparation_days_min === null || $ts_proposal.preparation_days_max === null}<span class="text-muted">{l s='not declared' d='Modules.Twizasolidarity.Admin'}</span>{else}{$ts_proposal.preparation_days_min|intval}–{$ts_proposal.preparation_days_max|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}{/if}</dd>
       <dt>{l s='Production capacity' d='Modules.Twizasolidarity.Admin'}</dt>
       <dd>{if $ts_proposal.production_capacity_quantity === null}{l s='not stated' d='Modules.Twizasolidarity.Admin'}{else}{$ts_proposal.production_capacity_quantity|intval} / {$ts_proposal.production_capacity_period|escape:'html':'UTF-8'}{/if}</dd>
       <dt>{l s='Supply mode' d='Modules.Twizasolidarity.Admin'}</dt>

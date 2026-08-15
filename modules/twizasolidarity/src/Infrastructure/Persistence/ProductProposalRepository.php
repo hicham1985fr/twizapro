@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 use Twiza\Solidarity\Domain\Offer\OfferValidator;
 use Twiza\Solidarity\Domain\Proposal\ProductProposalStatus;
 
@@ -395,8 +396,8 @@ class ProductProposalRepository
             'currency_iso' => pSQL(strtoupper((string) ($proposal['currency_iso'] ?? 'MAD'))),
             'minimum_quantity' => 1,
             'maximum_quantity' => null,
-            'preparation_days_min' => max(0, (int) ($proposal['preparation_days_min'] ?? 0)),
-            'preparation_days_max' => max(0, (int) ($proposal['preparation_days_max'] ?? 0)),
+            'preparation_days_min' => OfferLeadTime::toStorage($proposal['preparation_days_min'] ?? null),
+            'preparation_days_max' => OfferLeadTime::toStorage($proposal['preparation_days_max'] ?? null),
             'production_capacity_quantity' => ($proposal['production_capacity_quantity'] === null
                 || $proposal['production_capacity_quantity'] === '')
                     ? null : (int) $proposal['production_capacity_quantity'],
@@ -486,8 +487,8 @@ class ProductProposalRepository
             'cooperative_reference' => self::nullableString($fields['cooperative_reference'] ?? null),
             'requested_purchase_price' => OfferValidator::formatPrice($fields['requested_purchase_price'] ?? 0),
             'currency_iso' => pSQL(strtoupper((string) ($fields['currency_iso'] ?? 'MAD'))),
-            'preparation_days_min' => max(0, (int) ($fields['preparation_days_min'] ?? 0)),
-            'preparation_days_max' => max(0, (int) ($fields['preparation_days_max'] ?? 0)),
+            'preparation_days_min' => OfferLeadTime::toStorage($fields['preparation_days_min'] ?? null),
+            'preparation_days_max' => OfferLeadTime::toStorage($fields['preparation_days_max'] ?? null),
             'production_capacity_quantity' => self::nullableInt($fields['production_capacity_quantity'] ?? null),
             'production_capacity_period' => self::nullableString($fields['production_capacity_period'] ?? null),
             'default_supply_mode' => pSQL((string) ($fields['default_supply_mode'] ?? '')),

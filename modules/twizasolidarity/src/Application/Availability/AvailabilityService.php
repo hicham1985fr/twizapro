@@ -32,6 +32,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Availability;
 
+use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 use Twiza\Solidarity\Domain\Availability\AvailabilityBreakdown;
 use Twiza\Solidarity\Domain\Availability\AvailabilityClassification;
 use Twiza\Solidarity\Domain\Availability\AvailabilityEligibilityPolicy;
@@ -443,8 +444,8 @@ final class AvailabilityService
                 $mode,
                 $sellableTotal > 0 ? $sellableTotal : 0,
                 new PreparationEstimate(
-                    (int) $offer['preparation_days_min'],
-                    (int) $offer['preparation_days_max']
+                    OfferLeadTime::toStorage($offer['preparation_days_min'] ?? null),
+                    OfferLeadTime::toStorage($offer['preparation_days_max'] ?? null)
                 ),
                 $fallback
             );

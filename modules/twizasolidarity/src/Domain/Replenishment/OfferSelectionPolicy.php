@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Domain\Replenishment;
 
+use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 final class OfferSelectionPolicy
 {
     public const VERSION = 'OFFER_SELECTION_POLICY_V1';
@@ -82,17 +83,28 @@ final class OfferSelectionPolicy
             }
 
             /* 2. Then the shortest MAXIMUM preparation. The worst case is what
-                  a shelf actually waits for; the best case is a hope. */
-            $aMax = (int) ($a['preparation_days_max'] ?? 0);
-            $bMax = (int) ($b['preparation_days_max'] ?? 0);
+                  a shelf actually waits for; the best case is a hope.
+
+                  P17-D2.1 — AN UNDECLARED LEAD TIME IS NOT THE FASTEST. This
+                  read `(int) ($row[…] ?? 0)`, which was harmless while the
+                  column could not be NULL and became a real defect the moment
+                  it could: an offer that had declared nothing would have
+                  sorted ahead of one promising one-day preparation, purely for
+                  saying nothing. `speedRank()` puts silence last.
+
+                  No existing ordering changes: every offer in this
+                  installation has a declared pair, and a declared value ranks
+                  exactly as it did before. */
+            $aMax = OfferLeadTime::speedRank(OfferLeadTime::toStorage($a['preparation_days_max'] ?? null));
+            $bMax = OfferLeadTime::speedRank(OfferLeadTime::toStorage($b['preparation_days_max'] ?? null));
 
             if ($aMax !== $bMax) {
                 return $aMax <=> $bMax;
             }
 
             /* 3. Then the shortest minimum. */
-            $aMin = (int) ($a['preparation_days_min'] ?? 0);
-            $bMin = (int) ($b['preparation_days_min'] ?? 0);
+            $aMin = OfferLeadTime::speedRank(OfferLeadTime::toStorage($a['preparation_days_min'] ?? null));
+            $bMin = OfferLeadTime::speedRank(OfferLeadTime::toStorage($b['preparation_days_min'] ?? null));
 
             if ($aMin !== $bMin) {
                 return $aMin <=> $bMin;

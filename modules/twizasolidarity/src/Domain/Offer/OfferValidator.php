@@ -408,36 +408,30 @@ final class OfferValidator
     {
         $errors = [];
 
-        $rawMin = $data['preparation_days_min'] ?? 0;
-        $rawMax = $data['preparation_days_max'] ?? 0;
+        /* P17-D2.1 — read BEFORE casting. `?? 0` and `(int) ''` both turned a
+           blank field into a same-day promise, which is the defect this rule
+           now exists to prevent rather than to commit. */
+        $min = OfferLeadTime::readDays($data['preparation_days_min'] ?? null);
+        $max = OfferLeadTime::readDays($data['preparation_days_max'] ?? null);
 
-        if (!is_numeric($rawMin) || (int) $rawMin != $rawMin) {
+        if ($min === false) {
             $errors[] = 'The minimum preparation delay must be a whole number of days.';
-            $rawMin = 0;
         }
-        if (!is_numeric($rawMax) || (int) $rawMax != $rawMax) {
+
+        if ($max === false) {
             $errors[] = 'The maximum preparation delay must be a whole number of days.';
-            $rawMax = 0;
         }
 
-        $min = (int) $rawMin;
-        $max = (int) $rawMax;
-
-        if ($min < 0) {
-            $errors[] = 'The minimum preparation delay cannot be negative.';
-        }
-        if ($max < 0) {
-            $errors[] = 'The maximum preparation delay cannot be negative.';
-        }
-        if ($min >= 0 && $max >= 0 && $max < $min) {
-            $errors[] = 'The maximum preparation delay cannot be shorter than the minimum.';
+        if ($min === false || $max === false) {
+            /* Nothing further can be said about a pair that does not parse,
+               and guessing what the operator meant is how a blank became a
+               zero in the first place. */
+            return $errors;
         }
 
-        /* Goods that do not exist until ordered take non-zero time to make. */
-        if (SupplyMode::requiresPreparationWindow($data['default_supply_mode'] ?? null) && $max < 1) {
-            $errors[] = 'A made-to-order offer needs a maximum preparation delay of at least one day.';
-        }
-
-        return $errors;
+        /* The pair rules — both blank, or both coherent — live in the domain
+           so the validator and the write path cannot drift apart. */
+        return array_merge($errors,
+            OfferLeadTime::validate($min, $max, $data['default_supply_mode'] ?? null));
     }
 }

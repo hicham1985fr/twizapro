@@ -277,8 +277,11 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer` (
   `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
   `minimum_quantity` INT UNSIGNED NOT NULL DEFAULT 1,
   `maximum_quantity` INT UNSIGNED NULL DEFAULT NULL,
-  `preparation_days_min` INT UNSIGNED NOT NULL DEFAULT 0,
-  `preparation_days_max` INT UNSIGNED NOT NULL DEFAULT 0,
+  /* P17-D2.1 — NULLABLE, and no default. Absence means the cooperative
+     declared nothing; 0 means it declared same-day. NOT NULL DEFAULT 0 made
+     those two states identical, so a blank form field became a promise. */
+  `preparation_days_min` INT UNSIGNED NULL DEFAULT NULL,
+  `preparation_days_max` INT UNSIGNED NULL DEFAULT NULL,
   `production_capacity_quantity` INT UNSIGNED NULL DEFAULT NULL,
   `production_capacity_period` VARCHAR(8) NULL DEFAULT NULL,
   `default_supply_mode` VARCHAR(16) NOT NULL DEFAULT 'consignment',
@@ -2295,8 +2298,11 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer_revision` (
   `purchase_price` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
   `minimum_quantity` INT UNSIGNED NOT NULL DEFAULT 1,
   `maximum_quantity` INT UNSIGNED NULL DEFAULT NULL,
-  `preparation_days_min` INT UNSIGNED NOT NULL DEFAULT 0,
-  `preparation_days_max` INT UNSIGNED NOT NULL DEFAULT 0,
+  /* P17-D2.1 — NULLABLE, and no default. Absence means the cooperative
+     declared nothing; 0 means it declared same-day. NOT NULL DEFAULT 0 made
+     those two states identical, so a blank form field became a promise. */
+  `preparation_days_min` INT UNSIGNED NULL DEFAULT NULL,
+  `preparation_days_max` INT UNSIGNED NULL DEFAULT NULL,
   `production_capacity_quantity` INT UNSIGNED NULL DEFAULT NULL,
   `production_capacity_period` VARCHAR(8) NULL DEFAULT NULL,
   `default_supply_mode` VARCHAR(16) NOT NULL DEFAULT 'consignment',
@@ -2385,8 +2391,11 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_product_proposal` (
         approved proposal seeds a draft offer from exactly these. ── */
   `requested_purchase_price` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
   `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
-  `preparation_days_min` INT UNSIGNED NOT NULL DEFAULT 0,
-  `preparation_days_max` INT UNSIGNED NOT NULL DEFAULT 0,
+  /* P17-D2.1 — NULLABLE, and no default. Absence means the cooperative
+     declared nothing; 0 means it declared same-day. NOT NULL DEFAULT 0 made
+     those two states identical, so a blank form field became a promise. */
+  `preparation_days_min` INT UNSIGNED NULL DEFAULT NULL,
+  `preparation_days_max` INT UNSIGNED NULL DEFAULT NULL,
   `production_capacity_quantity` INT UNSIGNED NULL DEFAULT NULL,
   `production_capacity_period` VARCHAR(8) NULL DEFAULT NULL,
   `default_supply_mode` VARCHAR(16) NOT NULL DEFAULT 'consignment',

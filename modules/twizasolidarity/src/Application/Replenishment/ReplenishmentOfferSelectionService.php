@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Replenishment;
 
+use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 use Twiza\Solidarity\Domain\Replenishment\OfferSelectionPolicy;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 
@@ -75,8 +76,8 @@ final class ReplenishmentOfferSelectionService
                 'purchase_price' => (string) $offer['purchase_price'],
                 'currency_iso' => (string) $offer['currency_iso'],
                 'default_supply_mode' => (string) $offer['default_supply_mode'],
-                'preparation_days_min' => (int) $offer['preparation_days_min'],
-                'preparation_days_max' => (int) $offer['preparation_days_max'],
+                'preparation_days_min' => OfferLeadTime::toStorage($offer['preparation_days_min'] ?? null),
+                'preparation_days_max' => OfferLeadTime::toStorage($offer['preparation_days_max'] ?? null),
                 'minimum_quantity' => (int) $offer['minimum_quantity'],
                 'maximum_quantity' => $offer['maximum_quantity'] === null ? null : (int) $offer['maximum_quantity'],
                 /* Informational. Never a refusal, never a reservation, and an
@@ -211,8 +212,8 @@ final class ReplenishmentOfferSelectionService
             'quoted_purchase_price' => (string) $rows[0]['purchase_price'],
             'quoted_currency_iso' => (string) $rows[0]['currency_iso'],
             'quoted_supply_mode' => (string) $rows[0]['default_supply_mode'],
-            'quoted_preparation_days_min' => (int) $rows[0]['preparation_days_min'],
-            'quoted_preparation_days_max' => (int) $rows[0]['preparation_days_max'],
+            'quoted_preparation_days_min' => OfferLeadTime::toStorage($rows[0]['preparation_days_min'] ?? null),
+            'quoted_preparation_days_max' => OfferLeadTime::toStorage($rows[0]['preparation_days_max'] ?? null),
         ];
     }
 

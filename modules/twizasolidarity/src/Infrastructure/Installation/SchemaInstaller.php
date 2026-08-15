@@ -457,6 +457,11 @@ class SchemaInstaller
            because an assignment row already IS one decision and the terms it
            was made under belong to that row and can never outlive it. */
         '28' => [],
+        /* Schema 29 — lead-time absence becomes NULL (P17-D2.1, ADR-254).
+           NO TABLE. Six columns across three tables stop being NOT NULL
+           DEFAULT 0, so a cooperative that declared nothing is no longer
+           stored identically to one promising same-day work. */
+        '29' => [],
     ];
 
     /** @var \Db */

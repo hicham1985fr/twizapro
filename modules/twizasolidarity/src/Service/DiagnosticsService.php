@@ -424,6 +424,10 @@ class DiagnosticsService
             'assignment_missing_provenance' => 'Assignments recorded without policy version or employee',
             'assignment_batch_cooperative_mismatch' => 'Assigned cooperative differs from the one whose stock was consumed',
 
+            /* P17-D2.1 — lead-time absence is representable. */
+            'offer_half_declared_preparation' => 'An offer declaring one end of its preparation delay but not the other',
+            'offer_preparation_not_nullable' => 'The preparation delay columns can no longer represent an undeclared value',
+
             /* P17-D2 — assignment-time snapshot evidence. */
             'assignment_snapshot_rewritten' => 'Code that rewrites what an assignment was made under',
             'assignment_snapshot_from_request' => 'Assignment-time terms taken from the request instead of the offer',

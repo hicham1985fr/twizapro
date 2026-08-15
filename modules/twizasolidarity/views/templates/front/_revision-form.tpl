@@ -45,7 +45,7 @@
       <input type="number" step="1" min="0" required
              id="ts_prepmin_{$line.id|intval}"
              name="ts_preparation_days_min"
-             value="{$values.preparation_days_min|intval}">
+             value="{if $values.preparation_days_min !== null}{$values.preparation_days_min|intval}{/if}">
     </div>
 
     <div class="ts-space__field">
@@ -53,7 +53,7 @@
       <input type="number" step="1" min="0" required
              id="ts_prepmax_{$line.id|intval}"
              name="ts_preparation_days_max"
-             value="{$values.preparation_days_max|intval}">
+             value="{if $values.preparation_days_max !== null}{$values.preparation_days_max|intval}{/if}">
     </div>
 
     <div class="ts-space__field">

@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Access;
 
+use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 use Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
 use Twiza\Solidarity\Domain\Access\OwnedResource;
@@ -152,8 +153,8 @@ final class CooperativeSpaceReadModel
                 'reference' => (string) ($row['cooperative_reference'] ?? ''),
                 'price' => (float) $row['requested_purchase_price'],
                 'currency' => (string) $row['currency_iso'],
-                'preparation_days_min' => (int) $row['preparation_days_min'],
-                'preparation_days_max' => (int) $row['preparation_days_max'],
+                'preparation_days_min' => OfferLeadTime::toStorage($row['preparation_days_min'] ?? null),
+                'preparation_days_max' => OfferLeadTime::toStorage($row['preparation_days_max'] ?? null),
                 'capacity_quantity' => $row['production_capacity_quantity'] === null
                     ? null : (int) $row['production_capacity_quantity'],
                 'capacity_period' => (string) ($row['production_capacity_period'] ?? ''),
@@ -259,8 +260,8 @@ final class CooperativeSpaceReadModel
                 'minimum_quantity' => (int) $row['minimum_quantity'],
                 'maximum_quantity' => $row['maximum_quantity'] === null
                     ? null : (int) $row['maximum_quantity'],
-                'preparation_days_min' => (int) $row['preparation_days_min'],
-                'preparation_days_max' => (int) $row['preparation_days_max'],
+                'preparation_days_min' => OfferLeadTime::toStorage($row['preparation_days_min'] ?? null),
+                'preparation_days_max' => OfferLeadTime::toStorage($row['preparation_days_max'] ?? null),
                 'capacity_quantity' => $row['production_capacity_quantity'] === null
                     ? null : (int) $row['production_capacity_quantity'],
                 'capacity_period' => (string) ($row['production_capacity_period'] ?? ''),
