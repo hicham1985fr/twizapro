@@ -6168,3 +6168,31 @@ CLI only, and its own approval.
   in eligibility here, so the snapshot preserves what was DECLARED and shown to
   the operator, never a limit that was enforced — and the documentation says so
   rather than letting the reader assume the stronger claim.
+
+### ADR-254 — Absence of a declared lead time is NULL, and zero stays a value
+
+- **Date.** 2026-08-15 (P17-D2.1). **Status.** **accepted.**
+- **Context.** `preparation_days_min`/`max` were `NOT NULL DEFAULT 0` on three
+  tables, and every write path reached them through `max(0, (int) ($x ?? 0))`.
+  `(int) ''` is 0 in PHP, so a blank form field was stored identically to an
+  explicit same-day promise. P17-D2 captured the pair faithfully onto each
+  assignment and still could not say which of the two it had captured, so it
+  refused to read `0–0` as a capability at all — a correct refusal that made a
+  real fact unavailable.
+- **Decision.** Absence is NULL, everywhere: schema, write paths, read paths,
+  snapshot and forms. Zero is KEPT as a meaningful declaration, because the
+  offer model already treats same-day as real — a made-to-order offer must
+  declare at least one day and everything else may declare none, so banning 0
+  would have discarded a fact to avoid an ambiguity. The pair is validated as a
+  pair: both blank or both coherent, and `NULL/5`, `5/NULL` and `7/3` are
+  REFUSED rather than repaired, because turning `NULL/5` into `0/5` would
+  invent the very promise this work removes.
+- **Consequences.** A future lead time means what it says. Existing values are
+  untouched: no zero was converted in either direction, because under the old
+  schema the two states were observationally identical and a conversion would
+  have been a guess about intent — the ambiguous population happens to be empty
+  here (the one production offer declares 1–3 days), but the rule does not
+  depend on that. The cost is that every consumer must now handle NULL, which
+  surfaced a real defect in the replenishment comparator: it read `?? 0`, so an
+  offer that had declared nothing would have sorted ahead of one promising
+  one-day preparation, purely for saying nothing. Silence now sorts last.
