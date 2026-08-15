@@ -2931,3 +2931,82 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_outcome_decision` (
   KEY `idx_ts_outcome_decision_reason` (`reason_code`, `responsible_party`),
   KEY `idx_ts_outcome_decision_recorded` (`recorded_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ─────────────────────────────────────────────────────────────────────────
+   P17-D0 — which cooperative was assigned which order line.
+
+   THE GAP THIS CLOSES. The existing chain — fulfilment → item → allocation →
+   batch → offer → cooperative — answers "whose stock was consumed", after the
+   fact, and only when stock was involved. It cannot say who was SELECTED, when,
+   by whom, from which offer, at what quantity, or in what state; and it cannot
+   express made-to-order, where no batch exists.
+
+   GRANULARITY IS THE ORDER LINE, on evidence: this store already has orders
+   with more than one line, so an order→cooperative relation would be unable to
+   describe them.
+
+   APPEND-ONLY FOR SELLER IDENTITY. Moving work from cooperative A to B marks
+   A superseded and inserts B pointing back at it. `id_ts_cooperative` is never
+   updated in place, so "who held this line, and when" survives.
+   ───────────────────────────────────────────────────────────────────────── */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_line_assignment` (
+  `id_ts_order_line_assignment` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* WHAT WAS ASSIGNED. The line is the unit; the order is denormalised for
+     reporting and is never the identity. */
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_order_detail` INT UNSIGNED NOT NULL,
+  `id_product` INT UNSIGNED NOT NULL,
+  `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* TO WHOM — explicit, never derived from a batch after the fact. */
+  `id_ts_cooperative` INT UNSIGNED NOT NULL,
+
+  /* THROUGH WHICH APPROVED OFFER, with its terms AS THEY WERE. An offer's
+     price and supply mode may change tomorrow; what this assignment was made
+     under must not change with them. */
+  `id_ts_cooperative_product_offer` INT UNSIGNED NOT NULL,
+  `purchase_price_snapshot` DECIMAL(20,6) NULL DEFAULT NULL,
+  `currency_iso_snapshot` VARCHAR(3) NULL DEFAULT NULL,
+  `supply_mode_snapshot` VARCHAR(32) NULL DEFAULT NULL,
+
+  `assigned_quantity` INT UNSIGNED NOT NULL,
+
+  `assignment_status` VARCHAR(24) NOT NULL,
+
+  /* THE RULE THAT PERMITTED IT, and the version of this phase's own policy. */
+  `eligibility_policy_version` VARCHAR(48) NOT NULL,
+  `assignment_policy_version` VARCHAR(48) NOT NULL,
+
+  /* SUPERSESSION. The new row names the one it replaced; the old row is
+     marked, never rewritten. */
+  `id_supersedes` INT UNSIGNED NULL DEFAULT NULL,
+  `superseded_at` DATETIME NULL DEFAULT NULL,
+  `superseded_by_actor_id` INT UNSIGNED NULL DEFAULT NULL,
+
+  /* WHO DECIDED. Derived from the authenticated context, never from a request. */
+  `created_by_actor_type` VARCHAR(16) NOT NULL DEFAULT 'employee',
+  `created_by_actor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NULL DEFAULT NULL,
+
+  /* ONE ACTIVE ASSIGNMENT PER LINE, ENFORCED BY THE DATABASE.
+
+     MySQL has no partial unique index, so `active_line_key` carries the
+     order-line id while the assignment is active and NULL once it is not.
+     NULLs do not collide in a unique index, so any number of historical rows
+     may exist per line and at most one live one — and two employees pressing
+     Assign at the same moment cannot both win. */
+  `active_line_key` INT UNSIGNED NULL DEFAULT NULL,
+
+  `fingerprint` CHAR(40) NOT NULL,
+
+  PRIMARY KEY (`id_ts_order_line_assignment`),
+  UNIQUE KEY `uq_ts_assignment_active_line` (`active_line_key`),
+  UNIQUE KEY `uq_ts_assignment_fingerprint` (`fingerprint`),
+  KEY `idx_ts_assignment_line` (`id_order_detail`),
+  KEY `idx_ts_assignment_order` (`id_order`),
+  KEY `idx_ts_assignment_cooperative` (`id_ts_cooperative`, `assignment_status`),
+  KEY `idx_ts_assignment_offer` (`id_ts_cooperative_product_offer`),
+  KEY `idx_ts_assignment_supersedes` (`id_supersedes`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

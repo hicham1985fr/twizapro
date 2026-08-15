@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<module>
+    <name>twizasolidarity</name>
+    <displayName><![CDATA[TWIZA Solidarit&eacute;]]></displayName>
+    <version><![CDATA[1.6.0]]></version>
+    <description><![CDATA[Cooperatives, geography and the physical sales-point network for the TWIZA solidarity marketplace. Administrative records only: no product offers, no stock quantities and no order behaviour yet.]]></description>
+    <author><![CDATA[TWIZA]]></author>
+    <tab><![CDATA[administration]]></tab>
+	<confirmUninstall><![CDATA[La désinstallation standard ne supprime que les enregistrements techniques de ce module. Les données métier et le registre de schéma sont conservés. Continuer ?]]></confirmUninstall>
+    <is_configurable>1</is_configurable>
+    <need_instance>0</need_instance>
+</module>
