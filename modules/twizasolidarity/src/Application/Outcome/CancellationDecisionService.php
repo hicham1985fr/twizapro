@@ -34,6 +34,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Application\Outcome;
 
 use Twiza\Solidarity\Domain\Reason\CancellationReason;
+use Twiza\Solidarity\Domain\Reason\CaptureActivation;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeDecisionRepository;
 
 final class CancellationDecisionService
@@ -152,6 +153,119 @@ final class CancellationDecisionService
     public function outstanding(): array
     {
         return $this->decisions->eventsAwaitingDecision();
+    }
+
+    /**
+     * The activation moment, or null if capture has never been switched on.
+     *
+     * Read through here rather than from Configuration directly, so that the
+     * one place that knows the key is the one place that can be mutated in a
+     * test.
+     */
+    public function activatedAt(): ?string
+    {
+        $value = \Configuration::get(CaptureActivation::CONFIG_KEY);
+
+        return CaptureActivation::isValidMoment((string) $value) ? (string) $value : null;
+    }
+
+    /**
+     * Outstanding events split by the activation boundary.
+     *
+     * The split is the whole point. 156 cancellations happened before anyone
+     * could record a reason; putting them in the same queue as this morning's
+     * would guarantee the queue is ignored, and the answerable events would be
+     * lost among the unanswerable ones.
+     *
+     * DERIVED — order history minus the decision log — rather than stored. A
+     * second status table would need updating, and updating is what this
+     * design does not do.
+     *
+     * @return array{governed:array<int,array<string,mixed>>,historical:array<int,array<string,mixed>>,activated_at:?string}
+     */
+    public function outstandingByEra(): array
+    {
+        $activatedAt = $this->activatedAt();
+
+        $governed = [];
+        $historical = [];
+
+        foreach ($this->decisions->eventsAwaitingDecision() as $event) {
+            $date = (string) ($event['date_add'] ?? '');
+
+            if (CaptureActivation::governs($activatedAt, $date)) {
+                $governed[] = $event;
+                continue;
+            }
+
+            if (CaptureActivation::isHistorical($activatedAt, $date)) {
+                $historical[] = $event;
+            }
+        }
+
+        return ['governed' => $governed, 'historical' => $historical,
+            'activated_at' => $activatedAt];
+    }
+
+    /**
+     * Does this one event still need evidence from an operator?
+     *
+     * The question the order page asks. False for an ungoverned state, for a
+     * pre-activation event, and for one already explained.
+     */
+    public function needsEvidence(int $idOrderHistory): bool
+    {
+        $event = $this->event($idOrderHistory);
+
+        if ($event === null
+            || !CancellationReason::stateRequiresCapture((int) $event['id_order_state'])) {
+            return false;
+        }
+
+        if (!CaptureActivation::governs($this->activatedAt(), (string) $event['date_add'])) {
+            return false;
+        }
+
+        return $this->decisions->currentForEvent($idOrderHistory) === null;
+    }
+
+    /**
+     * The governed cancellation events of one order, newest first, with their
+     * capture status — everything the order-page panel needs, in one read.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function eventsForOrder(int $idOrder): array
+    {
+        $activatedAt = $this->activatedAt();
+        $states = implode(',', array_map('intval', CancellationReason::statesRequiringCapture()));
+
+        $rows = (array) $this->db->executeS(
+            'SELECT `id_order_history`, `id_order`, `id_order_state`, `date_add`, `id_employee`
+               FROM `' . _DB_PREFIX_ . 'order_history`
+              WHERE `id_order` = ' . (int) $idOrder . '
+                AND `id_order_state` IN (' . $states . ')
+              ORDER BY `id_order_history` DESC');
+
+        $out = [];
+
+        foreach ($rows as $row) {
+            $idEvent = (int) $row['id_order_history'];
+            $decision = $this->decisions->currentForEvent($idEvent);
+
+            $out[] = [
+                'id_order_history' => $idEvent,
+                'id_order_state' => (int) $row['id_order_state'],
+                'date_add' => (string) $row['date_add'],
+                'id_employee' => (int) $row['id_employee'],
+                'governed' => CaptureActivation::governs($activatedAt, (string) $row['date_add']),
+                'decision' => $decision,
+                'needs_evidence' => $decision === null
+                    && CaptureActivation::governs($activatedAt, (string) $row['date_add']),
+            ];
+        }
+
+        return $out;
     }
 
     /**
