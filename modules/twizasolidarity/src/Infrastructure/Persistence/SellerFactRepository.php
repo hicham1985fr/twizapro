@@ -400,6 +400,61 @@ final class SellerFactRepository
     }
 
     /**
+     * The terms one assignment was made under, as observed at that instant.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  READS THE ASSIGNMENT ROW. NEVER JOINS THE OFFER.              │
+     * │                                                                │
+     * │  The offer is a MUTABLE row: the cooperative may raise its     │
+     * │  capacity or lengthen its lead time tomorrow. Joining it here  │
+     * │  would silently restate what every past assignment was made    │
+     * │  under, and the restatement would look like a correction.      │
+     * │                                                                │
+     * │  There is deliberately no `ts_cooperative_product_offer` in    │
+     * │  this query, not even for a name.                              │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<string,mixed>|null
+     */
+    public function assignmentTerms(int $idAssignment): ?array
+    {
+        if ($idAssignment <= 0 || !$this->tableExists('ts_order_line_assignment')) {
+            return null;
+        }
+
+        $rows = (array) $this->db->executeS(
+            'SELECT `id_ts_order_line_assignment`, `id_ts_cooperative`,
+                    `id_ts_cooperative_product_offer`, `id_order_detail`,
+                    `assignment_status`, `created_at`,
+                    `capacity_quantity_snapshot`, `capacity_period_snapshot`,
+                    `preparation_days_min_snapshot`, `preparation_days_max_snapshot`,
+                    `assignment_policy_version`, `eligibility_policy_version`
+               FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment`
+              WHERE `id_ts_order_line_assignment` = ' . (int) $idAssignment);
+
+        return $rows === [] ? null : $rows[0];
+    }
+
+    /**
+     * The active assignment for a line, with its terms. Null when unassigned.
+     *
+     * @return array<string,mixed>|null
+     */
+    public function activeAssignmentTermsForLine(int $idOrderDetail): ?array
+    {
+        if ($idOrderDetail <= 0 || !$this->tableExists('ts_order_line_assignment')) {
+            return null;
+        }
+
+        $id = (int) $this->db->getValue(
+            'SELECT `id_ts_order_line_assignment`
+               FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment`
+              WHERE `active_line_key` = ' . (int) $idOrderDetail);
+
+        return $id > 0 ? $this->assignmentTerms($id) : null;
+    }
+
+    /**
      * Each cooperative's own recorded region, or null.
      *
      * @param int[] $cooperativeIds

@@ -34,7 +34,9 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Facts;
 
+use Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot;
 use Twiza\Solidarity\Domain\Facts\FactEvidenceSource;
+use Twiza\Solidarity\Domain\Facts\FactGrain;
 use Twiza\Solidarity\Domain\Facts\FactWindow;
 use Twiza\Solidarity\Domain\Facts\MeasuredValue;
 use Twiza\Solidarity\Domain\Facts\MeasurementState;
@@ -130,6 +132,79 @@ final class SellerFactService
         }
 
         return $out;
+    }
+
+    /**
+     * The facts about ONE assignment decision.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  A SEPARATE READER BECAUSE IT IS A SEPARATE GRAIN.             │
+     * │                                                                │
+     * │  "The capacity this cooperative had declared when it received  │
+     * │  the work" is a fact about one decision. Rolled up to the      │
+     * │  cooperative it would have to be averaged, and an average of   │
+     * │  declared capacities is a number nobody ever declared.         │
+     * │                                                                │
+     * │  So `factsForCooperative()` does not return these, and this    │
+     * │  does not return cooperative aggregates.                       │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<string,MeasuredValue>
+     */
+    public function assignmentFacts(int $idAssignment): array
+    {
+        $row = $this->repository->assignmentTerms($idAssignment);
+        $source = FactEvidenceSource::ASSIGNMENT_LOG;
+
+        if ($row === null) {
+            /* No such assignment. Not a zero-capacity assignment. */
+            return [
+                'capacity_at_assignment' => MeasuredValue::unmeasured(
+                    MeasurementState::NOT_APPLICABLE, $source),
+                'lead_time_at_assignment' => MeasuredValue::unmeasured(
+                    MeasurementState::NOT_APPLICABLE, $source),
+            ];
+        }
+
+        $capacityQuantity = $row['capacity_quantity_snapshot'] === null
+            ? null : (int) $row['capacity_quantity_snapshot'];
+        $capacityPeriod = $row['capacity_period_snapshot'] === null
+            ? null : (string) $row['capacity_period_snapshot'];
+        $min = $row['preparation_days_min_snapshot'] === null
+            ? null : (int) $row['preparation_days_min_snapshot'];
+        $max = $row['preparation_days_max_snapshot'] === null
+            ? null : (int) $row['preparation_days_max_snapshot'];
+
+        return [
+            /* Both halves or nothing. A quantity whose period was never
+               observed is a number without a unit, and reporting it would
+               invite whoever reads it to supply their own. */
+            'capacity_at_assignment' => AssignmentTermsSnapshot::isReadableCapacity(
+                $capacityQuantity, $capacityPeriod)
+                    ? MeasuredValue::measured($capacityQuantity . ' per ' . $capacityPeriod,
+                        null, $source)
+                    : MeasuredValue::unmeasured(MeasurementState::NO_OBSERVATIONS, $source),
+
+            /* 0–0 is stored but not reported as measured: the source column
+               defaults to 0, so it cannot tell an unfilled field from a
+               genuine same-day promise. */
+            'lead_time_at_assignment' => AssignmentTermsSnapshot::isTrustworthyLeadTime($min, $max)
+                ? MeasuredValue::measured($min . '–' . $max . ' days', null, $source)
+                : MeasuredValue::unmeasured(MeasurementState::NO_OBSERVATIONS, $source),
+        ];
+    }
+
+    /**
+     * The same, for whichever assignment currently holds an order line.
+     *
+     * @return array<string,MeasuredValue>
+     */
+    public function activeAssignmentFactsForLine(int $idOrderDetail): array
+    {
+        $row = $this->repository->activeAssignmentTermsForLine($idOrderDetail);
+
+        return $this->assignmentFacts($row === null
+            ? 0 : (int) $row['id_ts_order_line_assignment']);
     }
 
     /**
@@ -299,6 +374,15 @@ final class SellerFactService
             }
 
             $entry = SellerFactCatalogue::entry($code);
+
+            /* P17-D2 — an ASSIGNMENT-grain fact is not a cooperative fact,
+               refused or not. `assignmentFacts()` answers those. Rolling one
+               up to the cooperative would mean averaging it, and an average
+               of declared capacities is a number nobody ever declared. */
+            if ($entry['grain'] === FactGrain::ASSIGNMENT) {
+                continue;
+            }
+
             $facts[$code] = MeasuredValue::unmeasured(
                 MeasurementState::NO_EVIDENCE_PATH, $entry['evidence'], $window);
         }

@@ -382,23 +382,71 @@ final class SellerFactCatalogue
     /** @return array<string,array<string,mixed>> */
     private static function capacity(): array
     {
-        $noSnapshot = 'The offer carries `production_capacity_quantity` and '
-            . '`preparation_days_min`/`max`, but those are the values TODAY. '
-            . '`ts_order_line_assignment` takes no capacity or lead-time snapshot, so a '
-            . 'historical performance fact could only be built by applying the current '
-            . 'offer to past work — which is rewriting history, not measuring it (§12). '
-            . 'The observation candidate log DOES carry `snapshot_declared_capacity` and '
-            . '`snapshot_preparation_days_*`, so the missing link is assignment-time '
-            . 'capture, not the concept.';
+        /* P17-D2 made both of these measurable by capturing the offer's
+           declared terms in the SAME read the assignment decision used. Before
+           that they were refused, because the only available values were the
+           offer's terms TODAY and applying those to past work is rewriting
+           history rather than measuring it.
 
+           Both are ASSIGNMENT-grain: they are facts about one decision, not
+           about a cooperative. `SellerFactService::assignmentFacts()` serves
+           them; the cooperative-grain reader does not, because averaging a
+           declared capacity across assignments would invent a number nobody
+           declared. */
         return [
-            'capacity_at_assignment' => self::refused(
-                'The capacity this cooperative had declared when it received the work.',
-                FactGrain::ASSIGNMENT, FactEvidenceSource::ASSIGNMENT_LOG, $noSnapshot),
+            'capacity_at_assignment' => [
+                'definition' => 'The production capacity this cooperative had declared, with '
+                    . 'the period that gives it meaning, at the instant this line was assigned '
+                    . 'to it. Neither figure constrained the assignment — capacity plays no '
+                    . 'part in eligibility — but both were shown to the operator who chose.',
+                'grain' => FactGrain::ASSIGNMENT,
+                'numerator' => 'capacity_quantity_snapshot, qualified by capacity_period_snapshot',
+                'denominator' => null,
+                'evidence' => FactEvidenceSource::ASSIGNMENT_LOG,
+                'evidence_requirement' => 'Both the quantity and the period must have been '
+                    . 'observed. A quantity with no period is not a capacity: fifty per day '
+                    . 'and fifty per month are different facts.',
+                'attribution_requirement' => 'none — this fact names no responsible party',
+                'time_basis' => 'assignment created_at',
+                /* A declared capacity of zero is a real declaration: the source
+                   column is nullable, so zero was chosen rather than left
+                   blank. Absence is still unknown. */
+                'zero_is_meaningful' => true,
+                'absence_means' => self::ABSENCE_UNKNOWN,
+                'historical_computation' => false,
+                'status' => self::STATUS_IMPLEMENTED,
+                'refusal' => '',
+            ],
 
-            'lead_time_at_assignment' => self::refused(
-                'The preparation time this cooperative had declared when it received the work.',
-                FactGrain::ASSIGNMENT, FactEvidenceSource::ASSIGNMENT_LOG, $noSnapshot),
+            'lead_time_at_assignment' => [
+                'definition' => 'The preparation time this cooperative had declared, as a range '
+                    . 'in days, at the instant this line was assigned to it. A pair, because '
+                    . 'the offer model has no scalar lead time and reporting one end would '
+                    . 'turn a range into a promise.',
+                'grain' => FactGrain::ASSIGNMENT,
+                'numerator' => 'preparation_days_min_snapshot to preparation_days_max_snapshot',
+                'denominator' => null,
+                'evidence' => FactEvidenceSource::ASSIGNMENT_LOG,
+                'evidence_requirement' => 'Both ends must have been observed and the maximum '
+                    . 'must not fall below the minimum.',
+                'attribution_requirement' => 'none — this fact names no responsible party',
+                'time_basis' => 'assignment created_at',
+                /* ┌──────────────────────────────────────────────────────────┐
+                   │  ZERO IS RECORDED FAITHFULLY AND TRUSTED BY NOBODY.      │
+                   │                                                          │
+                   │  `preparation_days_min`/`max` are NOT NULL DEFAULT 0 at  │
+                   │  source, so a cooperative that never filled them in is   │
+                   │  indistinguishable from one that genuinely prepares      │
+                   │  same-day. The snapshot stores what the source said;     │
+                   │  `isTrustworthyLeadTime()` refuses to read 0–0 as a      │
+                   │  measured same-day capability.                           │
+                   └──────────────────────────────────────────────────────────┘ */
+                'zero_is_meaningful' => false,
+                'absence_means' => self::ABSENCE_UNKNOWN,
+                'historical_computation' => false,
+                'status' => self::STATUS_IMPLEMENTED,
+                'refusal' => '',
+            ],
         ];
     }
 
