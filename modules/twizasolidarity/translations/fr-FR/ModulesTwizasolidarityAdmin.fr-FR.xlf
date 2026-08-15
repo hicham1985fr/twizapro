@@ -6317,6 +6317,86 @@
         <source>Cancellations with no recorded reason</source>
         <target>Annulations sans motif enregistré</target>
       </trans-unit>
+      <trans-unit id="c97929a4afaa0d1c1f4509eda4ea0017393730d6" resname="Cooperative assignment">
+        <source>Cooperative assignment</source>
+        <target>Affectation de coopérative</target>
+      </trans-unit>
+      <trans-unit id="2f6d3eca5a849f14e9764ff9a4a76e9f53e690a8" resname="ordered">
+        <source>ordered</source>
+        <target>commandé</target>
+      </trans-unit>
+      <trans-unit id="07608156fa72ab45db752edaf0a819eadf612969" resname="Assigned quantity">
+        <source>Assigned quantity</source>
+        <target>Quantité affectée</target>
+      </trans-unit>
+      <trans-unit id="670d8074437c4fa2654400145ca21a10dd5e9514" resname="Earlier assignments">
+        <source>Earlier assignments</source>
+        <target>Affectations antérieures</target>
+      </trans-unit>
+      <trans-unit id="5d4e6091a9876d54b8b21e5da3f32d4ac6419817" resname="(kept, never overwritten)">
+        <source>(kept, never overwritten)</source>
+        <target>(conservées, jamais écrasées)</target>
+      </trans-unit>
+      <trans-unit id="6e88aa09681c25040d5dda3651c3012379395e4a" resname="Release this line from its cooperative?">
+        <source>Release this line from its cooperative?</source>
+        <target>Libérer cette ligne de sa coopérative ?</target>
+      </trans-unit>
+      <trans-unit id="e119401e104f00a829357c1a841a095a210d730a" resname="Release this line">
+        <source>Release this line</source>
+        <target>Libérer cette ligne</target>
+      </trans-unit>
+      <trans-unit id="f4870a16f5bd8a3f4ea5540c13da531ac71fed74" resname="Cooperative and offer">
+        <source>Cooperative and offer</source>
+        <target>Coopérative et offre</target>
+      </trans-unit>
+      <trans-unit id="98362e3f05e068d984409345395d028c9563e9f1" resname="offer">
+        <source>offer</source>
+        <target>offre</target>
+      </trans-unit>
+      <trans-unit id="d80db2cddf6da693a8d1aa95aec8337bc7e0b22d" resname="lead time">
+        <source>lead time</source>
+        <target>délai</target>
+      </trans-unit>
+      <trans-unit id="7cb1f56d3fbe09e809244fc8e13671cd876e3860" resname="capacity">
+        <source>capacity</source>
+        <target>capacité</target>
+      </trans-unit>
+      <trans-unit id="3584a47209b2c6e09010e891e8bcf4157bdd387f" resname="Listed as the eligibility rule returned them. There is no recommended cooperative.">
+        <source>Listed as the eligibility rule returned them. There is no recommended cooperative.</source>
+        <target>Listées telles que la règle d&apos;éligibilité les a renvoyées. Aucune coopérative n&apos;est recommandée.</target>
+      </trans-unit>
+      <trans-unit id="d1ee68d75ee622fcd773491275048d66efccd673" resname="Assign this line">
+        <source>Assign this line</source>
+        <target>Affecter cette ligne</target>
+      </trans-unit>
+      <trans-unit id="6dda2e56abfd6484319d7d01b00223b6e78713a7" resname="No cooperative is currently eligible to supply this product.">
+        <source>No cooperative is currently eligible to supply this product.</source>
+        <target>Aucune coopérative n&apos;est actuellement éligible pour fournir ce produit.</target>
+      </trans-unit>
+      <trans-unit id="05c803f5f52ed70b9e06ea37408511bb59b17ef6" resname="Assignments can only be made through a form submission.">
+        <source>Assignments can only be made through a form submission.</source>
+        <target>Les affectations ne peuvent être faites que via l&apos;envoi du formulaire.</target>
+      </trans-unit>
+      <trans-unit id="cc5fabe2675d5530209edab07da6381d73aab52f" resname="You do not have permission to assign orders.">
+        <source>You do not have permission to assign orders.</source>
+        <target>Vous n&apos;avez pas la permission d&apos;affecter des commandes.</target>
+      </trans-unit>
+      <trans-unit id="cef9462f60c57c73996169d316969aacb8dddd31" resname="That cooperative offer does not exist.">
+        <source>That cooperative offer does not exist.</source>
+        <target>Cette offre de coopérative n&apos;existe pas.</target>
+      </trans-unit>
+      <trans-unit id="2a9d01167d888f0693dccc3ccdd820c2bc0ead47" resname="The line was assigned.">
+        <source>The line was assigned.</source>
+        <target>La ligne a été affectée.</target>
+      </trans-unit>
+      <trans-unit id="2ca29dd42badf6c24c658674accd884e6748d325" resname="That assignment was already recorded.">
+        <source>That assignment was already recorded.</source>
+        <target>Cette affectation était déjà enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="79da8a58cce1e879b0285eb2f7c7c541abe7b9cc" resname="The line was released.">
+        <source>The line was released.</source>
+        <target>La ligne a été libérée.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

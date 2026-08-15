@@ -678,14 +678,19 @@ class TwizaSolidarity extends Module
                 return '';
             }
 
+            /* P17-D0 — the seller assignment panel, drawn first because it is
+               about what should happen; the evidence panel below is about what
+               already did. */
+            $output = $this->renderAssignmentPanel($idOrder);
+
             $service = new \Twiza\Solidarity\Application\Outcome\CancellationDecisionService();
             $events = $service->eventsForOrder($idOrder);
 
-            /* Nothing governed ever happened to this order: draw nothing at
-               all rather than an empty panel that trains people to ignore the
-               area it occupies. */
+            /* Nothing governed ever happened to this order: draw no evidence
+               panel rather than an empty one that trains people to ignore the
+               area it occupies. The assignment panel above stands on its own. */
             if ($events === []) {
-                return '';
+                return $output;
             }
 
             $names = (new \Twiza\Solidarity\Infrastructure\Persistence\OrderOutcomeRepository())
@@ -719,13 +724,109 @@ class TwizaSolidarity extends Module
                 'ts_capture_activated_at' => $service->activatedAt(),
             ]);
 
-            return $this->context->smarty->fetch(
+            return $output . $this->context->smarty->fetch(
                 _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/ordercapture.tpl');
         } catch (\Throwable $e) {
             /* An order page must never fail to render because a research panel
                could not be drawn. */
             return '';
         }
+    }
+
+    /**
+     * P17-D0 — which cooperative is to serve each line of this order.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE CANDIDATE LIST IS NOT RANKED, SORTED OR RECOMMENDED.          │
+     * │                                                                    │
+     * │  It arrives in the order the canonical eligibility query produced  │
+     * │  and is rendered in that order. Putting a "best" one first would   │
+     * │  be an allocator wearing a list's clothing, and P17-D is not       │
+     * │  approved.                                                         │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    private function renderAssignmentPanel(int $idOrder): string
+    {
+        $assignments = new \Twiza\Solidarity\Infrastructure\Persistence\OrderLineAssignmentRepository();
+
+        if (!$assignments->tableExists()) {
+            return '';
+        }
+
+        $service = new \Twiza\Solidarity\Application\Assignment\OrderLineAssignmentService();
+        $db = \Db::getInstance();
+
+        $lines = (array) $db->executeS(
+            'SELECT `id_order_detail`, `product_id`, `product_attribute_id`,
+                    `product_name`, `product_quantity`
+               FROM `' . _DB_PREFIX_ . 'order_detail`
+              WHERE `id_order` = ' . (int) $idOrder . '
+              ORDER BY `id_order_detail` ASC');
+
+        if ($lines === []) {
+            return '';
+        }
+
+        $rows = [];
+
+        foreach ($lines as $line) {
+            $idLine = (int) $line['id_order_detail'];
+            $active = $assignments->activeForLine($idLine);
+
+            $candidates = [];
+
+            /* Candidates are only fetched for a line that needs one. Listing
+               alternatives beside a settled assignment invites reassignment
+               as a default rather than as a decision. */
+            if ($active === null) {
+                foreach ($service->eligibleCandidates($idLine) as $candidate) {
+                    $candidates[] = [
+                        'id_offer' => (int) $candidate['id_ts_cooperative_product_offer'],
+                        'id_cooperative' => (int) $candidate['id_ts_cooperative'],
+                        'cooperative' => (string) ($candidate['cooperative_code'] ?? ''),
+                        /* Real facts only. Lead time and capacity come from the
+                           offer itself; nothing here is computed or scored. */
+                        'lead_min' => (int) ($candidate['preparation_days_min'] ?? 0),
+                        'lead_max' => (int) ($candidate['preparation_days_max'] ?? 0),
+                        'capacity' => (int) ($candidate['production_capacity_quantity'] ?? 0),
+                    ];
+                }
+            }
+
+            $history = $assignments->historyForLine($idLine);
+
+            $rows[] = [
+                'id_order_detail' => $idLine,
+                'product_name' => (string) $line['product_name'],
+                'quantity' => (int) $line['product_quantity'],
+                'assigned_quantity' => $assignments->assignedQuantity($idLine),
+                'active' => $active,
+                'candidates' => $candidates,
+                'history_count' => count($history),
+                'cooperative_names' => $this->cooperativeNames(),
+            ];
+        }
+
+        $this->context->smarty->assign([
+            'ts_assign_rows' => $rows,
+            'ts_assign_action' => $this->context->link->getAdminLink('AdminTsOrderOutcomes'),
+        ]);
+
+        return $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/orderassignment.tpl');
+    }
+
+    /** @return array<int,string> id_ts_cooperative => code */
+    private function cooperativeNames(): array
+    {
+        $names = [];
+
+        foreach ((array) \Db::getInstance()->executeS(
+            'SELECT `id_ts_cooperative`, `code` FROM `' . _DB_PREFIX_ . 'ts_cooperative`') as $row) {
+            $names[(int) $row['id_ts_cooperative']] = (string) $row['code'];
+        }
+
+        return $names;
     }
 
     /** Operator-facing label for a governed reason code. */

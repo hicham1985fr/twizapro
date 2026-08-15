@@ -26,6 +26,7 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Application\Assignment\OrderLineAssignmentService;
 use Twiza\Solidarity\Application\Outcome\CancellationDecisionService;
 use Twiza\Solidarity\Application\Outcome\OrderOutcomeObserver;
 use Twiza\Solidarity\Domain\Outcome\AttributionParty;
@@ -71,6 +72,10 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
      */
     public function postProcess()
     {
+        if (Tools::isSubmit('submitTsAssign') || Tools::isSubmit('submitTsCancelAssignment')) {
+            return $this->processAssignment();
+        }
+
         if (!Tools::isSubmit('submitTsCaptureEvidence')) {
             return parent::postProcess();
         }
@@ -115,6 +120,80 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
         $this->confirmations[] = $result['duplicate']
             ? $this->module->t('That evidence was already recorded.')
             : $this->module->t('Evidence recorded.');
+
+        return true;
+    }
+
+    /**
+     * P17-D0 — assign an order line to a cooperative, or release it.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE COOPERATIVE IS NOT POSTED. Only the OFFER is, and the offer's  │
+     * │  owner is read from the database — so a browser cannot name one     │
+     * │  cooperative while citing another's offer.                          │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * The employee comes from the authenticated context. Every eligibility,
+     * ownership, product and quantity rule is re-run inside the service; this
+     * method decides nothing.
+     */
+    private function processAssignment(): bool
+    {
+        if (!isset($_SERVER['REQUEST_METHOD'])
+            || strtoupper((string) $_SERVER['REQUEST_METHOD']) !== 'POST') {
+            $this->errors[] = $this->module->t('Assignments can only be made through a form submission.');
+
+            return false;
+        }
+
+        if (!$this->viewAccess() || empty($this->tabAccess['edit'])) {
+            $this->errors[] = $this->module->t('You do not have permission to assign orders.');
+
+            return false;
+        }
+
+        $idEmployee = isset($this->context->employee->id) ? (int) $this->context->employee->id : 0;
+        $idOrderDetail = (int) Tools::getValue('id_order_detail');
+        $service = new OrderLineAssignmentService();
+
+        if (Tools::isSubmit('submitTsCancelAssignment')) {
+            $result = $service->cancel($idOrderDetail, $idEmployee);
+
+            if ($result['reason'] !== 'cancelled') {
+                $this->errors[] = $result['message'];
+
+                return false;
+            }
+
+            $this->confirmations[] = $this->module->t('The line was released.');
+
+            return true;
+        }
+
+        /* The offer determines the cooperative. Reading the owner here rather
+           than accepting a posted one is what makes "assign A while citing B's
+           offer" impossible from a browser. */
+        $idOffer = (int) Tools::getValue('ts_offer');
+        $idCooperative = $service->cooperativeForOffer($idOffer);
+
+        if ($idCooperative <= 0) {
+            $this->errors[] = $this->module->t('That cooperative offer does not exist.');
+
+            return false;
+        }
+
+        $result = $service->assign($idOrderDetail, $idCooperative, $idOffer,
+            (int) Tools::getValue('ts_quantity'), $idEmployee);
+
+        if (!$result['assigned']) {
+            $this->errors[] = $result['message'];
+
+            return false;
+        }
+
+        $this->confirmations[] = $result['id'] > 0
+            ? $this->module->t('The line was assigned.')
+            : $this->module->t('That assignment was already recorded.');
 
         return true;
     }

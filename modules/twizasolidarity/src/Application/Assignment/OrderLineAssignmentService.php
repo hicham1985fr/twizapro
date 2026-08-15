@@ -64,6 +64,8 @@ final class OrderLineAssignmentService
                     o.`id_product`, o.`id_product_attribute`, o.`purchase_price`,
                     o.`currency_iso`, o.`default_supply_mode`,
                     o.`minimum_quantity`, o.`maximum_quantity`,
+                    o.`preparation_days_min`, o.`preparation_days_max`,
+                    o.`production_capacity_quantity`,
                     o.`active`        AS `offer_active`,
                     o.`status`        AS `offer_status`,
                     o.`eligibility_status` AS `offer_eligibility_status`,
@@ -229,6 +231,26 @@ final class OrderLineAssignmentService
 
         return ['assigned' => false, 'id' => 0, 'reason' => 'cancelled',
             'message' => 'Assignment cancelled.'];
+    }
+
+    /**
+     * The cooperative that owns an offer, or 0.
+     *
+     * Exists so the controller need not query. The module's rule is that a
+     * controller holds no SQL, and it matters more than usual here: this is
+     * the lookup that stops a browser naming one cooperative while citing
+     * another's offer, and it belongs beside the rule it protects.
+     */
+    public function cooperativeForOffer(int $idOffer): int
+    {
+        if ($idOffer <= 0) {
+            return 0;
+        }
+
+        /* ADR-118: no explicit LIMIT — PrestaShop appends its own. */
+        return (int) $this->db->getValue(
+            'SELECT `id_ts_cooperative` FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
+              WHERE `id_ts_cooperative_product_offer` = ' . (int) $idOffer);
     }
 
     /**
