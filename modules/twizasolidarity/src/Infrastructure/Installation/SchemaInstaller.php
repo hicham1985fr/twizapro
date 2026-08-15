@@ -149,6 +149,8 @@ class SchemaInstaller
         'ts_geo_postcode',
         /* schema 25 — the append-only order outcome log */
         'ts_order_outcome',
+        /* schema 26 — structured cancellation decisions */
+        'ts_order_outcome_decision',
     ];
 
     /**
@@ -276,6 +278,7 @@ class SchemaInstaller
            re-deriving it later would produce today's reading of history,
            not the reading that was actually recorded (P17-B.1). */
         'ts_order_outcome',
+        'ts_order_outcome_decision',
     ];
 
     /**
@@ -432,6 +435,12 @@ class SchemaInstaller
            backfilled under a mapping version that is about to change. */
         '25' => [
             'ts_order_outcome',
+        ],
+        /* Schema 26 — structured cancellation decisions (P17-B.1R, ADR-247).
+           ONE table, append-only, empty on arrival: 156 historical orders sit
+           in the governed states and none records why, so none is classified. */
+        '26' => [
+            'ts_order_outcome_decision',
         ],
     ];
 

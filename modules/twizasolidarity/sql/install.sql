@@ -2871,3 +2871,63 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_outcome` (
   KEY `idx_ts_order_outcome_seller` (`id_seller`, `seller_involved`),
   KEY `idx_ts_order_outcome_observed` (`observed_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ─────────────────────────────────────────────────────────────────────────
+   P17-B.1R — structured cancellation decisions.
+
+   APPEND-ONLY, and keyed to the ORDER-HISTORY EVENT rather than the order:
+   16 of this store's orders revisit a state, so one order can hold more than
+   one cancellation and they may have happened for different reasons.
+
+   SEPARATE from ts_order_outcome on purpose. That log records what the
+   governed map read from a state, automatically. This records what a PERSON
+   decided about a specific event. Different provenance, different actor,
+   different version, different lifetime.
+
+   The responsible party is DERIVED from the governed policy at write time and
+   never taken from the caller — a reason is not a responsibility.
+   ───────────────────────────────────────────────────────────────────────── */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_outcome_decision` (
+  `id_ts_order_outcome_decision` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* THE EVENT. `id_order_history` is the narrowest truthful anchor; the order
+     and state are denormalised for reporting and are never the identity. */
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_order_history` INT UNSIGNED NOT NULL,
+  `id_order_state` INT UNSIGNED NOT NULL,
+
+  /* THE SIX FACTS, KEPT APART. */
+  `reason_code` VARCHAR(48) NOT NULL,
+  `responsible_party` VARCHAR(32) NOT NULL,
+  `evidence_kind` VARCHAR(40) NOT NULL,
+  `evidence_level` VARCHAR(24) NOT NULL,
+
+  /* Complements structured evidence; never replaces it, and never decides a
+     party. Required only for `other`. */
+  `note` TEXT NULL DEFAULT NULL,
+
+  /* WHICH VOCABULARY CLASSIFIED THIS, and which policy chose the party. */
+  `taxonomy_version` VARCHAR(48) NOT NULL,
+  `policy_version` VARCHAR(48) NOT NULL,
+
+  /* WHO decided, derived from the authenticated context — never from a
+     request parameter. */
+  `actor_type` VARCHAR(16) NOT NULL,
+  `actor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* WHEN IT WAS RECORDED. Deliberately not "when it happened": the workflow
+     supplies only one of those truthfully, and the event's own date_add
+     already carries the other. */
+  `recorded_at` DATETIME NOT NULL,
+
+  /* Idempotency enforced by the database, not by an application check two
+     concurrent submissions could both pass. */
+  `fingerprint` CHAR(40) NOT NULL,
+
+  PRIMARY KEY (`id_ts_order_outcome_decision`),
+  UNIQUE KEY `uq_ts_outcome_decision_fingerprint` (`fingerprint`),
+  KEY `idx_ts_outcome_decision_event` (`id_order_history`),
+  KEY `idx_ts_outcome_decision_order` (`id_order`),
+  KEY `idx_ts_outcome_decision_reason` (`reason_code`, `responsible_party`),
+  KEY `idx_ts_outcome_decision_recorded` (`recorded_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
