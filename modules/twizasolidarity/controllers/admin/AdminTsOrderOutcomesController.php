@@ -3,23 +3,30 @@
  * TWIZA Solidarity — how this store's order states are being read.
  *
  * ┌────────────────────────────────────────────────────────────────────────┐
- * │  READ-ONLY. NO FORM, NO ACTION, NO postProcess().                      │
+ * │  THE MAPPING REMAINS READ-ONLY. THE EVIDENCE IS WRITEABLE.             │
  * │                                                                        │
- * │  §27 asks that the mapping be VISIBLE, not editable. Editable would be │
- * │  worse than useless here: an employee changing what "Annulée - Raison  │
- * │  Valable" means, in a screen, with no version bump and no record of    │
- * │  who decided, is precisely how a governed mapping stops being          │
- * │  governed. Settling those meanings is an owner decision that arrives   │
- * │  as a new mapping version in code.                                     │
+ * │  Two different things, and the difference is the whole governance.     │
+ * │                                                                        │
+ * │  What a state MEANS is not editable here: an employee changing what    │
+ * │  "Annulée - Raison Valable" means, in a screen, with no version bump   │
+ * │  and no record of who decided, is precisely how a governed mapping     │
+ * │  stops being governed. That arrives as a new mapping version in code.  │
+ * │                                                                        │
+ * │  What HAPPENED to one particular order is exactly what an operator     │
+ * │  knows and the system does not. P17-B.1RU adds that one write, and     │
+ * │  only that one: reason and evidence kind, against a specific           │
+ * │  order-history event. The responsible party stays derived.             │
  * └────────────────────────────────────────────────────────────────────────┘
  *
- * The screen exists to answer three questions an operator will actually ask:
- * what does each state mean, which meanings are still unsettled, and how much
- * of the store hangs on them.
+ * The screen answers three questions an operator will actually ask: what does
+ * each state mean, which meanings are still unsettled, and how much of the
+ * store hangs on them. The capture itself lives on the order page, where the
+ * operator already is.
  *
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Application\Outcome\CancellationDecisionService;
 use Twiza\Solidarity\Application\Outcome\OrderOutcomeObserver;
 use Twiza\Solidarity\Domain\Outcome\AttributionParty;
 use Twiza\Solidarity\Domain\Outcome\MappingConfidence;
@@ -53,6 +60,63 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
     public function initToolbar()
     {
         $this->toolbar_btn = [];
+    }
+
+    /**
+     * The only write this screen performs: recording an operator's evidence.
+     *
+     * POST-only, token-protected by PrestaShop's own admin controller before
+     * this method runs, permission-checked, and the employee taken from the
+     * authenticated context. A GET can never reach the service.
+     */
+    public function postProcess()
+    {
+        if (!Tools::isSubmit('submitTsCaptureEvidence')) {
+            return parent::postProcess();
+        }
+
+        /* §13. A write over GET would be a link somebody could be tricked into
+           following, and PrestaShop's token protects the URL rather than the
+           method. Checked explicitly. */
+        if (!isset($_SERVER['REQUEST_METHOD']) || strtoupper((string) $_SERVER['REQUEST_METHOD']) !== 'POST') {
+            $this->errors[] = $this->module->t('Evidence can only be recorded through a form submission.');
+
+            return false;
+        }
+
+        if (!$this->viewAccess() || empty($this->tabAccess['edit'])) {
+            $this->errors[] = $this->module->t('You do not have permission to record evidence.');
+
+            return false;
+        }
+
+        /* THE ACTOR. Read from the authenticated employee context and never
+           from the request — a posted employee id is an assertion, not an
+           identity. There is deliberately no `id_employee` field in the form. */
+        $idEmployee = isset($this->context->employee->id) ? (int) $this->context->employee->id : 0;
+
+        $result = (new CancellationDecisionService())->recordEmployeeDecision(
+            (int) Tools::getValue('id_order_history'),
+            (string) Tools::getValue('ts_reason'),
+            (string) Tools::getValue('ts_evidence_kind'),
+            (string) Tools::getValue('ts_note'),
+            $idEmployee
+        );
+
+        if (!$result['recorded']) {
+            /* The order transition already happened and stays exactly as it
+               was: a failure to record supplementary evidence must never undo
+               an established state change (§22). */
+            $this->errors[] = $result['message'];
+
+            return false;
+        }
+
+        $this->confirmations[] = $result['duplicate']
+            ? $this->module->t('That evidence was already recorded.')
+            : $this->module->t('Evidence recorded.');
+
+        return true;
     }
 
     public function renderView()

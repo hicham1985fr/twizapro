@@ -137,7 +137,14 @@ class Installer
                        Listed here as well as in upgrade-1.12.0 so a fresh
                        install and an upgraded one end with the same hook set,
                        which is the parity P5.75 exists to protect. */
-                    'actionOrderStatusPostUpdate'];
+                    'actionOrderStatusPostUpdate',
+
+                    /* P17-B.1RU. The operator capture panel on the order
+                       page. A PrestaShop-provided module hook, so the panel
+                       reaches the real operator surface without modifying
+                       PrestaShop core or the third-party workflow module —
+                       which is what made the surface shippable at all. */
+                    'displayAdminOrderMainBottom'];
                 $registered = [];
 
                 foreach ($wanted as $hook) {

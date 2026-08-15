@@ -652,6 +652,110 @@ class TwizaSolidarity extends Module
      * an opportunity and nothing else; it names no cooperative, because none
      * was ever chosen.
      */
+    /**
+     * P17-B.1RU — the operator's capture panel, on the order page.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  A PRESTASHOP-PROVIDED MODULE HOOK. NO CORE FILE AND NO THIRD-PARTY │
+     * │  MODULE IS TOUCHED TO PUT THIS ON THE SCREEN.                       │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * It renders on the order page regardless of HOW the order got to its
+     * state — the native status dropdown, the workflow module's transition
+     * screen, or a SuperAdmin bypassing that module's enforcement. All three
+     * write the same `order_history` event, and this reads events.
+     *
+     * It NEVER blocks anything. The transition has already happened by the
+     * time this is drawn; the panel only asks for what the system could not
+     * know, and says so quietly when nothing is needed.
+     */
+    public function hookDisplayAdminOrderMainBottom($params)
+    {
+        try {
+            $idOrder = (int) ($params['id_order'] ?? 0);
+
+            if ($idOrder <= 0) {
+                return '';
+            }
+
+            $service = new \Twiza\Solidarity\Application\Outcome\CancellationDecisionService();
+            $events = $service->eventsForOrder($idOrder);
+
+            /* Nothing governed ever happened to this order: draw nothing at
+               all rather than an empty panel that trains people to ignore the
+               area it occupies. */
+            if ($events === []) {
+                return '';
+            }
+
+            $names = (new \Twiza\Solidarity\Infrastructure\Persistence\OrderOutcomeRepository())
+                ->orderStateNames((int) $this->context->language->id);
+
+            $reasons = [];
+
+            /* The choices come from the canonical taxonomy. Copying them into
+               the template would be a second source of truth that nobody would
+               remember to update. */
+            foreach (\Twiza\Solidarity\Domain\Reason\CancellationReason::all() as $code) {
+                $reasons[] = [
+                    'code' => $code,
+                    'label' => $this->reasonLabel($code),
+                    'requires_note' => \Twiza\Solidarity\Domain\Reason\CancellationReason::requiresNote($code),
+                ];
+            }
+
+            $kinds = [];
+
+            foreach (\Twiza\Solidarity\Domain\Reason\ReasonEvidenceKind::all() as $kind) {
+                $kinds[] = ['code' => $kind, 'label' => $this->evidenceLabel($kind)];
+            }
+
+            $this->context->smarty->assign([
+                'ts_capture_events' => $events,
+                'ts_capture_state_names' => $names,
+                'ts_capture_reasons' => $reasons,
+                'ts_capture_kinds' => $kinds,
+                'ts_capture_action' => $this->context->link->getAdminLink('AdminTsOrderOutcomes'),
+                'ts_capture_activated_at' => $service->activatedAt(),
+            ]);
+
+            return $this->context->smarty->fetch(
+                _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/ordercapture.tpl');
+        } catch (\Throwable $e) {
+            /* An order page must never fail to render because a research panel
+               could not be drawn. */
+            return '';
+        }
+    }
+
+    /** Operator-facing label for a governed reason code. */
+    private function reasonLabel(string $code): string
+    {
+        $labels = [
+            'customer_unreachable' => 'Client injoignable',
+            'customer_refused' => 'Client a refusé',
+            'invalid_contact' => 'Coordonnées inutilisables',
+            'duplicate_order' => 'Commande en double',
+            'delivery_failed' => 'Livraison non aboutie',
+            'other' => 'Autre (préciser)',
+        ];
+
+        return $this->t($labels[$code] ?? $code);
+    }
+
+    /** Operator-facing label for how the fact was learned. */
+    private function evidenceLabel(string $kind): string
+    {
+        $labels = [
+            'operator_observation' => 'Constat de l\'opérateur',
+            'customer_statement' => 'Déclaration du client',
+            'system_fact' => 'Fait établi par le système',
+            'workflow_fact' => 'Fait établi par l\'historique',
+        ];
+
+        return $this->t($labels[$kind] ?? $kind);
+    }
+
     public function hookActionOrderStatusPostUpdate($params)
     {
         try {
