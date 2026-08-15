@@ -6169,6 +6169,54 @@
         <source>Module code that updates or deletes the append-only outcome log</source>
         <target>Code du module qui met à jour ou supprime le journal des résultats en ajout seul</target>
       </trans-unit>
+      <trans-unit id="e037bc0a21bed210ae7cb903a376540e14297f1e" resname="Outcome status">
+        <source>Outcome status</source>
+        <target>Statut du résultat</target>
+      </trans-unit>
+      <trans-unit id="deb7d7da5ec1c6bcaa1fbe82305b6878054f8111" resname="no party answerable">
+        <source>no party answerable</source>
+        <target>aucune partie responsable</target>
+      </trans-unit>
+      <trans-unit id="9925ee3cf14a9cc0b36344a78ac932f19f93398a" resname="not recorded">
+        <source>not recorded</source>
+        <target>non consigné</target>
+      </trans-unit>
+      <trans-unit id="100ec4462dec34f6824f7e65f377076ce5d51ced" resname="evidence">
+        <source>evidence</source>
+        <target>preuve</target>
+      </trans-unit>
+      <trans-unit id="d2484a533553ebfa3c1aa11621289fbc1b5ae37f" resname="Mapping entries naming a party without evidence about that party">
+        <source>Mapping entries naming a party without evidence about that party</source>
+        <target>Entrées de correspondance nommant une partie sans preuve la concernant</target>
+      </trans-unit>
+      <trans-unit id="02992d891d5737e2cbb5da4d0ce4650f7afa3468" resname="The duplicate-order state no longer says that nobody is answerable">
+        <source>The duplicate-order state no longer says that nobody is answerable</source>
+        <target>Le statut « doublon » ne dit plus qu&apos;aucune partie n&apos;est responsable</target>
+      </trans-unit>
+      <trans-unit id="39253cd3868920cc77f702d0c6751e1f46562554" resname="A state the owner left unresolved has been marked settled">
+        <source>A state the owner left unresolved has been marked settled</source>
+        <target>Un statut laissé non tranché par le propriétaire a été marqué comme tranché</target>
+      </trans-unit>
+      <trans-unit id="2ae267da6228cd8bf80aa82cffb61e9d9122fa56" resname="The unresolved state now claims payment, delivery or closure">
+        <source>The unresolved state now claims payment, delivery or closure</source>
+        <target>Le statut non tranché revendique désormais un paiement, une livraison ou une clôture</target>
+      </trans-unit>
+      <trans-unit id="c5b0c31733c8809b7b963fc5633f95092fe4257d" resname="Outcomes recorded without a recognisable mapping version">
+        <source>Outcomes recorded without a recognisable mapping version</source>
+        <target>Résultats enregistrés sans version de correspondance identifiable</target>
+      </trans-unit>
+      <trans-unit id="64e17266fded53f41d48b1a700bdb91e0012fe3b" resname="Order-state meaning decided somewhere other than the governed map">
+        <source>Order-state meaning decided somewhere other than the governed map</source>
+        <target>Sens d&apos;un statut de commande décidé ailleurs que dans la correspondance gouvernée</target>
+      </trans-unit>
+      <trans-unit id="5cb100bcc552f8e5b06edd1970658d078b26657b" resname="Outcome facts reachable from seller scoring or ranking code">
+        <source>Outcome facts reachable from seller scoring or ranking code</source>
+        <target>Faits de résultat accessibles depuis du code de notation ou de classement des vendeurs</target>
+      </trans-unit>
+      <trans-unit id="a0019094cf2047b815ec4f0326a7a44518aaae6b" resname="Order states whose translations do not mean the same thing">
+        <source>Order states whose translations do not mean the same thing</source>
+        <target>Statuts de commande dont les traductions ne veulent pas dire la même chose</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

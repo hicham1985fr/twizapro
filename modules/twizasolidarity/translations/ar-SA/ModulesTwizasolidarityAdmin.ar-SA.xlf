@@ -6169,6 +6169,54 @@
         <source>Module code that updates or deletes the append-only outcome log</source>
         <target>شيفرة في الموديل تُحدّث أو تحذف سجل النتائج المخصص للإضافة فقط</target>
       </trans-unit>
+      <trans-unit id="e037bc0a21bed210ae7cb903a376540e14297f1e" resname="Outcome status">
+        <source>Outcome status</source>
+        <target>حالة النتيجة</target>
+      </trans-unit>
+      <trans-unit id="deb7d7da5ec1c6bcaa1fbe82305b6878054f8111" resname="no party answerable">
+        <source>no party answerable</source>
+        <target>لا طرف مسؤول</target>
+      </trans-unit>
+      <trans-unit id="9925ee3cf14a9cc0b36344a78ac932f19f93398a" resname="not recorded">
+        <source>not recorded</source>
+        <target>غير مسجَّل</target>
+      </trans-unit>
+      <trans-unit id="100ec4462dec34f6824f7e65f377076ce5d51ced" resname="evidence">
+        <source>evidence</source>
+        <target>الدليل</target>
+      </trans-unit>
+      <trans-unit id="d2484a533553ebfa3c1aa11621289fbc1b5ae37f" resname="Mapping entries naming a party without evidence about that party">
+        <source>Mapping entries naming a party without evidence about that party</source>
+        <target>مدخلات مطابقة تسمّي طرفًا دون دليل يخصّه</target>
+      </trans-unit>
+      <trans-unit id="02992d891d5737e2cbb5da4d0ce4650f7afa3468" resname="The duplicate-order state no longer says that nobody is answerable">
+        <source>The duplicate-order state no longer says that nobody is answerable</source>
+        <target>حالة الطلب المكرر لم تعد تقول إنه لا طرف مسؤول</target>
+      </trans-unit>
+      <trans-unit id="39253cd3868920cc77f702d0c6751e1f46562554" resname="A state the owner left unresolved has been marked settled">
+        <source>A state the owner left unresolved has been marked settled</source>
+        <target>حالة تركها المالك دون حسم وُسمت بأنها محسومة</target>
+      </trans-unit>
+      <trans-unit id="2ae267da6228cd8bf80aa82cffb61e9d9122fa56" resname="The unresolved state now claims payment, delivery or closure">
+        <source>The unresolved state now claims payment, delivery or closure</source>
+        <target>الحالة غير المحسومة تدّعي الآن دفعًا أو تسليمًا أو إغلاقًا</target>
+      </trans-unit>
+      <trans-unit id="c5b0c31733c8809b7b963fc5633f95092fe4257d" resname="Outcomes recorded without a recognisable mapping version">
+        <source>Outcomes recorded without a recognisable mapping version</source>
+        <target>نتائج مسجّلة دون إصدار مطابقة يمكن التعرّف عليه</target>
+      </trans-unit>
+      <trans-unit id="64e17266fded53f41d48b1a700bdb91e0012fe3b" resname="Order-state meaning decided somewhere other than the governed map">
+        <source>Order-state meaning decided somewhere other than the governed map</source>
+        <target>معنى حالة الطلب يُقرَّر خارج المطابقة المحكومة</target>
+      </trans-unit>
+      <trans-unit id="5cb100bcc552f8e5b06edd1970658d078b26657b" resname="Outcome facts reachable from seller scoring or ranking code">
+        <source>Outcome facts reachable from seller scoring or ranking code</source>
+        <target>وقائع النتائج يمكن الوصول إليها من شيفرة تقييم أو ترتيب البائعين</target>
+      </trans-unit>
+      <trans-unit id="a0019094cf2047b815ec4f0326a7a44518aaae6b" resname="Order states whose translations do not mean the same thing">
+        <source>Order states whose translations do not mean the same thing</source>
+        <target>حالات طلب لا تعني ترجماتها الشيء نفسه</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
