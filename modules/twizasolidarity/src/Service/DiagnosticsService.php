@@ -36,6 +36,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\AccessIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AssignmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\DecisionIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\FactIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -422,6 +423,20 @@ class DiagnosticsService
             'assignment_orphan_offer' => 'Assignments citing an offer that no longer exists',
             'assignment_missing_provenance' => 'Assignments recorded without policy version or employee',
             'assignment_batch_cooperative_mismatch' => 'Assigned cooperative differs from the one whose stock was consumed',
+
+            /* P17-D1 — seller performance facts. */
+            'fact_catalogue_incomplete' => 'A seller fact declared without its full governance descriptor',
+            'fact_scoring_concept_present' => 'A score, rank or weight concept inside the seller fact layer',
+            'fact_layer_reachable_from_allocation' => 'Seller facts reachable from code that selects a seller',
+            'fact_unknown_coerced_to_zero' => 'An unmeasured seller fact reported as zero',
+            'fact_negative_seller_without_evidence' => 'A negative seller fact without evidence naming the seller',
+            'fact_involvement_treated_as_responsibility' => 'Seller blame derived from mere involvement in an order',
+            'fact_historical_ttc_from_current_price' => 'Historical order value recomputed from today\'s product price',
+            'fact_layer_writes_evidence' => 'The measurement layer can write the evidence it measures',
+            'fact_snapshot_catalogue_version_missing' => 'A stored fact snapshot without its catalogue version',
+            'fact_impossible_denominator' => 'A seller fact counted out of a smaller total than itself',
+            'fact_assignment_reference_broken' => 'Assignments the fact layer would count but cannot resolve',
+            'fact_assignment_seller_mismatch' => 'Facts attributed to a cooperative that does not own the offer',
 
             /* P17-B.1R — structured cancellation decisions. */
             'decision_reason_proposes_seller' => 'The reason policy now proposes a seller',
@@ -1165,6 +1180,14 @@ class DiagnosticsService
            responsibility. The rest read the assignment table. */
         $assignmentChecks = new AssignmentIntegrityRepository();
         $checks = array_merge($checks, $assignmentChecks->runAll());
+
+        /* P17-D1 checks. Nine are structural and answer with zero rows — the
+           fact layer measures a population that does not exist yet, so the
+           failures it must not have are failures of MEANING: a score
+           appearing, an unknown becoming a zero, blame derived from
+           involvement, or an allocator learning to read any of it. */
+        $factChecks = new FactIntegrityRepository();
+        $checks = array_merge($checks, $factChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
