@@ -126,6 +126,14 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
                 'events' => (int) ($usage[$idState] ?? 0),
                 'awaits_owner' => MappingConfidence::awaitsOwner($entry['confidence']),
                 'names_a_party' => AttributionParty::namesAParty($entry['attribution']),
+
+                /* P17-B.1A — the two axes are shown separately because they
+                   are separate facts. An operator must be able to see that an
+                   outcome is settled while its party is not, and must not be
+                   invited to read "undetermined" as "one of them did it". */
+                'attribution_evidence' => $entry['attribution_evidence'],
+                'asserts_nobody' => $entry['attribution'] === AttributionParty::NOT_APPLICABLE,
+                'party_not_recorded' => $entry['attribution'] === AttributionParty::UNDETERMINED,
             ];
         }
 

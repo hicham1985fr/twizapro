@@ -88,7 +88,7 @@
             <th>{l s='Events' d='Modules.Twizasolidarity.Admin'}</th>
             <th>{l s='Read as' d='Modules.Twizasolidarity.Admin'}</th>
             <th>{l s='Attributed to' d='Modules.Twizasolidarity.Admin'}</th>
-            <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Outcome status' d='Modules.Twizasolidarity.Admin'}</th>
             <th>{l s='Why' d='Modules.Twizasolidarity.Admin'}</th>
           </tr>
         </thead>
@@ -106,7 +106,18 @@
             <td>{$s.events|intval}</td>
             <td><code>{$s.outcome|escape:'html':'UTF-8'}</code></td>
             <td>
-              <code>{$s.attribution|escape:'html':'UTF-8'}</code>
+              {* Neutral by design. "Undetermined" must not read as "one of the
+                 parties did it and we have not worked out which": for six of
+                 the seven activated states the reason is simply not written
+                 down anywhere in this shop. *}
+              {if $s.asserts_nobody}
+                <span class="ts-badge ts-ok">{l s='no party answerable' d='Modules.Twizasolidarity.Admin'}</span>
+              {elseif $s.party_not_recorded}
+                <span class="ts-badge ts-info">{l s='not recorded' d='Modules.Twizasolidarity.Admin'}</span>
+              {else}
+                <code>{$s.attribution|escape:'html':'UTF-8'}</code>
+              {/if}
+              <br><small class="ts-muted">{l s='evidence' d='Modules.Twizasolidarity.Admin'}: {$s.attribution_evidence|escape:'html':'UTF-8'}</small>
             </td>
             <td>
               {if $s.confidence == 'safe'}
