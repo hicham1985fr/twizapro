@@ -215,11 +215,17 @@ final class DecisionIntegrityRepository
                 continue;
             }
 
-            foreach (['INSERT INTO', 'INSERT IGNORE', '->insert('] as $write) {
-                if (stripos($code, $write) !== false) {
-                    $offenders[] = basename($path) . ' writes decisions';
-                    break;
-                }
+            /* The verb and the TABLE must appear in the same statement.
+               Matching them anywhere in the same file reported a fixture
+               script that inserts into `order_history` and deletes only its
+               own rows — neither of which classifies a historical
+               cancellation. A check that reports the innocent is a check
+               operators learn to ignore. */
+            $table = 'ts_order_outcome' . '_decision';
+
+            if (preg_match('/INSERT\s+(INTO|IGNORE)[^;]{0,80}' . $table . '/i', $code)
+                || preg_match('/->insert\s*\(\s*[\'"]' . $table . '/i', $code)) {
+                $offenders[] = basename($path) . ' writes decisions';
             }
         }
 

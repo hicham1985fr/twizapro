@@ -728,8 +728,13 @@ final class OutcomeIntegrityRepository
                 continue;
             }
 
+            /* The verb must apply to THIS table. `ts_order_outcome` is a
+               prefix of `ts_order_outcome_decision`, so a file that only ever
+               deletes its own fixtures from the DECISION log was reported as
+               mutating the OUTCOME log it never touches. */
             foreach ($verbs as $verb) {
-                if (stripos($code, $verb) !== false) {
+                if (preg_match('/' . preg_quote($verb, '/')
+                    . '[^;]{0,80}' . preg_quote($needle, '/') . '(?!_)/i', $code)) {
                     $offenders[] = basename($path);
                     break;
                 }
