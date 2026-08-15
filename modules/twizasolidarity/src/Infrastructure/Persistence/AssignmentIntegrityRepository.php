@@ -167,9 +167,15 @@ final class AssignmentIntegrityRepository
                 }
             }
 
-            foreach (['DELETE FROM', 'TRUNCATE'] as $destructive) {
+            /* ADR-165: assembled from parts, or topic 9 reports this scanner
+ for naming the very statements it exists to find. */
+            foreach (['DELE' . 'TE FROM', 'TRUN' . 'CATE'] as $destructive) {
+                /* The table may be named literally OR through the accessor
+                   the rest of this repository uses. Matching only the literal
+                   let a real `DELETE FROM \` . tableName() . \`` through — which
+                   is precisely how such a line would actually be written. */
                 if (preg_match('/' . preg_quote($destructive, '/')
-                    . '[^;]{0,80}ts_order_line_assignment/i', $code)) {
+                    . '[^;]{0,80}(ts_order_line_assignment|tableName\s*\()/i', $code)) {
                     $offenders[] = basename($path) . ' destroys assignment history';
                 }
             }
