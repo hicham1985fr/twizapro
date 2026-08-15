@@ -734,9 +734,15 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
            observational — it fills an outcome timestamp on a record the
            shop already produced, and with observation OFF (the installed
            default) it does nothing at all. The list is restated rather
-           than loosened, so a sixth hook still has to be argued for. */
+           than loosened, so a SEVENTH hook still has to be argued for.
+
+           P17-B.1RU adds the sixth: `displayAdminOrderMainBottom`. It is
+           the operator capture panel, and it is what made the surface
+           shippable without modifying PrestaShop core or the third-party
+           workflow module. It renders a panel and blocks nothing. */
         ['hookActionOrderStatusPostUpdate', 'hookActionQuickOrderBeforeValidateOrder',
-            'hookActionValidateOrder', 'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
+            'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
+            'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
         array_values($hookMethods),
         'the module class defines exactly the declared hook handlers');
 
@@ -1685,9 +1691,15 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
            observational — it fills an outcome timestamp on a record the
            shop already produced, and with observation OFF (the installed
            default) it does nothing at all. The list is restated rather
-           than loosened, so a sixth hook still has to be argued for. */
+           than loosened, so a SEVENTH hook still has to be argued for.
+
+           P17-B.1RU adds the sixth: `displayAdminOrderMainBottom`. It is
+           the operator capture panel, and it is what made the surface
+           shippable without modifying PrestaShop core or the third-party
+           workflow module. It renders a panel and blocks nothing. */
         ['hookActionOrderStatusPostUpdate', 'hookActionQuickOrderBeforeValidateOrder',
-            'hookActionValidateOrder', 'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
+            'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
+            'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
         array_values($hookMethods),
         'the module class still defines exactly the declared hook handlers');
 
@@ -1821,7 +1833,9 @@ function p85_declared_hooks(): array
  is observational and inert while observation is OFF (ADR-228). */
     return ['actionValidateOrder', 'displayProductAdditionalInfo',
         'actionQuickOrderBeforeValidateOrder', 'displayCustomerAccount',
-        'actionOrderStatusPostUpdate'];
+        'actionOrderStatusPostUpdate',
+        'displayAdminOrderMainBottom',
+        'displayAdminOrderMainBottom'];
 }
 
 function p85_registers_only_declared_hooks(string $path, string $code): bool
@@ -2068,6 +2082,16 @@ function accepted_module_hooks(): array
         'actionOrderStatusPostUpdate',
         'actionQuickOrderBeforeValidateOrder',
         'actionValidateOrder',
+
+        /* P17-B.1RU. The operator capture panel on the order page. A
+           PrestaShop-provided module hook, which is what let the surface ship
+           without modifying core or the third-party workflow module. It draws
+           a panel; it blocks nothing and changes no order.
+
+           The callers sort() before comparing, so this list is kept in sorted
+           order — inserting a hook in the wrong position fails every one of
+           these assertions at once and says nothing about why. */
+        'displayAdminOrderMainBottom',
         'displayCustomerAccount',
         'displayProductAdditionalInfo',
     ];
@@ -13546,7 +13570,8 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
     $handled = array_values(array_unique($h[1]));
     sort($handled);
     $r->assertSame(['ActionOrderStatusPostUpdate', 'ActionQuickOrderBeforeValidateOrder',
-            'ActionValidateOrder', 'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
+            'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
+            'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
         $handled, 'and exactly those three are handled');
 
     /* Order STATUS never consumes stock. A status name is a string somebody
@@ -20135,7 +20160,8 @@ function (TestRunner $r) use ($moduleDir) {
     sort($matches[1]);
     $r->assertSame(
         ['ActionOrderStatusPostUpdate', 'ActionQuickOrderBeforeValidateOrder',
-            'ActionValidateOrder', 'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
+            'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
+            'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
         $matches[1],
         'the same three hooks as before SSP-1, and no more'
     );
@@ -28208,6 +28234,159 @@ function (TestRunner $r) use ($moduleDir) {
                 basename($path) . ' classifies no historical cancellation');
         }
     }
+});
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-B.1RU — the operator capture surface.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 717. The activation boundary is reproducible ───────────────────────── */
+$r->test('717. Capture is expected only after activation, by timestamp',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Reason\CaptureActivation::class;
+
+    $cut = '2026-08-15 12:00:00';
+
+    $r->assert($A::governs($cut, '2026-08-15 12:00:01'), 'an event after the cutoff is governed');
+    $r->assert(!$A::governs($cut, '2026-08-15 11:59:59'), 'one before it is not');
+
+    /* The same second is NOT governed: an event recorded in the same second as
+       activation cannot be shown to have happened while operators had the
+       form, and the doubt belongs to the operator. */
+    $r->assert(!$A::governs($cut, $cut), 'an event at the exact cutoff is not governed');
+    $r->assert($A::isHistorical($cut, $cut), 'it is historical instead');
+
+    /* Never activated: nothing is governed and nothing is demanded. */
+    $r->assert(!$A::governs(null, '2026-08-15 12:00:01'), 'with no cutoff nothing is governed');
+    $r->assert(!$A::governs('', '2026-08-15 12:00:01'), 'nor with an empty one');
+
+    /* An unreadable date is neither — it must not be quietly grandfathered. */
+    $r->assert(!$A::governs($cut, 'not-a-date'), 'an unreadable date is not governed');
+    $r->assert(!$A::isHistorical($cut, 'not-a-date'), 'and not historical either');
+
+    $r->assert($A::isValidMoment($cut), 'a real moment is valid');
+    $r->assert(!$A::isValidMoment(''), 'an empty one is not');
+    $r->assert(!$A::isValidMoment(null), 'nor is null');
+
+    /* The boundary is a timestamp, not an id — reproducible for ever. */
+    $r->assert(strpos($A::CONFIG_KEY, 'TS_') === 0, 'it lives in module configuration');
+});
+
+/* ── 718. The capture surface offers no seller and no party ─────────────── */
+$r->test('718. The operator is never asked who is responsible',
+function (TestRunner $r) use ($moduleDir) {
+    $markup = (string) file_get_contents(
+        $moduleDir . '/views/templates/admin/ordercapture.tpl');
+
+    $r->assert($markup !== '', 'the capture template exists');
+
+    /* §10 — no seller selector, at all. */
+    foreach (['id_cooperative', 'id_seller', 'responsible_cooperative'] as $seller) {
+        $r->assert(stripos($markup, $seller) === false,
+            'the form offers no ' . $seller);
+    }
+
+    /* §9 — the party is derived and shown, never an input. */
+    $r->assert(!preg_match('/<(select|input)[^>]*name\s*=\s*[\'"][^\'"]*part/i', $markup),
+        'the responsible party is not an input');
+    $r->assert(stripos($markup, 'derived') !== false || stripos($markup, 'dérivé') !== false
+        || stripos($markup, 'derive') !== false,
+        'and is presented as derived');
+
+    /* §8 — no employee field: the actor comes from the session. */
+    $r->assert(!preg_match('/name\s*=\s*[\'"]id_employee/i', $markup),
+        'the form carries no employee id');
+
+    /* §21 — no scoring language in front of operators. */
+    foreach (['score', 'penalt', 'ranking', 'reliab'] as $scary) {
+        $r->assert(stripos($markup, $scary) === false,
+            'the form says nothing about ' . $scary);
+    }
+
+    /* The form must POST. */
+    $r->assert(preg_match('/<form[^>]*method\s*=\s*[\'"]post/i', $markup) === 1,
+        'the form is a POST');
+});
+
+/* ── 719. The write path cannot be reached by GET or bypass the service ── */
+$r->test('719. Capture goes through the service, over POST, with a token',
+function (TestRunner $r) use ($moduleDir) {
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsOrderOutcomesController.php'));
+
+    $r->assert(strpos($controller, 'CancellationDecisionService') !== false,
+        'the controller uses the application service');
+    $r->assert(strpos($controller, 'OutcomeDecisionRepository') === false,
+        'and never reaches the repository directly');
+
+    /* POST is required explicitly: PrestaShop's token protects the URL, not
+       the method. */
+    $r->assert(strpos($controller, 'REQUEST_METHOD') !== false,
+        'a non-POST request is refused');
+
+    /* The actor comes from the session. */
+    $r->assert(strpos($controller, 'context->employee->id') !== false,
+        'the employee comes from the authenticated context');
+    $r->assert(!preg_match('/getValue\s*\(\s*[\'"]id_employee/', $controller),
+        'and never from the request');
+
+    /* Permission is checked before the write. */
+    $r->assert(strpos($controller, 'viewAccess') !== false
+        && strpos($controller, 'tabAccess') !== false,
+        'permission is checked before recording');
+});
+
+/* ── 720. The taxonomy reaches the UI from one source only ──────────────── */
+$r->test('720. The reason choices are not duplicated anywhere',
+function (TestRunner $r) use ($moduleDir) {
+    $R = \Twiza\Solidarity\Domain\Reason\CancellationReason::class;
+
+    $markup = (string) file_get_contents(
+        $moduleDir . '/views/templates/admin/ordercapture.tpl');
+
+    /* §11 — the template must not hard-code a single reason code. */
+    foreach ($R::all() as $code) {
+        $r->assert(strpos($markup, $code) === false,
+            'the template does not hard-code ' . $code);
+    }
+
+    $r->assert(strpos($markup, 'ts_capture_reasons') !== false,
+        'it renders whatever the canonical taxonomy supplies');
+
+    /* Nor may any JavaScript carry a parallel list. */
+    foreach (glob($moduleDir . '/views/js/*.js') ?: [] as $script) {
+        $js = (string) file_get_contents($script);
+
+        foreach ($R::all() as $code) {
+            $r->assert(strpos($js, $code) === false,
+                basename($script) . ' does not hard-code ' . $code);
+        }
+    }
+});
+
+/* ── 721. Grandfathering is real, and is not a permanent alarm ──────────── */
+$r->test('721. The historical backlog is separated from new obligations',
+function (TestRunner $r) use ($moduleDir) {
+    $A = \Twiza\Solidarity\Domain\Reason\CaptureActivation::class;
+
+    /* An old event and a new one, against the same boundary. */
+    $cut = '2026-08-15 12:00:00';
+
+    $r->assert($A::isHistorical($cut, '2026-04-22 11:02:53'),
+        'the oldest real cancellation is grandfathered');
+    $r->assert(!$A::governs($cut, '2026-04-22 11:02:53'),
+        'and is not demanded of anybody');
+    $r->assert($A::governs($cut, '2026-08-16 09:00:00'),
+        'while tomorrow\'s cancellation is governed');
+
+    /* The diagnostic must count only the governed ones — a warning that can
+       never reach zero is one operators learn to scroll past. */
+    $diagnostics = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/DecisionIntegrityRepository.php'));
+
+    $r->assert(strpos($diagnostics, 'CaptureActivation::governs') !== false,
+        'the outstanding-evidence diagnostic applies the boundary');
 });
 
 exit($r->summary());

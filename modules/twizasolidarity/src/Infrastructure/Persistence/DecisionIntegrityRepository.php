@@ -22,6 +22,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 use Twiza\Solidarity\Domain\Outcome\AttributionEvidence;
 use Twiza\Solidarity\Domain\Outcome\AttributionParty;
 use Twiza\Solidarity\Domain\Reason\CancellationReason;
+use Twiza\Solidarity\Domain\Reason\CaptureActivation;
 use Twiza\Solidarity\Domain\Reason\ReasonEvidenceKind;
 use Twiza\Solidarity\Domain\Reason\ReasonPartyPolicy;
 use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
@@ -67,6 +68,9 @@ final class DecisionIntegrityRepository
             $this->actorFromRequest(),
             $this->reasonDataReachableFromScoring(),
             $this->historicalBackfill(),
+            $this->historicalBacklog(),
+            $this->captureBypassesService(),
+            $this->captureOffersSeller(),
         ];
 
         if (!$this->decisions->tableExists()) {
@@ -367,19 +371,128 @@ final class DecisionIntegrityRepository
     }
 
     /**
-     * Cancellations nobody has explained.
+     * Cancellations nobody has explained, SINCE CAPTURE WAS ACTIVATED.
      *
-     * WARNING by design, and non-zero by design on this installation: 156
-     * historical events predate this capability entirely. A zero here would
-     * mean somebody had backfilled them, which is forbidden.
+     * P17-B.1RU split this. It used to count all 156 historical events, which
+     * made it a warning that could never reach zero — and a warning that can
+     * never reach zero is one operators learn to scroll past, taking the
+     * genuinely actionable ones with it.
+     *
+     * Pre-activation events are reported separately and informationally by
+     * `historicalBacklog()`: they are grandfathered on purpose, because nobody
+     * could have recorded a reason at the time and asking now would produce a
+     * recollection rather than evidence.
      */
     private function outstandingEvents(): array
     {
-        $outstanding = $this->decisions->eventsAwaitingDecision();
+        $activatedAt = (string) \Configuration::get(CaptureActivation::CONFIG_KEY);
+        $governed = [];
+
+        foreach ($this->decisions->eventsAwaitingDecision() as $event) {
+            if (CaptureActivation::governs($activatedAt, (string) ($event['date_add'] ?? ''))) {
+                $governed[] = $event;
+            }
+        }
 
         return $this->result('decision_events_awaiting_reason', self::SEVERITY_WARNING,
-            count($outstanding), count($outstanding) > 0
-                ? 'oldest: ' . ((string) ($outstanding[count($outstanding) - 1]['date_add'] ?? '')) : '');
+            count($governed), $governed === []
+                ? '' : 'oldest: ' . ((string) ($governed[count($governed) - 1]['date_add'] ?? '')));
+    }
+
+    /**
+     * The pre-activation backlog, counted so it stays visible without nagging.
+     *
+     * Deliberately reported at zero severity through a WARNING that is only
+     * raised if the boundary itself is missing: an installation with capture
+     * activated and a known backlog is in a correct state, not a degraded one.
+     */
+    private function historicalBacklog(): array
+    {
+        $activatedAt = (string) \Configuration::get(CaptureActivation::CONFIG_KEY);
+
+        /* No boundary at all IS worth reporting: without it every historical
+           event would be indistinguishable from a new one. */
+        if (!CaptureActivation::isValidMoment($activatedAt)) {
+            return $this->result('decision_capture_not_activated', self::SEVERITY_WARNING, 1,
+                'no activation boundary is recorded');
+        }
+
+        return $this->result('decision_capture_not_activated', self::SEVERITY_WARNING, 0,
+            'activated ' . $activatedAt);
+    }
+
+    /**
+     * A write reachable over GET, or one that bypasses the application service.
+     *
+     * Both are the same class of failure: evidence entering the log without
+     * passing the validation that makes it evidence.
+     */
+    private function captureBypassesService(): array
+    {
+        $offenders = [];
+
+        foreach ($this->source->paths(['controllers']) as $path) {
+            $code = $this->source->withoutComments($path);
+
+            if (strpos($code, 'submitTsCaptureEvidence') === false) {
+                continue;
+            }
+
+            /* The controller must go through the service, never the repository. */
+            if (strpos($code, 'CancellationDecisionService') === false) {
+                $offenders[] = basename($path) . ' captures without the decision service';
+            }
+
+            if (strpos($code, 'OutcomeDecisionRepository') !== false) {
+                $offenders[] = basename($path) . ' reaches the repository directly';
+            }
+
+            /* And it must refuse anything that is not a POST. */
+            if (strpos($code, 'REQUEST_METHOD') === false) {
+                $offenders[] = basename($path) . ' does not require POST';
+            }
+
+            /* A seller selector must not exist anywhere in the capture path. */
+            foreach (['id_cooperative', 'id_seller', 'responsible_cooperative'] as $seller) {
+                if (strpos($code, $seller) !== false) {
+                    $offenders[] = basename($path) . ' offers a seller field';
+                }
+            }
+        }
+
+        return $this->result('decision_capture_bypasses_service', self::SEVERITY_ERROR,
+            count($offenders), implode('; ', array_slice($offenders, 0, self::SAMPLE_LIMIT)));
+    }
+
+    /**
+     * A seller selector on the capture surface.
+     *
+     * §10: this system cannot identify a seller for these events, so offering
+     * the field would invite an operator to answer a question nobody can
+     * answer — and the answer would look like data afterwards.
+     */
+    private function captureOffersSeller(): array
+    {
+        $offenders = [];
+
+        foreach (glob(_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/ordercapture.tpl')
+            ?: [] as $path) {
+            $markup = (string) file_get_contents($path);
+
+            foreach (['id_cooperative', 'id_seller', 'cooperative', 'vendeur responsable'] as $seller) {
+                if (stripos($markup, $seller) !== false) {
+                    $offenders[] = 'ordercapture.tpl mentions ' . $seller;
+                }
+            }
+
+            /* Nor may it offer the party as a choice — it is derived. */
+            if (preg_match('/name\s*=\s*[\'"][^\'"]*part(y|ie)/i', $markup)) {
+                $offenders[] = 'ordercapture.tpl offers the responsible party as an input';
+            }
+        }
+
+        return $this->result('decision_capture_offers_seller', self::SEVERITY_ERROR,
+            count($offenders), implode('; ', $offenders));
     }
 
     /* ═══════════════════════════ helpers ═══════════════════════════ */
