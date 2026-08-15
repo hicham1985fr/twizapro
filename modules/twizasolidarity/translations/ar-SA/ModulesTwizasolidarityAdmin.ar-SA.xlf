@@ -6397,6 +6397,90 @@
         <source>The line was released.</source>
         <target>تم تحرير السطر.</target>
       </trans-unit>
+      <trans-unit id="4d08b69af5ee59a44a5079dab095cc22ee844458" resname="A seller fact declared without its full governance descriptor">
+        <source>A seller fact declared without its full governance descriptor</source>
+        <target>حقيقة عن التعاونية معلنة بدون واصف الحوكمة الكامل</target>
+      </trans-unit>
+      <trans-unit id="be8dea82b90407392068fabbe4c14f1fc6675ce1" resname="A score, rank or weight concept inside the seller fact layer">
+        <source>A score, rank or weight concept inside the seller fact layer</source>
+        <target>مفهوم تنقيط أو ترتيب أو ترجيح داخل طبقة وقائع التعاونيات</target>
+      </trans-unit>
+      <trans-unit id="6cee035d16ed11f163898b0bb7452089d9ae8bfb" resname="Seller facts reachable from code that selects a seller">
+        <source>Seller facts reachable from code that selects a seller</source>
+        <target>وقائع التعاونيات في متناول شيفرة تختار المورّد</target>
+      </trans-unit>
+      <trans-unit id="8fd0035b9909739cb5c1d40da0fb4a05ea5cee86" resname="An unmeasured seller fact reported as zero">
+        <source>An unmeasured seller fact reported as zero</source>
+        <target>واقعة غير مقيسة تُعرض على أنها صفر</target>
+      </trans-unit>
+      <trans-unit id="caf086f18be597be93ab3bb63d10c3f355a13fb6" resname="A negative seller fact without evidence naming the seller">
+        <source>A negative seller fact without evidence naming the seller</source>
+        <target>واقعة سلبية ضد التعاونية بدون دليل يسمّيها</target>
+      </trans-unit>
+      <trans-unit id="39040aa5046f50dd2206566caf87ec5063ab8d6e" resname="Seller blame derived from mere involvement in an order">
+        <source>Seller blame derived from mere involvement in an order</source>
+        <target>تحميل المسؤولية للتعاونية انطلاقا من مجرد مشاركتها في الطلب</target>
+      </trans-unit>
+      <trans-unit id="9baf5b1e670d4b148740d2ca0bb0e74d7a97ff08" resname="Historical order value recomputed from today&apos;s product price">
+        <source>Historical order value recomputed from today&apos;s product price</source>
+        <target>إعادة حساب قيمة طلب سابق انطلاقا من سعر المنتج الحالي</target>
+      </trans-unit>
+      <trans-unit id="b2696530572ef4fdfc528559c0f7e7fd4668089c" resname="The measurement layer can write the evidence it measures">
+        <source>The measurement layer can write the evidence it measures</source>
+        <target>طبقة القياس قادرة على كتابة الدليل الذي تقيسه</target>
+      </trans-unit>
+      <trans-unit id="b4322b6c3494953029c01785a370aae5a7ef35cb" resname="A stored fact snapshot without its catalogue version">
+        <source>A stored fact snapshot without its catalogue version</source>
+        <target>لقطة وقائع مخزّنة بدون نسخة الفهرس</target>
+      </trans-unit>
+      <trans-unit id="1cbda6a1dc281c2d2f446ec6f9779944b50b7193" resname="A seller fact counted out of a smaller total than itself">
+        <source>A seller fact counted out of a smaller total than itself</source>
+        <target>واقعة محسوبة من مجموع أصغر منها</target>
+      </trans-unit>
+      <trans-unit id="54e666d811be1416682593ad151f4aedddaa9f29" resname="Assignments the fact layer would count but cannot resolve">
+        <source>Assignments the fact layer would count but cannot resolve</source>
+        <target>إسنادات تحسبها طبقة الوقائع دون أن تستطيع حلّها</target>
+      </trans-unit>
+      <trans-unit id="5b28d1a128fd76beed9c6c6277f489ad6be3d88b" resname="Facts attributed to a cooperative that does not own the offer">
+        <source>Facts attributed to a cooperative that does not own the offer</source>
+        <target>وقائع منسوبة إلى تعاونية لا تملك العرض</target>
+      </trans-unit>
+      <trans-unit id="c09950c534d77dc5378ade573990d48b754f6480" resname="Measured facts">
+        <source>Measured facts</source>
+        <target>وقائع مقيسة</target>
+      </trans-unit>
+      <trans-unit id="aa39dab069472b2291ed5498caea94d3ecc7a39e" resname="What the evidence can show about this cooperative. These are facts, not an assessment: nothing here ranks cooperatives, scores them or recommends one.">
+        <source>What the evidence can show about this cooperative. These are facts, not an assessment: nothing here ranks cooperatives, scores them or recommends one.</source>
+        <target>ما يمكن للأدلة أن تُظهره عن هذه التعاونية. هذه وقائع وليست تقييما: لا شيء هنا يرتّب التعاونيات ولا ينقّطها ولا يوصي بواحدة.</target>
+      </trans-unit>
+      <trans-unit id="5a24102340b692c8b5e3c153fc978f48924f5458" resname="Catalogue">
+        <source>Catalogue</source>
+        <target>الفهرس</target>
+      </trans-unit>
+      <trans-unit id="3408332be6562c9cb786b26be54e41215473ea8c" resname="facts measured">
+        <source>facts measured</source>
+        <target>واقعة مقيسة</target>
+      </trans-unit>
+      <trans-unit id="598808ca9d0cdf3fde19d51819d48c7dd1812cb2" resname="No governed evidence in this installation can attribute responsibility to a cooperative. Seller-attributable failures are therefore NOT MEASURABLE — which is not the same as none having happened.">
+        <source>No governed evidence in this installation can attribute responsibility to a cooperative. Seller-attributable failures are therefore NOT MEASURABLE — which is not the same as none having happened.</source>
+        <target>لا يوجد في هذا التركيب أي دليل محكوم يمكنه إسناد المسؤولية إلى تعاونية. لذلك فإن الإخفاقات المنسوبة إلى المورّد غير قابلة للقياس — وهذا ليس نفس القول بأنها لم تقع.</target>
+      </trans-unit>
+      <trans-unit id="e0930077f2b148812df888941f2d13cf6e9ddce0" resname="Fact">
+        <source>Fact</source>
+        <target>الواقعة</target>
+      </trans-unit>
+      <trans-unit id="3998d5a583e2c3d81a634243bef2e11a15911e98" resname="Measurement context">
+        <source>Measurement context</source>
+        <target>سياق القياس</target>
+      </trans-unit>
+      <trans-unit id="16d82f9f85d57c27064cc94ec57554b003d5dcdf" resname="Grain">
+        <source>Grain</source>
+        <target>مستوى التفصيل</target>
+      </trans-unit>
+      <trans-unit id="1b478737fd4880af262129a2c012ceaed843a52c" resname="&quot;Nothing observed yet&quot; becomes a number as the store is used. &quot;No evidence path exists&quot; does not, and will only change when a governed phase builds the evidence.">
+        <source>&quot;Nothing observed yet&quot; becomes a number as the store is used. &quot;No evidence path exists&quot; does not, and will only change when a governed phase builds the evidence.</source>
+        <target>«لم يُرصد شيء بعد» يصير رقما مع استعمال المتجر. أما «لا يوجد مسار دليل» فلا يصير، ولن يتغير إلا حين تبني مرحلة محكومة الدليل نفسه.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

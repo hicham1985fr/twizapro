@@ -6397,6 +6397,90 @@
         <source>The line was released.</source>
         <target>La ligne a été libérée.</target>
       </trans-unit>
+      <trans-unit id="4d08b69af5ee59a44a5079dab095cc22ee844458" resname="A seller fact declared without its full governance descriptor">
+        <source>A seller fact declared without its full governance descriptor</source>
+        <target>Un fait vendeur déclaré sans son descripteur de gouvernance complet</target>
+      </trans-unit>
+      <trans-unit id="be8dea82b90407392068fabbe4c14f1fc6675ce1" resname="A score, rank or weight concept inside the seller fact layer">
+        <source>A score, rank or weight concept inside the seller fact layer</source>
+        <target>Une notion de score, de classement ou de pondération dans la couche des faits vendeur</target>
+      </trans-unit>
+      <trans-unit id="6cee035d16ed11f163898b0bb7452089d9ae8bfb" resname="Seller facts reachable from code that selects a seller">
+        <source>Seller facts reachable from code that selects a seller</source>
+        <target>Faits vendeur accessibles depuis du code qui choisit un vendeur</target>
+      </trans-unit>
+      <trans-unit id="8fd0035b9909739cb5c1d40da0fb4a05ea5cee86" resname="An unmeasured seller fact reported as zero">
+        <source>An unmeasured seller fact reported as zero</source>
+        <target>Un fait vendeur non mesuré présenté comme zéro</target>
+      </trans-unit>
+      <trans-unit id="caf086f18be597be93ab3bb63d10c3f355a13fb6" resname="A negative seller fact without evidence naming the seller">
+        <source>A negative seller fact without evidence naming the seller</source>
+        <target>Un fait vendeur négatif sans preuve désignant le vendeur</target>
+      </trans-unit>
+      <trans-unit id="39040aa5046f50dd2206566caf87ec5063ab8d6e" resname="Seller blame derived from mere involvement in an order">
+        <source>Seller blame derived from mere involvement in an order</source>
+        <target>Responsabilité du vendeur déduite de sa simple participation à une commande</target>
+      </trans-unit>
+      <trans-unit id="9baf5b1e670d4b148740d2ca0bb0e74d7a97ff08" resname="Historical order value recomputed from today&apos;s product price">
+        <source>Historical order value recomputed from today&apos;s product price</source>
+        <target>Valeur historique d&apos;une commande recalculée à partir du prix produit actuel</target>
+      </trans-unit>
+      <trans-unit id="b2696530572ef4fdfc528559c0f7e7fd4668089c" resname="The measurement layer can write the evidence it measures">
+        <source>The measurement layer can write the evidence it measures</source>
+        <target>La couche de mesure peut écrire la preuve qu&apos;elle mesure</target>
+      </trans-unit>
+      <trans-unit id="b4322b6c3494953029c01785a370aae5a7ef35cb" resname="A stored fact snapshot without its catalogue version">
+        <source>A stored fact snapshot without its catalogue version</source>
+        <target>Un instantané de faits stocké sans sa version de catalogue</target>
+      </trans-unit>
+      <trans-unit id="1cbda6a1dc281c2d2f446ec6f9779944b50b7193" resname="A seller fact counted out of a smaller total than itself">
+        <source>A seller fact counted out of a smaller total than itself</source>
+        <target>Un fait vendeur compté sur un total plus petit que lui-même</target>
+      </trans-unit>
+      <trans-unit id="54e666d811be1416682593ad151f4aedddaa9f29" resname="Assignments the fact layer would count but cannot resolve">
+        <source>Assignments the fact layer would count but cannot resolve</source>
+        <target>Affectations que la couche de faits compterait mais ne peut pas résoudre</target>
+      </trans-unit>
+      <trans-unit id="5b28d1a128fd76beed9c6c6277f489ad6be3d88b" resname="Facts attributed to a cooperative that does not own the offer">
+        <source>Facts attributed to a cooperative that does not own the offer</source>
+        <target>Faits attribués à une coopérative qui ne détient pas l&apos;offre</target>
+      </trans-unit>
+      <trans-unit id="c09950c534d77dc5378ade573990d48b754f6480" resname="Measured facts">
+        <source>Measured facts</source>
+        <target>Faits mesurés</target>
+      </trans-unit>
+      <trans-unit id="aa39dab069472b2291ed5498caea94d3ecc7a39e" resname="What the evidence can show about this cooperative. These are facts, not an assessment: nothing here ranks cooperatives, scores them or recommends one.">
+        <source>What the evidence can show about this cooperative. These are facts, not an assessment: nothing here ranks cooperatives, scores them or recommends one.</source>
+        <target>Ce que les preuves peuvent montrer sur cette coopérative. Ce sont des faits, pas une évaluation : rien ici ne classe les coopératives, ne les note ni n&apos;en recommande une.</target>
+      </trans-unit>
+      <trans-unit id="5a24102340b692c8b5e3c153fc978f48924f5458" resname="Catalogue">
+        <source>Catalogue</source>
+        <target>Catalogue</target>
+      </trans-unit>
+      <trans-unit id="3408332be6562c9cb786b26be54e41215473ea8c" resname="facts measured">
+        <source>facts measured</source>
+        <target>faits mesurés</target>
+      </trans-unit>
+      <trans-unit id="598808ca9d0cdf3fde19d51819d48c7dd1812cb2" resname="No governed evidence in this installation can attribute responsibility to a cooperative. Seller-attributable failures are therefore NOT MEASURABLE — which is not the same as none having happened.">
+        <source>No governed evidence in this installation can attribute responsibility to a cooperative. Seller-attributable failures are therefore NOT MEASURABLE — which is not the same as none having happened.</source>
+        <target>Aucune preuve gouvernée dans cette installation ne peut attribuer une responsabilité à une coopérative. Les échecs imputables au vendeur sont donc NON MESURABLES — ce qui n&apos;est pas la même chose qu&apos;aucun échec.</target>
+      </trans-unit>
+      <trans-unit id="e0930077f2b148812df888941f2d13cf6e9ddce0" resname="Fact">
+        <source>Fact</source>
+        <target>Fait</target>
+      </trans-unit>
+      <trans-unit id="3998d5a583e2c3d81a634243bef2e11a15911e98" resname="Measurement context">
+        <source>Measurement context</source>
+        <target>Contexte de mesure</target>
+      </trans-unit>
+      <trans-unit id="16d82f9f85d57c27064cc94ec57554b003d5dcdf" resname="Grain">
+        <source>Grain</source>
+        <target>Granularité</target>
+      </trans-unit>
+      <trans-unit id="1b478737fd4880af262129a2c012ceaed843a52c" resname="&quot;Nothing observed yet&quot; becomes a number as the store is used. &quot;No evidence path exists&quot; does not, and will only change when a governed phase builds the evidence.">
+        <source>&quot;Nothing observed yet&quot; becomes a number as the store is used. &quot;No evidence path exists&quot; does not, and will only change when a governed phase builds the evidence.</source>
+        <target>« Rien observé pour l&apos;instant » deviendra un nombre à mesure que la boutique est utilisée. « Aucun chemin de preuve » ne le deviendra pas, et ne changera que lorsqu&apos;une phase gouvernée aura construit la preuve.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
