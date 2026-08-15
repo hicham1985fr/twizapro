@@ -125,10 +125,21 @@ $assert(!$wrongState['recorded'], 'an ungoverned state accepts no decision');
 
 /* ── GUARD 3: the event must not be superseded. ──────────────────────────
    `$governed` is now older than `$ungoverned`, so it is no longer latest. */
+/* The reason/evidence pair matters here. CUSTOMER_REFUSED + CUSTOMER_STATEMENT
+   would be rejected by the EVIDENCE guard — it names a party on MEDIUM
+   evidence — so removing the stale guard would change nothing observable and
+   the mutation would survive against a test that looked like it passed.
+
+   INVALID_CONTACT + OPERATOR_OBSERVATION names nobody, needs no note and is
+   available at any stage, so it is fully recordable. The only thing standing
+   between it and the log is the staleness of the event. */
+$staleCount = $decisions->count();
+
 $stale = $service->recordEmployeeDecision($governed,
-    CancellationReason::CUSTOMER_REFUSED, ReasonEvidenceKind::CUSTOMER_STATEMENT, '', $idEmployee);
+    CancellationReason::INVALID_CONTACT, ReasonEvidenceKind::OPERATOR_OBSERVATION, '', $idEmployee);
 
 $assert(!$stale['recorded'], 'a superseded transition is refused');
+$assert($decisions->count() === $staleCount, 'and writes nothing');
 
 /* ── Cleanup BEFORE reporting, so a failure never leaves residue. ─────── */
 $ids = implode(',', array_map('intval', $fixtures));
