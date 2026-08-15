@@ -6013,3 +6013,68 @@ CLI only, and its own approval.
   practice rather than on paper. The cost is that genuinely certain operator
   knowledge is recorded as MEDIUM; that is the correct trade when the harm of a
   false attribution is a seller silently losing allocation priority.
+
+### ADR-249 — A fact carries whether it was measured, not just a number
+
+- **Date.** 2026-08-15 (P17-D1). **Status.** **accepted.**
+- **Context.** The seller fact layer must eventually feed a solidarity
+  allocation policy. Every downstream evidence table is currently empty, so
+  almost every fact has no number — and the obvious representation, an integer
+  defaulting to 0, would describe a cooperative nobody has ever measured in
+  exactly the words used for a cooperative that has never failed. The second
+  reading is the flattering one, which is precisely why the collapse would
+  never be noticed.
+- **Decision.** Facts are returned as `MeasuredValue`, which carries a
+  measurement state, the value, and the denominator it was counted against.
+  `value()` returns **null** when nothing was measured; there is no
+  `valueOrZero()`, no default argument and no numeric cast anywhere in the
+  class. "Not measured" is further split three ways: `NO_EVIDENCE_PATH`
+  (nothing could ever produce it), `NO_OBSERVATIONS` (the path works, nothing
+  has travelled it) and `NOT_APPLICABLE`. A missing row becomes a real zero
+  only when the source itself has rows **and** the catalogue says an absence
+  honestly means zero.
+- **Consequences.** A caller that forgets to ask `isMeasured()` gets null,
+  which fails loudly in arithmetic instead of quietly reading as zero. The cost
+  is that every consumer — including the future allocator — must handle three
+  outcomes rather than one; that is the point, because an allocator taking raw
+  integers would reintroduce the collapse at the policy layer.
+
+### ADR-250 — Whether a party can be blamed is computed, never declared
+
+- **Date.** 2026-08-15 (P17-D1). **Status.** **accepted.**
+- **Context.** `seller_attributable_failures` is the only fact in the catalogue
+  that is negative about a cooperative. On this installation no governed
+  evidence can produce it: the activated order-state map names only PLATFORM
+  (state 15) and CUSTOMER (state 21), and the reason/party whitelist names only
+  CUSTOMER and "nobody". A constant `false` would have recorded that correctly
+  — and would have kept suppressing the fact after a later phase made it
+  measurable, because nobody would remember to change it.
+- **Decision.** `SellerResponsibilityPolicy::partyIsProducible()` asks the two
+  governed sources what they are structurally capable of emitting, crossing
+  every reason with every evidence kind. The catalogue then derives each
+  attribution fact's `status` and `absence_means` from that answer. Nothing
+  about producibility is written down as a literal.
+- **Consequences.** Seller and carrier facts are refused today and will become
+  implemented automatically the moment evidence exists that can name them, with
+  no code change and no one having to remember. The cost is that the catalogue
+  is not a static table — reading it requires running it — which is why
+  `fact_catalogue_incomplete` validates every entry on every diagnostics run.
+
+### ADR-251 — Seller facts are derived, never stored
+
+- **Date.** 2026-08-15 (P17-D1). **Status.** **accepted.**
+- **Context.** §15 of the brief invited a snapshot architecture, and a future
+  allocator querying facts during order processing is a plausible reason for
+  one. Measured first: the whole evidence set is 603 order lines and 2 549
+  history events, every aggregate indexed, and one call answers 100
+  cooperatives in 26 queries and 140 ms — the same 26 queries it uses for one.
+- **Decision.** No fact table, no snapshot, no cache. Every number is derived
+  from canonical evidence at the moment it is asked for. Each fact family
+  issues one grouped query for the whole cooperative list, so cost scales with
+  the number of families and not with the number of cooperatives.
+- **Consequences.** A fact cannot drift from its evidence, cannot be stale, and
+  cannot be edited into something the evidence does not say — the one failure a
+  measurement layer must not have is a stored number nobody can reproduce.
+  `fact_snapshot_catalogue_version_missing` is nonetheless registered, reading
+  zero, so that if a later phase does introduce a snapshot it must carry the
+  catalogue version that produced it.
