@@ -28628,4 +28628,413 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert($base !== $R::fingerprint(10, 7, 100, 5, 3), 'and superseding a row differs');
 });
 
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D1 — seller performance FACTS.
+
+   FACTS != SCORE != POLICY != ALLOCATION. These tests hold that line, and the
+   one beneath it: a fact nobody measured must never read like a fact measured
+   at zero, because the zero is always the flattering one.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 729. An unmeasured fact yields no number, by construction ─────────── */
+$r->test('729. There is no way to get a number out of an unmeasured fact',
+function (TestRunner $r) {
+    $V = \Twiza\Solidarity\Domain\Facts\MeasuredValue::class;
+    $S = \Twiza\Solidarity\Domain\Facts\MeasurementState::class;
+
+    foreach ([$S::NO_EVIDENCE_PATH, $S::NO_OBSERVATIONS, $S::NOT_APPLICABLE] as $why) {
+        $value = $V::unmeasured($why, 'assignment_log');
+
+        $r->assert(!$value->isMeasured(), $why . ' is not measured');
+        $r->assertSame(null, $value->value(), $why . ' carries no value');
+        $r->assertSame(null, $value->denominator(), $why . ' carries no denominator');
+        $r->assertSame($why, $value->state(), $why . ' keeps its reason');
+    }
+
+    /* A measured ZERO is a completely different object from an unmeasured
+       one, and the difference has to survive every accessor. */
+    $zero = $V::measured(0, null, 'assignment_log');
+    $r->assert($zero->isMeasured(), 'a measured zero IS measured');
+    $r->assertSame(0, $zero->value(), 'and its value is zero, not null');
+
+    /* An invalid reason must not silently become "measured". */
+    $bogus = $V::unmeasured('invented_reason', 'assignment_log');
+    $r->assert(!$bogus->isMeasured(), 'an invalid reason does not become a measurement');
+    $r->assertSame($S::NOT_APPLICABLE, $bogus->state(), 'it degrades to not applicable');
+
+    /* Impossible numbers are refused rather than stored and reported. */
+    $r->assert(!$V::measured(-1, null, 'assignment_log')->isMeasured(),
+        'a negative count is refused');
+    $r->assert(!$V::measured(5, -1, 'assignment_log')->isMeasured(),
+        'a negative denominator is refused');
+    $r->assert(!$V::subset(7, 3, 'outcome_log')->isMeasured(),
+        'a subset larger than its total is refused');
+    $r->assert($V::subset(3, 3, 'outcome_log')->isMeasured(),
+        'a subset equal to its total is fine');
+
+    /* The serialised shape cannot show a value without showing that it is
+       unmeasured. */
+    $shape = $V::unmeasured($S::NO_EVIDENCE_PATH, 'seller_rating')->toArray();
+    $r->assertSame(false, $shape['measured'], 'the array says measured=false');
+    $r->assertSame(null, $shape['value'], 'and value=null beside it');
+});
+
+/* ── 730. Three absences, three different meanings ─────────────────────── */
+$r->test('730. "Cannot know" and "do not know yet" are different answers',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Facts\MeasurementState::class;
+
+    $r->assert($S::carriesANumber($S::MEASURED), 'only a measurement carries a number');
+
+    foreach ([$S::NO_EVIDENCE_PATH, $S::NO_OBSERVATIONS, $S::NOT_APPLICABLE] as $state) {
+        $r->assert(!$S::carriesANumber($state), $state . ' carries no number');
+    }
+
+    /* The distinction an operator needs: one of these resolves itself. */
+    $r->assert($S::mayResolveWithUse($S::NO_OBSERVATIONS),
+        'nothing observed yet resolves as the store is used');
+    $r->assert(!$S::mayResolveWithUse($S::NO_EVIDENCE_PATH),
+        'no evidence path never resolves on its own');
+    $r->assert(!$S::mayResolveWithUse($S::MEASURED),
+        'and a measurement is not waiting for anything');
+
+    /* No label may be a bare number or read as one. */
+    foreach ($S::all() as $state) {
+        $label = $S::label($state);
+        $r->assert(!is_numeric($label), $state . ' has a non-numeric label');
+        $r->assert($label !== '', $state . ' has a label at all');
+    }
+});
+
+/* ── 731. A window filters. It never weights ───────────────────────────── */
+$r->test('731. Time windows are filters, not weights',
+function (TestRunner $r) {
+    $W = \Twiza\Solidarity\Domain\Facts\FactWindow::class;
+
+    $r->assertSame(null, $W::days($W::LIFETIME), 'lifetime has no lower bound');
+    $r->assertSame(30, $W::days($W::LAST_30_DAYS), '30 days means 30 days');
+
+    $now = '2026-08-15 12:00:00';
+    $r->assertSame(null, $W::since($W::LIFETIME, $now), 'lifetime selects everything');
+
+    /* THE BOUNDARY. Inclusive at exactly N days, so a row on the edge has one
+       answer rather than whichever the query happened to give it. */
+    $exactly30 = date('Y-m-d H:i:s', strtotime($now) - (30 * 86400));
+    $justOver = date('Y-m-d H:i:s', strtotime($now) - (30 * 86400) - 1);
+
+    $r->assert($W::contains($W::LAST_30_DAYS, $exactly30, $now),
+        'exactly 30 days ago is inside the 30-day window');
+    $r->assert(!$W::contains($W::LAST_30_DAYS, $justOver, $now),
+        'one second older is outside it');
+    $r->assert($W::contains($W::LIFETIME, '2001-01-01 00:00:00', $now),
+        'lifetime contains everything however old');
+
+    /* No window may be "better" than another: they must all be plain filters
+       with no multiplier hiding anywhere. */
+    $source = strip_php_comments((string) file_get_contents(
+        dirname(__DIR__) . '/src/Domain/Facts/FactWindow.php'));
+
+    foreach (['decay', 'weight', 'half_life', 'halfLife', 'recency', 'exp('] as $forbidden) {
+        $r->assert(stripos($source, $forbidden) === false,
+            'the window carries no ' . $forbidden);
+    }
+});
+
+/* ── 732. An order-grain fact cannot be split between two cooperatives ─── */
+$r->test('732. Grains are not interchangeable',
+function (TestRunner $r) {
+    $G = \Twiza\Solidarity\Domain\Facts\FactGrain::class;
+
+    $r->assert($G::isDivisibleBetweenCooperatives($G::ASSIGNMENT),
+        'an assignment names exactly one cooperative');
+    $r->assert($G::isDivisibleBetweenCooperatives($G::ORDER_LINE),
+        'so does an order line');
+
+    /* The one that matters: the outcome log is written at ORDER scope, so an
+       outcome on a two-cooperative order belongs to both and is divisible
+       between neither. Dividing it would be an invention. */
+    $r->assert(!$G::isDivisibleBetweenCooperatives($G::ORDER),
+        'an order-grain fact is NOT divisible between cooperatives');
+    $r->assert(!$G::isDivisibleBetweenCooperatives($G::COOPERATIVE),
+        'nor is a cooperative aggregate');
+});
+
+/* ── 733. Involvement is not responsibility, at the fact layer too ─────── */
+$r->test('733. A negative seller fact needs evidence naming the seller',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Facts\SellerResponsibilityPolicy::class;
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
+    $S = \Twiza\Solidarity\Domain\Assignment\AssignmentStatus::class;
+
+    /* All three conditions together, and nothing less. */
+    $r->assert($P::mayCountAgainstSeller($S::ASSIGNED, $A::SELLER, $E::HIGH),
+        'involvement + a named seller + strong evidence counts');
+
+    $r->assert(!$P::mayCountAgainstSeller($S::CANCELLED, $A::SELLER, $E::HIGH),
+        'a released assignment does not even prove involvement');
+    $r->assert(!$P::mayCountAgainstSeller($S::ASSIGNED, $A::SELLER, $E::INSUFFICIENT),
+        'weak evidence cannot name a party');
+    $r->assert(!$P::mayCountAgainstSeller($S::ASSIGNED, $A::SELLER, $E::MEDIUM),
+        'nor can medium evidence');
+
+    /* THE ONE THAT WOULD BE INVENTED. Silence is not a weak accusation. */
+    foreach ([$A::UNDETERMINED, $A::NOT_APPLICABLE, $A::CUSTOMER,
+              $A::CARRIER, $A::PLATFORM] as $party) {
+        $r->assert(!$P::mayCountAgainstSeller($S::ASSIGNED, $party, $E::HIGH),
+            $party . ' never licenses a seller fact');
+    }
+
+    /* And involvement on its own says nothing about fault. */
+    $r->assert($P::provesInvolvementOnly($S::SUPERSEDED),
+        'a superseded assignment still proves the cooperative was involved');
+    $r->assert(!$P::mayCountAgainstSeller($S::SUPERSEDED, $A::UNDETERMINED, $E::HIGH),
+        'and that involvement produces no blame');
+});
+
+/* ── 734. Producibility is measured from the governed sources ──────────── */
+$r->test('734. Whether a party can be named is asked, not asserted',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Facts\SellerResponsibilityPolicy::class;
+    $A = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+
+    /* On this installation the activated map names PLATFORM (state 15) and
+       CUSTOMER (state 21) and nothing else; the reason whitelist names only
+       CUSTOMER and "nobody". So seller and carrier are unproducible — and the
+       answer is COMPUTED, so a later phase adding evidence flips it. */
+    $r->assert(!$P::sellerResponsibilityIsProducible(),
+        'no governed evidence here can name the seller');
+    $r->assert(!$P::partyIsProducible($A::CARRIER),
+        'nor the carrier');
+    $r->assert($P::partyIsProducible($A::CUSTOMER),
+        'the customer can be named');
+    $r->assert($P::partyIsProducible($A::PLATFORM),
+        'and so can the platform');
+
+    $r->assertSame([], $P::statesNaming($A::SELLER), 'no state names the seller');
+    $r->assert($P::statesNaming($A::CUSTOMER) !== [], 'at least one names the customer');
+
+    /* A party that cannot be named must report unknown, never zero. */
+    $S = \Twiza\Solidarity\Domain\Facts\MeasurementState::class;
+    $r->assertSame($S::NO_EVIDENCE_PATH, $P::absenceMeansFor($A::SELLER, 0),
+        'absent seller blame with no denominator is unmeasurable');
+    $r->assertSame($S::NO_EVIDENCE_PATH, $P::absenceMeansFor($A::SELLER, 500),
+        'and stays unmeasurable however much else was measured');
+    $r->assertSame($S::NO_OBSERVATIONS, $P::absenceMeansFor($A::CUSTOMER, 0),
+        'a producible party with no denominator is merely unobserved');
+    $r->assertSame($S::MEASURED, $P::absenceMeansFor($A::CUSTOMER, 12),
+        'and with a denominator it is a real measurement');
+});
+
+/* ── 735. Every catalogue entry is fully governed ──────────────────────── */
+$r->test('735. The fact catalogue is complete, versioned and self-consistent',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Domain\Facts\SellerFactCatalogue::class;
+
+    $r->assertSame([], $C::incompleteEntries(), 'every entry carries every descriptor');
+    $r->assert(strpos($C::VERSION, 'p17d1-seller-facts-') === 0,
+        'the catalogue is versioned');
+    $r->assert(count($C::codes()) > 20, 'the catalogue is not a stub');
+    $r->assert($C::implementedCodes() !== [], 'some facts are implemented');
+    $r->assert($C::refusedCodes() !== [], 'and some are refused on purpose');
+
+    /* A refusal with no reason is the dangerous shape: it looks governed and
+       explains nothing to whoever wants the number next year. */
+    foreach ($C::refusedCodes() as $code) {
+        $entry = $C::entry($code);
+        $r->assert(trim((string) $entry['refusal']) !== '',
+            $code . ' states why it is refused');
+        $r->assert(!$C::isImplemented($code), $code . ' produces nothing');
+        $r->assertSame($C::ABSENCE_UNKNOWN, $entry['absence_means'],
+            $code . ' treats absence as unknown, never as zero');
+        $r->assertSame(false, $entry['zero_is_meaningful'],
+            $code . ' has no meaningful zero');
+    }
+
+    /* The two that this whole phase turns on. */
+    $r->assert(!$C::isImplemented('seller_attributable_failures'),
+        'seller blame is refused, because nothing can evidence it');
+    $r->assert(!$C::isImplemented('customer_rating'),
+        'no rating fact exists — no governed evidence');
+    $r->assert(!$C::isImplemented('accepted_assignments'),
+        'acceptance is refused, because nothing writes it');
+    $r->assert($C::isImplemented('assigned_gmv_ttc'),
+        'customer TTC exposure IS measurable from the order line');
+
+    /* Money facts must say WHICH money they are. Two different amounts must
+       never travel under the same word. */
+    $gmv = $C::entry('assigned_gmv_ttc');
+    $settled = $C::entry('settled_supply_amount');
+    $r->assertSame('customer_tax_incl', $gmv['money_kind'], 'exposure is customer money');
+    $r->assertSame('cooperative_supply', $settled['money_kind'], 'settlement is supply money');
+    $r->assert($gmv['money_kind'] !== $settled['money_kind'],
+        'and the two are never the same quantity');
+});
+
+/* ── 736. No vocabulary of judgement anywhere in the fact layer ────────── */
+$r->test('736. The fact layer scores nothing and ranks nobody',
+function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        '/src/Domain/Facts/MeasuredValue.php',
+        '/src/Domain/Facts/MeasurementState.php',
+        '/src/Domain/Facts/FactGrain.php',
+        '/src/Domain/Facts/FactWindow.php',
+        '/src/Domain/Facts/FactEvidenceSource.php',
+        '/src/Domain/Facts/SellerFactCatalogue.php',
+        '/src/Domain/Facts/SellerResponsibilityPolicy.php',
+        '/src/Infrastructure/Persistence/SellerFactRepository.php',
+        '/src/Application/Facts/SellerFactService.php',
+        '/src/Application/Facts/SellerFactPanel.php',
+    ];
+
+    foreach ($files as $file) {
+        $path = $moduleDir . $file;
+        $r->assert(is_file($path), $file . ' exists');
+        $code = strip_php_comments((string) file_get_contents($path));
+
+        /* Needles assembled from parts so this test file is not itself the
+           thing a future scanner reports (ADR-165). */
+        foreach (['seller' . 'Score', 'reliability' . 'Score', 'quality' . 'Index',
+                  'function rank', 'function score', 'best' . 'Seller',
+                  'recommended' . 'Seller', 'composite' . 'Score'] as $judgement) {
+            $r->assert(stripos($code, $judgement) === false,
+                basename($file) . ' contains no ' . $judgement);
+        }
+
+        /* A measurement layer must not be able to create what it measures —
+           that is how a historical backfill would arrive disguised as a
+           report. */
+        foreach (['INSERT' . ' INTO', 'UPDATE' . ' `', '->insert(', '->update('] as $write) {
+            $r->assert(stripos($code, $write) === false,
+                basename($file) . ' performs no ' . trim($write));
+        }
+
+        /* Nor delete the evidence it reads. */
+        foreach (['DELETE' . ' FROM', 'TRUNC' . 'ATE'] as $destructive) {
+            $r->assert(stripos($code, $destructive) === false,
+                basename($file) . ' emits no ' . $destructive);
+        }
+    }
+});
+
+/* ── 737. Historical money comes from the order line, never the product ── */
+$r->test('737. Historical TTC is never recomputed from today\'s price',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SellerFactRepository.php'));
+
+    /* PrestaShop froze the tax-inclusive line total at the moment of sale.
+       Reading it from the catalogue instead would silently restate every
+       historical figure the next time anybody edits a price. */
+    $r->assert(strpos($code, 'total_price_tax_incl') !== false,
+        'exposure reads the stored tax-inclusive line total');
+
+    foreach (['Product::getPrice', 'getPriceStatic', 'p.`price`', 'product`.`price'] as $wrong) {
+        $r->assert(strpos($code, $wrong) === false,
+            'it never reads ' . $wrong);
+    }
+
+    /* No second tax engine: nothing here multiplies by a rate. */
+    foreach (['tax_rate` *', '* (1 +', 'tax_rate / 100'] as $recompute) {
+        $r->assert(strpos($code, $recompute) === false,
+            'no tax is recomputed (' . trim($recompute) . ')');
+    }
+
+    /* Proration must guard against a zero ordered quantity rather than
+       dividing by it. */
+    $r->assert(strpos($code, 'NULLIF(od.`product_quantity`, 0)') !== false,
+        'a zero ordered quantity yields NULL, not a division error');
+});
+
+/* ── 738. Superseded and released rows never inflate exposure ──────────── */
+$r->test('738. Only active assignments carry quantity and money',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SellerFactRepository.php'));
+
+    /* The exposure query must be gated on the active line key AND on an
+       active status. Summing superseded rows would count a reassigned line
+       under both cooperatives — inflating exposure by exactly the amount
+       that moved away. */
+    $r->assert(substr_count($code, 'active_line_key` IS NOT NULL') >= 2,
+        'both the quantity and the money queries require an active line key');
+
+    $S = \Twiza\Solidarity\Domain\Assignment\AssignmentStatus::class;
+    $r->assert(!$S::isActive($S::SUPERSEDED), 'superseded is not active');
+    $r->assert(!$S::isActive($S::CANCELLED), 'released is not active');
+    $r->assert($S::provesInvolvement($S::SUPERSEDED),
+        'but superseded still proves involvement — history is kept');
+    $r->assert(!$S::provesInvolvement($S::CANCELLED),
+        'while a release proves nothing at all');
+});
+
+/* ── 739. The BO surface inspects; it does not judge ───────────────────── */
+$r->test('739. The facts panel carries no verdict about any cooperative',
+function (TestRunner $r) use ($moduleDir) {
+    $raw = (string) file_get_contents(
+        $moduleDir . '/views/templates/admin/cooperatives.tpl');
+
+    $r->assert(strpos($raw, 'ts_facts') !== false, 'the panel is rendered');
+
+    /* ADR-165 again, in Smarty this time. The template's own comment explains
+       that there is no score and no traffic light — and a scan of the raw file
+       matched those words and reported the explanation as the offence. Only
+       what an employee can actually SEE is scanned. */
+    $markup = (string) preg_replace('/\{\*.*?\*\}/s', '', $raw);
+    $r->assert(strpos($markup, 'traffic') === false,
+        'the comment explaining the rule is not itself scanned');
+
+    /* Neutral language only. Each of these would be a verdict on a
+       cooperative however the caption around it was worded. */
+    foreach (['Best cooperative', 'Reliability:', 'Poor seller', 'Top seller',
+              'Recommended', 'Score:', 'Rating:', 'label-success',
+              'label-danger', 'traffic'] as $verdict) {
+        $r->assert(stripos($markup, $verdict) === false,
+            'the panel shows no "' . $verdict . '"');
+    }
+
+    /* And the unmeasured case must be a sentence, because an empty cell in a
+       column of numbers is read as a zero. */
+    $panel = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Facts/SellerFactPanel.php'));
+    $r->assert(strpos($panel, 'MeasurementState::label') !== false,
+        'an unmeasured fact displays its reason rather than a blank');
+
+    /* The controller decides nothing and holds no SQL. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsCooperativesController.php'));
+
+    foreach (['SELECT ', 'ts_order_line_assignment', 'ts_order_outcome'] as $sql) {
+        $r->assert(strpos($controller, $sql) === false,
+            'the controller holds no ' . trim($sql));
+    }
+});
+
+/* ── 740. Sources with no producer can never become observations ───────── */
+$r->test('740. A source nothing writes to is structurally unmeasurable',
+function (TestRunner $r) {
+    $E = \Twiza\Solidarity\Domain\Facts\FactEvidenceSource::class;
+
+    $r->assert(!$E::hasProducer($E::SELLER_ACCEPTANCE),
+        'nothing in the module writes an acceptance');
+    $r->assert(!$E::hasProducer($E::SELLER_RATING),
+        'and no seller rating exists to read');
+
+    foreach ([$E::ASSIGNMENT_LOG, $E::ORDER_DETAIL, $E::OUTCOME_LOG, $E::DECISION_LOG,
+              $E::FULFILMENT_LOG, $E::SETTLEMENT_LOG, $E::OPPORTUNITY_LOG,
+              $E::COOPERATIVE_RECORD] as $source) {
+        $r->assert($E::hasProducer($source), $source . ' has a producer');
+    }
+
+    /* Every catalogue entry must name a source from this list — a fact with
+       no evidence path is not a fact this phase may produce. */
+    $C = \Twiza\Solidarity\Domain\Facts\SellerFactCatalogue::class;
+
+    foreach ($C::all() as $code => $entry) {
+        $r->assert($E::isValid($entry['evidence']),
+            $code . ' names a known evidence source');
+    }
+});
+
 exit($r->summary());
