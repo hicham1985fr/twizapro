@@ -66,7 +66,7 @@ final class AttributionPolicy
      */
     public static function settle(
         ?string $proposed,
-        ?string $confidence,
+        ?string $attributionEvidence,
         ?int $idSeller,
         bool $sellerWasInvolved,
         ?string $outcome
@@ -75,9 +75,21 @@ final class AttributionPolicy
             return AttributionParty::UNDETERMINED;
         }
 
-        /* A party may only be named by an entry entitled to name one. */
+        /* A party may only be named on evidence ABOUT THE PARTY. Until
+           P17-B.1A this gate read the OUTCOME confidence, which answered a
+           different question and would have let six newly settled outcomes
+           name parties the owner never approved. */
         if (AttributionParty::namesAParty($proposed)
-            && !MappingConfidence::mayNameAParty($confidence)) {
+            && !AttributionEvidence::mayNameAParty($attributionEvidence)) {
+            return AttributionParty::UNDETERMINED;
+        }
+
+        /* Asserting that NOBODY is answerable is a claim too, and a weaker one
+           than naming somebody — but not a free one. Without evidence it
+           degrades to "we cannot tell", never to "nobody's fault". */
+        if ($proposed === AttributionParty::NOT_APPLICABLE
+            && !AttributionEvidence::mayAssertNoParty($attributionEvidence)
+            && self::raisesAttributionQuestion($outcome)) {
             return AttributionParty::UNDETERMINED;
         }
 

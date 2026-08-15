@@ -75,15 +75,18 @@ final class MappingConfidence
         return $value === self::REVIEW_REQUIRED;
     }
 
-    /**
-     * True when the entry may carry a named attribution party.
+    /*
+     * There was a `mayNameAParty()` here until P17-B.1A.
      *
-     * Only SAFE entries may. A REVIEW_REQUIRED entry that also named a party
-     * would be a guess wearing a warning label, and downstream code that read
-     * the party without reading the label would never see the warning.
+     * It answered the wrong question. Outcome confidence says how settled the
+     * OUTCOME is; whether anybody may be NAMED is a separate matter, and while
+     * the two happened to agree the conflation was invisible. It stopped being
+     * invisible the moment the owner approved seven outcomes as settled while
+     * approving no party for six of them: promoting those entries to SAFE would
+     * have granted them permission to name a party, which is exactly what the
+     * approval withheld.
+     *
+     * The question now belongs to `AttributionEvidence::mayNameAParty()`, which
+     * grades the evidence about the PARTY rather than about the outcome.
      */
-    public static function mayNameAParty(?string $value): bool
-    {
-        return $value === self::SAFE;
-    }
 }

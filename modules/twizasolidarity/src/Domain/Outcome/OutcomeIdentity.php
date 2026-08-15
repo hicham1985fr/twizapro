@@ -114,7 +114,8 @@ final class OutcomeIdentity
         string $outcome,
         string $attribution,
         string $confidence,
-        string $provenance
+        string $provenance,
+        string $attributionEvidence = AttributionEvidence::INSUFFICIENT
     ): bool {
         if (!self::isValidScope($scope) || $idOrder <= 0) {
             return false;
@@ -123,7 +124,8 @@ final class OutcomeIdentity
         if (!OutcomeFact::isValid($outcome)
             || !AttributionParty::isValid($attribution)
             || !MappingConfidence::isValid($confidence)
-            || !OutcomeProvenance::isValid($provenance)) {
+            || !OutcomeProvenance::isValid($provenance)
+            || !AttributionEvidence::isValid($attributionEvidence)) {
             return false;
         }
 
@@ -137,10 +139,12 @@ final class OutcomeIdentity
             return false;
         }
 
-        /* A named party may only ride on a settled entry — the same rule
-           `AttributionPolicy` enforces, restated at the storage boundary so
-           that a caller bypassing the policy still cannot write a guess. */
+        /* A named party may only ride on evidence about the party — the same
+           rule `AttributionPolicy` enforces, restated at the storage boundary
+           so that a caller bypassing the policy still cannot write a guess.
+           The repository does not take this value on trust: for mapping-derived
+           facts it reads it back out of the governed map itself. */
         return !AttributionParty::namesAParty($attribution)
-            || MappingConfidence::mayNameAParty($confidence);
+            || AttributionEvidence::mayNameAParty($attributionEvidence);
     }
 }
