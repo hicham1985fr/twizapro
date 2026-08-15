@@ -431,3 +431,84 @@
   </p>
 </div>
 {/if}
+
+{* ═══════════════════════════════════════════════════════════════════════════
+   P17-D1 — measured facts about this cooperative.
+
+   READ-ONLY, AND DELIBERATELY NOT A VERDICT. There is no score, no rank, no
+   percentage of quality and no traffic light: a coloured badge beside a
+   cooperative is a judgement whatever the caption underneath it says.
+
+   The column that matters most is the one saying what was NOT measured. A
+   cooperative with no recorded seller failures because the store cannot record
+   one is not a cooperative that has never failed, and the difference is
+   invisible unless the screen states it.
+   ═══════════════════════════════════════════════════════════════════════════ *}
+{if isset($ts_facts) && $ts_facts.available}
+<div class="panel">
+  <div class="panel-heading">
+    <i class="icon-bar-chart"></i>
+    {l s='Measured facts' d='Modules.Twizasolidarity.Admin'}
+  </div>
+
+  <p class="help-block">
+    {l s='What the evidence can show about this cooperative. These are facts, not an assessment: nothing here ranks cooperatives, scores them or recommends one.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  <p class="help-block">
+    <strong>{l s='Catalogue' d='Modules.Twizasolidarity.Admin'}</strong>
+    <code>{$ts_facts.catalogue_version|escape:'html':'UTF-8'}</code>
+    &nbsp;·&nbsp;
+    <strong>{l s='Window' d='Modules.Twizasolidarity.Admin'}</strong>
+    <code>{$ts_facts.window|escape:'html':'UTF-8'}</code>
+    &nbsp;·&nbsp;
+    {$ts_facts.facts_measured|intval} / {$ts_facts.facts_total|intval}
+    {l s='facts measured' d='Modules.Twizasolidarity.Admin'}
+  </p>
+
+  {if !$ts_facts.seller_responsibility_producible}
+  <p class="help-block">
+    {l s='No governed evidence in this installation can attribute responsibility to a cooperative. Seller-attributable failures are therefore NOT MEASURABLE — which is not the same as none having happened.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+  {/if}
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th style="width:26%">{l s='Fact' d='Modules.Twizasolidarity.Admin'}</th>
+        <th style="width:16%">{l s='Value' d='Modules.Twizasolidarity.Admin'}</th>
+        <th style="width:20%">{l s='Measurement context' d='Modules.Twizasolidarity.Admin'}</th>
+        <th style="width:12%">{l s='Grain' d='Modules.Twizasolidarity.Admin'}</th>
+        <th>{l s='Evidence' d='Modules.Twizasolidarity.Admin'}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {foreach from=$ts_facts.rows item=fact}
+      <tr>
+        <td><code>{$fact.code|escape:'html':'UTF-8'}</code></td>
+        <td>
+          {if $fact.measured}
+            <strong>{$fact.display|escape:'html':'UTF-8'}</strong>
+          {else}
+            {* Never blank. An empty cell in a column of numbers reads as zero. *}
+            <em class="text-muted">{$fact.display|escape:'html':'UTF-8'}</em>
+          {/if}
+        </td>
+        <td class="text-muted">{$fact.context|escape:'html':'UTF-8'}</td>
+        <td class="text-muted"><code>{$fact.grain|escape:'html':'UTF-8'}</code></td>
+        <td class="text-muted">
+          <code>{$fact.evidence|escape:'html':'UTF-8'}</code>
+          {if $fact.refusal}
+            <br><small>{$fact.refusal|escape:'html':'UTF-8'}</small>
+          {/if}
+        </td>
+      </tr>
+      {/foreach}
+    </tbody>
+  </table>
+
+  <p class="help-block">
+    {l s='"Nothing observed yet" becomes a number as the store is used. "No evidence path exists" does not, and will only change when a governed phase builds the evidence.' d='Modules.Twizasolidarity.Admin'}
+  </p>
+</div>
+{/if}

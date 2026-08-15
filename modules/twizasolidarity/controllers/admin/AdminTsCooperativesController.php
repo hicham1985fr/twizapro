@@ -26,7 +26,9 @@ if (!defined('_PS_VERSION_')) {
 }
 
 use Twiza\Solidarity\Application\Capability\CapabilityAdministrationService;
+use Twiza\Solidarity\Application\Facts\SellerFactPanel;
 use Twiza\Solidarity\Domain\Capability\CapabilityOverride;
+use Twiza\Solidarity\Domain\Facts\FactWindow;
 
 class AdminTsCooperativesController extends ModuleAdminController
 {
@@ -148,6 +150,27 @@ class AdminTsCooperativesController extends ModuleAdminController
      *
      * @return array<string, mixed>
      */
+    /**
+     * P17-D1 — the cooperative's measured facts, read-only.
+     *
+     * Lives on this tab rather than behind a new one: the facts are ABOUT a
+     * cooperative, this is where an employee already goes to look at one, and
+     * a new tab would mean a migration for a screen that stores nothing.
+     *
+     * Nothing here judges the cooperative. The panel is a read model over
+     * canonical evidence and writes nothing, so opening it cannot change a
+     * single number it shows.
+     *
+     * @return array<string,mixed>
+     */
+    private function factsPanel(int $idCooperative): array
+    {
+        return (new SellerFactPanel())->forCooperative(
+            $idCooperative,
+            (string) Tools::getValue('ts_fact_window', FactWindow::LIFETIME)
+        );
+    }
+
     private function capabilityPanel(int $idCooperative): array
     {
         if ($idCooperative <= 0) {
@@ -378,6 +401,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             /* SSP-2B — capability administration. Employee-only, one
                capability per submission, and no bulk grant anywhere. */
             'ts_capabilities' => $this->capabilityPanel((int) Tools::getValue('id_ts_cooperative')),
+            'ts_facts' => $this->factsPanel((int) Tools::getValue('id_ts_cooperative')),
             'ts_count' => count($rows),
             'ts_languages' => $languages,
             'ts_default_lang' => $this->defaultLangId,
