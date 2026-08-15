@@ -424,6 +424,14 @@ class DiagnosticsService
             'assignment_missing_provenance' => 'Assignments recorded without policy version or employee',
             'assignment_batch_cooperative_mismatch' => 'Assigned cooperative differs from the one whose stock was consumed',
 
+            /* P17-D2 — assignment-time snapshot evidence. */
+            'assignment_snapshot_rewritten' => 'Code that rewrites what an assignment was made under',
+            'assignment_snapshot_from_request' => 'Assignment-time terms taken from the request instead of the offer',
+            'assignment_snapshot_reads_current_offer' => 'Historical terms read from the offer as it is today',
+            'assignment_capacity_recomputed' => 'Capacity decided outside the canonical eligibility rule',
+            'assignment_snapshot_missing_after_activation' => 'Assignments recorded since activation without lead-time evidence',
+            'assignment_snapshot_lead_time_incoherent' => 'A recorded lead-time range whose maximum is below its minimum',
+
             /* P17-D1 — seller performance facts. */
             'fact_catalogue_incomplete' => 'A seller fact declared without its full governance descriptor',
             'fact_scoring_concept_present' => 'A score, rank or weight concept inside the seller fact layer',
