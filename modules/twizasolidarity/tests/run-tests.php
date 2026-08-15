@@ -29450,6 +29450,19 @@ function (TestRunner $r) use ($moduleDir) {
     }
 });
 
+/* ── 752b. The made-to-order rule survives nullability ──────────────────── */
+$r->test('752b. A made-to-order offer that declared NOTHING is still caught',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/OfferIntegrityRepository.php'));
+
+    /* `max < 1` is NULL in SQL, not true. Once the column became nullable,
+       a made-to-order offer with an UNDECLARED delay slipped past this check
+       entirely — the exact offer the rule exists to catch. */
+    $r->assert(strpos($code, '`preparation_days_max` IS NULL OR o.`preparation_days_max` < 1') !== false,
+        'the made-to-order check is NULL-safe');
+});
+
 /* ── 753. The editing surfaces can express absence ──────────────────────── */
 $r->test('753. Blank is enterable, and an undeclared delay is not shown as 0',
 function (TestRunner $r) use ($moduleDir) {
