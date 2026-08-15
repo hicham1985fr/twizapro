@@ -34,6 +34,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\SettlementIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\IntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AccessIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\AssignmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\DecisionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
@@ -405,6 +406,23 @@ class DiagnosticsService
             'outcome_map_version_not_persisted' => 'Outcomes recorded without a recognisable mapping version',
             'outcome_mapping_logic_duplicated' => 'Order-state meaning decided somewhere other than the governed map',
             'outcome_reachable_from_seller_scoring' => 'Outcome facts reachable from seller scoring or ranking code',
+            /* P17-D0 — order-line seller assignment. */
+            'assignment_automatic_selection_reachable' => 'Code that would choose a seller automatically',
+            'assignment_written_by_observer_or_simulation' => 'Observation or simulation code that can create assignments',
+            'assignment_seller_identity_rewritten' => 'Code that rewrites or deletes recorded seller identity',
+            'assignment_historical_backfill' => 'A migration or script assigning historical orders',
+            'assignment_involvement_treated_as_responsibility' => 'Code deriving seller responsibility from mere involvement',
+            'assignment_duplicate_active' => 'Order lines holding more than one active assignment',
+            'assignment_offer_wrong_cooperative' => 'Assignments citing an offer owned by another cooperative',
+            'assignment_product_mismatch' => 'Assignments whose product differs from the order line',
+            'assignment_quantity_exceeds_line' => 'Order lines assigned beyond the quantity ordered',
+            'assignment_quantity_invalid' => 'Assignments carrying no quantity',
+            'assignment_orphan_order_line' => 'Assignments for order lines that no longer exist',
+            'assignment_orphan_cooperative' => 'Assignments naming a cooperative that no longer exists',
+            'assignment_orphan_offer' => 'Assignments citing an offer that no longer exists',
+            'assignment_missing_provenance' => 'Assignments recorded without policy version or employee',
+            'assignment_batch_cooperative_mismatch' => 'Assigned cooperative differs from the one whose stock was consumed',
+
             /* P17-B.1R — structured cancellation decisions. */
             'decision_reason_proposes_seller' => 'The reason policy now proposes a seller',
             'decision_reason_implies_party' => 'Code that turns a cancellation reason into a responsible party',
@@ -1140,6 +1158,13 @@ class DiagnosticsService
            historical classification. The rest read the decision log. */
         $decisionChecks = new DecisionIntegrityRepository();
         $checks = array_merge($checks, $decisionChecks->runAll());
+
+        /* P17-D0 checks. Five are structural and answer with zero rows —
+           they guard the allocation firewall, the ban on rewriting seller
+           identity, and the P17-B.1 rule that involvement is not
+           responsibility. The rest read the assignment table. */
+        $assignmentChecks = new AssignmentIntegrityRepository();
+        $checks = array_merge($checks, $assignmentChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
