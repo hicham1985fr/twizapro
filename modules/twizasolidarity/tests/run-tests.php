@@ -27668,6 +27668,68 @@ function (TestRunner $r) use ($moduleDir) {
 });
 
 /* ── 702. The two axes cannot be re-conflated ───────────────────────────── */
+/* ── 704. The storage boundary does not believe its caller ──────────────── */
+$r->test('704. The repository reads the evidence from the map, not from the caller',
+function (TestRunner $r) {
+    $repository = new \Twiza\Solidarity\Infrastructure\Persistence\OrderOutcomeRepository();
+    $P = \Twiza\Solidarity\Domain\Outcome\AttributionParty::class;
+    $E = \Twiza\Solidarity\Domain\Outcome\AttributionEvidence::class;
+    $M = \Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap::class;
+
+    /* A mutation making the repository trust `attribution_evidence` from the
+       caller survived the whole suite: every other layer was covered and this
+       one was not. It matters because it is the LAST layer — a caller that
+       bypasses AttributionPolicy entirely reaches it directly.
+
+       State 17's real evidence is INSUFFICIENT. A caller claiming HIGH and
+       naming the customer must still be refused. */
+    $r->assertSame($E::INSUFFICIENT, $M::attributionEvidenceFor(17),
+        'state 17 really does carry insufficient evidence');
+
+    $fact = [
+        'scope' => 'order',
+        'id_order' => 443,
+        'id_order_state' => 17,
+        'id_order_history' => 999999,
+        'outcome' => 'cancelled',
+        'attribution' => $P::CUSTOMER,
+        'confidence' => 'safe',
+        'provenance' => 'order_state_mapping',
+        'map_version' => $M::VERSION,
+        'attribution_evidence' => $E::HIGH,
+        'observed_at' => '2026-05-07 12:00:00',
+    ];
+
+    $refused = false;
+
+    try {
+        $repository->append($fact);
+    } catch (\InvalidArgumentException $e) {
+        $refused = true;
+    }
+
+    $r->assert($refused,
+        'a caller asserting HIGH evidence on state 17 is refused by the boundary');
+
+    /* The same fact naming nobody is coherent, so the refusal is about the
+       PARTY and not about the shape of the call. */
+    $fact['attribution'] = $P::UNDETERMINED;
+    $coherent = \Twiza\Solidarity\Domain\Outcome\OutcomeIdentity::isRecordable(
+        $fact['scope'], $fact['id_order'], null, $fact['outcome'], $fact['attribution'],
+        $fact['confidence'], $fact['provenance'], $M::attributionEvidenceFor(17));
+
+    $r->assert($coherent, 'and the same fact naming nobody is recordable');
+
+    /* A state whose evidence really is HIGH may name its party — proving the
+       boundary reads the map rather than refusing everything. */
+    $r->assertSame($E::HIGH, $M::attributionEvidenceFor(21),
+        'state 21 carries high evidence');
+    $r->assert(\Twiza\Solidarity\Domain\Outcome\OutcomeIdentity::isRecordable(
+        'order', 443, null, 'cancelled', $M::proposedAttributionFor(21), 'safe',
+        'order_state_mapping', $M::attributionEvidenceFor(21)),
+        'so state 21 may name the party its own evidence supports');
+});
+
 $r->test('702. Outcome confidence can never again license a party',
 function (TestRunner $r) {
     $C = \Twiza\Solidarity\Domain\Outcome\MappingConfidence::class;
