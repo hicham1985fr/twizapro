@@ -1,0 +1,5 @@
+
+# PrestaShop regenerates this from the module class on every cache clear.
+# It is machine output, it differs per installation, and it has never been
+# tracked — a3f8 swept it in by an over-broad `git add -A`.
+config_*.xml
