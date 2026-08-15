@@ -26,7 +26,7 @@
  * @license Proprietary
  */
 
-use Twiza\Solidarity\Application\Assignment\OrderLineAssignmentService;
+use Twiza\Solidarity\Application\Assignment\AssignmentWriteRequest;
 use Twiza\Solidarity\Application\Outcome\CancellationDecisionService;
 use Twiza\Solidarity\Application\Outcome\OrderOutcomeObserver;
 use Twiza\Solidarity\Domain\Outcome\AttributionParty;
@@ -139,65 +139,35 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
      */
     private function processAssignment(): bool
     {
-        if (!isset($_SERVER['REQUEST_METHOD'])
-            || strtoupper((string) $_SERVER['REQUEST_METHOD']) !== 'POST') {
-            $this->errors[] = $this->module->t('Assignments can only be made through a form submission.');
+        /* The controller supplies only what a controller can know: the request
+           method from the environment, the employee from the session, and the
+           permission from the tab. Every decision is taken behind the boundary,
+           where a test can reach it — the POST rule used to live here and could
+           not be tested at all. */
+        $result = (new AssignmentWriteRequest())->handle(
+            Tools::isSubmit('submitTsCancelAssignment')
+                ? AssignmentWriteRequest::ACTION_RELEASE
+                : AssignmentWriteRequest::ACTION_ASSIGN,
+            isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : null,
+            isset($this->context->employee->id) ? (int) $this->context->employee->id : 0,
+            $this->viewAccess() && !empty($this->tabAccess['edit']),
+            [
+                'id_order_detail' => (int) Tools::getValue('id_order_detail'),
+                'id_offer' => (int) Tools::getValue('ts_offer'),
+                'quantity' => (int) Tools::getValue('ts_quantity'),
+            ]
+        );
+
+        if (!$result['written']) {
+            $this->errors[] = $this->module->t($result['message']);
 
             return false;
         }
 
-        if (!$this->viewAccess() || empty($this->tabAccess['edit'])) {
-            $this->errors[] = $this->module->t('You do not have permission to assign orders.');
-
-            return false;
-        }
-
-        $idEmployee = isset($this->context->employee->id) ? (int) $this->context->employee->id : 0;
-        $idOrderDetail = (int) Tools::getValue('id_order_detail');
-        $service = new OrderLineAssignmentService();
-
-        if (Tools::isSubmit('submitTsCancelAssignment')) {
-            $result = $service->cancel($idOrderDetail, $idEmployee);
-
-            if ($result['reason'] !== 'cancelled') {
-                $this->errors[] = $result['message'];
-
-                return false;
-            }
-
-            $this->confirmations[] = $this->module->t('The line was released.');
-
-            return true;
-        }
-
-        /* The offer determines the cooperative. Reading the owner here rather
-           than accepting a posted one is what makes "assign A while citing B's
-           offer" impossible from a browser. */
-        $idOffer = (int) Tools::getValue('ts_offer');
-        $idCooperative = $service->cooperativeForOffer($idOffer);
-
-        if ($idCooperative <= 0) {
-            $this->errors[] = $this->module->t('That cooperative offer does not exist.');
-
-            return false;
-        }
-
-        $result = $service->assign($idOrderDetail, $idCooperative, $idOffer,
-            (int) Tools::getValue('ts_quantity'), $idEmployee);
-
-        if (!$result['assigned']) {
-            $this->errors[] = $result['message'];
-
-            return false;
-        }
-
-        $this->confirmations[] = $result['id'] > 0
-            ? $this->module->t('The line was assigned.')
-            : $this->module->t('That assignment was already recorded.');
+        $this->confirmations[] = $this->module->t($result['message']);
 
         return true;
     }
-
     public function renderView()
     {
         if (!$this->viewAccess()) {
