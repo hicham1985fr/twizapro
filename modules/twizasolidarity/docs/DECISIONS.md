@@ -6126,3 +6126,45 @@ CLI only, and its own approval.
   offer table's; the P17-C simulation models capacity on purpose), and each was
   narrowed to what it actually guards — a diagnostic that accuses the innocent
   is one operators learn to ignore.
+
+### ADR-252 — Assignment-time terms live on the assignment row, not in an event table
+
+- **Date.** 2026-08-15 (P17-D2). **Status.** **accepted.**
+- **Context.** P17-D1 refused `capacity_at_assignment` and
+  `lead_time_at_assignment` because the offer is mutable and applying today's
+  terms to past work is rewriting history. Capturing them needed a home. An
+  append-only snapshot table is the reflex answer and sounds more rigorous.
+- **Decision.** Four nullable columns on `ts_order_line_assignment`. An
+  assignment row already IS one decision — append-only, superseded rather than
+  edited, and already carrying three snapshot columns of exactly this kind
+  (price, currency, supply mode). A separate table would have added an orphan
+  class, a second write to keep atomic, and a join to every read, to store facts
+  belonging to precisely one row that can never outlive it.
+- **Consequences.** The assignment and its evidence are ONE INSERT, so no
+  partial state can exist and concurrency needs no new reasoning: the existing
+  active-line unique index already decides who wins, and the loser writes
+  nothing at all. The cost is that the assignment table grows wider with each
+  term a later phase wants to preserve; if that ever becomes many, the table is
+  the wrong shape and this decision should be revisited rather than stretched.
+
+### ADR-253 — A snapshot is what the decision read, not what the row says now
+
+- **Date.** 2026-08-15 (P17-D2). **Status.** **accepted.**
+- **Context.** The dangerous implementation is the obvious one: create the
+  assignment, then read the offer again to record its terms. Between those two
+  reads the cooperative may edit the offer, and the row would then claim the
+  assignment was made under terms it was never judged against — with no way for
+  anybody afterwards to tell.
+- **Decision.** `assign()` reads the offer EXACTLY ONCE. That same array is what
+  `AssignmentPolicy::mayAssign()` judges and what the repository observes the
+  snapshot from. No second query exists anywhere between the decision and the
+  record. Capacity and lead time were added to that one SELECT rather than
+  fetched separately.
+- **Consequences.** The atomicity property is structural rather than
+  transactional, which is stronger: there is no window to lose, not merely a
+  window held closed by a lock. A test isolates `assign()` and asserts one
+  offer read, so a future second read fails the suite rather than silently
+  reopening the gap. Also recorded: capacity and lead time do NOT participate
+  in eligibility here, so the snapshot preserves what was DECLARED and shown to
+  the operator, never a limit that was enforced — and the documentation says so
+  rather than letting the reader assume the stronger claim.
