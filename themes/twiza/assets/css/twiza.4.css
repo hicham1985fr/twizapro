@@ -3096,26 +3096,63 @@ body.modal-open #lp-sticky-cta{ display:none !important; }
    — a CSS `fill` outranks the former, the latter needs `!important`. The row
    is a two-column grid rather than a flex line so that a block WITH a BO
    description still stacks title over description beside one centred icon.
-   Chip, sizes and weights are `.tw-reassure`'s from the homepage. */
+   Chip, sizes and weights are `.tw-reassure`'s from the homepage.
+
+   A row is a <div> when it has no policy page behind it and an <a> when it
+   has — see the theme's displayBlockProduct.tpl override — so every row rule
+   selects `:is(div, a)`. Selecting `> div` alone would silently unstyle the
+   card the day a block is given a link in the back office. */
 .cart-grid-right .blockreassurance_product{ margin-top:14px; padding:4px 18px;
   background:#fff; border:1px solid var(--line); border-radius:var(--radius);
-  box-shadow:var(--shadow-sm); }
-.cart-grid-right .blockreassurance_product > div{ display:grid;
+  box-shadow:var(--shadow-sm);
+  /* The hover tint on a linked row runs edge to edge, so it has to be clipped
+     to the card's radius or it squares off the top and bottom corners.
+     Nothing in this card is built to hang out of it. */
+  overflow:hidden; }
+.cart-grid-right .blockreassurance_product > :is(div, a){ display:grid;
   grid-template-columns:42px 1fr; align-items:center; column-gap:13px;
   margin:0; padding:13px 0; }
-.cart-grid-right .blockreassurance_product > div + div{ border-top:1px solid var(--line-2); }
-.cart-grid-right .blockreassurance_product > div > .item-product{ grid-column:1;
+.cart-grid-right .blockreassurance_product > :is(div, a) + :is(div, a){
+  border-top:1px solid var(--line-2); }
+.cart-grid-right .blockreassurance_product > :is(div, a) > .item-product{ grid-column:1;
   grid-row:1 / -1; align-self:center; float:none; display:flex; align-items:center;
   justify-content:center; width:42px; height:42px; margin:0;
   background:var(--accent-soft); border-radius:50%; }
-.cart-grid-right .blockreassurance_product > div > .item-product svg,
-.cart-grid-right .blockreassurance_product > div > .item-product img{ width:22px; height:22px; }
-.cart-grid-right .blockreassurance_product > div > .item-product svg *{ fill:var(--accent-deep); }
+.cart-grid-right .blockreassurance_product > :is(div, a) > .item-product svg,
+.cart-grid-right .blockreassurance_product > :is(div, a) > .item-product img{ width:22px; height:22px; }
+.cart-grid-right .blockreassurance_product > :is(div, a) > .item-product svg *{ fill:var(--accent-deep); }
 .cart-grid-right .blockreassurance_product .block-title{ grid-column:2; margin:0;
   font-size:14.5px; font-weight:700; line-height:1.3; color:var(--ink) !important; }
-.cart-grid-right .blockreassurance_product > div > p:not(.block-title){ grid-column:2;
+.cart-grid-right .blockreassurance_product > :is(div, a) > p:not(.block-title){ grid-column:2;
   margin:2px 0 0; font-size:13px; line-height:1.45; color:var(--muted) !important; }
 .cart-grid-right .blockreassurance_product > .clearfix{ display:none; }
+
+/* ---- 5b · a linked reassurance row reads as one target ----
+   The 13 August UX report: the whole line must be clickable, not the label
+   alone, with a hover that says so. The row is edge-to-edge inside a card
+   that is padded 18px, so the tint is pulled out by that much and given the
+   padding back — a highlight that stopped short of the card's edge would
+   read as a button sitting inside the row rather than as the row itself.
+   `#main` prefixes the hover colour because `#main a:hover` in this sheet
+   would otherwise repaint the title deep orange over its own tint. */
+.blockreassurance_product > a.br-row--link{ text-decoration:none;
+  transition:background-color .18s ease; }
+.cart-grid-right .blockreassurance_product > a.br-row--link{
+  margin-inline:-18px; padding-inline:18px; }
+#main .blockreassurance_product > a.br-row--link:hover,
+#main .blockreassurance_product > a.br-row--link:focus-visible{
+  background:var(--accent-soft); text-decoration:none; }
+#main .blockreassurance_product > a.br-row--link:hover .block-title,
+#main .blockreassurance_product > a.br-row--link:focus-visible .block-title{
+  color:var(--accent-deep) !important; }
+/* The icon chip is --accent-soft, which is also the hover tint: left alone it
+   dissolves into it and the hovered row loses the circle every other row has.
+   White keeps the rhythm and reads as the row lifting. */
+.cart-grid-right .blockreassurance_product > a.br-row--link:hover > .item-product,
+.cart-grid-right .blockreassurance_product > a.br-row--link:focus-visible > .item-product{
+  background:#fff; }
+.blockreassurance_product > a.br-row--link:focus-visible{
+  outline:2px solid var(--accent-deep); outline-offset:-2px; }
 
 /* ---- 6 · the same summary, on the order page ----
    classic un-cards its own card here: `body#checkout .cart-grid-right .card
