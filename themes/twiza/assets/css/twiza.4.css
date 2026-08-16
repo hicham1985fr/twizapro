@@ -2051,10 +2051,27 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   gap:clamp(28px,4vw,56px); align-items:center; }
 .twiza-model .mimpact__text{ min-width:0; }
 .twiza-model .mimpact__text h2{ font-size:clamp(30px,3.8vw,50px); margin-top:16px; line-height:1.1; }
-.twiza-model .mimpact__media{ margin:0; min-width:0; }
-/* the mockup's organic mask, approximated with an asymmetric radius */
-.twiza-model .mimpact__media img{ width:100%; aspect-ratio:16/10; object-fit:cover;
-  border-radius:56% 44% 48% 52% / 62% 58% 42% 38%; }
+/* The mockup does not float this photograph inside the wrap: it runs off the
+   page, curved on the side that faces the text and cut straight by the edge of
+   the screen. Reproduced here rather than approximated, because the floating
+   version had to be a closed shape, and a closed organic shape at these radii
+   renders as a plain ellipse.
+   The breakout distance is the wrap's own side margin — max(gutter, half the
+   slack left over from --maxw) — and it is scrollbar-safe for the same reason
+   the .section rule at the top of this file is: `vw` counts the scrollbar and
+   the layout does not, so --sbw is taken back out. Getting that wrong here
+   costs a page-level horizontal scrollbar. */
+.twiza-model .mimpact__media{ margin:0; min-width:0;
+  margin-inline-end:calc(-1 * max(var(--gutter), (100vw - var(--sbw) - var(--maxw)) / 2)); }
+/* No fixed ratio: this slot is filled from the back office and takes whatever
+   shape the shop uploads. 16/10 was a landscape box, and the portrait photo
+   that arrived in it lost two thirds of its height to the centre crop — enough
+   to cut the head off the woman the picture is about. A capped height crops
+   the tall ones gently instead, and lets a wide one through untouched; the
+   focal point sits above centre because that is where faces are. */
+.twiza-model .mimpact__media img{ width:100%; height:auto;
+  max-height:clamp(340px, 44vw, 620px); object-fit:cover; object-position:center 26%;
+  border-radius:54% 0 0 46% / 58% 0 0 42%; }
 
 .twiza-model .mfigures{ list-style:none; margin:clamp(28px,3.4vw,46px) 0 0; padding:0;
   display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); }
@@ -2163,6 +2180,12 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   .twiza-model .mpart__media{ overflow:visible; border-radius:0; }
   .twiza-model .mterr__media img,
   .twiza-model .mpart__media img{ border-radius:var(--radius); }
+  /* One column: there is no text beside it for the photograph to lean away
+     from, so it stops breaking out and gives up the one-sided curve — that
+     shape only reads as intentional when something cuts it off. */
+  .twiza-model .mimpact__media{ margin-inline-end:0; }
+  .twiza-model .mimpact__media img{ max-height:clamp(280px, 56vw, 460px);
+    border-radius:var(--radius); }
 
   .twiza-model .mbar--accent{ grid-template-columns:auto minmax(0,1fr) auto; row-gap:14px; }
   .twiza-model .mbar__s{ grid-column:1/-1; max-width:none; padding-inline-start:0;
@@ -2206,7 +2229,9 @@ body.cms-id-14 #wrapper{ padding-top:0; }
 .twiza-model[dir="rtl"] .tlink:hover .arr{ transform:scaleX(-1) translateX(4px); }
 .twiza-model[dir="rtl"] .mtogether::before{ background:linear-gradient(to left,
   var(--cream) 0%, rgba(251,247,240,.94) 34%, rgba(251,247,240,.56) 56%, rgba(251,247,240,0) 82%); }
-.twiza-model[dir="rtl"] .mimpact__media img{ border-radius:44% 56% 52% 48% / 58% 62% 38% 42%; }
+/* The breakout is logical (`margin-inline-end`) and mirrors on its own; the
+   radius is four corners in writing order and cannot. */
+.twiza-model[dir="rtl"] .mimpact__media img{ border-radius:0 54% 46% 0 / 0 58% 42% 0; }
 /* Cairo/El Messiri have no italic — the quote and the script line take weight
    and colour instead, and Arabic needs the extra leading */
 .twiza-model[dir="rtl"] .mquote p,
