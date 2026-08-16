@@ -586,11 +586,12 @@
             {/foreach}
           </ul>
         </div>
+        {* No panel over this photograph. `part_quote` is still a back-office
+           field and still lives in the $T dictionary below, but nothing renders
+           it any more — restore the blockquote here if the card is ever wanted
+           back. *}
         <figure class="mpart__media">
           <img src="{$T.part_img}" alt="" loading="lazy">
-          <blockquote class="mpanel mpanel--quote">
-            <p>{$T.part_quote nofilter}</p>
-          </blockquote>
         </figure>
       </div>
 

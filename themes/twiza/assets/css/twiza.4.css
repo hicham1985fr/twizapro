@@ -2017,14 +2017,6 @@ body.cms-id-14 #wrapper{ padding-top:0; }
 .twiza-model .mpart__media{ position:relative; margin:0; border-radius:var(--radius);
   overflow:hidden; aspect-ratio:5/4; }
 .twiza-model .mpart__media img{ width:100%; height:100%; object-fit:cover; }
-/* the quote panel is inset on both sides, unlike the stats panel it inherits from */
-.twiza-model .mpanel--quote{ inset-inline:5%; bottom:5%; width:auto;
-  border-radius:var(--radius); padding:22px clamp(18px,2vw,26px); }
-.twiza-model .mpanel--quote::before{ content:"\201C"; display:block; font-family:var(--font-head);
-  font-size:40px; line-height:.7; color:var(--accent); }
-.twiza-model .mpanel--quote p{ margin-top:10px; font-family:var(--font-head);
-  font-size:clamp(15px,1.6vw,20px); line-height:1.5; }
-.twiza-model .mpanel--quote p b{ color:var(--accent); font-weight:600; }
 
 .twiza-model .mlogos{ margin-top:clamp(26px,3vw,42px); }
 .twiza-model .mlogos__h{ display:flex; align-items:center; gap:16px; font-family:var(--font-body);
@@ -2175,11 +2167,10 @@ body.cms-id-14 #wrapper{ padding-top:0; }
 
   /* the stats panel stops floating over the photo and becomes its own block */
   .twiza-model .mpanel{ position:static; width:auto; margin-top:14px; border-radius:var(--radius); }
-  .twiza-model .mpanel--quote{ margin-top:14px; }
-  .twiza-model .mterr__media,
-  .twiza-model .mpart__media{ overflow:visible; border-radius:0; }
-  .twiza-model .mterr__media img,
-  .twiza-model .mpart__media img{ border-radius:var(--radius); }
+  /* §7 is not in this list any more: it only needed the escape hatch because a
+     panel sat inside its figure and had to break out of it here. */
+  .twiza-model .mterr__media{ overflow:visible; border-radius:0; }
+  .twiza-model .mterr__media img{ border-radius:var(--radius); }
   /* One column: there is no text beside it for the photograph to lean away
      from, so it stops breaking out and gives up the one-sided curve — that
      shape only reads as intentional when something cuts it off. */
