@@ -6237,3 +6237,41 @@ CLI only, and its own approval.
   and `fulfilled_gmv_ttc` remain refused. A later phase that wants to measure
   fulfilment performance must first build evidence of who performed it —
   and the vocabulary already names the two shapes that evidence could take.
+
+### ADR-257 — The executing party is the platform, and no column claims otherwise
+
+- **Date.** 2026-08-16 (P17-D4). **Status.** **accepted.**
+- **Context.** P17-D3 proved whose GOODS were consumed and deliberately stopped
+  short of claiming whose HANDS did the work. P17-D4 set out to close that gap
+  by recording the executing cooperative at completion.
+- **Decision.** There is no executing cooperative to record, and none is
+  invented. `ts_sales_point` carries no cooperative column, a storage location
+  belongs to a sales point rather than to a cooperative, and
+  `FulfillmentConsumptionService::consume()` refuses a `system` actor and
+  requires an employee. The goods are the cooperative's; the hands are TWIZA's.
+  `EXECUTOR_COOPERATIVE` is therefore declared as an executor kind WITH NO
+  PRODUCER, and `attribution_executor_without_evidence` fails the build if a
+  column or constant ever claims one without the workflow to back it.
+- **Consequences.** The supply/execution distinction is now explicit rather than
+  implied, and the comparisons answer EXECUTOR_UNKNOWN instead of manufacturing
+  a MISMATCH that would blame a cooperative for not performing work it was never
+  asked to perform. No P17-D1 execution fact unlocks. A later phase that gives
+  cooperatives a genuine fulfilment action — a seller portal handover, a
+  cooperative-operated sales point — flips `cooperativeExecutionIsEvidenced()`
+  on its own, because it is computed from the producer list rather than asserted.
+
+### ADR-258 — The recorder of a completion is not its executor
+
+- **Date.** 2026-08-16 (P17-D4). **Status.** **accepted.**
+- **Context.** Every completion is recorded by an authenticated TWIZA employee,
+  and today TWIZA is also the executing party. The two therefore coincide, and
+  a single `completed_by` field would appear to capture both.
+- **Decision.** They are modelled apart. `recorderProvesExecutor()` returns
+  false for every input, the read model reports `recorder` and `executor_kind`
+  as separate fields, and `attribution_recorder_treated_as_executor` guards the
+  boundary.
+- **Consequences.** The day a cooperative gains a fulfilment action, the
+  evidence does not silently keep naming the platform — the recorder stays the
+  employee who pressed the button and the executor becomes a separate,
+  separately-evidenced claim. The cost is two fields where one would do today,
+  which is the cheapest moment to pay it.
