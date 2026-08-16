@@ -299,7 +299,7 @@
      the distance from the start rather than the raw value, and the step is
      signed by the direction.                                                  */
   function selRails() {
-    var rails = [].slice.call(document.querySelectorAll('.twiza-univers .usel__rail'));
+    var rails = [].slice.call(document.querySelectorAll('.twiza-home .usel__rail'));
     if (!rails.length) return;
 
     rails.forEach(function (rail) {

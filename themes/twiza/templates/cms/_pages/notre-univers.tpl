@@ -271,42 +271,13 @@
         <p>{$T.sel_p}</p>
       </div>
 
-      <div class="usel">
-        {foreach $T.selection as $u}
-          <div class="usel__row">
-            <div class="usel__label">
-              <span class="usel__ic"><svg viewBox="0 0 24 24" fill="currentColor">{$DIA nofilter}</svg></span>
-              <h3 class="usel__name">{$u.name}</h3>
-              {if $u.desc}<p class="usel__desc">{$u.desc}</p>{/if}
-              <a class="usel__all" href="{$u.url}">{$T.sel_all} <span class="ar">&rarr;</span></a>
-            </div>
-            {* The rail hides its scrollbar and is driven by the two buttons; it stays
-               focusable and keyboard-scrollable so hiding the bar costs no access, and
-               the buttons only appear once custom.4.js has wired them (.is-ready), so
-               they are never dead controls. *}
-            <div class="usel__rail">
-              <div class="usel__track" tabindex="0" role="group" aria-label="{$u.name|escape:'html':'UTF-8'} — {$T.sel_rail}">
-                {foreach $u.products as $p}
-                  <a class="uprod" href="{$p.url}">
-                    <span class="uprod__media"><img src="{$p.img}" alt="{$p.name}" loading="lazy"></span>
-                    <span class="uprod__body">
-                      <span class="uprod__name">{$p.name}</span>
-                      {if $p.brand}<span class="uprod__brand">{$T.sel_by} {$p.brand}</span>{/if}
-                      <span class="uprod__price">{$p.price nofilter}</span>
-                    </span>
-                  </a>
-                {/foreach}
-              </div>
-              <button class="usel__nav usel__nav--prev" type="button" data-usel-dir="-1" aria-label="{$T.sel_prev}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
-              </button>
-              <button class="usel__nav usel__nav--next" type="button" data-usel-dir="1" aria-label="{$T.sel_next}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-              </button>
-            </div>
-          </div>
-        {/foreach}
-      </div>
+      {include file='_partials/tw-usel.tpl'
+        usel_rows=$T.selection
+        usel_all=$T.sel_all
+        usel_by=$T.sel_by
+        usel_rail=$T.sel_rail
+        usel_prev=$T.sel_prev
+        usel_next=$T.sel_next}
 
       <div class="uband uband--soft">
         <svg class="uband__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>

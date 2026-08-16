@@ -2670,47 +2670,47 @@ body.lang-rtl .twiza-home .tm-cta:hover .arr{ transform:scaleX(-1) translateX(4p
 .twiza-univers .uband .btn{ flex:none; }
 
 /* ---- 4 · SÉLECTION D'EXCEPTION ---- */
-.twiza-univers .usel{ margin-top:clamp(30px,4vw,48px); display:flex; flex-direction:column; gap:clamp(22px,3vw,36px); }
-.twiza-univers .usel__row{ display:grid; grid-template-columns:210px 1fr; gap:clamp(18px,2.4vw,32px); align-items:start; }
-.twiza-univers .usel__row + .usel__row{ border-top:1px solid var(--line); padding-top:clamp(22px,3vw,34px); }
-.twiza-univers .usel__ic{ width:52px; height:52px; border-radius:50%; background:var(--orange-tint); color:var(--accent-deep); display:flex; align-items:center; justify-content:center; }
-.twiza-univers .usel__ic svg{ width:26px; height:26px; }
-.twiza-univers .usel__name{ font-size:23px; font-weight:600; margin:14px 0 0; position:relative; }
-.twiza-univers .usel__name::after{ content:""; display:block; width:30px; height:2px; background:var(--accent); border-radius:2px; margin-top:8px; }
-.twiza-univers .usel__desc{ color:var(--muted); font-size:13.5px; line-height:1.6; margin:12px 0 0; }
-.twiza-univers .usel__all{ display:inline-flex; align-items:center; gap:7px; margin-top:14px; font-size:13.5px; font-weight:600; color:var(--accent-deep); }
-.twiza-univers .usel__all:hover .ar{ transform:translateX(3px); }
-.twiza-univers .usel__rail{ position:relative; min-width:0; }
+.twiza-home .usel{ margin-top:clamp(30px,4vw,48px); display:flex; flex-direction:column; gap:clamp(22px,3vw,36px); }
+.twiza-home .usel__row{ display:grid; grid-template-columns:210px 1fr; gap:clamp(18px,2.4vw,32px); align-items:start; }
+.twiza-home .usel__row + .usel__row{ border-top:1px solid var(--line); padding-top:clamp(22px,3vw,34px); }
+.twiza-home .usel__ic{ width:52px; height:52px; border-radius:50%; background:var(--orange-tint); color:var(--accent-deep); display:flex; align-items:center; justify-content:center; }
+.twiza-home .usel__ic svg{ width:26px; height:26px; }
+.twiza-home .usel__name{ font-size:23px; font-weight:600; margin:14px 0 0; position:relative; }
+.twiza-home .usel__name::after{ content:""; display:block; width:30px; height:2px; background:var(--accent); border-radius:2px; margin-top:8px; }
+.twiza-home .usel__desc{ color:var(--muted); font-size:13.5px; line-height:1.6; margin:12px 0 0; }
+.twiza-home .usel__all{ display:inline-flex; align-items:center; gap:7px; margin-top:14px; font-size:13.5px; font-weight:600; color:var(--accent-deep); }
+.twiza-home .usel__all:hover .ar{ transform:translateX(3px); }
+.twiza-home .usel__rail{ position:relative; min-width:0; }
 /* The rail still scrolls — by swipe, trackpad, keyboard and the two buttons —
    it just does not draw a scrollbar. This is the only horizontal scrollbar the
    site had; the buttons replace it. */
-.twiza-univers .usel__track{ display:flex; gap:16px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x mandatory;
+.twiza-home .usel__track{ display:flex; gap:16px; overflow-x:auto; padding-bottom:6px; scroll-snap-type:x mandatory;
   scrollbar-width:none; -ms-overflow-style:none; scroll-behavior:smooth; }
-.twiza-univers .usel__track::-webkit-scrollbar{ width:0; height:0; display:none; }
-.twiza-univers .usel__track:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:12px; }
+.twiza-home .usel__track::-webkit-scrollbar{ width:0; height:0; display:none; }
+.twiza-home .usel__track:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:12px; }
 
 /* Buttons appear only once the script has wired them, so they are never dead. */
-.twiza-univers .usel__nav{ position:absolute; top:calc(50% - 40px); z-index:2; width:44px; height:44px; padding:0;
+.twiza-home .usel__nav{ position:absolute; top:calc(50% - 40px); z-index:2; width:44px; height:44px; padding:0;
   display:none; align-items:center; justify-content:center;
   border:1px solid var(--line); border-radius:50%; background:#fff; color:var(--accent-deep);
   box-shadow:var(--shadow-sm); cursor:pointer; transition:background .25s,color .25s,border-color .25s,opacity .25s; }
-.twiza-univers .usel__rail.is-ready .usel__nav{ display:flex; }
-.twiza-univers .usel__nav svg{ width:20px; height:20px; }
-.twiza-univers .usel__nav--prev{ inset-inline-start:-14px; }
-.twiza-univers .usel__nav--next{ inset-inline-end:-14px; }
+.twiza-home .usel__rail.is-ready .usel__nav{ display:flex; }
+.twiza-home .usel__nav svg{ width:20px; height:20px; }
+.twiza-home .usel__nav--prev{ inset-inline-start:-14px; }
+.twiza-home .usel__nav--next{ inset-inline-end:-14px; }
 /* a <button>, so classic's `#main a:hover` does not reach it — no #main rule needed */
-.twiza-univers .usel__nav:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; }
-.twiza-univers .usel__nav[disabled]{ opacity:0; pointer-events:none; }
+.twiza-home .usel__nav:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; }
+.twiza-home .usel__nav[disabled]{ opacity:0; pointer-events:none; }
 /* the chevrons point along the reading direction */
-body.lang-rtl .twiza-univers .usel__nav svg{ transform:scaleX(-1); }
-.twiza-univers .uprod{ flex:0 0 200px; scroll-snap-align:start; background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; transition:transform .3s var(--ease),box-shadow .3s,border-color .3s; }
-.twiza-univers .uprod:hover{ transform:translateY(-5px); box-shadow:var(--shadow); border-color:transparent; }
-.twiza-univers .uprod__media{ aspect-ratio:1; overflow:hidden; background:var(--cream); }
-.twiza-univers .uprod__media img{ width:100%; height:100%; object-fit:cover; }
-.twiza-univers .uprod__body{ padding:12px 14px 15px; display:flex; flex-direction:column; gap:3px; }
-.twiza-univers .uprod__name{ font-size:13.5px; font-weight:600; color:var(--ink); line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.7em; }
-.twiza-univers .uprod__brand{ font-size:11.5px; color:var(--muted); }
-.twiza-univers .uprod__price{ font-family:var(--font-head); font-weight:700; font-size:15.5px; color:var(--accent-deep); margin-top:4px; }
+body.lang-rtl .twiza-home .usel__nav svg{ transform:scaleX(-1); }
+.twiza-home .uprod{ flex:0 0 200px; scroll-snap-align:start; background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; display:flex; flex-direction:column; transition:transform .3s var(--ease),box-shadow .3s,border-color .3s; }
+.twiza-home .uprod:hover{ transform:translateY(-5px); box-shadow:var(--shadow); border-color:transparent; }
+.twiza-home .uprod__media{ aspect-ratio:1; overflow:hidden; background:var(--cream); }
+.twiza-home .uprod__media img{ width:100%; height:100%; object-fit:cover; }
+.twiza-home .uprod__body{ padding:12px 14px 15px; display:flex; flex-direction:column; gap:3px; }
+.twiza-home .uprod__name{ font-size:13.5px; font-weight:600; color:var(--ink); line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.7em; }
+.twiza-home .uprod__brand{ font-size:11.5px; color:var(--muted); }
+.twiza-home .uprod__price{ font-family:var(--font-head); font-weight:700; font-size:15.5px; color:var(--accent-deep); margin-top:4px; }
 
 /* ---- 5 · REJOIGNEZ-NOUS ---- */
 .twiza-univers .urej__grid{ display:grid; grid-template-columns:1.05fr .95fr; gap:clamp(28px,4vw,60px); align-items:center; }
@@ -2757,11 +2757,11 @@ body.lang-rtl .twiza-univers .usel__nav svg{ transform:scaleX(-1); }
   .twiza-univers .uhero__foot{ grid-template-columns:1fr; }
   .twiza-univers .usig{ flex-wrap:wrap; }
   .twiza-univers .usig__x{ border-inline-start:0; padding-inline-start:0; }
-  .twiza-univers .usel__row{ grid-template-columns:1fr; }
+  .twiza-home .usel__row{ grid-template-columns:1fr; }
   /* full-width rail: the buttons sit inside it rather than hanging off the
      edges, where the narrowest viewports would clip them */
-  .twiza-univers .usel__nav--prev{ inset-inline-start:6px; }
-  .twiza-univers .usel__nav--next{ inset-inline-end:6px; }
+  .twiza-home .usel__nav--prev{ inset-inline-start:6px; }
+  .twiza-home .usel__nav--next{ inset-inline-end:6px; }
   .twiza-univers .ufinal{ grid-template-columns:1fr; }
 }
 @media (max-width:560px){
@@ -2775,7 +2775,7 @@ body.lang-rtl .twiza-univers .usel__nav svg{ transform:scaleX(-1); }
 /* ---- RTL ---- */
 body.lang-rtl .twiza-univers .ar{ transform:scaleX(-1); }
 body.lang-rtl .twiza-univers .btn:hover .ar,
-body.lang-rtl .twiza-univers .usel__all:hover .ar{ transform:scaleX(-1) translateX(3px); }
+body.lang-rtl .twiza-home .usel__all:hover .ar{ transform:scaleX(-1) translateX(3px); }
 body.lang-rtl .twiza-univers .uflow__step:not(:last-child)::after{ background:repeating-linear-gradient(270deg,var(--accent) 0 6px,transparent 6px 12px); }
 
 /* ════════════════════════════════════════════════════════════════════════
