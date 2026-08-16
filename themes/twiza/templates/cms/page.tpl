@@ -6,7 +6,8 @@
  * from a dedicated, fully translatable theme template, keyed by the CMS id.
  *
  * Map: id 10 → Notre modèle · id 11 → Khémisset · id 12 → Bejaâd ·
- *       id 13 → Nos univers.
+ *       id 13 → Nos univers · id 14 → Territoires (the hub page; 11 and 12 are
+ *       the per-territory pages it links into).
  *       Add new entries as more pages are built.
  *}
 {extends file='page.tpl'}
@@ -22,6 +23,8 @@
     {include file='cms/_pages/territoire.tpl' terr='bejaad'}
   {elseif $cms.id == 13}
     {include file='cms/_pages/notre-univers.tpl'}
+  {elseif $cms.id == 14}
+    {include file='cms/_pages/territoires.tpl'}
   {else}
     <section id="content" class="page-content page-cms page-cms-{$cms.id}">
       {block name='cms_content'}
