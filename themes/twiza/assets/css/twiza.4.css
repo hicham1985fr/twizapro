@@ -3674,3 +3674,12 @@ body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
   body.lang-rtl .twiza-territoires .txoffer__badge{ transform:none; }
 }
 
+/* ---- RTL ---- */
+body.lang-rtl .twiza-territoires .ar{ transform:scaleX(-1); }
+body.lang-rtl .twiza-territoires .btn:hover .ar{ transform:scaleX(-1) translateX(3px); }
+/* the slant is a direction, so it mirrors with the text */
+body.lang-rtl .twiza-territoires .txpanel{ transform:skewX(7deg); }
+body.lang-rtl .twiza-territoires .txpanel:hover{ transform:skewX(7deg) translateY(-6px); }
+body.lang-rtl .twiza-territoires .txpanel__body{ transform:skewX(-7deg); }
+body.lang-rtl .twiza-territoires .txhero__quote::before,
+body.lang-rtl .twiza-territoires .txtrust__quote::before{ content:"”"; }
