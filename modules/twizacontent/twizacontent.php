@@ -1121,6 +1121,27 @@ class Twizacontent extends Module
     }
 
     /** CooperativeMaker's module instance, or null when it is absent or off. */
+    private function cooperativeMaker()
+    {
+        if (!Module::isInstalled('cooperativemaker') || !Module::isEnabled('cooperativemaker')) {
+            return null;
+        }
+        $module = Module::getInstanceByName('cooperativemaker');
+
+        return ($module && method_exists($module, 'prepareCooperatives')) ? $module : null;
+    }
+
+    private function cooperativesListUrl()
+    {
+        $module = $this->cooperativeMaker();
+
+        return ($module && method_exists($module, 'getListUrl')) ? $module->getListUrl() : '';
+    }
+
+    /**
+     * §6 — the cooperatives rail. These records belong to CooperativeMaker, so
+     * they are read through its own presenter rather than re-queried here.
+     */
     public function territoiresDefaults($iso)
     {
         if ($iso === 'ar') {
