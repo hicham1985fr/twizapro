@@ -1,0 +1,22 @@
+TWIZA — NOUVELLE DEMANDE DE PARTENARIAT
+=======================================
+
+Référence          : {reference}
+Reçue le           : {date}
+
+Profil             : {profile}
+Type de partenariat: {partnership}
+Organisation       : {organisation}
+Responsable        : {manager}
+E-mail             : {email}
+Téléphone          : {phone}
+Ville / Territoire : {city}
+Document joint     : {document}
+
+LE PROJET, DANS SES MOTS
+------------------------
+{message}
+
+--
+Envoyé depuis la page « Devenir partenaire » de {shop_name}.
+Répondre à ce message écrit directement au demandeur.
