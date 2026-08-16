@@ -1052,6 +1052,51 @@ class Twizacontent extends Module
      * Reuses the §4 cards for the name, link and tagline so a territory is
      * described the same way twice on the same page.
      */
+    private function territoireProducts($idTerritoire, $idLang)
+    {
+        $idShop = (int) $this->context->shop->id;
+        $sql = 'SELECT DISTINCT p.id_product, pl.name, pl.link_rewrite, p.id_manufacturer,
+                       COALESCE(sale.sale_nbr, 0) AS sold, p.date_add
+                FROM ' . _DB_PREFIX_ . 'cooperative c
+                INNER JOIN ' . _DB_PREFIX_ . 'cooperative_product cp ON cp.id_cooperative = c.id_cooperative
+                INNER JOIN ' . _DB_PREFIX_ . 'product p ON p.id_product = cp.id_product AND p.active = 1
+                INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps ON ps.id_product = p.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1
+                INNER JOIN ' . _DB_PREFIX_ . 'product_lang pl ON pl.id_product = p.id_product AND pl.id_lang = ' . (int) $idLang . ' AND pl.id_shop = ' . $idShop . '
+                LEFT JOIN ' . _DB_PREFIX_ . 'product_sale sale ON sale.id_product = p.id_product
+                WHERE c.id_territoire = ' . (int) $idTerritoire . ' AND c.active = 1
+                ORDER BY sold DESC, p.date_add DESC
+                LIMIT ' . (int) self::TERRITOIRES_RAIL_LIMIT;
+        $rows = Db::getInstance()->executeS($sql);
+        if (!is_array($rows) || !$rows) {
+            return [];
+        }
+
+        $link = $this->context->link;
+        $locale = $this->context->getCurrentLocale();
+        $currencyIso = $this->context->currency->iso_code;
+
+        $out = [];
+        foreach ($rows as $row) {
+            $idProduct = (int) $row['id_product'];
+            $cover = Product::getCover($idProduct);
+            $img = (is_array($cover) && !empty($cover['id_image']))
+                ? $link->getImageLink($row['link_rewrite'], $idProduct . '-' . (int) $cover['id_image'], 'home_default')
+                : $this->themeImgUrl() . 'univers-cuivre.jpg';
+            $price = Product::getPriceStatic($idProduct, true);
+
+            $out[] = [
+                'id' => $idProduct,
+                'name' => $row['name'],
+                'url' => $link->getProductLink($idProduct, $row['link_rewrite'], null, null, (int) $idLang),
+                'img' => $img,
+                'price' => $locale ? $locale->formatPrice($price, $currencyIso) : Tools::displayPrice($price),
+                'brand' => ((int) $row['id_manufacturer'] > 0) ? Manufacturer::getNameById((int) $row['id_manufacturer']) : '',
+            ];
+        }
+        return $out;
+    }
+
+    /** CooperativeMaker's module instance, or null when it is absent or off. */
     public function territoiresDefaults($iso)
     {
         if ($iso === 'ar') {
