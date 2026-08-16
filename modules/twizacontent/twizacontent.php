@@ -850,6 +850,81 @@ class Twizacontent extends Module
         return $this->displayConfirmation($this->l('Contenu de « Nos univers » enregistré.'));
     }
 
+    /* =====================================================================
+       TERRITOIRES HUB (CMS 14)
+
+       The entry point that sits ABOVE the two per-territory experience pages
+       (CMS 11/12): what a territory is worth, what TWIZA offers it, how one is
+       activated, which ones are already on board and what they sell.
+
+       Three of its sections are LIVE and therefore not editable as content:
+         - §4 cards   : one per entry of COOPMAKER_TERRITOIRES, wearing that
+                        territory's own hero photograph. Only the tagline and
+                        the tag list are editable, paired BY POSITION with the
+                        configured territories (same convention as the fixed
+                        per-position icons elsewhere in this module).
+         - §5 rails   : cooperative → id_territoire → assigned products. A
+                        territory with no sellable product is ABSENT, not empty,
+                        so the section grows on its own.
+         - §6 coops   : CooperativeMaker's own records, which stay its property.
+
+       The four hero figures come from the HOMEPAGE record (n_territoires,
+       n_filieres, n_artisans, n_products) so the two pages can never quote
+       different numbers; only their labels are edited here.
+       ===================================================================== */
+
+    private function territoiresScalarKeys()
+    {
+        return [
+            'hero_eyebrow', 'hero_h1', 'hero_p', 'hero_quote', 'hero_cta1', 'hero_cta2', 'hero_map_alt',
+            'off_num', 'off_eyebrow', 'off_h2', 'off_p1', 'off_p2', 'off_p3',
+            'off_kick1', 'off_kick2', 'off_cta', 'off_badge',
+            'act_num', 'act_eyebrow', 'act_h2', 'act_sub', 'act_note1', 'act_note2', 'imp_title', 'act_quote',
+            'tr_num', 'tr_h2', 'tr_p1', 'tr_p2', 'tr_quote', 'tr_card_cta',
+            'tr_soon_t', 'tr_soon_d', 'tr_soon_cta', 'tr_cta',
+            'mk_num', 'mk_eyebrow', 'mk_h2', 'mk_p', 'mk_all', 'mk_disc', 'mk_see',
+            'mk_by', 'mk_rail', 'mk_prev', 'mk_next',
+            'co_num', 'co_h2', 'co_p', 'co_cta', 'co_badge', 'co_disc',
+            'fin_h2', 'fin_sub', 'fin_p1', 'fin_p2', 'fin_flag',
+            'fin_cta1', 'fin_cta2', 'fin_inst_t', 'fin_inst_d',
+        ];
+    }
+
+    private function territoiresRepeatables()
+    {
+        return [
+            // the figure itself comes from the homepage record — label only here
+            'stats'      => ['l'],
+            'off_panels' => ['t', 'd'],
+            // c1..c3 are the three flow chips; the front resolver folds them
+            // back into the `c` list the template walks
+            'steps'      => ['t', 'g', 'd', 'c1', 'c2', 'c3'],
+            'impacts'    => ['t', 'd'],
+            // paired BY POSITION with COOPMAKER_TERRITOIRES; name, link and
+            // photograph are live, so they are not repeated here
+            'cards'      => ['tags', 'desc'],
+            'fin_cards'  => ['t', 'd'],
+            'reassure'   => ['t', 'd'],
+        ];
+    }
+
+    private function territoiresImageMeta()
+    {
+        return [
+            'map'    => $this->l('Héro — carte du Maroc (illustration à fournir)'),
+            'final'  => $this->l('Photo — section finale'),
+            'panel0' => $this->l('Offre — panneau 1 (votre territoire)'),
+            'panel1' => $this->l('Offre — panneau 2 (vos savoir-faire)'),
+            'panel2' => $this->l('Offre — panneau 3 (vos produits)'),
+            'panel3' => $this->l('Offre — panneau 4 (vos marchés)'),
+            'step0'  => $this->l('Activation — étape 1 (identité)'),
+            'step1'  => $this->l('Activation — étape 2 (filières)'),
+            'step2'  => $this->l('Activation — étape 3 (labellisation)'),
+            'step3'  => $this->l('Activation — étape 4 (digitalisation)'),
+            'step4'  => $this->l('Activation — étape 5 (commercialisation)'),
+        ];
+    }
+
     /** The theme's original Univers copy (FR + AR), internal object shape. Ported from notre-univers.tpl. */
     public function universDefaults($iso)
     {
