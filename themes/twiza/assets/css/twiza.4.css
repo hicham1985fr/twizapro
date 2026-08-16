@@ -1244,8 +1244,18 @@ label,.form-control-label{ color:var(--ink); }
 #products .products,.featured-products .products,.product-accessories .products{ gap:30px 26px; }
 /* Listing grid: force a deterministic 3-per-row layout (Bootstrap col-* on the
    miniatures gave only 2 across once the facet sidebar narrowed the content area).
-   CSS grid ignores the col widths; children reset their bootstrap gutters. */
-#js-product-list .products,#products .products{ display:grid; grid-template-columns:repeat(3,1fr); margin:0; }
+   CSS grid ignores the col widths; children reset their bootstrap gutters.
+   The row gap is deliberately the larger of the two — the brief asks for « plus
+   d'espace entre les rangées », and a card is much taller than it is wide, so an
+   equal gap reads as cramped vertically. */
+#js-product-list .products,#products .products{ display:grid; grid-template-columns:repeat(3,1fr);
+  gap:38px 26px; margin:0; }
+/* A listing row is only as tall as its tallest card, and a card with a rating
+   line is taller than one without. `stretch` (the grid default) then leaves the
+   short card's button floating mid-air; the card fills the row instead and its
+   `margin-top:auto` foot pins the price and the buttons to the bottom, so the
+   « Ajouter au panier » buttons line up across the row whatever sits above them. */
+#js-product-list .products>.product,#products .products>.product{ align-self:stretch; }
 #js-product-list .products>.product,#products .products>.product,
 #js-product-list .products>.js-product,#products .products>.js-product{
   width:100%; max-width:100%; flex:none; margin:0; padding:0; }
