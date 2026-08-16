@@ -262,12 +262,15 @@ class Twizacontent extends Module
         if (Tools::isSubmit('submitTwizaUnivers')) {
             $output .= $this->saveUnivers();
         }
+        if (Tools::isSubmit('submitTwizaTerritoires')) {
+            $output .= $this->saveTerritoires();
+        }
         if (Tools::isSubmit('submitTwizaFooter')) {
             $output .= $this->saveFooter();
         }
 
         $page = Tools::getValue('tw_page');
-        if (!in_array($page, ['home', 'model', 'univers', 'terr_khemisset', 'terr_bejaad', 'footer', 'dyn'], true)) {
+        if (!in_array($page, ['home', 'model', 'univers', 'territoires', 'terr_khemisset', 'terr_bejaad', 'footer', 'dyn'], true)) {
             $page = 'home';
         }
 
@@ -289,6 +292,8 @@ class Twizacontent extends Module
             $output .= $this->renderModelForm();
         } elseif ($page === 'univers') {
             $output .= $this->renderUniversForm();
+        } elseif ($page === 'territoires') {
+            $output .= $this->renderTerritoiresForm();
         } elseif ($page === 'footer') {
             $output .= $this->renderFooterForm();
         } else {
@@ -312,6 +317,7 @@ class Twizacontent extends Module
             'home' => $this->l('Accueil'),
             'model' => $this->l('Notre modèle'),
             'univers' => $this->l('Nos univers'),
+            'territoires' => $this->l('Territoires (hub)'),
             'terr_khemisset' => $this->l('Territoire · Khémisset'),
             'terr_bejaad' => $this->l('Territoire · Bejaâd'),
             'footer' => $this->l('Pied de page'),
@@ -927,6 +933,141 @@ class Twizacontent extends Module
         ];
     }
 
+    private function territoiresFormGroups()
+    {
+        $text = 'text';
+        $area = 'textarea';
+        return [
+            [
+                'title' => $this->l('1 · Héro'),
+                'scalars' => [
+                    ['hero_eyebrow', $this->l('Surtitre'), $text],
+                    ['hero_h1', $this->l('Titre principal (balise <em> autorisée)'), $area],
+                    ['hero_p', $this->l('Texte (balise <br> autorisée)'), $area],
+                    ['hero_quote', $this->l('Citation'), $area],
+                    ['hero_cta1', $this->l('Bouton 1'), $text],
+                    ['hero_cta2', $this->l('Bouton 2'), $text],
+                    ['hero_map_alt', $this->l('Carte — texte alternatif (accessibilité)'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'stats', 'label' => $this->l('Chiffres clés — libellés (4 ; les nombres se règlent dans l\'onglet « Accueil »)'), 'cols' => [['l', $this->l('Libellé'), $text]]],
+                ],
+                'images' => ['map'],
+                'note' => $this->l('La carte du Maroc composée de photos est une illustration à fournir : tant qu\'elle n\'est pas téléversée, le héro affiche une photographie de remplacement.'),
+            ],
+            [
+                'title' => $this->l('2 · Notre offre aux territoires'),
+                'scalars' => [
+                    ['off_num', $this->l('Numéro de section'), $text],
+                    ['off_eyebrow', $this->l('Surtitre'), $text],
+                    ['off_h2', $this->l('Titre (balises <em> et <br> autorisées)'), $area],
+                    ['off_p1', $this->l('Paragraphe 1'), $area],
+                    ['off_p2', $this->l('Paragraphe 2 (balise <b> autorisée)'), $area],
+                    ['off_p3', $this->l('Paragraphe 3'), $area],
+                    ['off_kick1', $this->l('Accroche — ligne 1'), $text],
+                    ['off_kick2', $this->l('Accroche — ligne 2 (orange)'), $text],
+                    ['off_cta', $this->l('Bouton'), $text],
+                    ['off_badge', $this->l('Médaillon rond (balises <b> et <br> autorisées)'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'off_panels', 'label' => $this->l('Panneaux (4 — icône + photo fixes selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Sous-titre'), $text]]],
+                ],
+                'images' => ['panel0', 'panel1', 'panel2', 'panel3'],
+            ],
+            [
+                'title' => $this->l('3 · Le modèle d\'activation'),
+                'scalars' => [
+                    ['act_num', $this->l('Numéro de section'), $text],
+                    ['act_eyebrow', $this->l('Surtitre'), $text],
+                    ['act_h2', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['act_sub', $this->l('Sous-titre'), $area],
+                    ['act_note1', $this->l('Encart latéral — texte 1'), $area],
+                    ['act_note2', $this->l('Encart latéral — texte 2 (balise <b> autorisée)'), $area],
+                    ['imp_title', $this->l('Bandeau impact — titre'), $text],
+                    ['act_quote', $this->l('Citation de fin (balise <em> autorisée)'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'steps', 'label' => $this->l('Étapes (5 — icône + photo fixes selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['g', $this->l('Accroche'), $text], ['d', $this->l('Description'), $area], ['c1', $this->l('Jalon 1'), $text], ['c2', $this->l('Jalon 2'), $text], ['c3', $this->l('Jalon 3'), $text]]],
+                    ['grp' => 'impacts', 'label' => $this->l('Impact mesurable (5 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Détail'), $text]]],
+                ],
+                'images' => ['step0', 'step1', 'step2', 'step3', 'step4'],
+            ],
+            [
+                'title' => $this->l('4 · Des territoires qui nous font confiance'),
+                'scalars' => [
+                    ['tr_num', $this->l('Numéro de section'), $text],
+                    ['tr_h2', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['tr_p1', $this->l('Paragraphe 1'), $area],
+                    ['tr_p2', $this->l('Paragraphe 2'), $area],
+                    ['tr_quote', $this->l('Citation latérale'), $area],
+                    ['tr_card_cta', $this->l('Libellé du lien des cartes'), $text],
+                    ['tr_soon_t', $this->l('Carte « à venir » — titre'), $text],
+                    ['tr_soon_d', $this->l('Carte « à venir » — texte'), $area],
+                    ['tr_soon_cta', $this->l('Carte « à venir » — libellé'), $text],
+                    ['tr_cta', $this->l('Bouton de fin'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'cards', 'label' => $this->l('Cartes territoire — une ligne par territoire, dans l\'ordre de la configuration CooperativeMaker'), 'cols' => [['tags', $this->l('Mots-clés (séparés par ·)'), $text], ['desc', $this->l('Texte'), $area]]],
+                ],
+                'images' => [],
+                'note' => $this->l('Le nom, le lien et la photographie de chaque carte sont repris automatiquement de la page du territoire concerné. Un nouveau territoire apparaît tout seul sur la page ; il faut en revanche ajouter une ligne ici pour lui donner un texte.'),
+            ],
+            [
+                'title' => $this->l('5 · La marketplace des territoires'),
+                'scalars' => [
+                    ['mk_num', $this->l('Numéro de section'), $text],
+                    ['mk_eyebrow', $this->l('Surtitre'), $text],
+                    ['mk_h2', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['mk_p', $this->l('Texte'), $area],
+                    ['mk_all', $this->l('Puce « tous les territoires »'), $text],
+                    ['mk_disc', $this->l('Libellé « Découvrir »'), $text],
+                    ['mk_see', $this->l('Libellé « Voir tous les produits de »'), $text],
+                    ['mk_by', $this->l('Libellé « Par » (marque)'), $text],
+                    ['mk_rail', $this->l('Accessibilité — nom du carrousel'), $text],
+                    ['mk_prev', $this->l('Accessibilité — bouton précédent'), $text],
+                    ['mk_next', $this->l('Accessibilité — bouton suivant'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Les produits sont repris automatiquement des coopératives rattachées à chaque territoire. Un territoire sans produit vendable n\'apparaît pas.'),
+            ],
+            [
+                'title' => $this->l('6 · Les coopératives'),
+                'scalars' => [
+                    ['co_num', $this->l('Numéro de section'), $text],
+                    ['co_h2', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['co_p', $this->l('Texte'), $area],
+                    ['co_badge', $this->l('Pastille des cartes'), $text],
+                    ['co_disc', $this->l('Libellé du lien des cartes'), $text],
+                    ['co_cta', $this->l('Bouton de fin'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Les coopératives affichées sont celles de CooperativeMaker ; elles se gèrent depuis son propre onglet.'),
+            ],
+            [
+                'title' => $this->l('7 · Et si la prochaine histoire était la vôtre'),
+                'scalars' => [
+                    ['fin_h2', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['fin_sub', $this->l('Sous-titre'), $area],
+                    ['fin_p1', $this->l('Paragraphe 1 (balise <br> autorisée)'), $area],
+                    ['fin_p2', $this->l('Paragraphe 2 (balise <b> autorisée)'), $area],
+                    ['fin_flag', $this->l('Fanion sur la photo (balise <br> autorisée)'), $area],
+                    ['fin_cta1', $this->l('Bouton 1'), $text],
+                    ['fin_cta2', $this->l('Bouton 2'), $text],
+                    ['fin_inst_t', $this->l('Encart institutions — titre'), $text],
+                    ['fin_inst_d', $this->l('Encart institutions — texte (balise <b> autorisée)'), $area],
+                ],
+                'repeat' => [
+                    ['grp' => 'fin_cards', 'label' => $this->l('Bénéfices (3 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $area]]],
+                    ['grp' => 'reassure', 'label' => $this->l('Réassurance (5 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Détail'), $text]]],
+                ],
+                'images' => ['final'],
+            ],
+        ];
+    }
+
+    /** Internal object-shaped values (defaults ⊕ stored) for a language — used by front + BO form. */
     private function getTerritoiresStored($idLang)
     {
         $iso = $this->isoOf($idLang);
@@ -1245,6 +1386,119 @@ class Twizacontent extends Module
         return $out;
     }
 
+    private function renderTerritoiresForm()
+    {
+        $langs = Language::getLanguages(true);
+        $perLang = [];
+        foreach ($langs as $l) {
+            $perLang[(int) $l['id_lang']] = $this->getTerritoiresStored((int) $l['id_lang']);
+        }
+
+        $groups = $this->territoiresFormGroups();
+        $imgMeta = $this->territoiresImageMeta();
+        $imgMap = json_decode(Configuration::get('TWIZA_TERRITOIRES_IMG'), true) ?: [];
+
+        foreach ($groups as &$g) {
+            $imgs = [];
+            foreach ($g['images'] as $slot) {
+                $imgs[] = [
+                    'slot' => $slot,
+                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
+                    'url' => $this->resolveImg('territoires', $slot, isset(self::TERRITOIRES_IMG_SLOTS[$slot]) ? self::TERRITOIRES_IMG_SLOTS[$slot] : '', $imgMap),
+                ];
+            }
+            $g['images'] = $imgs;
+        }
+        unset($g);
+
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=territoires',
+            'tw_langs' => $langs,
+            'tw_ref_lang' => (int) $langs[0]['id_lang'],
+            'tw_groups' => $groups,
+            'tw_values' => $perLang,
+            'tw_page_url' => $this->context->link->getCMSLink(self::TERRITOIRES_CMS),
+            'tw_panel_title' => $this->l('Territoires (hub)'),
+            'tw_submit_name' => 'submitTwizaTerritoires',
+            'tw_terr' => '',
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
+    }
+
+    private function saveTerritoires()
+    {
+        $langs = Language::getLanguages(true);
+        $post = Tools::getValue('m');
+        if (!is_array($post)) {
+            $post = [];
+        }
+        $scalarKeys = $this->territoiresScalarKeys();
+        $repeatables = $this->territoiresRepeatables();
+
+        $values = [];
+        foreach ($langs as $l) {
+            $id = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($scalarKeys as $k) {
+                $rec[$k] = isset($post[$k][$id]) ? trim($post[$k][$id]) : '';
+            }
+            foreach ($repeatables as $grp => $cols) {
+                $rec[$grp] = [];
+                $rows = isset($post[$grp]) && is_array($post[$grp]) ? $post[$grp] : [];
+                foreach ($rows as $row) {
+                    $r = [];
+                    foreach ($cols as $c) {
+                        $r[$c] = isset($row[$c][$id]) ? trim($row[$c][$id]) : '';
+                    }
+                    $rec[$grp][] = $r;
+                }
+            }
+            $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
+        }
+        Configuration::updateValue('TWIZA_TERRITOIRES', $values);
+
+        // images
+        $this->ensureUploadDir('territoires');
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/territoires/';
+        $imgMap = json_decode(Configuration::get('TWIZA_TERRITOIRES_IMG'), true) ?: [];
+        $errors = [];
+        foreach (array_keys(self::TERRITOIRES_IMG_SLOTS) as $slot) {
+            $field = 'img_' . $slot;
+            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
+                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
+                if ($err) {
+                    $errors[] = $slot . ': ' . $err;
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
+                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
+                $filename = $slot . '-' . time() . '.' . $ext;
+                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
+                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                        @unlink($dir . $imgMap[$slot]);
+                    }
+                    $imgMap[$slot] = $filename;
+                } else {
+                    $errors[] = $slot . ': ' . $this->l('upload failed');
+                }
+            }
+            if (Tools::getValue('reset_' . $slot)) {
+                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
+                    @unlink($dir . $imgMap[$slot]);
+                }
+                unset($imgMap[$slot]);
+            }
+        }
+        Configuration::updateValue('TWIZA_TERRITOIRES_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
+
+        if ($errors) {
+            return $this->displayError(implode('<br>', $errors));
+        }
+        return $this->displayConfirmation($this->l('Contenu de « Territoires » enregistré.'));
+    }
+
+    /** The theme's original Territoires copy (FR + AR), internal object shape. Ported from cms/_pages/territoires.tpl. */
     public function territoiresDefaults($iso)
     {
         if ($iso === 'ar') {
