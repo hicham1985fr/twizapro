@@ -3533,3 +3533,27 @@ body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
 .twiza-territoires .txtrust__foot{ margin-top:clamp(24px,3vw,40px); display:flex; flex-direction:column; align-items:center; }
 .twiza-territoires .txtrust__foot .txoffer__sep{ width:min(420px,100%); }
 
+/* ---- 5 · LA MARKETPLACE DES TERRITOIRES ---- */
+.twiza-territoires .txmk__h2{ font-size:clamp(30px,4vw,52px); line-height:1.06; margin:12px 0 0; }
+.twiza-territoires .txmk__p{ color:var(--muted); font-size:14.5px; line-height:1.74; margin:16px 0 0; max-width:620px; }
+.twiza-territoires .txchipbar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:clamp(20px,2.4vw,30px); }
+.twiza-territoires .txchipbar__all{ background:var(--accent); color:#fff; border-radius:99px; padding:7px 16px; font-size:12.5px; font-weight:600; }
+.twiza-territoires .txchipbar__c{ background:#fff; border:1px solid var(--line); color:var(--muted); border-radius:99px; padding:7px 16px; font-size:12.5px; text-decoration:none; transition:color .3s var(--ease), border-color .3s var(--ease); }
+.twiza-territoires .txchipbar__c:hover{ color:var(--accent-deep); border-color:var(--accent); }
+
+.twiza-territoires .txrail{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); padding:clamp(16px,2vw,24px); margin-top:clamp(18px,2.2vw,28px); scroll-margin-top:calc(var(--tw-header-h) + 16px); }
+.twiza-territoires .txrail__head{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding-bottom:14px; border-bottom:1px solid var(--line-2); }
+.twiza-territoires .txrail__ic{ width:44px; height:44px; flex:none; border-radius:12px; background:var(--orange-tint); border:1px solid var(--orange-soft); display:grid; place-items:center; color:var(--accent); }
+.twiza-territoires .txrail__ic svg{ width:24px; height:24px; }
+.twiza-territoires .txrail__body{ flex:1 1 240px; min-width:0; }
+.twiza-territoires .txrail__t{ font-size:clamp(19px,2.1vw,25px); letter-spacing:.02em; text-transform:uppercase; margin:0; }
+.twiza-territoires .txrail__d{ color:var(--muted); font-size:13px; line-height:1.55; margin:4px 0 0; }
+.twiza-territoires .txrail__all{ font-size:12.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-deep); font-weight:600; text-decoration:none; }
+.twiza-territoires .txrail__all:hover{ text-decoration:underline; }
+/* the shared .usel rail carries its own label column; inside a txrail the head
+   above already names the territory, so the column is dropped and the track
+   takes the full width */
+.twiza-territoires .txrail .usel__row{ grid-template-columns:1fr; }
+.twiza-territoires .txrail .usel__label{ display:none; }
+.twiza-territoires .txrail .usel{ margin-top:4px; }
+
