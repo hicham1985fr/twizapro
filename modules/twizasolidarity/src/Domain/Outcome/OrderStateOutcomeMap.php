@@ -149,10 +149,10 @@ final class OrderStateOutcomeMap
             AttributionEvidence::HIGH,
             'Confirmed with a scheduled delivery date. A confirmation that carries a date is still a confirmation.'],
 
-        13 => ['0-Nouvelle commande', OutcomeFact::ORDER_PLACED,
+        13 => ['Nouvelle commande', OutcomeFact::ORDER_PLACED,
             AttributionParty::NOT_APPLICABLE, MappingConfidence::SAFE,
             AttributionEvidence::HIGH,
-            'Intake. Every one of the 602 orders begins here, without exception — the single entry point of the whole graph.'],
+            'Intake. Every one of the 602 orders begins here, without exception — the single entry point of the whole graph. Renamed 2026-08-16 from "0-Nouvelle commande": the customer read the sorting prefix in their order list and in the RGPD export. Only the French label changed; the state, its id and its behaviour did not, which is why the entry is re-baselined here rather than left to report drift.'],
 
         14 => ['1 Appel 2 NA', OutcomeFact::CUSTOMER_CONTACT_ATTEMPTED,
             AttributionParty::NOT_APPLICABLE, MappingConfidence::SAFE,
