@@ -2008,15 +2008,14 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   gap:clamp(28px,4vw,56px); align-items:center; }
 .twiza-model .mpart__text{ min-width:0; }
 .twiza-model .mpart__text h2{ font-size:clamp(28px,3.4vw,46px); margin-top:16px; line-height:1.12; }
-/* 5/4, not the square this started as. The square was a guess made while the
-   slot held a placeholder; the photograph that landed in it is a 4:3 group
-   shot, and a square crop threw away a sixth of its width — people at both
-   ends of the frame — while making the panel tall enough that the quote card
-   sat over the only part left worth seeing. 5/4 is the mockup's own
-   proportion and costs the picture almost nothing. */
+/* No fixed ratio at all. Every ratio tried here — square, then the mockup's
+   5/4 — was a box the photograph had to be cut down to fit, and each one was
+   still visibly a crop. Nothing overlays this figure any more, so it has no
+   reason to hold a shape of its own: it takes the shape of whatever the shop
+   uploads and loses no pixel of it. */
 .twiza-model .mpart__media{ position:relative; margin:0; border-radius:var(--radius);
-  overflow:hidden; aspect-ratio:5/4; }
-.twiza-model .mpart__media img{ width:100%; height:100%; object-fit:cover; }
+  overflow:hidden; }
+.twiza-model .mpart__media img{ width:100%; height:auto; }
 
 .twiza-model .mlogos{ margin-top:clamp(26px,3vw,42px); }
 .twiza-model .mlogos__h{ display:flex; align-items:center; gap:16px; font-family:var(--font-body);
@@ -2055,14 +2054,14 @@ body.cms-id-14 #wrapper{ padding-top:0; }
    costs a page-level horizontal scrollbar. */
 .twiza-model .mimpact__media{ margin:0; min-width:0;
   margin-inline-end:calc(-1 * max(var(--gutter), (100vw - var(--sbw) - var(--maxw)) / 2)); }
-/* No fixed ratio: this slot is filled from the back office and takes whatever
-   shape the shop uploads. 16/10 was a landscape box, and the portrait photo
-   that arrived in it lost two thirds of its height to the centre crop — enough
-   to cut the head off the woman the picture is about. A capped height crops
-   the tall ones gently instead, and lets a wide one through untouched; the
-   focal point sits above centre because that is where faces are. */
+/* No fixed ratio and no height cap: this slot is filled from the back office
+   and takes whatever shape the shop uploads, at full height. 16/10 was a
+   landscape box and the portrait photograph that arrived in it lost two thirds
+   of its height to the centre crop — enough to cut the head off the woman the
+   picture is about. A cap was the first answer and it was still a crop, just a
+   smaller one, so the cap is gone too. The band grows with a tall photograph
+   instead of trimming it; the text column beside it centres on its own. */
 .twiza-model .mimpact__media img{ width:100%; height:auto;
-  max-height:clamp(340px, 44vw, 620px); object-fit:cover; object-position:center 26%;
   border-radius:54% 0 0 46% / 58% 0 0 42%; }
 
 .twiza-model .mfigures{ list-style:none; margin:clamp(28px,3.4vw,46px) 0 0; padding:0;
@@ -2138,8 +2137,7 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   .twiza-model .mimpact__grid{ grid-template-columns:minmax(0,1fr); }
   /* the photograph leads on a narrow screen everywhere it led on a wide one */
   .twiza-model .msoul__media,
-  .twiza-model .mterr__media,
-  .twiza-model .mpart__media{ aspect-ratio:16/11; }
+  .twiza-model .mterr__media{ aspect-ratio:16/11; }
 
   .twiza-model .mstats{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px;
     background:transparent; border:0; box-shadow:none; overflow:visible; }
@@ -2175,7 +2173,11 @@ body.cms-id-14 #wrapper{ padding-top:0; }
      from, so it stops breaking out and gives up the one-sided curve — that
      shape only reads as intentional when something cuts it off. */
   .twiza-model .mimpact__media{ margin-inline-end:0; }
-  .twiza-model .mimpact__media img{ max-height:clamp(280px, 56vw, 460px);
+  /* One column hands this figure the full width of the wrap, and a portrait
+     photograph at full width is nearly 1300px tall on a tablet. Bound the
+     WIDTH, never the height: the picture stays whole, it just stops being the
+     size of a screen and a half. */
+  .twiza-model .mimpact__media img{ width:min(100%,520px); margin-inline:auto;
     border-radius:var(--radius); }
 
   .twiza-model .mbar--accent{ grid-template-columns:auto minmax(0,1fr) auto; row-gap:14px; }
