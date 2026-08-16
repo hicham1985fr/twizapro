@@ -3550,6 +3550,9 @@ body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
 .twiza-territoires .txtrust__foot .txoffer__sep{ width:min(420px,100%); }
 
 /* ---- 5 · LA MARKETPLACE DES TERRITOIRES ---- */
+/* the homepage links straight here (#marketplace), so the section clears the
+   fixed header the same way its rails do */
+.twiza-territoires .txmk{ scroll-margin-top:calc(var(--tw-header-h) + 16px); }
 .twiza-territoires .txmk__h2{ font-size:clamp(30px,4vw,52px); line-height:1.06; margin:12px 0 0; }
 .twiza-territoires .txmk__p{ color:var(--muted); font-size:14.5px; line-height:1.74; margin:16px 0 0; max-width:620px; }
 .twiza-territoires .txchipbar{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:clamp(20px,2.4vw,30px); }
