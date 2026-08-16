@@ -3340,3 +3340,64 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
     transition:none !important;
   }
 }
+
+/* ============================================================
+   TERRITOIRES — hub page (CMS id 14)  ·  .twiza-territoires
+   The per-territory pages (11/12) keep their own "earth" register
+   (.twiza-territory / .tp-*); this one is the editorial hub above them.
+   ============================================================ */
+.twiza-territoires{ --tx-ink:#241E18; --tx-sand:#FAF4EA; }
+.twiza-territoires h1,.twiza-territoires h2,.twiza-territoires h3{ color:var(--tx-ink); font-family:var(--font-head); }
+.twiza-territoires h1 em,.twiza-territoires h2 em{ color:var(--accent-deep); font-style:normal; }
+.twiza-territoires .dia{ width:14px; height:14px; color:var(--accent); flex:none; }
+.twiza-territoires .ar{ display:inline-block; transition:transform .3s var(--ease); }
+.twiza-territoires .btn:hover .ar{ transform:translateX(3px); }
+.twiza-territoires .btn__ic{ width:19px; height:19px; flex:none; margin-inline-end:2px; }
+.twiza-territoires .btn{ display:inline-flex; align-items:center; gap:9px; }
+.twiza-territoires .eyebrow{ color:var(--accent-deep); }
+
+/* The section counter ("02", "03"…) — an outlined figure with a short rule
+   under it, exactly as drawn. Decorative, so it is hidden from screen readers
+   by being pure CSS content on an empty element in the markup. */
+.twiza-territoires .txnum{
+  font-family:var(--font-head); font-size:clamp(38px,4.6vw,58px); line-height:1;
+  color:var(--cream-2); font-weight:700; margin-bottom:10px; user-select:none;
+}
+.twiza-territoires .txnum i{ display:block; width:34px; height:2px; border-radius:2px; background:var(--accent); margin-top:14px; }
+
+/* ---- 1 · HÉRO ---- */
+.twiza-territoires .txhero{ background:linear-gradient(180deg,#fff 0%,var(--tx-sand) 100%); padding-block:clamp(34px,5vw,70px) 0; overflow:hidden; }
+.twiza-territoires .txhero__grid{ display:grid; grid-template-columns:.92fr 1.08fr; gap:clamp(24px,4vw,56px); align-items:center; }
+.twiza-territoires .txhero__h1{ font-size:clamp(38px,5.6vw,72px); line-height:1.02; margin:18px 0 0; letter-spacing:-.015em; }
+.twiza-territoires .txhero__rule{ display:flex; align-items:center; gap:8px; margin:24px 0 0; }
+.twiza-territoires .txhero__rule i{ width:46px; height:2px; border-radius:2px; background:var(--accent); }
+.twiza-territoires .txhero__rule i.o{ width:16px; }
+.twiza-territoires .txhero__rule svg{ width:13px; height:13px; color:var(--accent); }
+.twiza-territoires .txhero__p{ color:var(--muted); font-size:15.5px; line-height:1.78; margin:22px 0 0; max-width:470px; }
+.twiza-territoires .txhero__quote{
+  position:relative; margin:26px 0 0; padding-inline-start:30px; max-width:470px;
+  font-family:var(--font-head); font-size:clamp(16px,1.6vw,18.5px); line-height:1.5; color:var(--tx-ink);
+}
+.twiza-territoires .txhero__quote::before{
+  content:"“"; position:absolute; inset-inline-start:0; top:-10px;
+  font-family:var(--font-head); font-size:44px; line-height:1; color:var(--accent);
+}
+.twiza-territoires .txhero__cta{ display:flex; flex-wrap:wrap; gap:12px; margin-top:30px; }
+.twiza-territoires .txhero__media{ position:relative; }
+.twiza-territoires .txhero__media img{ display:block; width:100%; height:auto; object-fit:contain; }
+
+/* Key-figure strip — a raised card straddling the hero and the next band. */
+.twiza-territoires .txstats{
+  display:grid; grid-template-columns:repeat(4,1fr);
+  background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+  box-shadow:var(--shadow); padding:clamp(18px,2.2vw,26px) clamp(14px,2vw,22px);
+  margin-block:clamp(22px,3vw,38px) calc(-1 * clamp(26px,3.4vw,46px)); position:relative; z-index:2;
+}
+.twiza-territoires .txstat{ display:flex; align-items:center; gap:14px; padding-inline:clamp(10px,1.6vw,20px); }
+.twiza-territoires .txstat + .txstat{ border-inline-start:1px solid var(--line); }
+.twiza-territoires .txstat__ic{ width:34px; height:34px; flex:none; color:var(--accent); }
+.twiza-territoires .txstat__ic svg{ width:100%; height:100%; }
+.twiza-territoires .txstat__body{ display:flex; flex-direction:column; min-width:0; }
+.twiza-territoires .txstat__n{ font-family:var(--font-head); font-size:clamp(21px,2.4vw,30px); line-height:1.1; color:var(--tx-ink); }
+.twiza-territoires .txstat__l{ font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); line-height:1.4; margin-top:3px; }
+
