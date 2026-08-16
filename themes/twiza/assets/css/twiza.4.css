@@ -2008,8 +2008,14 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   gap:clamp(28px,4vw,56px); align-items:center; }
 .twiza-model .mpart__text{ min-width:0; }
 .twiza-model .mpart__text h2{ font-size:clamp(28px,3.4vw,46px); margin-top:16px; line-height:1.12; }
+/* 5/4, not the square this started as. The square was a guess made while the
+   slot held a placeholder; the photograph that landed in it is a 4:3 group
+   shot, and a square crop threw away a sixth of its width — people at both
+   ends of the frame — while making the panel tall enough that the quote card
+   sat over the only part left worth seeing. 5/4 is the mockup's own
+   proportion and costs the picture almost nothing. */
 .twiza-model .mpart__media{ position:relative; margin:0; border-radius:var(--radius);
-  overflow:hidden; aspect-ratio:1/1; }
+  overflow:hidden; aspect-ratio:5/4; }
 .twiza-model .mpart__media img{ width:100%; height:100%; object-fit:cover; }
 /* the quote panel is inset on both sides, unlike the stats panel it inherits from */
 .twiza-model .mpanel--quote{ inset-inline:5%; bottom:5%; width:auto;
