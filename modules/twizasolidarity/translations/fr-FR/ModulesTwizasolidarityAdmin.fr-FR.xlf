@@ -6525,6 +6525,22 @@
         <source>This assignment predates assignment-time evidence. The offer&apos;s terms today are not what it was made under, and are deliberately not shown here.</source>
         <target>Cette affectation est antérieure à la preuve au moment de l&apos;affectation. Les conditions actuelles de l&apos;offre ne sont pas celles sous lesquelles elle a été faite, et ne sont volontairement pas affichées ici.</target>
       </trans-unit>
+      <trans-unit id="4a96b38e26758eb7fa388dad2cfddd3bc1242f20" resname="not declared">
+        <source>not declared</source>
+        <target>non déclaré</target>
+      </trans-unit>
+      <trans-unit id="9632d983b94fc726df8f278af8ab90af067b5bcd" resname="same day">
+        <source>same day</source>
+        <target>le jour même</target>
+      </trans-unit>
+      <trans-unit id="532b93da1dbb794963ff2ffc5b24823f4460871f" resname="An offer declaring one end of its preparation delay but not the other">
+        <source>An offer declaring one end of its preparation delay but not the other</source>
+        <target>Une offre qui déclare une seule borne de son délai de préparation</target>
+      </trans-unit>
+      <trans-unit id="0b71edc76c780797380c6183e6d53499ff18eb57" resname="The preparation delay columns can no longer represent an undeclared value">
+        <source>The preparation delay columns can no longer represent an undeclared value</source>
+        <target>Les colonnes de délai de préparation ne peuvent plus représenter une valeur non déclarée</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
