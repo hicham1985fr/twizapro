@@ -138,6 +138,35 @@ name and the model must change together.
 5. **Local-sale settlement attribution is unproven** (D-I) — provenance and
    channel exist, but no rule connects them to a payout.
 
+## 11a. Operational finding — the module is not enabled for the shop
+
+Discovered while taking this phase's fingerprints, and **not changed**:
+
+```
+qb0j_module.active           = 1
+qb0j_module_shop rows        = 0     ← every other module has one
+Module::isEnabled(...)       = NO
+BO tabs active               = 13    (which is why the admin screens work)
+registered hooks             = 6     (which therefore never fire)
+```
+
+So `actionValidateOrder`, `actionOrderStatusPostUpdate`,
+`actionQuickOrderBeforeValidateOrder`, `displayCustomerAccount`,
+`displayProductAdditionalInfo` and `displayAdminOrderMainBottom` are registered
+but inert. The most likely cause is the P17-D2.1 incident, where PrestaShop
+disabled the module after a failed upgrade check: `module.active` was restored,
+the `module_shop` row was not.
+
+**Deliberately left as found.** Adding the row would activate six hooks — two of
+them on the live order path — on a production storefront with real customers and
+live WhatsApp notifiers. Whether the module should be live at all while P17 is
+in progress is the owner's call, not a repair to be slipped into a governance
+phase.
+
+Every verification in this phase reads the database and the domain directly, so
+none of it depended on the hooks; the BO diagnostics screen is reachable because
+tabs are independent of `module_shop`.
+
 ## 12. Related
 
 - [P17D4_FULFILMENT_EXECUTION.md](P17D4_FULFILMENT_EXECUTION.md)
