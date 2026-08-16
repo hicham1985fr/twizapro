@@ -538,10 +538,88 @@
   // reaches us
   window.addEventListener('resize', sbw, { passive: true });
 
+  /* ---------- « Ajouté au panier » — a toast, not a full-screen modal ----------
+     The 13 August Marketplace brief asks for « une confirmation courte » that
+     leaves the shopper on the listing. What ships instead is classic's
+     blockcart modal: a dialog over the whole page with an image, a subtotal and
+     two buttons, which on a card grid means the shopper adds one piece and then
+     has to dismiss a page-sized interruption to add the next. It also lands on
+     top of the favourites drawer, so adding from the drawer traps them.
+
+     `prestashop.blockcart.showModal` is a plain property on the prestashop
+     global — core assigns it and ps_shoppingcart calls it with the rendered
+     modal HTML. Replacing the function is therefore the whole intervention: no
+     template override, no core edit, and the moment this theme stops replacing
+     it the stock modal is back. The response HTML is still the source of truth
+     for what to say — the name and the thumbnail are read out of it. */
+  function cartToast() {
+    if (!window.prestashop) return;
+
+    var rtl = document.documentElement.getAttribute('dir') === 'rtl';
+    var host = null;
+    var timer = null;
+
+    function box() {
+      if (host) return host;
+      host = document.createElement('div');
+      host.className = 'tw-toast';
+      host.setAttribute('role', 'status');
+      host.setAttribute('aria-live', 'polite');
+      document.body.appendChild(host);
+      return host;
+    }
+
+    function hide() {
+      if (!host) return;
+      host.classList.remove('is-open');
+    }
+
+    function show(html) {
+      /* Parsed inertly: an HTML document built this way does not run scripts,
+         load the <img> or fire any handler, so nothing in the response can act
+         on us — we only read two fields out of it. */
+      var doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+      var nameEl = doc.querySelector('.product-name');
+      var imgEl = doc.querySelector('img.product-image');
+      var name = nameEl ? nameEl.textContent.trim() : '';
+      var src = imgEl ? imgEl.getAttribute('src') : '';
+
+      var cartLink = document.querySelector('.tw-cart-link');
+      var cartUrl = cartLink ? cartLink.getAttribute('href') : '';
+
+      var el = box();
+      el.innerHTML = ''
+        + (src ? '<img class="tw-toast__img" src="' + src.replace(/"/g, '&quot;') + '" alt="">' : '')
+        + '<div class="tw-toast__txt">'
+        + '<strong class="tw-toast__title">' + (rtl ? 'أُضيف إلى السلة' : 'Ajouté au panier') + '</strong>'
+        + (name ? '<span class="tw-toast__name" dir="auto"></span>' : '')
+        + '</div>'
+        + (cartUrl ? '<a class="tw-toast__cta" href="' + cartUrl.replace(/"/g, '&quot;') + '">'
+            + (rtl ? 'عرض السلة' : 'Voir le panier') + '</a>' : '')
+        + '<button class="tw-toast__close" type="button" aria-label="'
+        + (rtl ? 'إغلاق' : 'Fermer') + '">&times;</button>';
+
+      /* The name goes in as text, never as markup: it is shop data, but it is
+         the one field here an editor can put anything into. */
+      if (name) el.querySelector('.tw-toast__name').textContent = name;
+
+      el.querySelector('.tw-toast__close').addEventListener('click', hide);
+
+      requestAnimationFrame(function () { el.classList.add('is-open'); });
+
+      clearTimeout(timer);
+      timer = setTimeout(hide, 4500);
+    }
+
+    window.prestashop.blockcart = window.prestashop.blockcart || {};
+    window.prestashop.blockcart.showModal = show;
+  }
+
   ready(function () {
     sbw();
     counters();
     favorites();
+    cartToast();
     stickyHeader();
     mobileMenu();
     heroSlider();
