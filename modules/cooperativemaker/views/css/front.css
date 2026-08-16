@@ -225,9 +225,17 @@
 .coop-landing .cl-hero__cta{ display:flex; flex-wrap:wrap; gap:14px; margin-top:32px; }
 .coop-landing .cl-hero__cta .btn{ gap:11px; }
 .coop-landing .cl-hero__media{ position:relative; }
+/* The frame is landscape and the slot is filled from the back office, where the
+   photographs that arrive are portrait — phone photographs of people at work.
+   Cover then crops the height, and a centred crop takes it off the top, which
+   is exactly where the faces are: the first real photograph put in here lost
+   one woman's head entirely. 12% keeps the heads and still leaves the hands
+   and the thread they are spinning above the stats card that overlaps the
+   bottom of this frame. */
 .coop-landing .cl-hero__media > img{
   display:block; width:100%; height:100%; min-height:360px; max-height:600px;
-  object-fit:cover; border-radius:var(--radius-lg); box-shadow:var(--shadow);
+  object-fit:cover; object-position:center 12%;
+  border-radius:var(--radius-lg); box-shadow:var(--shadow);
 }
 .coop-landing .cl-hero__stats{
   position:relative; margin-top:-46px; margin-inline:auto; width:min(100%,560px);
