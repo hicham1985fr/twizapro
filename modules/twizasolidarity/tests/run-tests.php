@@ -29795,4 +29795,169 @@ function (TestRunner $r) use ($moduleDir) {
     }
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D5 — inventory provenance, location, channel and fulfilment mode.
+
+   Goods sitting in a TWIZA warehouse are not TWIZA's goods. These tests pin
+   the five facts apart, and pin the two conservation rules that keep a move
+   from quietly becoming a change of owner or a change of quantity.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 766. Five questions, five answers, five sources ────────────────────── */
+$r->test('766. Provenance, location, channel, executor and actor are five facts',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Stock\InventoryFacts::class;
+
+    $r->assertSame(5, count($F::facts()), 'there are five distinct facts');
+    $r->assertSame(5, count($F::sources()), 'and each names where it is evidenced');
+
+    foreach ($F::facts() as $fact) {
+        $r->assert(array_key_exists($fact, $F::sources()), $fact . ' has a source');
+    }
+
+    /* No two are the same question. Collapsing any pair is how "stored at
+       TWIZA" silently becomes "owned by TWIZA". */
+    $facts = $F::facts();
+
+    for ($i = 0; $i < count($facts); ++$i) {
+        for ($j = $i + 1; $j < count($facts); ++$j) {
+            $r->assert(!$F::areSameFact($facts[$i], $facts[$j]),
+                $facts[$i] . ' is not ' . $facts[$j]);
+        }
+    }
+
+    /* Provenance is deliberately not called ownership: the schema evidences
+       who SUPPLIED the goods, and legal title was never asked (owner D1). */
+    $r->assert(strpos($F::sources()[$F::FACT_SUPPLY_PROVENANCE], 'cooperative_snapshot') !== false,
+        'provenance comes from the batch snapshot');
+
+    /* Location comes from the LEDGER, not the batch — which is what lets one
+       batch stand in two places without a second quantity anywhere. */
+    $r->assert(strpos($F::sources()[$F::FACT_PHYSICAL_LOCATION], 'ts_stock_movement') !== false,
+        'location comes from the movement ledger, not the batch');
+});
+
+/* ── 767. Moving goods does not change who supplied them ────────────────── */
+$r->test('767. Provenance survives a move into a TWIZA sales point',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Stock\InventoryFacts::class;
+
+    $r->assert($F::provenanceSurvivesMove(303, 303),
+        'the same cooperative after the move is conservation');
+
+    /* THE MUTATION THIS EXISTS TO CATCH: stock moves to TWIZA and the
+       cooperative quietly becomes TWIZA, or nobody. */
+    $r->assert(!$F::provenanceSurvivesMove(303, 999),
+        'a different cooperative after the move is NOT');
+    $r->assert(!$F::provenanceSurvivesMove(303, null),
+        'and losing it entirely is not either');
+    $r->assert(!$F::provenanceSurvivesMove(303, 0),
+        'nor is zeroing it');
+
+    /* Nothing to lose is not a loss. */
+    $r->assert($F::provenanceSurvivesMove(null, 303),
+        'acquiring provenance where there was none is allowed');
+});
+
+/* ── 768. A transfer relocates; a reception adds ────────────────────────── */
+$r->test('768. Quantity is conserved by a move and grown only by a reception',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Stock\InventoryFacts::class;
+
+    /* 20 units, 5 moved from one location to another: still 20. */
+    $r->assert($F::transferConservesQuantity(20, 20, 5, 5),
+        'a transfer leaves the total unchanged');
+
+    $r->assert(!$F::transferConservesQuantity(20, 25, 5, 5),
+        'a transfer that grows the total is not a transfer');
+    $r->assert(!$F::transferConservesQuantity(20, 20, 5, 7),
+        'and more must not arrive than departed');
+    $r->assert(!$F::transferConservesQuantity(20, 20, 0, 0),
+        'nor may a transfer move nothing');
+
+    /* A reception legitimately grows the total: units enter the system. */
+    $r->assert($F::receptionConservesQuantity(20, 25, 5),
+        'a reception adds exactly what was received');
+    $r->assert(!$F::receptionConservesQuantity(20, 27, 5),
+        'not more than was received');
+    $r->assert(!$F::receptionConservesQuantity(20, 20, 0),
+        'and a reception of nothing is not a reception');
+});
+
+/* ── 769. Two decision problems, kept apart ─────────────────────────────── */
+$r->test('769. Restocking a shelf is not choosing who serves a customer',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Stock\InventoryFacts::class;
+
+    $r->assert($F::problemsAreSeparate(),
+        'customer-order allocation and replenishment supply are separate problems');
+
+    /* Neither is implemented, and neither may be. */
+    $r->assertSame('customer_order_allocation', $F::PROBLEM_CUSTOMER_ORDER_ALLOCATION,
+        'the customer problem is named');
+    $r->assertSame('replenishment_supply', $F::PROBLEM_REPLENISHMENT_SUPPLY,
+        'and the restocking problem is named separately');
+});
+
+/* ── 770. Fulfilment mode is declared, never inferred from a shelf ─────── */
+$r->test('770. An empty shelf is not a commercial arrangement',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Stock\InventoryFacts::class;
+
+    /* Nothing declares the mode today, and the model says so rather than
+       guessing — an owner decision (D2/D3) is required first. */
+    $r->assert(!$F::modeIsDeclarable(),
+        'no governed entity declares the fulfilment mode yet');
+
+    /* THE FORBIDDEN INFERENCE, in both directions. */
+    $r->assert(!$F::mayInferModeFromStock(),
+        'the presence or absence of stock may never decide the mode');
+
+    $r->assertSame('twiza_stock', $F::MODE_TWIZA_STOCK, 'the existing mode is named');
+    $r->assertSame('direct_cooperative', $F::MODE_DIRECT_COOPERATIVE,
+        'and the future one is named without being implemented');
+});
+
+/* ── 771. No allocator, no supplier chooser, no score ───────────────────── */
+$r->test('771. The inventory layer decides nothing and judges nobody',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Domain/Stock/InventoryFacts.php'));
+
+    foreach (['function choose' . 'Seller', 'function select' . 'Seller',
+              'function auto' . 'Assign', 'function choose' . 'Supplier',
+              'function select' . 'Supplier', 'function auto' . 'Replenish'] as $chooser) {
+        $r->assert(stripos($code, $chooser) === false, 'contains no ' . $chooser);
+    }
+
+    foreach (['seller' . 'Score', 'seller' . 'Rank', 'cooperative' . 'Score',
+              'reliability', 'penalty', 'bonus', 'recommended' . 'Seller'] as $judgement) {
+        $r->assert(stripos($code, $judgement) === false, 'contains no ' . $judgement);
+    }
+
+    /* And it stores nothing: every fact it names already exists elsewhere. */
+    foreach (['INSERT' . ' INTO', 'UPDATE' . ' `', '->insert(', '->update('] as $write) {
+        $r->assert(stripos($code, $write) === false, 'performs no ' . trim($write));
+    }
+});
+
+/* ── 772. The architecture already keeps provenance off the batch's shelf ─ */
+$r->test('772. The batch carries no location, so one batch can be in two places',
+function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    /* If the batch ever gained a location column, a batch could only be in
+       one place and the core invariant (§10) would quietly become false. */
+    $r->assert(preg_match('/CREATE TABLE[^;]*ts_stock_batch`\s*\((?:(?!CREATE TABLE).)*?id_ts_storage_location/is',
+        $sql) !== 1, 'the stock batch has no storage-location column');
+
+    /* Location lives on the ledger, which is where history can be kept. */
+    $r->assert(preg_match('/CREATE TABLE[^;]*ts_stock_movement`\s*\((?:(?!CREATE TABLE).)*?`id_ts_storage_location` INT UNSIGNED NOT NULL/is',
+        $sql) === 1, 'every movement names the location it happened at');
+
+    /* And provenance lives on the batch, once, immutably. */
+    $r->assert(preg_match('/CREATE TABLE[^;]*ts_stock_batch`\s*\((?:(?!CREATE TABLE).)*?`id_ts_cooperative_snapshot` INT UNSIGNED NOT NULL/is',
+        $sql) === 1, 'and every batch names the cooperative that supplied it');
+});
+
 exit($r->summary());
