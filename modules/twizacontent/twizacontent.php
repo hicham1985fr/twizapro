@@ -190,6 +190,7 @@ class Twizacontent extends Module
     {
         return parent::install()
             && $this->registerHook('actionFrontControllerSetMedia')
+            && $this->registerHook('moduleRoutes')
             && $this->ensureUploadDir()
             && $this->ensureUploadDir(TwizaBuilder::UPLOAD_SUB)
             && TwizaBuilder::installTables()
@@ -482,6 +483,33 @@ class Twizacontent extends Module
             return 'statimg' . substr($slot, 4); // statimg0..3
         }
         return $slot . '_img';
+    }
+
+    /* =====================================================================
+       FRONT — friendly URLs
+       ===================================================================== */
+    /**
+     * Give the partnership page a real address.
+     *
+     * The « Devenir partenaire » CTA is quoted in print and in the footer, so
+     * it deserves /devenir-partenaire rather than the raw
+     * ?fc=module&module=twizacontent&controller=partner. One rule, both
+     * languages: the slug is the brand's own wording and stays French in the
+     * Arabic interface, exactly as « Marketplace » does.
+     */
+    public function hookModuleRoutes($params)
+    {
+        return [
+            'module-twizacontent-partner' => [
+                'controller' => 'partner',
+                'rule' => 'devenir-partenaire',
+                'keywords' => [],
+                'params' => [
+                    'fc' => 'module',
+                    'module' => 'twizacontent',
+                ],
+            ],
+        ];
     }
 
     /* =====================================================================
