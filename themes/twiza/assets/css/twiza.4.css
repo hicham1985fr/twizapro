@@ -3366,7 +3366,17 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
 .twiza-territoires .txnum i{ display:block; width:34px; height:2px; border-radius:2px; background:var(--accent); margin-top:14px; }
 
 /* ---- 1 · HÉRO ---- */
-.twiza-territoires .txhero{ background:linear-gradient(180deg,#fff 0%,var(--tx-sand) 100%); padding-block:clamp(34px,5vw,70px) 0; overflow:hidden; }
+/* The hero is not a `.section`, so it does not inherit the full-bleed breakout
+   at the top of this sheet — and without it the tinted band stopped at the
+   bootstrap container while the header and every band below it ran edge to
+   edge, leaving the hero sitting in a white frame. Same two margins, same
+   scrollbar correction. */
+.twiza-territoires .txhero{
+  position:relative;
+  margin-left:calc(50% - 50vw + var(--sbw)/2);
+  margin-right:calc(50% - 50vw + var(--sbw)/2);
+  background:linear-gradient(180deg,#fff 0%,var(--tx-sand) 100%); padding-block:clamp(34px,5vw,70px) 0; overflow:hidden;
+}
 .twiza-territoires .txhero__grid{ display:grid; grid-template-columns:.92fr 1.08fr; gap:clamp(24px,4vw,56px); align-items:center; }
 .twiza-territoires .txhero__h1{ font-size:clamp(38px,5.6vw,72px); line-height:1.02; margin:18px 0 0; letter-spacing:-.015em; }
 .twiza-territoires .txhero__rule{ display:flex; align-items:center; gap:8px; margin:24px 0 0; }
