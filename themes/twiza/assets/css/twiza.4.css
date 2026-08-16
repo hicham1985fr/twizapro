@@ -3626,3 +3626,51 @@ body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
 .twiza-territoires .txreassure__b b{ font-size:11.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--tx-ink); line-height:1.35; }
 .twiza-territoires .txreassure__b span{ font-size:12px; color:var(--muted); line-height:1.5; }
 
+/* ---- responsive ---- */
+@media (max-width:1080px){
+  .twiza-territoires .txsteps{ grid-template-columns:repeat(3,1fr); row-gap:26px; }
+  .twiza-territoires .txstep:not(:last-child)::after{ display:none; }
+  .twiza-territoires .tximpact__grid{ grid-template-columns:repeat(3,1fr); row-gap:18px; }
+  .twiza-territoires .tximpact__i:nth-child(3n+1){ border-inline-start:0; }
+  .twiza-territoires .txco__grid{ grid-template-columns:repeat(3,1fr); }
+  .twiza-territoires .txreassure{ grid-template-columns:repeat(3,1fr); row-gap:18px; }
+  .twiza-territoires .txreassure__i:nth-child(3n+1){ border-inline-start:0; }
+}
+@media (max-width:860px){
+  .twiza-territoires .txhero__grid,
+  .twiza-territoires .txoffer__grid,
+  .twiza-territoires .txact__head,
+  .twiza-territoires .txtrust__head,
+  .twiza-territoires .txfinal__grid{ grid-template-columns:1fr; }
+  .twiza-territoires .txhero__media{ order:-1; }
+  .twiza-territoires .txact__headr{ border-inline-start:0; border-top:2px solid var(--accent); padding-inline-start:0; padding-top:16px; }
+  .twiza-territoires .txstats{ grid-template-columns:repeat(2,1fr); row-gap:18px; }
+  .twiza-territoires .txstat:nth-child(odd){ border-inline-start:0; }
+  .twiza-territoires .txcards{ grid-template-columns:1fr; }
+  .twiza-territoires .txco__grid{ grid-template-columns:repeat(2,1fr); }
+  .twiza-territoires .txpanel{ min-height:250px; }
+  .twiza-territoires .txfinal__media{ min-height:300px; }
+  .twiza-territoires .txfinal__text{ padding-inline:var(--gutter); }
+}
+@media (max-width:560px){
+  .twiza-territoires .txsteps{ grid-template-columns:1fr; }
+  .twiza-territoires .tximpact__grid,
+  .twiza-territoires .txreassure{ grid-template-columns:1fr; }
+  .twiza-territoires .tximpact__i,
+  .twiza-territoires .txreassure__i{ border-inline-start:0 !important; }
+  .twiza-territoires .txco__grid{ grid-template-columns:1fr; }
+  .twiza-territoires .txfinal__cards{ grid-template-columns:1fr; }
+  .twiza-territoires .txfcard + .txfcard{ border-inline-start:0; border-top:1px solid var(--line); }
+  .twiza-territoires .txhero__cta .btn,
+  .twiza-territoires .txfinal__cta .btn{ width:100%; justify-content:center; }
+  /* the four skewed panels stop being a composition at this width */
+  .twiza-territoires .txpanels{ grid-template-columns:repeat(2,1fr); padding-inline:0; }
+  .twiza-territoires .txpanel{ transform:none; min-height:190px; }
+  .twiza-territoires .txpanel:hover{ transform:translateY(-4px); }
+  .twiza-territoires .txpanel__body{ transform:none; }
+  /* stays `relative`, never `static`: the inner ring is an ::after pinned to it,
+     and un-positioning the badge would stretch that ring over the whole grid */
+  .twiza-territoires .txoffer__badge{ position:relative; top:auto; inset-inline-start:auto; transform:none; width:150px; margin:18px auto 0; }
+  body.lang-rtl .twiza-territoires .txoffer__badge{ transform:none; }
+}
+
