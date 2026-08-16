@@ -3415,7 +3415,10 @@ class Twizacontent extends Module
             // hero_cta1); the key stays so older stored content is left alone.
             'hero_eyebrow', 'hero_h1', 'hero_sub', 'hero_cta1', 'hero_cta2', 'hero_cta_shop',
             're_t1', 're_d1', 're_t2', 're_d2', 're_t3', 're_d3',
-            'n_coops', 'n_artisans', 'n_territoires', 'n_products',
+            // the four homepage figures, plus n_filieres, which only the
+            // Territoires hub (CMS 14) prints — they live together so the two
+            // pages can never quote different numbers
+            'n_coops', 'n_artisans', 'n_territoires', 'n_products', 'n_filieres',
             'trust1', 'trust2', 'trust3', 'badge_t', 'badge_d',
             'model_eyebrow', 'model_title', 'model_desc', 'model_link', 'model_cta_shop',
             'hub_eyebrow', 'hub_h2', 'hub_p1', 'hub_p2', 'hub_p3', 'hub_cta', 'hub_note',
@@ -3512,6 +3515,7 @@ class Twizacontent extends Module
                     ['n_artisans', $this->l('Nombre — artisans'), $text],
                     ['n_territoires', $this->l('Nombre — territoires'), $text],
                     ['n_products', $this->l('Nombre — produits'), $text],
+                    ['n_filieres', $this->l('Nombre — filières (page Territoires)'), $text],
                     ['trust1', $this->l('Libellé héro 1'), $text],
                     ['trust2', $this->l('Libellé héro 2'), $text],
                     ['trust3', $this->l('Libellé héro 3'), $text],
@@ -3907,7 +3911,7 @@ class Twizacontent extends Module
                 're_t1' => 'الدفع عند الاستلام', 're_d1' => 'تؤدّي الثمن عند وصول طلبك.',
                 're_t2' => 'التوصيل إلى كل المغرب', 're_d2' => 'شحن سريع ومتابَع.',
                 're_t3' => 'صناعة يدوية أصيلة', 're_d3' => 'قطع موقّعة من تعاونياتنا.',
-                'n_coops' => '25', 'n_artisans' => '600', 'n_territoires' => '4', 'n_products' => '500',
+                'n_coops' => '25', 'n_artisans' => '600', 'n_territoires' => '4', 'n_products' => '500', 'n_filieres' => '12',
                 'trust1' => 'تعاونية', 'trust2' => 'حِرفي', 'trust3' => 'مناطق',
                 'badge_t' => '100% تضامني', 'badge_d' => 'كل عملية شراءٍ تدعم تعاونية بشكل مباشر.',
                 'model_eyebrow' => 'نموذجنا', 'model_title' => 'شراؤك تضامني.<br>وطريقتنا في البيع كذلك.',
@@ -4021,7 +4025,7 @@ class Twizacontent extends Module
             're_t1' => 'Paiement à la livraison', 're_d1' => 'Vous payez à réception de votre commande.',
             're_t2' => 'Livraison partout au Maroc', 're_d2' => 'Expédition rapide et suivie.',
             're_t3' => 'Artisanat authentique', 're_d3' => 'Des pièces signées par nos coopératives.',
-            'n_coops' => '25', 'n_artisans' => '600', 'n_territoires' => '4', 'n_products' => '500',
+            'n_coops' => '25', 'n_artisans' => '600', 'n_territoires' => '4', 'n_products' => '500', 'n_filieres' => '12',
             'trust1' => 'coopératives', 'trust2' => 'artisans', 'trust3' => 'territoires',
             'badge_t' => '100% solidaire', 'badge_d' => 'Chaque achat soutient directement une coopérative.',
             'model_eyebrow' => 'Notre modèle', 'model_title' => "Votre achat est solidaire.<br>Notre façon de vendre l'est aussi.",
