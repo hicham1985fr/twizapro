@@ -972,6 +972,29 @@ class Twizacontent extends Module
     }
 
     /** The territories CooperativeMaker knows about: [['id' => cms id, 'name' => …], …]. */
+    private function configuredTerritoires()
+    {
+        $rows = json_decode((string) Configuration::get('COOPMAKER_TERRITOIRES'), true);
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($rows as $row) {
+            $idCms = isset($row['id']) ? (int) $row['id'] : 0;
+            if ($idCms > 0) {
+                $out[] = ['id' => $idCms, 'name' => isset($row['name']) ? (string) $row['name'] : ''];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * §4 — one card per configured territory. The name comes from the CMS page
+     * itself so it is translated, and the photograph is that territory's own
+     * hero: the hub never asks for a second upload of a picture the territory
+     * page already owns.
+     */
     public function territoiresDefaults($iso)
     {
         if ($iso === 'ar') {
