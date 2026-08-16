@@ -2110,6 +2110,10 @@ class Twizacontent extends Module
                 'univers' => $link->getCMSLink(self::UNIVERS_CMS, null, null, (int) $idLang),
                 'contact' => $link->getPageLink('contact', true, (int) $idLang),
                 'terr' => $this->context->shop->getBaseURL(true) . '#territoires',
+                // « Devenir partenaire » has its own page and its own form. The
+                // brief TWIZA_Formulaire_Devenir_Partenaire_Redirection forbids
+                // pointing that card at the customer-support contact form.
+                'partner' => $link->getModuleLink('twizacontent', 'partner', [], null, (int) $idLang),
             ];
             foreach ($data['tog_paths'] as $i => $row) {
                 $dest = isset($row['dest']) ? $row['dest'] : 'contact';
@@ -2668,7 +2672,7 @@ class Twizacontent extends Module
                 'tog_paths' => [
                     ['ic' => 'bag', 't' => 'استكشف', 's' => 'السوق', 'dest' => 'shop'],
                     ['ic' => 'mountain', 't' => 'اكتشف', 's' => 'المناطق', 'dest' => 'terr'],
-                    ['ic' => 'handshake', 't' => 'كن', 's' => 'شريكًا', 'dest' => 'contact'],
+                    ['ic' => 'handshake', 't' => 'كن', 's' => 'شريكًا', 'dest' => 'partner'],
                     ['ic' => 'basket', 't' => 'انضمّ إلى', 's' => 'تويزا', 'dest' => 'contact'],
                 ],
             ];
@@ -2792,7 +2796,7 @@ class Twizacontent extends Module
                 'tog_paths' => [
                     ['ic' => 'bag', 't' => 'Explorer', 's' => 'la marketplace', 'dest' => 'shop'],
                     ['ic' => 'mountain', 't' => 'Découvrir', 's' => 'les territoires', 'dest' => 'terr'],
-                    ['ic' => 'handshake', 't' => 'Devenir', 's' => 'partenaire', 'dest' => 'contact'],
+                    ['ic' => 'handshake', 't' => 'Devenir', 's' => 'partenaire', 'dest' => 'partner'],
                     ['ic' => 'basket', 't' => 'Rejoindre', 's' => 'TWIZA', 'dest' => 'contact'],
                 ],
         ];
