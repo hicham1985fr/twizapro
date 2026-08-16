@@ -83,8 +83,11 @@
           <li><a href="{$urls.base_url}#modele">{$F.modele}</a></li>
           {* CooperativeMaker: keep manufacturer pages intact; only this cooperative footer link points to the module. *}
           <li><a href="{$link->getModuleLink('cooperativemaker','list')}">{$F.our_coops}</a></li>
-          {* « Devenir partenaire » → contact form (same CTA target as the Notre-modèle vision band). *}
-          <li><a href="{$urls.pages.contact}">{$F.partner}</a></li>
+          {* « Devenir partenaire » → the dedicated partnership page (/devenir-partenaire).
+             The brief TWIZA_Formulaire_Devenir_Partenaire_Redirection is explicit that
+             this CTA must NOT land on the customer-support contact form: it opens the
+             partnership form itself. Same module-link pattern as « Nos coopératives ». *}
+          <li><a href="{$link->getModuleLink('twizacontent','partner')}">{$F.partner}</a></li>
           {* « Labellisation TWIZA » → Notre modèle page (CMS 10), where labellisation is step 4 of the value chain. *}
           <li><a href="{$link->getCMSLink(10)}">{$F.label}</a></li>
         </ul>
