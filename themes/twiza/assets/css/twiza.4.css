@@ -2589,7 +2589,19 @@ body.lang-rtl .twiza-home .tm-cta:hover .arr{ transform:scaleX(-1) translateX(4p
 .twiza-univers .eyebrow.flank::after{ content:""; width:22px; height:2px; border-radius:2px; background:var(--accent); }
 
 /* ---- 1 · HERO ---- */
-.twiza-univers .uhero{ background:linear-gradient(180deg,#fff 0%,var(--cream) 100%); padding-block:clamp(40px,6vw,84px) clamp(30px,4vw,56px); overflow:hidden; }
+/* Not a `.section`, so it missed the full-bleed breakout at the top of this
+   sheet and its gradient stopped at bootstrap's container while the four bands
+   below it ran edge to edge — the same defect fixed on the Territoires hero.
+   No `position:relative` here, unlike the shared rule: the hero hosts no
+   absolute children of its own (the leaf hangs off .uhero__media) and making it
+   positioned would move its background above the leaf's negative z-index layer.
+   overflow:hidden STAYS — here it clips that decoration, and nothing on this
+   page is built to hang out of the band. */
+.twiza-univers .uhero{
+  margin-left:calc(50% - 50vw + var(--sbw)/2);
+  margin-right:calc(50% - 50vw + var(--sbw)/2);
+  background:linear-gradient(180deg,#fff 0%,var(--cream) 100%); padding-block:clamp(40px,6vw,84px) clamp(30px,4vw,56px); overflow:hidden;
+}
 .twiza-univers .uhero__grid{ display:grid; grid-template-columns:1.05fr .95fr; gap:clamp(28px,4vw,64px); align-items:center; }
 .twiza-univers .uhero__h1{ font-size:clamp(34px,4.6vw,60px); line-height:1.06; margin:20px 0 0; letter-spacing:-.01em; }
 .twiza-univers .uhero__rule{ display:flex; align-items:center; gap:8px; margin:22px 0 0; }
