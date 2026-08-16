@@ -37,6 +37,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\OfferIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AssignmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\DecisionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FactIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentAttributionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -423,6 +424,15 @@ class DiagnosticsService
             'assignment_orphan_offer' => 'Assignments citing an offer that no longer exists',
             'assignment_missing_provenance' => 'Assignments recorded without policy version or employee',
             'assignment_batch_cooperative_mismatch' => 'Assigned cooperative differs from the one whose stock was consumed',
+
+            /* P17-D3 — fulfilment attribution. */
+            'attribution_reads_mutable_offer' => 'Historical fulfilment attribution read from the offer as it is today',
+            'attribution_mismatch_auto_repaired' => 'Code that corrects an assignment to agree with a fulfilment',
+            'attribution_scoring_concept_present' => 'A score, rank or penalty concept inside the attribution layer',
+            'attribution_layer_writes_evidence' => 'The attribution read model can write the evidence it reports',
+            'attribution_allocation_without_cooperative' => 'A stock consumption that resolves to no cooperative',
+            'attribution_quantity_exceeds_fulfilled' => 'Attributed quantities exceeding the quantity actually fulfilled',
+            'attribution_fulfilled_item_without_evidence' => 'A fulfilled line whose executing cooperative cannot be evidenced',
 
             /* P17-D2.1 — lead-time absence is representable. */
             'offer_half_declared_preparation' => 'An offer declaring one end of its preparation delay but not the other',
@@ -1200,6 +1210,15 @@ class DiagnosticsService
            involvement, or an allocator learning to read any of it. */
         $factChecks = new FactIntegrityRepository();
         $checks = array_merge($checks, $factChecks->runAll());
+
+        /* P17-D3 checks. Four are source scans and answer with zero
+           fulfilments, which is this installation's state: the evidence this
+           phase reads is already immutable, so the failures that matter are a
+           mutable offer creeping into a historical answer, a disagreement
+           being repaired away, or judgement vocabulary arriving in a layer
+           that exists only to measure. */
+        $attributionChecks = new FulfilmentAttributionIntegrityRepository();
+        $checks = array_merge($checks, $attributionChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(

@@ -29488,4 +29488,153 @@ function (TestRunner $r) use ($moduleDir) {
         'the offer list says "not declared" rather than showing zeros');
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D3 — fulfilment → cooperative attribution.
+
+   The evidence was already there and already immutable: a batch records the
+   cooperative at RECEIPT and nothing ever restates it. These tests hold the
+   line between reading that, and reconstructing an answer from the offer —
+   which is mutable, and would let today's catalogue rewrite last spring.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 754. What the stock evidence proves, and what it does not ──────────── */
+$r->test('754. Consuming a cooperative\'s stock is not proof it did the work',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentAttribution::class;
+
+    /* §7 lists five candidate meanings. This is C — whose stock — and the
+       vocabulary says so rather than quietly promoting it to D. */
+    $r->assertSame('the cooperative whose stock was consumed',
+        $A::meaningOf($A::EVIDENCE_STOCK_BATCH_CONSUMED),
+        'the stock evidence names what it actually proves');
+
+    $r->assert($A::isProducible($A::EVIDENCE_STOCK_BATCH_CONSUMED),
+        'stock consumption is producible today');
+
+    /* Named so a fact needing them is refused by construction, rather than
+       quietly answered with the stock evidence instead. */
+    $r->assert(!$A::isProducible($A::EVIDENCE_OPERATOR_CONFIRMED),
+        'no operator confirmation exists');
+    $r->assert(!$A::isProducible($A::EVIDENCE_MADE_TO_ORDER_CONFIRMED),
+        'no cooperative-confirmed made-to-order execution exists');
+    $r->assert(!$A::isProducible('invented_kind'), 'an invented kind is not producible');
+});
+
+/* ── 755. Assignment and fulfilment are allowed to disagree ─────────────── */
+$r->test('755. A mismatch is measured, never repaired',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentAttribution::class;
+
+    $r->assertSame($A::CONSISTENCY_MATCH, $A::compare(303, 303),
+        'chosen and fulfilling agree');
+    $r->assertSame($A::CONSISTENCY_MISMATCH, $A::compare(303, 999),
+        'and when they differ, that is a MISMATCH');
+
+    /* A real state here: 603 order lines and not one assignment. */
+    $r->assertSame($A::CONSISTENCY_NO_ASSIGNMENT, $A::compare(null, 303),
+        'fulfilled with nobody ever recorded as chosen');
+    $r->assertSame($A::CONSISTENCY_UNKNOWN, $A::compare(303, null),
+        'and no fulfilment evidence means nothing can be compared');
+    $r->assertSame($A::CONSISTENCY_UNKNOWN, $A::compare(null, null),
+        'neither side present is unknown, not a match');
+
+    /* An operator sent after a disagreement must not be sent after a
+       missing record instead. */
+    $r->assert($A::isDisagreement($A::CONSISTENCY_MISMATCH),
+        'only a mismatch is a disagreement');
+
+    foreach ([$A::CONSISTENCY_MATCH, $A::CONSISTENCY_NO_ASSIGNMENT,
+              $A::CONSISTENCY_UNKNOWN] as $state) {
+        $r->assert(!$A::isDisagreement($state), $state . ' is not a disagreement');
+    }
+});
+
+/* ── 756. Parts may not exceed their whole ──────────────────────────────── */
+$r->test('756. One line may be fulfilled from several cooperatives',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentAttribution::class;
+
+    /* The grain is the ALLOCATION, so a line's units can genuinely come from
+       two batches owned by two cooperatives. */
+    $r->assert($A::isCoherentQuantity(2, 5), 'part of a line is coherent');
+    $r->assert($A::isCoherentQuantity(5, 5), 'and so is all of it');
+
+    $r->assert(!$A::isCoherentQuantity(6, 5), 'more than the whole is not');
+    $r->assert(!$A::isCoherentQuantity(0, 5), 'nor is nothing');
+    $r->assert(!$A::isCoherentQuantity(-1, 5), 'nor a negative');
+    $r->assert(!$A::isCoherentQuantity(1, 0), 'nor a part of nothing');
+});
+
+/* ── 757. The attribution walk never touches the mutable offer ──────────── */
+$r->test('757. Historical attribution is read from the batch, not the offer',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/FulfilmentAttributionRepository.php'));
+
+    /* THE WHOLE POINT. The batch carries the cooperative captured at receipt;
+       the offer carries whoever owns it today. */
+    $r->assert(strpos($code, 'id_ts_cooperative_snapshot') !== false,
+        'the walk reads the batch snapshot');
+
+    /* The TABLE, not the column whose name contains it — P17-D2's lesson. */
+    $r->assert(!preg_match('/(?<!id_)ts_cooperative_product_offer`/', $code),
+        'and never joins the mutable offer table');
+
+    /* A read model writes nothing: a report must not create the fact it
+       reports. */
+    foreach (['INSERT' . ' INTO', 'UPDATE' . ' `', '->insert(', '->update(',
+              'DELE' . 'TE FROM'] as $write) {
+        $r->assert(stripos($code, $write) === false,
+            'the read model performs no ' . trim($write));
+    }
+});
+
+/* ── 758. No judgement enters a layer that exists to measure ────────────── */
+$r->test('758. The attribution layer scores nobody',
+function (TestRunner $r) use ($moduleDir) {
+    foreach (['/src/Domain/Fulfillment/FulfilmentAttribution.php',
+              '/src/Infrastructure/Persistence/FulfilmentAttributionRepository.php'] as $file) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $file));
+
+        foreach (['seller' . 'Reliability', 'seller' . 'PerformanceScore',
+                  'cooperative' . 'Score', 'failure' . 'Rate', 'preferred' . 'Seller',
+                  'recommended' . 'Seller', 'penalty', 'bonus', 'function rank'] as $judgement) {
+            $r->assert(stripos($code, $judgement) === false,
+                basename($file) . ' contains no ' . $judgement);
+        }
+
+        /* Nor may it choose a seller. */
+        foreach (['function choose' . 'Seller', 'function select' . 'Seller',
+                  'function auto' . 'Assign'] as $allocator) {
+            $r->assert(stripos($code, $allocator) === false,
+                basename($file) . ' contains no ' . $allocator);
+        }
+    }
+});
+
+/* ── 759. The chain that makes attribution possible at all ──────────────── */
+$r->test('759. Every consumption names a batch, and every batch names a cooperative',
+function (TestRunner $r) {
+    /* These two NOT NULL columns are the whole reason this phase needed no
+       new table. If either became nullable, attribution would silently stop
+       covering part of the history — so the shape is pinned here. */
+    /* Asserted from install.sql, because this suite runs against stubs with
+       no production database — an information_schema query here would return
+       nothing and the assertion would pass for the wrong reason. The live
+       shape is verified separately against the real database. */
+    $sql = (string) file_get_contents(_PS_MODULE_DIR_ . 'twizasolidarity/sql/install.sql');
+
+    $r->assert(preg_match('/`id_ts_stock_batch` INT UNSIGNED NOT NULL/', $sql) === 1,
+        'every fulfilment allocation must name a batch');
+    $r->assert(preg_match('/`id_ts_cooperative_snapshot` INT UNSIGNED NOT NULL/', $sql) === 1,
+        'and every batch must name the cooperative it came from');
+
+    /* And that cooperative is never restated: written only at creation. */
+    $stock = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/StockRepository.php'));
+
+    $r->assert(!preg_match('/SET[^;]{0,400}id_ts_cooperative_snapshot\s*`?\s*=/i', $stock),
+        'no UPDATE ever rewrites the batch cooperative');
+});
+
 exit($r->summary());
