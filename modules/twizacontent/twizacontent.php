@@ -79,6 +79,39 @@ class Twizacontent extends Module
     /** "Notre univers" experience page → CMS id (see cms/page.tpl router). */
     const UNIVERS_CMS = 13;
 
+    /** "Territoires" hub page → CMS id (see cms/page.tpl router). */
+    const TERRITOIRES_CMS = 14;
+
+    /** Max products pulled per territory rail on the Territoires hub. */
+    const TERRITOIRES_RAIL_LIMIT = 8;
+
+    /** Max cooperative cards shown in §6 of the Territoires hub. */
+    const TERRITOIRES_COOP_LIMIT = 8;
+
+    /**
+     * Territoires hub image slots → default theme filename.
+     *
+     * ⚠ `map` has NO usable default: the hero is a Morocco silhouette built from
+     * photo tiles, an illustration the theme does not own. Until it is uploaded
+     * the slot falls back to a landscape photograph so the hero still holds, but
+     * the composition only reads as drawn once the real map is in place.
+     */
+    const TERRITOIRES_IMG_SLOTS = [
+        'map'    => 'hero-souk.jpg',
+        'final'  => 'souk-ceramics.jpg',
+        // §2 — the four slanted panels, in order
+        'panel0' => 'zarbia-wall.jpg',
+        'panel1' => 'loom-zarbia.jpg',
+        'panel2' => 'redrug-teaset.jpg',
+        'panel3' => 'souk-ceramics.jpg',
+        // §3 — one photograph per activation step
+        'step0'  => 'hero-souk.jpg',
+        'step1'  => 'market-man.jpg',
+        'step2'  => 'loom-zarbia.jpg',
+        'step3'  => 'zarbia-shop.jpg',
+        'step4'  => 'zarbia-store.jpg',
+    ];
+
     /** Root marketplace category whose active, non-empty children become the "univers" grid. */
     const UNIVERS_ROOT_CAT = 2;
 
