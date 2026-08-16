@@ -453,7 +453,23 @@ html{ scrollbar-gutter:stable; }
 .twiza-home .fchip span{ font-size:13.5px; font-weight:600; color:var(--ink); }
 
 /* ============================================================
-   4 · PRODUCT SELECTION
+   4 · PRODUCT SELECTION — and every other place a card appears
+
+   The card rules below are prefixed `:is(.twiza-home, .products)` rather than
+   `.twiza-home` alone, because since the 13 August Marketplace brief the
+   category listing and the search results render the SAME partial
+   (themes/twiza/templates/catalog/_partials/miniatures/product.tpl → the
+   homepage's tw-product-card.tpl). Every container that holds cards — the
+   homepage rails, `#js-product-list .products`, `.product-accessories
+   .products` — is a `.products`, so one ancestor covers them all.
+
+   `:is()` takes the specificity of its strongest argument, and both arguments
+   are plain classes, so this rescoping did NOT change any of these rules'
+   weight: the cascade battles they already won or lost are unchanged.
+
+   The grid rules a few lines down stay on `.twiza-home .products`, because the
+   listing has a grid of its own (see « LISTING » further down) with different
+   breakpoints.
    ============================================================ */
 .twiza-home .sel__head{ display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:40px; }
 .twiza-home .products{ display:grid; grid-template-columns:repeat(3,1fr); gap:30px 26px; }
@@ -466,11 +482,11 @@ html{ scrollbar-gutter:stable; }
 @media (max-width:1240px){ .twiza-home #selection .products{ grid-template-columns:repeat(3,1fr); } }
 @media (max-width:1080px){ .twiza-home #selection .products{ grid-template-columns:repeat(2,1fr); } }
 @media (max-width:640px){  .twiza-home #selection .products{ grid-template-columns:1fr; } }
-.twiza-home .product{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; transition:transform .3s var(--ease), box-shadow .3s, border-color .3s; }
-.twiza-home .product:hover{ transform:translateY(-5px); box-shadow:var(--shadow-lift); border-color:transparent; }
-.twiza-home .product__media{ position:relative; aspect-ratio:4/3.4; overflow:hidden; background:var(--cream); }
-.twiza-home .product__media img{ width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
-.twiza-home .product:hover .product__media img{ transform:scale(1.06); }
+:is(.twiza-home,.products) .product{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; transition:transform .3s var(--ease), box-shadow .3s, border-color .3s; }
+:is(.twiza-home,.products) .product:hover{ transform:translateY(-5px); box-shadow:var(--shadow-lift); border-color:transparent; }
+:is(.twiza-home,.products) .product__media{ position:relative; aspect-ratio:4/3.4; overflow:hidden; background:var(--cream); }
+:is(.twiza-home,.products) .product__media img{ width:100%; height:100%; object-fit:cover; transition:transform .9s var(--ease); }
+:is(.twiza-home,.products) .product:hover .product__media img{ transform:scale(1.06); }
 /* ============================================================
    1b · RÉASSURANCE — thin strip under the hero
    ============================================================ */
@@ -593,39 +609,39 @@ html{ scrollbar-gutter:stable; }
 
 /* maker info sits bottom-start (next to CooperativeMaker's own coop badge),
    leaving the top-start corner to the commercial flags below. */
-.twiza-home .product__tag{ position:absolute; bottom:12px; inset-inline-start:12px; z-index:2; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-deep); background:rgba(255,255,255,.94); padding:5px 11px; border-radius:100px; }
+:is(.twiza-home,.products) .product__tag{ position:absolute; bottom:12px; inset-inline-start:12px; z-index:2; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-deep); background:rgba(255,255,255,.94); padding:5px 11px; border-radius:100px; }
 
 /* commercial flags — promo amount/percentage and « Nouveau » */
-.twiza-home .product__flags{ position:absolute; top:12px; inset-inline-start:12px; z-index:3; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
-.twiza-home .product__flag{ font-size:11px; font-weight:700; letter-spacing:.03em; padding:4px 10px; border-radius:100px; color:#fff; white-space:nowrap; }
-.twiza-home .product__flag--sale{ background:var(--accent); }
-.twiza-home .product__flag--new{ background:var(--green); }
+:is(.twiza-home,.products) .product__flags{ position:absolute; top:12px; inset-inline-start:12px; z-index:3; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+:is(.twiza-home,.products) .product__flag{ font-size:11px; font-weight:700; letter-spacing:.03em; padding:4px 10px; border-radius:100px; color:#fff; white-space:nowrap; }
+:is(.twiza-home,.products) .product__flag--sale{ background:var(--accent); }
+:is(.twiza-home,.products) .product__flag--new{ background:var(--green); }
 /* inset-inline-end, not `right`: the flags opposite take the inline start, so a
    physical `right` puts both in the same corner in Arabic. */
-.twiza-home .wish{
+:is(.twiza-home,.products) .wish{
   position:absolute; top:11px; inset-inline-end:11px; z-index:3; width:38px; height:38px; border-radius:50%;
   background:rgba(255,255,255,.94); border:0; display:flex; align-items:center; justify-content:center; color:var(--ink);
   box-shadow:0 4px 12px -5px rgba(43,37,30,.3); transition:transform .25s var(--ease), color .25s, background .25s;
 }
-.twiza-home .wish svg{ width:18px; height:18px; }
-.twiza-home .wish:hover{ transform:scale(1.1); color:var(--accent-deep); }
-.twiza-home .wish.active{ background:var(--accent); color:#fff; }
-.twiza-home .wish.active svg{ fill:currentColor; }
+:is(.twiza-home,.products) .wish svg{ width:18px; height:18px; }
+:is(.twiza-home,.products) .wish:hover{ transform:scale(1.1); color:var(--accent-deep); }
+:is(.twiza-home,.products) .wish.active{ background:var(--accent); color:#fff; }
+:is(.twiza-home,.products) .wish.active svg{ fill:currentColor; }
 /* Cards in a row are equal height (grid stretch), but their contents were not:
    a title wrapping to two lines pushed that card's price and buttons ~24px
    below its neighbours'. Making the card a flex column and letting the foot
    take the slack pins price + buttons to the same line across the row,
    whatever the title does. */
-.twiza-home .product{ display:flex; flex-direction:column; }
-.twiza-home .product__media{ flex:none; }
-.twiza-home .product__body{ padding:18px 20px 22px; display:flex; flex-direction:column; flex:1 1 auto; }
-.twiza-home .product__foot{ margin-top:auto; }
-.twiza-home .product__name{ font-family:var(--font-head); font-size:20px; font-weight:600; line-height:1.2; }
-.twiza-home .product__name a{ color:inherit; }
-.twiza-home .product__desc{ font-size:13.5px; color:var(--muted); margin:6px 0 14px; }
-.twiza-home .product__foot{ display:flex; flex-direction:column; align-items:stretch; gap:13px; }
-.twiza-home .product__price{ font-size:17px; font-weight:700; color:var(--ink); }
-.twiza-home .product__price span{ font-size:13px; font-weight:500; color:var(--muted); }
+:is(.twiza-home,.products) .product{ display:flex; flex-direction:column; }
+:is(.twiza-home,.products) .product__media{ flex:none; }
+:is(.twiza-home,.products) .product__body{ padding:18px 20px 22px; display:flex; flex-direction:column; flex:1 1 auto; }
+:is(.twiza-home,.products) .product__foot{ margin-top:auto; }
+:is(.twiza-home,.products) .product__name{ font-family:var(--font-head); font-size:20px; font-weight:600; line-height:1.2; }
+:is(.twiza-home,.products) .product__name a{ color:inherit; }
+:is(.twiza-home,.products) .product__desc{ font-size:13.5px; color:var(--muted); margin:6px 0 14px; }
+:is(.twiza-home,.products) .product__foot{ display:flex; flex-direction:column; align-items:stretch; gap:13px; }
+:is(.twiza-home,.products) .product__price{ font-size:17px; font-weight:700; color:var(--ink); }
+:is(.twiza-home,.products) .product__price span{ font-size:13px; font-weight:500; color:var(--muted); }
 
 /* dual CTA — real add-to-cart beside the cash-on-delivery order form.
    display:contents on the form lets its button be a direct grid item, so both
@@ -634,39 +650,39 @@ html{ scrollbar-gutter:stable; }
    stop fitting side by side when the CARD is narrow (3-col grid around
    1024-1160px), which no media query on the viewport describes cleanly. Below
    the floor they simply stack full-width. */
-.twiza-home .product__cta{ display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+:is(.twiza-home,.products) .product__cta{ display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
 /* the form is display:contents, so the flex items are the BUTTON inside it and
    the order link — `> *` would only ever match the form box that isn't there.
    Neither button may carry width:100%, which would force its own line. */
-.twiza-home .product__cta .product__add,
-.twiza-home .product__cta .product__order{ flex:1 1 142px; }
-.twiza-home .product__addform{ display:contents; }
-.twiza-home .product__add{
+:is(.twiza-home,.products) .product__cta .product__add,
+:is(.twiza-home,.products) .product__cta .product__order{ flex:1 1 142px; }
+:is(.twiza-home,.products) .product__addform{ display:contents; }
+:is(.twiza-home,.products) .product__add{
   display:inline-flex; align-items:center; justify-content:center; gap:6px;
   padding:10px 11px; border-radius:100px; text-align:center; font-family:inherit; cursor:pointer;
   background:var(--accent-soft); color:var(--accent-deep); border:0; font-size:12.5px; font-weight:600;
   line-height:1.25; transition:background .25s, color .25s;
 }
-.twiza-home .product__add svg{ width:16px; height:16px; flex:none; }
-.twiza-home .product__add:hover{ background:var(--accent); color:#fff; }
-.twiza-home .product__add.added{ background:var(--green); color:#fff; }
-.twiza-home .product__add[disabled]{ opacity:.5; cursor:not-allowed; }
-.twiza-home .product__order{
+:is(.twiza-home,.products) .product__add svg{ width:16px; height:16px; flex:none; }
+:is(.twiza-home,.products) .product__add:hover{ background:var(--accent); color:#fff; }
+:is(.twiza-home,.products) .product__add.added{ background:var(--green); color:#fff; }
+:is(.twiza-home,.products) .product__add[disabled]{ opacity:.5; cursor:not-allowed; }
+:is(.twiza-home,.products) .product__order{
   display:inline-flex; align-items:center; justify-content:center;
   padding:10px 11px; border-radius:100px; text-align:center;
   background:var(--accent); color:#fff; font-size:12.5px; font-weight:700;
   line-height:1.25; transition:background .25s;
 }
-.twiza-home .product__order:hover{ background:var(--accent-deep); color:#fff; }
+:is(.twiza-home,.products) .product__order:hover{ background:var(--accent-deep); color:#fff; }
 /* CooperativeMaker positions its badge with a physical `left`, which leaves it
    on the wrong edge in Arabic. */
-body.lang-rtl .twiza-home .product__coop-badge{ left:auto; right:.75rem; }
+body.lang-rtl :is(.twiza-home,.products) .product__coop-badge{ left:auto; right:.75rem; }
 /* The badge is an <a>, and `.twiza-home a{color:inherit}` (0,1,1) outranks the
    module's own `.product__coop-badge{color:#fff}` (0,1,0) — so it inherited the
    card's dark ink and printed near-black on its green pill. Restore white, and
    hold it through hover/focus. Not scoped to .twiza-home: the same badge rides
    product cards on the category and coopérative pages. */
-.twiza-home .product__coop-badge,
+:is(.twiza-home,.products) .product__coop-badge,
 .product-miniature .product__coop-badge,
 .product__coop-badge,
 .product__coop-badge:hover,
@@ -1174,10 +1190,10 @@ body#index #wrapper{ padding-top:0; background:transparent; }
 /* ============================================================
    B-2: real featured-product card tweaks
    ============================================================ */
-.twiza-home .product__imglink{ display:block; width:100%; height:100%; }
-.twiza-home .product__old{ color:var(--muted); font-size:13px; font-weight:500; text-decoration:line-through; margin-inline-end:4px; }
-.twiza-home .product__add{ text-decoration:none; }
-.twiza-home .product__name a{ color:inherit; text-decoration:none; }
+:is(.twiza-home,.products) .product__imglink{ display:block; width:100%; height:100%; }
+:is(.twiza-home,.products) .product__old{ color:var(--muted); font-size:13px; font-weight:500; text-decoration:line-through; margin-inline-end:4px; }
+:is(.twiza-home,.products) .product__add{ text-decoration:none; }
+:is(.twiza-home,.products) .product__name a{ color:inherit; text-decoration:none; }
 
 /* ============================================================
    MILESTONE C — GLOBAL TWIZA BRAND SKIN (inner pages)
@@ -1646,9 +1662,9 @@ a:hover{ color:var(--accent); }
 #main .twiza-territory .tp-btn:hover,
 #main .twiza-territory .tp-btn:focus,
 #main .twiza-territory .tp-btn:active,
-#main .twiza-home .product__order:hover,
-#main .twiza-home .product__order:focus,
-#main .twiza-home .product__order:active,
+#main :is(.twiza-home,.products) .product__order:hover,
+#main :is(.twiza-home,.products) .product__order:focus,
+#main :is(.twiza-home,.products) .product__order:active,
 #main .twiza-home a.product__add:hover,
 #main .twiza-home a.product__add:focus{ color:#fff; }
 
