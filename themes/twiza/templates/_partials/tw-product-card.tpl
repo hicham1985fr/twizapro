@@ -116,6 +116,18 @@
         <div class="product__price"></div>
       {/if}
 
+      {* Rating — « avis » is on the 13 August Marketplace brief's list of what a
+         card must carry, and the mockup puts it under the price. Two modules
+         answer this hook on this shop: landingpagecod renders the stars and the
+         count it holds per product (server-side, nothing to wait for), and
+         productcomments adds an empty container its own script fills later.
+         That script looks its containers up by `.js-product-miniature`, a class
+         this card deliberately does not wear (see the miniature override for
+         why), so productcomments' half stays blank — which costs nothing today:
+         the shop has no product reviews at all. Should real reviews ever be
+         collected, this is the line that has to be revisited. *}
+      <div class="product__rating">{hook h='displayProductListReviews' product=$product}</div>
+
       <div class="product__cta">
         {if $twcCanAdd}
           <form action="{$urls.pages.cart}" method="post" class="product__addform">

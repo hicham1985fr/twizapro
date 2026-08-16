@@ -643,6 +643,21 @@ html{ scrollbar-gutter:stable; }
 :is(.twiza-home,.products) .product__price{ font-size:17px; font-weight:700; color:var(--ink); }
 :is(.twiza-home,.products) .product__price span{ font-size:13px; font-weight:500; color:var(--muted); }
 
+/* rating, between the price and the buttons.
+   The gap belongs to `.product__foot`'s flex, so an EMPTY rating box would still
+   cost 13px and push the buttons down on the cards that have no stars — which is
+   most of them. `:empty` cannot see it (landingpagecod's hook always emits at
+   least whitespace or productcomments' placeholder), so the box is laid out only
+   when it actually has a rendered rating bar inside it: `:has()` asks the real
+   question. Everything else collapses to nothing. */
+:is(.twiza-home,.products) .product__rating{ display:none; }
+:is(.twiza-home,.products) .product__rating:has(.ps-landing-rating-bar,.grade-stars *){
+  display:block; margin:-2px 0 -1px; }
+:is(.twiza-home,.products) .product__rating .ps-landing-rating-bar{ padding:0; gap:6px; }
+:is(.twiza-home,.products) .product__rating .ps-landing-rating-star{ font-size:14px; }
+:is(.twiza-home,.products) .product__rating .ps-landing-rating-avg{ font-size:13px; color:var(--ink); }
+:is(.twiza-home,.products) .product__rating .ps-landing-rating-count{ font-size:12.5px; color:var(--muted); }
+
 /* dual CTA — real add-to-cart beside the cash-on-delivery order form.
    display:contents on the form lets its button be a direct grid item, so both
    buttons share one row and match heights. */
