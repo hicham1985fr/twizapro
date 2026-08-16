@@ -925,6 +925,27 @@ class Twizacontent extends Module
         ];
     }
 
+    private function getTerritoiresStored($idLang)
+    {
+        $iso = $this->isoOf($idLang);
+        $data = $this->territoiresDefaults($iso);
+
+        $raw = Configuration::get('TWIZA_TERRITOIRES', (int) $idLang);
+        if ($raw) {
+            $decoded = base64_decode($raw, true);
+            $stored = $decoded ? json_decode($decoded, true) : null;
+            if (is_array($stored)) {
+                $stored = $this->pruneEmpty($stored);
+                $data = array_replace_recursive($data, $stored);
+            }
+        }
+        return $data;
+    }
+
+    /**
+     * Build the final content array for the Territoires hub in a given language:
+     * editable copy ⊕ resolved images ⊕ the three live sections.
+     */
     public function territoiresDefaults($iso)
     {
         if ($iso === 'ar') {
