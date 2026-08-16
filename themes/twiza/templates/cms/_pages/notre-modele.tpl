@@ -19,12 +19,15 @@
  * `.twiza-home` (typography, .section full-bleed, .wrap, .bg-*, .eyebrow,
  * .btn--*). Page-specific components live under `.twiza-model` in twiza.4.css.
  *
- * ⚠ FIVE IMAGE SLOTS ARE PLACEHOLDERS (assets/img/twiza/ph/*.svg) — the three
- *   diagrams, the univers collage and the partner logo strip. They were kept as
- *   flat art by decision. Because their labels are baked into the artwork, each
- *   one carries a FULL descriptive alt string in both languages: that is all an
- *   Arabic reader, a screen reader or a crawler will ever get from them. Keep
- *   those alts accurate when the real art lands.
+ * ⚠ THE FOUR DIAGRAMS ARE FLAT ART WITH FRENCH LABELS BAKED IN (2026-08-16):
+ *   modele-ecosysteme / modele-vente-solidaire / modele-integre / modele-univers.
+ *   They replaced the ph/*.svg placeholders. Their labels are pixels, so they do
+ *   NOT translate: an Arabic reader sees French inside the frame. The Arabic
+ *   `*_dia_alt` strings are the ONLY thing that carries their content on /ar/,
+ *   and the same is true for a screen reader or a crawler in either language.
+ *   Keep every alt a faithful description of what the artwork actually shows —
+ *   two of them were rewritten with this art because the mechanism it draws had
+ *   changed (rotation, not least-sold priority; seven crafts, not three).
  *
  * ⚠ THE PHOTOGRAPHS ARE PLACEHOLDERS TOO — borrowed from the existing theme
  *   library so the layout holds. Every slot is listed in the handoff; swap the
@@ -41,7 +44,6 @@
 {else}
   {assign var=img value="`$urls.theme_assets`img/twiza/"}
 {/if}
-{assign var=ph value="`$img`ph/"}
 {assign var=isRTL value=($language.iso_code == 'ar')}
 
 {* ---- destinations (see §links in the handoff) ---- *}
@@ -103,7 +105,7 @@
     'sol_script'=>'في «تويزا»، نتقاسم أيضًا <em>فرص البيع</em>.',
     'sol_p1'=>'في المنصات التجارية التقليدية، تذهب المبيعات غالبًا إلى البائعين الأكثر ظهورًا.',
     'sol_p2'=>'<b>في «تويزا»، تُوزَّع كل طلبية بإنصاف بفضل خوارزمية البيع التضامني.</b> تمنح الأولوية لمن استفادوا أقل، ليتمكّن كلٌّ من النمو والعيش من مهارته وإشعاع منطقته.',
-    'sol_dia_alt'=>'رسمٌ توضيحي: طلبيةٌ ترد، ثم تحليل نشاط كل حرفي، ثم توزيعٌ تضامني يمنح الأولوية لمن استفادوا أقل من المبيعات.',
+    'sol_dia_alt'=>'رسمٌ توضيحي: البيع التضامني بالتناوب. تُوزَّع الطلبيات بالتناوب بين حرفيّينا — الطلبية «أ» إلى الحرفي الأول، و«ب» إلى الثاني، و«ج» إلى الثالث، و«د» إلى الرابع — فكل طلبيةٍ تدعم حرفيًّا مختلفًا. والدورة: تمرّ طلبيتك، فتدعم حرفيًّا، ثم تنتقل الطلبية إلى حرفيٍّ آخر، فينمو المجتمع كلّه معًا.',
     'sol_hl'=>'أكثر من مجرّد منصة تجارية، <b>«تويزا» محرّكُ فرصٍ</b> في خدمة <b>تجارةٍ أكثر عدلًا وإنسانية</b>.',
     'sol_change_h'=>'ما الذي يتغيّر',
     'sol_change'=>[
@@ -156,7 +158,7 @@
     'univ_card'=>'الأصالة والجودة والأثر والاعتزاز المحلي: تلك هي <b>القيم</b> التي توجّه كل عالمٍ من عوالمنا.',
     'univ_cta'=>'اكتشف عوالمنا',
     'univ_cap'=>'اغمر نفسك في تنوّع شُعبنا المميّزة.',
-    'univ_dia_alt'=>'تركيبةٌ مصوّرة لعوالمنا الحرفية — الخزف والنسيج ومستحضرات التجميل الطبيعية — والمناطق التي تأتي منها. وخلف كل عالمٍ نساءٌ ورجالٌ وحكاياتٌ ومناطق، ومستقبلٌ يُبنى.',
+    'univ_dia_alt'=>'تركيبةٌ مصوّرة لعوالمنا الحرفية — النباتات الطبية، والتطريز، والفخار، والزليج، وصناعة الخوص، وصناعة المعادن، والخزف المزخرف — والمناطق التي تأتي منها. وخلف كل عالمٍ نساءٌ ورجالٌ وحكاياتٌ ومناطق، ومستقبلٌ يُبنى.',
 
     'part_eyebrow'=>'شركاؤنا',
     'part_h2'=>'معًا، <em>نذهب أبعد</em><br>ونصنع أثرًا أكبر.',
@@ -239,7 +241,7 @@
     'sol_script'=>'Chez TWIZA, nous partageons aussi <em>les opportunités de vente</em>.',
     'sol_p1'=>'Dans les marketplaces traditionnelles, les ventes profitent souvent aux vendeurs les plus visibles.',
     'sol_p2'=>"<b>Chez TWIZA, chaque commande est répartie équitablement grâce à notre algorithme de vente solidaire.</b> Il donne la priorité à ceux qui en ont le moins bénéficié, pour que chacun puisse grandir, vivre de son savoir-faire et faire rayonner son territoire.",
-    'sol_dia_alt'=>"Schéma : une commande reçue, puis l’analyse de l’activité de chaque artisan, puis une répartition solidaire qui donne la priorité à ceux qui ont le moins vendu.",
+    'sol_dia_alt'=>"Schéma : la vente solidaire rotative. Les commandes sont distribuées à tour de rôle entre nos artisans — la commande A à l’artisan 1, la B à l’artisan 2, la C à l’artisan 3, la D à l’artisan 4 — et chaque commande soutient un artisan différent. Le cycle : vous passez votre commande, vous soutenez un artisan, la commande passe à un autre artisan, toute la communauté grandit ensemble.",
     'sol_hl'=>"Plus qu’une marketplace, <b>TWIZA est un moteur d’opportunités</b> au service <b>d’un commerce plus juste et plus humain</b>.",
     'sol_change_h'=>'Ce que cela change',
     'sol_change'=>[
@@ -292,7 +294,7 @@
     'univ_card'=>'Authenticité, qualité, impact et fierté locale : voilà les <b>valeurs</b> qui guident chacun de nos univers.',
     'univ_cta'=>'Découvrir nos univers',
     'univ_cap'=>'Plongez dans la diversité de nos filières emblématiques.',
-    'univ_dia_alt'=>"Composition photographique de nos univers artisanaux — poterie, tissage, cosmétique naturelle — et des territoires dont ils viennent. Derrière chaque univers, il y a des femmes et des hommes, des histoires, des territoires. Et un avenir à construire.",
+    'univ_dia_alt'=>"Composition photographique de nos univers artisanaux — plantes médicinales, broderie, poterie, zellige, vannerie, travail du métal, céramique décorative — et des territoires dont ils viennent. Derrière chaque univers, il y a des femmes et des hommes, des histoires, des territoires. Et un avenir à construire.",
 
     'part_eyebrow'=>'Nos partenaires',
     'part_h2'=>'Ensemble, <em>nous allons plus loin</em><br>et créons plus d’impact.',
@@ -376,7 +378,7 @@
           </a>
         </div>
         <figure class="mfig mfig--eco">
-          <img src="{$ph}ecosystem.svg" alt="{$T.hero_dia_alt}" width="1120" height="1000" loading="eager">
+          <img src="{$img}modele-ecosysteme.webp" alt="{$T.hero_dia_alt}" width="1254" height="1254" loading="eager">
         </figure>
       </div>
 
@@ -438,7 +440,7 @@
           <p class="mbody">{$T.sol_p2 nofilter}</p>
         </div>
         <figure class="mfig mfig--engine">
-          <img src="{$ph}share-engine.svg" alt="{$T.sol_dia_alt}" width="1400" height="760" loading="lazy">
+          <img src="{$img}modele-vente-solidaire.webp" alt="{$T.sol_dia_alt}" width="1400" height="933" loading="lazy">
         </figure>
       </div>
 
@@ -530,7 +532,7 @@
           </aside>
         </div>
         <figure class="mfig mfig--wheel">
-          <img src="{$ph}wheel.svg" alt="{$T.loop_dia_alt}" width="1040" height="1000" loading="lazy">
+          <img src="{$img}modele-integre.webp" alt="{$T.loop_dia_alt}" width="1400" height="1050" loading="lazy">
         </figure>
       </div>
 
@@ -565,7 +567,7 @@
         <p class="mcap">{$T.univ_cap}</p>
       </div>
       <figure class="mfig mfig--collage">
-        <img src="{$ph}collage.svg" alt="{$T.univ_dia_alt}" width="900" height="1050" loading="lazy">
+        <img src="{$img}modele-univers.webp" alt="{$T.univ_dia_alt}" width="1400" height="934" loading="lazy">
       </figure>
     </div>
   </section>
