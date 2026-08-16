@@ -1142,6 +1142,41 @@ class Twizacontent extends Module
      * §6 — the cooperatives rail. These records belong to CooperativeMaker, so
      * they are read through its own presenter rather than re-queried here.
      */
+    private function territoiresCoops($idLang)
+    {
+        $module = $this->cooperativeMaker();
+        if (!$module) {
+            return [];
+        }
+        if (!class_exists('Cooperative')) {
+            $file = _PS_MODULE_DIR_ . 'cooperativemaker/classes/Cooperative.php';
+            if (file_exists($file)) {
+                require_once $file;
+            }
+        }
+        if (!class_exists('Cooperative')) {
+            return [];
+        }
+
+        $rows = Cooperative::getCooperatives((int) $idLang, true, self::TERRITOIRES_COOP_LIMIT);
+        if (!is_array($rows) || !$rows) {
+            return [];
+        }
+        $rows = $module->prepareCooperatives($rows);
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[] = [
+                'name' => isset($row['name']) ? $row['name'] : '',
+                'url' => isset($row['url']) ? $row['url'] : '',
+                'img' => isset($row['image_url']) ? $row['image_url'] : '',
+                'territoire' => isset($row['territoire_name']) ? $row['territoire_name'] : '',
+                'desc' => $this->plainExcerpt(isset($row['description']) ? $row['description'] : '', 90),
+            ];
+        }
+        return $out;
+    }
+
     public function territoiresDefaults($iso)
     {
         if ($iso === 'ar') {
