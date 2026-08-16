@@ -6196,3 +6196,44 @@ CLI only, and its own approval.
   surfaced a real defect in the replenishment comparator: it read `?? 0`, so an
   offer that had declared nothing would have sorted ahead of one promising
   one-day preparation, purely for saying nothing. Silence now sorts last.
+
+### ADR-255 — Fulfilment attribution is read from the batch, and stored nowhere
+
+- **Date.** 2026-08-16 (P17-D3). **Status.** **accepted.**
+- **Context.** P17-D0 recorded that the executing cooperative could only be
+  obtained by walking fulfilment → item → allocation → batch → offer →
+  cooperative, and called that a mutable reconstruction because its last hop
+  reads the offer, whose owner can change. The obvious remedy was an
+  append-only attribution table capturing the cooperative at fulfilment time.
+- **Decision.** No table. Re-tracing the walk showed it never needs the offer:
+  `ts_fulfillment_allocation.id_ts_stock_batch` is NOT NULL, and
+  `ts_stock_batch.id_ts_cooperative_snapshot` is NOT NULL and written only by
+  `createBatch()` — the cooperative captured at receipt, never restated. The
+  chain is therefore immutable end to end, and P17-D3 ships a read model over
+  it, a vocabulary naming what it proves, and diagnostics guarding the reading.
+- **Consequences.** There is exactly one answer to "who fulfilled this", and it
+  is the evidence itself rather than a copy of it — two immutable records of the
+  same fact can drift, and the copy is always the one nobody audits. The grain
+  is the ALLOCATION, so a line fulfilled from two cooperatives' batches stays
+  truthfully divided. The cost is that attribution is only as durable as the
+  batch row; if a later phase ever needed to delete batches, this decision would
+  have to be revisited. `attribution_reads_mutable_offer` fails the build if the
+  offer is ever joined back in.
+
+### ADR-256 — The stock evidence proves whose goods, not whose hands
+
+- **Date.** 2026-08-16 (P17-D3). **Status.** **accepted.**
+- **Context.** Having established that the consuming cooperative is provable, it
+  would be natural to call that "the cooperative that fulfilled the order" and
+  start measuring fulfilment performance against it.
+- **Decision.** It is named `stock_batch_consumed`, and `meaningOf()` returns
+  "the cooperative whose stock was consumed". A sales point can ship goods
+  received from a cooperative that never touched the order, so consumption is
+  evidence of supply, not of execution. `operator_confirmed` and
+  `made_to_order_confirmed` are declared as evidence kinds WITH NO PRODUCER, so
+  any fact requiring proof of execution is refused by construction instead of
+  being answered with the weaker evidence.
+- **Consequences.** No execution fact was promoted in P17-D1; `fulfilled_assignments`
+  and `fulfilled_gmv_ttc` remain refused. A later phase that wants to measure
+  fulfilment performance must first build evidence of who performed it —
+  and the vocabulary already names the two shapes that evidence could take.
