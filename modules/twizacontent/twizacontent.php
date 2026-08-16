@@ -16,6 +16,7 @@ if (!defined('_PS_VERSION_')) {
 }
 
 require_once __DIR__ . '/classes/TwizaBuilder.php';
+require_once __DIR__ . '/classes/TwizaPartner.php';
 
 class Twizacontent extends Module
 {
@@ -192,6 +193,7 @@ class Twizacontent extends Module
             && $this->ensureUploadDir()
             && $this->ensureUploadDir(TwizaBuilder::UPLOAD_SUB)
             && TwizaBuilder::installTables()
+            && TwizaPartner::installTable()
             && $this->installTab();
     }
 
