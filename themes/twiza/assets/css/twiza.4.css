@@ -3401,3 +3401,47 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
 .twiza-territoires .txstat__n{ font-family:var(--font-head); font-size:clamp(21px,2.4vw,30px); line-height:1.1; color:var(--tx-ink); }
 .twiza-territoires .txstat__l{ font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); line-height:1.4; margin-top:3px; }
 
+/* ---- 2 · NOTRE OFFRE AUX TERRITOIRES ---- */
+.twiza-territoires .txoffer{ padding-top:clamp(58px,7vw,104px); }
+.twiza-territoires .txoffer__grid{ display:grid; grid-template-columns:.86fr 1.14fr; gap:clamp(28px,4vw,60px); align-items:center; }
+.twiza-territoires .txoffer__h2{ font-size:clamp(30px,3.9vw,50px); line-height:1.07; margin:14px 0 0; }
+.twiza-territoires .txoffer__p{ color:var(--muted); font-size:15px; line-height:1.76; margin:18px 0 0; max-width:430px; }
+.twiza-territoires .txoffer__p b{ color:var(--accent-deep); font-weight:600; }
+.twiza-territoires .txoffer__sep{ display:flex; align-items:center; gap:10px; margin:26px 0; }
+.twiza-territoires .txoffer__sep i{ flex:1; height:1px; background:var(--line); }
+.twiza-territoires .txoffer__sep svg{ width:12px; height:12px; color:var(--accent); flex:none; }
+.twiza-territoires .txoffer__kick{ font-family:var(--font-head); font-size:clamp(17px,1.9vw,22px); line-height:1.45; text-align:center; }
+.twiza-territoires .txoffer__kick b{ display:block; color:var(--tx-ink); font-weight:600; }
+.twiza-territoires .txoffer__kick em{ display:block; color:var(--accent-deep); font-style:normal; margin-top:6px; }
+.twiza-territoires .txoffer__cta{ margin-top:26px; }
+
+/* Four slanted panels. The skew lives on the tile and is undone on the inner
+   body so the type stays upright, which is what the mockup shows. */
+.twiza-territoires .txoffer__media{ position:relative; }
+.twiza-territoires .txpanels{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; overflow:hidden; padding-inline:22px; }
+.twiza-territoires .txpanel{
+  position:relative; aspect-ratio:.5; min-height:340px; overflow:hidden; border-radius:6px;
+  background:var(--bg) center/cover no-repeat, var(--cream-2);
+  transform:skewX(-7deg); transition:transform .45s var(--ease);
+}
+.twiza-territoires .txpanel:hover{ transform:skewX(-7deg) translateY(-6px); }
+.twiza-territoires .txpanel__ovl{ position:absolute; inset:0; background:linear-gradient(180deg,rgba(36,30,24,0) 38%,rgba(36,30,24,.82) 100%); }
+.twiza-territoires .txpanel__body{
+  position:absolute; inset-inline:0; bottom:0; padding:16px 12px 20px;
+  display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center;
+  transform:skewX(7deg); color:#fff;
+}
+.twiza-territoires .txpanel__ic{ width:26px; height:26px; color:var(--accent); margin-bottom:4px; }
+.twiza-territoires .txpanel__t{ font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; font-weight:600; }
+.twiza-territoires .txpanel__d{ font-size:12px; color:rgba(255,255,255,.82); line-height:1.4; }
+.twiza-territoires .txoffer__badge{
+  position:absolute; top:50%; inset-inline-start:50%; transform:translate(-50%,-50%);
+  width:clamp(150px,15vw,196px); aspect-ratio:1; border-radius:50%;
+  background:#fff; box-shadow:var(--shadow-lift); border:1px solid var(--line);
+  display:grid; place-items:center; text-align:center; padding:18px;
+}
+body.lang-rtl .twiza-territoires .txoffer__badge{ transform:translate(50%,-50%); }
+.twiza-territoires .txoffer__badge::after{ content:""; position:absolute; inset:8px; border:1px solid var(--orange-soft); border-radius:50%; }
+.twiza-territoires .txoffer__badge span{ font-family:var(--font-head); font-size:clamp(13px,1.3vw,15.5px); line-height:1.5; color:var(--muted); }
+.twiza-territoires .txoffer__badge b{ color:var(--accent-deep); font-weight:500; }
+
