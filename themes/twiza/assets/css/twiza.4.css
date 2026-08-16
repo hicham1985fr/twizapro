@@ -3375,7 +3375,13 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
   position:relative;
   margin-left:calc(50% - 50vw + var(--sbw)/2);
   margin-right:calc(50% - 50vw + var(--sbw)/2);
-  background:linear-gradient(180deg,#fff 0%,var(--tx-sand) 100%); padding-block:clamp(34px,5vw,70px) 0; overflow:hidden;
+  /* flow-root, NOT overflow:hidden. The hero needs a block formatting context so
+     the strip's negative bottom margin does not collapse through it — but
+     overflow:hidden also CLIPS, and the strip is built to hang past the hero on
+     purpose, so the figures were cut off in half across their labels. flow-root
+     contains the margin and paints the overhang. */
+  display:flow-root;
+  background:linear-gradient(180deg,#fff 0%,var(--tx-sand) 100%); padding-block:clamp(34px,5vw,70px) 0;
 }
 .twiza-territoires .txhero__grid{ display:grid; grid-template-columns:.92fr 1.08fr; gap:clamp(24px,4vw,56px); align-items:center; }
 .twiza-territoires .txhero__h1{ font-size:clamp(38px,5.6vw,72px); line-height:1.02; margin:18px 0 0; letter-spacing:-.015em; }
