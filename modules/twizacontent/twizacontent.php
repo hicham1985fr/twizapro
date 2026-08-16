@@ -995,6 +995,63 @@ class Twizacontent extends Module
      * hero: the hub never asks for a second upload of a picture the territory
      * page already owns.
      */
+    private function territoiresCards($idLang, array $data)
+    {
+        $link = $this->context->link;
+        $copy = isset($data['cards']) && is_array($data['cards']) ? array_values($data['cards']) : [];
+
+        $cards = [];
+        foreach ($this->configuredTerritoires() as $i => $territoire) {
+            $idCms = (int) $territoire['id'];
+
+            // The CMS title is the page's, not the territory's: in French it
+            // carries a subtitle after a dash ("Khémisset — Territoire du tapis
+            // Zemmour") that a card heading has no room for. Cut at the first
+            // separator and a card reads "Khémisset", the way it is drawn — the
+            // Arabic titles are already bare, so they pass through untouched.
+            $name = $territoire['name'];
+            $cms = new CMS($idCms, (int) $idLang);
+            if (Validate::isLoadedObject($cms) && trim((string) $cms->meta_title) !== '') {
+                $title = (string) $cms->meta_title;
+                $short = preg_split('/\s+[—–\-:·]\s+/u', $title, 2);
+                $name = ($short && trim($short[0]) !== '') ? trim($short[0]) : $title;
+            }
+
+            $terr = array_search($idCms, self::TERR_CMS, true);
+            $img = $this->themeImgUrl() . 'zarbia-wall.jpg';
+            if ($terr !== false && isset(self::TERR_IMG_SLOTS[$terr]['hero'])) {
+                $terrMap = json_decode((string) Configuration::get($this->terrImgKey($terr)), true) ?: [];
+                $img = $this->resolveImg($terr, 'hero', self::TERR_IMG_SLOTS[$terr]['hero'], $terrMap);
+            }
+
+            $row = isset($copy[$i]) ? $copy[$i] : [];
+            $tags = [];
+            if (!empty($row['tags'])) {
+                foreach (explode('·', (string) $row['tags']) as $tag) {
+                    $tag = trim($tag);
+                    if ($tag !== '') {
+                        $tags[] = $tag;
+                    }
+                }
+            }
+
+            $cards[] = [
+                'id' => $idCms,
+                'name' => $name,
+                'url' => $link->getCMSLink($idCms, null, null, (int) $idLang),
+                'img' => $img,
+                'tags' => $tags,
+                'desc' => isset($row['desc']) ? (string) $row['desc'] : '',
+            ];
+        }
+        return $cards;
+    }
+
+    /**
+     * §5 — one product rail per territory that actually has something to sell.
+     * Reuses the §4 cards for the name, link and tagline so a territory is
+     * described the same way twice on the same page.
+     */
     public function territoiresDefaults($iso)
     {
         if ($iso === 'ar') {
