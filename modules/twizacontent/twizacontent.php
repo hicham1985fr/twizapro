@@ -946,6 +946,32 @@ class Twizacontent extends Module
      * Build the final content array for the Territoires hub in a given language:
      * editable copy ⊕ resolved images ⊕ the three live sections.
      */
+    private function sharedNumbers($idLang)
+    {
+        $keys = ['n_coops', 'n_artisans', 'n_territoires', 'n_products', 'n_filieres'];
+        $defaults = $this->homeDefaults($this->isoOf($idLang));
+
+        $out = [];
+        foreach ($keys as $key) {
+            $out[$key] = isset($defaults[$key]) ? (string) $defaults[$key] : '';
+        }
+
+        $raw = Configuration::get('TWIZA_HOME', (int) $idLang);
+        if ($raw) {
+            $decoded = base64_decode($raw, true);
+            $stored = $decoded ? json_decode($decoded, true) : null;
+            if (is_array($stored)) {
+                foreach ($keys as $key) {
+                    if (isset($stored[$key]) && trim((string) $stored[$key]) !== '') {
+                        $out[$key] = trim((string) $stored[$key]);
+                    }
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** The territories CooperativeMaker knows about: [['id' => cms id, 'name' => …], …]. */
     public function territoiresDefaults($iso)
     {
         if ($iso === 'ar') {
