@@ -897,7 +897,12 @@ html[lang^="ar"] .pcover-next {
         if ((int) $landing->hide_chrome) {
             // ── Logo URL (PS_LOGO config key → /img/ directory) ──
             $logoFile  = Configuration::get('PS_LOGO');
-            $logoUrl   = _PS_BASE_URL_ . __PS_BASE_URI__ . 'img/' . $logoFile;
+            // getBaseURL(true), not _PS_BASE_URL_: the constant is the shop's
+            // *non-SSL* base, so the mini-header logo came back as http://… on
+            // an https landing page — mixed content the browser has to
+            // auto-upgrade, and a broken image on any client that doesn't. It
+            // already carries the base URI, so __PS_BASE_URI__ goes with it.
+            $logoUrl   = $this->context->shop->getBaseURL(true) . 'img/' . $logoFile;
             $shopName  = htmlspecialchars(Configuration::get('PS_SHOP_NAME'), ENT_QUOTES, 'UTF-8');
             $homeUrl   = $this->context->link->getPageLink('index');
 
@@ -950,7 +955,8 @@ html[lang^="ar"] .pcover-next {
                 $langSwitcher .= '<div class="lp-lang-list">';
                 foreach ($activeLanguages as $lang) {
                     $isActive   = ((int) $lang['id_lang'] === (int) $idLang);
-                    $flagImg    = _PS_BASE_URL_ . __PS_BASE_URI__ . 'img/l/' . (int) $lang['id_lang'] . '.jpg';
+                    // https, for the same reason as the logo above.
+                    $flagImg    = $this->context->shop->getBaseURL(true) . 'img/l/' . (int) $lang['id_lang'] . '.jpg';
                     $productUrl = $this->context->link->getProductLink(
                         $idProduct,
                         null,
