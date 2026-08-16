@@ -46,28 +46,184 @@
     window.addEventListener('scroll', check, { passive: true });
   }
 
-  /* ---------- Cosmetic wishlist + add-to-cart feedback ----------
-     Milestone B replaces this with real ps_wishlist / AJAX add-to-cart. */
-  function cosmeticActions() {
-    var home = document.querySelector('.twiza-home');
-    if (!home) return;
-    home.addEventListener('click', function (e) {
-      var w = e.target.closest && e.target.closest('[data-wish]');
-      if (w) { e.preventDefault(); w.classList.toggle('active'); return; }
+  /* ---------- Favourites: the heart, and the drawer behind it ----------
+     Replaces the cosmetic placeholder that used to toggle a class and forget.
+     The store is blockwishlist; the door is twizacontent's `favorites`
+     controller (see that file for why we do not talk to blockwishlist's own).
 
-      var a = e.target.closest && e.target.closest('[data-add]');
-      if (a && !a.getAttribute('href')) {
-        // Only intercept placeholder buttons, never real product links.
-        if (a.classList.contains('added')) return;
-        var original = a.innerHTML;
-        a.classList.add('added');
-        a.innerHTML = '✓ ' + (a.getAttribute('data-added-label') || 'Ajouté');
-        setTimeout(function () {
-          a.classList.remove('added');
-          a.innerHTML = original;
-        }, 1500);
+     Three behaviours, one state:
+       · a heart anywhere on the page adds or removes, without a reload;
+       · the header heart opens the drawer instead of navigating;
+       · a guest is not refused — the drawer invites them to sign in.
+
+     Everything repaints from the count and the id list the endpoint returns,
+     so two hearts for the same product on one page can never disagree. */
+  function favorites() {
+    var root = document.getElementById('tw-fav');
+    if (!root) return;
+
+    var endpoint = root.getAttribute('data-fav-url');
+    var token = root.getAttribute('data-fav-token');
+    if (!endpoint) return;
+
+    var panel = root.querySelector('.tw-fav__panel');
+    var body = root.querySelector('[data-fav-body]');
+    var countEl = root.querySelector('[data-fav-count]');
+    var badge = document.querySelector('[data-fav-badge]');
+    var opener = document.getElementById('tw-fav-open');
+    var lastFocus = null;
+    var busy = false;
+
+    function call(action, params) {
+      var url = endpoint + (endpoint.indexOf('?') === -1 ? '?' : '&') + 'fav_action=' + action;
+      var opts = { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } };
+
+      if (params) {
+        var fd = new FormData();
+        fd.append('fav_token', token);
+        Object.keys(params).forEach(function (k) { fd.append(k, params[k]); });
+        opts.method = 'POST';
+        opts.body = fd;
       }
+
+      return fetch(url, opts).then(function (r) { return r.json(); });
+    }
+
+    /* One place decides what a heart looks like. */
+    function paint(ids) {
+      var set = {};
+      (ids || []).forEach(function (id) { set[String(id)] = true; });
+
+      [].slice.call(document.querySelectorAll('[data-wish]')).forEach(function (btn) {
+        var id = productIdOf(btn);
+        btn.classList.toggle('active', !!(id && set[String(id)]));
+        btn.setAttribute('aria-pressed', btn.classList.contains('active') ? 'true' : 'false');
+      });
+    }
+
+    function setCount(n) {
+      [countEl, badge].forEach(function (el) {
+        if (!el) return;
+        el.textContent = n;
+        if (n > 0) { el.removeAttribute('hidden'); } else { el.setAttribute('hidden', ''); }
+      });
+    }
+
+    function productIdOf(btn) {
+      var own = btn.getAttribute('data-wish');
+      if (own) return parseInt(own, 10);
+      var host = btn.closest('[data-id-product]');
+      return host ? parseInt(host.getAttribute('data-id-product'), 10) : 0;
+    }
+
+    /* ---- the drawer ---- */
+
+    function refill() {
+      return call('drawer').then(function (r) {
+        if (!r || !r.ok) return r;
+        body.innerHTML = r.html;
+        setCount(r.count);
+        return r;
+      });
+    }
+
+    function open() {
+      lastFocus = document.activeElement;
+      root.removeAttribute('hidden');
+      // The class lands on the next frame so the panel has a state to slide from.
+      requestAnimationFrame(function () { root.classList.add('is-open'); });
+      document.documentElement.classList.add('tw-menu-lock');
+
+      refill().then(function () {
+        var first = panel.querySelector('.tw-fav__close');
+        if (first) first.focus();
+      });
+    }
+
+    function close() {
+      root.classList.remove('is-open');
+      document.documentElement.classList.remove('tw-menu-lock');
+      // Wait out the transition before hiding, or it disappears instead of leaving.
+      setTimeout(function () { if (!root.classList.contains('is-open')) root.setAttribute('hidden', ''); }, 260);
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    if (opener) {
+      opener.addEventListener('click', function (e) {
+        e.preventDefault();
+        open();
+      });
+    }
+
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-fav-close]')) { e.preventDefault(); close(); }
     });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && root.classList.contains('is-open')) close();
+    });
+
+    /* ---- the hearts, and the drawer's own remove buttons ---- */
+
+    document.addEventListener('click', function (e) {
+      var target = e.target.closest && e.target.closest('[data-wish], [data-fav-remove]');
+      if (!target) return;
+
+      e.preventDefault();
+      if (busy) return;
+
+      var isRemove = target.hasAttribute('data-fav-remove');
+      var id = isRemove ? parseInt(target.getAttribute('data-fav-remove'), 10) : productIdOf(target);
+      if (!id) return;
+
+      busy = true;
+      target.classList.add('is-busy');
+
+      call('toggle', { id_product: id })
+        .then(function (r) {
+          if (!r) return;
+
+          /* Not signed in: the drawer says so rather than a dead click. */
+          if (r.logged === false) {
+            if (!root.classList.contains('is-open')) { open(); } else { refill(); }
+            return;
+          }
+
+          if (!r.ok) return;
+
+          paint(r.ids);
+          setCount(r.count);
+          if (root.classList.contains('is-open')) refill();
+        })
+        .catch(function () { /* offline or a 500: the heart simply does not move */ })
+        .then(function () {
+          busy = false;
+          target.classList.remove('is-busy');
+        });
+    });
+
+    function sync() {
+      return call('state').then(function (r) {
+        if (!r || !r.ok) return;
+        paint(r.ids);
+        setCount(r.count);
+      }).catch(function () {});
+    }
+
+    /* ---- first paint ----
+       Only worth a request when this page has hearts or a badge to fill. */
+    if (document.querySelector('[data-wish]') || badge) sync();
+
+    /* ---- and again whenever the grid is rebuilt ----
+       Ticking a facet makes ps_facetedsearch replace the whole of
+       `#js-product-list` with fresh HTML from the server, and that HTML is
+       rendered by Smarty, which knows nothing about this customer's favourites:
+       every heart comes back empty. Without this the shopper watches their
+       saved pieces un-save themselves when they filter. `updateProductList` is
+       the event the facet module emits once the new markup is in the DOM. */
+    if (window.prestashop && window.prestashop.on) {
+      window.prestashop.on('updateProductList', sync);
+    }
   }
 
   /* ---------- Sticky header (.scrolled when scrollY > 24) ---------- */
@@ -385,7 +541,7 @@
   ready(function () {
     sbw();
     counters();
-    cosmeticActions();
+    favorites();
     stickyHeader();
     mobileMenu();
     heroSlider();

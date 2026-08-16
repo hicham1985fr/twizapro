@@ -62,8 +62,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6"></path></svg>
         </a>
 
-        <a class="tw-iconbtn" href="{$link->getModuleLink('blockwishlist', 'lists')}" aria-label="{$twhWish}">
+        {* The heart opens the favourites drawer over the current page rather
+           than navigating to the wishlist — the 13 August UX report is explicit
+           about that. The href stays as the no-JavaScript fallback; custom.4.js
+           takes the click when it can do better. *}
+        <a class="tw-iconbtn tw-iconbtn--fav" id="tw-fav-open"
+           href="{$link->getModuleLink('blockwishlist', 'lists')}" aria-label="{$twhWish}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7-2.3c0 4.7-7 9.3-7 9.3Z"></path></svg>
+          <span class="tw-iconbtn__badge" data-fav-badge hidden>0</span>
         </a>
 
         <div class="tw-cart">{widget name='ps_shoppingcart'}</div>
@@ -76,3 +82,5 @@
 
   </div>
 </header>
+
+{include file='_partials/tw-favorites.tpl'}

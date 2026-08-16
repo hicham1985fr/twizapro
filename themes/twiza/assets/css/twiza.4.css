@@ -3757,3 +3757,141 @@ body.lang-rtl .twiza-territoires .txpanel:hover{ transform:skewX(7deg) translate
 body.lang-rtl .twiza-territoires .txpanel__body{ transform:skewX(-7deg); }
 body.lang-rtl .twiza-territoires .txhero__quote::before,
 body.lang-rtl .twiza-territoires .txtrust__quote::before{ content:"”"; }
+
+/* ============================================================
+   FAVORIS — the header drawer and the heart that fills it
+   The 13 August UX report: the heart must not navigate. This is what
+   opens instead, over whatever page the shopper is on.
+   ============================================================ */
+
+/* ---- the header heart's counter ---- */
+.tw-iconbtn--fav{ position:relative; }
+.tw-iconbtn__badge{
+  position:absolute; top:-3px; inset-inline-end:-4px; min-width:17px; height:17px; padding:0 4px;
+  display:flex; align-items:center; justify-content:center;
+  background:var(--accent); color:#fff; border-radius:100px;
+  font-size:10.5px; font-weight:700; line-height:1; font-family:var(--font-body);
+  /* the badge is a count, not a target: it must never eat the heart's click */
+  pointer-events:none;
+}
+.tw-iconbtn__badge[hidden]{ display:none; }
+
+/* ---- shell ----
+   Above landingpagecod's pinned chrome, which sits at 10030, and above the
+   cart dialog's own backdrop so a favourite added from the cart page is not
+   opened underneath it. */
+.tw-fav{ position:fixed; inset:0; z-index:10060; }
+.tw-fav[hidden]{ display:none; }
+.tw-fav__backdrop{
+  position:absolute; inset:0; background:rgba(43,37,30,.44);
+  opacity:0; transition:opacity .24s var(--ease);
+}
+.tw-fav.is-open .tw-fav__backdrop{ opacity:1; }
+
+.tw-fav__panel{
+  position:absolute; inset-block:0; inset-inline-end:0;
+  width:min(420px, 100%); display:flex; flex-direction:column;
+  background:var(--white); box-shadow:-18px 0 44px -26px rgba(43,37,30,.5);
+  /* translate along the inline axis so the panel leaves by the edge it
+     entered from — in Arabic that is the left one */
+  transform:translateX(100%); transition:transform .26s var(--ease);
+}
+body.lang-rtl .tw-fav__panel{ transform:translateX(-100%); }
+.tw-fav.is-open .tw-fav__panel,
+body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
+
+@media (prefers-reduced-motion: reduce){
+  .tw-fav__backdrop, .tw-fav__panel{ transition:none; }
+}
+
+/* ---- head ---- */
+.tw-fav__head{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:18px 20px; border-bottom:1px solid var(--line);
+}
+.tw-fav__title{
+  margin:0; display:flex; align-items:center; gap:9px;
+  font-family:var(--font-head); font-size:21px; font-weight:700; color:var(--ink);
+}
+.tw-fav__count{
+  min-width:24px; height:24px; padding:0 7px; display:inline-flex; align-items:center; justify-content:center;
+  background:var(--accent-soft); color:var(--accent-deep); border-radius:100px;
+  font-family:var(--font-body); font-size:12px; font-weight:700;
+}
+.tw-fav__count[hidden]{ display:none; }
+.tw-fav__close{
+  flex:0 0 auto; width:38px; height:38px; display:flex; align-items:center; justify-content:center;
+  background:transparent; border:0; border-radius:50%; color:var(--muted); cursor:pointer;
+  transition:background .18s ease, color .18s ease;
+}
+.tw-fav__close svg{ width:19px; height:19px; }
+.tw-fav__close:hover{ background:var(--cream); color:var(--ink); }
+
+/* ---- body ---- */
+.tw-fav__body{ flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 0 18px; }
+.tw-fav__loading{ margin:0; padding:26px 20px; color:var(--muted); font-size:14px; text-align:center; }
+
+/* ---- the two empty states (guest, and nothing saved yet) ---- */
+.tw-fav__state{ padding:44px 26px; text-align:center; }
+.tw-fav__state-icon{
+  width:66px; height:66px; margin:0 auto 16px; display:flex; align-items:center; justify-content:center;
+  background:var(--accent-soft); border-radius:50%; color:var(--accent-deep);
+}
+.tw-fav__state-icon svg{ width:29px; height:29px; }
+.tw-fav__state-h{
+  margin:0 0 6px; font-family:var(--font-head); font-size:19px; font-weight:700; color:var(--ink);
+}
+.tw-fav__state-p{ margin:0 0 20px; font-size:14px; line-height:1.55; color:var(--muted); }
+.tw-fav__btn{
+  display:block; width:100%; margin-top:9px; padding:12px 18px; border-radius:100px;
+  border:1px solid var(--line); background:var(--white); color:var(--ink);
+  font-size:14.5px; font-weight:600; text-align:center; text-decoration:none;
+  transition:background .18s ease, border-color .18s ease, color .18s ease;
+}
+#main .tw-fav__btn:hover{ background:var(--cream); color:var(--ink); text-decoration:none; }
+.tw-fav__btn--solid{ background:var(--accent); border-color:var(--accent); color:#fff; }
+#main .tw-fav__btn--solid:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; }
+
+/* ---- one saved piece ---- */
+.tw-fav__list{ margin:0; padding:0; list-style:none; }
+.tw-fav__row{
+  display:grid; grid-template-columns:74px 1fr 32px; align-items:start; gap:13px;
+  padding:15px 20px;
+}
+.tw-fav__row + .tw-fav__row{ border-top:1px solid var(--line-2); }
+.tw-fav__row.is-going{ opacity:.4; }
+
+.tw-fav__thumb{ display:block; border-radius:var(--radius-sm); overflow:hidden; background:var(--cream); }
+.tw-fav__thumb img{ display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover; }
+
+.tw-fav__col{ min-width:0; }
+.tw-fav__name{
+  display:block; color:var(--ink); font-size:14px; font-weight:600; line-height:1.35;
+  text-decoration:none;
+}
+#main .tw-fav__name:hover{ color:var(--accent-deep); text-decoration:none; }
+.tw-fav__coop{ display:block; margin-top:3px; font-size:12px; color:var(--muted); }
+.tw-fav__price{
+  display:block; margin-top:5px; font-size:14.5px; font-weight:700; color:var(--accent-deep);
+}
+.tw-fav__price del{ margin-inline-end:5px; font-weight:500; font-size:12.5px; color:var(--muted); }
+
+.tw-fav__addform{ margin:9px 0 0; }
+.tw-fav__add{
+  display:inline-block; padding:7px 15px; border:0; border-radius:100px;
+  background:var(--accent-soft); color:var(--accent-deep);
+  font-family:var(--font-body); font-size:13px; font-weight:700; cursor:pointer; text-decoration:none;
+  transition:background .18s ease, color .18s ease;
+}
+#main .tw-fav__add:hover{ background:var(--accent); color:#fff; text-decoration:none; }
+
+.tw-fav__remove{
+  width:30px; height:30px; display:flex; align-items:center; justify-content:center;
+  background:transparent; border:0; border-radius:50%; color:var(--muted); cursor:pointer;
+  transition:background .18s ease, color .18s ease;
+}
+.tw-fav__remove svg{ width:15px; height:15px; }
+.tw-fav__remove:hover{ background:var(--cream); color:var(--ink); }
+
+/* ---- a heart mid-request ---- */
+.wish.is-busy, .tw-fav__remove.is-busy{ opacity:.5; pointer-events:none; }
