@@ -2860,6 +2860,10 @@ body.lang-rtl .twiza-home .usel__nav svg{ transform:scaleX(-1); }
 
 /* ---- RTL ---- */
 body.lang-rtl .twiza-univers .ar{ transform:scaleX(-1); }
+/* the usel row also renders on the homepage, which carries `.twiza-home` but
+   not `.twiza-univers` — so its arrow had a mirrored :hover state and no
+   mirrored rest state, and flipped direction under the cursor. */
+body.lang-rtl .twiza-home .usel__all .ar{ transform:scaleX(-1); }
 body.lang-rtl .twiza-univers .btn:hover .ar,
 body.lang-rtl .twiza-home .usel__all:hover .ar{ transform:scaleX(-1) translateX(3px); }
 body.lang-rtl .twiza-univers .uflow__step:not(:last-child)::after{ background:repeating-linear-gradient(270deg,var(--accent) 0 6px,transparent 6px 12px); }
