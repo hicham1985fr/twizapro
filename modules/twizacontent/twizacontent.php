@@ -1932,7 +1932,13 @@ class Twizacontent extends Module
     {
         $name = $idCategory . '-twizacover.jpg';
         $dest = _PS_CAT_IMG_DIR_ . $name;
-        $url = _PS_BASE_URL_ . __PS_BASE_URI__ . 'img/c/' . $name;
+        // getBaseURL(true), not _PS_BASE_URL_: the constant is the shop's
+        // *non-SSL* base, so on an https page every cover came back as
+        // http://… — mixed content the browser has to auto-upgrade, and a
+        // broken image on any client that doesn't. It already carries the base
+        // URI, so __PS_BASE_URI__ goes with it. Same helper as
+        // moduleUploadsUrl()/themeImgUrl() below.
+        $url = $this->context->shop->getBaseURL(true) . 'img/c/' . $name;
 
         if (file_exists($dest) && filemtime($dest) >= filemtime($sourceFile)) {
             return $url;
