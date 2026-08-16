@@ -3599,7 +3599,13 @@ body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
 .twiza-territoires .txco__foot{ display:flex; justify-content:center; margin-top:clamp(22px,2.8vw,36px); }
 
 /* ---- 7 · ET SI LA PROCHAINE HISTOIRE ÉTAIT LA VÔTRE ---- */
-.twiza-territoires .txfinal{ background:var(--tx-sand); padding-block:0 clamp(30px,4vw,52px); }
+/* Not a `.section` either — same breakout as the hero, for the same reason. */
+.twiza-territoires .txfinal{
+  position:relative;
+  margin-left:calc(50% - 50vw + var(--sbw)/2);
+  margin-right:calc(50% - 50vw + var(--sbw)/2);
+  background:var(--tx-sand); padding-block:0 clamp(30px,4vw,52px);
+}
 .twiza-territoires .txfinal__grid{ display:grid; grid-template-columns:.86fr 1.14fr; align-items:stretch; }
 .twiza-territoires .txfinal__media{ position:relative; min-height:clamp(360px,44vw,620px); }
 .twiza-territoires .txfinal__media img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
