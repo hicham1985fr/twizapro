@@ -430,6 +430,8 @@ class DiagnosticsService
             'attribution_mismatch_auto_repaired' => 'Code that corrects an assignment to agree with a fulfilment',
             'attribution_scoring_concept_present' => 'A score, rank or penalty concept inside the attribution layer',
             'attribution_layer_writes_evidence' => 'The attribution read model can write the evidence it reports',
+            'attribution_executor_without_evidence' => 'An executing cooperative named where nothing can evidence one',
+            'attribution_recorder_treated_as_executor' => 'The employee who recorded a completion treated as the party that performed it',
             'attribution_allocation_without_cooperative' => 'A stock consumption that resolves to no cooperative',
             'attribution_quantity_exceeds_fulfilled' => 'Attributed quantities exceeding the quantity actually fulfilled',
             'attribution_fulfilled_item_without_evidence' => 'A fulfilled line whose executing cooperative cannot be evidenced',

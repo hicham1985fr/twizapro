@@ -36,6 +36,8 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Assignment\AssignmentStatus;
 use Twiza\Solidarity\Domain\Fulfillment\FulfilmentAttribution;
+use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecution;
+use Twiza\Solidarity\Domain\Stock\MovementType;
 
 final class FulfilmentAttributionRepository
 {
@@ -152,11 +154,68 @@ final class FulfilmentAttributionRepository
                 'assigned_cooperative' => $assigned,
                 'consistency' => FulfilmentAttribution::compare($assigned, $idCooperative),
 
+                /* P17-D4 — WHO PERFORMED IT, kept apart from whose goods it
+                   was. No sales point belongs to a cooperative and no
+                   cooperative has a fulfilment action, so the executing party
+                   is the platform and the executing COOPERATIVE is null. That
+                   is not a mismatch; it is the shape of the workflow. */
+                'executor_kind' => FulfilmentExecution::EXECUTOR_PLATFORM,
+                'executing_cooperative' => null,
+                'supply_vs_executor' => FulfilmentExecution::compareSupplyToExecutor(
+                    $idCooperative > 0 ? $idCooperative : null, null),
+                'assignment_vs_executor' => FulfilmentExecution::compareAssignmentToExecutor(
+                    $assigned, null),
+
+                /* And WHO RECORDED it, which is a different claim entirely. */
+                'recorder' => $this->recorderForAllocation((int) $row['id_allocation']),
+
                 'attribution_version' => FulfilmentAttribution::VERSION,
+                'execution_version' => FulfilmentExecution::VERSION,
             ];
         }
 
         return $out;
+    }
+
+    /**
+     * Who RECORDED the completion of this consumption, from the ledger.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  READ FROM `ts_stock_movement`, WHICH IS APPEND-ONLY.          │
+     * │                                                                │
+     * │  `consume()` posts a SALE_OUT carrying the employee who        │
+     * │  asserted that goods left the building, referenced back to the │
+     * │  fulfilment and the exact allocation. That row is never        │
+     * │  updated, so the recorder is as durable as the consumption.    │
+     * │                                                                │
+     * │  It says WHO PRESSED COMPLETE. It does not say who performed   │
+     * │  the physical work — see FulfilmentExecution.                  │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<string,mixed>|null
+     */
+    public function recorderForAllocation(int $idAllocation): ?array
+    {
+        if ($idAllocation <= 0 || !$this->tableExists('ts_stock_movement')) {
+            return null;
+        }
+
+        $rows = (array) $this->db->executeS(
+            'SELECT `actor_type`, `actor_id`, `occurred_at`, `movement_type`
+               FROM `' . _DB_PREFIX_ . 'ts_stock_movement`
+              WHERE `reference_line_id` = ' . (int) $idAllocation . '
+                AND `movement_type` = \'' . pSQL(MovementType::SALE_OUT) . '\'
+              ORDER BY `id_ts_stock_movement` ASC');
+
+        if ($rows === []) {
+            return null;
+        }
+
+        return [
+            'recorder_type' => (string) $rows[0]['actor_type'],
+            'recorder_id' => $rows[0]['actor_id'] === null ? null : (int) $rows[0]['actor_id'],
+            'recorded_at' => (string) $rows[0]['occurred_at'],
+        ];
     }
 
     /**

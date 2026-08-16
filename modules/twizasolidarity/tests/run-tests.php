@@ -29637,4 +29637,162 @@ function (TestRunner $r) {
         'no UPDATE ever rewrites the batch cooperative');
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D4 — who PERFORMED the fulfilment, as opposed to who supplied it.
+
+   The phase went looking for an executing cooperative and found there is none:
+   no sales point belongs to a cooperative, and `consume()` accepts only an
+   employee actor. These tests pin that finding so it cannot be quietly
+   overwritten by an invented column.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 760. No cooperative executes, and the model says so ────────────────── */
+$r->test('760. A cooperative cannot currently be named as the executing party',
+function (TestRunner $r) {
+    $E = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecution::class;
+
+    /* The only party this workflow can evidence: a platform employee, at a
+       platform sales point, consuming stock the platform already holds. */
+    $r->assert($E::isProducibleExecutor($E::EXECUTOR_PLATFORM),
+        'the platform is an evidenced executor');
+
+    $r->assert(!$E::isProducibleExecutor($E::EXECUTOR_COOPERATIVE),
+        'a cooperative is NOT — no cooperative-operated fulfilment exists');
+    $r->assert(!$E::isProducibleExecutor($E::EXECUTOR_CARRIER),
+        'nor is a carrier');
+    $r->assert(!$E::cooperativeExecutionIsEvidenced(),
+        'and the model reports that plainly rather than guessing');
+
+    /* Computed from the producer list, so a later phase that gives
+       cooperatives a fulfilment action flips this on its own. */
+    $r->assert(in_array($E::EXECUTOR_COOPERATIVE, $E::executorKindsWithoutProducer(), true),
+        'cooperative execution is declared as having no producer');
+});
+
+/* ── 761. The recorder is not the executor ──────────────────────────────── */
+$r->test('761. Pressing complete is not performing the work',
+function (TestRunner $r) {
+    $E = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecution::class;
+
+    /* An employee recording a completion is evidence that TWIZA RECORDED it,
+       not that anybody in particular carried the box. Collapsing the two
+       would mean that the day a cooperative gains a fulfilment action, the
+       evidence would silently keep naming the platform. */
+    $r->assert(!$E::recorderProvesExecutor($E::RECORDER_EMPLOYEE),
+        'an employee recorder does not establish the executing party');
+    $r->assert(!$E::recorderProvesExecutor($E::RECORDER_SYSTEM),
+        'nor does a system recorder');
+    $r->assert(!$E::recorderProvesExecutor(null),
+        'nor does an absent one');
+
+    /* And execution activity is still not responsibility. */
+    $r->assert(!$E::provesResponsibility(),
+        'performing a fulfilment does not prove responsibility for an outcome');
+});
+
+/* ── 762. Comparisons measure; unknown is not a mismatch ────────────────── */
+$r->test('762. An absent executor is unknown, never a disagreement',
+function (TestRunner $r) {
+    $E = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecution::class;
+
+    /* THE ONE THAT MATTERS ON THIS INSTALLATION. Every real row has a supply
+       owner and no cooperative executor, and reporting that as a MISMATCH
+       would accuse a cooperative of not doing something nobody asked it to
+       do. */
+    $r->assertSame($E::COMPARISON_EXECUTOR_UNKNOWN,
+        $E::compareSupplyToExecutor(303, null),
+        'a supplied-but-not-executed line is executor_unknown, not a mismatch');
+    $r->assertSame($E::COMPARISON_EXECUTOR_UNKNOWN,
+        $E::compareAssignmentToExecutor(303, null),
+        'and so is the assignment comparison');
+
+    $r->assertSame($E::COMPARISON_MATCH, $E::compareSupplyToExecutor(303, 303),
+        'supplier and executor agreeing is a match');
+    $r->assertSame($E::COMPARISON_MISMATCH, $E::compareSupplyToExecutor(303, 999),
+        'and differing is a mismatch');
+    $r->assertSame($E::COMPARISON_SUPPLY_OWNER_UNKNOWN,
+        $E::compareSupplyToExecutor(null, 303),
+        'an unknown supplier is its own state');
+    $r->assertSame($E::COMPARISON_NO_ASSIGNMENT,
+        $E::compareAssignmentToExecutor(null, 303),
+        'and an unassigned line is no_assignment');
+
+    /* Only a real disagreement is a disagreement. */
+    $r->assert($E::isDisagreement($E::COMPARISON_MISMATCH), 'a mismatch disagrees');
+
+    foreach ([$E::COMPARISON_MATCH, $E::COMPARISON_EXECUTOR_UNKNOWN,
+              $E::COMPARISON_SUPPLY_OWNER_UNKNOWN, $E::COMPARISON_NO_ASSIGNMENT] as $state) {
+        $r->assert(!$E::isDisagreement($state), $state . ' is not a disagreement');
+    }
+});
+
+/* ── 763. The workflow facts this finding rests on ──────────────────────── */
+$r->test('763. No sales point belongs to a cooperative, and consume() needs a person',
+function (TestRunner $r) use ($moduleDir) {
+    /* If a sales point ever gained a cooperative owner, the whole "no
+       cooperative executes" finding would change — so the absence is pinned
+       from install.sql, which this suite can read without a database. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    $r->assert(preg_match('/CREATE TABLE[^;]*ts_sales_point`\s*\((?:(?!CREATE TABLE).)*?id_ts_cooperative/is',
+        $sql) !== 1, 'a sales point has no cooperative owner');
+
+    /* And consumption is a person asserting a physical fact (ADR-131): an
+       unattended process may not claim goods left the building. */
+    $consume = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Fulfillment/FulfillmentConsumptionService.php'));
+
+    $r->assert(strpos($consume, "\$actorType !== 'employee'") !== false,
+        'consume() requires an employee actor');
+    $r->assert(strpos($consume, 'actorId <= 0') !== false,
+        'and refuses an absent actor id');
+});
+
+/* ── 764. The execution layer judges nobody and allocates nothing ───────── */
+$r->test('764. No score, no rank, no allocator in the execution layer',
+function (TestRunner $r) use ($moduleDir) {
+    foreach (['/src/Domain/Fulfillment/FulfilmentExecution.php',
+              '/src/Domain/Fulfillment/FulfilmentAttribution.php',
+              '/src/Infrastructure/Persistence/FulfilmentAttributionRepository.php'] as $file) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $file));
+
+        foreach (['seller' . 'Reliability', 'seller' . 'Score', 'seller' . 'Rank',
+                  'cooperative' . 'Score', 'priority' . 'Weight', 'penalty', 'bonus',
+                  'recommended' . 'Seller', 'preferred' . 'Seller'] as $judgement) {
+            $r->assert(stripos($code, $judgement) === false,
+                basename($file) . ' contains no ' . $judgement);
+        }
+
+        foreach (['function choose' . 'Seller', 'function select' . 'Seller',
+                  'function auto' . 'Assign'] as $allocator) {
+            $r->assert(stripos($code, $allocator) === false,
+                basename($file) . ' contains no ' . $allocator);
+        }
+    }
+});
+
+/* ── 765. The recorder is read from the append-only ledger ──────────────── */
+$r->test('765. Who pressed complete is as durable as the consumption itself',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/FulfilmentAttributionRepository.php'));
+
+    /* `consume()` posts a SALE_OUT carrying the employee, referenced back to
+       the exact allocation. The ledger is append-only, so the recorder cannot
+       drift away from the consumption it describes. */
+    $r->assert(strpos($code, 'ts_stock_movement') !== false,
+        'the recorder is read from the stock ledger');
+    $r->assert(strpos($code, 'reference_line_id') !== false,
+        'anchored to the exact allocation');
+    $r->assert(strpos($code, 'MovementType::SALE_OUT') !== false,
+        'and only from the sale-out that completed it');
+
+    /* Still a read model: it must not write the evidence it reports. */
+    foreach (['INSERT' . ' INTO', 'UPDATE' . ' `', '->insert(', '->update(',
+              'DELE' . 'TE FROM'] as $write) {
+        $r->assert(stripos($code, $write) === false,
+            'the read model performs no ' . trim($write));
+    }
+});
+
 exit($r->summary());

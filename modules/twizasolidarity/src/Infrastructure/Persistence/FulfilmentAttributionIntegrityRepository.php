@@ -26,6 +26,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Fulfillment\FulfilmentAttribution;
+use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecution;
 use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 
 final class FulfilmentAttributionIntegrityRepository
@@ -63,6 +64,8 @@ final class FulfilmentAttributionIntegrityRepository
             $this->mismatchAutoRepaired(),
             $this->scoringConceptPresent(),
             $this->attributionWritesEvidence(),
+            $this->executorInventedWithoutEvidence(),
+            $this->recorderTreatedAsExecutor(),
         ];
 
         if (!$this->tableExists('ts_fulfillment_allocation')
@@ -205,6 +208,63 @@ final class FulfilmentAttributionIntegrityRepository
             count($offenders), implode('; ', $offenders));
     }
 
+    /**
+     * An executing COOPERATIVE named where nothing can evidence one.
+     *
+     * No sales point belongs to a cooperative and `consume()` accepts only an
+     * employee actor, so a cooperative executor cannot currently be observed.
+     * A column or constant claiming otherwise would invent the very fact this
+     * phase went looking for and did not find.
+     */
+    private function executorInventedWithoutEvidence(): array
+    {
+        $offenders = [];
+
+        if (FulfilmentExecution::cooperativeExecutionIsEvidenced()) {
+            $offenders[] = 'cooperative execution is claimed producible';
+        }
+
+        /* A persisted executing-cooperative column would be that invention
+           given a place to live. */
+        $shapes = ['executing_cooperative_id', 'id_ts_executing_cooperative'];
+
+        foreach ($this->source->paths(['src', 'controllers', 'cli']) as $path) {
+            if (basename($path) === self::SELF) {
+                continue;
+            }
+
+            $code = $this->source->withoutComments($path);
+
+            foreach ($shapes as $shape) {
+                if (stripos($code, $shape) !== false) {
+                    $offenders[] = basename($path) . ': ' . $shape;
+                }
+            }
+        }
+
+        return $this->result('attribution_executor_without_evidence', self::SEVERITY_ERROR,
+            count($offenders), implode('; ', array_slice($offenders, 0, self::SAMPLE_LIMIT)));
+    }
+
+    /**
+     * Does anything treat the RECORDER as the executing party?
+     *
+     * An employee pressing complete proves TWIZA recorded it, not who carried
+     * the box. The two are modelled apart so that the day a cooperative gains
+     * a fulfilment action, the evidence does not silently keep naming the
+     * platform.
+     */
+    private function recorderTreatedAsExecutor(): array
+    {
+        $offenders = [];
+
+        if (FulfilmentExecution::recorderProvesExecutor(FulfilmentExecution::RECORDER_EMPLOYEE)) {
+            $offenders[] = 'a recorder is treated as proof of the executor';
+        }
+
+        return $this->result('attribution_recorder_treated_as_executor', self::SEVERITY_ERROR,
+            count($offenders), implode('; ', $offenders));
+    }
     /* ═══════════════════════ data: read the evidence ═══════════════════ */
 
     /**
