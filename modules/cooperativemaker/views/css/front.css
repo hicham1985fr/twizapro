@@ -225,16 +225,17 @@
 .coop-landing .cl-hero__cta{ display:flex; flex-wrap:wrap; gap:14px; margin-top:32px; }
 .coop-landing .cl-hero__cta .btn{ gap:11px; }
 .coop-landing .cl-hero__media{ position:relative; }
-/* The frame is landscape and the slot is filled from the back office, where the
-   photographs that arrive are portrait — phone photographs of people at work.
-   Cover then crops the height, and a centred crop takes it off the top, which
-   is exactly where the faces are: the first real photograph put in here lost
-   one woman's head entirely. 12% keeps the heads and still leaves the hands
-   and the thread they are spinning above the stats card that overlaps the
-   bottom of this frame. */
+/* No crop at all. This slot is filled from the back office and what arrives is
+   portrait — phone photographs of people at work. The frame used to be
+   landscape and bounded (min-height 360, max-height 600, cover), so it cut
+   roughly a third off a portrait upload, and cut it off the top, which is
+   exactly where the faces are: the first real photograph put in here lost one
+   woman's head entirely. Pulling the focal point up to 12% saved the faces but
+   was still a crop. The frame now takes the shape of the photograph and the
+   hero row grows to match; the stats card below is positioned off the bottom
+   of this figure, so it follows on its own whatever height that is. */
 .coop-landing .cl-hero__media > img{
-  display:block; width:100%; height:100%; min-height:360px; max-height:600px;
-  object-fit:cover; object-position:center 12%;
+  display:block; width:100%; height:auto;
   border-radius:var(--radius-lg); box-shadow:var(--shadow);
 }
 .coop-landing .cl-hero__stats{
@@ -376,7 +377,10 @@ body.lang-rtl .coop-landing .cl-repfoot__col:last-child .cl-mini{ flex-direction
 /* ---------- responsive ---------- */
 @media (max-width:1100px){
   .coop-landing .cl-hero__grid{ grid-template-columns:1fr; }
-  .coop-landing .cl-hero__media > img{ max-height:440px; }
+  /* One column gives this figure the full width, and an uncropped portrait at
+     full width is taller than the screen. Bound the WIDTH, never the height —
+     the photograph stays whole. */
+  .coop-landing .cl-hero__media > img{ width:min(100%,460px); margin-inline:auto; }
   .coop-landing .cl-band{ grid-template-columns:1fr; }
   .coop-landing .cl-band__side--r{ text-align:left; }
   .coop-landing .cl-probs{ grid-template-columns:repeat(2,1fr); }
