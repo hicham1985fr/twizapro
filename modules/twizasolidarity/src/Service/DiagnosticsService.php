@@ -38,6 +38,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\AssignmentIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\DecisionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FactIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentAttributionIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\InventoryGovernanceIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -435,6 +436,14 @@ class DiagnosticsService
             'attribution_allocation_without_cooperative' => 'A stock consumption that resolves to no cooperative',
             'attribution_quantity_exceeds_fulfilled' => 'Attributed quantities exceeding the quantity actually fulfilled',
             'attribution_fulfilled_item_without_evidence' => 'A fulfilled line whose executing cooperative cannot be evidenced',
+
+            /* P17-D5 — inventory provenance, location, channel and mode. */
+            'inventory_mode_inferred_from_stock' => 'The fulfilment mode deduced from whether stock happens to be present',
+            'inventory_location_treated_as_provenance' => 'Where goods are stored treated as an answer to whose goods they are',
+            'inventory_allocation_problems_merged' => 'Restocking a sales point merged with choosing who serves a customer',
+            'inventory_second_quantity_system' => 'A stored quantity outside the ledger that can drift from the real one',
+            'inventory_batch_carries_location' => 'A stock batch carrying a location, so it can only ever be in one place',
+            'inventory_provenance_lost' => 'A stock batch that no longer names the cooperative that supplied it',
 
             /* P17-D2.1 — lead-time absence is representable. */
             'offer_half_declared_preparation' => 'An offer declaring one end of its preparation delay but not the other',
@@ -1221,6 +1230,14 @@ class DiagnosticsService
            that exists only to measure. */
         $attributionChecks = new FulfilmentAttributionIntegrityRepository();
         $checks = array_merge($checks, $attributionChecks->runAll());
+
+        /* P17-D5 checks. The phase added no storage, so what these guard is a
+           set of distinctions: that goods stored at TWIZA are not TWIZA's,
+           that the batch never learns where it is, that no second quantity
+           appears beside the ledger's, and that a full or empty shelf is never
+           allowed to decide who fulfils. */
+        $inventoryChecks = new InventoryGovernanceIntegrityRepository();
+        $checks = array_merge($checks, $inventoryChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(

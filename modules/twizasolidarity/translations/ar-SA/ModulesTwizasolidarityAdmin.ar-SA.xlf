@@ -6541,6 +6541,66 @@
         <source>The preparation delay columns can no longer represent an undeclared value</source>
         <target>أعمدة مدة التحضير لم تعد قادرة على تمثيل قيمة غير مصرَّح بها</target>
       </trans-unit>
+      <trans-unit id="058ff97a7f30dc984901c1b3805dfe4c54051514" resname="The fulfilment mode deduced from whether stock happens to be present">
+        <source>The fulfilment mode deduced from whether stock happens to be present</source>
+        <target>استنتاج نمط التنفيذ من مجرّد وجود المخزون</target>
+      </trans-unit>
+      <trans-unit id="fbce652c9200228812beaf03a94d393087c33c02" resname="Where goods are stored treated as an answer to whose goods they are">
+        <source>Where goods are stored treated as an answer to whose goods they are</source>
+        <target>اعتبار مكان التخزين جوابًا عن سؤال ملكية البضاعة</target>
+      </trans-unit>
+      <trans-unit id="42379d9a71982b74fc158ba4b6872a71d0c1363c" resname="Restocking a sales point merged with choosing who serves a customer">
+        <source>Restocking a sales point merged with choosing who serves a customer</source>
+        <target>الخلط بين تموين نقطة بيع واختيار من يخدم الزبون</target>
+      </trans-unit>
+      <trans-unit id="66c2e3ff196dd49bfd53cf3d70a13afbf4c6ed26" resname="A stored quantity outside the ledger that can drift from the real one">
+        <source>A stored quantity outside the ledger that can drift from the real one</source>
+        <target>كمية مخزَّنة خارج السجل يمكن أن تنحرف عن الكمية الحقيقية</target>
+      </trans-unit>
+      <trans-unit id="363aa5e7f2ab25e91f07c9a74e29a2a8394ceabc" resname="A stock batch carrying a location, so it can only ever be in one place">
+        <source>A stock batch carrying a location, so it can only ever be in one place</source>
+        <target>دفعة مخزون تحمل موقعًا، فلا يمكنها أن توجد في أكثر من مكان</target>
+      </trans-unit>
+      <trans-unit id="6d728b526e34053e4752824891b28b8b187069e1" resname="A stock batch that no longer names the cooperative that supplied it">
+        <source>A stock batch that no longer names the cooperative that supplied it</source>
+        <target>دفعة مخزون لم تعد تسمّي التعاونية التي وردتها</target>
+      </trans-unit>
+      <trans-unit id="f75a26bc4e5aed88878e9b5082ca688535e23c66" resname="Historical fulfilment attribution read from the offer as it is today">
+        <source>Historical fulfilment attribution read from the offer as it is today</source>
+        <target>نسبة تنفيذ سابق تُقرأ من العرض بصيغته الحالية</target>
+      </trans-unit>
+      <trans-unit id="0cae9cd5a2bd07e234d6593288604d37f1926885" resname="Code that corrects an assignment to agree with a fulfilment">
+        <source>Code that corrects an assignment to agree with a fulfilment</source>
+        <target>شيفرة تصحّح الإسناد ليطابق التنفيذ</target>
+      </trans-unit>
+      <trans-unit id="773504908dc559ad12011dcd119d81e838851831" resname="A score, rank or penalty concept inside the attribution layer">
+        <source>A score, rank or penalty concept inside the attribution layer</source>
+        <target>مفهوم تقييم أو ترتيب أو عقوبة داخل طبقة النسبة</target>
+      </trans-unit>
+      <trans-unit id="0b9e2abcb2295b7e04826afdb390624d96854a7f" resname="The attribution read model can write the evidence it reports">
+        <source>The attribution read model can write the evidence it reports</source>
+        <target>نموذج القراءة قادر على كتابة الدليل الذي يعرضه</target>
+      </trans-unit>
+      <trans-unit id="2bc85d43df98f2ab46fa76719e93b00dcea038ac" resname="An executing cooperative named where nothing can evidence one">
+        <source>An executing cooperative named where nothing can evidence one</source>
+        <target>تسمية تعاونية منفِّذة دون أي دليل يثبت ذلك</target>
+      </trans-unit>
+      <trans-unit id="db9135acaea59cde00071022485adfbcc7176e69" resname="The employee who recorded a completion treated as the party that performed it">
+        <source>The employee who recorded a completion treated as the party that performed it</source>
+        <target>اعتبار الموظف الذي سجّل الإتمام هو الطرف الذي نفّذه</target>
+      </trans-unit>
+      <trans-unit id="9b524e64dfc00ffb2c08db52bb80a4864d430cde" resname="A stock consumption that resolves to no cooperative">
+        <source>A stock consumption that resolves to no cooperative</source>
+        <target>استهلاك مخزون لا يعود إلى أي تعاونية</target>
+      </trans-unit>
+      <trans-unit id="6bfd920504ad7ae279c9a3cdf5634adc642983b5" resname="Attributed quantities exceeding the quantity actually fulfilled">
+        <source>Attributed quantities exceeding the quantity actually fulfilled</source>
+        <target>كميات منسوبة تتجاوز الكمية المنفَّذة فعلًا</target>
+      </trans-unit>
+      <trans-unit id="fe115db5b6184408a3f5894d1160e1e5ffe0d524" resname="A fulfilled line whose executing cooperative cannot be evidenced">
+        <source>A fulfilled line whose executing cooperative cannot be evidenced</source>
+        <target>سطر منفَّذ يتعذّر إثبات التعاونية التي نفّذته</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -29960,4 +29960,66 @@ function (TestRunner $r) use ($moduleDir) {
         $sql) === 1, 'and every batch names the cooperative that supplied it');
 });
 
+/* ── 773. The six inventory checks, and what each would catch ───────────── */
+$r->test('773. Every inventory check is wired, labelled and translated',
+function (TestRunner $r) use ($moduleDir) {
+    $keys = ['inventory_mode_inferred_from_stock',
+        'inventory_location_treated_as_provenance',
+        'inventory_allocation_problems_merged',
+        'inventory_second_quantity_system',
+        'inventory_batch_carries_location',
+        'inventory_provenance_lost'];
+
+    $repo = (string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/InventoryGovernanceIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    $fr = (string) file_get_contents($moduleDir
+        . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $ar = (string) file_get_contents($moduleDir
+        . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, $key) !== false, $key . ' is produced');
+        $r->assert(strpos($service, $key) !== false, $key . ' has a label');
+
+        /* A check nobody can read in their own language is a check nobody
+           reads. The label is the visible half of the diagnostic. */
+        $r->assert(preg_match('/\'' . preg_quote($key, '/') . '\'\s*=>\s*\'([^\']+)\'/', $service, $m) === 1,
+            $key . '\'s label is a literal string');
+
+        $id = sha1(str_replace('\\\'', '\'', $m[1]));
+        $r->assert(strpos($fr, $id) !== false, $key . ' is translated into French');
+        $r->assert(strpos($ar, $id) !== false, $key . ' is translated into Arabic');
+    }
+
+    /* Wired into the screen — a repository nobody calls reports nothing. */
+    $r->assert(strpos($service, 'new InventoryGovernanceIntegrityRepository()') !== false,
+        'and the repository is actually run by the diagnostics screen');
+});
+
+/* ── 774. The scanner does not report itself (ADR-165) ──────────────────── */
+$r->test('774. The inventory scanner names its own needles without accusing itself',
+function (TestRunner $r) use ($moduleDir) {
+    $code = (string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/InventoryGovernanceIntegrityRepository.php');
+
+    /* It must exempt itself by name, and it must build its needles from
+       parts — both halves of the ADR-165 lesson. */
+    $r->assert(strpos($code, "private const SELF = 'InventoryGovernanceIntegrityRepository.php'") !== false,
+        'it knows its own filename');
+    $r->assert(substr_count($code, 'basename($path) === self::SELF') >= 3,
+        'and skips itself in every source scan');
+
+    /* THE MUTATION: a needle written whole would match this very file. */
+    $r->assert(strpos($code, "'function infer' . 'FulfilmentMode'") !== false,
+        'its needles are assembled from parts');
+
+    /* It is a diagnostic, so it may never repair. */
+    foreach (['INSERT' . ' INTO', 'UPDATE' . ' `', 'DELE' . 'TE FROM',
+              '->insert(', '->update(', '->delete('] as $write) {
+        $r->assert(stripos($code, $write) === false, 'it performs no ' . trim($write));
+    }
+});
+
 exit($r->summary());
