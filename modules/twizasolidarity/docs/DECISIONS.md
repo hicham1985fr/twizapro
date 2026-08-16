@@ -6275,3 +6275,40 @@ CLI only, and its own approval.
   employee who pressed the button and the executor becomes a separate,
   separately-evidenced claim. The cost is two fields where one would do today,
   which is the cheapest moment to pay it.
+
+### ADR-259 — Supply provenance, physical location and sales channel are three facts
+
+- **Date.** 2026-08-16 (P17-D5). **Status.** **accepted.**
+- **Context.** The owner clarified that goods stored at a TWIZA sales point may
+  still belong to the cooperative, and asked for cooperative and sales-point
+  inventory visibility. The obvious reading is that cooperative inventory needs
+  its own table with an owner, a location and a quantity.
+- **Decision.** No such table. The three facts already live apart: provenance on
+  the batch (`id_ts_cooperative_snapshot`, insert-only), location on the ledger
+  (`ts_stock_movement.id_ts_storage_location` → sales point), and channel on the
+  sale (`ts_stock_reservation.sales_channel`). The batch deliberately carries NO
+  location, which is what allows one batch to stand in several places at once and
+  makes per-location balances derivable rather than stored.
+- **Consequences.** There is one quantity model, so cooperative inventory,
+  sales-point inventory and online availability are three READS of the same
+  truth rather than three numbers that can drift. Provenance conservation and
+  quantity conservation are pinned as predicates and mutation-tested. The cost
+  is that every inventory view must aggregate the ledger rather than read a
+  cached figure; the ledger is small and indexed, and a cached figure would be
+  the one nobody could audit.
+
+### ADR-260 — Fulfilment mode is declared, and stock may never imply it
+
+- **Date.** 2026-08-16 (P17-D5). **Status.** **accepted.**
+- **Context.** TWIZA-stock fulfilment (platform executes) and direct cooperative
+  fulfilment (cooperative executes) are both intended eventually. It is tempting
+  to derive which applies from whether stock happens to be on the shelf.
+- **Decision.** Forbidden in both directions. `mayInferModeFromStock()` returns
+  false and `modeIsDeclarable()` returns false, because no governed entity
+  declares the mode yet and guessing is worse than admitting that. An empty
+  shelf is an operational accident; the mode is a commercial arrangement.
+- **Consequences.** Direct fulfilment cannot begin until the owner decides
+  whether it is permitted, for which offers, and on which entity the declaration
+  lives (D-B/D-C). Until then the system says "not declarable" rather than
+  silently treating every out-of-stock line as a cooperative's job — which would
+  have handed cooperatives work nobody agreed they would do.
