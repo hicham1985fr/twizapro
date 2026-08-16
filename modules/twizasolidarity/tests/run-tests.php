@@ -29996,6 +29996,19 @@ function (TestRunner $r) use ($moduleDir) {
     /* Wired into the screen — a repository nobody calls reports nothing. */
     $r->assert(strpos($service, 'new InventoryGovernanceIntegrityRepository()') !== false,
         'and the repository is actually run by the diagnostics screen');
+
+    /* And every check is REACHED. A key can exist, be labelled and be
+       translated while its method quietly stops being called from runAll() —
+       the check then reports nothing, forever, and looks healthy doing it. */
+    $r->assert(preg_match('/function runAll\(\): array\s*\{(.*?)\n    \}/s', $repo, $body) === 1,
+        'runAll() is readable');
+
+    foreach (['modeInferredFromStock', 'locationTreatedAsProvenance',
+              'allocationProblemsMerged', 'secondQuantitySystem',
+              'batchCarriesLocation', 'provenanceLost'] as $method) {
+        $r->assert(strpos($body[1], '$this->' . $method . '()') !== false,
+            $method . '() is actually called by runAll()');
+    }
 });
 
 /* ── 774. The scanner does not report itself (ADR-165) ──────────────────── */
