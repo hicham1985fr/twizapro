@@ -50,6 +50,10 @@
 {assign var=uShop value=$link->getCategoryLink(2)}
 {assign var=uUnivers value=$link->getCMSLink(13)}
 {assign var=uContact value=$urls.pages.contact}
+{* « Devenir partenaire » has its own page and its own form — the brief
+   TWIZA_Formulaire_Devenir_Partenaire_Redirection forbids sending that CTA to
+   the customer-support contact form. The other CTAs on this page keep $uContact. *}
+{assign var=uPartner value=$link->getModuleLink('twizacontent','partner')}
 {assign var=uTerr value="`$urls.base_url`#territoires"}
 
 {* ---- icon set (language-independent, 24×24 stroked) ---- *}
@@ -206,7 +210,7 @@
     'tog_paths'=>[
       ['ic'=>'bag','t'=>'استكشف','s'=>'السوق','u'=>$uShop],
       ['ic'=>'mountain','t'=>'اكتشف','s'=>'المناطق','u'=>$uTerr],
-      ['ic'=>'handshake','t'=>'كن','s'=>'شريكًا','u'=>$uContact],
+      ['ic'=>'handshake','t'=>'كن','s'=>'شريكًا','u'=>$uPartner],
       ['ic'=>'basket','t'=>'انضمّ إلى','s'=>'تويزا','u'=>$uContact]
     ]
   ]}
@@ -342,7 +346,7 @@
     'tog_paths'=>[
       ['ic'=>'bag','t'=>'Explorer','s'=>'la marketplace','u'=>$uShop],
       ['ic'=>'mountain','t'=>'Découvrir','s'=>'les territoires','u'=>$uTerr],
-      ['ic'=>'handshake','t'=>'Devenir','s'=>'partenaire','u'=>$uContact],
+      ['ic'=>'handshake','t'=>'Devenir','s'=>'partenaire','u'=>$uPartner],
       ['ic'=>'basket','t'=>'Rejoindre','s'=>'TWIZA','u'=>$uContact]
     ]
   ]}
