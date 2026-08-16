@@ -504,6 +504,8 @@ class Twizacontent extends Module
                 $data['model'] = $this->getModelContent($idLang);
             } elseif ($idCms === self::UNIVERS_CMS) {
                 $data['univers'] = $this->getUniversContent($idLang);
+            } elseif ($idCms === self::TERRITOIRES_CMS) {
+                $data['territoires'] = $this->getTerritoiresContent($idLang);
             } else {
                 // Territoire pages: id 11 = Khémisset, id 12 = Bejaâd.
                 $terr = array_search($idCms, self::TERR_CMS, true);
@@ -945,6 +947,72 @@ class Twizacontent extends Module
     /**
      * Build the final content array for the Territoires hub in a given language:
      * editable copy ⊕ resolved images ⊕ the three live sections.
+     */
+    public function getTerritoiresContent($idLang)
+    {
+        $idLang = (int) $idLang;
+        $link = $this->context->link;
+
+        $data = $this->getTerritoiresStored($idLang);
+        $out = $data;
+
+        // steps: the three flat chip columns become the list the template walks
+        $out['steps'] = [];
+        foreach ((array) $data['steps'] as $step) {
+            $chips = [];
+            foreach (['c1', 'c2', 'c3'] as $col) {
+                if (!empty($step[$col])) {
+                    $chips[] = $step[$col];
+                }
+            }
+            $step['c'] = $chips;
+            $out['steps'][] = $step;
+        }
+
+        // hero figures: numbers from the homepage record, labels from this page
+        $numbers = $this->sharedNumbers($idLang);
+        $order = ['n_territoires', 'n_filieres', 'n_artisans', 'n_products'];
+        $iso = $this->isoOf($idLang);
+        $stats = [];
+        foreach (array_values((array) $data['stats']) as $i => $row) {
+            $value = isset($order[$i], $numbers[$order[$i]]) ? $numbers[$order[$i]] : '';
+            $stats[] = [
+                // Arabic reads the sign before the figure
+                'n' => ($value === '') ? '' : ($iso === 'ar' ? '+' . $value : $value . '+'),
+                'l' => isset($row['l']) ? $row['l'] : '',
+            ];
+        }
+        $out['stats'] = $stats;
+
+        // ---- resolved images ----
+        $imgMap = json_decode(Configuration::get('TWIZA_TERRITOIRES_IMG'), true) ?: [];
+        $out['map_img'] = $this->resolveImg('territoires', 'map', self::TERRITOIRES_IMG_SLOTS['map'], $imgMap);
+        $out['final_img'] = $this->resolveImg('territoires', 'final', self::TERRITOIRES_IMG_SLOTS['final'], $imgMap);
+        $out['panel_img'] = [];
+        for ($i = 0; $i < 4; $i++) {
+            $out['panel_img'][] = $this->resolveImg('territoires', 'panel' . $i, self::TERRITOIRES_IMG_SLOTS['panel' . $i], $imgMap);
+        }
+        $out['step_img'] = [];
+        for ($i = 0; $i < 5; $i++) {
+            $out['step_img'][] = $this->resolveImg('territoires', 'step' . $i, self::TERRITOIRES_IMG_SLOTS['step' . $i], $imgMap);
+        }
+
+        // ---- live sections ----
+        $out['terr_cards'] = $this->territoiresCards($idLang, $data);
+        $out['terr_rails'] = $this->territoiresRails($idLang, $out['terr_cards']);
+        $out['coops'] = $this->territoiresCoops($idLang);
+        $out['coops_url'] = $this->cooperativesListUrl();
+        $out['marketplace_url'] = $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, $idLang);
+        $out['contact_url'] = $link->getPageLink('contact', true, $idLang);
+
+        return $out;
+    }
+
+    /**
+     * The four figures the homepage and this page share. Defaults ⊕ stored, read
+     * straight from the homepage record so neither page owns a second copy.
+     *
+     * @return array<string,string>
      */
     private function sharedNumbers($idLang)
     {
