@@ -82,7 +82,12 @@
       {if !empty($product.new)}<span class="product__flag product__flag--new">{$twcNew}</span>{/if}
     </div>
 
-    <button class="wish" type="button" data-wish aria-label="{if $twcIsRTL}أضف إلى قائمة الرغبات{else}{l s='Add to wishlist' d='Shop.Theme.Actions'}{/if}">
+    {* The heart is real: custom.4.js posts to twizacontent's favorites endpoint
+       and repaints from the answer. `data-wish` carries the product id so the
+       button does not depend on sitting inside its article — the drawer and any
+       future layout can reuse it as is. *}
+    <button class="wish" type="button" data-wish="{$product.id_product|intval}" aria-pressed="false"
+            aria-label="{if $twcIsRTL}أضف إلى المفضلة{else}Ajouter aux favoris{/if}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7-2.3c0 4.7-7 9.3-7 9.3Z"></path></svg>
     </button>
 
