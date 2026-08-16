@@ -3686,7 +3686,7 @@ class Twizacontent extends Module
                     ['terr2_sub', $this->l('Territoire 2 — texte'), $text],
                     ['terr_soon', $this->l('Bientôt — titre'), $text],
                     ['terr_soon_lbl', $this->l('Bientôt — étiquette'), $text],
-                    ['terr_cta_shop', $this->l('Bouton — vers la Marketplace'), $text],
+                    ['terr_cta_shop', $this->l('Bouton — vers la page Territoires'), $text],
                 ],
                 'repeat' => [],
                 'images' => ['terr1', 'terr2'],
