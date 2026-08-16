@@ -3445,3 +3445,55 @@ body.lang-rtl .twiza-territoires .txoffer__badge{ transform:translate(50%,-50%);
 .twiza-territoires .txoffer__badge span{ font-family:var(--font-head); font-size:clamp(13px,1.3vw,15.5px); line-height:1.5; color:var(--muted); }
 .twiza-territoires .txoffer__badge b{ color:var(--accent-deep); font-weight:500; }
 
+/* ---- 3 · LE MODÈLE D'ACTIVATION ---- */
+.twiza-territoires .txact__head{ display:grid; grid-template-columns:1.25fr .75fr; gap:clamp(22px,3.4vw,52px); align-items:end; }
+.twiza-territoires .txact__h2{ font-size:clamp(28px,3.7vw,47px); line-height:1.08; margin:12px 0 0; }
+.twiza-territoires .txact__sub{ color:var(--muted); font-size:15px; line-height:1.7; margin:16px 0 0; max-width:520px; }
+.twiza-territoires .txact__headr{ border-inline-start:2px solid var(--accent); padding-inline-start:20px; }
+.twiza-territoires .txact__headr p{ color:var(--muted); font-size:13.5px; line-height:1.66; margin:0; }
+.twiza-territoires .txact__note2{ margin-top:12px !important; }
+.twiza-territoires .txact__headr b{ color:var(--accent-deep); font-weight:600; }
+
+.twiza-territoires .txsteps{ --tx-step-gap:clamp(12px,1.6vw,22px); display:grid; grid-template-columns:repeat(5,1fr); gap:var(--tx-step-gap); margin:clamp(28px,3.6vw,50px) 0 0; padding:0; list-style:none; }
+.twiza-territoires .txstep{ position:relative; display:flex; flex-direction:column; }
+/* The dotted spine threading the five steps together. It spans the COLUMN GAP
+   only — given a width relative to the step it would run the length of the next
+   column and strike through its number. */
+.twiza-territoires .txstep:not(:last-child)::after{
+  content:""; position:absolute; top:26px; inset-inline-start:100%; width:var(--tx-step-gap); height:2px;
+  background:repeating-linear-gradient(90deg,var(--accent) 0 5px,transparent 5px 11px);
+}
+body.lang-rtl .twiza-territoires .txstep:not(:last-child)::after{ background:repeating-linear-gradient(270deg,var(--accent) 0 5px,transparent 5px 11px); }
+.twiza-territoires .txstep__top{ display:flex; align-items:center; gap:12px; }
+.twiza-territoires .txstep__ic{
+  width:52px; height:52px; flex:none; border-radius:50%; display:grid; place-items:center;
+  background:#fff; border:1.5px solid var(--orange-soft); color:var(--accent-deep); position:relative; z-index:1;
+}
+.twiza-territoires .txstep__ic svg{ width:25px; height:25px; }
+.twiza-territoires .txstep__n{ font-family:var(--font-head); font-size:clamp(24px,2.6vw,34px); color:var(--tx-ink); line-height:1; }
+.twiza-territoires .txstep__t{ font-size:13.5px; letter-spacing:.05em; text-transform:uppercase; line-height:1.35; margin:16px 0 0; font-weight:700; }
+.twiza-territoires .txstep__g{ color:var(--accent-deep); font-size:12.5px; font-style:italic; margin-top:6px; }
+.twiza-territoires .txstep__d{ color:var(--muted); font-size:13px; line-height:1.62; margin:12px 0 0; }
+.twiza-territoires .txstep__media{ margin-top:auto; padding-top:16px; }
+.twiza-territoires .txstep__media img{ display:block; width:100%; aspect-ratio:1.16; object-fit:cover; border-radius:var(--radius-sm); }
+.twiza-territoires .txchips{ display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:12px; }
+.twiza-territoires .txchip{ font-size:10.5px; letter-spacing:.04em; text-transform:uppercase; color:var(--accent-deep); background:var(--orange-tint); border:1px solid var(--orange-soft); border-radius:99px; padding:3px 8px; }
+.twiza-territoires .txchip__ar{ width:11px; height:11px; color:var(--accent); flex:none; }
+body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
+
+.twiza-territoires .tximpact{ background:var(--orange-tint); border:1px solid var(--orange-soft); border-radius:var(--radius); padding:clamp(20px,2.6vw,32px); margin-top:clamp(28px,3.4vw,46px); }
+.twiza-territoires .tximpact__t{ text-align:center; font-family:var(--font-head); font-size:clamp(16px,1.8vw,21px); letter-spacing:.04em; text-transform:uppercase; color:var(--tx-ink); margin-bottom:22px; }
+.twiza-territoires .tximpact__grid{ display:grid; grid-template-columns:repeat(5,1fr); gap:clamp(10px,1.4vw,18px); }
+.twiza-territoires .tximpact__i{ display:flex; align-items:flex-start; gap:12px; padding-inline:clamp(8px,1.2vw,16px); }
+.twiza-territoires .tximpact__i + .tximpact__i{ border-inline-start:1px solid var(--orange-soft); }
+.twiza-territoires .tximpact__ic{ width:44px; height:44px; flex:none; border-radius:50%; background:#fff; border:1px solid var(--orange-soft); display:grid; place-items:center; color:var(--accent-deep); }
+.twiza-territoires .tximpact__ic svg{ width:22px; height:22px; }
+.twiza-territoires .tximpact__b{ display:flex; flex-direction:column; gap:4px; }
+.twiza-territoires .tximpact__b b{ font-size:12.5px; letter-spacing:.03em; text-transform:uppercase; color:var(--tx-ink); line-height:1.35; }
+.twiza-territoires .tximpact__b span{ font-size:12px; color:var(--muted); line-height:1.45; }
+
+.twiza-territoires .txquote{ display:flex; align-items:center; justify-content:center; gap:16px; margin:clamp(26px,3.2vw,44px) auto 0; max-width:900px; text-align:center; }
+.twiza-territoires .txquote__m{ width:34px; height:34px; color:var(--accent); flex:none; }
+.twiza-territoires .txquote p{ font-family:var(--font-head); font-size:clamp(18px,2.2vw,27px); line-height:1.36; color:var(--tx-ink); margin:0; }
+.twiza-territoires .txquote em{ color:var(--accent-deep); font-style:normal; }
+
