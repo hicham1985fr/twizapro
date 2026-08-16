@@ -2831,20 +2831,42 @@ class Twizacontent extends Module
         // categories gain products. Same source as the Univers page.
         $link = $this->context->link;
         $cats = [];
+        // « Sélection TWIZA » rows are built in the SAME walk: the section shows
+        // the per-univers rails the Univers page (CMS 13) shows in its
+        // « Sélection d'exception », so the two can never disagree about what an
+        // univers holds. Its excerpt is cut at 60 like that page's, not at the
+        // 90 the §3 cards use — the label column beside a rail is narrower.
+        $selection = [];
         foreach ($this->universCategories($idLang) as $c) {
+            $id = (int) $c['id_category'];
+            $url = $link->getCategoryLink($id, $c['link_rewrite'], $idLang);
+            $raw = isset($c['description']) ? $c['description'] : '';
             $cats[] = [
-                'id'    => (int) $c['id_category'],
+                'id'    => $id,
                 'name'  => $c['name'],
-                'url'   => $link->getCategoryLink((int) $c['id_category'], $c['link_rewrite'], $idLang),
-                'img'   => $this->universCatImage((int) $c['id_category'], $c['link_rewrite']),
+                'url'   => $url,
+                'img'   => $this->universCatImage($id, $c['link_rewrite']),
                 'count' => isset($c['nb_products']) ? (int) $c['nb_products'] : 0,
                 // Only the editorial 2-up card layout prints this (see the
                 // §3 comment in index.tpl); the round tiles ignore it.
-                'desc'  => $this->plainExcerpt(isset($c['description']) ? $c['description'] : '', 90),
+                'desc'  => $this->plainExcerpt($raw, 90),
             ];
+
+            $products = $this->universBestSellers($id, $idLang);
+            if ($products) {
+                $selection[] = [
+                    'id'       => $id,
+                    'name'     => $c['name'],
+                    'url'      => $url,
+                    'desc'     => $this->plainExcerpt($raw, 60),
+                    'products' => $products,
+                ];
+            }
         }
         $data['shop_cats']       = $cats;
         $data['marketplace_url'] = $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, $idLang);
+
+        $data['selection'] = $selection;
 
         return $data;
     }
@@ -3004,6 +3026,12 @@ class Twizacontent extends Module
                 'uni2_kick' => 'فن المعادن', 'uni2_title' => 'منتجات نحاسية', 'uni2_sub' => 'أباريق وصواني ومصابيح مطروقة ومحفورة يدويًا على يد معلّمي النحاس.',
                 'uni_link' => 'استكشف الصنف',
                 'sel_eyebrow' => 'مختارات تويزا', 'sel_h2' => 'قطعٌ موقّعة من تعاونياتنا', 'sel_link' => 'عرض كل المنتجات', 'sel_cta' => 'عرض كل المنتجات',
+                // Rail labels, mirrored from the Univers page. Deliberately NOT
+                // in homeScalarKeys: three are ARIA names and two are structural,
+                // so they stay defaults instead of five more rows per language.
+                'sel_all' => 'شاهد كل العالَم', 'sel_by' => '',
+                'sel_prev' => 'المنتجات السابقة', 'sel_next' => 'المنتجات التالية',
+                'sel_rail' => 'قائمة المنتجات، قابلة للتمرير أفقيًا',
                 'ban1_t' => 'تشكيلة موقّعة', 'ban1_d' => 'قطعٌ أصيلة مختارة بعناية.', 'ban1_cta' => 'اكتشف التشكيلة', 'ban1_url' => '',
                 'ban2_t' => 'الأكثر مبيعاً', 'ban2_d' => 'ما يفضّله زبناؤنا.', 'ban2_cta' => 'شاهد الأكثر مبيعاً', 'ban2_url' => '',
                 'ban3_t' => 'وصل حديثاً', 'ban3_d' => 'آخر إبداعات حِرفيينا.', 'ban3_cta' => 'اكتشف الجديد', 'ban3_url' => '',
@@ -3112,6 +3140,12 @@ class Twizacontent extends Module
             'uni2_kick' => 'Art du Métal', 'uni2_title' => 'Produits en cuivre', 'uni2_sub' => 'Théières, plateaux et lampes martelés et gravés à la main par les maâlems du cuivre.',
             'uni_link' => "Explorer l'univers",
             'sel_eyebrow' => 'Sélection TWIZA', 'sel_h2' => 'Pièces signées par nos coopératives', 'sel_link' => 'Voir tous les produits', 'sel_cta' => 'Voir tous les produits',
+            // Rail labels, mirrored from the Univers page. Deliberately NOT in
+            // homeScalarKeys: three are ARIA names and two are structural, so
+            // they stay defaults instead of five more rows per language.
+            'sel_all' => "Voir tout l'univers", 'sel_by' => 'Par',
+            'sel_prev' => 'Produits précédents', 'sel_next' => 'Produits suivants',
+            'sel_rail' => 'Liste de produits, défilement horizontal',
             'ban1_t' => 'Collection Signature', 'ban1_d' => 'Des créations authentiques sélectionnées avec soin.', 'ban1_cta' => 'Découvrir la collection', 'ban1_url' => '',
             'ban2_t' => 'Meilleures ventes', 'ban2_d' => 'Les pièces préférées de notre communauté.', 'ban2_cta' => 'Voir les best-sellers', 'ban2_url' => '',
             'ban3_t' => 'Nouveautés', 'ban3_d' => 'Les dernières créations de nos artisans.', 'ban3_cta' => 'Voir les nouveautés', 'ban3_url' => '',
