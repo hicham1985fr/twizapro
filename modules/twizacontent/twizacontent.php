@@ -1052,6 +1052,30 @@ class Twizacontent extends Module
      * Reuses the §4 cards for the name, link and tagline so a territory is
      * described the same way twice on the same page.
      */
+    private function territoiresRails($idLang, array $cards)
+    {
+        $rails = [];
+        foreach ($cards as $card) {
+            $products = $this->territoireProducts((int) $card['id'], (int) $idLang);
+            if (!$products) {
+                continue;
+            }
+            $rails[] = [
+                'id' => (int) $card['id'],
+                'name' => $card['name'],
+                'url' => $card['url'],
+                'desc' => $card['desc'],
+                'products' => $products,
+            ];
+        }
+        return $rails;
+    }
+
+    /**
+     * Products of a territory = products assigned to any active cooperative that
+     * belongs to it. A product may be made by several cooperatives of the same
+     * territory, hence the DISTINCT.
+     */
     private function territoireProducts($idTerritoire, $idLang)
     {
         $idShop = (int) $this->context->shop->id;
