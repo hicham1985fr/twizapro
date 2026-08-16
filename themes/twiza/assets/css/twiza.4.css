@@ -1771,9 +1771,6 @@ body.cms-id-14 #wrapper{ padding-top:0; }
   gap:clamp(30px,5vw,72px); align-items:center; }
 .twiza-model .msoul__media{ position:relative; margin:0; border-radius:var(--radius); overflow:hidden; aspect-ratio:4/5; }
 .twiza-model .msoul__media img{ width:100%; height:100%; object-fit:cover; }
-.twiza-model .msoul__mark{ position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-  width:clamp(104px,15vw,186px); height:auto; opacity:.94;
-  filter:drop-shadow(0 2px 14px rgba(0,0,0,.3)); }
 .twiza-model .msoul__text{ min-width:0; }
 .twiza-model .msoul__text h2{ font-size:clamp(28px,3.4vw,46px); margin-top:16px; line-height:1.12; }
 

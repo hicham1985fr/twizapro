@@ -402,11 +402,6 @@
     <div class="wrap-wide msoul__grid">
       <figure class="msoul__media">
         <img src="{$T.soul_img}" alt="" loading="lazy">
-        {* the TWIZA mark, drawn over the photograph as in the mockup *}
-        <svg class="msoul__mark" viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true">
-          <rect x="26" y="26" width="48" height="48" rx="3" transform="rotate(45 50 50)"/>
-          <rect x="38" y="38" width="24" height="24" rx="2" transform="rotate(45 50 50)" fill="#fff"/>
-        </svg>
       </figure>
       <div class="msoul__text">
         <span class="eyebrow">{$T.soul_eyebrow}</span>
