@@ -498,8 +498,11 @@
         </div>
       </div>
       {* This button used to be href="#territoires" — the id on the wrapper it
-         sits inside, so it scrolled nowhere. It goes to the shop now. *}
-      <div class="terr__cta"><a class="btn btn--ghost" href="{$T.marketplace_url}">{$T.terr_cta_shop}</a></div>
+         sits inside, so it scrolled nowhere — and then the whole shop, which
+         drops the territory the visitor was reading about. It goes to the
+         Territoires hub (CMS 14), straight to the section that sells by
+         territory, which is what its label promises. *}
+      <div class="terr__cta"><a class="btn btn--ghost" href="{$link->getCMSLink(14)}#marketplace">{$T.terr_cta_shop}</a></div>
     </div>
 
   </section>
