@@ -270,24 +270,30 @@
 }
 .coop-landing .cl-band__side--l{ box-shadow:inset -1px 0 0 rgba(255,255,255,.08); }
 .coop-landing .cl-band__side--r{ box-shadow:inset 1px 0 0 rgba(255,255,255,.08); text-align:right; }
-.coop-landing .cl-band__label{ font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.82); }
-.coop-landing .cl-band__sub{ margin-top:12px; font-size:13.5px; line-height:1.55; color:rgba(255,255,255,.7); }
+/* Everything in this band that is not one of the two prices was set between
+   11px and 13.5px, at 70–85% white, over a photograph. The prices read; the
+   sentences that explain them did not. Every one of those is bigger here, and
+   closer to full white — the dimming was decoration on text that has to be
+   read. The two amounts are untouched: they were never the problem. */
+.coop-landing .cl-band__label{ font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.92); }
+.coop-landing .cl-band__sub{ margin-top:12px; font-size:16px; line-height:1.6; color:rgba(255,255,255,.88); }
 .coop-landing .cl-band__amount{ margin-top:14px; font-family:var(--font-head); font-size:clamp(30px,3.4vw,42px); color:var(--orange); line-height:1; }
 .coop-landing .cl-band__amount--big{ font-size:clamp(40px,4.6vw,60px); }
-.coop-landing .cl-band__note{ margin-top:8px; font-size:13px; color:rgba(255,255,255,.75); }
+.coop-landing .cl-band__note{ margin-top:8px; font-size:15px; color:rgba(255,255,255,.88); }
 .coop-landing .cl-band__center{ padding:clamp(24px,2.6vw,38px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; }
-.coop-landing .cl-band__ctitle{ font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.85); }
-.coop-landing .cl-flow{ display:flex; align-items:flex-start; justify-content:center; gap:6px; flex-wrap:wrap; }
-.coop-landing .cl-flow__step{ display:flex; flex-direction:column; align-items:center; gap:8px; width:82px; }
-.coop-landing .cl-flow__ic{ width:26px; height:26px; color:#fff; }
-.coop-landing .cl-flow__t{ font-size:11px; line-height:1.3; color:rgba(255,255,255,.82); }
-.coop-landing .cl-flow__arr{ width:16px; height:16px; color:rgba(255,255,255,.5); margin-top:2px; }
+.coop-landing .cl-band__ctitle{ font-size:14px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.95); }
+.coop-landing .cl-flow{ display:flex; align-items:flex-start; justify-content:center; gap:5px; flex-wrap:wrap; }
+/* the step widens with its label, or four 13.5px captions wrap to three lines */
+.coop-landing .cl-flow__step{ display:flex; flex-direction:column; align-items:center; gap:8px; width:92px; }
+.coop-landing .cl-flow__ic{ width:28px; height:28px; color:#fff; }
+.coop-landing .cl-flow__t{ font-size:13.5px; line-height:1.35; color:rgba(255,255,255,.92); }
+.coop-landing .cl-flow__arr{ width:16px; height:16px; color:rgba(255,255,255,.6); margin-top:4px; }
 .coop-landing .cl-flow__arr .cl-arr{ width:16px; height:16px; }
 .coop-landing .cl-band__cnote{
   background:rgba(0,0,0,.34); border:1px solid rgba(255,255,255,.12); border-radius:12px;
-  padding:12px 20px; font-size:13.5px;
+  padding:14px 22px; font-size:16px;
 }
-.coop-landing .cl-band__cnote span{ color:rgba(255,255,255,.85); }
+.coop-landing .cl-band__cnote span{ color:rgba(255,255,255,.95); }
 .coop-landing .cl-band__cnote strong{ display:block; color:var(--orange); margin-top:2px; }
 
 /* problem cards */
