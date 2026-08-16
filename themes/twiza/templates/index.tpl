@@ -68,6 +68,8 @@
     'uni2_kick'=>'فن المعادن', 'uni2_title'=>'منتجات نحاسية', 'uni2_sub'=>'أباريق وصواني ومصابيح مطروقة ومحفورة يدويًا على يد معلّمي النحاس.',
     'uni_link'=>'استكشف الصنف',
     'sel_eyebrow'=>'مختارات تويزا', 'sel_h2'=>'قطعٌ موقّعة من تعاونياتنا', 'sel_link'=>'عرض كل المنتجات', 'sel_cta'=>'عرض كل المنتجات',
+    'sel_all'=>'شاهد كل العالَم', 'sel_by'=>'',
+    'sel_prev'=>'المنتجات السابقة', 'sel_next'=>'المنتجات التالية', 'sel_rail'=>'قائمة المنتجات، قابلة للتمرير أفقيًا',
     'ban1_t'=>'تشكيلة موقّعة', 'ban1_d'=>'قطعٌ أصيلة مختارة بعناية.', 'ban1_cta'=>'اكتشف التشكيلة', 'ban1_url'=>'',
     'ban2_t'=>'الأكثر مبيعاً', 'ban2_d'=>'ما يفضّله زبناؤنا.', 'ban2_cta'=>'شاهد الأكثر مبيعاً', 'ban2_url'=>'',
     'ban3_t'=>'وصل حديثاً', 'ban3_d'=>'آخر إبداعات حِرفيينا.', 'ban3_cta'=>'اكتشف الجديد', 'ban3_url'=>'',
@@ -157,6 +159,8 @@
     'uni2_kick'=>'Art du Métal', 'uni2_title'=>'Produits en cuivre', 'uni2_sub'=>'Théières, plateaux et lampes martelés et gravés à la main par les maâlems du cuivre.',
     'uni_link'=>"Explorer l'univers",
     'sel_eyebrow'=>'Sélection TWIZA', 'sel_h2'=>'Pièces signées par nos coopératives', 'sel_link'=>'Voir tous les produits', 'sel_cta'=>'Voir tous les produits',
+    'sel_all'=>"Voir tout l'univers", 'sel_by'=>'Par',
+    'sel_prev'=>'Produits précédents', 'sel_next'=>'Produits suivants', 'sel_rail'=>'Liste de produits, défilement horizontal',
     'ban1_t'=>'Collection Signature', 'ban1_d'=>'Des créations authentiques sélectionnées avec soin.', 'ban1_cta'=>'Découvrir la collection', 'ban1_url'=>'',
     'ban2_t'=>'Meilleures ventes', 'ban2_d'=>'Les pièces préférées de notre communauté.', 'ban2_cta'=>'Voir les best-sellers', 'ban2_url'=>'',
     'ban3_t'=>'Nouveautés', 'ban3_d'=>'Les dernières créations de nos artisans.', 'ban3_cta'=>'Voir les nouveautés', 'ban3_url'=>'',
@@ -558,8 +562,30 @@
 
   {* ============================ 4 · SÉLECTION ============================
      Both CTAs used to point at prices_drop (the promos page) rather than the
-     shop. They go to the Marketplace now. *}
-  {capture name='railSelection'}{widget name='ps_featuredproducts'}{/capture}
+     shop. They go to the Marketplace now.
+
+     2026-08-16: the flat {widget name='ps_featuredproducts'} grid was replaced
+     by the per-univers rails of the Univers page §4 « Sélection d'exception »
+     (_partials/tw-usel.tpl), fed by $T.selection — the SAME rows that page
+     renders, so the two can never disagree. Note this section no longer honours
+     the "Accueil" featured flag in the back office: what shows is now each
+     univers' best-sellers, newest first when nothing has sold yet.
+
+     Still routed through tw-rail.tpl so the heading, the link, the CTA, the
+     cream band and the #selection anchor are untouched — and the {if} inside
+     the capture keeps the auto-hide honest: no univers with products means an
+     empty capture, which means no band at all rather than a bare heading. *}
+  {capture name='railSelection'}
+    {if !empty($T.selection)}
+      {include file='_partials/tw-usel.tpl'
+        usel_rows=$T.selection
+        usel_all=$T.sel_all
+        usel_by=$T.sel_by
+        usel_rail=$T.sel_rail
+        usel_prev=$T.sel_prev
+        usel_next=$T.sel_next}
+    {/if}
+  {/capture}
   {include file='_partials/tw-rail.tpl'
     rail_html=$smarty.capture.railSelection
     rail_id='selection'
