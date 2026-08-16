@@ -304,8 +304,8 @@
         <p class="txhero__p">{$T.hero_p nofilter}</p>
         <blockquote class="txhero__quote">{$T.hero_quote}</blockquote>
         <div class="txhero__cta">
-          <a class="btn btn--solid" href="#territoires">{$T.hero_cta1} <span class="ar">&rarr;</span></a>
-          <a class="btn btn--ghost" href="{$marketUrl}">{$T.hero_cta2} <span class="ar">&rarr;</span></a>
+          <a class="btn btn--solid" href="#territoires">{$T.hero_cta1} {include file='_partials/tw-arrow.tpl'}</a>
+          <a class="btn btn--ghost" href="{$marketUrl}">{$T.hero_cta2} {include file='_partials/tw-arrow.tpl'}</a>
         </div>
       </div>
       <div class="txhero__media">
@@ -340,7 +340,7 @@
         <p class="txoffer__p">{$T.off_p3 nofilter}</p>
         <div class="txoffer__sep"><i></i><svg viewBox="0 0 24 24" fill="currentColor">{$DIA nofilter}</svg><i></i></div>
         <p class="txoffer__kick"><b>{$T.off_kick1}</b><em>{$T.off_kick2}</em></p>
-        <a class="btn btn--solid txoffer__cta" href="{$contactUrl}">{$T.off_cta} <span class="ar">&rarr;</span></a>
+        <a class="btn btn--solid txoffer__cta" href="{$contactUrl}">{$T.off_cta} {include file='_partials/tw-arrow.tpl'}</a>
       </div>
 
       <div class="txoffer__media">
@@ -440,7 +440,7 @@
               </span>
               {if $c.tags}<span class="txcard__tags">{foreach $c.tags as $g}<span>{$g}</span>{/foreach}</span>{/if}
               {if $c.desc}<span class="txcard__d">{$c.desc}</span>{/if}
-              <span class="txcard__cta">{$T.tr_card_cta} {$c.name} <span class="ar">&rarr;</span></span>
+              <span class="txcard__cta">{$T.tr_card_cta} {$c.name} {include file='_partials/tw-arrow.tpl'}</span>
             </span>
           </a>
         {/foreach}
@@ -460,7 +460,7 @@
 
       <div class="txtrust__foot">
         <div class="txoffer__sep"><i></i><svg viewBox="0 0 24 24" fill="currentColor">{$DIA nofilter}</svg><i></i></div>
-        <a class="btn btn--ghost" href="#marketplace">{$T.tr_cta} <span class="ar">&rarr;</span></a>
+        <a class="btn btn--ghost" href="#marketplace">{$T.tr_cta} {include file='_partials/tw-arrow.tpl'}</a>
       </div>
     </div>
   </section>
@@ -496,7 +496,7 @@
               <h3 class="txrail__t">{$r.name}</h3>
               {if $r.desc}<p class="txrail__d">{$r.desc}</p>{/if}
             </div>
-            <a class="txrail__all" href="{$r.url}">{$T.mk_disc} {$r.name} <span class="ar">&rarr;</span></a>
+            <a class="txrail__all" href="{$r.url}">{$T.mk_disc} {$r.name} {include file='_partials/tw-arrow.tpl'}</a>
           </div>
 
           {include file='_partials/tw-usel.tpl'
@@ -533,14 +533,14 @@
               <span class="txcoop__t">{$c.name}</span>
               {if $c.territoire}<span class="txcoop__terr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6-5.2 6-9.5a6 6 0 1 0-12 0C6 15.8 12 21 12 21Z"/><circle cx="12" cy="11" r="2.2"/></svg>{$c.territoire}</span>{/if}
               {if $c.desc}<span class="txcoop__d">{$c.desc}</span>{/if}
-              <span class="txcoop__cta">{$T.co_disc} <span class="ar">&rarr;</span></span>
+              <span class="txcoop__cta">{$T.co_disc} {include file='_partials/tw-arrow.tpl'}</span>
             </span>
           </a>
         {/foreach}
       </div>
 
       {if $T.coops_url}
-        <div class="txco__foot"><a class="btn btn--ghost" href="{$T.coops_url}">{$T.co_cta} <span class="ar">&rarr;</span></a></div>
+        <div class="txco__foot"><a class="btn btn--ghost" href="{$T.coops_url}">{$T.co_cta} {include file='_partials/tw-arrow.tpl'}</a></div>
       {/if}
     </div>
   </section>
@@ -577,11 +577,11 @@
         <div class="txfinal__cta">
           <a class="btn btn--solid" href="{$contactUrl}">
             <svg class="btn__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$HANDSHAKE nofilter}</svg>
-            {$T.fin_cta1} <span class="ar">&rarr;</span>
+            {$T.fin_cta1} {include file='_partials/tw-arrow.tpl'}
           </a>
           <a class="btn btn--ghost" href="{$contactUrl}">
             <svg class="btn__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$CHATIC nofilter}</svg>
-            {$T.fin_cta2} <span class="ar">&rarr;</span>
+            {$T.fin_cta2} {include file='_partials/tw-arrow.tpl'}
           </a>
         </div>
 

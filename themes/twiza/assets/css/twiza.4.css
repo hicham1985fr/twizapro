@@ -241,6 +241,15 @@ html{ scrollbar-gutter:stable; }
 .twiza-home .tlink:hover{ gap:13px; }
 .twiza-home .tlink:hover .arr{ transform:translateX(4px); }
 
+/* The same arrow inline after a label — `_partials/tw-arrow.tpl`, a <svg>
+   inside the <span class="ar"> the nudge and RTL-mirror rules already target
+   (§ Univers, § Territoires below). Sized in em, not px like `.arr` above, so
+   one partial trails labels running from 13px (.ucard__btn) to 14.5px (.btn)
+   and keeps the arrow proportional to each. `line-height:0` keeps the inline
+   svg from adding a descender's worth of height to the span. */
+.twiza-home .ar{ display:inline-block; line-height:0; vertical-align:middle; }
+.twiza-home .ar svg{ display:block; width:1.15em; height:1.15em; }
+
 /* ---- buttons ---- */
 .twiza-home .btn{
   display:inline-flex; align-items:center; justify-content:center; gap:9px;

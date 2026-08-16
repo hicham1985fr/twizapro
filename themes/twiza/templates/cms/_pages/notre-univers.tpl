@@ -170,8 +170,8 @@
         <p class="uhero__p">{$T.hero_p1 nofilter}</p>
         <p class="uhero__p">{$T.hero_p2 nofilter}</p>
         <div class="uhero__cta">
-          <a class="btn btn--solid" href="#explorer">{$T.hero_cta1} <span class="ar">&rarr;</span></a>
-          <a class="btn btn--ghost" href="{$marketUrl}">{$T.hero_cta2} <span class="ar">&rarr;</span></a>
+          <a class="btn btn--solid" href="#explorer">{$T.hero_cta1} {include file='_partials/tw-arrow.tpl'}</a>
+          <a class="btn btn--ghost" href="{$marketUrl}">{$T.hero_cta2} {include file='_partials/tw-arrow.tpl'}</a>
         </div>
       </div>
       <div class="uhero__media">
@@ -246,7 +246,7 @@
               <span class="ucard__body">
                 <span class="ucard__t">{$c.name}</span>
                 {if $c.desc}<span class="ucard__d">{$c.desc}</span>{/if}
-                <span class="ucard__btn">{$T.card_btn} <span class="ar">&rarr;</span></span>
+                <span class="ucard__btn">{$T.card_btn} {include file='_partials/tw-arrow.tpl'}</span>
               </span>
             </a>
           {/foreach}
@@ -256,7 +256,7 @@
       <div class="uband">
         <svg class="uband__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
         <div class="uband__txt"><b>{$T.exp_cta_h}</b><span>{$T.exp_cta_p}</span></div>
-        <a class="btn btn--solid" href="{$marketUrl}">{$T.cta_market} <span class="ar">&rarr;</span></a>
+        <a class="btn btn--solid" href="{$marketUrl}">{$T.cta_market} {include file='_partials/tw-arrow.tpl'}</a>
       </div>
     </div>
   </section>
@@ -282,7 +282,7 @@
       <div class="uband uband--soft">
         <svg class="uband__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
         <div class="uband__txt"><b>{$T.sel_cta_h}</b><span>{$T.sel_cta_p}</span></div>
-        <a class="btn btn--solid" href="{$marketUrl}">{$T.cta_market} <span class="ar">&rarr;</span></a>
+        <a class="btn btn--solid" href="{$marketUrl}">{$T.cta_market} {include file='_partials/tw-arrow.tpl'}</a>
       </div>
     </div>
   </section>
@@ -327,7 +327,7 @@
         <div class="ufinal__r">
           <div class="ufinal__rh">{$T.rej_ban_r_h}</div>
           <div class="ufinal__rp">{$T.rej_ban_r_p}</div>
-          <a class="btn btn--solid" href="{$marketUrl}">{$T.cta_market} <span class="ar">&rarr;</span></a>
+          <a class="btn btn--solid" href="{$marketUrl}">{$T.cta_market} {include file='_partials/tw-arrow.tpl'}</a>
         </div>
       </div>
 

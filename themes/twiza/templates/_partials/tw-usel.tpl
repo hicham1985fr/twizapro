@@ -27,7 +27,7 @@
         <span class="usel__ic"><svg viewBox="0 0 24 24" fill="currentColor">{$uselDia nofilter}</svg></span>
         <h3 class="usel__name">{$u.name}</h3>
         {if $u.desc}<p class="usel__desc">{$u.desc}</p>{/if}
-        <a class="usel__all" href="{$u.url}">{$usel_all} <span class="ar">&rarr;</span></a>
+        <a class="usel__all" href="{$u.url}">{$usel_all} {include file='_partials/tw-arrow.tpl'}</a>
       </div>
       {* The rail hides its scrollbar and is driven by the two buttons; it stays
          focusable and keyboard-scrollable so hiding the bar costs no access, and
