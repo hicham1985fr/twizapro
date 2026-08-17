@@ -6333,3 +6333,44 @@ CLI only, and its own approval.
   can only make sure the next occurrence is visible within one page load instead
   of three phases. The root cause of the `active = 1` half remains UNKNOWN and is
   recorded as such.
+
+### ADR-262 — Sales-point authorization is a grant, and a SuperAdmin needs one too
+
+- **Date.** 2026-08-17 (P17-D6). **Status.** **accepted.**
+- **Context.** Nothing authorised an employee to operate a sales point: every
+  `id_ts_sales_point` column sat on an operational document, so
+  `ReceivingSessionService::start()` asked only whether the employee id was
+  greater than zero. Owner decision D-A made the sales-point actor a TWIZA
+  employee needing explicit authorization, with many employees per point and many
+  points per employee.
+- **Decision.** A dedicated `ts_sales_point_user` relation, not a role, a profile
+  or a derived permission — a job title says what kind of work somebody does, not
+  which building they may do it in. Cardinality is enforced by a generated
+  `active_pair_key` under a unique index, so at most one LIVE grant exists per
+  pair while revoked ones accumulate as history. A SuperAdmin does **not** bypass
+  it (option B): they may grant themselves any point in one click, so bypassing
+  costs a named party on every operational act and buys nothing.
+- **Consequences.** Until an administrator grants the first authorization nobody
+  may open a receiving session — deliberate, since no grant can be backfilled
+  without inventing administrative acts that never happened. The decision cache
+  must be request-wide rather than per-instance, or a revocation clears one
+  repository while another keeps answering yes; that failure direction is the
+  reason the cache is `static`. Every future sales-point operation gets its
+  authorization for free by asking `SalesPointAccessService`, and gets it wrong
+  only by not asking — which is what `access_authorization_bypassed` watches.
+
+### ADR-263 — The judged sales point comes from the document, never the request
+
+- **Date.** 2026-08-17 (P17-D6). **Status.** **accepted.**
+- **Context.** A reception request could naturally carry the sales point it is
+  operating on, and reading it there is one line shorter.
+- **Decision.** The destination is read from the shipment row under its lock. A
+  request may NAME a point; it may never supply the authority to use it. The
+  refusal carries its own `UNAUTHORIZED` status rather than reusing `INVALID`.
+- **Consequences.** An operator authorized for one point cannot receive into
+  another by editing a form field, and the check cannot be fooled by a concurrent
+  revocation because it happens under the same lock that guards the transition.
+  The cost is that this property lives in one line of one method — exactly the
+  kind of line a refactor moves without noticing — so
+  `access_receiving_trusts_request` asserts it from the shipped source rather
+  than trusting it to stay put.
