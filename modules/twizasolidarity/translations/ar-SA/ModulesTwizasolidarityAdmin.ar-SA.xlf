@@ -6601,6 +6601,10 @@
         <source>A fulfilled line whose executing cooperative cannot be evidenced</source>
         <target>سطر منفَّذ يتعذّر إثبات التعاونية التي نفّذته</target>
       </trans-unit>
+      <trans-unit id="9faf3a2271c2a9e6e6f78c2a621ada53b50cf138" resname="The module is active but not enabled for any shop, so its hooks never run">
+        <source>The module is active but not enabled for any shop, so its hooks never run</source>
+        <target>الوحدة مفعّلة لكنها غير مُمكَّنة لأي متجر، فلا تُنفَّذ خطافاتها أبدًا</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

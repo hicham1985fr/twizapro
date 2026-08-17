@@ -30035,4 +30035,91 @@ function (TestRunner $r) use ($moduleDir) {
     }
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D5.0 — active, hooked, tabbed, and switched off.
+
+   `module.active` is not the question PrestaShop asks. `Module::isEnabled()`
+   reads `module_shop`, so the module held active = 1 with every hook
+   registered and none of them running, for three phases, looking healthy.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('775. Active with no shop, or inactive with one, is incoherent',
+function (TestRunner $r) use ($versionChecks, $declared, $declaredSchema, $upgradeDir) {
+    Configuration::$store['TS_MODULE_VERSION'] = $declared;
+    Configuration::$store['TS_SCHEMA_VERSION'] = $declaredSchema;
+
+    $state = function (int $active, array $shops) use ($versionChecks, $declared, $declaredSchema, $upgradeDir) {
+        $db = VersionStateDb::healthy();
+        $db->moduleRow['active'] = $active;
+        $db->moduleRow['version'] = $declared;
+        $db->moduleShops = $shops;
+
+        return $versionChecks($db, $declared, $declaredSchema, $upgradeDir)['module_shop_enablement_mismatch'];
+    };
+
+    /* THE P17-D5.0 DEFECT ITSELF. */
+    $bad = $state(1, []);
+    $r->assertSame(1, $bad['count'], 'active with no shop association is reported');
+    $r->assert(strpos($bad['sample'], 'none of them runs') !== false,
+        'and the sample says what it costs, not merely that it happened');
+
+    /* THE INVERSE — bound to a shop while switched off. */
+    $inverse = $state(0, [['id_shop' => 1]]);
+    $r->assertSame(1, $inverse['count'], 'inactive with an association is reported too');
+    $r->assert(strpos($inverse['sample'], '#1') !== false, 'naming the shop');
+
+    /* THE TWO COHERENT STATES. */
+    $r->assertSame(0, $state(1, [['id_shop' => 1]])['count'], 'active and associated is healthy');
+    $r->assertSame(0, $state(0, [])['count'],
+        'inactive and unassociated is an ordinary disabled module, not a defect');
+
+    /* MULTISTORE IS NOT A DEFECT. A module deliberately enabled in some shops
+       and not others is a normal configuration — the check counts the pair,
+       never the shops, so it cannot learn to punish multistore. */
+    $r->assertSame(0, $state(1, [['id_shop' => 1], ['id_shop' => 4]])['count'],
+        'active in a SUBSET of shops is a legitimate multistore configuration');
+    $r->assertSame(0, $state(1, [['id_shop' => 3]])['count'],
+        'and so is being enabled in exactly one non-default shop');
+
+    /* A missing module row is a different failure with its own check. */
+    $db = VersionStateDb::healthy();
+    $db->moduleRow = null;
+    $checks = $versionChecks($db, $declared, $declaredSchema, $upgradeDir);
+    $r->assertSame(1, $checks['module_row_missing']['count'], 'a missing row is still reported');
+    $r->assertSame(0, $checks['module_shop_enablement_mismatch']['count'],
+        'but it is not double-reported as an enablement mismatch');
+});
+
+$r->test('776. The enablement check is wired into the screen in both languages',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/VersionIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    /* Reached. A check that is never called reports zero forever and looks
+       healthy doing it — the lesson mutation 7 taught in P17-D5. */
+    $r->assert(preg_match('/function runAll\([^)]*\): array\s*\{(.*?)\n    \}/s', $repo, $body) === 1,
+        'runAll() is readable');
+    $r->assert(strpos($body[1], '$this->enablementMismatch($row)') !== false,
+        'enablementMismatch() is actually called by runAll()');
+
+    $key = 'module_shop_enablement_mismatch';
+    $r->assert(preg_match('/\'' . $key . '\'\s*=>\s*\'([^\']+)\'/', $service, $m) === 1,
+        'the key is labelled on the diagnostics screen');
+
+    $id = sha1($m[1]);
+
+    foreach (['fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
+              'ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf'] as $catalogue) {
+        $r->assert(strpos((string) file_get_contents($moduleDir . '/translations/' . $catalogue), $id) !== false,
+            $catalogue . ' carries the label');
+    }
+
+    /* It reports. It must never repair: enabling a module is a production
+       change with an owner, not something a health screen decides alone. */
+    foreach (['->enable(', '->disable(', 'INSERT' . ' INTO', '->insert('] as $write) {
+        $r->assert(strpos($repo, $write) === false, 'the checker performs no ' . trim($write));
+    }
+});
+
 exit($r->summary());

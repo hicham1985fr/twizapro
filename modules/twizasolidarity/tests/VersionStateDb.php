@@ -35,6 +35,17 @@ final class VersionStateDb extends Db
     public $history = [];
 
     /**
+     * The shops the module is enabled for — what `Module::isEnabled()` reads.
+     *
+     * A healthy single-shop installation is associated with shop 1. Emptying
+     * this while `moduleRow['active']` stays 1 reproduces the P17-D5.0 state:
+     * installed, hooked, tabbed, and silently switched off.
+     *
+     * @var array<int, array<string, int>>
+     */
+    public $moduleShops = [['id_shop' => 1]];
+
+    /**
      * Which module version introduced each schema version.
      *
      * The real history says exactly this; the double must agree with it or
@@ -140,6 +151,14 @@ final class VersionStateDb extends Db
             }
 
             return $rows;
+        }
+
+        /* BEFORE the module branch, deliberately: `qb0j_module` is a prefix of
+           `qb0j_module_shop`, so testing for the shorter name first would hand
+           the enablement check a module row and quietly answer the wrong
+           question. */
+        if (strpos($sql, _DB_PREFIX_ . 'module_shop') !== false) {
+            return $this->moduleShops;
         }
 
         if (strpos($sql, _DB_PREFIX_ . 'module') !== false) {

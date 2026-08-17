@@ -265,12 +265,82 @@ final class VersionIntegrityRepository
             ''
         );
 
+        /* 13 — P17-D5.0. Installed, active, hooked, tabbed — and switched off.
+
+           `module.active` is not what PrestaShop asks. `Module::isEnabled()`
+           reads `module_shop`, so a module can hold active = 1, keep all its
+           hook registrations, serve all its BO tabs, and still have every one
+           of those hooks silently skipped. Nothing looks wrong, which is
+           precisely why it went unnoticed for three phases.
+
+           `disable()` cannot produce that state on its own — it clears
+           `active` once the last association is gone — so this pair is always
+           the residue of a partial recovery. */
+        $out[] = $this->enablementMismatch($row);
+
         return $out;
     }
 
     /**
      * @return array{key:string, severity:string, count:int, sample:string, target:string}
      */
+    /**
+     * `module.active` and `module_shop` disagreeing about the same module.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  MULTISTORE IS NOT A DEFECT.                                       │
+     * │                                                                    │
+     * │  A module enabled in two shops out of five is a normal, deliberate │
+     * │  configuration, so this must never count shops. What it counts is  │
+     * │  the pair that cannot be reached by any supported operation:       │
+     * │                                                                    │
+     * │    active = 1 with NO association  — enabled everywhere and        │
+     * │                                      nowhere at once               │
+     * │    active = 0 with an association  — disabled while still bound    │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<string,mixed>|null $row the module table row, or null
+     *
+     * @return array{key:string,severity:string,count:int,sample:string,target:string}
+     */
+    private function enablementMismatch(?array $row): array
+    {
+        /* A missing row is a different failure, already reported above. */
+        if ($row === null) {
+            return $this->result('module_shop_enablement_mismatch', self::SEVERITY_ERROR, 0, '');
+        }
+
+        $idModule = (int) $row['id_module'];
+        $active = (int) $row['active'] === 1;
+
+        $shops = (array) $this->db->executeS(
+            'SELECT `id_shop` FROM `' . _DB_PREFIX_ . 'module_shop`
+              WHERE `id_module` = ' . $idModule . '
+              ORDER BY `id_shop` ASC');
+
+        $associations = count($shops);
+
+        if ($active && $associations === 0) {
+            return $this->result('module_shop_enablement_mismatch', self::SEVERITY_ERROR, 1,
+                'the module row is active but no shop association exists, '
+                . 'so every hook is registered and none of them runs');
+        }
+
+        if (!$active && $associations > 0) {
+            $ids = [];
+
+            foreach ($shops as $shop) {
+                $ids[] = '#' . (int) $shop['id_shop'];
+            }
+
+            return $this->result('module_shop_enablement_mismatch', self::SEVERITY_ERROR, 1,
+                'the module row is inactive but still associated with shop '
+                . implode(', ', $ids));
+        }
+
+        return $this->result('module_shop_enablement_mismatch', self::SEVERITY_ERROR, 0, '');
+    }
+
     private function result(string $key, string $severity, int $count, string $sample): array
     {
         return [

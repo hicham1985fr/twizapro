@@ -437,6 +437,9 @@ class DiagnosticsService
             'attribution_quantity_exceeds_fulfilled' => 'Attributed quantities exceeding the quantity actually fulfilled',
             'attribution_fulfilled_item_without_evidence' => 'A fulfilled line whose executing cooperative cannot be evidenced',
 
+            /* P17-D5.0 — module lifecycle coherence. */
+            'module_shop_enablement_mismatch' => 'The module is active but not enabled for any shop, so its hooks never run',
+
             /* P17-D5 — inventory provenance, location, channel and mode. */
             'inventory_mode_inferred_from_stock' => 'The fulfilment mode deduced from whether stock happens to be present',
             'inventory_location_treated_as_provenance' => 'Where goods are stored treated as an answer to whose goods they are',
