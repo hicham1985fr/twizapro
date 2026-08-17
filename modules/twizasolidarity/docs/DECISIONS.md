@@ -6312,3 +6312,24 @@ CLI only, and its own approval.
   lives (D-B/D-C). Until then the system says "not declarable" rather than
   silently treating every out-of-stock line as a cooperative's job — which would
   have handed cooperatives work nobody agreed they would do.
+
+### ADR-261 — Enablement is repaired through the native API, and watched thereafter
+
+- **Date.** 2026-08-17 (P17-D5.0). **Status.** **accepted.**
+- **Context.** `qb0j_module.active` was 1 while `qb0j_module_shop` held no row.
+  `Module::isEnabled()` reads only the latter, so six registered hooks were inert
+  and 13 BO tabs kept working — the module looked healthy for three phases. A
+  one-row `INSERT` would have fixed the symptom in one line.
+- **Decision.** Repair through `Module::enable()` with the Symfony kernel booted
+  so the whole supported path runs, not the part that is convenient from a CLI.
+  Then add `module_shop_enablement_mismatch`, which reports the incoherent pair
+  in both directions and counts the pair rather than the shops, so multistore
+  configurations are never punished. The check reports and never repairs.
+- **Consequences.** The repair costs a kernel boot and an unavoidable Symfony
+  cache clear, which a raw `INSERT` would have avoided — but the missing row was
+  itself the residue of something bypassing the supported path, and answering
+  that with another bypass would have left the same class of defect one layer
+  down. The guard cannot prevent the unknown operation that set `active = 1`; it
+  can only make sure the next occurrence is visible within one page load instead
+  of three phases. The root cause of the `active = 1` half remains UNKNOWN and is
+  recorded as such.
