@@ -39,6 +39,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\DecisionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FactIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentAttributionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\InventoryGovernanceIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\SalesPointAccessIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -439,6 +440,15 @@ class DiagnosticsService
 
             /* P17-D5.0 — module lifecycle coherence. */
             'module_shop_enablement_mismatch' => 'The module is active but not enabled for any shop, so its hooks never run',
+
+            /* P17-D6 — sales-point authorization. */
+            'access_receiving_trusts_request' => 'The receiving path judges a sales point the request chose rather than the one on the shipment',
+            'access_authorization_bypassed' => 'Reception no longer checks that the employee may operate the destination',
+            'access_sales_point_bypass_added' => 'A way past sales-point authorization has been introduced',
+            'access_grant_employee_missing' => 'A live sales-point authorization naming an employee who no longer exists',
+            'access_grant_point_missing' => 'A live sales-point authorization for a sales point that no longer exists',
+            'access_grant_without_grantor' => 'A sales-point authorization that names nobody as having granted it',
+            'access_live_grant_revoked' => 'A sales-point authorization that is both live and revoked',
 
             /* P17-D5 — inventory provenance, location, channel and mode. */
             'inventory_mode_inferred_from_stock' => 'The fulfilment mode deduced from whether stock happens to be present',
@@ -1241,6 +1251,15 @@ class DiagnosticsService
            allowed to decide who fulfils. */
         $inventoryChecks = new InventoryGovernanceIntegrityRepository();
         $checks = array_merge($checks, $inventoryChecks->runAll());
+
+        /* P17-D6 checks. An empty authorization table is the correct state
+           of a workflow nobody has started, so none of these warn about
+           emptiness. What they watch is a permission quietly becoming
+           something else — a grant pointing at somebody who left, an
+           operation path that stopped asking, or the request being trusted
+           to name the building it wants to be judged against. */
+        $accessChecks = new SalesPointAccessIntegrityRepository();
+        $checks = array_merge($checks, $accessChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(

@@ -6605,6 +6605,34 @@
         <source>The module is active but not enabled for any shop, so its hooks never run</source>
         <target>Le module est actif mais activé pour aucune boutique : ses hooks ne s'exécutent jamais</target>
       </trans-unit>
+      <trans-unit id="9f80b3f54f7d55decbf0e22ed8db9c2d51b0fd4d" resname="The receiving path judges a sales point the request chose rather than the one on the shipment">
+        <source>The receiving path judges a sales point the request chose rather than the one on the shipment</source>
+        <target>Le flux de réception juge un point de vente choisi par la requête plutôt que celui porté par l'expédition</target>
+      </trans-unit>
+      <trans-unit id="c745f30b496a0dbeeea9b201fd1b1d4bb40b6040" resname="Reception no longer checks that the employee may operate the destination">
+        <source>Reception no longer checks that the employee may operate the destination</source>
+        <target>La réception ne vérifie plus que l'employé est habilité pour le point de destination</target>
+      </trans-unit>
+      <trans-unit id="ba343ccba0e3108881316ddb54553fe7183a1fc4" resname="A way past sales-point authorization has been introduced">
+        <source>A way past sales-point authorization has been introduced</source>
+        <target>Un contournement de l'habilitation par point de vente a été introduit</target>
+      </trans-unit>
+      <trans-unit id="f71ba914c10e86fe2c8a3ec08a4e67f3bc81cc54" resname="A live sales-point authorization naming an employee who no longer exists">
+        <source>A live sales-point authorization naming an employee who no longer exists</source>
+        <target>Une habilitation active désignant un employé qui n'existe plus</target>
+      </trans-unit>
+      <trans-unit id="546b18e53231ce8373adc8d956e5926f57da0a19" resname="A live sales-point authorization for a sales point that no longer exists">
+        <source>A live sales-point authorization for a sales point that no longer exists</source>
+        <target>Une habilitation active pour un point de vente qui n'existe plus</target>
+      </trans-unit>
+      <trans-unit id="14ff2c2bf08f6c17c77c4dc71d02a86220b57d78" resname="A sales-point authorization that names nobody as having granted it">
+        <source>A sales-point authorization that names nobody as having granted it</source>
+        <target>Une habilitation qui ne nomme personne comme l'ayant accordée</target>
+      </trans-unit>
+      <trans-unit id="02f523dabfdd39c638a06dc97c8fcf30b7f00398" resname="A sales-point authorization that is both live and revoked">
+        <source>A sales-point authorization that is both live and revoked</source>
+        <target>Une habilitation à la fois active et révoquée</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

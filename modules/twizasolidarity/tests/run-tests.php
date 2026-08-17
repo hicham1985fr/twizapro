@@ -30326,4 +30326,57 @@ function (TestRunner $r) use ($moduleDir) {
         'the table is registered as both owned and business data');
 });
 
+/* ── §44. The seven access checks, reached, labelled, translated ────────── */
+$r->test('785. Every access check is wired into the screen in both languages',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/SalesPointAccessIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    $fr = (string) file_get_contents($moduleDir
+        . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $ar = (string) file_get_contents($moduleDir
+        . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+
+    $keys = ['access_receiving_trusts_request', 'access_authorization_bypassed',
+        'access_sales_point_bypass_added', 'access_grant_employee_missing',
+        'access_grant_point_missing', 'access_grant_without_grantor',
+        'access_live_grant_revoked'];
+
+    foreach ($keys as $key) {
+        $r->assert(strpos($repo, $key) !== false, $key . ' is produced');
+        $r->assert(preg_match('/\'' . $key . '\'\s*=>\s*\'([^\']+)\'/', $service, $m) === 1,
+            $key . ' is labelled');
+        $id = sha1(str_replace('\\\'', '\'', $m[1]));
+        $r->assert(strpos($fr, $id) !== false, $key . ' is translated into French');
+        $r->assert(strpos($ar, $id) !== false, $key . ' is translated into Arabic');
+    }
+
+    $r->assert(strpos($service, 'new SalesPointAccessIntegrityRepository()') !== false,
+        'and the repository is run by the diagnostics screen');
+
+    /* Reached — a check that is never called reports zero forever and looks
+       healthy doing it (the P17-D5 mutation-7 lesson). */
+    $r->assert(preg_match('/function runAll\(\): array\s*\{(.*?)\n    \}/s', $repo, $body) === 1,
+        'runAll() is readable');
+
+    foreach (['receivingTrustsRequest', 'authorizationBypassed', 'superAdminBypassAdded',
+              'grantWithoutEmployee', 'grantForMissingPoint', 'grantWithoutGrantor',
+              'liveGrantCarryingRevocation'] as $method) {
+        $r->assert(strpos($body[1], '$this->' . $method . '()') !== false,
+            $method . '() is actually called by runAll()');
+    }
+
+    /* It reports; it must never grant. A health screen that could hand out
+       access would be the shortest path to an unattributed authorization. */
+    foreach (['->grant(', '->revoke(', 'INSERT' . ' INTO', '->insert(', '->update('] as $write) {
+        $r->assert(strpos($repo, $write) === false, 'the checker performs no ' . trim($write));
+    }
+
+    /* ADR-165 — the scanner exempts itself and builds its needles from parts. */
+    $r->assert(strpos($repo, "private const SELF = 'SalesPointAccessIntegrityRepository.php'") !== false,
+        'it knows its own filename');
+    $r->assert(strpos($repo, "'Tools::' . 'getValue'") !== false,
+        'and assembles the needles it would otherwise match itself on');
+});
+
 exit($r->summary());
