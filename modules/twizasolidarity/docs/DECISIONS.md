@@ -6374,3 +6374,29 @@ CLI only, and its own approval.
   kind of line a refactor moves without noticing — so
   `access_receiving_trusts_request` asserts it from the shipped source rather
   than trusting it to stay put.
+
+### ADR-264 — Fulfilment execution mode is a fourth vocabulary, declared on the offer and frozen on the assignment
+
+- **Date.** 2026-08-17 (P17-D6.1). **Status.** **accepted.**
+- **Context.** TWIZA must support both platform-executed and cooperative-executed
+  fulfilment, and nothing recorded which applied. Three "modes" already existed —
+  `SupplyMode` (on what terms TWIZA holds goods), `FulfillmentMode` (how the
+  customer receives them) and `SalesChannel` (where the sale originated) — and the
+  name "fulfilment mode" was already taken by the delivery method.
+- **Decision.** A fourth vocabulary, `FulfilmentExecutionMode`, answering only who
+  is expected to carry the fulfilment out, stored on the offer (current commercial
+  truth), its revision (proposed and reviewed) and the assignment (frozen at
+  acceptance) — the same three places `default_supply_mode` already lives, because
+  it is the same kind of fact. NULL means undeclared and there is no SQL DEFAULT.
+  Nothing is backfilled. `made_to_order → direct_cooperative` is refused
+  explicitly, as is any inference from stock (ADR-260 carried forward).
+- **Consequences.** A commercial change can never restate what a past assignment
+  meant, because the snapshot is taken from the same offer array the policy
+  judged and is never updated afterwards. The field had to join
+  `OfferTermsFingerprint` — outside it, two concurrent revisions could each change
+  the mode while the stale-base guard reported agreement — which forced the
+  fingerprint to V2 so pre- and post-D6.1 hashes cannot compare equal. The cost is
+  a fourth mode vocabulary for readers to keep straight; the alternative was one
+  vocabulary answering two questions, which is the defect that made this phase
+  necessary. Declaring a mode remains an expectation and never evidence: P17-D4
+  still answers that no cooperative has executed anything.
