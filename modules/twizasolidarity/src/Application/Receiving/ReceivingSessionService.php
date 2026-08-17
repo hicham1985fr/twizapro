@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Receiving;
 
+use Twiza\Solidarity\Application\SalesPoint\SalesPointAccessService;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
 use Twiza\Solidarity\Domain\Receiving\FindingSeverity;
 use Twiza\Solidarity\Domain\Receiving\InspectionDecision;
 use Twiza\Solidarity\Domain\Receiving\InspectionStatus;
@@ -34,6 +36,15 @@ final class ReceivingSessionService
     public const IMMUTABLE = 'immutable';
     public const FAILED = 'failed';
 
+    /**
+     * The employee is authenticated, but not for THIS building (P17-D6).
+     *
+     * Deliberately its own status rather than INVALID: "you may not receive
+     * here" and "this shipment cannot be received" are different sentences,
+     * and an operator holding a box needs to be told which one applies.
+     */
+    public const UNAUTHORIZED = 'unauthorized';
+
     /** @var \Db */
     private $db;
 
@@ -46,6 +57,9 @@ final class ReceivingSessionService
     /** @var Logger */
     private $logger;
 
+    /** @var SalesPointAccessService */
+    private $access;
+
     /** @var string[] */
     private $errors = [];
 
@@ -53,12 +67,14 @@ final class ReceivingSessionService
         ?\Db $db = null,
         ?ReceivingRepository $receiving = null,
         ?ShipmentRepository $shipments = null,
-        ?Logger $logger = null
+        ?Logger $logger = null,
+        ?SalesPointAccessService $access = null
     ) {
         $this->db = $db ?: \Db::getInstance();
         $this->receiving = $receiving ?: new ReceivingRepository($this->db);
         $this->shipments = $shipments ?: new ShipmentRepository($this->db);
         $this->logger = $logger ?: new Logger();
+        $this->access = $access ?: new SalesPointAccessService();
     }
 
     /** @return string[] */
@@ -119,6 +135,32 @@ final class ReceivingSessionService
                     'A shipment in status "%s" cannot be received.',
                     (string) $shipment['status']
                 )]);
+            }
+
+            /* ── P17-D6: MAY THIS EMPLOYEE RECEIVE INTO THIS BUILDING? ────
+
+               The destination comes from the SHIPMENT, read under the lock —
+               never from the request. A caller cannot name the point it would
+               like to be judged against, because the only point that matters
+               is the one the goods are actually addressed to.
+
+               Under the lock, and after it, deliberately: an authorization
+               revoked while an operator's page sat open must bite before the
+               session is created, not after (§42). */
+            $destination = (int) $shipment['id_ts_sales_point'];
+            $verdict = $this->access->authorize($employeeId, $destination,
+                SalesPointAuthorization::OPERATION_RECEIVE_START);
+
+            if (!$verdict['allowed']) {
+                $this->db->execute('ROLLBACK');
+
+                $this->logger->warning('Receiving start refused', [
+                    'shipment' => (string) $shipment['code'],
+                    'sales_point' => $destination,
+                    'status' => $verdict['status'],
+                ]);
+
+                return $this->refuse(self::UNAUTHORIZED, [$verdict['reason']]);
             }
 
             /* One active session per shipment, checked under the lock so two

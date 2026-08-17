@@ -30122,4 +30122,208 @@ function (TestRunner $r) use ($moduleDir) {
     }
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D6 — which employee may operate which sales point.
+
+   Before this, `ReceivingSessionService::start()` asked one question about the
+   actor: is the id greater than zero. Every `id_ts_sales_point` column in the
+   schema sat on an operational DOCUMENT and never on a permission.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── A/C/D/E. The predicate, and what it refuses ────────────────────────── */
+$r->test('777. Authorization is a grant, never a role, an id or a request field',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization::class;
+    $start = $A::OPERATION_RECEIVE_START;
+
+    /* C — the authorized pair passes. */
+    $r->assert($A::permits(4, 272, $start, true, true), 'an authorized employee may act');
+
+    /* D — and nobody else does. THE WHOLE POINT OF THE PHASE. */
+    $r->assert(!$A::permits(4, 272, $start, false, true),
+        'an employee with no grant for this point may not');
+
+    /* E — a spoofed point cannot buy authority, because the flag comes from
+       the database and not from whatever the request named. */
+    $r->assert(!$A::permits(4, 999999, $start, false, true), 'nor a point they never held');
+    $r->assert(!$A::permits(0, 272, $start, true, true), 'an unauthenticated actor may not act');
+    $r->assert(!$A::permits(4, 0, $start, true, true), 'and no point means no operation');
+
+    /* A closed building refuses even a perfectly valid authorization. */
+    $r->assert(!$A::permits(4, 272, $start, true, false),
+        'an inactive sales point cannot be operated at all');
+
+    /* An operation outside the contract is refused rather than assumed. */
+    $r->assert(!$A::permits(4, 272, 'sales_point:anything', true, true),
+        'an unknown operation is refused');
+    $r->assert(!$A::permits(4, 272, null, true, true), 'and so is no operation at all');
+
+    foreach ($A::operations() as $operation) {
+        $r->assert($A::permits(4, 272, $operation, true, true), $operation . ' is covered');
+    }
+});
+
+/* ── B + §42. Revocation, and the two questions it answers ──────────────── */
+$r->test('778. A revocation records when access stopped, and stops it at once',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization::class;
+
+    $r->assert($A::isLive(1, null), 'an unrevoked active grant is live');
+    $r->assert(!$A::isLive(0, null), 'a deactivated one is not');
+    $r->assert(!$A::isLive(1, '2026-08-17 10:00:00'),
+        'and neither is one still flagged active but revoked — the pair decides');
+    $r->assert(!$A::isLive(1, ''), 'an empty revocation date is treated as no evidence, not as live');
+
+    /* THE MUTATION THIS EXISTS TO CATCH: letting an open page finish. */
+    $r->assert($A::revocationIsImmediate(),
+        'revocation bites on the next write, not when the tab is closed');
+
+    $r->assertSame([], $A::validateRevoke(4), 'a revocation naming its actor is accepted');
+    $r->assertSame(1, count($A::validateRevoke(0)),
+        'and one that does not is refused — an unattributed revocation is unquestionable');
+});
+
+/* ── §6. A grant is an administrative act with a named author ───────────── */
+$r->test('779. Every grant names who received it, where, and who gave it',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization::class;
+
+    $r->assertSame([], $A::validateGrant(4, 272, 1), 'a complete grant is accepted');
+    $r->assertSame(1, count($A::validateGrant(0, 272, 1)), 'a grant to nobody is refused');
+    $r->assertSame(1, count($A::validateGrant(4, 0, 1)), 'a grant to no point is refused');
+    $r->assertSame(1, count($A::validateGrant(4, 272, 0)),
+        'and an unattributed grant is refused (ADR-210 carried across)');
+    $r->assertSame(3, count($A::validateGrant(0, 0, 0)), 'all three are reported at once');
+});
+
+/* ── §7. Administrative supremacy, decided rather than assumed ──────────── */
+$r->test('780. A SuperAdmin still needs a grant, and can give themselves one',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization::class;
+
+    /* Option B. A SuperAdmin may grant themselves any point in one click, so
+       bypassing costs the only thing the table produces — a named party on
+       every operational act — and buys nothing. */
+    $r->assert(!$A::superAdminBypassesAuthorization(),
+        'administrative supremacy is over the GRANT, not over the operation');
+
+    /* But administering authorizations is administrative, never operational:
+       an operator must not be able to widen their own reach. */
+    $r->assert($A::mayAdminister(true, false), 'a SuperAdmin may administer authorizations');
+    $r->assert($A::mayAdminister(false, true), 'and so may an employee holding the capability');
+    $r->assert(!$A::mayAdminister(false, false), 'nobody else may');
+
+    /* An authorization is about ONE building and says nothing else. */
+    $r->assert(!$A::grantsAnythingBeyondItsPoint(),
+        'holding a sales point grants no cooperative, offer or customer access');
+});
+
+/* ── §19. Reception now asks the question, and asks it of the shipment ──── */
+$r->test('781. Reception refuses an unauthorized employee, by its own status',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Receiving/ReceivingSessionService.php'));
+
+    $r->assert(strpos($code, 'UNAUTHORIZED') !== false,
+        'refusing for lack of authority has its own status, not INVALID');
+    $r->assert(strpos($code, '$this->access->authorize($employeeId, $destination') !== false,
+        'and start() actually asks');
+
+    /* THE DEFECT THIS PREVENTS: judging the request's chosen point. The
+       destination must come from the shipment, read under the lock. */
+    $r->assert(preg_match('/\$destination\s*=\s*\(int\)\s*\$shipment\[\'id_ts_sales_point\'\]/', $code) === 1,
+        'the point judged is the one the GOODS are addressed to');
+    $r->assert(strpos($code, '$this->shipments->lock($idShipment)') !== false,
+        'read under the shipment lock, so a concurrent revoke cannot slip past');
+
+    /* The gate sits before the session is created, not after. */
+    $authorizeAt = strpos($code, '->authorize($employeeId, $destination');
+    $createAt = strpos($code, '$this->receiving->createSession(');
+    $r->assert($authorizeAt !== false && $createAt !== false && $authorizeAt < $createAt,
+        'and before anything is written');
+});
+
+/* ── §8. The service refuses, and says why ──────────────────────────────── */
+$r->test('782. A refusal names its reason instead of returning nothing',
+function (TestRunner $r) use ($moduleDir) {
+    $S = \Twiza\Solidarity\Application\SalesPoint\SalesPointAccessService::class;
+
+    /* "You may not do this here" and "there is nothing here" must never look
+       the same to an operator standing in a warehouse holding a box. */
+    foreach (['REFUSED_NO_ACTOR', 'REFUSED_NO_POINT', 'REFUSED_UNKNOWN_OPERATION',
+              'REFUSED_POINT_INACTIVE', 'REFUSED_NOT_AUTHORIZED'] as $status) {
+        $r->assert(defined($S . '::' . $status), $status . ' is a distinct outcome');
+    }
+
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/SalesPoint/SalesPointAccessService.php'));
+
+    /* It must never read the request itself — the caller supplies facts. */
+    foreach (['Tools::getValue', '$_POST', '$_GET', '$_REQUEST'] as $request) {
+        $r->assert(strpos($code, $request) === false,
+            'the access service never reads ' . $request);
+    }
+
+    /* And it decides; it does not grant. */
+    foreach (['function grant', 'function revoke', 'INSERT' . ' INTO', '->insert('] as $write) {
+        $r->assert(strpos($code, $write) === false, 'it performs no ' . trim($write));
+    }
+});
+
+/* ── §54. No allocator, no ranking, arrived with the workflow ───────────── */
+$r->test('783. Authorization introduces no allocator, supplier chooser or score',
+function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        '/src/Domain/SalesPoint/SalesPointAuthorization.php',
+        '/src/Application/SalesPoint/SalesPointAccessService.php',
+        '/src/Infrastructure/Persistence/SalesPointAuthorizationRepository.php',
+    ];
+
+    foreach ($files as $file) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $file));
+
+        foreach (['choose' . 'Seller', 'select' . 'Seller', 'auto' . 'Assign',
+                  'choose' . 'Supplier', 'select' . 'Supplier', 'auto' . 'Replenish',
+                  'seller' . 'Score', 'seller' . 'Rank', 'reliability', 'penalty'] as $forbidden) {
+            $r->assert(stripos($code, $forbidden) === false,
+                basename($file) . ' contains no ' . $forbidden);
+        }
+    }
+
+    /* And the observation firewall is untouched. */
+    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+        'no mode exists in which the module chooses a seller for a real order');
+});
+
+/* ── §52. The schema says what could not be represented before ──────────── */
+$r->test('784. The authorization table enforces its cardinality in the engine',
+function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    $r->assert(preg_match('/CREATE TABLE[^;]*ts_sales_point_user`/', $sql) === 1,
+        'a fresh install creates the table');
+
+    /* Owner decision D-A wants many-to-many, so this must NOT copy
+       ts_cooperative_user's one-live-row-per-actor rule. */
+    $r->assert(strpos($sql, 'active_customer_key') !== strpos($sql, 'active_pair_key'),
+        'it uses a PAIR key, not the membership table\'s single-actor key');
+    $r->assert(preg_match('/`active_pair_key`[^,]*GENERATED ALWAYS AS/s', $sql) === 1,
+        'the pair key is computed, so nobody can forget to write it');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_sales_point_user_active` (`active_pair_key`)') !== false,
+        'and a unique index over it refuses a second LIVE grant for one pair');
+
+    /* Many points per employee and many employees per point must BOTH remain
+       possible — no unique index over either column alone. */
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_sales_point_user_employee`') === false,
+        'an employee may hold several points');
+    $r->assert(strpos($sql, 'UNIQUE KEY `uq_ts_sales_point_user_point`') === false,
+        'and a point may have several operators');
+
+    /* A grant is business evidence: an uninstall must not destroy it. */
+    $installer = (string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Installation/SchemaInstaller.php');
+    $r->assert(substr_count($installer, "'ts_sales_point_user'") >= 2,
+        'the table is registered as both owned and business data');
+});
+
 exit($r->summary());

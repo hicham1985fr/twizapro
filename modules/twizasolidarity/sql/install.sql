@@ -3033,3 +3033,61 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_line_assignment` (
   KEY `idx_ts_assignment_offer` (`id_ts_cooperative_product_offer`),
   KEY `idx_ts_assignment_supersedes` (`id_supersedes`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D6 — which employee may operate which sales point.
+
+   Every other `id_ts_sales_point` column in this schema sits on an operational
+   DOCUMENT. This is the only one that sits on a PERMISSION, which is why
+   `ReceivingSessionService::start()` could ask nothing more than "is the
+   employee id greater than zero" for three phases.
+   ═══════════════════════════════════════════════════════════════════════════ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_sales_point_user` (
+  `id_ts_sales_point_user` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* A PrestaShop employee id, deliberately NOT a foreign key — the same
+     boundary rule `ts_cooperative_user` follows for `id_customer`. A real FK
+     would make deleting an employee in PrestaShop fail rather than leave a
+     dangling id this module can report and an operator can fix. */
+  `id_employee` INT UNSIGNED NOT NULL,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+
+  /* Two fields, two questions: `active` is "may this resolve today",
+     `revoked_at` is "when did it stop, and did it ever". */
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `revoked_at` DATETIME NULL DEFAULT NULL,
+  `revoked_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `revoke_reason` VARCHAR(255) NOT NULL DEFAULT '',
+
+  /* Who let them in. Always an employee: there is no path that grants a
+     sales-point authorization from anything but an administrative act. */
+  `granted_by_employee` INT UNSIGNED NOT NULL,
+  `granted_at` DATETIME NOT NULL,
+  `note` VARCHAR(255) NOT NULL DEFAULT '',
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  /* THE CARDINALITY, ENFORCED BY THE ENGINE RATHER THAN BY REMEMBERING.
+
+     Owner decision D-A wants many employees per point AND many points per
+     employee, so this deliberately does NOT copy `ts_cooperative_user`'s
+     one-live-row-per-customer key. What it copies is the shape that keeps
+     history: the column carries the PAIR while the row is live and NULL once
+     it is not, and a UNIQUE index ignores NULLs.
+
+     So a second live grant for the same pair is refused by the database, while
+     any number of revoked grants for that pair coexist beside it — which is
+     what makes a grant/revoke/re-grant cycle auditable instead of an UPDATE
+     that erases the last revocation. */
+  `active_pair_key` VARCHAR(48)
+      GENERATED ALWAYS AS (IF(`active` = 1 AND `revoked_at` IS NULL,
+          CONCAT(`id_employee`, ':', `id_ts_sales_point`), NULL)) STORED,
+
+  PRIMARY KEY (`id_ts_sales_point_user`),
+  UNIQUE KEY `uq_ts_sales_point_user_active` (`active_pair_key`),
+  KEY `idx_ts_sales_point_user_employee` (`id_employee`, `active`),
+  KEY `idx_ts_sales_point_user_point` (`id_ts_sales_point`, `active`),
+  KEY `idx_ts_sales_point_user_granted` (`granted_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

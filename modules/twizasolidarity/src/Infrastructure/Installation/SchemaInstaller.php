@@ -153,6 +153,10 @@ class SchemaInstaller
         'ts_order_outcome_decision',
         /* schema 27 — order-line seller assignment */
         'ts_order_line_assignment',
+        /* schema 30 — who may operate which sales point. A record that
+           somebody held access to a building between two dates, and who
+           granted and withdrew it. An uninstall must not destroy it. */
+        'ts_sales_point_user',
     ];
 
     /**
@@ -164,6 +168,7 @@ class SchemaInstaller
      * @var string[]
      */
     public const BUSINESS_TABLES = [
+        'ts_sales_point_user',
         'ts_geo_region',
         'ts_geo_region_lang',
         'ts_geo_province',
@@ -462,6 +467,14 @@ class SchemaInstaller
            DEFAULT 0, so a cooperative that declared nothing is no longer
            stored identically to one promising same-day work. */
         '29' => [],
+        /* Schema 30 — which employee may operate which sales point
+           (P17-D6). Cooperative tenancy has been first-class since SSP-1;
+           sales-point tenancy did not exist at all, so `ReceivingSession
+           Service::start()` could ask nothing beyond "is the employee id
+           greater than zero". */
+        '30' => [
+            'ts_sales_point_user',
+        ],
     ];
 
     /** @var \Db */
