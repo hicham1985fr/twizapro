@@ -30241,6 +30241,17 @@ function (TestRunner $r) use ($moduleDir) {
     $createAt = strpos($code, '$this->receiving->createSession(');
     $r->assert($authorizeAt !== false && $createAt !== false && $authorizeAt < $createAt,
         'and before anything is written');
+
+    /* AND THE VERDICT IS ACTED ON. Asking and ignoring the answer passes every
+       assertion above while authorizing nobody — the mutation that survived
+       the first run, and the same shape as the P17-D5 check that was computed
+       but never called. */
+    $r->assert(preg_match('/if\s*\(!\$verdict\[\'allowed\'\]\)\s*\{(.*?)\n            \}/s',
+        $code, $branch) === 1, 'a refusal branch exists on the verdict itself');
+    $r->assert(strpos($branch[1], 'ROLLBACK') !== false,
+        'which rolls the transaction back');
+    $r->assert(strpos($branch[1], 'self::UNAUTHORIZED') !== false,
+        'and returns UNAUTHORIZED rather than falling through to create a session');
 });
 
 /* ── §8. The service refuses, and says why ──────────────────────────────── */
