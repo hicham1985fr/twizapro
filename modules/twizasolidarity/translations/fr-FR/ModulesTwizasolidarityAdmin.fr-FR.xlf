@@ -6633,6 +6633,46 @@
         <source>A sales-point authorization that is both live and revoked</source>
         <target>Une habilitation à la fois active et révoquée</target>
       </trans-unit>
+      <trans-unit id="4923ffaa4d9bb44db711a51b01b695c480315ae5" resname="The fulfilment execution mode deduced from stock or from supply terms">
+        <source>The fulfilment execution mode deduced from stock or from supply terms</source>
+        <target>Le mode d'exécution déduit du stock ou des conditions d'approvisionnement</target>
+      </trans-unit>
+      <trans-unit id="0336bfe3ed89e6d01b65fd50e27d48de9b195542" resname="The execution mode collapsed into supply mode, sales channel or delivery method">
+        <source>The execution mode collapsed into supply mode, sales channel or delivery method</source>
+        <target>Le mode d'exécution confondu avec le mode d'approvisionnement, le canal de vente ou le mode de remise</target>
+      </trans-unit>
+      <trans-unit id="32753a80baf3415aa91fe5fa26d34e6218d281da" resname="An assignment reading the current offer mode instead of its own snapshot">
+        <source>An assignment reading the current offer mode instead of its own snapshot</source>
+        <target>Une affectation lisant le mode actuel de l'offre au lieu de son propre instantané</target>
+      </trans-unit>
+      <trans-unit id="c80b91faf6875efeee2e2555a60a7e886897e3b7" resname="An execution mode value or default that nobody governs">
+        <source>An execution mode value or default that nobody governs</source>
+        <target>Une valeur ou une valeur par défaut de mode d'exécution que personne ne gouverne</target>
+      </trans-unit>
+      <trans-unit id="d7e6123f3600914ca2238831f90c1129773a8e2e" resname="An offer declaring an execution mode outside the governed vocabulary">
+        <source>An offer declaring an execution mode outside the governed vocabulary</source>
+        <target>Une offre déclarant un mode d'exécution hors du vocabulaire gouverné</target>
+      </trans-unit>
+      <trans-unit id="1b5d86b2618274e072c2c8fad2ab42d51a76c833" resname="An assignment snapshot holding an execution mode that is not governed">
+        <source>An assignment snapshot holding an execution mode that is not governed</source>
+        <target>Un instantané d'affectation portant un mode d'exécution non gouverné</target>
+      </trans-unit>
+      <trans-unit id="a4184d6a96a32a3aa6b9b59ba6113e6a66e95194" resname="An assignment against a declared offer that recorded no execution mode">
+        <source>An assignment against a declared offer that recorded no execution mode</source>
+        <target>Une affectation sur une offre déclarée n'ayant enregistré aucun mode d'exécution</target>
+      </trans-unit>
+      <trans-unit id="f9e306127d213c6595d7bbc7fbf059cf678ed179" resname="TWIZA stock">
+        <source>TWIZA stock</source>
+        <target>Stock TWIZA</target>
+      </trans-unit>
+      <trans-unit id="62b8a9d536e3fe483e16e61c0a7ce2648859bd48" resname="Direct cooperative">
+        <source>Direct cooperative</source>
+        <target>Coopérative en direct</target>
+      </trans-unit>
+      <trans-unit id="704eada8ab873a3ca711c920bc821ed5715f142a" resname="Unknown fulfilment execution mode.">
+        <source>Unknown fulfilment execution mode.</source>
+        <target>Mode d'exécution inconnu.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

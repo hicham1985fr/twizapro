@@ -30409,4 +30409,297 @@ function (TestRunner $r) use ($moduleDir) {
         'and assembles the needles it would otherwise match itself on');
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D6.1 — who is EXPECTED to carry out the fulfilment.
+
+   The fourth "mode" in this codebase, and none of the other three. The whole
+   phase turns on keeping them apart.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── A/B/C/D. The vocabulary, and what it refuses ───────────────────────── */
+$r->test('786. Two governed modes, and undeclared is a state rather than a value',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode::class;
+
+    $r->assertSame(['twiza_stock', 'direct_cooperative'], $M::all(), 'exactly two modes');
+    $r->assert($M::isValid($M::TWIZA_STOCK), 'TWIZA_STOCK is accepted');
+    $r->assert($M::isValid($M::DIRECT_COOPERATIVE), 'DIRECT_COOPERATIVE is accepted');
+
+    /* §9 — a hybrid marketplace is different offers using different modes. */
+    foreach (['hybrid', 'auto', 'unknown_direct', 'warehouse', 'marketplace', 'TWIZA_STOCK', ' twiza_stock'] as $bad) {
+        $r->assert(!$M::isValid($bad), 'an invented value is refused: ' . var_export($bad, true));
+        $r->assert(!$M::isStorable($bad), 'and never stored: ' . var_export($bad, true));
+    }
+
+    /* D — UNDECLARED is truthful, and is NOT twiza_stock. */
+    $r->assert(!$M::isValid(null), 'NULL is not a declared mode');
+    $r->assert($M::isStorable(null), 'but it is storable — absence is representable');
+    $r->assert(!$M::isDeclared(null), 'and reads as undeclared');
+    $r->assert($M::isDeclared($M::TWIZA_STOCK), 'while a real value reads as declared');
+
+    /* §11 — no hidden default. */
+    $r->assert(!$M::hasDefault(), 'there is no default for the schema to fall into');
+    $r->assert(!method_exists($M, 'default'), 'and no default() to call by habit');
+});
+
+/* ── O/P/Q/R. The forbidden inferences, in every direction ──────────────── */
+$r->test('787. Neither a full shelf nor an empty one decides who fulfils',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode::class;
+    $S = \Twiza\Solidarity\Domain\Offer\SupplyMode::class;
+
+    /* Q + R — both directions of the stock inference. */
+    $r->assert(!$M::mayInferFromStock(), 'stock presence or absence may never decide the mode');
+
+    /* THE PLAUSIBLE MISTAKE: made_to_order looks like direct_cooperative.
+       A cooperative can make goods to order and ship them to TWIZA to hand
+       over — supply terms say who owns them while they wait, the mode says
+       who stands at the counter. */
+    foreach ($S::all() as $supplyMode) {
+        $r->assert(!$M::mayInferFromSupplyMode($supplyMode),
+            $supplyMode . ' implies no execution mode');
+    }
+
+    $r->assert(!$M::isSameQuestionAsSupplyMode(), 'mode is not supply terms');
+
+    /* §18 — nor the channel, nor the delivery method. An online sale can be
+       executed either way; a store pickup can be stocked either way. */
+    $r->assert(!$M::isSameQuestionAsSalesChannel(), 'nor the sales channel');
+    $r->assert(!$M::isSameQuestionAsDeliveryMethod(), 'nor the delivery method');
+
+    /* S/T — and the four vocabularies share no value, so no screen is ever
+       ambiguous about which question it is answering. */
+    $r->assertSame([], array_intersect($M::all(), $S::all()),
+        'no value is shared with SupplyMode');
+    $r->assertSame([], array_intersect($M::all(),
+        \Twiza\Solidarity\Domain\Cart\FulfillmentMode::all()),
+        'nor with the delivery method');
+    $r->assertSame([], array_intersect($M::all(),
+        \Twiza\Solidarity\Domain\Cart\SalesChannel::all()),
+        'nor with the sales channel');
+
+    /* Every combination remains coherent — the model forbids no pairing. */
+    foreach ($S::all() as $supplyMode) {
+        foreach ($M::all() as $mode) {
+            $r->assert($M::isCoherentWithSupplyMode($mode, $supplyMode),
+                $mode . ' + ' . $supplyMode . ' is a legitimate combination');
+        }
+    }
+});
+
+/* ── U. Mode is an expectation; P17-D4 still owns the evidence ──────────── */
+$r->test('788. A timetable is not proof the train ran',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode::class;
+    $E = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecution::class;
+
+    $r->assert(!$M::provesExecution(), 'declaring a mode proves no execution');
+
+    /* THE REGRESSION THIS GUARDS: a cooperative executor appearing merely
+       because the mode became declarable. */
+    $r->assert(!$E::cooperativeExecutionIsEvidenced(),
+        'no cooperative executor appeared because DIRECT_COOPERATIVE is now sayable');
+    $r->assert($E::isProducibleExecutor($E::EXECUTOR_PLATFORM),
+        'and the platform is still the only evidenced executor');
+    $r->assert(!$E::recorderProvesExecutor($E::RECORDER_EMPLOYEE),
+        'the recorder still proves nothing about who performed it');
+    $r->assert(!$E::provesResponsibility(), 'and execution still is not responsibility');
+});
+
+/* ── L/M/N + §15/§16. History, eligibility, inventory ───────────────────── */
+$r->test('789. An offer edit tomorrow does not change what an assignment meant',
+function (TestRunner $r) {
+    $M = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode::class;
+
+    $r->assert(!$M::offerChangeRewritesHistory(), 'an offer change rewrites no assignment');
+    $r->assert(!$M::activeAssignmentBlocksChange(),
+        'and an active assignment forbids no commercial change — the snapshot is the protection');
+
+    /* §27 — the divergence a change creates is the record working. A check
+       that called it a fault would be red on every legitimate edit. */
+    $r->assert(!$M::snapshotDivergenceIsFault(),
+        'a snapshot differing from the current offer is not a fault');
+
+    /* §15 — declared and governed, consumed by no decision. */
+    $r->assert(!$M::affectsEligibility(), 'the mode gates no assignment today');
+
+    /* §16 — compatibility ANALYSIS only; nothing reads it as a rule. */
+    $r->assert($M::expectsStockAtTwiza($M::TWIZA_STOCK), 'TWIZA_STOCK expects stock at TWIZA');
+    $r->assert(!$M::expectsStockAtTwiza($M::DIRECT_COOPERATIVE), 'DIRECT_COOPERATIVE does not');
+    $r->assert(!$M::expectsStockAtTwiza(null), 'and an undeclared mode expects nothing');
+});
+
+/* ── E/F/G/H/I. The governed pipeline, end to end in source ─────────────── */
+$r->test('790. Offer, revision and assignment each carry it, and only once',
+function (TestRunner $r) use ($moduleDir) {
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    /* E — three columns, nullable, no default. A DEFAULT would let the schema
+       choose the business model (§11). */
+    $r->assertSame(3, substr_count($sql, 'fulfilment_execution_mode'),
+        'exactly three columns exist on a fresh install');
+    $r->assertSame(0, preg_match('/fulfilment_execution_mode[^,]*DEFAULT\s+\'/i', $sql),
+        'and none of them carries a value default');
+    $r->assertSame(3, preg_match_all('/fulfilment_execution_mode[a-z_]*` VARCHAR\(32\) NULL DEFAULT NULL/', $sql),
+        'all three are nullable with no default');
+
+    /* F/G — the revision proposes it and approval promotes it, in the SAME
+       update as every other term, so an approval never lands half-applied. */
+    $promotion = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/OfferPromotionRepository.php'));
+    $r->assert(strpos($promotion, "'fulfilment_execution_mode' => self::nullableString(") !== false,
+        'approval promotes the proposed mode');
+    $r->assert(preg_match('/\'default_supply_mode\'.*\'fulfilment_execution_mode\'.*\'updated_at\'/s', $promotion) === 1,
+        'inside the one field array, not a second write');
+
+    /* C — the validator refuses anything outside the vocabulary. */
+    $validator = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Domain/Offer/OfferRevisionValidator.php'));
+    $r->assert(strpos($validator, 'FulfilmentExecutionMode::isStorable(') !== false,
+        'a revision validates the mode before it is stored');
+
+    /* I — and it is inside the fingerprint, so a stale base still conflicts. */
+    $F = \Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint::class;
+    $r->assert(in_array('fulfilment_execution_mode', $F::fields(), true),
+        'the mode is a fingerprinted term');
+    $r->assert(in_array('fulfilment_execution_mode', $F::nullableFields(), true),
+        'and undeclared canonicalises to the null marker, not the empty string');
+    $r->assertSame('OFFER_TERMS_FINGERPRINT_V2', $F::VERSION,
+        'the fingerprint version moved, so old and new hashes cannot compare equal');
+
+    $base = ['purchase_price' => '1.000000', 'minimum_quantity' => 1,
+        'maximum_quantity' => null, 'preparation_days_min' => 1, 'preparation_days_max' => 2,
+        'production_capacity_quantity' => null, 'production_capacity_period' => null,
+        'default_supply_mode' => 'consignment', 'fulfilment_execution_mode' => null];
+
+    $r->assert($F::of($base) !== $F::of(['fulfilment_execution_mode' => 'twiza_stock'] + $base),
+        'declaring a mode moves the fingerprint');
+    $r->assert($F::of(['fulfilment_execution_mode' => 'twiza_stock'] + $base)
+        !== $F::of(['fulfilment_execution_mode' => 'direct_cooperative'] + $base),
+        'and the two modes are distinguishable');
+});
+
+/* ── J/K + §14. The snapshot is taken from the judged row, atomically ───── */
+$r->test('791. The snapshot comes from the row the decision was made on',
+function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Assignment/OrderLineAssignmentService.php'));
+
+    /* Both offer reads carry the column, or the snapshot would silently be
+       NULL for one of the two entry points. */
+    $r->assertSame(2, substr_count($service, 'o.`fulfilment_execution_mode`'),
+        'every offer read selects the mode');
+
+    /* NO TOCTOU: the value handed to write() comes from $offer — the same
+       array the policy judged — and there is no second offer query. */
+    $r->assert(strpos($service,
+        "'fulfilment_execution_mode' => \$offer['fulfilment_execution_mode'] ?? null") !== false,
+        'the snapshot is taken from the judged offer array');
+    $r->assert(strpos($service, 'fulfilment_execution_mode') !== false
+        && !preg_match('/SELECT[^;]*fulfilment_execution_mode[^;]*WHERE[^;]*id_ts_order_line_assignment/is', $service),
+        'and never re-read after the assignment exists');
+
+    $repository = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/OrderLineAssignmentRepository.php'));
+    $r->assert(strpos($repository, "'fulfilment_execution_mode_snapshot'") !== false,
+        'the repository persists it onto the assignment row');
+
+    /* An UPDATE of the snapshot would be a rewrite of history. */
+    $r->assert(!preg_match('/UPD' . 'ATE[^;]{0,400}fulfilment_execution_mode_snapshot/is', $repository),
+        'and never updates it afterwards');
+});
+
+/* ── V/W/X/Y/Z. Governance and the firewalls ───────────────────────────── */
+$r->test('792. The mode adds no writer, no allocator and no judgement',
+function (TestRunner $r) use ($moduleDir) {
+    $files = [
+        '/src/Domain/Fulfillment/FulfilmentExecutionMode.php',
+        '/src/Infrastructure/Persistence/FulfilmentModeIntegrityRepository.php',
+    ];
+
+    foreach ($files as $file) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir . $file));
+
+        /* Y/Z — no scoring, no allocation. */
+        foreach (['choose' . 'Seller', 'select' . 'Seller', 'auto' . 'Assign',
+                  'choose' . 'Supplier', 'auto' . 'Replenish', 'seller' . 'Score',
+                  'seller' . 'Rank', 'recommended' . 'Seller', 'preferred' . 'Seller'] as $forbidden) {
+            $r->assert(stripos($code, $forbidden) === false,
+                basename($file) . ' contains no ' . $forbidden);
+        }
+
+        /* W — a mode is never mutated from a request by these layers. */
+        foreach (['Tools::' . 'getValue', '$_GE' . 'T', '$_POS' . 'T'] as $request) {
+            $r->assert(strpos($code, $request) === false,
+                basename($file) . ' reads no ' . $request);
+        }
+    }
+
+    /* V/X — a cooperative reaches the field only through the reviewed
+       revision workflow, never through a second editing mechanism. */
+    $service = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Offer/CooperativeOfferRevisionService.php'));
+    $r->assert(!preg_match('/->\s*(save|changeStatus)\s*\(/', $service),
+        'the cooperative surface calls no offer writer directly');
+
+    /* The diagnostics layer reports and never declares. */
+    $checker = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/FulfilmentModeIntegrityRepository.php'));
+    foreach (['INSERT' . ' INTO', 'UPD' . 'ATE `', '->insert(', '->update(', 'DEL' . 'ETE FROM'] as $write) {
+        $r->assert(stripos($checker, $write) === false, 'the checker performs no ' . trim($write));
+    }
+
+    /* And the allocation firewall is where it was. */
+    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+        'no mode exists in which the module chooses a seller for a real order');
+});
+
+/* ── §27. The seven checks are reached, labelled and translated ─────────── */
+$r->test('793. Every mode check is wired into the screen in both languages',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/FulfilmentModeIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    $fr = (string) file_get_contents($moduleDir
+        . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $ar = (string) file_get_contents($moduleDir
+        . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+
+    foreach (['mode_inferred_from_stock', 'mode_merged_with_another_concept',
+              'mode_snapshot_read_from_offer', 'mode_vocabulary_widened',
+              'mode_offer_value_invalid', 'mode_snapshot_value_invalid',
+              'mode_snapshot_missing'] as $key) {
+        $r->assert(strpos($repo, $key) !== false, $key . ' is produced');
+        $r->assert(preg_match('/\'' . $key . '\'\s*=>\s*\'([^\']+)\'/', $service, $m) === 1,
+            $key . ' is labelled');
+        $id = sha1($m[1]);
+        $r->assert(strpos($fr, $id) !== false, $key . ' is translated into French');
+        $r->assert(strpos($ar, $id) !== false, $key . ' is translated into Arabic');
+    }
+
+    $r->assert(strpos($service, 'new FulfilmentModeIntegrityRepository()') !== false,
+        'and the repository is run by the diagnostics screen');
+
+    /* Reached — a check that is never called reports zero forever and looks
+       healthy doing it (the P17-D5 mutation-7 lesson, twice learned). */
+    $r->assert(preg_match('/function runAll\(\): array\s*\{(.*?)\n    \}/s', $repo, $body) === 1,
+        'runAll() is readable');
+
+    foreach (['inferredFromStock', 'mergedWithAnotherMode', 'snapshotReadFromOffer',
+              'vocabularyWidened', 'offerModeInvalid', 'assignmentSnapshotInvalid',
+              'assignmentSnapshotMissing'] as $method) {
+        $r->assert(strpos($body[1], '$this->' . $method . '()') !== false,
+            $method . '() is actually called by runAll()');
+    }
+
+    /* §23/§25 — neutral labels, translated. No ranking language. */
+    $M = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode::class;
+    foreach ($M::labels() as $value => $label) {
+        $r->assert(strpos($fr, sha1($label)) !== false, $value . '\'s label is French-translated');
+        $r->assert(strpos($ar, sha1($label)) !== false, $value . '\'s label is Arabic-translated');
+        $r->assert(stripos($label, 'recommend') === false && stripos($label, 'best') === false,
+            $value . '\'s label carries no ranking language');
+    }
+});
+
 exit($r->summary());

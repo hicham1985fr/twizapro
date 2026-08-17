@@ -40,6 +40,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\FactIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentAttributionIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\InventoryGovernanceIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointAccessIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentModeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -440,6 +441,15 @@ class DiagnosticsService
 
             /* P17-D5.0 — module lifecycle coherence. */
             'module_shop_enablement_mismatch' => 'The module is active but not enabled for any shop, so its hooks never run',
+
+            /* P17-D6.1 — the declared fulfilment execution mode. */
+            'mode_inferred_from_stock' => 'The fulfilment execution mode deduced from stock or from supply terms',
+            'mode_merged_with_another_concept' => 'The execution mode collapsed into supply mode, sales channel or delivery method',
+            'mode_snapshot_read_from_offer' => 'An assignment reading the current offer mode instead of its own snapshot',
+            'mode_vocabulary_widened' => 'An execution mode value or default that nobody governs',
+            'mode_offer_value_invalid' => 'An offer declaring an execution mode outside the governed vocabulary',
+            'mode_snapshot_value_invalid' => 'An assignment snapshot holding an execution mode that is not governed',
+            'mode_snapshot_missing' => 'An assignment against a declared offer that recorded no execution mode',
 
             /* P17-D6 — sales-point authorization. */
             'access_receiving_trusts_request' => 'The receiving path judges a sales point the request chose rather than the one on the shipment',
@@ -1260,6 +1270,15 @@ class DiagnosticsService
            to name the building it wants to be judged against. */
         $accessChecks = new SalesPointAccessIntegrityRepository();
         $checks = array_merge($checks, $accessChecks->runAll());
+
+        /* P17-D6.1 checks. An UNDECLARED mode is not a fault — every offer
+           here is undeclared, deliberately — so none of these warn about
+           absence. They watch for the mode being deduced from inventory or
+           supply terms, collapsed into one of the three other "modes", or
+           read from the current offer where an assignment should be reading
+           its own frozen snapshot. */
+        $modeChecks = new FulfilmentModeIntegrityRepository();
+        $checks = array_merge($checks, $modeChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
