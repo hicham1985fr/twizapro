@@ -37,6 +37,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Domain\Offer;
 
+use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode;
 final class OfferRevisionValidator
 {
     /**
@@ -161,6 +162,18 @@ final class OfferRevisionValidator
 
         if (!SupplyMode::isValid((string) $terms['default_supply_mode'])) {
             $errors[] = 'Unknown supply mode.';
+        }
+
+        /* P17-D6.1 — a DIFFERENT question from the one above, and the
+           reason it is checked separately: supply mode says on what terms
+           TWIZA holds the goods, this says who is expected to hand them
+           over. NULL is accepted and means undeclared; anything outside
+           the governed vocabulary is refused rather than stored (ADR-264). */
+        if (!FulfilmentExecutionMode::isStorable(
+            isset($terms['fulfilment_execution_mode'])
+                && $terms['fulfilment_execution_mode'] !== null
+                ? (string) $terms['fulfilment_execution_mode'] : null)) {
+            $errors[] = 'Unknown fulfilment execution mode.';
         }
 
         /* Capacity zero is a suspension request wearing a revision's clothes.

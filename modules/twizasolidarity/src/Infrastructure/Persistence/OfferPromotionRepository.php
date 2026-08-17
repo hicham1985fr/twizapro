@@ -220,6 +220,11 @@ class OfferPromotionRepository
             'production_capacity_quantity' => self::nullableInt($revision['production_capacity_quantity'] ?? null),
             'production_capacity_period' => self::nullableString($revision['production_capacity_period'] ?? null),
             'default_supply_mode' => pSQL((string) ($revision['default_supply_mode'] ?? '')),
+
+            /* Promoted in the SAME update as everything else, so an
+               approval never lands half-applied — the offer cannot end up
+               carrying yesterday's execution mode with today's price. */
+            'fulfilment_execution_mode' => self::nullableString($revision['fulfilment_execution_mode'] ?? null),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
 

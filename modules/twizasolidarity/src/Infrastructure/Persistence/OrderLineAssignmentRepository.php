@@ -81,6 +81,7 @@ final class OrderLineAssignmentRepository
      *   id_order:int, id_order_detail:int, id_product:int, id_product_attribute:int,
      *   id_ts_cooperative:int, id_ts_cooperative_product_offer:int,
      *   purchase_price:?string, currency_iso:?string, supply_mode:?string,
+     *   fulfilment_execution_mode:?string,
      *   quantity:int, actor_id:int, supersedes?:?int
      * } $assignment
      *
@@ -130,6 +131,12 @@ final class OrderLineAssignmentRepository
                 ? null : pSQL((string) $assignment['currency_iso']),
             'supply_mode_snapshot' => $assignment['supply_mode'] === null
                 ? null : pSQL((string) $assignment['supply_mode']),
+
+            /* The declared expectation, frozen. An offer that changes its
+               mode tomorrow does not change what this assignment meant. */
+            'fulfilment_execution_mode_snapshot' => !isset($assignment['fulfilment_execution_mode'])
+                || $assignment['fulfilment_execution_mode'] === null
+                ? null : pSQL((string) $assignment['fulfilment_execution_mode']),
 
             /* P17-D2 — what the offer declared it could do, at this instant.
                ┌────────────────────────────────────────────────────────────┐

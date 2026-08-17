@@ -158,7 +158,8 @@ class OfferRevisionRepository
                     `minimum_quantity`, `maximum_quantity`,
                     `preparation_days_min`, `preparation_days_max`,
                     `production_capacity_quantity`, `production_capacity_period`,
-                    `default_supply_mode`, `status`, `eligibility_status`, `active`,
+                    `default_supply_mode`, `fulfilment_execution_mode`,
+                    `status`, `eligibility_status`, `active`,
                     `created_at`, `updated_at`
              FROM `' . $this->t(OfferRepository::TABLE) . '`
              WHERE `id_ts_cooperative_product_offer` = ' . (int) $idOffer . '
@@ -380,6 +381,12 @@ class OfferRevisionRepository
             'production_capacity_quantity' => self::nullableInt($terms['production_capacity_quantity'] ?? null),
             'production_capacity_period' => self::nullableString($terms['production_capacity_period'] ?? null),
             'default_supply_mode' => pSQL((string) ($terms['default_supply_mode'] ?? '')),
+
+            /* NULL survives as NULL. An undeclared execution mode must not
+               become the empty string, or a revision would propose a value
+               outside the vocabulary and the validator would refuse a form
+               the seller filled in correctly. */
+            'fulfilment_execution_mode' => self::nullableString($terms['fulfilment_execution_mode'] ?? null),
         ];
     }
 

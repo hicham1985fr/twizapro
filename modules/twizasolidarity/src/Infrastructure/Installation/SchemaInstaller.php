@@ -475,6 +475,13 @@ class SchemaInstaller
         '30' => [
             'ts_sales_point_user',
         ],
+        /* Schema 31 — who is expected to carry out the fulfilment
+           (P17-D6.1, ADR-264). NO TABLE. Three nullable columns on the
+           offer, its revision and the assignment — the same three places
+           `default_supply_mode` already lives, because it is the same kind
+           of fact: a reviewed commercial term that must not change what a
+           past assignment meant. */
+        '31' => [],
     ];
 
     /** @var \Db */

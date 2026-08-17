@@ -64,6 +64,7 @@ final class OrderLineAssignmentService
             'SELECT o.`id_ts_cooperative_product_offer`, o.`id_ts_cooperative`,
                     o.`id_product`, o.`id_product_attribute`, o.`purchase_price`,
                     o.`currency_iso`, o.`default_supply_mode`,
+                    o.`fulfilment_execution_mode`,
                     o.`minimum_quantity`, o.`maximum_quantity`,
                     o.`preparation_days_min`, o.`preparation_days_max`,
                     o.`production_capacity_quantity`,
@@ -300,6 +301,12 @@ final class OrderLineAssignmentService
                 'currency_iso' => $offer['currency_iso'] ?? null,
                 'supply_mode' => $offer['default_supply_mode'] ?? null,
 
+                /* P17-D6.1 — WHO was expected to carry this out, taken from
+                   the very same offer row. NULL when the offer has never
+                   declared one, which is honest: an undeclared expectation
+                   is not a TWIZA_STOCK expectation (ADR-264). */
+                'fulfilment_execution_mode' => $offer['fulfilment_execution_mode'] ?? null,
+
                 /* P17-D2 — the offer row itself, handed on so the repository
                    can observe capacity and lead time from it.
 
@@ -354,6 +361,7 @@ final class OrderLineAssignmentService
             'SELECT o.`id_ts_cooperative_product_offer`, o.`id_ts_cooperative`,
                     o.`id_product`, o.`id_product_attribute`, o.`purchase_price`,
                     o.`currency_iso`, o.`default_supply_mode`,
+                    o.`fulfilment_execution_mode`,
 
                     /* P17-D2 — observed in THIS read, the same one the policy
                        judges and the same one the row is written from. There is

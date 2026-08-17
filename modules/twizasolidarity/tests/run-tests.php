@@ -21339,7 +21339,13 @@ function (TestRunner $r) {
         'preparation_days_min', 'preparation_days_max',
         'production_capacity_quantity', 'production_capacity_period',
         'default_supply_mode',
-    ], $F::fields(), 'exactly the eight revisable commercial terms');
+
+        /* P17-D6.1 added the ninth. It belongs in the fingerprint because
+           it is revisable: outside it, two concurrent revisions could each
+           change the execution mode while the stale-base guard reported
+           agreement. */
+        'fulfilment_execution_mode',
+    ], $F::fields(), 'exactly the nine revisable commercial terms');
 
     /* Identity and governance state are deliberately absent: a suspension is
        not a term change, and must not refuse every pending revision. */
@@ -21354,6 +21360,7 @@ function (TestRunner $r) {
         'preparation_days_min' => 1, 'preparation_days_max' => 3,
         'production_capacity_quantity' => null, 'production_capacity_period' => 'month',
         'default_supply_mode' => 'purchased',
+        'fulfilment_execution_mode' => null,
     ];
 
     $r->assertSame(64, strlen($F::of($base)), 'the hash fits the CHAR(64) column');
@@ -21377,6 +21384,7 @@ function (TestRunner $r) {
         'preparation_days_min' => 0, 'preparation_days_max' => 4,
         'production_capacity_quantity' => 5, 'production_capacity_period' => 'week',
         'default_supply_mode' => 'consignment',
+        'fulfilment_execution_mode' => 'direct_cooperative',
     ] as $field => $other) {
         $r->assert($F::of($base) !== $F::of([$field => $other] + $base),
             'changing ' . $field . ' changes the fingerprint');
@@ -21394,6 +21402,15 @@ function (TestRunner $r) {
         'and a missing non-nullable term is named');
     $r->assertSame([], $F::describeMissing(['maximum_quantity' => null] + $base),
         'while an absent maximum is legitimate');
+    $r->assertSame([], $F::describeMissing(['fulfilment_execution_mode' => null] + $base),
+        'and so is an undeclared execution mode');
+
+    /* But a row that OMITS the column entirely was read by a query that
+       forgot it, and that is a defect: the fingerprint would treat a
+       declared mode as undeclared and miss a stale base. */
+    $r->assertSame(['fulfilment_execution_mode'],
+        $F::describeMissing(array_diff_key($base, ['fulfilment_execution_mode' => 1])),
+        'while omitting the column altogether is named');
 
     /* matches() refuses anything that is not a real hash. */
     $r->assert($F::matches($F::of($base), $F::of($base)), 'a matching pair matches');
@@ -21517,8 +21534,8 @@ function (TestRunner $r) {
             'and it never survives terms(): ' . $forbidden);
     }
 
-    $r->assertSame(8, count($V::terms(['anything' => 1] + $good)),
-        'terms() returns eight fields and nothing else');
+    $r->assertSame(9, count($V::terms(['anything' => 1] + $good)),
+        'terms() returns nine fields and nothing else');
 
     /* NULL IS NOT ZERO — and zero capacity is not a suspension (D12). */
     $r->assertSame([], $V::validate(['production_capacity_quantity' => null,
@@ -21611,7 +21628,7 @@ function (TestRunner $r) use ($moduleDir) {
     $expected = \Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint::fields();
     sort($expected);
     $r->assertSame($expected, $written[1],
-        'termColumns() writes the eight revisable terms and nothing else');
+        'termColumns() writes the nine revisable terms and nothing else');
     foreach (\Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint::fields() as $term) {
         $r->assert(preg_match("/'" . preg_quote($term, '/') . "'\s*=>/", $columns) === 1,
             'termColumns() writes ' . $term);
@@ -22075,7 +22092,7 @@ function (TestRunner $r) {
     /* Nothing was written by the refusal. */
     $r->assertSame([], $foreign->writes(), 'and no write was attempted at all');
 
-    /* ── The insert carries the eight terms, and NOTHING else ── */
+    /* ── The insert carries the nine terms, and NOTHING else ── */
 
     $writer = new InMemoryDb([]);
     $writer->seed('`id_ts_cooperative_product_offer` = 12', [[
@@ -22085,6 +22102,7 @@ function (TestRunner $r) {
         'preparation_days_min' => 1, 'preparation_days_max' => 3,
         'production_capacity_quantity' => null, 'production_capacity_period' => 'month',
         'default_supply_mode' => 'purchased',
+        'fulfilment_execution_mode' => null,
     ]]);
     $writer->willInsertAs(500);
 
@@ -22096,6 +22114,7 @@ function (TestRunner $r) {
         'preparation_days_min' => 2, 'preparation_days_max' => 5,
         'production_capacity_quantity' => '', 'production_capacity_period' => '',
         'default_supply_mode' => 'purchased',
+        'fulfilment_execution_mode' => 'direct_cooperative',
         /* Everything below is forged and must not reach the database. */
         'revision_status' => 'approved', 'status' => 'approved', 'active' => 1,
         'eligibility_status' => 'eligible', 'id_ts_cooperative' => 999,

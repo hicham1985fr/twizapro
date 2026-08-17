@@ -285,6 +285,12 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer` (
   `production_capacity_quantity` INT UNSIGNED NULL DEFAULT NULL,
   `production_capacity_period` VARCHAR(8) NULL DEFAULT NULL,
   `default_supply_mode` VARCHAR(16) NOT NULL DEFAULT 'consignment',
+
+  /* P17-D6.1 — WHO is expected to carry out the fulfilment, which is not
+     what supply mode asks (that is: on what TERMS TWIZA holds the goods).
+     NULL means undeclared; there is deliberately no DEFAULT, so the schema
+     never chooses the operating model for a seller (ADR-264). */
+  `fulfilment_execution_mode` VARCHAR(32) NULL DEFAULT NULL,
   `status` VARCHAR(16) NOT NULL DEFAULT 'draft',
   `eligibility_status` VARCHAR(16) NOT NULL DEFAULT 'unchecked',
   `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
@@ -2307,6 +2313,12 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer_revision` (
   `production_capacity_period` VARCHAR(8) NULL DEFAULT NULL,
   `default_supply_mode` VARCHAR(16) NOT NULL DEFAULT 'consignment',
 
+  /* P17-D6.1 — WHO is expected to carry out the fulfilment, which is not
+     what supply mode asks (that is: on what TERMS TWIZA holds the goods).
+     NULL means undeclared; there is deliberately no DEFAULT, so the schema
+     never chooses the operating model for a seller (ADR-264). */
+  `fulfilment_execution_mode` VARCHAR(32) NULL DEFAULT NULL,
+
   /* The base offer's terms as they stood when this revision was created.
      SSP-4 recomputes it under lock and refuses on mismatch rather than
      merging a stale proposal over newer accepted facts (ADR-216).
@@ -2978,6 +2990,12 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_order_line_assignment` (
   `purchase_price_snapshot` DECIMAL(20,6) NULL DEFAULT NULL,
   `currency_iso_snapshot` VARCHAR(3) NULL DEFAULT NULL,
   `supply_mode_snapshot` VARCHAR(32) NULL DEFAULT NULL,
+
+  /* P17-D6.1 — WHO is expected to carry out the fulfilment, which is not
+     what supply mode asks (that is: on what TERMS TWIZA holds the goods).
+     NULL means undeclared; there is deliberately no DEFAULT, so the schema
+     never chooses the operating model for a seller (ADR-264). */
+  `fulfilment_execution_mode_snapshot` VARCHAR(32) NULL DEFAULT NULL,
 
   /* P17-D2 — WHAT THE COOPERATIVE HAD DECLARED IT COULD DO, at that instant.
      Neither of these constrains eligibility; both were shown to the operator

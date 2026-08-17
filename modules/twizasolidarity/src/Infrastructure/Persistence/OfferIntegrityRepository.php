@@ -1362,7 +1362,8 @@ final class OfferIntegrityRepository
                         OR o.`preparation_days_max` <> r.`preparation_days_max`
                         OR NOT (o.`production_capacity_quantity` <=> r.`production_capacity_quantity`)
                         OR NOT (o.`production_capacity_period` <=> r.`production_capacity_period`)
-                        OR o.`default_supply_mode` <> r.`default_supply_mode`)';
+                        OR o.`default_supply_mode` <> r.`default_supply_mode`
+                        OR NOT (o.`fulfilment_execution_mode` <=> r.`fulfilment_execution_mode`))';
 
         return $this->result('revision_approved_not_promoted', self::SEVERITY_ERROR,
             'SELECT COUNT(*) ' . $from, 'SELECT r.`code` ' . $from);

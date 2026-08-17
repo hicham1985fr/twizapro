@@ -324,6 +324,19 @@ final class OfferRepository
                 'updated_at' => $now,
             ];
 
+            /* P17-D6.1 — ABSENT AND CLEARED ARE DIFFERENT INSTRUCTIONS.
+               Every other field above is written unconditionally, because
+               every caller supplies it. This one is newer than the admin
+               forms, so a form that has never heard of it would otherwise
+               blank a declared mode on every unrelated save. Present means
+               write it (NULL clears deliberately); absent means leave the
+               column alone (ADR-264). */
+            if (array_key_exists('fulfilment_execution_mode', $data)) {
+                $mode = $data['fulfilment_execution_mode'];
+                $row['fulfilment_execution_mode'] = ($mode === null || $mode === '')
+                    ? null : pSQL((string) $mode);
+            }
+
             if ($id > 0) {
                 /* $null_values = true: PrestaShop otherwise writes an empty string for a
                        PHP null, which a DECIMAL or INT column silently coerces to 0.

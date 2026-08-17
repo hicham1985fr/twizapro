@@ -53,7 +53,7 @@ namespace Twiza\Solidarity\Domain\Offer;
 
 final class OfferTermsFingerprint
 {
-    public const VERSION = 'OFFER_TERMS_FINGERPRINT_V1';
+    public const VERSION = 'OFFER_TERMS_FINGERPRINT_V2';
 
     /** The marker for "this field has no value", which is not the value 0. */
     private const NULL_MARKER = '~null~';
@@ -81,6 +81,12 @@ final class OfferTermsFingerprint
             'production_capacity_quantity',
             'production_capacity_period',
             'default_supply_mode',
+
+            /* P17-D6.1 — a revisable term, so it belongs HERE and not only
+               in the diff. The fingerprint is what detects a stale base:
+               leaving the mode out would let two concurrent revisions each
+               change it while the conflict guard reported agreement. */
+            'fulfilment_execution_mode',
         ];
     }
 
@@ -95,6 +101,11 @@ final class OfferTermsFingerprint
             'maximum_quantity',
             'production_capacity_quantity',
             'production_capacity_period',
+
+            /* Undeclared is a real state, and it must canonicalise to the
+               null marker rather than to an empty string — otherwise "never
+               declared" and "declared as nothing" would hash alike. */
+            'fulfilment_execution_mode',
         ];
     }
 
