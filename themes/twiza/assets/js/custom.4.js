@@ -70,7 +70,6 @@
     var body = root.querySelector('[data-fav-body]');
     var countEl = root.querySelector('[data-fav-count]');
     var badge = document.querySelector('[data-fav-badge]');
-    var opener = document.getElementById('tw-fav-open');
     var lastFocus = null;
     var busy = false;
 
@@ -148,12 +147,16 @@
       if (lastFocus && lastFocus.focus) lastFocus.focus();
     }
 
-    if (opener) {
-      opener.addEventListener('click', function (e) {
-        e.preventDefault();
-        open();
-      });
-    }
+    /* The header heart was the only opener until the account dashboard grew a
+       « Mes favoris » tile. Delegating from the document means an opener can
+       appear on any page — or be re-rendered — without the drawer knowing
+       where it sits. */
+    document.addEventListener('click', function (e) {
+      var trigger = e.target.closest && e.target.closest('#tw-fav-open, [data-fav-open]');
+      if (!trigger) return;
+      e.preventDefault();
+      open();
+    });
 
     root.addEventListener('click', function (e) {
       if (e.target.closest('[data-fav-close]')) { e.preventDefault(); close(); }

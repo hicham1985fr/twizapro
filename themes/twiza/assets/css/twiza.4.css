@@ -4013,3 +4013,91 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
 @media (prefers-reduced-motion:reduce){
   .tw-toast{ transition:opacity .01s linear, visibility 0s; transform:none; }
 }
+/* ============================================================
+   COMPTE CLIENT — « Votre compte » dashboard
+   Brief « Modifications UX Compte Client » (13 août 2026) §1.
+   Six equal cards, each saying what it holds, then a shopping card and the
+   way out. The old screen was seven bare links in a bootstrap row; the rules
+   at .page-my-account .links above still dress whatever a module adds to the
+   hook, which is why they stay.
+   ============================================================ */
+
+.tw-acct-hero{ display:flex; align-items:center; gap:clamp(20px,4vw,56px);
+  padding:clamp(18px,2.6vw,34px) 0 clamp(22px,3vw,38px); }
+.tw-acct-hero__txt{ flex:1 1 auto; min-width:0; }
+.tw-acct-hero__hi{ margin:0 0 12px; font-family:var(--font-head); font-weight:700;
+  font-size:clamp(28px,3.4vw,44px); line-height:1.16; color:var(--ink); }
+.tw-acct-hero__wave{ display:inline-block; width:clamp(26px,2.6vw,36px); height:clamp(26px,2.6vw,36px); margin-inline-start:10px; vertical-align:-4px; color:var(--accent); }
+
+/* Cards on one row keep one height, whatever their description costs. */
+.tw-acct__grid > li{ display:flex; }
+.tw-acct__grid > li > .tw-acct__tile{ height:100%; }
+.tw-acct-hero__sub{ margin:0; color:var(--muted); font-size:clamp(14px,1.1vw,16px); line-height:1.7; }
+
+/* The validated mockup puts a still-life in a cream halo here. That photograph
+   is not in the repo, so the halo carries the theme's own khatem instead of a
+   stand-in product shot; drop a background-image on it the day the asset lands. */
+.tw-acct-hero__seal{ flex:0 0 auto; width:clamp(120px,17vw,220px); aspect-ratio:1; border-radius:50%;
+  background:var(--orange-tint) var(--khatem) center/45% no-repeat; }
+
+.tw-acct__grid{ display:grid; grid-template-columns:1fr; gap:clamp(12px,1.4vw,20px);
+  margin:0; padding:0; list-style:none; }
+@media (min-width:640px){ .tw-acct__grid{ grid-template-columns:repeat(2,1fr); } }
+@media (min-width:992px){ .tw-acct__grid{ grid-template-columns:repeat(3,1fr); } }
+
+.tw-acct__tile,.tw-acct__rgpd,.tw-acct__shop{ display:flex; align-items:center; gap:16px; width:100%;
+  padding:clamp(16px,1.6vw,22px); background:var(--white); border:1px solid var(--line-2);
+  border-radius:var(--radius); color:var(--ink); text-align:start; font:inherit; cursor:pointer;
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s var(--ease); }
+.tw-acct__tile:hover,.tw-acct__rgpd:hover,.tw-acct__shop:hover,
+.tw-acct__tile:focus-visible,.tw-acct__rgpd:focus-visible,.tw-acct__shop:focus-visible{
+  transform:translateY(-3px); box-shadow:var(--shadow); border-color:var(--accent-soft); color:var(--ink); }
+
+.tw-acct__ico{ flex:0 0 auto; display:grid; place-items:center; width:54px; height:54px; border-radius:50%;
+  background:var(--orange-soft); color:var(--accent); }
+.tw-acct__ico svg{ width:25px; height:25px; }
+.tw-acct__ico--sm{ width:44px; height:44px; }
+.tw-acct__ico--sm svg{ width:21px; height:21px; }
+.tw-acct__ico--plain{ background:transparent; color:var(--ink); }
+
+.tw-acct__body{ display:flex; flex-direction:column; gap:5px; min-width:0; }
+.tw-acct__name{ font-family:var(--font-head); font-weight:700; font-size:clamp(16px,1.3vw,19px);
+  line-height:1.25; color:var(--ink); }
+.tw-acct__desc{ color:var(--muted); font-size:14px; line-height:1.45; max-width:24ch; }
+.tw-acct__desc--accent{ color:var(--accent); max-width:none; }
+
+.tw-acct__go{ flex:0 0 auto; margin-inline-start:auto; color:var(--accent); display:inline-flex; }
+.tw-acct__go .arr{ width:20px; height:20px; transition:transform .25s var(--ease); }
+.tw-acct__tile:hover .tw-acct__go .arr,
+.tw-acct__rgpd:hover .tw-acct__go .arr,
+.tw-acct__shop:hover .tw-acct__go .arr{ transform:translateX(4px); }
+.tw-acct[dir="rtl"] .tw-acct__go .arr{ transform:scaleX(-1); }
+.tw-acct[dir="rtl"] .tw-acct__tile:hover .tw-acct__go .arr,
+.tw-acct[dir="rtl"] .tw-acct__rgpd:hover .tw-acct__go .arr,
+.tw-acct[dir="rtl"] .tw-acct__shop:hover .tw-acct__go .arr{ transform:scaleX(-1) translateX(4px); }
+
+/* §6 asks that the profile and the RGPD desk stop looking like the same thing.
+   A full-width row on cream, under the grid rather than inside it. */
+.tw-acct__rgpd{ margin-top:clamp(12px,1.4vw,20px); background:var(--cream); border-color:var(--line); }
+
+.tw-acct__more{ margin-top:clamp(12px,1.4vw,20px); }
+
+.tw-acct__foot{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:clamp(12px,1.4vw,20px); margin-top:clamp(18px,2.4vw,32px); }
+.tw-acct__shop{ flex:1 1 340px; max-width:520px; }
+.tw-acct__logout{ flex:0 0 auto; display:inline-flex; align-items:center; gap:10px;
+  padding:15px 26px; border:1px solid var(--line); border-radius:var(--radius);
+  background:var(--white); color:var(--accent); font-weight:600;
+  transition:background .25s var(--ease),border-color .25s var(--ease); }
+.tw-acct__logout svg{ width:20px; height:20px; }
+.tw-acct__logout:hover,.tw-acct__logout:focus-visible{ background:var(--orange-tint); border-color:var(--accent); color:var(--accent-deep); }
+.tw-acct[dir="rtl"] .tw-acct__logout svg{ transform:scaleX(-1); }
+
+@media (max-width:639px){
+  .tw-acct-hero{ gap:16px; }
+  .tw-acct-hero__seal{ width:96px; }
+  .tw-acct__foot{ flex-direction:column; align-items:stretch; }
+  /* stacked, the shopping card must not grow to fill what is left of the column */
+  .tw-acct__shop{ flex:0 0 auto; max-width:none; }
+  .tw-acct__logout{ justify-content:center; }
+}
