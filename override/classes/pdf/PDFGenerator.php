@@ -26,7 +26,23 @@ class PDFGenerator extends PDFGeneratorCore
     public function Footer()
     {
         $this->writeHTML($this->footer);
-        $this->FontFamily = self::DEFAULT_FONT;
-        $this->writeHTML($this->pagination);
+        /* Assigning FontFamily by hand left TCPDF's metrics on whatever font
+           the footer ended with; SetFont() is the same intent, done through
+           the API that also loads the font. */
+        $this->SetFont(self::DEFAULT_FONT, '', PDF_FONT_SIZE_MAIN);
+
+        /* « 1 / 2 » used to print as two empty boxes at the foot of every PDF
+           this shop produces. pdf/pagination.tpl writes TCPDF's PAGE GROUP
+           aliases, {:png:} and {:ptg:}, and TCPDF only recognises an alias in
+           a unicode font — which dejavusans is — when it is wrapped in a
+           second pair of braces. Unwrapped, the alias was never substituted
+           and TCPDF rendered the raw marker. getAliasNumPage() and
+           getAliasNbPages() return the document's own aliases already wrapped
+           the way the current font needs. */
+        $this->writeHTML(str_replace(
+            ['{:png:}', '{:ptg:}'],
+            [$this->getAliasNumPage(), $this->getAliasNbPages()],
+            (string) $this->pagination
+        ));
     }
 }
