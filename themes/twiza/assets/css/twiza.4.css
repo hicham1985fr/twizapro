@@ -4131,6 +4131,28 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
   background:#fff; border:1px solid var(--line); border-radius:100px; padding:9px 14px;
   color:var(--ink); font-size:14px; box-shadow:none; min-width:0; }
 .tw-ctrlbar .products-sort-order .select-title:hover{ border-color:var(--accent); }
+/* THE OPEN STATE was never dressed. Only the closed pill had been: click it and
+   bootstrap's own panel came up on classic's #f6f6f6 ground with #232323 text,
+   16px rows, no hover, and — worst of the four — nothing at all to say which
+   line is the sort currently applied, on a menu whose whole job is to answer
+   that. Scoped to .products-sort-order rather than the control bar, because the
+   same control opens on search results and on the new-products listing.
+   The current row is marked with weight and a tint, not an icon: a tick or a
+   chevron would have to be mirrored for Arabic and would sit on the wrong side
+   of a label that already reads from the other edge. */
+.products-sort-order.dropdown .dropdown-menu{
+  margin-top:8px; padding:6px; min-width:244px;
+  background:#fff; border:1px solid var(--line); border-radius:16px;
+  box-shadow:0 18px 40px -22px rgba(43,37,30,.34); }
+.products-sort-order.dropdown .dropdown-menu .select-list{
+  display:block; padding:9px 14px; border-radius:11px; text-align:start;
+  color:var(--ink); font-size:14.5px; line-height:1.35; text-decoration:none;
+  transition:background .2s var(--ease), color .2s var(--ease); }
+.products-sort-order.dropdown .dropdown-menu .select-list:hover,
+.products-sort-order.dropdown .dropdown-menu .select-list:focus{
+  background:var(--orange-tint); color:var(--accent-deep); text-decoration:none; }
+.products-sort-order.dropdown .dropdown-menu .select-list.current{
+  background:var(--line-2); color:var(--ink); font-weight:600; }
 .tw-ctrlbar__filters{ display:inline-flex; align-items:center; gap:8px;
   background:#fff; border:1px solid var(--line); border-radius:100px; padding:9px 16px;
   color:var(--ink); font-size:14px; font-weight:600; line-height:1; cursor:pointer;
