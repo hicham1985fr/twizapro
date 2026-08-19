@@ -162,7 +162,7 @@
 
   {* ============================ 1 · HERO ============================ *}
   <section class="uhero">
-    <div class="wrap uhero__grid">
+    <div class="wrap-wide uhero__grid">
       <div class="uhero__text">
         <span class="eyebrow"><svg class="dia" viewBox="0 0 24 24" fill="currentColor">{$DIA nofilter}</svg>{$T.hero_eyebrow}</span>
         <h1 class="uhero__h1">{$T.hero_h1 nofilter}<svg class="hd" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">{$HEART nofilter}</svg></h1>
@@ -174,14 +174,16 @@
           <a class="btn btn--ghost" href="{$marketUrl}">{$T.hero_cta2} {include file='_partials/tw-arrow.tpl'}</a>
         </div>
       </div>
+      {* Framed like the homepage hero: one rectangle filling its half of the
+         row, cover-cropped, with the band fading over its inner edge. The
+         medallion it replaces carried a white ring, an orange dot and a leaf;
+         none of them said anything the copy does not. *}
       <div class="uhero__media">
-        <div class="uhero__circle"><img src="{$T.hero_img}" alt="{$T.hero_eyebrow}" loading="eager"></div>
-        <span class="uhero__dot"></span>
-        <svg class="uhero__leaf" viewBox="0 0 120 160" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M60 150C60 90 90 40 110 20 M60 150C60 100 40 60 20 44"/><path d="M60 120c14-8 26-22 34-40M60 100C48 92 38 78 32 62"/></svg>
+        <img src="{$T.hero_img}" alt="{$T.hero_eyebrow}" loading="eager">
       </div>
     </div>
 
-    <div class="wrap uhero__foot">
+    <div class="wrap-wide uhero__foot">
       <div class="ustats">
         {foreach $T.stats as $s}
           <div class="ustat">

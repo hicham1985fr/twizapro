@@ -2706,17 +2706,24 @@ body.lang-rtl .twiza-home .tm-cta:hover .arr{ transform:scaleX(-1) translateX(4p
 /* Not a `.section`, so it missed the full-bleed breakout at the top of this
    sheet and its gradient stopped at bootstrap's container while the four bands
    below it ran edge to edge — the same defect fixed on the Territoires hero.
-   No `position:relative` here, unlike the shared rule: the hero hosts no
-   absolute children of its own (the leaf hangs off .uhero__media) and making it
-   positioned would move its background above the leaf's negative z-index layer.
-   overflow:hidden STAYS — here it clips that decoration, and nothing on this
-   page is built to hang out of the band. */
+   No `position:relative` here, unlike the shared rule: the band hosts no
+   absolute children of its own — the photograph is positioned against
+   .uhero__media, not against this. overflow:hidden STAYS: it holds the breakout
+   margins in, and nothing on this page is built to hang out of the band. */
 .twiza-univers .uhero{
   margin-left:calc(50% - 50vw + var(--sbw)/2);
   margin-right:calc(50% - 50vw + var(--sbw)/2);
   background:linear-gradient(180deg,#fff 0%,var(--cream) 100%); padding-block:clamp(40px,6vw,84px) clamp(30px,4vw,56px); overflow:hidden;
 }
-.twiza-univers .uhero__grid{ display:grid; grid-template-columns:1.05fr .95fr; gap:clamp(28px,4vw,64px); align-items:center; }
+/* The photograph is framed the way the homepage hero frames its own, so this
+   grid is that grid: the wider `--maxw` box (the template says wrap-wide, and
+   the foot below follows it so the band keeps ONE left edge), no gap — the fade
+   over the picture's inner edge is the separation — and stretched rows, so the
+   picture takes whatever height the copy sets rather than a fixed one. */
+.twiza-univers .uhero__grid{ display:grid; grid-template-columns:1fr 1.04fr; gap:0; align-items:stretch; min-height:clamp(460px,62vh,620px); }
+/* Logical padding, unlike the homepage's physical `padding-right`: this one is
+   correct on /ar/ without a mirror rule. */
+.twiza-univers .uhero__text{ display:flex; flex-direction:column; justify-content:center; padding-inline-end:clamp(28px,4vw,64px); position:relative; z-index:2; }
 .twiza-univers .uhero__h1{ font-size:clamp(34px,4.6vw,60px); line-height:1.06; margin:20px 0 0; letter-spacing:-.01em; }
 .twiza-univers .uhero__rule{ display:flex; align-items:center; gap:8px; margin:22px 0 0; }
 .twiza-univers .uhero__rule i{ width:44px; height:3px; border-radius:3px; background:var(--u-green); }
@@ -2726,11 +2733,15 @@ body.lang-rtl .twiza-home .tm-cta:hover .arr{ transform:scaleX(-1) translateX(4p
 .twiza-univers .uhero__p b{ color:var(--ink); font-weight:700; }
 .twiza-univers .uhero__p b:nth-of-type(odd){ color:var(--accent-deep); }
 .twiza-univers .uhero__cta{ display:flex; flex-wrap:wrap; gap:14px; margin-top:30px; }
-.twiza-univers .uhero__media{ position:relative; display:flex; justify-content:center; }
-.twiza-univers .uhero__circle{ position:relative; width:min(100%,440px); aspect-ratio:1; border-radius:50%; overflow:hidden; box-shadow:var(--shadow-lift); border:6px solid #fff; }
-.twiza-univers .uhero__circle img{ width:100%; height:100%; object-fit:cover; }
-.twiza-univers .uhero__dot{ position:absolute; top:14%; inset-inline-end:6%; width:56px; height:56px; border-radius:50%; background:var(--accent); box-shadow:0 12px 24px -10px var(--accent); }
-.twiza-univers .uhero__leaf{ position:absolute; top:-6%; inset-inline-end:-4%; width:120px; height:160px; color:var(--green-soft); z-index:-1; }
+.twiza-univers .uhero__media{ position:relative; }
+.twiza-univers .uhero__media img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+/* The band fades over the inner edge so the photograph does not cut into the
+   paragraph beside it. Cream, like the homepage — the band runs white→cream top
+   to bottom, and the two are four values apart, so one flat stop is enough. */
+.twiza-univers .uhero__media::after{
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(90deg, var(--cream) 0%, rgba(251,247,240,.35) 16%, rgba(251,247,240,0) 42%);
+}
 
 .twiza-univers .uhero__foot{ display:grid; grid-template-columns:auto 1fr; gap:clamp(20px,3vw,40px); align-items:center; margin-top:clamp(32px,4vw,52px); }
 .twiza-univers .ustats{ display:flex; gap:clamp(14px,2.4vw,34px); }
@@ -2883,7 +2894,15 @@ body.lang-rtl .twiza-home .usel__nav svg{ transform:scaleX(-1); }
 }
 @media (max-width:860px){
   .twiza-univers .uhero__grid,.twiza-univers .urej__grid{ grid-template-columns:1fr; }
+  /* Stacked, the row no longer gives the picture its height and the absolute
+     img would collapse the box to nothing — so it gets its own floor, and
+     rounded corners now that it is an object on the band rather than a half
+     of it. The scrim turns bottom-up: the copy is below it, not beside it. */
+  .twiza-univers .uhero__grid{ min-height:0; }
+  .twiza-univers .uhero__text{ padding-inline-end:0; padding-block-start:34px; }
   .twiza-univers .uhero__media,.twiza-univers .urej__media{ order:-1; }
+  .twiza-univers .uhero__media{ min-height:380px; border-radius:var(--radius-lg); overflow:hidden; }
+  .twiza-univers .uhero__media::after{ background:linear-gradient(0deg, var(--cream), rgba(251,247,240,0) 40%); }
   .twiza-univers .uhero__foot{ grid-template-columns:1fr; }
   .twiza-univers .usig{ flex-wrap:wrap; }
   .twiza-univers .usig__x{ border-inline-start:0; padding-inline-start:0; }
@@ -2911,6 +2930,12 @@ body.lang-rtl .twiza-home .usel__all .ar{ transform:scaleX(-1); }
 body.lang-rtl .twiza-univers .btn:hover .ar,
 body.lang-rtl .twiza-home .usel__all:hover .ar{ transform:scaleX(-1) translateX(3px); }
 body.lang-rtl .twiza-univers .uflow__step:not(:last-child)::after{ background:repeating-linear-gradient(270deg,var(--accent) 0 6px,transparent 6px 12px); }
+/* hero scrim fades from the text side (now right), like the homepage hero */
+body.lang-rtl .twiza-univers .uhero__media::after{
+  background:linear-gradient(-90deg, var(--cream) 0%, rgba(251,247,240,.35) 16%, rgba(251,247,240,0) 42%); }
+@media (max-width:860px){
+  body.lang-rtl .twiza-univers .uhero__media::after{ background:linear-gradient(0deg, var(--cream), rgba(251,247,240,0) 40%); }
+}
 
 /* ════════════════════════════════════════════════════════════════════════
    PANIER — the « ajouté au panier » dialog and the cart page
