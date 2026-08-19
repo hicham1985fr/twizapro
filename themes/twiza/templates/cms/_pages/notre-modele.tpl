@@ -54,7 +54,7 @@
    `name-ar.webp` in Arabic. Only the two below have a twin drawn so far, so
    only they interpolate {$dia} — appending it to a schéma whose `-ar` file does
    not exist would break the image on /ar/ rather than leave it in French. *}
-{if $isRTL}{assign var=dia value='-ar'}{else}{assign var=dia value=''}{/if}
+{assign var=dia value=($isRTL) ? '-ar' : ''}
 
 {* ---- redraw stamp ----
    A schéma is redrawn IN PLACE: the shop hands over a new picture, the same
