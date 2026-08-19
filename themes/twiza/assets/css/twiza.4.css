@@ -4062,6 +4062,41 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
   body.tw-filters-off #content-wrapper{ flex:0 0 100%; max-width:100%; }
 }
 
+/* ---- pt.2 · filter panel: compact, one head, always-placed Réinitialiser ---- */
+#left-column #search_filters.tw-facets{ padding:clamp(14px,1.5vw,18px); }
+.tw-facets__head{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:0 0 .35rem; padding:0 0 .7rem; border-bottom:1px solid var(--line); }
+#left-column .tw-facets .tw-facets__title{ display:inline-flex; align-items:center; gap:8px;
+  font-family:var(--font-body); font-size:13px; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--ink); }
+.tw-facets__ico{ width:16px; height:16px; flex:none; color:var(--muted); }
+.tw-facets .clear-all-wrapper{ margin:0; padding:0; }
+#left-column .tw-facets .tw-facets__reset{ background:none; border:0; padding:0; box-shadow:none;
+  font-family:var(--font-body); font-size:13px; font-weight:600; line-height:1;
+  color:var(--accent-deep); text-transform:none; letter-spacing:0; cursor:pointer; }
+#left-column .tw-facets .tw-facets__reset:hover{ color:var(--accent); text-decoration:underline; }
+#left-column .tw-facets .tw-facets__reset--off{ color:var(--line); cursor:default; pointer-events:none; }
+#left-column .tw-facets .tw-facets__reset i{ display:none; }
+
+.tw-facets .tw-facet{ margin:0; padding:.85rem 0 0; border:0; }
+.tw-facets .tw-facet + .tw-facet{ border-top:1px solid var(--line-2); }
+#left-column .tw-facets .tw-facet__title{ display:flex; align-items:center; justify-content:space-between;
+  margin:0 0 .4rem; padding:0; cursor:default; }
+#left-column .tw-facets .tw-facet__title .facet-title{ margin:0; font-family:var(--font-body);
+  font-size:13.5px; font-weight:700; color:var(--ink); text-transform:none; letter-spacing:0; }
+#left-column .tw-facets .tw-facet__list{ margin:0; padding:0; list-style:none; }
+#left-column .tw-facets .tw-facet__list > li{ margin:0; padding:0; }
+#left-column .tw-facets .facet-label{ display:flex; align-items:center; gap:8px; margin:0; padding:3px 0; }
+#left-column .tw-facets .facet-label a{ font-size:13.5px; line-height:1.45; color:var(--muted); }
+#left-column .tw-facets .facet-label a:hover,
+#left-column .tw-facets .facet-label.active a{ color:var(--accent-deep); }
+#left-column .tw-facets .magnitude{ color:var(--line); font-size:12.5px; }
+/* the collapse toggler is a mobile affordance only — desktop keeps facets open */
+@media (min-width:992px){
+  #left-column .tw-facets .tw-facet__list.collapse{ display:block; height:auto; visibility:visible; }
+  #left-column .tw-facets .navbar-toggler{ display:none; }
+}
+
 /* ============================================================
    COMPTE CLIENT — « Votre compte » dashboard
    Brief « Modifications UX Compte Client » (13 août 2026) §1.
