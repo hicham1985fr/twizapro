@@ -284,3 +284,37 @@ a[href^="mailto:"] { direction: ltr; unicode-bidi: isolate; display: inline-bloc
 /* landingpagecod — sticky order button follows the inline end */
 #lp-sticky-cta { right: auto; left: 24px; }
 @media (max-width: 767px) { #lp-sticky-cta { right: auto; left: 16px; } }
+
+/* ── 7 · FIGURES ────────────────────────────────────────────────────────────
+   A statistic like « +5 000 » is not one bidi run: the thousands space is a
+   neutral, so the paragraph direction splits the figure and lays the groups
+   out right-to-left — « +5 000 » printed « 000 5+ », « +20 000 » printed
+   « 000 20+ ». Every four- and five-digit figure on « Notre modèle » read
+   backwards. The sign has the same problem from the other end: it detaches
+   and lands on the far side of the digits.
+   Isolating each figure as its own paragraph prints it exactly as it is
+   written, whatever a back-office editor types into the field — the same
+   remedy the tel:/mailto: links above needed, and for the same reason.
+   `plaintext`, not `isolate`: one of these fields is not always a number —
+   an Artisans stat reads « أثر », a word — and plaintext takes the direction
+   from the first strong character, so a figure that IS text stays RTL while a
+   bare « +12 000 », which has no strong character at all, falls back to the
+   `direction` below and prints left to right. One rule, both shapes.
+   The figure and its unit (« +150 مليون درهم ») are separate elements for the
+   same reason: only the number is isolated, so the unit keeps its place after
+   it in the Arabic reading order instead of being dragged in front of it. */
+.stat__n,
+.hero__trust .t b,
+.ustat__n,
+.mstat__n,
+.mfigures__v,
+.mpanel__row strong,
+.cl-stat > b,
+.txstat__n { direction: ltr; unicode-bidi: plaintext; }
+/* these three inherit `text-align:start`, which follows the element's OWN
+   direction — left, now that the box is LTR. Their boxes are wider than the
+   figure (they are as wide as the label beneath), so the figure would drift
+   off the page edge and stop lining up with its own label. Pin it back. */
+.mstat__n,
+.mpanel__row strong,
+.txstat__n { text-align: right; }
