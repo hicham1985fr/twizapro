@@ -16,14 +16,27 @@
  * paragraphs, and a card wants one line. A category with no description simply
  * renders without one — the row keeps its shape.
  *}
-{if !empty($subcategories)}
+{* A child with no sellable product is dropped: its row would lead to an empty
+   listing. twizacontent counts them (subcat_counts) — a category present in the
+   map has at least one. The filtering happens BEFORE the section is opened, so a
+   parent whose children are all empty prints nothing at all rather than a
+   heading over an empty list. With the module off the map is absent and every
+   child renders, exactly as before. *}
+{assign var=twScRows value=[]}
+{foreach from=$subcategories|default:[] item=twScRow}
+  {if !isset($twiza_content.subcat_counts) || isset($twiza_content.subcat_counts[$twScRow.id_category])}
+    {append var=twScRows value=$twScRow}
+  {/if}
+{/foreach}
+
+{if !empty($twScRows)}
   {if (isset($display_subcategories) && $display_subcategories eq 1) || !isset($display_subcategories) }
     {assign var=twScIsRTL value=($language.iso_code == 'ar')}
     <section id="subcategories" class="tw-subcats"{if $twScIsRTL} dir="rtl"{/if}>
       <h2 class="tw-subcats__heading">{if $twScIsRTL}الفئات الفرعية{else}Sous-catégories{/if}</h2>
 
       <ul class="tw-subcats__grid">
-        {foreach from=$subcategories item=subcategory}
+        {foreach from=$twScRows item=subcategory}
           {assign var=twScDesc value=($subcategory.description|default:''|strip_tags|trim)}
           <li class="tw-subcat">
             <a class="tw-subcat__link" href="{$subcategory.url}" title="{$subcategory.name|escape:'html':'UTF-8'}">
