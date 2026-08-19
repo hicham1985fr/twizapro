@@ -379,37 +379,7 @@ class Twizacontent extends Module
         // images — read through the stamp so a save never re-adopts a stale map
         $imgMap = $this->modelImgMap();
         $errors = [];
-        $this->ensureUploadDir();
-        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/model/';
-        foreach (array_keys(self::MODEL_IMG_SLOTS) as $slot) {
-            $field = 'img_' . $slot;
-            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
-                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
-                if ($err) {
-                    $errors[] = $slot . ': ' . $err;
-                    continue;
-                }
-                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
-                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
-                $filename = $slot . '-' . time() . '.' . $ext;
-                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
-                    // remove previous file for this slot
-                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                        @unlink($dir . $imgMap[$slot]);
-                    }
-                    $imgMap[$slot] = $filename;
-                } else {
-                    $errors[] = $slot . ': ' . $this->l('upload failed');
-                }
-            }
-            // reset to default
-            if (Tools::getValue('reset_' . $slot)) {
-                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                    @unlink($dir . $imgMap[$slot]);
-                }
-                unset($imgMap[$slot]);
-            }
-        }
+        $imgMap = $this->applyImgUploads('model', array_keys(self::MODEL_IMG_SLOTS), $imgMap, $errors);
         $imgMap['_v'] = self::MODEL_SCHEMA_V;
         Configuration::updateValue('TWIZA_MODEL_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
 
@@ -433,16 +403,15 @@ class Twizacontent extends Module
 
         $groups = $this->modelFormGroups(); // structured field metadata
         $imgMeta = $this->modelImageMeta();
-        $first = reset($perLang); // image urls are language-neutral
-        // enrich each group's image slot list with {slot,label,url}
+        $imgMap = $this->modelImgMap();
+        // The shared preview comes from the first language's resolved urls, which
+        // is what this tab always showed; the per-language variants are listed
+        // beside it by boImageField().
+        $first = reset($perLang);
         foreach ($groups as &$g) {
             $imgs = [];
             foreach ($g['images'] as $slot) {
-                $imgs[] = [
-                    'slot' => $slot,
-                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
-                    'url' => isset($first[$this->slotKey($slot)]) ? $first[$this->slotKey($slot)] : '',
-                ];
+                $imgs[] = $this->boImageField('model', $slot, isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot, isset(self::MODEL_IMG_SLOTS[$slot]) ? self::MODEL_IMG_SLOTS[$slot] : '', $imgMap, isset($first[$this->slotKey($slot)]) ? $first[$this->slotKey($slot)] : '');
             }
             $g['images'] = $imgs;
         }
@@ -575,6 +544,7 @@ class Twizacontent extends Module
         $link = $this->context->link;
 
         // ---- editable static copy (defaults ⊕ stored), converted to template shape ----
+        $iso = $this->isoOf($idLang);
         $data = $this->getUniversStored($idLang);
         $out = $data;
         // `trust` is a flat list of strings in the template → unwrap {v} rows.
@@ -586,13 +556,13 @@ class Twizacontent extends Module
 
         // ---- resolved images ----
         $imgMap = json_decode(Configuration::get('TWIZA_UNIVERS_IMG'), true) ?: [];
-        $out['hero_img'] = $this->resolveImg('univers', 'hero', self::UNIVERS_IMG_SLOTS['hero'], $imgMap);
-        $out['rej_img']  = $this->resolveImg('univers', 'rej', self::UNIVERS_IMG_SLOTS['rej'], $imgMap);
+        $out['hero_img'] = $this->resolveImg('univers', 'hero', self::UNIVERS_IMG_SLOTS['hero'], $imgMap, $iso);
+        $out['rej_img']  = $this->resolveImg('univers', 'rej', self::UNIVERS_IMG_SLOTS['rej'], $imgMap, $iso);
         $out['vstep_img'] = [
-            $this->resolveImg('univers', 'vstep0', self::UNIVERS_IMG_SLOTS['vstep0'], $imgMap),
-            $this->resolveImg('univers', 'vstep1', self::UNIVERS_IMG_SLOTS['vstep1'], $imgMap),
-            $this->resolveImg('univers', 'vstep2', self::UNIVERS_IMG_SLOTS['vstep2'], $imgMap),
-            $this->resolveImg('univers', 'vstep3', self::UNIVERS_IMG_SLOTS['vstep3'], $imgMap),
+            $this->resolveImg('univers', 'vstep0', self::UNIVERS_IMG_SLOTS['vstep0'], $imgMap, $iso),
+            $this->resolveImg('univers', 'vstep1', self::UNIVERS_IMG_SLOTS['vstep1'], $imgMap, $iso),
+            $this->resolveImg('univers', 'vstep2', self::UNIVERS_IMG_SLOTS['vstep2'], $imgMap, $iso),
+            $this->resolveImg('univers', 'vstep3', self::UNIVERS_IMG_SLOTS['vstep3'], $imgMap, $iso),
         ];
 
         // ---- live data (categories + best-sellers) ----
@@ -791,11 +761,7 @@ class Twizacontent extends Module
         foreach ($groups as &$g) {
             $imgs = [];
             foreach ($g['images'] as $slot) {
-                $imgs[] = [
-                    'slot' => $slot,
-                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
-                    'url' => $this->resolveImg('univers', $slot, isset(self::UNIVERS_IMG_SLOTS[$slot]) ? self::UNIVERS_IMG_SLOTS[$slot] : '', $imgMap),
-                ];
+                $imgs[] = $this->boImageField('univers', $slot, isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot, isset(self::UNIVERS_IMG_SLOTS[$slot]) ? self::UNIVERS_IMG_SLOTS[$slot] : '', $imgMap);
             }
             $g['images'] = $imgs;
         }
@@ -849,37 +815,9 @@ class Twizacontent extends Module
         Configuration::updateValue('TWIZA_UNIVERS', $values);
 
         // images
-        $this->ensureUploadDir('univers');
-        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/univers/';
         $imgMap = json_decode(Configuration::get('TWIZA_UNIVERS_IMG'), true) ?: [];
         $errors = [];
-        foreach (array_keys(self::UNIVERS_IMG_SLOTS) as $slot) {
-            $field = 'img_' . $slot;
-            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
-                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
-                if ($err) {
-                    $errors[] = $slot . ': ' . $err;
-                    continue;
-                }
-                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
-                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
-                $filename = $slot . '-' . time() . '.' . $ext;
-                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
-                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                        @unlink($dir . $imgMap[$slot]);
-                    }
-                    $imgMap[$slot] = $filename;
-                } else {
-                    $errors[] = $slot . ': ' . $this->l('upload failed');
-                }
-            }
-            if (Tools::getValue('reset_' . $slot)) {
-                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                    @unlink($dir . $imgMap[$slot]);
-                }
-                unset($imgMap[$slot]);
-            }
-        }
+        $imgMap = $this->applyImgUploads('univers', array_keys(self::UNIVERS_IMG_SLOTS), $imgMap, $errors);
         Configuration::updateValue('TWIZA_UNIVERS_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
 
         if ($errors) {
@@ -1157,15 +1095,15 @@ class Twizacontent extends Module
 
         // ---- resolved images ----
         $imgMap = json_decode(Configuration::get('TWIZA_TERRITOIRES_IMG'), true) ?: [];
-        $out['map_img'] = $this->resolveImg('territoires', 'map', self::TERRITOIRES_IMG_SLOTS['map'], $imgMap);
-        $out['final_img'] = $this->resolveImg('territoires', 'final', self::TERRITOIRES_IMG_SLOTS['final'], $imgMap);
+        $out['map_img'] = $this->resolveImg('territoires', 'map', self::TERRITOIRES_IMG_SLOTS['map'], $imgMap, $iso);
+        $out['final_img'] = $this->resolveImg('territoires', 'final', self::TERRITOIRES_IMG_SLOTS['final'], $imgMap, $iso);
         $out['panel_img'] = [];
         for ($i = 0; $i < 4; $i++) {
-            $out['panel_img'][] = $this->resolveImg('territoires', 'panel' . $i, self::TERRITOIRES_IMG_SLOTS['panel' . $i], $imgMap);
+            $out['panel_img'][] = $this->resolveImg('territoires', 'panel' . $i, self::TERRITOIRES_IMG_SLOTS['panel' . $i], $imgMap, $iso);
         }
         $out['step_img'] = [];
         for ($i = 0; $i < 5; $i++) {
-            $out['step_img'][] = $this->resolveImg('territoires', 'step' . $i, self::TERRITOIRES_IMG_SLOTS['step' . $i], $imgMap);
+            $out['step_img'][] = $this->resolveImg('territoires', 'step' . $i, self::TERRITOIRES_IMG_SLOTS['step' . $i], $imgMap, $iso);
         }
 
         // ---- live sections ----
@@ -1236,6 +1174,7 @@ class Twizacontent extends Module
      */
     private function territoiresCards($idLang, array $data)
     {
+        $iso = $this->isoOf($idLang);
         $link = $this->context->link;
         $copy = isset($data['cards']) && is_array($data['cards']) ? array_values($data['cards']) : [];
 
@@ -1260,7 +1199,7 @@ class Twizacontent extends Module
             $img = $this->themeImgUrl() . 'zarbia-wall.jpg';
             if ($terr !== false && isset(self::TERR_IMG_SLOTS[$terr]['hero'])) {
                 $terrMap = json_decode((string) Configuration::get($this->terrImgKey($terr)), true) ?: [];
-                $img = $this->resolveImg($terr, 'hero', self::TERR_IMG_SLOTS[$terr]['hero'], $terrMap);
+                $img = $this->resolveImg($terr, 'hero', self::TERR_IMG_SLOTS[$terr]['hero'], $terrMap, $iso);
             }
 
             $row = isset($copy[$i]) ? $copy[$i] : [];
@@ -1431,11 +1370,7 @@ class Twizacontent extends Module
         foreach ($groups as &$g) {
             $imgs = [];
             foreach ($g['images'] as $slot) {
-                $imgs[] = [
-                    'slot' => $slot,
-                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
-                    'url' => $this->resolveImg('territoires', $slot, isset(self::TERRITOIRES_IMG_SLOTS[$slot]) ? self::TERRITOIRES_IMG_SLOTS[$slot] : '', $imgMap),
-                ];
+                $imgs[] = $this->boImageField('territoires', $slot, isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot, isset(self::TERRITOIRES_IMG_SLOTS[$slot]) ? self::TERRITOIRES_IMG_SLOTS[$slot] : '', $imgMap);
             }
             $g['images'] = $imgs;
         }
@@ -1489,37 +1424,9 @@ class Twizacontent extends Module
         Configuration::updateValue('TWIZA_TERRITOIRES', $values);
 
         // images
-        $this->ensureUploadDir('territoires');
-        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/territoires/';
         $imgMap = json_decode(Configuration::get('TWIZA_TERRITOIRES_IMG'), true) ?: [];
         $errors = [];
-        foreach (array_keys(self::TERRITOIRES_IMG_SLOTS) as $slot) {
-            $field = 'img_' . $slot;
-            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
-                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
-                if ($err) {
-                    $errors[] = $slot . ': ' . $err;
-                    continue;
-                }
-                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
-                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
-                $filename = $slot . '-' . time() . '.' . $ext;
-                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
-                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                        @unlink($dir . $imgMap[$slot]);
-                    }
-                    $imgMap[$slot] = $filename;
-                } else {
-                    $errors[] = $slot . ': ' . $this->l('upload failed');
-                }
-            }
-            if (Tools::getValue('reset_' . $slot)) {
-                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                    @unlink($dir . $imgMap[$slot]);
-                }
-                unset($imgMap[$slot]);
-            }
-        }
+        $imgMap = $this->applyImgUploads('territoires', array_keys(self::TERRITOIRES_IMG_SLOTS), $imgMap, $errors);
         Configuration::updateValue('TWIZA_TERRITOIRES_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
 
         if ($errors) {
@@ -2071,11 +1978,19 @@ class Twizacontent extends Module
         $uplUrl = $this->moduleUploadsUrl();
         $themeImg = $this->themeImgUrl();
 
-        $resolve = function ($slot, $default) use ($imgMap, $dir, $uplUrl, $themeImg) {
-            if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                return $uplUrl . $imgMap[$slot];
+        // Same order as resolveImg(): the variant drawn for this page's language,
+        // then the shared upload, then the theme file (twinned when a twin exists).
+        $resolve = function ($slot, $default) use ($imgMap, $dir, $uplUrl, $themeImg, $iso) {
+            foreach ([$this->imgVariantKey($slot, $iso), $slot] as $key) {
+                if (!empty($imgMap[$key]) && file_exists($dir . $imgMap[$key])) {
+                    return $uplUrl . $imgMap[$key];
+                }
             }
-            return $themeImg . $default;
+            if ($default === '') {
+                return '';
+            }
+
+            return $themeImg . $this->themeImgTwin($default, $iso);
         };
 
         // One photograph per illustrated band.
@@ -3236,6 +3151,7 @@ class Twizacontent extends Module
     /** Flat, front-ready content (text + resolved image URLs) for territoire.tpl. */
     public function getTerritoireContent($idLang, $terr)
     {
+        $iso = $this->isoOf($idLang);
         $data = $this->getTerritoireStored($idLang, $terr);
 
         // arrays: object shape → flat shape the template expects
@@ -3273,53 +3189,199 @@ class Twizacontent extends Module
         $sub = 'terr_' . $terr;
         $imgMap = json_decode(Configuration::get($this->terrImgKey($terr)), true) ?: [];
         $slots = self::TERR_IMG_SLOTS[$terr];
-        $out['hero_img'] = $this->resolveImg($sub, 'hero', $slots['hero'], $imgMap);
-        $out['fig_img']  = $this->resolveImg($sub, 'fig', $slots['fig'], $imgMap);
-        $out['feat_img'] = $this->resolveImg($sub, 'feat', $slots['feat'], $imgMap);
+        $out['hero_img'] = $this->resolveImg($sub, 'hero', $slots['hero'], $imgMap, $iso);
+        $out['fig_img']  = $this->resolveImg($sub, 'fig', $slots['fig'], $imgMap, $iso);
+        $out['feat_img'] = $this->resolveImg($sub, 'feat', $slots['feat'], $imgMap, $iso);
         // Bejaâd-only image slots (histoire de l'artisanat + 4 filière cards)
         if (isset($slots['arth'])) {
-            $out['arth_img'] = $this->resolveImg($sub, 'arth', $slots['arth'], $imgMap);
+            $out['arth_img'] = $this->resolveImg($sub, 'arth', $slots['arth'], $imgMap, $iso);
         }
         if (isset($slots['fc0'])) {
             $out['fc_img'] = [
-                $this->resolveImg($sub, 'fc0', $slots['fc0'], $imgMap),
-                $this->resolveImg($sub, 'fc1', $slots['fc1'], $imgMap),
-                $this->resolveImg($sub, 'fc2', $slots['fc2'], $imgMap),
-                $this->resolveImg($sub, 'fc3', $slots['fc3'], $imgMap),
+                $this->resolveImg($sub, 'fc0', $slots['fc0'], $imgMap, $iso),
+                $this->resolveImg($sub, 'fc1', $slots['fc1'], $imgMap, $iso),
+                $this->resolveImg($sub, 'fc2', $slots['fc2'], $imgMap, $iso),
+                $this->resolveImg($sub, 'fc3', $slots['fc3'], $imgMap, $iso),
             ];
         }
         // Khémisset "Les filières du territoire" icon-card photos (fil0..fil7).
         if (isset($slots['fil0'])) {
             $out['fil_img'] = [];
             for ($i = 0; $i < 8; $i++) {
-                $out['fil_img'][] = $this->resolveImg($sub, 'fil' . $i, $slots['fil' . $i], $imgMap);
+                $out['fil_img'][] = $this->resolveImg($sub, 'fil' . $i, $slots['fil' . $i], $imgMap, $iso);
             }
         }
         $out['step_img'] = [
-            $this->resolveImg($sub, 'step0', $slots['step0'], $imgMap),
-            $this->resolveImg($sub, 'step1', $slots['step1'], $imgMap),
-            $this->resolveImg($sub, 'step2', $slots['step2'], $imgMap),
-            $this->resolveImg($sub, 'step3', $slots['step3'], $imgMap),
-            $this->resolveImg($sub, 'step4', $slots['step4'], $imgMap),
+            $this->resolveImg($sub, 'step0', $slots['step0'], $imgMap, $iso),
+            $this->resolveImg($sub, 'step1', $slots['step1'], $imgMap, $iso),
+            $this->resolveImg($sub, 'step2', $slots['step2'], $imgMap, $iso),
+            $this->resolveImg($sub, 'step3', $slots['step3'], $imgMap, $iso),
+            $this->resolveImg($sub, 'step4', $slots['step4'], $imgMap, $iso),
         ];
-        $out['banner_img'] = $this->resolveImg($sub, 's3c', $slots['s3c'], $imgMap);
+        $out['banner_img'] = $this->resolveImg($sub, 's3c', $slots['s3c'], $imgMap, $iso);
         $out['gal_img'] = [
-            $this->resolveImg($sub, 'gal0', $slots['gal0'], $imgMap),
-            $this->resolveImg($sub, 'gal1', $slots['gal1'], $imgMap),
-            $this->resolveImg($sub, 'gal2', $slots['gal2'], $imgMap),
-            $this->resolveImg($sub, 'gal3', $slots['gal3'], $imgMap),
+            $this->resolveImg($sub, 'gal0', $slots['gal0'], $imgMap, $iso),
+            $this->resolveImg($sub, 'gal1', $slots['gal1'], $imgMap, $iso),
+            $this->resolveImg($sub, 'gal2', $slots['gal2'], $imgMap, $iso),
+            $this->resolveImg($sub, 'gal3', $slots['gal3'], $imgMap, $iso),
         ];
         return $out;
     }
 
     /** Resolve one image slot → uploaded file URL if present, else the theme default. */
-    private function resolveImg($sub, $slot, $default, $imgMap)
+    /**
+     * Key under which an image map holds the variant of $slot drawn for $iso.
+     *
+     * One slot is normally one picture for every language, which is right for a
+     * photograph and wrong for artwork whose labels are painted into the pixels:
+     * that only reads in the language it was drawn in. Such a slot carries
+     * `slot__fr` / `slot__ar` beside the shared `slot`, and the front picks the
+     * one matching the page. A language with no variant falls back to the shared
+     * upload and then to the theme file, so supplying the French artwork alone
+     * leaves the Arabic page exactly as it was.
+     */
+    private function imgVariantKey($slot, $iso)
+    {
+        return $slot . '__' . $iso;
+    }
+
+    /**
+     * The theme's own twin of $file for $iso — `name-ar.webp` sitting beside
+     * `name.webp` — or $file itself when that twin has not been drawn yet.
+     *
+     * This is the same idea as imgVariantKey() one level down: it lets a slot's
+     * DEFAULT be translated by dropping a second file into the theme, with no
+     * upload and no configuration record.
+     */
+    private function themeImgTwin($file, $iso)
+    {
+        if ($file === '' || $iso === '') {
+            return $file;
+        }
+        $dot = strrpos($file, '.');
+        if ($dot === false) {
+            return $file;
+        }
+        $twin = substr($file, 0, $dot) . '-' . $iso . substr($file, $dot);
+
+        return file_exists(_PS_ALL_THEMES_DIR_ . 'twiza/assets/img/twiza/' . $twin) ? $twin : $file;
+    }
+
+    /**
+     * URL of $slot's picture for $iso: its language variant, else the shared
+     * upload, else the theme file (itself twinned when a twin exists).
+     *
+     * $iso defaults to the context language, which is right on the front and is
+     * the employee's language in the back office — the tab renders every variant
+     * separately, so the shared preview only has to show something sensible.
+     * A slot declared with an empty default resolves to '' rather than to the
+     * image directory, so a template can test it.
+     */
+    private function resolveImg($sub, $slot, $default, $imgMap, $iso = null)
+    {
+        if ($iso === null) {
+            $iso = $this->context->language ? $this->context->language->iso_code : 'fr';
+        }
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/' . $sub . '/';
+        foreach ([$this->imgVariantKey($slot, $iso), $slot] as $key) {
+            if (!empty($imgMap[$key]) && file_exists($dir . $imgMap[$key])) {
+                return $this->moduleUploadsUrl($sub) . $imgMap[$key];
+            }
+        }
+        if ($default === '') {
+            return '';
+        }
+
+        return $this->themeImgUrl() . $this->themeImgTwin($default, $iso);
+    }
+
+    /**
+     * Apply one image group's uploads and reset checkboxes to $imgMap.
+     *
+     * Every save routine used to carry its own copy of this loop. It now also
+     * walks the per-language variants of each slot (see imgVariantKey), which is
+     * what lets `reset_part` and `reset_part__fr` both work from the same form —
+     * before, a variant could be neither replaced nor removed from the tab.
+     */
+    private function applyImgUploads($sub, array $slots, array $imgMap, array &$errors)
+    {
+        $this->ensureUploadDir($sub);
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/' . $sub . '/';
+
+        $keys = [];
+        foreach ($slots as $slot) {
+            $keys[] = $slot;
+            foreach (Language::getLanguages(true) as $l) {
+                $keys[] = $this->imgVariantKey($slot, $l['iso_code']);
+            }
+        }
+
+        foreach ($keys as $key) {
+            $field = 'img_' . $key;
+            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
+                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
+                if ($err) {
+                    $errors[] = $key . ': ' . $err;
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
+                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
+                $filename = $key . '-' . time() . '.' . $ext;
+                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
+                    $this->dropImgFile($dir, $imgMap, $key);
+                    $imgMap[$key] = $filename;
+                } else {
+                    $errors[] = $key . ': ' . $this->l('upload failed');
+                }
+            }
+            if (Tools::getValue('reset_' . $key)) {
+                $this->dropImgFile($dir, $imgMap, $key);
+                unset($imgMap[$key]);
+            }
+        }
+
+        return $imgMap;
+    }
+
+    /** Delete the file $imgMap[$key] points at, if it is still there. */
+    private function dropImgFile($dir, array $imgMap, $key)
+    {
+        if (!empty($imgMap[$key]) && file_exists($dir . $imgMap[$key])) {
+            @unlink($dir . $imgMap[$key]);
+        }
+    }
+
+    /**
+     * One image field for the back office: the shared slot, plus an upload row
+     * per language so a French-only artwork can be seen, replaced and removed
+     * from the tab it belongs to rather than only from code.
+     *
+     * $url overrides the shared preview for the tabs that already resolved it.
+     */
+    private function boImageField($sub, $slot, $label, $default, $imgMap, $url = null)
     {
         $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/' . $sub . '/';
-        if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-            return $this->moduleUploadsUrl($sub) . $imgMap[$slot];
+        $variants = [];
+        $any = false;
+        foreach (Language::getLanguages(true) as $l) {
+            $key = $this->imgVariantKey($slot, $l['iso_code']);
+            $has = !empty($imgMap[$key]) && file_exists($dir . $imgMap[$key]);
+            $any = $any || $has;
+            $variants[] = [
+                'key' => $key,
+                'iso' => $l['iso_code'],
+                'name' => $l['name'],
+                'url' => $has ? $this->moduleUploadsUrl($sub) . $imgMap[$key] : '',
+            ];
         }
-        return $this->themeImgUrl() . $default;
+
+        return [
+            'slot' => $slot,
+            'label' => $label,
+            'url' => $url === null ? $this->resolveImg($sub, $slot, $default, $imgMap) : $url,
+            'variants' => $variants,
+            'has_variant' => $any,
+        ];
     }
 
     private function saveTerritoire($terr)
@@ -3356,37 +3418,9 @@ class Twizacontent extends Module
 
         // images
         $sub = 'terr_' . $terr;
-        $this->ensureUploadDir($sub);
-        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/' . $sub . '/';
         $imgMap = json_decode(Configuration::get($this->terrImgKey($terr)), true) ?: [];
         $errors = [];
-        foreach (array_keys(self::TERR_IMG_SLOTS[$terr]) as $slot) {
-            $field = 'img_' . $slot;
-            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
-                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
-                if ($err) {
-                    $errors[] = $slot . ': ' . $err;
-                    continue;
-                }
-                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
-                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
-                $filename = $slot . '-' . time() . '.' . $ext;
-                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
-                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                        @unlink($dir . $imgMap[$slot]);
-                    }
-                    $imgMap[$slot] = $filename;
-                } else {
-                    $errors[] = $slot . ': ' . $this->l('upload failed');
-                }
-            }
-            if (Tools::getValue('reset_' . $slot)) {
-                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                    @unlink($dir . $imgMap[$slot]);
-                }
-                unset($imgMap[$slot]);
-            }
-        }
+        $imgMap = $this->applyImgUploads($sub, array_keys(self::TERR_IMG_SLOTS[$terr]), $imgMap, $errors);
         Configuration::updateValue($this->terrImgKey($terr), json_encode($imgMap, JSON_UNESCAPED_UNICODE));
 
         if ($errors) {
@@ -3413,11 +3447,7 @@ class Twizacontent extends Module
         foreach ($groups as &$g) {
             $imgs = [];
             foreach ($g['images'] as $slot) {
-                $imgs[] = [
-                    'slot' => $slot,
-                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
-                    'url' => $this->resolveImg($sub, $slot, isset($slots[$slot]) ? $slots[$slot] : '', $imgMap),
-                ];
+                $imgs[] = $this->boImageField($sub, $slot, isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot, isset($slots[$slot]) ? $slots[$slot] : '', $imgMap);
             }
             $g['images'] = $imgs;
         }
@@ -3778,7 +3808,7 @@ class Twizacontent extends Module
         // images (steps/values/coops arrays already in the template's shape)
         $imgMap = json_decode(Configuration::get('TWIZA_HOME_IMG'), true) ?: [];
         foreach (self::HOME_IMG_SLOTS as $slot => $default) {
-            $data[$slot . '_img'] = $this->resolveImg('home', $slot, $default, $imgMap);
+            $data[$slot . '_img'] = $this->resolveImg('home', $slot, $default, $imgMap, $iso);
         }
 
         // « Acheter par univers » — live, so the rail grows on its own as
@@ -3857,37 +3887,9 @@ class Twizacontent extends Module
         Configuration::updateValue('TWIZA_HOME', $values);
 
         // images
-        $this->ensureUploadDir('home');
-        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/home/';
         $imgMap = json_decode(Configuration::get('TWIZA_HOME_IMG'), true) ?: [];
         $errors = [];
-        foreach (array_keys(self::HOME_IMG_SLOTS) as $slot) {
-            $field = 'img_' . $slot;
-            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
-                $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
-                if ($err) {
-                    $errors[] = $slot . ': ' . $err;
-                    continue;
-                }
-                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
-                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
-                $filename = $slot . '-' . time() . '.' . $ext;
-                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
-                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                        @unlink($dir . $imgMap[$slot]);
-                    }
-                    $imgMap[$slot] = $filename;
-                } else {
-                    $errors[] = $slot . ': ' . $this->l('upload failed');
-                }
-            }
-            if (Tools::getValue('reset_' . $slot)) {
-                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                    @unlink($dir . $imgMap[$slot]);
-                }
-                unset($imgMap[$slot]);
-            }
-        }
+        $imgMap = $this->applyImgUploads('home', array_keys(self::HOME_IMG_SLOTS), $imgMap, $errors);
         Configuration::updateValue('TWIZA_HOME_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
 
         if ($errors) {
@@ -3911,11 +3913,7 @@ class Twizacontent extends Module
         foreach ($groups as &$g) {
             $imgs = [];
             foreach ($g['images'] as $slot) {
-                $imgs[] = [
-                    'slot' => $slot,
-                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
-                    'url' => $this->resolveImg('home', $slot, isset(self::HOME_IMG_SLOTS[$slot]) ? self::HOME_IMG_SLOTS[$slot] : '', $imgMap),
-                ];
+                $imgs[] = $this->boImageField('home', $slot, isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot, isset(self::HOME_IMG_SLOTS[$slot]) ? self::HOME_IMG_SLOTS[$slot] : '', $imgMap);
             }
             $g['images'] = $imgs;
         }
