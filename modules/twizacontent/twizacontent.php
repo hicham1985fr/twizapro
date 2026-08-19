@@ -645,10 +645,17 @@ class Twizacontent extends Module
 
         foreach ($cats as $cat) {
             $desc = $this->plainExcerpt($cat['description'], 60);
+            // « Univers du Maroc » is not an univers like the others: it is the
+            // pre-territorial catalogue, and it has a page of its own that tells
+            // that story (CMS 16). Its card goes there rather than to a bare
+            // listing — this is the only way in the visitor is offered.
+            $isCreations = ((int) $cat['id_category'] === self::CREATIONS_CAT);
             $explorer[] = [
                 'id'   => (int) $cat['id_category'],
                 'name' => $cat['name'],
-                'url'  => $link->getCategoryLink((int) $cat['id_category'], $cat['link_rewrite'], $idLang),
+                'url'  => $isCreations
+                    ? $link->getCMSLink(self::CREATIONS_CMS, null, null, $idLang)
+                    : $link->getCategoryLink((int) $cat['id_category'], $cat['link_rewrite'], $idLang),
                 'img'  => $this->universCatImage((int) $cat['id_category'], $cat['link_rewrite']),
                 'desc' => $desc,
             ];
@@ -4508,7 +4515,14 @@ class Twizacontent extends Module
             $cats[] = [
                 'id'    => $id,
                 'name'  => $c['name'],
-                'url'   => $url,
+                // Same card, same destination as the Univers page's explorer
+                // grid: « Univers du Maroc » is the pre-territorial catalogue
+                // and opens the page that tells that story (CMS 16), not a bare
+                // listing. The rail below keeps the listing link — a « voir
+                // tout » under a row of products means those products.
+                'url'   => $id === self::CREATIONS_CAT
+                    ? $link->getCMSLink(self::CREATIONS_CMS, null, null, $idLang)
+                    : $url,
                 'img'   => $this->universCatImage($id, $c['link_rewrite']),
                 // Cut at 60 like the Univers page's explorer_cats: §3 draws that
                 // page's card now, so a longer excerpt would be the one thing
