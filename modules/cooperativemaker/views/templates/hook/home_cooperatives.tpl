@@ -3,7 +3,7 @@
     <article class="coop">
       <a href="{$cooperative.url|escape:'html':'UTF-8'}" class="coop__media">
         <img src="{$cooperative.image_url|escape:'html':'UTF-8'}" alt="{$cooperative.name|escape:'html':'UTF-8'}" loading="lazy">
-        <span class="coop__terr">{$pin nofilter}{$cooperative.territoire_name|escape:'html':'UTF-8'}</span>
+        {if !empty($cooperative.territoire_name)}<span class="coop__terr">{$pin nofilter}{$cooperative.territoire_name|escape:'html':'UTF-8'}</span>{/if}
       </a>
       <div class="coop__body">
         <h3><a href="{$cooperative.url|escape:'html':'UTF-8'}">{$cooperative.name|escape:'html':'UTF-8'}</a></h3>

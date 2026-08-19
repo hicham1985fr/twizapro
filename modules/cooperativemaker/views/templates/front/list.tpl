@@ -203,7 +203,7 @@
                 <img src="{$cooperative.image_url|escape:'html':'UTF-8'}" alt="{$cooperative.name|escape:'html':'UTF-8'}" loading="lazy">
               </a>
               <div class="cooperativemaker-card__body">
-                <span class="cooperativemaker-territoire">{$cooperative.territoire_name|escape:'html':'UTF-8'}</span>
+                {if !empty($cooperative.territoire_name)}<span class="cooperativemaker-territoire">{$cooperative.territoire_name|escape:'html':'UTF-8'}</span>{/if}
                 <h2><a href="{$cooperative.url|escape:'html':'UTF-8'}">{$cooperative.name|escape:'html':'UTF-8'}</a></h2>
                 <p>{$cooperative.description|strip_tags|truncate:180:'...'}</p>
               </div>

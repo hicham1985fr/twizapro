@@ -155,6 +155,14 @@ class Cooperativemaker extends Module
         return true;
     }
 
+    /**
+     * TEMPORARY: hides the territoire badge on the front-office cooperative
+     * cards (home section, list page, detail page). Front-office display
+     * only — the back office keeps showing and editing the territoire.
+     * Flip to false to bring the badge back everywhere at once.
+     */
+    const HIDE_TERRITOIRE_BADGE = true;
+
     public static function getTerritoires()
     {
         $decoded = json_decode((string) Configuration::get(self::CONFIG_TERRITOIRES), true);
@@ -353,7 +361,13 @@ class Cooperativemaker extends Module
             } else {
                 $row['products_count'] = 0;
             }
-            $row['territoire_name'] = self::getTerritoireName((int) $row['id_territoire']);
+            // TEMPORARY: every cooperative sits in territoire 11 (Khémisset), so
+            // the badge repeats the same word on every card and says nothing.
+            // Blanked here rather than in getTerritoireName() — the BO list
+            // column and the territoire dropdown still need the real name.
+            $row['territoire_name'] = self::HIDE_TERRITOIRE_BADGE
+                ? ''
+                : self::getTerritoireName((int) $row['id_territoire']);
             $row['url'] = $this->getCooperativeUrl($row);
         }
         unset($row);
