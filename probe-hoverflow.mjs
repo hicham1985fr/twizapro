@@ -5,6 +5,7 @@ const PAGES = [
   ['home', '/'], ['marketplace', '/2-accueil'], ['cat-metal', '/133-art-du-metal'],
   ['product', '/product/bracelet-en-cuivre-1242.html'], ['cart', '/panier?action=show'],
   ['modele', '/content/10-notre-modele'], ['univers', '/content/13-notre-univers'],
+  ['creations', '/content/16-les-creations-twiza'],
   ['khemisset', '/content/11-khemisset'], ['bejaad', '/content/12-bejaad'],
   ['coops', '/module/cooperativemaker/list'], ['contact', '/nous-contacter'],
   ['search', '/recherche?controller=search&s=cuivre'],
