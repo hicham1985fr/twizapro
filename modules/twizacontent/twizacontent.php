@@ -17,6 +17,7 @@ if (!defined('_PS_VERSION_')) {
 
 require_once __DIR__ . '/classes/TwizaBuilder.php';
 require_once __DIR__ . '/classes/TwizaPartner.php';
+require_once __DIR__ . '/classes/TwizaBidi.php';
 
 class Twizacontent extends Module
 {
@@ -197,6 +198,8 @@ class Twizacontent extends Module
         return parent::install()
             && $this->registerHook('actionFrontControllerSetMedia')
             && $this->registerHook('moduleRoutes')
+            && $this->registerHook('filterCmsContent')
+            && $this->registerHook('filterProductContent')
             && $this->ensureUploadDir()
             && $this->ensureUploadDir(TwizaBuilder::UPLOAD_SUB)
             && TwizaBuilder::installTables()
@@ -485,6 +488,53 @@ class Twizacontent extends Module
                 ],
             ],
         ];
+    }
+
+    /**
+     * CMS body text — repair the Latin numbers Arabic bidi takes apart.
+     *
+     * `filterCmsContent` is a CHAINED hook: whatever this returns is what the
+     * next module receives and what the controller assigns to {$cms}. So the
+     * array has to be handed back whole, not just the piece that changed.
+     */
+    public function hookFilterCmsContent($params)
+    {
+        return $this->bidiFilter($params, ['content']);
+    }
+
+    /**
+     * Product copy — same repair. The catalogue carries ranges like « 1 800 à
+     * 2 500 m », and a plain space between two digit groups is a bidi neutral:
+     * on an Arabic page it resolves RTL and the groups swap, even when the
+     * sentence around them is French.
+     */
+    public function hookFilterProductContent($params)
+    {
+        return $this->bidiFilter($params, ['description', 'description_short']);
+    }
+
+    /**
+     * Arabic only. In French every one of these tokens already prints correctly,
+     * and a page that cannot change cannot regress. The stored content is left
+     * exactly as staff typed it — this is a render-time repair, so the back
+     * office keeps showing plain text. See TwizaBidi for the rule that breaks.
+     */
+    private function bidiFilter($params, array $fields)
+    {
+        if (empty($params['object']) || empty($this->context->language->is_rtl)) {
+            return $params;
+        }
+        $object = $params['object'];
+        foreach ($fields as $field) {
+            if (is_array($object) && isset($object[$field])) {
+                $object[$field] = TwizaBidi::isolateNumbers($object[$field]);
+            } elseif (is_object($object) && isset($object->{$field})) {
+                $object->{$field} = TwizaBidi::isolateNumbers($object->{$field});
+            }
+        }
+        $params['object'] = $object;
+
+        return $params;
     }
 
     /* =====================================================================
