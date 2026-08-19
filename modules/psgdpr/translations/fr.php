@@ -343,3 +343,8 @@ $_MODULE['<{psgdpr}prestashop>psgdpr_d12cbbf47a608450eb6cb37f49ea50e9'] = 'Paiem
 /* personaldata.footer — the export's own footer (§7e) */
 $_MODULE['<{psgdpr}prestashop>personaldata.footer_d0b4f463abfc128f7413bef1f613a922'] = 'Pour toute assistance, contactez-nous';
 $_MODULE['<{psgdpr}prestashop>personaldata.footer_6ab9375e8f8108c11f21ab43d913e79c'] = 'Tél.';
+
+/* exportdatatocsv — two labels the module's own French catalogue never carried,
+   so the CSV printed them in English next to 46 translated ones */
+$_MODULE['<{psgdpr}prestashop>exportdatatocsv_fac322c3b42d04806299ae195f8a9238'] = 'Téléphone(s)';
+$_MODULE['<{psgdpr}prestashop>exportdatatocsv_89ac4bd26e975229032206877db1f027'] = 'Produit(s) encore dans le panier';
