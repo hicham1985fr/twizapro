@@ -100,6 +100,12 @@ class Twizacontent extends Module
     const TERRITOIRES_IMG_SLOTS = [
         'map'    => 'hero-souk.jpg',
         'final'  => 'souk-ceramics.jpg',
+        // §2 drawn whole, as one picture. No default: left empty, the four
+        // panels below are built in HTML as before, which is what still
+        // translates. Filling it replaces them with the artwork, so it is
+        // normally a per-language variant (see imgVariantKey) rather than
+        // the shared slot.
+        'offer'  => '',
         // §2 — the four slanted panels, in order
         'panel0' => 'zarbia-wall.jpg',
         'panel1' => 'loom-zarbia.jpg',
@@ -889,6 +895,7 @@ class Twizacontent extends Module
         return [
             'map'    => $this->l('Héro — carte du Maroc (illustration à fournir)'),
             'final'  => $this->l('Photo — section finale'),
+            'offer'  => $this->l('Offre — visuel entier (remplace les 4 panneaux)'),
             'panel0' => $this->l('Offre — panneau 1 (votre territoire)'),
             'panel1' => $this->l('Offre — panneau 2 (vos savoir-faire)'),
             'panel2' => $this->l('Offre — panneau 3 (vos produits)'),
@@ -940,7 +947,7 @@ class Twizacontent extends Module
                 'repeat' => [
                     ['grp' => 'off_panels', 'label' => $this->l('Panneaux (4 — icône + photo fixes selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Sous-titre'), $text]]],
                 ],
-                'images' => ['panel0', 'panel1', 'panel2', 'panel3'],
+                'images' => ['offer', 'panel0', 'panel1', 'panel2', 'panel3'],
             ],
             [
                 'title' => $this->l('3 · Le modèle d\'activation'),
@@ -1097,6 +1104,7 @@ class Twizacontent extends Module
         $imgMap = json_decode(Configuration::get('TWIZA_TERRITOIRES_IMG'), true) ?: [];
         $out['map_img'] = $this->resolveImg('territoires', 'map', self::TERRITOIRES_IMG_SLOTS['map'], $imgMap, $iso);
         $out['final_img'] = $this->resolveImg('territoires', 'final', self::TERRITOIRES_IMG_SLOTS['final'], $imgMap, $iso);
+        $out['offer_img'] = $this->resolveImg('territoires', 'offer', self::TERRITOIRES_IMG_SLOTS['offer'], $imgMap, $iso);
         $out['panel_img'] = [];
         for ($i = 0; $i < 4; $i++) {
             $out['panel_img'][] = $this->resolveImg('territoires', 'panel' . $i, self::TERRITOIRES_IMG_SLOTS['panel' . $i], $imgMap, $iso);
