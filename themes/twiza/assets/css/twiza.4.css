@@ -4309,3 +4309,97 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
    classic dresses #content.page-content as a panel on every account screen,
    which left « Mes avoirs » showing a box inside a box. */
 body.page-order-slip #content.page-content{ padding:0; border:0; background:transparent; box-shadow:none; }
+
+/* ============================================================
+   CONTACT (« Contactez-nous ») — body#contact
+   The last page still wearing classic's form clothes: captions pinned to the
+   right edge by the blanket `.label, label { text-align:right }`, a select and
+   an e-mail field 361px wide beside a 556px textarea, and a browser-blue
+   « Choisir un fichier » that belongs to no palette on this site. The markup
+   is themes/twiza/modules/contactform/…/widget/contactform.tpl; the page itself
+   drops the second copy of the shop's address (contact.tpl).
+   #content already carries classic's .card, so nothing here draws a second box.
+   ============================================================ */
+body#contact #content.page-content{ padding:clamp(22px,3vw,40px); }
+body#contact #left-column .contact-rich h4{ font-family:var(--font-head); font-size:19px;
+  color:var(--ink); margin:6px 0 14px; letter-spacing:0; }
+
+.tw-cf__head{ margin:0 0 26px; }
+.tw-cf__title{ font-family:var(--font-head); font-size:clamp(26px,3vw,38px); line-height:1.1;
+  color:var(--ink); margin:0; font-weight:600; }
+.tw-cf__lede{ color:var(--muted); font-size:16px; margin:12px 0 0; max-width:58ch; }
+
+/* One column, one width. The stock form let each control size itself, so the
+   fields ended on three different right edges down a single card. */
+.tw-cf__form{ display:grid; gap:18px; max-width:620px; }
+.tw-cf__field{ display:block; min-width:0; }
+
+/* A CLASS, not `.tw-cf__field > label` — see the same note on the partner form:
+   a descendant form outranks a component class and quietly wins arguments it
+   should not be in. This one only has to beat classic's bare `label` selector. */
+.tw-cf__label{ display:block; text-align:start; font-weight:600; font-size:14px;
+  color:var(--ink); margin:0 0 7px; }
+
+.tw-cf__control{ width:100%; box-sizing:border-box; display:block;
+  font-family:var(--font-body); font-size:15px; color:var(--ink);
+  background:#fff; border:1px solid var(--line); border-radius:14px;
+  padding:12px 15px; box-shadow:none; -webkit-appearance:none; appearance:none;
+  transition:border-color .25s var(--ease), box-shadow .25s var(--ease); }
+.tw-cf__control::placeholder{ color:var(--muted); opacity:.85; }
+.tw-cf__control:focus{ outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(240,144,28,.16); }
+
+select.tw-cf__control{ padding-inline-end:40px; cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237C7167' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-size:18px; background-position:right 14px center; }
+.tw-cf--rtl select.tw-cf__control{ background-position:left 14px center; }
+
+textarea.tw-cf__control{ min-height:150px; resize:vertical; line-height:1.55; }
+
+/* The attachment row is bootstrap-filestyle, bundled in the parent theme's
+   theme.js: it clips the native input away (`clip:rect(0,0,0,0)` — in place, so
+   RTL keeps its page width) and puts a disabled text field plus a <label>
+   button in its place. That indirection is what lets the button carry OUR
+   wording in French and Arabic, instead of whatever language the visitor's
+   browser INTERFACE happens to be in — a French page reading « Choose File »
+   is the kind of seam this page had too many of. With JavaScript off the plugin
+   never runs and the native control shows, styled as any other field. */
+.tw-cf .bootstrap-filestyle{ display:flex; align-items:stretch; overflow:hidden;
+  background:#fff; border:1px solid var(--line); border-radius:14px; }
+.tw-cf .bootstrap-filestyle .form-control{ flex:1 1 auto; min-width:0; height:auto;
+  border:0; background:transparent; box-shadow:none; padding:12px 15px;
+  font-family:var(--font-body); font-size:15px; color:var(--ink); }
+/* A disabled input is greyed by the UA in its own way in every browser; say it. */
+.tw-cf .bootstrap-filestyle .form-control:disabled{ opacity:1; color:var(--muted);
+  -webkit-text-fill-color:var(--muted); }
+.tw-cf .group-span-filestyle{ display:flex; align-items:center; }
+/* `label.btn` inside the input-group: classic reaches it with an element in the
+   selector and paints it white, uppercase and 11px, so a bare component class
+   loses the tie. Matching its shape here is the fix — the button is a pill in
+   the page's own words, not a shout. */
+.tw-cf .group-span-filestyle label.tw-cf__filebtn{
+  display:inline-flex; align-items:center; white-space:nowrap; cursor:pointer;
+  margin:5px; padding:8px 18px; border-radius:100px;
+  font-family:var(--font-body); font-weight:600; font-size:14px;
+  text-transform:none; letter-spacing:0; line-height:1.2;
+  color:var(--ink); background:var(--line-2); border:1px solid var(--line); box-shadow:none;
+  transition:border-color .25s var(--ease), color .25s var(--ease); }
+.tw-cf .group-span-filestyle label.tw-cf__filebtn .buttonText{
+  color:inherit; font-size:inherit; text-transform:none; letter-spacing:inherit; }
+.tw-cf .group-span-filestyle:hover label.tw-cf__filebtn,
+.tw-cf .group-span-filestyle:focus-within label.tw-cf__filebtn{
+  border-color:var(--accent); color:var(--accent); }
+.tw-cf__hint{ color:var(--muted); font-size:13px; margin:7px 0 0; }
+
+.tw-cf__note{ border:1px solid var(--line); border-inline-start:3px solid var(--accent);
+  border-radius:14px; background:#fff; padding:14px 18px; margin:0 0 24px; }
+.tw-cf__note--err{ border-inline-start-color:#C7472F; background:#FFF7F5; }
+.tw-cf__note ul{ list-style:none; margin:0; padding:0; color:var(--ink); }
+
+.tw-cf__foot{ margin-top:4px; }
+.tw-cf__send{ min-width:180px; padding:13px 30px; font-size:15px; }
+
+@media (max-width:767px){
+  .tw-cf__form{ max-width:none; }
+  .tw-cf__send{ width:100%; }
+}
