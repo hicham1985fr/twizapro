@@ -555,6 +555,15 @@ class Twizacontent extends Module
         // Homepage (not a CMS page): keyed on the index controller.
         if ($self === 'index') {
             $data['home'] = $this->getHomeContent($idLang);
+        } elseif ($self === 'category') {
+            // Only the sub-category rows need anything here; the listing itself is core.
+            $idCategory = (int) Tools::getValue('id_category');
+            if (!$idCategory && isset($controller->category) && isset($controller->category->id)) {
+                $idCategory = (int) $controller->category->id;
+            }
+            if ($idCategory) {
+                $data['subcat_covers'] = $this->subcatCovers($idCategory, $idLang);
+            }
         } elseif ($self === 'cms') {
             $idCms = (int) Tools::getValue('id_cms');
             if (!$idCms && isset($controller->cms) && isset($controller->cms->id)) {
@@ -1861,6 +1870,10 @@ class Twizacontent extends Module
     const COVER_W = 900;
     const COVER_H = 506;
 
+    /** The listing sub-category rows: a small 6:5 crop for a ~130px-wide media strip. */
+    const ROW_W = 360;
+    const ROW_H = 300;
+
     /** Category image URL if a real image exists, else a themed fallback. */
     private function universCatImage($idCategory, $linkRewrite)
     {
@@ -1893,9 +1906,9 @@ class Twizacontent extends Module
      *
      * @return string|false URL, or false to fall back to the core format
      */
-    private function coverCrop($idCategory, $sourceFile)
+    private function coverCrop($idCategory, $sourceFile, $coverW = self::COVER_W, $coverH = self::COVER_H, $suffix = 'twizacover', $quality = 90)
     {
-        $name = $idCategory . '-twizacover.jpg';
+        $name = $idCategory . '-' . $suffix . '.jpg';
         $dest = _PS_CAT_IMG_DIR_ . $name;
         // getBaseURL(true), not _PS_BASE_URL_: the constant is the shop's
         // *non-SSL* base, so on an https page every cover came back as
@@ -1929,7 +1942,7 @@ class Twizacontent extends Module
         // the same geometry `object-fit:cover` would apply, done once at full
         // resolution instead of on an already-shrunken thumbnail.
         list($sw, $sh) = [$info[0], $info[1]];
-        $target = self::COVER_W / self::COVER_H;
+        $target = $coverW / $coverH;
         if ($sw / $sh > $target) {
             $cw = (int) round($sh * $target);
             $ch = $sh;
@@ -1942,16 +1955,59 @@ class Twizacontent extends Module
 
         // Never upscale past the source: a small original stays small and sharp
         // rather than being blown up to 900px of mush.
-        $dw = min(self::COVER_W, $cw);
+        $dw = min($coverW, $cw);
         $dh = (int) round($dw / $target);
 
         $dst = imagecreatetruecolor($dw, $dh);
         imagecopyresampled($dst, $src, 0, 0, $cx, $cy, $dw, $dh, $cw, $ch);
-        $ok = imagejpeg($dst, $dest, 90);
+        $ok = imagejpeg($dst, $dest, (int) $quality);
         imagedestroy($src);
         imagedestroy($dst);
 
         return $ok ? $url : false;
+    }
+
+    /**
+     * Cover-cropped thumbnails for the sub-category rows of a listing page.
+     *
+     * The core `category_default` format cannot be used there. With the shop's
+     * PS_IMAGE_GENERATION_METHOD (« automatic / longest side ») every format is
+     * FITTED into its 141×180 box and the remainder is painted white — so how
+     * much of the tile is photograph depends on the aspect ratio of whatever was
+     * uploaded. Measured on the three Marketplace children: Art du Cuivre kept
+     * 109 of its 141px (17px of white on the left, 15 on the right), Art du
+     * Maroc 123, Art du Tapis 138. Under `object-fit:cover` those white bands
+     * are part of the picture, which is exactly why one card reads bigger than
+     * its neighbours when every box measures identical.
+     *
+     * Same generator as the univers tiles, just a smaller 6:5 cut — see
+     * coverCrop() for why the suffix is ours and how it re-cuts itself when the
+     * merchant uploads a new category image.
+     *
+     * @return array id_category => URL (only for children that have an image)
+     */
+    private function subcatCovers($idCategory, $idLang)
+    {
+        $children = Category::getChildren((int) $idCategory, (int) $idLang, true, (int) $this->context->shop->id);
+        if (!is_array($children) || !$children) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($children as $child) {
+            $id = (int) $child['id_category'];
+            $file = _PS_CAT_IMG_DIR_ . $id . '.jpg';
+            if (!file_exists($file)) {
+                continue;
+            }
+            // 80, not the univers 90: this one is painted into a ~130px strip.
+            $url = $this->coverCrop($id, $file, self::ROW_W, self::ROW_H, 'twizarow', 80);
+            if ($url) {
+                $out[$id] = $url;
+            }
+        }
+
+        return $out;
     }
 
     /** Top best-seller products in a category (fallback: newest). */
