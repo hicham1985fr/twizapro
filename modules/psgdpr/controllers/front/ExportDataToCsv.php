@@ -25,6 +25,13 @@ class psgdprExportDataToCsvModuleFrontController extends ModuleFrontController
     public $module;
 
     /**
+     * A byte-order mark, so a spreadsheet opening the file knows it is UTF-8.
+     * Without it Excel falls back to the system code page and every accent and
+     * every Arabic letter arrives as mojibake.
+     */
+    const UTF8_BOM = "\xEF\xBB\xBF";
+
+    /**
      * @throws PrestaShopDatabaseException
      */
     public function initContent()
@@ -42,9 +49,41 @@ class psgdprExportDataToCsvModuleFrontController extends ModuleFrontController
     }
 
     /**
+     * Send the export as a file the customer can actually open.
+     *
+     * It used to go out as UTF-16LE with a tab delimiter under a .csv name —
+     * readable by Excel and by almost nothing else. It is now a real CSV:
+     * UTF-8 with a BOM, semicolon-separated (see buildCsv), announced as
+     * text/csv. The two conflicting Content-Type headers are gone too; only
+     * the second of them ever reached the browser.
+     *
      * @param int $id_customer
      */
     public function exportDataToCsv($id_customer)
+    {
+        $csv = $this->buildCsv($id_customer);
+        $filename = 'personalData-' . date('Y-m-d');
+
+        header('Content-Description: File Transfer');
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '.csv";');
+        header('Content-Transfer-Encoding: binary');
+        header('Expires: 0');
+        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
+        header('Pragma: public');
+
+        exit(self::UTF8_BOM . $csv);
+    }
+
+    /**
+     * Build the export itself. Separate from the sending so it can be read and
+     * asserted on without a browser session (probe-rgpdcsv.php).
+     *
+     * @param int $id_customer
+     *
+     * @return string the CSV body, UTF-8, without the BOM
+     */
+    public function buildCsv($id_customer)
     {
         $data = $this->module->getCustomerData('customer', $id_customer);
 
@@ -58,7 +97,9 @@ class psgdprExportDataToCsvModuleFrontController extends ModuleFrontController
 
         // Open the output stream
         $fh = fopen('php://output', 'w');
-        $delimiter = "\t";
+        // Semicolon, not tab: the file is named .csv and is read as one. A comma
+        // would break Excel under a fr/ar locale, whose list separator is «;».
+        $delimiter = ';';
 
         // Start output buffering (to capture stream contents)
         ob_start();
@@ -398,24 +439,6 @@ class psgdprExportDataToCsvModuleFrontController extends ModuleFrontController
         // MODULES
 
         // Get the contents of the output buffer
-        $csv = ob_get_clean();
-
-        // Set the filename of the download
-        $filename = 'personalData-' . date('Y-m-d');
-
-        // Output CSV-specific headers
-        header('Content-Description: File Transfer');
-        //header('Content-Type: application/octet-stream');
-        header('Content-Type: application/vnd.ms-excel;');
-        header('Content-Type: application/x-msexcel;');
-        header('Content-Disposition: attachment; filename="' . $filename . '.csv";');
-        header('Content-Transfer-Encoding: binary');
-        header('Expires: 0');
-        header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-        header('Pragma: public');
-
-        $csv = chr(255) . chr(254) . iconv('UTF-8', 'UTF-16LE', $csv);
-
-        exit($csv);
+        return ob_get_clean();
     }
 }
