@@ -69,9 +69,12 @@
 {assign var=uShop value=$link->getCategoryLink(2)}
 {assign var=uUnivers value=$link->getCMSLink(13)}
 {assign var=uContact value=$urls.pages.contact}
-{* « Devenir partenaire » has its own page and its own form — the brief
-   TWIZA_Formulaire_Devenir_Partenaire_Redirection forbids sending that CTA to
-   the customer-support contact form. The other CTAs on this page keep $uContact. *}
+{* « Devenir partenaire » and « Rejoindre TWIZA » are the same invitation worded
+   twice, and the brief TWIZA_Formulaire_Devenir_Partenaire_Redirection forbids
+   sending either to the customer-support contact form: both open the dedicated
+   page. What is left on $uContact here — « Découvrir nos partenaires »,
+   « Voir notre impact en détail » — promises something the contact form does not
+   answer either, but that is a labelling question and not this brief's. *}
 {assign var=uPartner value=$link->getModuleLink('twizacontent','partner')}
 {assign var=uTerr value="`$urls.base_url`#territoires"}
 
@@ -230,7 +233,7 @@
       ['ic'=>'bag','t'=>'استكشف','s'=>'السوق','u'=>$uShop],
       ['ic'=>'mountain','t'=>'اكتشف','s'=>'المناطق','u'=>$uTerr],
       ['ic'=>'handshake','t'=>'كن','s'=>'شريكًا','u'=>$uPartner],
-      ['ic'=>'basket','t'=>'انضمّ إلى','s'=>'تويزا','u'=>$uContact]
+      ['ic'=>'basket','t'=>'انضمّ إلى','s'=>'تويزا','u'=>$uPartner]
     ]
   ]}
 {else}
@@ -366,7 +369,7 @@
       ['ic'=>'bag','t'=>'Explorer','s'=>'la marketplace','u'=>$uShop],
       ['ic'=>'mountain','t'=>'Découvrir','s'=>'les territoires','u'=>$uTerr],
       ['ic'=>'handshake','t'=>'Devenir','s'=>'partenaire','u'=>$uPartner],
-      ['ic'=>'basket','t'=>'Rejoindre','s'=>'TWIZA','u'=>$uContact]
+      ['ic'=>'basket','t'=>'Rejoindre','s'=>'TWIZA','u'=>$uPartner]
     ]
   ]}
 {/if}

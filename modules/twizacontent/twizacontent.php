@@ -2708,7 +2708,7 @@ class Twizacontent extends Module
                     ['ic' => 'bag', 't' => 'استكشف', 's' => 'السوق', 'dest' => 'shop'],
                     ['ic' => 'mountain', 't' => 'اكتشف', 's' => 'المناطق', 'dest' => 'terr'],
                     ['ic' => 'handshake', 't' => 'كن', 's' => 'شريكًا', 'dest' => 'partner'],
-                    ['ic' => 'basket', 't' => 'انضمّ إلى', 's' => 'تويزا', 'dest' => 'contact'],
+                    ['ic' => 'basket', 't' => 'انضمّ إلى', 's' => 'تويزا', 'dest' => 'partner'],
                 ],
             ];
         }
@@ -2832,7 +2832,7 @@ class Twizacontent extends Module
                     ['ic' => 'bag', 't' => 'Explorer', 's' => 'la marketplace', 'dest' => 'shop'],
                     ['ic' => 'mountain', 't' => 'Découvrir', 's' => 'les territoires', 'dest' => 'terr'],
                     ['ic' => 'handshake', 't' => 'Devenir', 's' => 'partenaire', 'dest' => 'partner'],
-                    ['ic' => 'basket', 't' => 'Rejoindre', 's' => 'TWIZA', 'dest' => 'contact'],
+                    ['ic' => 'basket', 't' => 'Rejoindre', 's' => 'TWIZA', 'dest' => 'partner'],
                 ],
         ];
     }
