@@ -290,6 +290,14 @@
 {/if}
 {assign var=marketUrl value=($T.marketplace_url|default:$urls.base_url)}
 {assign var=contactUrl value=($T.contact_url|default:$urls.base_url)}
+{* The two « mon territoire » CTAs are a commune offering to work with TWIZA, so
+   they open the partnership form on its « Territoire / Institution » profile
+   rather than the customer-support form — see the brief
+   TWIZA_Formulaire_Devenir_Partenaire_Redirection. « Échanger avec notre équipe »
+   beside the second one is a real support question and keeps $contactUrl.
+   The module resolves this; the fallback only covers a stale render. *}
+{assign var=partnerUrl value=$T.partner_url|default:''}
+{if $partnerUrl == ''}{assign var=partnerUrl value=$link->getModuleLink('twizacontent','partner',['profil'=>'territoire'])}{/if}
 {assign var=heroMap value=($T.map_img|default:"`$img`hero-souk.jpg")}
 
 <section id="content" class="page-cms page-cms-14 twiza-home twiza-territoires"{if $isRTL} dir="rtl"{/if}>
@@ -340,7 +348,7 @@
         <p class="txoffer__p">{$T.off_p3 nofilter}</p>
         <div class="txoffer__sep"><i></i><svg viewBox="0 0 24 24" fill="currentColor">{$DIA nofilter}</svg><i></i></div>
         <p class="txoffer__kick"><b>{$T.off_kick1}</b><em>{$T.off_kick2}</em></p>
-        <a class="btn btn--solid txoffer__cta" href="{$contactUrl}">{$T.off_cta} {include file='_partials/tw-arrow.tpl'}</a>
+        <a class="btn btn--solid txoffer__cta" href="{$partnerUrl}">{$T.off_cta} {include file='_partials/tw-arrow.tpl'}</a>
       </div>
 
       {* The four panels and the médaillon are HTML because their words are the
@@ -587,7 +595,7 @@
         </div>
 
         <div class="txfinal__cta">
-          <a class="btn btn--solid" href="{$contactUrl}">
+          <a class="btn btn--solid" href="{$partnerUrl}">
             <svg class="btn__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$HANDSHAKE nofilter}</svg>
             {$T.fin_cta1} {include file='_partials/tw-arrow.tpl'}
           </a>

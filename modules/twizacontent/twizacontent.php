@@ -1179,6 +1179,13 @@ class Twizacontent extends Module
         $out['coops'] = $this->territoiresCoops($idLang);
         $out['coops_url'] = $this->cooperativesListUrl();
         $out['marketplace_url'] = $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, $idLang);
+        // « Valoriser mon territoire » and « Activer mon territoire » are a commune
+        // or an institution offering to work with TWIZA, which is the partnership
+        // form's « Territoire / Institution » profile — not a support question. The
+        // brief TWIZA_Formulaire_Devenir_Partenaire_Redirection keeps those off the
+        // contact form. « Échanger avec notre équipe », further down that same band,
+        // really is support and stays on contact_url.
+        $out['partner_url'] = $link->getModuleLink('twizacontent', 'partner', ['profil' => 'territoire'], null, $idLang);
         $out['contact_url'] = $link->getPageLink('contact', true, $idLang);
 
         return $out;
