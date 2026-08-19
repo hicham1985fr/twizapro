@@ -42,7 +42,7 @@ class Cooperativemaker extends Module
     {
         $this->name = 'cooperativemaker';
         $this->tab = 'front_office_features';
-        $this->version = '1.0.2';
+        $this->version = '1.0.3';
         $this->author = 'Ali Bouhtak';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -65,7 +65,8 @@ class Cooperativemaker extends Module
             && $this->registerHook('displayCooperativesHome')
             && $this->registerHook('displayProductAdditionalInfo')
             && $this->registerHook('actionPresentProductListing')
-            && $this->registerHook('actionPresentProduct');
+            && $this->registerHook('actionPresentProduct')
+            && $this->registerHook('actionProductDelete');
     }
 
     public function uninstall()
@@ -265,6 +266,31 @@ class Cooperativemaker extends Module
         ]);
 
         return $this->display(__FILE__, 'views/templates/hook/product_badge.tpl');
+    }
+
+    /**
+     * A deleted product must not stay assigned to a cooperative.
+     *
+     * PrestaShop knows nothing about cooperative_product, so without this the
+     * row survives its product — and it is not merely untidy: the home page
+     * ranks cooperatives by how many rows they hold and shows the top six, so
+     * orphans inflate a cooperative's rank and can float an empty one onto the
+     * front page.
+     */
+    public function hookActionProductDelete($params)
+    {
+        $idProduct = 0;
+        if (isset($params['id_product'])) {
+            $idProduct = (int) $params['id_product'];
+        } elseif (!empty($params['product']) && isset($params['product']->id)) {
+            $idProduct = (int) $params['product']->id;
+        }
+
+        if (!$idProduct) {
+            return;
+        }
+
+        Db::getInstance()->delete('cooperative_product', 'id_product = ' . $idProduct);
     }
 
     public function hookActionPresentProductListing($params)
