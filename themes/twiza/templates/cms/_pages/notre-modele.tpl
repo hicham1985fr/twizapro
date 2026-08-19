@@ -56,6 +56,15 @@
    not exist would break the image on /ar/ rather than leave it in French. *}
 {if $isRTL}{assign var=dia value='-ar'}{else}{assign var=dia value=''}{/if}
 
+{* ---- redraw stamp ----
+   A schéma is redrawn IN PLACE: the shop hands over a new picture, the same
+   filename takes the new pixels. But the theme serves its assets with
+   `max-age=604800`, so every browser that has already seen the page keeps the
+   old drawing for a week and the redraw looks like it never happened. The stamp
+   gives the redrawn file a URL nothing has cached. Bump it — the date of the
+   redraw — whenever one of the four schémas below is replaced. *}
+{assign var=dv value='?v=20260819'}
+
 {* ---- destinations (see §links in the handoff) ---- *}
 {assign var=uShop value=$link->getCategoryLink(2)}
 {assign var=uUnivers value=$link->getCMSLink(13)}
@@ -392,7 +401,7 @@
           </a>
         </div>
         <figure class="mfig mfig--eco">
-          <img src="{$img}modele-ecosysteme{$dia}.webp" alt="{$T.hero_dia_alt}" width="1254" height="1254" loading="eager">
+          <img src="{$img}modele-ecosysteme{$dia}.webp{$dv}" alt="{$T.hero_dia_alt}" width="1254" height="1254" loading="eager">
         </figure>
       </div>
 
@@ -449,7 +458,7 @@
           <p class="mbody">{$T.sol_p2 nofilter}</p>
         </div>
         <figure class="mfig mfig--engine">
-          <img src="{$img}modele-vente-solidaire.webp" alt="{$T.sol_dia_alt}" width="1400" height="933" loading="lazy">
+          <img src="{$img}modele-vente-solidaire.webp{$dv}" alt="{$T.sol_dia_alt}" width="1400" height="933" loading="lazy">
         </figure>
       </div>
 
@@ -541,7 +550,7 @@
           </aside>
         </div>
         <figure class="mfig mfig--wheel">
-          <img src="{$img}modele-integre{$dia}.webp" alt="{$T.loop_dia_alt}" width="1400" height="1050" loading="lazy">
+          <img src="{$img}modele-integre{$dia}.webp{$dv}" alt="{$T.loop_dia_alt}" width="1400" height="1050" loading="lazy">
         </figure>
       </div>
 
@@ -576,7 +585,7 @@
         <p class="mcap">{$T.univ_cap}</p>
       </div>
       <figure class="mfig mfig--collage">
-        <img src="{$img}modele-univers.webp" alt="{$T.univ_dia_alt}" width="1400" height="934" loading="lazy">
+        <img src="{$img}modele-univers.webp{$dv}" alt="{$T.univ_dia_alt}" width="1400" height="934" loading="lazy">
       </figure>
     </div>
   </section>
