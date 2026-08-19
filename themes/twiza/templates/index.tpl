@@ -13,6 +13,10 @@
   {assign var=img value="`$urls.theme_assets`img/twiza/"}
 {/if}
 {assign var=isRTL value=($language.iso_code == 'ar')}
+{* « 25+ » in French, « +25 » in Arabic — the sign leads the figure there, the
+   same rule twizacontent applies to the Territoires page's shared numbers. *}
+{if $isRTL}{assign var=nPre value='+'}{assign var=nSuf value=''}
+{else}{assign var=nPre value=''}{assign var=nSuf value='+'}{/if}
 
 {if $isRTL}
   {assign var=T value=[
@@ -310,11 +314,11 @@
           <a class="btn btn--ghost" href="{$link->getCMSLink(10)}">{$T.hero_cta1}</a>
         </div>
         <div class="hero__trust">
-          <div class="t"><b>{$T.n_coops}+</b> {$T.trust1}</div>
+          <div class="t"><b>{$nPre}{$T.n_coops}{$nSuf}</b> {$T.trust1}</div>
           <span class="sep"></span>
-          <div class="t"><b>{$T.n_artisans}+</b> {$T.trust2}</div>
+          <div class="t"><b>{$nPre}{$T.n_artisans}{$nSuf}</b> {$T.trust2}</div>
           <span class="sep"></span>
-          <div class="t"><b>{$T.n_territoires}+</b> {$T.trust3}</div>
+          <div class="t"><b>{$nPre}{$T.n_territoires}{$nSuf}</b> {$T.trust3}</div>
         </div>
       </div>
       <div class="hero__media">
@@ -734,10 +738,10 @@
       <div class="impact__card tw-impact-inline">
         {if $T.impact_p}<p class="impact__lead">{$T.impact_p}</p>{/if}
         <div class="stats">
-          <div class="stat"><div class="stat__n" data-count="{$T.n_coops}" data-suffix="+">{$T.n_coops}+</div><div class="stat__l">{$T.impact_l1}</div></div>
-          <div class="stat"><div class="stat__n" data-count="{$T.n_artisans}" data-suffix="+">{$T.n_artisans}+</div><div class="stat__l">{$T.impact_l2}</div></div>
-          <div class="stat"><div class="stat__n" data-count="{$T.n_territoires}" data-suffix="+">{$T.n_territoires}+</div><div class="stat__l">{$T.impact_l3}</div></div>
-          <div class="stat"><div class="stat__n" data-count="{$T.n_products}" data-suffix="+">{$T.n_products}+</div><div class="stat__l">{$T.impact_l4}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{$T.n_coops}" data-prefix="{$nPre}" data-suffix="{$nSuf}">{$nPre}{$T.n_coops}{$nSuf}</div><div class="stat__l">{$T.impact_l1}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{$T.n_artisans}" data-prefix="{$nPre}" data-suffix="{$nSuf}">{$nPre}{$T.n_artisans}{$nSuf}</div><div class="stat__l">{$T.impact_l2}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{$T.n_territoires}" data-prefix="{$nPre}" data-suffix="{$nSuf}">{$nPre}{$T.n_territoires}{$nSuf}</div><div class="stat__l">{$T.impact_l3}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{$T.n_products}" data-prefix="{$nPre}" data-suffix="{$nSuf}">{$nPre}{$T.n_products}{$nSuf}</div><div class="stat__l">{$T.impact_l4}</div></div>
         </div>
       </div>
     </div>

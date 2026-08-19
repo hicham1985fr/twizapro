@@ -26,12 +26,16 @@
     }
     function run(el) {
       var target = parseInt(el.getAttribute('data-count'), 10) || 0;
+      /* the « + » leads the figure in Arabic and trails it in French, so the
+         count-up has to rebuild the label from both ends — writing the suffix
+         alone put the sign on the wrong side of every animated figure. */
+      var prefix = el.getAttribute('data-prefix') || '';
       var suffix = el.getAttribute('data-suffix') || '';
       var start = null;
       function step(ts) {
         if (start === null) start = ts;
         var p = Math.min(1, (ts - start) / 1500);
-        el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))) + suffix;
+        el.textContent = prefix + Math.round(target * (1 - Math.pow(1 - p, 3))) + suffix;
         if (p < 1) requestAnimationFrame(step);
       }
       requestAnimationFrame(step);
