@@ -596,14 +596,27 @@ html{ scrollbar-gutter:stable; }
 /* ============================================================
    3 · ACHETER PAR UNIVERS — round category tiles
    ============================================================ */
-/* flex, not auto-fit grid: with only a couple of universes today an auto-fit
-   grid stretches two tiles across the whole row and reads as an empty shelf.
-   These cluster at the start and fill the row as categories are added. */
+/* The tiles SHARE the row rather than clustering at its start. Fixed-width
+   tiles were sized for a catalogue with many universes; with the three the
+   shop has today they took 506px of a 1240px row and left the other 734
+   blank, which reads as a shelf someone forgot to fill.
+   The flex basis lets each tile take an equal share, and the max-width stops
+   three of them from becoming absurd — beyond 380px a circle stops being a
+   tile and starts being a hero. Whatever the cap leaves over is
+   centred, so the row is a composition at any count: 3 large circles today,
+   smaller ones as universes are added, and it never needs revisiting. */
 .twiza-home .tw-unicircles{
-  display:flex; flex-wrap:wrap; gap:30px 34px;
+  display:flex; flex-wrap:wrap; justify-content:center;
+  gap:34px clamp(26px,3.4vw,52px);
   list-style:none; margin:38px 0 0; padding:0;
 }
-.twiza-home .tw-unicircle{ flex:0 0 auto; width:clamp(104px,12vw,146px); }
+.twiza-home .tw-unicircle{ flex:1 1 clamp(104px,12vw,146px); min-width:0; max-width:380px; }
+/* Narrow: two per row, and NOT growing. With flex-grow on, a third tile alone
+   on the second row stretches to the full width and lands beside two half-width
+   ones — three universes today, so that is the case that actually renders. */
+@media (max-width:560px){
+  .twiza-home .tw-unicircle{ flex:0 1 calc(50% - 13px); max-width:none; }
+}
 .twiza-home .tw-unicircle a{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; color:inherit; }
 .twiza-home .tw-unicircle__media{
   width:100%; aspect-ratio:1/1; border-radius:50%; overflow:hidden;
