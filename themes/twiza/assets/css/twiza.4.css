@@ -3582,7 +3582,11 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
      purpose, so the figures were cut off in half across their labels. flow-root
      contains the margin and paints the overhang. */
   display:flow-root;
-  background:linear-gradient(180deg,#fff 0%,var(--tx-sand) 100%); padding-block:clamp(34px,5vw,70px) 0;
+  /* One flat sand, not white→sand. The map is a photograph on a near-white
+     ground, so against a graded band it always sat in a visible rectangle:
+     wherever the band had darkened past the photo the seam showed. A single
+     colour is the half of the fix the band can do; see the blend below. */
+  background:var(--tx-sand); padding-block:clamp(34px,5vw,70px) 0;
 }
 .twiza-territoires .txhero__grid{ display:grid; grid-template-columns:.92fr 1.08fr; gap:clamp(24px,4vw,56px); align-items:center; }
 .twiza-territoires .txhero__h1{ font-size:clamp(38px,5.6vw,72px); line-height:1.02; margin:18px 0 0; letter-spacing:-.015em; }
@@ -3601,7 +3605,18 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
 }
 .twiza-territoires .txhero__cta{ display:flex; flex-wrap:wrap; gap:12px; margin-top:30px; }
 .twiza-territoires .txhero__media{ position:relative; }
-.twiza-territoires .txhero__media img{ display:block; width:100%; height:auto; object-fit:contain; }
+/* `darken` and not a keyed-out PNG. The map arrives from the back office as a
+   JPEG on a near-white ground (#fcf7f3), lighter than the band in all three
+   channels — so taking the per-channel minimum against the band turns every
+   one of those pixels into EXACTLY the band colour and leaves everything
+   darker untouched. Measured on the current file: 80.9% of it becomes the
+   band, 2% more is artwork bright enough to warm slightly (at most 21/255 in
+   one channel — clouds, snow, the white strokes between regions).
+   The point of doing it in CSS is that it keeps working when the shop
+   uploads a NEW map: any ground lighter than the sand disappears by itself,
+   where a hand-cut alpha channel would have to be cut again. It needs the
+   flat band above — over a gradient the blend would track the gradient. */
+.twiza-territoires .txhero__media img{ display:block; width:100%; height:auto; object-fit:contain; mix-blend-mode:darken; }
 
 /* Key-figure strip — a raised card straddling the hero and the next band. */
 .twiza-territoires .txstats{
