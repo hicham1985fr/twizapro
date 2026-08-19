@@ -4343,8 +4343,64 @@ body.page-order-slip #content.page-content{ padding:0; border:0; background:tran
    #content already carries classic's .card, so nothing here draws a second box.
    ============================================================ */
 body#contact #content.page-content{ padding:clamp(22px,3vw,40px); }
-body#contact #left-column .contact-rich h4{ font-family:var(--font-head); font-size:19px;
-  color:var(--ink); margin:6px 0 14px; letter-spacing:0; }
+/* Same shape as the filter panel's own title one column over — this is the
+   sidebar's convention, and « Informations » had no reason to invent another. */
+body#contact #left-column .contact-rich h4{ font-family:var(--font-body); font-size:13px;
+  font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--ink); margin:0 0 16px; }
+/* The information column. Left alone it read as three misdrawn pills, and the
+   cause is one broad sidebar rule of ours: `#left-column .block` paints every
+   module block in the sidebar white with a border — written for panels like the
+   category tree, but ps_contactinfo calls each ROW of its rich block a .block
+   too. With padding:0 the text touched the border on all four sides, the 2rem
+   material glyph overhung the corner, and classic's own <hr> drew a line
+   BETWEEN two boxes that already had edges.
+   So: one card, three rows inside it. The reset has to be at least as specific
+   as the rule it undoes, hence the full body#contact chain. */
+body#contact #left-column .contact-rich{
+  background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg);
+  padding:22px 20px; margin:0 0 28px; color:var(--muted); }
+body#contact #left-column .contact-rich .block{
+  display:flex; align-items:flex-start; gap:12px;
+  background:none; border:0; border-radius:0; padding:0; height:auto; overflow:visible; }
+body#contact #left-column .contact-rich hr{
+  border:0; border-top:1px solid var(--line-2); margin:15px 0; }
+/* classic floats the icon and gives it 3.5rem of gutter; the flex row above
+   already owns the geometry, so the float has to go or it takes the row with it. */
+body#contact #left-column .contact-rich .block .icon{
+  float:none; flex:0 0 32px; width:32px; height:32px; display:flex;
+  align-items:center; justify-content:center; border-radius:50%;
+  background:var(--orange-tint); }
+body#contact #left-column .contact-rich .block .icon i{ font-size:19px; color:var(--accent-deep); }
+body#contact #left-column .contact-rich .block .data{
+  width:auto; overflow:visible; padding-top:1px;
+  font-size:14px; line-height:1.5; color:var(--ink); }
+body#contact #left-column .contact-rich .block .data.email{ padding-top:1px; }
+body#contact #left-column .contact-rich .block .data a{ color:var(--accent-deep); font-weight:600;
+  text-decoration:none; word-break:break-word; }
+body#contact #left-column .contact-rich .block .data a:hover{ text-decoration:underline; }
+/* ⚠ The mail address is NOT inside .data. ps_contactinfo prints it with Smarty's
+   {mailto encode="javascript"}, so a <script> sits as a SIBLING of the text and
+   document.write drops the <a> right there — a third child of the flex row,
+   which took width from the label beside it and then hung off the card. Give it
+   the whole next line, indented past the icon, and both problems go at once.
+   Written as a child selector so it cannot also catch a mail link that really
+   is inside .data on some other shop's address format. */
+body#contact #left-column .contact-rich .block{ flex-wrap:wrap; }
+body#contact #left-column .contact-rich .block .data{ flex:1 1 0; }
+body#contact #left-column .contact-rich .block > a[href^="mailto:"]{
+  flex:0 0 100%; box-sizing:border-box; padding-left:44px; margin:2px 0 0; clear:none;
+  font-size:14px; font-weight:600; color:var(--accent-deep);
+  text-decoration:none; word-break:break-word; }
+body#contact #left-column .contact-rich .block > a[href^="mailto:"]:hover{ text-decoration:underline; }
+/* ⚠ …and in Arabic that indent lands on the WRONG SIDE. rtl.css:265 pins every
+   mailto link to `direction:ltr` (so a Latin address reads forwards inside
+   Arabic prose — correct, and worth keeping), which also makes the LINK the
+   thing a LOGICAL property resolves against instead of the column around it —
+   `padding-inline-start` follows the element, not its parent. So the indent is
+   written physically, on both sides, and only here. */
+body#contact.lang-rtl #left-column .contact-rich .block > a[href^="mailto:"]{
+  padding-left:0; padding-right:44px; text-align:right; }
 
 .tw-cf__head{ margin:0 0 26px; }
 .tw-cf__title{ font-family:var(--font-head); font-size:clamp(26px,3vw,38px); line-height:1.1;
