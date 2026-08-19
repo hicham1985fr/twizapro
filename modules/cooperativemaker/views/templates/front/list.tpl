@@ -147,6 +147,13 @@
         <p class="cl-rep__p">{$L.r_p nofilter}</p>
       </div>
 
+      {* Optional, and empty by default: a language that has no picture for
+         this section keeps the section it had. The alt repeats the subtitle
+         rather than describing the artwork twice. *}
+      {if $L.img.resp}
+        <figure class="cl-rep__art"><img src="{$L.img.resp|escape:'html':'UTF-8'}" alt="{$L.r_sub|escape:'html':'UTF-8'}" loading="lazy"></figure>
+      {/if}
+
       <div class="cl-pillars">
         {foreach $L.r_pillars as $p}
           <div class="cl-pillar">
@@ -182,6 +189,9 @@
         <h2>{$L.c_h2|nl2br nofilter}</h2>
         <p>{$L.c_sub nofilter}</p>
       </div>
+      {if $L.img.crea}
+        <figure class="cl-crea__art"><img src="{$L.img.crea|escape:'html':'UTF-8'}" alt="{$L.c_eyebrow|escape:'html':'UTF-8'}" loading="lazy"></figure>
+      {/if}
     </div>
 
     <div class="wrap-wide cl-crea__list">

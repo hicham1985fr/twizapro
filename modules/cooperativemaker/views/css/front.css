@@ -353,6 +353,11 @@
 .coop-landing .cl-rep__sub{ font-family:var(--font-head); font-size:clamp(20px,2.2vw,28px); color:var(--ink)!important; margin-top:14px!important; }
 .coop-landing .cl-rep__p{ max-width:760px; margin-inline:auto; }
 .coop-landing .cl-rep__p b{ color:var(--ink); font-weight:700; }
+/* Optional section illustration. Never cropped — these arrive as finished
+   compositions, so a ratio would cut a label off; the width is capped
+   instead, which is what keeps a wide picture from dwarfing the pillars. */
+.coop-landing .cl-rep__art{ max-width:900px; margin:clamp(30px,3.4vw,44px) auto 0; }
+.coop-landing .cl-rep__art img{ display:block; width:100%; height:auto; border-radius:var(--radius); }
 
 .coop-landing .cl-pillars{ display:grid; grid-template-columns:repeat(5,1fr); gap:16px; margin-top:clamp(38px,4vw,56px); }
 .coop-landing .cl-pillar{
@@ -380,6 +385,10 @@
 
 /* ---------- 4 · NOS CRÉATEURS (chapeau) + liste ---------- */
 .coop-landing .cl-crea .section-head h2 em{ font-style:normal; color:var(--orange-deep); }
+/* narrower than the réponse artwork above: this one is a photograph under a
+   centred chapeau, and at 900px it out-shouted the heading it illustrates. */
+.coop-landing .cl-crea__art{ max-width:620px; margin:clamp(26px,3vw,38px) auto 0; }
+.coop-landing .cl-crea__art img{ display:block; width:100%; height:auto; border-radius:var(--radius); }
 .coop-landing .cl-crea__list{ margin-top:clamp(30px,3.4vw,48px); }
 .coop-landing .cl-crea__list .cooperativemaker-grid{
   grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); justify-content:stretch;

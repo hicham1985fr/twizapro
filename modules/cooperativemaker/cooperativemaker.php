@@ -32,6 +32,10 @@ class Cooperativemaker extends Module
         'prob1' => 'market-man.jpg',
         'prob2' => 'zarbia-shop.jpg',
         'prob3' => 'woman-street.jpg',
+        // §3 and §4 illustrate themselves when a picture is supplied and read
+        // exactly as before when it is not — hence no theme default here.
+        'resp'  => '',
+        'crea'  => '',
     ];
 
     public function __construct()
@@ -625,6 +629,8 @@ class Cooperativemaker extends Module
             'prob1' => $this->l('Carte problème 2 — intermédiaires'),
             'prob2' => $this->l('Carte problème 3 — marchés'),
             'prob3' => $this->l('Carte problème 4 — revenus'),
+            'resp'  => $this->l('Notre réponse — visuel (optionnel)'),
+            'crea'  => $this->l('Nos créateurs — visuel (optionnel)'),
         ];
     }
 
@@ -691,7 +697,7 @@ class Cooperativemaker extends Module
                     ['grp' => 'r_pillars', 'label' => $this->l('Piliers (5 — icône fixe selon la position)'), 'cols' => [['t', $this->l('Titre'), $text], ['d', $this->l('Description'), $text]]],
                     ['grp' => 'r_trust', 'label' => $this->l('Réassurance (4 — icône fixe selon la position)'), 'cols' => [['v', $this->l('Libellé'), $text]]],
                 ],
-                'images' => [],
+                'images' => ['resp'],
             ],
             [
                 'title' => $this->l('4 · Nos créateurs (chapeau de la liste)'),
@@ -701,7 +707,7 @@ class Cooperativemaker extends Module
                     ['c_sub', $this->l('Texte (balise <b> autorisée)'), $area],
                 ],
                 'repeat' => [],
-                'images' => [],
+                'images' => ['crea'],
                 'note' => $this->l('La liste des coopératives est affichée automatiquement sous ce chapeau.'),
             ],
         ];
