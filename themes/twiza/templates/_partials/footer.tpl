@@ -11,6 +11,7 @@
     'discover'   => 'اكتشف',
     'marketplace'=> 'السوق',
     'univers'    => 'العوالم',
+    'creations'  => 'إبداعات تويزا',
     'selection'  => 'مختارات تويزا',
     'regions'    => 'المناطق',
     'coops'      => 'التعاونيات',
@@ -32,6 +33,7 @@
     'discover'   => 'Découvrir',
     'marketplace'=> 'Marketplace',
     'univers'    => 'Univers',
+    'creations'  => 'Les créations TWIZA',
     'selection'  => 'Sélection TWIZA',
     'regions'    => 'Régions',
     'coops'      => 'Coopératives',
@@ -72,6 +74,10 @@
         <ul>
           <li><a href="{$link->getCategoryLink(2)}">{$F.marketplace}</a></li>
           <li><a href="{$urls.base_url}#univers">{$F.univers}</a></li>
+          {* « Les créations TWIZA » (CMS 16) — the pre-territorial catalogue. It is
+             not in the top menu, so this and the Nos univers grid card are the
+             only ways in. *}
+          <li><a href="{$link->getCMSLink(16)}">{$F.creations}</a></li>
           <li><a href="{$urls.base_url}#selection">{$F.selection}</a></li>
           <li><a href="{$urls.base_url}#territoires">{$F.regions}</a></li>
         </ul>
