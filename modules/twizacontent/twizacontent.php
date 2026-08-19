@@ -962,6 +962,14 @@ class Twizacontent extends Module
         $out['hero_img']  = $this->resolveImg('creations', 'hero', self::CREATIONS_IMG_SLOTS['hero'], $imgMap, $iso);
         $out['final_img'] = $this->resolveImg('creations', 'final', self::CREATIONS_IMG_SLOTS['final'], $imgMap, $iso);
 
+        // The map that closes the page is the SAME picture the territoires hub
+        // wears in its hero: the photo-composed Morocco uploaded once, under
+        // « Territoires (hub) ▸ Héro ». It is read from THAT record instead of
+        // getting a slot of its own, so the two pages can never show two
+        // different maps and replacing it stays a single upload.
+        $terrImg = json_decode(Configuration::get('TWIZA_TERRITOIRES_IMG'), true) ?: [];
+        $out['map_img'] = $this->resolveImg('territoires', 'map', self::TERRITOIRES_IMG_SLOTS['map'], $terrImg, $iso);
+
         // ---- craft families (chip row) ----
         $families = [];
         foreach ($this->creationsFamilies($idLang) as $row) {

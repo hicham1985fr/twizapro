@@ -4650,7 +4650,7 @@ body.cms-id-16 #wrapper{ padding-top:0; }
 /* ---- 5 · LES FUTURS UNIVERS ----------------------------------------- */
 .twiza-creations .cfut{ position:relative; background:var(--cream-2); overflow:hidden;
   border-block:1px solid var(--line); }
-.twiza-creations .cfut__grid{ display:grid; grid-template-columns:minmax(0,.5fr) minmax(0,1.4fr) minmax(0,.5fr);
+.twiza-creations .cfut__grid{ display:grid; grid-template-columns:minmax(0,.5fr) minmax(0,1.32fr) minmax(0,.68fr);
   align-items:center; min-height:clamp(260px,26vw,360px); }
 .twiza-creations .cfut__media{ position:relative; height:100%; min-height:inherit; }
 .twiza-creations .cfut__media img{ position:absolute; inset:0; width:100%; height:100%;
@@ -4671,17 +4671,24 @@ body.cms-id-16 #wrapper{ padding-top:0; }
 .twiza-creations .cfut__strong{ margin:12px 0 0; font-weight:700; color:var(--ink); font-size:15.5px; }
 .twiza-creations .cfut__body .btn{ margin-top:20px; }
 
-/* A country outline this size needs a body: at .34 opacity and 2px the old
-   stroke read as a scribble beside a photograph and a heading. The land is
-   filled, the coast drawn over it, and the markers left at full strength —
-   three legible values instead of one faint one. It is NOT mirrored in RTL:
-   the grid moves it to the other column, which is all that should move. */
+/* The territoires hub's own hero map — a Morocco composed of photographs,
+   not the drawn outline that used to sit here. It arrives from the back
+   office as a JPEG on a near-white ground, so it is dropped onto the band the
+   way the hub drops it: `darken` takes the per-channel minimum against the
+   cream painted below, which turns every pixel lighter than the band into
+   EXACTLY the band and leaves the artwork untouched. Measured on the current
+   file against #F5ECDD: 82.2% of it becomes the band, 1.1% more is artwork
+   bright enough to warm slightly (at most 34/255 in one channel — the white
+   strokes between regions, and the brightest highlights). Done in CSS rather
+   than with a keyed-out PNG so it keeps working when the shop uploads a NEW
+   map — a hand-cut alpha channel would have to be cut again. It needs the
+   flat band above: over a gradient the blend would track the gradient.
+   NOT mirrored in RTL: the grid moves it to the other column, which is all
+   that should move. */
 .twiza-creations .cfut__map{ height:100%; min-height:inherit;
-  display:grid; place-items:center; color:var(--accent); }
-.twiza-creations .cfut__map > svg{ width:auto; height:min(80%,232px); }
-.twiza-creations .cfut__ml{ fill:currentColor; fill-opacity:.13; opacity:.72; }
-.twiza-creations .cfut__mx{ opacity:.85; }
-.twiza-creations .cfut__mr{ opacity:.45; }
+  display:grid; place-items:center; padding:clamp(10px,1.6vw,22px); }
+.twiza-creations .cfut__map img{ display:block; width:100%; height:auto;
+  max-height:min(86%,300px); object-fit:contain; mix-blend-mode:darken; }
 
 /* ---- responsive ------------------------------------------------------ */
 @media (max-width:1199px){

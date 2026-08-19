@@ -122,6 +122,8 @@
 {assign var=pageUrl value=($T.page_url|default:'')}
 {assign var=famUrl  value=($T.fam_url|default:'')}
 {assign var=famOn   value=($T.fam_active|default:0)}
+{* §5's map is the territoires hub's own hero picture, resolved by the module *}
+{assign var=futMap value=($T.map_img|default:"`$img`hero-souk.jpg")}
 
 <section id="content" class="page-cms page-cms-16 twiza-home twiza-creations"{if $isRTL} dir="rtl"{/if}>
 
@@ -288,33 +290,17 @@
         {/if}
       </div>
 
-      {* Morocco, Western Sahara included. The outline is plotted from real
-         coordinates — the Mediterranean and Atlantic coasts, the Algerian
-         border, and the two straight Saharan lines — scaled 9.8 units per
-         degree of longitude against 11.1 per degree of latitude, which is the
-         ratio the two hold at this latitude. The hand-drawn shape it replaces
-         was neither Morocco nor a decoration: too narrow, and its east border
-         ran the wrong way. Filled softly rather than stroked alone, so it
-         reads as a country at the size the band gives it.
+      {* The same photo-composed Morocco the territoires hub wears in its hero —
+         one upload (« Territoires (hub) ▸ Héro »), two pages, and the drawn
+         outline that used to sit here retired: beside a photograph in the
+         opposite column, a stroked country read as a diagram, and the picture
+         says what the copy says — the territories are real places.
 
-         The khatem markers stand where the universes are being built. *}
+         Decorative on purpose: the section's meaning is already carried by the
+         heading, the paragraph and the photograph, so it stays out of the
+         accessibility tree rather than repeating them. *}
       <div class="cfut__map" aria-hidden="true">
-        <svg viewBox="-4 -4 167 172" fill="none" stroke="currentColor" stroke-width="2.4"
-             stroke-linejoin="round" stroke-linecap="round">
-          <path class="cfut__ml" d="M109.6 2.1L114.9 0.7L115.8 4.4L122.5 6.2L129.1 8.1L135.2 9.1L138.9 7.8L143.9 9.4L147.2 9.9L150 13.7L151.1 20.9L152.4 29.7L155.8 38.1L157.7 43.3L152.9 48.6L143.1 51.4L135.2 59.7L129.9 64.2L121.5 70.8L112.7 76.9L103.9 81.9L95.1 87.5L82.6 92.4L82.6 96.5L50 140.7L40.2 162.6L1 162.6L9.3 153.5L7.8 143L11.4 136.1L11.8 126.3L19.6 115.2L25.5 109.3L32.3 103L38.4 98L40.9 89.2L50 86.9L56.4 83L63.7 78L67.8 73.3L71.1 68L73.5 61.7L73.5 55.3L71.8 49.6L77 40.8L84.3 30.3L93.1 26.4L100.6 21.8L105.4 15.3L107.3 8.7Z"/>
-          {* Khémisset and Bejaâd are 12 units apart at this scale, so the halos
-             are 5.6: any wider and the two territories print as one blot. *}
-          <g class="cfut__mx" fill="currentColor" stroke="none">
-            <path d="M108.1 19.8L110.9 24L108.1 28.2L105.3 24Z"/>
-            <path d="M104.9 31.4L107.7 35.6L104.9 39.8L102.1 35.6Z"/>
-            <path d="M77.4 55.5L80.2 59.7L77.4 63.9L74.6 59.7Z"/>
-          </g>
-          <g class="cfut__mr" stroke-width="1">
-            <circle cx="108.1" cy="24" r="5.6"/>
-            <circle cx="104.9" cy="35.6" r="5.6"/>
-            <circle cx="77.4" cy="59.7" r="5.6"/>
-          </g>
-        </svg>
+        <img src="{$futMap}" alt="" loading="lazy">
       </div>
     </div>
   </section>
