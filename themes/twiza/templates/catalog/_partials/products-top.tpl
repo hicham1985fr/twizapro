@@ -52,11 +52,17 @@
     {/if}
   </div>
 
+  {* « عرض 1-12 من 934 » — the range is two numbers welded by a hyphen, and in an
+     Arabic paragraph that hyphen is an ES separator, which bidi only lets bind to
+     EUROPEAN numbers. After an Arabic letter the digits are ARABIC numbers, so the
+     hyphen drops out, resolves RTL, and the two halves swap: « 12-1 ». One <bdi>
+     around the range restores it; the sentence itself stays RTL. *}
   <div class="tw-ctrlbar__showing hidden-md-up">
-    {l s='Showing %from%-%to% of %total% item(s)' d='Shop.Theme.Catalog' sprintf=[
+    {capture name='twShowing'}{l s='Showing %from%-%to% of %total% item(s)' d='Shop.Theme.Catalog' sprintf=[
       '%from%' => $listing.pagination.items_shown_from,
       '%to%'   => $listing.pagination.items_shown_to,
       '%total%'=> $listing.pagination.total_items
-    ]}
+    ]}{/capture}
+    {$smarty.capture.twShowing|regex_replace:'/(\d+[-\x{2013}]\d+)/u':'<bdi>$1</bdi>' nofilter}
   </div>
 </div>
