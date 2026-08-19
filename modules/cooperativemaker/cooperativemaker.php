@@ -220,6 +220,7 @@ class Cooperativemaker extends Module
             'fallback_cooperatives' => isset($params['fallback']) ? $params['fallback'] : [],
             'fallback_img' => isset($params['fallback_img']) ? $params['fallback_img'] : '',
             'pin' => isset($params['pin']) ? $params['pin'] : '',
+            'hide_territoire' => self::HIDE_TERRITOIRE_BADGE,
         ]);
 
         return $this->display(__FILE__, 'views/templates/hook/home_cooperatives.tpl');

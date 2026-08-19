@@ -16,7 +16,10 @@
   {foreach from=$fallback_cooperatives item=c}
     <article class="coop">
       <div class="coop__media"><img src="{$fallback_img}{$c.img}" alt="{$c.name|escape:'html':'UTF-8'}" loading="lazy">
-        <span class="coop__terr">{$pin nofilter}{$c.terr|escape:'html':'UTF-8'}</span></div>
+        {* The static fallback hardcodes « Khémisset » too, so it is hidden on the
+           same terms as the live cards — this branch renders whenever the module
+           returns nothing (disabled, or every cooperative deactivated). *}
+        {if !$hide_territoire}<span class="coop__terr">{$pin nofilter}{$c.terr|escape:'html':'UTF-8'}</span>{/if}</div>
       <div class="coop__body"><h3>{$c.name|escape:'html':'UTF-8'}</h3>
         <span class="coop__spec">{$c.spec|escape:'html':'UTF-8'}</span>
         <p class="coop__txt">{$c.txt|escape:'html':'UTF-8'}</p></div>
