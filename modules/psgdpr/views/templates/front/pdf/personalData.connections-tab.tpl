@@ -30,11 +30,19 @@
 
     {if count($connections) >= 1}
     {foreach from=$connections item=connection}
+    {*
+      TWIZA — brief §7f: « conserver les données techniques nécessaires à
+      l'export RGPD (ex. IP, paniers), mais améliorer leur lisibilité. »
+      A visit with no referrer stored a literal 0, and an unrecorded page or
+      duration printed as an empty cell — three ways of writing "we do not
+      know" in one row. They all read « — » now, and none of the data is
+      dropped.
+    *}
     <tr>
-        <td class="center white">{$connection['http_referer']|escape:'html':'UTF-8'}</td>
-        <td class="center white">{$connection['pages']|escape:'html':'UTF-8'}</td>
-        <td class="center white">{$connection['time']|escape:'html':'UTF-8'}</td>
-        <td class="center white">{$connection['ipaddress']|escape:'html':'UTF-8'}</td>
+        <td class="center white">{if $connection['http_referer'] && $connection['http_referer'] != '0'}{$connection['http_referer']|escape:'html':'UTF-8'}{else}<span class="muted">&mdash;</span>{/if}</td>
+        <td class="center white">{if $connection['pages']}{$connection['pages']|escape:'html':'UTF-8'}{else}<span class="muted">&mdash;</span>{/if}</td>
+        <td class="center white">{if $connection['time']}{$connection['time']|escape:'html':'UTF-8'}{else}<span class="muted">&mdash;</span>{/if}</td>
+        <td class="center white">{if $connection['ipaddress']}{$connection['ipaddress']|escape:'html':'UTF-8'}{else}<span class="muted">&mdash;</span>{/if}</td>
         <td class="center white">{$connection['date_add']|escape:'html':'UTF-8'}</td>
     </tr>
     {/foreach}

@@ -58,6 +58,27 @@ class HTMLTemplatePSGDPRModule extends HTMLTemplate
     }
 
     /**
+     * Returns the template's HTML header
+     *
+     * TWIZA — brief « Modifications UX Compte Client » §7e. Same data as the
+     * shared pdf/header.tpl, laid out so the logo survives the Arabic mirror.
+     *
+     * @return string HTML header
+     *
+     * @throws SmartyException
+     */
+    public function getHeader()
+    {
+        $this->assignCommonHeaderData();
+        $this->smarty->assign([
+            'shop_name' => Configuration::get('PS_SHOP_NAME'),
+            'is_rtl' => (bool) $this->context->language->is_rtl,
+        ]);
+
+        return $this->smarty->fetch($this->getGDPRTemplate('personalData.header'));
+    }
+
+    /**
      * Returns the template's HTML footer
      *
      * @return string HTML footer
@@ -73,10 +94,16 @@ class HTMLTemplatePSGDPRModule extends HTMLTemplate
             'shop_fax' => Configuration::get('PS_SHOP_FAX'),
             'shop_phone' => Configuration::get('PS_SHOP_PHONE'),
             'shop_details' => Configuration::get('PS_SHOP_DETAILS'),
+            /* ps_shop.name is still PrestaShop's installer default « My shop »
+               on this installation; the name customers know is PS_SHOP_NAME. */
+            'shop_name' => Configuration::get('PS_SHOP_NAME'),
             'free_text' => '',
         ]);
 
-        return $this->smarty->fetch($this->getTemplate('footer'));
+        /* TWIZA — brief « Modifications UX Compte Client » §7e. The shared
+           pdf/footer.tpl also foots the invoice and the delivery slip, so this
+           document carries its own instead of restyling three to fix one. */
+        return $this->smarty->fetch($this->getGDPRTemplate('personalData.footer'));
     }
 
     /**

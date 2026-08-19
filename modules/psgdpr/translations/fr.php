@@ -339,3 +339,7 @@ $_MODULE['<{psgdpr}prestashop>exportdatatocsv_c51e6bdf66e5d601e85d055301014410']
 $_MODULE['<{psgdpr}prestashop>psgdpr_3abb91cb3bb5f86edd1be4b0f7503b76'] = 'Non renseignée';
 $_MODULE['<{psgdpr}prestashop>psgdpr_34fac42b8df8fffbdf65a132304f46fa'] = 'Non renseigné';
 $_MODULE['<{psgdpr}prestashop>psgdpr_d12cbbf47a608450eb6cb37f49ea50e9'] = 'Paiement à la livraison';
+
+/* personaldata.footer — the export's own footer (§7e) */
+$_MODULE['<{psgdpr}prestashop>personaldata.footer_d0b4f463abfc128f7413bef1f613a922'] = 'Pour toute assistance, contactez-nous';
+$_MODULE['<{psgdpr}prestashop>personaldata.footer_6ab9375e8f8108c11f21ab43d913e79c'] = 'Tél.';

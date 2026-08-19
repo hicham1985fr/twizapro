@@ -30,7 +30,7 @@
     {foreach from=$messages item=message}
     <tr>
         <td class="center white">{$message['ip']|escape:'html':'UTF-8'}</td>
-        <td class="center white">{$message['message']|escape:'html':'UTF-8'}</td>
+        <td class="left white">{$message['message']|escape:'html':'UTF-8'}</td>
         <td class="center white">{$message['date_add']|escape:'html':'UTF-8'}</td>
     </tr>
     {/foreach}

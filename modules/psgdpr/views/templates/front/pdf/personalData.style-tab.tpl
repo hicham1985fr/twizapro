@@ -17,16 +17,39 @@
  * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License 3.0 (AFL-3.0)
  *}
 
-{assign var=color_header value="#F0F0F0"}
-{assign var=color_border value="#F0F0F0"}
-{assign var=color_border_lighter value="#CCCCCC"}
+{**
+ * TWIZA — brief « Modifications UX Compte Client » (13 août 2026) §7e:
+ * « Harmoniser le footer, la typographie et la hiérarchie visuelle avec
+ *   l'identité TWIZA », and §7f: keep the technical RGPD data but make it
+ * legible.
+ *
+ * What changed from the module's own stylesheet:
+ *   - the palette is the shop's (orange #F0901C, ink #2B251E, line #ECE2D2)
+ *     instead of PrestaShop's greys;
+ *   - `white-space: nowrap` is gone. It was set on every cell, so a customer
+ *     message or a referrer URL ran off the page edge and was cut. Cells now
+ *     wrap, which is the whole of §7f;
+ *   - section titles carry a rule and breathe, so a reader can find the
+ *     section they were looking for.
+ *
+ * TCPDF understands a small subset of CSS: colours, font sizes and weights,
+ * text-align, backgrounds, borders and widths on tables. Anything else here
+ * would be silently dropped, which is why the layout still leans on tables.
+ *}
+
+{assign var=twiza_orange value="#F0901C"}
+{assign var=twiza_ink value="#2B251E"}
+{assign var=twiza_muted value="#7C7167"}
+{assign var=color_header value="#FBF7F0"}
+{assign var=color_border value="#ECE2D2"}
+{assign var=color_border_lighter value="#F2EADC"}
 {assign var=color_line_even value="#FFFFFF"}
-{assign var=color_line_odd value="#F9F9F9"}
-{assign var=font_size_text value="9pt"}
-{assign var=font_size_header value="9pt"}
-{assign var=font_size_product value="9pt"}
-{assign var=height_header value="20px"}
-{assign var=table_padding value="4px"}
+{assign var=color_line_odd value="#FCFAF6"}
+{assign var=font_size_text value="8.5pt"}
+{assign var=font_size_header value="8.5pt"}
+{assign var=font_size_product value="8.5pt"}
+{assign var=height_header value="22px"}
+{assign var=table_padding value="5px"}
 
 <style>
     table, th, td {
@@ -34,7 +57,15 @@
         padding: 0!important;
         vertical-align: middle;
         font-size: {$font_size_text};
-        white-space: nowrap;
+        color: {$twiza_ink};
+    }
+
+    h2 {
+        color: {$twiza_ink};
+        font-size: 13pt;
+        font-weight: bold;
+        border-bottom: 1.4px solid {$twiza_orange};
+        padding-bottom: 3px;
     }
 
     table.product {
@@ -43,32 +74,21 @@
     }
 
     table#addresses-tab tr td {
-        font-size: large;
+        font-size: {$font_size_text};
     }
 
-    table#summary-tab {
-        padding: {$table_padding};
-        border: 1px solid {$color_border};
-    }
-    table#total-tab {
-        padding: {$table_padding};
-        border: 1px solid {$color_border};
-    }
-    table#note-tab {
-        padding: {$table_padding};
-        border: 1px solid {$color_border};
-    }
-    table#note-tab td.note{
-        word-wrap: break-word;
-    }
-    table#tax-tab {
-        padding: {$table_padding};
-        border: 1pt solid {$color_border};
-    }
+    table#summary-tab,
+    table#total-tab,
+    table#note-tab,
+    table#tax-tab,
     table#payment-tab,
     table#shipping-tab {
         padding: {$table_padding};
         border: 1px solid {$color_border};
+    }
+
+    table#note-tab td.note {
+        word-wrap: break-word;
     }
 
     th.product {
@@ -91,78 +111,57 @@
         background-color: {$color_line_odd};
     }
 
-    tr.customization_data td {
-    }
-
     td.product {
         vertical-align: middle;
         font-size: {$font_size_product};
     }
 
-    th.header {
-        font-size: {$font_size_header};
-        height: {$height_header};
-        background-color: {$color_header};
-        vertical-align: middle;
-        text-align: center;
-        font-weight: bold;
-    }
-
+    th.header,
     th.header-right {
         font-size: {$font_size_header};
         height: {$height_header};
         background-color: {$color_header};
+        color: {$twiza_ink};
         vertical-align: middle;
-        text-align: right;
         font-weight: bold;
+    }
+
+    th.header {
+        text-align: center;
+    }
+
+    th.header-right {
+        text-align: right;
     }
 
     th.payment,
-    th.shipping {
-        background-color: {$color_header};
-        vertical-align: middle;
-        font-weight: bold;
-    }
-
+    th.shipping,
     th.tva {
         background-color: {$color_header};
         vertical-align: middle;
         font-weight: bold;
     }
 
+    /* the rule between two records of the same table */
     tr.separator td {
-        border-top: 1px solid #000000;
+        border-top: 1px solid {$color_border};
     }
 
-    .left {
-        text-align: left;
-    }
+    .left { text-align: left; }
+    .fright { float: right; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .muted { color: {$twiza_muted}; }
+    .accent { color: {$twiza_orange}; }
 
-    .fright {
-        float: right;
-    }
-
-    .right {
-        text-align: right;
-    }
-
-    .center {
-        text-align: center;
-    }
-
-    .bold {
-        font-weight: bold;
-    }
-
-    .border {
-        border: 1px solid black;
-    }
+    .border { border: 1px solid {$color_border}; }
 
     .no_top_border {
         border-top:hidden;
-        border-bottom:1px solid black;
-        border-left:1px solid black;
-        border-right:1px solid black;
+        border-bottom:1px solid {$color_border};
+        border-left:1px solid {$color_border};
+        border-right:1px solid {$color_border};
     }
 
     .no_border {
@@ -172,9 +171,10 @@
         border-right:hidden;
     }
 
+    /* the label column of the two-column info grids */
     .grey {
         background-color: {$color_header};
-
+        color: {$twiza_muted};
     }
 
     /* This is used for the border size */
@@ -183,11 +183,7 @@
     }
 
     .big,
-    tr.big td{
-        font-size: 110%;
-    }
+    tr.big td { font-size: 110%; }
 
-    .small, table.small th, table.small td {
-        font-size:small;
-    }
+    .small, table.small th, table.small td { font-size: small; }
 </style>
