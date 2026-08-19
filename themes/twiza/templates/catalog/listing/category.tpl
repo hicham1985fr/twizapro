@@ -1,11 +1,18 @@
 {**
  * TWIZA Clair — Category listing
  *
- * One thing only differs from classic: the category hero LEAVES #content-wrapper
- * and is drawn as the first child of the listing `.row`, above both columns. It
- * therefore spans the whole band — its gradient scrim runs the full width, from
- * the right edge in Arabic and from the left in French — and the filter sidebar
- * (#search_filters_wrapper) starts UNDER it instead of beside it.
+ * One thing only differs from classic: the category hero LEAVES the container
+ * entirely and is drawn as a direct child of #wrapper, above the breadcrumb and
+ * both columns. The band is therefore full-bleed — edge to edge of the document
+ * — its gradient scrim running the whole way across, from the right edge in
+ * Arabic and from the left in French, while #search_filters_wrapper and the
+ * product grid start UNDER it.
+ *
+ * Why the `notifications` block: it is the only inheritance block the layout
+ * puts inside <section id="wrapper"> but OUTSIDE <div class="container">, which
+ * is exactly the full-width slot we need. Going full-bleed from inside the
+ * container would mean a 100vw breakout, and 100vw counts the scrollbar — it
+ * overshoots and adds a horizontal scrollbar. This costs nothing and is exact.
  *
  * Safe to move: #js-product-list-header keeps its id, and the faceted search
  * swaps it BY ID (theme.js ▸ updateProductList), while CategoryController
@@ -14,11 +21,9 @@
  *}
 {extends file='catalog/listing/product-list.tpl'}
 
-{block name='left_column'}
+{block name='notifications'}
+    {include file='_partials/notifications.tpl'}
     {include file='catalog/_partials/category-header.tpl' listing=$listing category=$category}
-    <div id="left-column" class="col-xs-12 col-md-4 col-lg-3">
-        {hook h="displayLeftColumn"}
-    </div>
 {/block}
 
 {block name='product_list_header'}{/block}

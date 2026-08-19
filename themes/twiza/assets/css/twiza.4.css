@@ -1413,29 +1413,35 @@ nav.pagination .col-md-4{ color:var(--muted); font-size:14px; }
 #js-product-list-header .h1,.page-category h1.h1,#category h1{ font-family:var(--font-head); font-size:clamp(26px,3vw,40px); color:var(--ink); margin-bottom:.5rem; }
 #category-description,.category-description{ color:var(--muted); font-size:15px; line-height:1.7; }
 
-/* ---- Category HERO: a full-band hero — the cover image is the background and
+/* ---- Category HERO: a FULL-BLEED band — the cover image is the background and
    the title + description sit on a directional scrim (same language as the
    .uni / .tw-subcat cover cards, no box: a box read as "stuck on").
-   The block is rendered as the FIRST CHILD OF THE LISTING .row (see
-   templates/catalog/listing/category.tpl), NOT inside #content-wrapper, so the
-   band spans both columns and the filter sidebar starts under it. That is what
-   lets the scrim run the whole width — right→left in Arabic, left→right in
-   French — instead of being cropped to the 75% product column.
+   The block is rendered as a direct child of #wrapper, OUTSIDE the container
+   (see templates/catalog/listing/category.tpl), so it is already the full
+   document width — no 100vw breakout, which would overshoot by the scrollbar
+   and add a horizontal scrollbar. The filter sidebar and the grid start under it.
    The colours are prefixed with the #js-product-list-header ID because
    #category-description{color:muted} and the heading rules would otherwise win
    and render the text in dark ink on a dark photo. */
-#category #js-product-list-header{ width:100%; }
-/* .row carries bootstrap's -15px gutters; give the block back the 15px the
-   columns pad themselves with, so the hero lines up with them exactly. */
-#category .row > #js-product-list-header{ padding:0 15px; }
-.tw-cat-hero{ position:relative; border-radius:var(--radius); overflow:hidden; margin:0 0 1.75rem; isolation:isolate; }
-/* plain variant (no cover image uploaded): clean cream band, dark text */
-.tw-cat-hero--plain{ background:linear-gradient(180deg,#fff, var(--cream)); border:1px solid var(--line); }
-.tw-cat-hero--plain .tw-cat-hero__frame{ padding:clamp(24px,3.2vw,40px) clamp(24px,3.6vw,46px); }
-/* photo variant: image fills the band, text sits on top. Hero proportions —
-   the band is now full width, so it can afford real height. */
-.tw-cat-hero--photo{ display:flex; align-items:center; border-radius:var(--radius-lg);
-  min-height:clamp(240px,27vw,364px); padding:clamp(26px,3.4vw,46px) clamp(28px,4.6vw,64px); }
+.tw-cat-hero{ position:relative; overflow:hidden; isolation:isolate; border-radius:0;
+  /* edge to edge, and it climbs into classic #wrapper's 1.563rem top padding so
+     the band butts up under the header the way the CMS heroes do */
+  margin:-1.563rem 0 2rem; padding-block:clamp(26px,3.2vw,46px); }
+/* The copy lines up with the PAGE GRID, not the viewport edge: the inline
+   padding resolves to the container's own content edge at each bootstrap
+   breakpoint ((100% − container)/2 + the column's 15px gutter). */
+.tw-cat-hero{ padding-inline:15px; }
+@media (min-width:576px){  .tw-cat-hero{ padding-inline:calc((100% - 540px)/2 + 15px); } }
+@media (min-width:768px){  .tw-cat-hero{ padding-inline:calc((100% - 720px)/2 + 15px); } }
+@media (min-width:992px){  .tw-cat-hero{ padding-inline:calc((100% - 960px)/2 + 15px); } }
+@media (min-width:1200px){ .tw-cat-hero{ padding-inline:calc((100% - 1140px)/2 + 15px); } }
+/* plain variant (no cover image uploaded): clean cream band. Edge to edge, so
+   only the bottom rule survives — side borders would run off the screen. */
+.tw-cat-hero--plain{ background:linear-gradient(180deg,#fff, var(--cream));
+  border:0; border-bottom:1px solid var(--line); }
+/* photo variant: image fills the band, text sits on top. Full-bleed, so it can
+   carry real hero height. */
+.tw-cat-hero--photo{ display:flex; align-items:center; min-height:clamp(300px,33vw,460px); }
 .tw-cat-hero__media{ position:absolute; inset:0; z-index:0; }
 /* object-fit:cover adapts ANY photo (portrait/landscape/square) to fill the band —
    no distortion, no PrestaShop letterbox padding (we use img/c/{id}.jpg directly). */
@@ -1454,25 +1460,26 @@ nav.pagination .col-md-4{ color:var(--muted); font-size:14px; }
     linear-gradient(270deg, rgba(22,15,9,.92) 0%, rgba(22,15,9,.84) 34%, rgba(22,15,9,.56) 62%, rgba(22,15,9,.12) 100%); }
 /* text block — no box, just a max-width so it stays over the dark side */
 .tw-cat-hero--photo .tw-cat-hero__frame{
-  position:relative; z-index:2; max-width:min(620px,52%); background:none; border:0; padding:0; }
+  position:relative; z-index:2; max-width:min(620px,46%); background:none; border:0; padding:0; }
 /* colours: prefix with the #js-product-list-header ID so they beat
    #category-description{color:muted} + the heading colour rules */
 #js-product-list-header .tw-cat-hero--photo .tw-cat-hero__title{ color:#fff;
-  font-size:clamp(32px,3.7vw,52px); line-height:1.06; letter-spacing:-.015em;
+  font-size:clamp(34px,4vw,58px); line-height:1.05; letter-spacing:-.015em;
   text-shadow:0 2px 18px rgba(0,0,0,.55); }
 #js-product-list-header .tw-cat-hero--photo .tw-cat-hero__desc,
 #js-product-list-header .tw-cat-hero--photo .tw-cat-hero__desc p{
   color:rgba(255,255,255,.92); text-shadow:0 1px 10px rgba(0,0,0,.5); }
-#js-product-list-header .tw-cat-hero--photo .tw-cat-hero__desc{ margin-top:.85rem; font-size:16px; }
+#js-product-list-header .tw-cat-hero--photo .tw-cat-hero__desc{ margin-top:.9rem; font-size:16.5px; }
 .tw-cat-hero__title{ margin:0; }
 .tw-cat-hero__desc{ margin:.55rem 0 0; color:var(--ink); font-size:14.5px; line-height:1.68; }
 .tw-cat-hero__desc :where(p):last-child{ margin-bottom:0; }
 @media (max-width:991px){
-  .tw-cat-hero--photo{ min-height:clamp(210px,32vw,290px); }
-  .tw-cat-hero--photo .tw-cat-hero__frame{ max-width:min(560px,72%); }
+  .tw-cat-hero--photo{ min-height:clamp(240px,34vw,330px); }
+  .tw-cat-hero--photo .tw-cat-hero__frame{ max-width:min(560px,68%); }
 }
 @media (max-width:640px){
-  .tw-cat-hero--photo{ min-height:clamp(190px,46vw,250px); border-radius:var(--radius); }
+  .tw-cat-hero{ margin-bottom:1.5rem; }
+  .tw-cat-hero--photo{ min-height:clamp(210px,50vw,270px); }
   .tw-cat-hero--photo .tw-cat-hero__frame{ max-width:100%; }
   #js-product-list-header .tw-cat-hero--photo .tw-cat-hero__desc{ font-size:14.5px; }
 }
