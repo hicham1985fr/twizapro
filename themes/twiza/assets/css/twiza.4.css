@@ -1413,6 +1413,18 @@ nav.pagination .col-md-4{ color:var(--muted); font-size:14px; }
 #js-product-list-header .h1,.page-category h1.h1,#category h1{ font-family:var(--font-head); font-size:clamp(26px,3vw,40px); color:var(--ink); margin-bottom:.5rem; }
 #category-description,.category-description{ color:var(--muted); font-size:15px; line-height:1.7; }
 
+/* ---- Listing width: the filter panel sits at the PAGE edge, not bootstrap's.
+   The band behind the listing is the theme's own page width (--maxw/--gutter,
+   the same expression .tw-header__inner uses), so #search_filters_wrapper now
+   starts exactly under the header logo instead of 100px inside it — and the
+   product column gains that width back. Only from 992px up: below that the
+   sidebar is classic's mobile drawer and bootstrap's fluid container is right.
+   The +30px is bootstrap's own gutter arithmetic — .container pads 15px, .row
+   pulls 15px back, so the CONTENT box has to be the target width. */
+@media (min-width:992px){
+  #category #wrapper > .container{
+    width:calc(min(var(--maxw), 100% - var(--gutter)*2) + 30px); max-width:none; }
+}
 /* ---- Category HERO: a FULL-BLEED band — the cover image is the background and
    the title + description sit on a directional scrim (same language as the
    .uni / .tw-subcat cover cards, no box: a box read as "stuck on").
@@ -1433,8 +1445,12 @@ nav.pagination .col-md-4{ color:var(--muted); font-size:14px; }
 .tw-cat-hero{ padding-inline:15px; }
 @media (min-width:576px){  .tw-cat-hero{ padding-inline:calc((100% - 540px)/2 + 15px); } }
 @media (min-width:768px){  .tw-cat-hero{ padding-inline:calc((100% - 720px)/2 + 15px); } }
-@media (min-width:992px){  .tw-cat-hero{ padding-inline:calc((100% - 960px)/2 + 15px); } }
-@media (min-width:1200px){ .tw-cat-hero{ padding-inline:calc((100% - 1140px)/2 + 15px); } }
+@media (min-width:992px){
+  /* from here up the listing runs on the theme's own page width (see the
+     .container rule above), so the hero copy has to follow THAT edge, not
+     bootstrap's — same expression as .tw-header__inner resolves to. */
+  .tw-cat-hero{ padding-inline:max(var(--gutter), calc((100% - var(--maxw))/2)); }
+}
 /* plain variant (no cover image uploaded): clean cream band. Edge to edge, so
    only the bottom rule survives — side borders would run off the screen. */
 .tw-cat-hero--plain{ background:linear-gradient(180deg,#fff, var(--cream));
