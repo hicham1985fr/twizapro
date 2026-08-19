@@ -8,7 +8,7 @@
   <section class="cooperativemaker-page">
     <article class="cooperativemaker-detail">
       <img class="cooperativemaker-detail__image" src="{$cooperative.image_url|escape:'html':'UTF-8'}" alt="{$cooperative.name|escape:'html':'UTF-8'}" loading="lazy">
-      <p><span class="cooperativemaker-territoire">{$cooperative.territoire_name|escape:'html':'UTF-8'}</span></p>
+      {if !empty($cooperative.territoire_name)}<p><span class="cooperativemaker-territoire">{$cooperative.territoire_name|escape:'html':'UTF-8'}</span></p>{/if}
       {if !empty($cooperative.description)}
         <div class="cooperativemaker-description">{$cooperative.description nofilter}</div>
       {/if}
