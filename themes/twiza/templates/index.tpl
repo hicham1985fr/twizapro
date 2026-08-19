@@ -91,7 +91,7 @@
     'terr_eyebrow'=>'استكشف حسب المنطقة', 'terr_h2'=>'كل منتجٍ يحكي جهة', 'terr_region'=>'منطقة',
     'terr1_name'=>'الخميسات', 'terr1_sub'=>'الزربية الزمّورية — نسيج الصوف',
     'terr2_name'=>'بجعد', 'terr2_sub'=>'صناعة النحاس المطروق',
-    'terr_soon'=>'مناطق أخرى قريبًا', 'terr_soon_lbl'=>'قيد المواكبة', 'terr_cta'=>'استكشف كل المناطق', 'terr_cta_shop'=>'تسوّق منتجات المناطق',
+    'terr_soon'=>'مناطق أخرى قريبًا', 'terr_cta'=>'استكشف كل المناطق', 'terr_cta_shop'=>'تسوّق منتجات المناطق',
     'why_eyebrow'=>'لماذا تختار «تويزا»', 'why_h2'=>'تجارةٌ تفي بوعودها',
     'values'=>[
       ['t'=>'تعاونيات مُواكَبة','d'=>'متابعة ميدانية مستمرة: هيكلة، وتكوين، ومطابقة للمعايير.'],
@@ -182,7 +182,7 @@
     'terr_eyebrow'=>'Explorer par territoire', 'terr_h2'=>'Chaque produit raconte une région', 'terr_region'=>'Région',
     'terr1_name'=>'Khémisset', 'terr1_sub'=>'Zarbia Zemmouria — tissage de laine',
     'terr2_name'=>'Bejaâd', 'terr2_sub'=>'Artisanat du cuivre martelé',
-    'terr_soon'=>"Bientôt d'autres territoires", 'terr_soon_lbl'=>"En cours d'accompagnement", 'terr_cta'=>'Explorer tous les territoires', 'terr_cta_shop'=>'Acheter les produits des territoires',
+    'terr_soon'=>"Bientôt d'autres territoires", 'terr_cta'=>'Explorer tous les territoires', 'terr_cta_shop'=>'Acheter les produits des territoires',
     'why_eyebrow'=>'Pourquoi choisir TWIZA', 'why_h2'=>'Un commerce qui tient ses promesses',
     'values'=>[
       ['t'=>'Coopératives accompagnées','d'=>'Un suivi de terrain continu : structuration, formation et mise aux normes.'],
@@ -493,7 +493,6 @@
           <div class="tcard__body">
             <div class="pat"></div>
             <h3>{$T.terr_soon}</h3>
-            <span class="soonlbl">{$T.terr_soon_lbl}</span>
           </div>
         </div>
       </div>
