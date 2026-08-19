@@ -674,7 +674,13 @@
           <img class="av" src="{$storyAvImg}" alt="" loading="lazy">
           <div><b>{$T.story_by}</b><small>{$T.story_role}</small></div>
         </div>
-        <a class="btn btn--green" href="#cooperatives">{$T.story_cta}</a>
+        {* « Découvrir notre mission » is an invitation, so it opens the one page
+           that lets a visitor act on it: the « Devenir partenaire » form. It used
+           to jump to the #cooperatives section immediately below, which answered
+           someone ready to join by asking them to keep scrolling. The brief
+           TWIZA_Formulaire_Devenir_Partenaire_Redirection reserves that dedicated
+           page for every join CTA, wherever on the site it sits. *}
+        <a class="btn btn--green" href="{$link->getModuleLink('twizacontent','partner')}">{$T.story_cta}</a>
       </div>
     </div>
   </section>
