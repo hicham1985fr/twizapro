@@ -569,6 +569,7 @@ class Twizacontent extends Module
             }
             if ($idCategory) {
                 $data['subcat_covers'] = $this->subcatCovers($idCategory, $idLang);
+                $data['subcat_counts'] = $this->subcatCounts($idCategory);
             }
         } elseif ($self === 'cms') {
             $idCms = (int) Tools::getValue('id_cms');
@@ -2579,6 +2580,39 @@ class Twizacontent extends Module
             if ($url) {
                 $out[$id] = $url;
             }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Sellable product count per direct child of a category.
+     *
+     * The subcategories block hides a child that has none: a row that leads to
+     * an empty listing is a dead end, and the craft families of « Univers du
+     * Maroc » are created before they are filled — the whole point being that
+     * they appear, here and in the créations chip row, the day a product is
+     * classified into them and not before.
+     */
+    private function subcatCounts($idCategory)
+    {
+        $idShop = (int) $this->context->shop->id;
+        $sql = 'SELECT c.id_category, COUNT(DISTINCT cp.id_product) AS n
+                FROM ' . _DB_PREFIX_ . 'category c
+                LEFT JOIN ' . _DB_PREFIX_ . 'category_product cp ON cp.id_category = c.id_category
+                LEFT JOIN ' . _DB_PREFIX_ . 'product_shop ps
+                    ON ps.id_product = cp.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1
+                WHERE c.id_parent = ' . (int) $idCategory . '
+                    AND ps.id_product IS NOT NULL
+                GROUP BY c.id_category';
+        $rows = Db::getInstance()->executeS($sql);
+        if (!is_array($rows)) {
+            return [];
+        }
+
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r['id_category']] = (int) $r['n'];
         }
 
         return $out;
