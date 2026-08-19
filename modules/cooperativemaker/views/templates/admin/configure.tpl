@@ -82,6 +82,28 @@
             <label class="text-muted" style="font-weight:400;margin-top:4px">
               <input type="checkbox" name="reset_{$im.slot}" value="1"> {l s='Réinitialiser (photo par défaut)' mod='cooperativemaker'}
             </label>
+            {* A photograph is the same in every language; artwork whose labels are
+               painted into the pixels is not, and only that case needs the rows
+               below. They stay folded so the usual slot still reads as one field. *}
+            {if isset($im.variants) && $im.variants|@count}
+              <details style="margin-top:2px"{if $im.has_variant} open{/if}>
+                <summary style="cursor:pointer;font-size:12px;color:#777">{l s='Variante par langue (image avec du texte dedans)' mod='cooperativemaker'}</summary>
+                {foreach $im.variants as $v}
+                  <div style="margin-top:8px;padding-top:8px;border-top:1px dashed #ddd">
+                    <div style="font-size:12px;font-weight:700;margin-bottom:4px">{$v.name}</div>
+                    {if $v.url}
+                      <img src="{$v.url}" alt="" style="width:100%;height:80px;object-fit:cover;border:1px solid #ddd;border-radius:5px;background:#f6f6f6">
+                    {/if}
+                    <input type="file" name="img_{$v.key}" accept="image/*" class="form-control input-sm" style="margin-top:4px">
+                    {if $v.url}
+                      <label class="text-muted" style="font-weight:400;margin-top:2px">
+                        <input type="checkbox" name="reset_{$v.key}" value="1"> {l s='Retirer cette variante' mod='cooperativemaker'}
+                      </label>
+                    {/if}
+                  </div>
+                {/foreach}
+              </details>
+            {/if}
           </div>
         {/foreach}
       </div>

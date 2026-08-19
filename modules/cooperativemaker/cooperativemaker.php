@@ -422,14 +422,98 @@ class Cooperativemaker extends Module
         return $iso ?: 'fr';
     }
 
-    private function landingResolveImg($slot, $default, $imgMap)
+    /**
+     * Key under which the image map holds the variant of $slot drawn for $iso.
+     *
+     * One slot is normally one picture for every language, which is right for a
+     * photograph and wrong for artwork whose labels are painted into the pixels:
+     * that only reads in the language it was drawn in. Such a slot carries
+     * `slot__fr` / `slot__ar` beside the shared `slot`. A language with no
+     * variant falls back to the shared upload and then to the theme file, so
+     * French-only artwork leaves the Arabic page exactly as it was.
+     * (twizacontent carries the same convention, slot for slot.)
+     */
+    private function landingImgVariantKey($slot, $iso)
     {
+        return $slot . '__' . $iso;
+    }
+
+    /** The theme's own twin of $file for $iso — `name-ar.jpg` beside `name.jpg`. */
+    private function landingThemeImgTwin($file, $iso)
+    {
+        if ($file === '' || $iso === '') {
+            return $file;
+        }
+        $dot = strrpos($file, '.');
+        if ($dot === false) {
+            return $file;
+        }
+        $twin = substr($file, 0, $dot) . '-' . $iso . substr($file, $dot);
+
+        return file_exists(_PS_ALL_THEMES_DIR_ . 'twiza/assets/img/twiza/' . $twin) ? $twin : $file;
+    }
+
+    /**
+     * URL of $slot's picture for $iso: its language variant, else the shared
+     * upload, else the theme file. A slot declared with an empty default
+     * resolves to '' rather than to the image directory, so the template can
+     * test it and leave the section as it was.
+     */
+    private function landingResolveImg($slot, $default, $imgMap, $iso = null)
+    {
+        if ($iso === null) {
+            $iso = $this->context->language ? $this->context->language->iso_code : 'fr';
+        }
         $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/landing/';
-        if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-            return $this->landingUploadsUrl() . $imgMap[$slot];
+        foreach ([$this->landingImgVariantKey($slot, $iso), $slot] as $key) {
+            if (!empty($imgMap[$key]) && file_exists($dir . $imgMap[$key])) {
+                return $this->landingUploadsUrl() . $imgMap[$key];
+            }
+        }
+        if ($default === '') {
+            return '';
         }
 
-        return $this->landingThemeImgUrl() . $default;
+        return $this->landingThemeImgUrl() . $this->landingThemeImgTwin($default, $iso);
+    }
+
+    /**
+     * One image field for the back office: the shared slot, plus an upload row
+     * per language so a French-only artwork can be seen, replaced and removed
+     * from the tab it belongs to rather than only from code.
+     */
+    private function landingBoImageField($slot, $label, $default, $imgMap)
+    {
+        $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/landing/';
+        $variants = [];
+        $any = false;
+        foreach (Language::getLanguages(true) as $l) {
+            $key = $this->landingImgVariantKey($slot, $l['iso_code']);
+            $has = !empty($imgMap[$key]) && file_exists($dir . $imgMap[$key]);
+            $any = $any || $has;
+            $variants[] = [
+                'key' => $key,
+                'iso' => $l['iso_code'],
+                'name' => $l['name'],
+                'url' => $has ? $this->landingUploadsUrl() . $imgMap[$key] : '',
+            ];
+        }
+
+        return [
+            'slot' => $slot,
+            'label' => $label,
+            'url' => $this->landingResolveImg($slot, $default, $imgMap),
+            'variants' => $variants,
+            'has_variant' => $any,
+        ];
+    }
+
+    /** Delete the file $imgMap[$key] points at, if it is still there. */
+    private function landingDropImg($dir, array $imgMap, $key)
+    {
+        if (!empty($imgMap[$key]) && file_exists($dir . $imgMap[$key])) {
+            @unlink($dir . $imgMap[$key]);
+        }
     }
 
     private function landingPruneEmpty($arr)
@@ -488,7 +572,7 @@ class Cooperativemaker extends Module
         $imgMap = json_decode(Configuration::get(self::CONFIG_LANDING_IMG), true) ?: [];
         $out['img'] = [];
         foreach (self::LANDING_IMG_SLOTS as $slot => $default) {
-            $out['img'][$slot] = $this->landingResolveImg($slot, $default, $imgMap);
+            $out['img'][$slot] = $this->landingResolveImg($slot, $default, $imgMap, $this->landingIsoOf($idLang));
         }
 
         // resolved CTA hrefs (labels are editable, targets resolved here)
@@ -638,11 +722,7 @@ class Cooperativemaker extends Module
         foreach ($groups as &$g) {
             $imgs = [];
             foreach ($g['images'] as $slot) {
-                $imgs[] = [
-                    'slot' => $slot,
-                    'label' => isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
-                    'url' => $this->landingResolveImg($slot, isset(self::LANDING_IMG_SLOTS[$slot]) ? self::LANDING_IMG_SLOTS[$slot] : '', $imgMap),
-                ];
+                $imgs[] = $this->landingBoImageField($slot, isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot, isset(self::LANDING_IMG_SLOTS[$slot]) ? self::LANDING_IMG_SLOTS[$slot] : '', $imgMap);
             }
             $g['images'] = $imgs;
         }
@@ -701,31 +781,37 @@ class Cooperativemaker extends Module
         $dir = _PS_MODULE_DIR_ . $this->name . '/uploads/landing/';
         $imgMap = json_decode(Configuration::get(self::CONFIG_LANDING_IMG), true) ?: [];
         $errors = [];
+        // The shared slot and its per-language variants come from the same form
+        // and live in the same map, so one pass over both handles upload, replace
+        // and reset — a variant used to be removable only from code.
+        $keys = [];
         foreach (array_keys(self::LANDING_IMG_SLOTS) as $slot) {
-            $field = 'img_' . $slot;
+            $keys[] = $slot;
+            foreach (Language::getLanguages(true) as $l) {
+                $keys[] = $this->landingImgVariantKey($slot, $l['iso_code']);
+            }
+        }
+        foreach ($keys as $key) {
+            $field = 'img_' . $key;
             if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
                 $err = ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
                 if ($err) {
-                    $errors[] = $slot . ': ' . $err;
+                    $errors[] = $key . ': ' . $err;
                     continue;
                 }
                 $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
                 $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
-                $filename = $slot . '-' . time() . '.' . $ext;
+                $filename = $key . '-' . time() . '.' . $ext;
                 if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
-                    if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                        @unlink($dir . $imgMap[$slot]);
-                    }
-                    $imgMap[$slot] = $filename;
+                    $this->landingDropImg($dir, $imgMap, $key);
+                    $imgMap[$key] = $filename;
                 } else {
-                    $errors[] = $slot . ': ' . $this->l('upload failed');
+                    $errors[] = $key . ': ' . $this->l('upload failed');
                 }
             }
-            if (Tools::getValue('reset_' . $slot)) {
-                if (!empty($imgMap[$slot]) && file_exists($dir . $imgMap[$slot])) {
-                    @unlink($dir . $imgMap[$slot]);
-                }
-                unset($imgMap[$slot]);
+            if (Tools::getValue('reset_' . $key)) {
+                $this->landingDropImg($dir, $imgMap, $key);
+                unset($imgMap[$key]);
             }
         }
         Configuration::updateValue(self::CONFIG_LANDING_IMG, json_encode($imgMap, JSON_UNESCAPED_UNICODE));
