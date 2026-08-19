@@ -807,8 +807,8 @@ class Psgdpr extends Module
             'gender' => $genderName,
             'firstname' => $customer->firstname,
             'lastname' => $customer->lastname,
-            'birthday' => $customer->birthday,
-            'age' => $this->getAgeCustomer($customer->id),
+            'birthday' => $this->twizaBirthday($customer->birthday),
+            'age' => $this->twizaAge($customer),
             'email' => $customer->email,
             'siret' => $customer->siret,
             'ape' => $customer->ape,
@@ -832,7 +832,7 @@ class Psgdpr extends Module
                 $data['orders'][] = [
                     'id_order' => $order['id_order'],
                     'reference' => $order['reference'],
-                    'payment' => $order['payment'],
+                    'payment' => $this->twizaPaymentName($order['payment']),
                     'date_add' => $order['date_add'],
                     'order_state' => $order['order_state'],
                     'order_state_color' => $order['order_state_color'],
@@ -1139,6 +1139,77 @@ class Psgdpr extends Module
      *
      * @return int customer age
      */
+    /**
+     * TWIZA — brief « Modifications UX Compte Client » (13 août 2026) §7c:
+     * « Ne pas afficher "0000-00-00" et "Âge 0" si la date de naissance n'est
+     * pas renseignée. »
+     *
+     * A customer who never gave a birthdate was exported as though they were
+     * born on the zero date and were zero years old. Both exports — the PDF and
+     * the CSV — read this array, so saying it once here says it in both.
+     *
+     * @param string|null $birthday
+     *
+     * @return string
+     */
+    protected function twizaBirthday($birthday)
+    {
+        if (empty($birthday) || $birthday === '0000-00-00') {
+            return $this->l('Date not provided');
+        }
+
+        return $birthday;
+    }
+
+    /**
+     * The age of a customer with no birthdate is not zero, it is unknown.
+     *
+     * @param Customer $customer
+     *
+     * @return string
+     */
+    protected function twizaAge($customer)
+    {
+        if (empty($customer->birthday) || $customer->birthday === '0000-00-00') {
+            return $this->l('Not provided');
+        }
+
+        return (string) $this->getAgeCustomer($customer->id);
+    }
+
+    /**
+     * §7b: « "Cash on delivery" → harmoniser en français. »
+     *
+     * The payment name is frozen on the order row at checkout, and this shop
+     * has two of them from two different checkouts — « Quick Order (COD) » on
+     * 603 orders and « Paiement comptant à la livraison (Cash on delivery) » on
+     * three. Both name the same thing, and both show the customer a fragment of
+     * English. The stored rows are historical record and are left alone; what
+     * the export prints is translated.
+     *
+     * Anything else is printed as it was recorded — an unrecognised payment
+     * name is data, not a string to guess at.
+     *
+     * @param string $payment
+     *
+     * @return string
+     */
+    protected function twizaPaymentName($payment)
+    {
+        $known = [
+            'quick order (cod)',
+            'cash on delivery',
+            'cash on delivery (cod)',
+            'paiement comptant à la livraison (cash on delivery)',
+        ];
+
+        if (in_array(mb_strtolower(trim((string) $payment)), $known, true)) {
+            return $this->l('Payment on delivery');
+        }
+
+        return $payment;
+    }
+
     public function getAgeCustomer($id_customer)
     {
         return (int) Db::getInstance((bool) _PS_USE_SQL_SLAVE_)->getValue('SELECT TIMESTAMPDIFF(YEAR, birthday, CURDATE()) AS age

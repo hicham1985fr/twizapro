@@ -332,3 +332,10 @@ $_MODULE['<{psgdpr}prestashop>exportdatatocsv_44749712dbec183e983dcd78a7736c41']
 $_MODULE['<{psgdpr}prestashop>exportdatatocsv_59716c97497eb9694541f7c3d37b1a4d'] = 'Pays';
 $_MODULE['<{psgdpr}prestashop>exportdatatocsv_44749712dbec183e983dcd78a7736c41'] = 'Date';
 $_MODULE['<{psgdpr}prestashop>exportdatatocsv_c51e6bdf66e5d601e85d055301014410'] = 'Aucune connexion';
+
+/* TWIZA — brief « Modifications UX Compte Client » (13 août 2026) §7 b/c:
+   what the export says when there is no birthdate, and how it names a payment
+   made on delivery. */
+$_MODULE['<{psgdpr}prestashop>psgdpr_3abb91cb3bb5f86edd1be4b0f7503b76'] = 'Non renseignée';
+$_MODULE['<{psgdpr}prestashop>psgdpr_34fac42b8df8fffbdf65a132304f46fa'] = 'Non renseigné';
+$_MODULE['<{psgdpr}prestashop>psgdpr_d12cbbf47a608450eb6cb37f49ea50e9'] = 'Paiement à la livraison';
