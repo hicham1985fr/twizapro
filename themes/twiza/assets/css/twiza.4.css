@@ -1434,6 +1434,27 @@ nav.pagination .col-md-4{ color:var(--muted); font-size:14px; }
   #category #wrapper > .container{
     width:calc(min(var(--maxw), 100% - var(--gutter)*2) + 30px); max-width:none; }
 }
+/* ---- The breadcrumb sits directly above the filter panel, so it reads as that
+   column's caption rather than a line across the page: give it the sidebar's own
+   box and centre the text in it. The box has to be the COLUMN's, not a plain
+   percentage of the container — col-lg-3 is 25% of the .row, and the row is the
+   container plus the 30px it pulls back with its negative margins, hence
+   (100% + 30px)/4 offset by -15px. Get that wrong and the centre lands ~11px off.
+   Same breakpoints as the sidebar itself (col-md-4 / col-lg-3); below 768 the
+   sidebar is classic's drawer and the breadcrumb goes back to a normal
+   full-width line. No physical side is named, so in Arabic the block lands on
+   the right with the columns. */
+@media (min-width:768px){
+  #category .breadcrumb{ width:calc((100% + 30px) / 3); margin-inline-start:-15px;
+    padding-inline:15px; text-align:center; }
+}
+@media (min-width:992px){
+  #category .breadcrumb{ width:calc((100% + 30px) / 4); }
+}
+/* « Masquer les filtres » takes the column away — with nothing left to sit over,
+   the breadcrumb returns to the full band and its normal start alignment. */
+body#category.tw-filters-off .breadcrumb{ width:auto; margin-inline-start:0;
+  padding-inline:0; text-align:start; }
 /* ---- Category HERO: a FULL-BLEED band — the cover image is the background and
    the title + description sit on a directional scrim (same language as the
    .uni / .tw-subcat cover cards, no box: a box read as "stuck on").
