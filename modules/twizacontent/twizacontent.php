@@ -180,7 +180,7 @@ class Twizacontent extends Module
     {
         $this->name = 'twizacontent';
         $this->tab = 'front_office_features';
-        $this->version = '1.2.0';
+        $this->version = '1.3.1';
         $this->author = 'Twiza';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => _PS_VERSION_];
@@ -189,7 +189,7 @@ class Twizacontent extends Module
         parent::__construct();
 
         $this->displayName = $this->l('Twiza — Contenu des pages');
-        $this->description = $this->l('Modifier les textes (FR/AR) et les photos des pages Twiza — accueil, Notre modèle, Nos univers, territoires, pied de page — depuis le Back Office.');
+        $this->description = $this->l('Modifier les textes (FR/AR) et les photos des pages Twiza — accueil, Notre modèle, Nos univers, Les créations TWIZA, territoires, pied de page — depuis le Back Office.');
         $this->confirmUninstall = $this->l('Désinstaller ce module ? Les textes et photos personnalisés seront conservés en base.');
     }
 
@@ -277,12 +277,15 @@ class Twizacontent extends Module
         if (Tools::isSubmit('submitTwizaTerritoires')) {
             $output .= $this->saveTerritoires();
         }
+        if (Tools::isSubmit('submitTwizaCreations')) {
+            $output .= $this->saveCreations();
+        }
         if (Tools::isSubmit('submitTwizaFooter')) {
             $output .= $this->saveFooter();
         }
 
         $page = Tools::getValue('tw_page');
-        if (!in_array($page, ['home', 'model', 'univers', 'territoires', 'terr_khemisset', 'terr_bejaad', 'footer', 'dyn'], true)) {
+        if (!in_array($page, ['home', 'model', 'univers', 'creations', 'territoires', 'terr_khemisset', 'terr_bejaad', 'footer', 'dyn'], true)) {
             $page = 'home';
         }
 
@@ -304,6 +307,8 @@ class Twizacontent extends Module
             $output .= $this->renderModelForm();
         } elseif ($page === 'univers') {
             $output .= $this->renderUniversForm();
+        } elseif ($page === 'creations') {
+            $output .= $this->renderCreationsForm();
         } elseif ($page === 'territoires') {
             $output .= $this->renderTerritoiresForm();
         } elseif ($page === 'footer') {
@@ -329,6 +334,7 @@ class Twizacontent extends Module
             'home' => $this->l('Accueil'),
             'model' => $this->l('Notre modèle'),
             'univers' => $this->l('Nos univers'),
+            'creations' => $this->l('Les créations TWIZA'),
             'territoires' => $this->l('Territoires (hub)'),
             'terr_khemisset' => $this->l('Territoire · Khémisset'),
             'terr_bejaad' => $this->l('Territoire · Bejaâd'),
@@ -574,6 +580,8 @@ class Twizacontent extends Module
                 $data['model'] = $this->getModelContent($idLang);
             } elseif ($idCms === self::UNIVERS_CMS) {
                 $data['univers'] = $this->getUniversContent($idLang);
+            } elseif ($idCms === self::CREATIONS_CMS) {
+                $data['creations'] = $this->getCreationsContent($idLang);
             } elseif ($idCms === self::TERRITOIRES_CMS) {
                 $data['territoires'] = $this->getTerritoiresContent($idLang);
             } else {
@@ -889,6 +897,558 @@ class Twizacontent extends Module
             return $this->displayError(implode('<br>', $errors));
         }
         return $this->displayConfirmation($this->l('Contenu de « Nos univers » enregistré.'));
+    }
+
+    /* =====================================================================
+       « LES CRÉATIONS TWIZA » (CMS 16)
+
+       The page for everything TWIZA sold before it had territorial universes:
+       the artisans and cooperatives met along the way, gathered under the
+       marketplace category « Univers du Maroc » (CREATIONS_CAT).
+
+       Three live feeds, none of them editable:
+         - families : the craft families = active children of CREATIONS_CAT that
+                      own at least one active product. The chip row is built from
+                      them, so it grows on its own as products get classified in
+                      BO ▸ Catalogue ▸ Catégories and stays EMPTY until then.
+         - products : best sellers (fallback newest) of the selected family, or
+                      of the whole category when no chip is on. Presented through
+                      core's listing presenter so the theme's own product card —
+                      heart, real add-to-cart — works unchanged.
+         - coops    : CooperativeMaker's records, the eight with the most
+                      assigned products.
+       ===================================================================== */
+
+    /** « Les créations TWIZA » experience page → CMS id (see cms/page.tpl router). */
+    const CREATIONS_CMS = 16;
+
+    /** Marketplace category the page is about; its children are the craft families. */
+    const CREATIONS_CAT = 186;
+
+    /** Products shown in the créations grid. */
+    const CREATIONS_GRID_LIMIT = 8;
+
+    /** Cooperative cards shown in §4. */
+    const CREATIONS_COOP_LIMIT = 8;
+
+    /** Editable image slots → default theme filename. */
+    const CREATIONS_IMG_SLOTS = [
+        'hero'  => 'creations-hero.jpg',
+        'final' => 'hero-souk.jpg',
+    ];
+
+    /**
+     * Live data ⊕ editable copy ⊕ resolved images for CMS 16. The template
+     * overlays the whole set over its own $T fallback dictionary.
+     */
+    public function getCreationsContent($idLang)
+    {
+        $idLang = (int) $idLang;
+        $link = $this->context->link;
+        $iso = $this->isoOf($idLang);
+
+        $out = $this->getCreationsStored($idLang);
+
+        // ---- resolved images ----
+        $imgMap = json_decode(Configuration::get('TWIZA_CREATIONS_IMG'), true) ?: [];
+        $out['hero_img']  = $this->resolveImg('creations', 'hero', self::CREATIONS_IMG_SLOTS['hero'], $imgMap, $iso);
+        $out['final_img'] = $this->resolveImg('creations', 'final', self::CREATIONS_IMG_SLOTS['final'], $imgMap, $iso);
+
+        // ---- craft families (chip row) ----
+        $families = [];
+        foreach ($this->creationsFamilies($idLang) as $row) {
+            $families[] = [
+                'id'   => (int) $row['id_category'],
+                'name' => $row['name'],
+                'url'  => $link->getCategoryLink((int) $row['id_category'], $row['link_rewrite'], $idLang),
+            ];
+        }
+        $out['families'] = $families;
+
+        // The selected chip. Anything not in the list falls back to « Tous » —
+        // a stale ?fam= must not empty the grid.
+        $wanted = (int) Tools::getValue('fam');
+        $active = 0;
+        foreach ($families as $f) {
+            if ($f['id'] === $wanted) {
+                $active = $wanted;
+                break;
+            }
+        }
+        $out['fam_active'] = $active;
+
+        // Chip links are this page + ?fam=. getCMSLink may already carry a query
+        // string (friendly URLs off), hence the separator test.
+        $self = $link->getCMSLink(self::CREATIONS_CMS, null, null, $idLang);
+        $out['page_url'] = $self;
+        $out['fam_url'] = $self . (strpos($self, '?') === false ? '?' : '&') . 'fam=';
+
+        // ---- the grid ----
+        $out['products'] = $this->presentProductIds(
+            $this->creationsBestSellerIds($active ?: self::CREATIONS_CAT, self::CREATIONS_GRID_LIMIT)
+        );
+
+        // « Voir toutes les créations » follows the chip.
+        $catCat = new Category(self::CREATIONS_CAT, $idLang);
+        $out['all_url'] = $active
+            ? $link->getCategoryLink($active, null, $idLang)
+            : $link->getCategoryLink(self::CREATIONS_CAT, $catCat->link_rewrite, $idLang);
+
+        // ---- the cooperatives ----
+        $out['coops'] = $this->creationsCoops($idLang);
+        $out['coops_url'] = $this->cooperativesListUrl();
+
+        // ---- outbound links ----
+        $out['model_url'] = $link->getCMSLink(10, null, null, $idLang);
+        $out['univers_url'] = $link->getCMSLink(self::UNIVERS_CMS, null, null, $idLang);
+
+        return $out;
+    }
+
+    /** Internal values (defaults ⊕ stored) for a language — used by front + BO form. */
+    private function getCreationsStored($idLang)
+    {
+        $data = $this->creationsDefaults($this->isoOf($idLang));
+
+        $raw = Configuration::get('TWIZA_CREATIONS', (int) $idLang);
+        if ($raw) {
+            $decoded = base64_decode($raw, true);
+            $stored = $decoded ? json_decode($decoded, true) : null;
+            if (is_array($stored)) {
+                $data = array_replace_recursive($data, $this->pruneEmpty($stored));
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * The craft families: active children of CREATIONS_CAT holding at least one
+     * active product. An empty family is not a chip — it would lead to a listing
+     * page with nothing on it.
+     */
+    private function creationsFamilies($idLang)
+    {
+        $idShop = (int) $this->context->shop->id;
+        $sql = 'SELECT c.id_category, cl.name, cl.link_rewrite
+                FROM ' . _DB_PREFIX_ . 'category c
+                INNER JOIN ' . _DB_PREFIX_ . 'category_lang cl
+                    ON cl.id_category = c.id_category AND cl.id_lang = ' . (int) $idLang . ' AND cl.id_shop = ' . $idShop . '
+                INNER JOIN ' . _DB_PREFIX_ . 'category_shop cs
+                    ON cs.id_category = c.id_category AND cs.id_shop = ' . $idShop . '
+                WHERE c.id_parent = ' . (int) self::CREATIONS_CAT . '
+                    AND c.active = 1
+                    AND EXISTS (
+                        SELECT 1 FROM ' . _DB_PREFIX_ . 'category_product cp
+                        INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps
+                            ON ps.id_product = cp.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1
+                        WHERE cp.id_category = c.id_category
+                    )
+                ORDER BY cs.position ASC, c.id_category ASC';
+        $rows = Db::getInstance()->executeS($sql);
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** Best sellers of a category, newest first as the tie-break. Ids only. */
+    private function creationsBestSellerIds($idCategory, $limit)
+    {
+        $idShop = (int) $this->context->shop->id;
+        $sql = 'SELECT p.id_product
+                FROM ' . _DB_PREFIX_ . 'category_product cp
+                INNER JOIN ' . _DB_PREFIX_ . 'product p ON p.id_product = cp.id_product AND p.active = 1
+                INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps
+                    ON ps.id_product = p.id_product AND ps.id_shop = ' . $idShop . ' AND ps.active = 1
+                LEFT JOIN ' . _DB_PREFIX_ . 'product_sale sale ON sale.id_product = p.id_product
+                WHERE cp.id_category = ' . (int) $idCategory . '
+                ORDER BY COALESCE(sale.sale_nbr, 0) DESC, p.date_add DESC
+                LIMIT ' . (int) $limit;
+        $rows = Db::getInstance()->executeS($sql);
+
+        return is_array($rows) ? array_map('intval', array_column($rows, 'id_product')) : [];
+    }
+
+    /**
+     * Product ids → products presented as a listing presents them, so the
+     * theme's own card partial (hearts, add-to-cart form, cooperative badge)
+     * renders them with no special case. Same construction as the favourites
+     * drawer, including its guard: one bad row must not take the page down.
+     */
+    private function presentProductIds(array $ids)
+    {
+        if (!$ids) {
+            return [];
+        }
+
+        $assembler = new ProductAssembler($this->context);
+        $factory = new ProductPresenterFactory($this->context);
+        $settings = $factory->getPresentationSettings();
+        $presenter = new PrestaShop\PrestaShop\Adapter\Presenter\Product\ProductListingPresenter(
+            new PrestaShop\PrestaShop\Adapter\Image\ImageRetriever($this->context->link),
+            $this->context->link,
+            new PrestaShop\PrestaShop\Adapter\Product\PriceFormatter(),
+            new PrestaShop\PrestaShop\Adapter\Product\ProductColorsRetriever(),
+            $this->context->getTranslator()
+        );
+
+        $out = [];
+        foreach ($ids as $id) {
+            try {
+                $presented = $presenter->present(
+                    $settings,
+                    $assembler->assembleProduct(['id_product' => (int) $id]),
+                    $this->context->language
+                );
+            } catch (Throwable $e) {
+                continue;
+            }
+            if (!empty($presented['name'])) {
+                $out[] = $presented;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * §4 — the eight cooperatives with the most assigned products. The records
+     * belong to CooperativeMaker, so they are read through its own presenter;
+     * only the ordering is ours.
+     */
+    private function creationsCoops($idLang)
+    {
+        $module = $this->cooperativeMaker();
+        if (!$module) {
+            return [];
+        }
+        if (!class_exists('Cooperative')) {
+            $file = _PS_MODULE_DIR_ . 'cooperativemaker/classes/Cooperative.php';
+            if (file_exists($file)) {
+                require_once $file;
+            }
+        }
+        if (!class_exists('Cooperative')) {
+            return [];
+        }
+
+        $sql = 'SELECT c.id_cooperative, c.id_territoire, c.active,
+                       cl.name, cl.description, cl.link_rewrite,
+                       COUNT(cp.id_product) AS n
+                FROM ' . _DB_PREFIX_ . 'cooperative c
+                INNER JOIN ' . _DB_PREFIX_ . 'cooperative_lang cl
+                    ON cl.id_cooperative = c.id_cooperative AND cl.id_lang = ' . (int) $idLang . '
+                INNER JOIN ' . _DB_PREFIX_ . 'cooperative_product cp
+                    ON cp.id_cooperative = c.id_cooperative
+                INNER JOIN ' . _DB_PREFIX_ . 'product_shop ps
+                    ON ps.id_product = cp.id_product AND ps.id_shop = ' . (int) $this->context->shop->id . ' AND ps.active = 1
+                WHERE c.active = 1
+                GROUP BY c.id_cooperative
+                ORDER BY n DESC, c.position ASC, c.id_cooperative ASC
+                LIMIT ' . (int) self::CREATIONS_COOP_LIMIT;
+        $rows = Db::getInstance()->executeS($sql);
+        if (!is_array($rows) || !$rows) {
+            return [];
+        }
+
+        $rows = $module->prepareCooperatives($rows);
+
+        $out = [];
+        foreach ($rows as $row) {
+            $out[] = [
+                'name' => isset($row['name']) ? $row['name'] : '',
+                'url'  => isset($row['url']) ? $row['url'] : '',
+                'img'  => isset($row['image_url']) ? $row['image_url'] : '',
+                // The count shown is the SELLABLE one this query measured, not
+                // countProducts(): a cooperative whose products are all disabled
+                // would otherwise advertise a catalogue the visitor cannot see.
+                'n'    => (int) $row['n'],
+            ];
+        }
+
+        return $out;
+    }
+
+    /* ---------------------------------------------------------------------
+       CRÉATIONS — schema + BO form + save
+       --------------------------------------------------------------------- */
+
+    private function creationsScalarKeys()
+    {
+        return [
+            'hero_eyebrow',
+            'hero_h1a', 'hero_h1b', 'hero_h2', 'hero_p1', 'hero_p2', 'hero_script1', 'hero_script2',
+            'hero_cta1', 'hero_cta2',
+            'tr_h1', 'tr_h2', 'tr_p1', 'tr_p2', 'tr_p3', 'tr_link',
+            'cr_eyebrow', 'cr_h', 'cr_all', 'cr_cta', 'cr_empty',
+            'co_eyebrow', 'co_h', 'co_p', 'co_badge', 'co_count', 'co_link', 'co_cta',
+            'fu_eyebrow', 'fu_h', 'fu_p', 'fu_strong', 'fu_cta',
+        ];
+    }
+
+    private function creationsRepeatables()
+    {
+        return [
+            'steps' => ['t'], // 4 transition steps (icon fixed per position)
+        ];
+    }
+
+    private function creationsImageMeta()
+    {
+        return [
+            'hero'  => $this->l('Photo — Héro (mosaïque des savoir-faire)'),
+            'final' => $this->l('Photo — Bandeau « Les futurs univers »'),
+        ];
+    }
+
+    private function creationsFormGroups()
+    {
+        $text = 'text';
+        $area = 'textarea';
+
+        return [
+            [
+                'title' => $this->l('1 · Héro'),
+                'scalars' => [
+                    ['hero_eyebrow', $this->l('Surtitre'), $text],
+                    ['hero_h1a', $this->l('Titre — début'), $text],
+                    ['hero_h1b', $this->l('Titre — mot souligné (orange)'), $text],
+                    ['hero_h2', $this->l('Sous-titre'), $area],
+                    ['hero_p1', $this->l('Paragraphe 1 (balise <b> autorisée)'), $area],
+                    ['hero_p2', $this->l('Paragraphe 2 (balise <b> autorisée)'), $area],
+                    ['hero_cta1', $this->l('Bouton 1 (vers la grille des créations)'), $text],
+                    ['hero_cta2', $this->l('Bouton 2 (vers les coopératives)'), $text],
+                    ['hero_script1', $this->l('Note manuscrite — ligne 1'), $text],
+                    ['hero_script2', $this->l('Note manuscrite — ligne 2 (soulignée)'), $text],
+                ],
+                'repeat' => [],
+                'images' => ['hero'],
+            ],
+            [
+                'title' => $this->l('2 · La transition'),
+                'scalars' => [
+                    ['tr_h1', $this->l('Titre — ligne 1'), $text],
+                    ['tr_h2', $this->l('Titre — ligne 2 (orange)'), $text],
+                    ['tr_p1', $this->l('Paragraphe 1'), $area],
+                    ['tr_p2', $this->l('Paragraphe 2'), $area],
+                    ['tr_p3', $this->l('Paragraphe 3'), $area],
+                    ['tr_link', $this->l('Lien « Notre modèle »'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'steps', 'label' => $this->l('Étapes de la transition (4 — icône fixe selon la position, balise <b> autorisée)'), 'cols' => [['t', $this->l('Libellé'), $area]]],
+                ],
+                'images' => [],
+            ],
+            [
+                'title' => $this->l('3 · Découvrez leurs créations'),
+                'scalars' => [
+                    ['cr_eyebrow', $this->l('Surtitre'), $text],
+                    ['cr_h', $this->l('Titre (balise <em> autorisée — souligné)'), $area],
+                    ['cr_all', $this->l('Libellé du filtre « Tous »'), $text],
+                    ['cr_cta', $this->l('Bouton « Voir toutes les créations »'), $text],
+                    ['cr_empty', $this->l('Message quand aucun produit n\'est disponible'), $area],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Les filtres sont les sous-catégories actives et non vides de « Univers du Maroc » : classez les produits depuis Catalogue ▸ Catégories et le filtre apparaît tout seul. Les produits affichés sont les meilleures ventes de la famille sélectionnée.'),
+            ],
+            [
+                'title' => $this->l('4 · Découvrez les coopératives'),
+                'scalars' => [
+                    ['co_eyebrow', $this->l('Surtitre'), $text],
+                    ['co_h', $this->l('Titre (balise <em> autorisée — souligné)'), $area],
+                    ['co_p', $this->l('Sous-titre'), $area],
+                    ['co_badge', $this->l('Ruban des cartes'), $text],
+                    ['co_count', $this->l('Libellé du compteur (après le nombre)'), $text],
+                    ['co_link', $this->l('Lien des cartes'), $text],
+                    ['co_cta', $this->l('Bouton « Voir toutes les coopératives »'), $text],
+                ],
+                'repeat' => [],
+                'images' => [],
+                'note' => $this->l('Les coopératives affichées sont celles de CooperativeMaker qui vendent le plus de produits ; elles se gèrent depuis son propre onglet.'),
+            ],
+            [
+                'title' => $this->l('5 · Les futurs univers'),
+                'scalars' => [
+                    ['fu_eyebrow', $this->l('Surtitre'), $text],
+                    ['fu_h', $this->l('Titre (balise <em> autorisée)'), $area],
+                    ['fu_p', $this->l('Texte (balises <b> et <em> autorisées)'), $area],
+                    ['fu_strong', $this->l('Phrase de clôture'), $text],
+                    ['fu_cta', $this->l('Bouton'), $text],
+                ],
+                'repeat' => [],
+                'images' => ['final'],
+            ],
+        ];
+    }
+
+    private function renderCreationsForm()
+    {
+        $langs = Language::getLanguages(true);
+        $perLang = [];
+        foreach ($langs as $l) {
+            $perLang[(int) $l['id_lang']] = $this->getCreationsStored((int) $l['id_lang']);
+        }
+
+        $groups = $this->creationsFormGroups();
+        $imgMeta = $this->creationsImageMeta();
+        $imgMap = json_decode(Configuration::get('TWIZA_CREATIONS_IMG'), true) ?: [];
+
+        foreach ($groups as &$g) {
+            $imgs = [];
+            foreach ($g['images'] as $slot) {
+                $imgs[] = $this->boImageField('creations', $slot, isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot, isset(self::CREATIONS_IMG_SLOTS[$slot]) ? self::CREATIONS_IMG_SLOTS[$slot] : '', $imgMap);
+            }
+            $g['images'] = $imgs;
+        }
+        unset($g);
+
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=creations',
+            'tw_langs' => $langs,
+            'tw_ref_lang' => (int) $langs[0]['id_lang'],
+            'tw_groups' => $groups,
+            'tw_values' => $perLang,
+            'tw_page_url' => $this->context->link->getCMSLink(self::CREATIONS_CMS),
+            'tw_panel_title' => $this->l('Les créations TWIZA'),
+            'tw_submit_name' => 'submitTwizaCreations',
+            'tw_terr' => '',
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/configure.tpl');
+    }
+
+    private function saveCreations()
+    {
+        $langs = Language::getLanguages(true);
+        $post = Tools::getValue('m');
+        if (!is_array($post)) {
+            $post = [];
+        }
+        $scalarKeys = $this->creationsScalarKeys();
+        $repeatables = $this->creationsRepeatables();
+
+        $values = [];
+        foreach ($langs as $l) {
+            $id = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($scalarKeys as $k) {
+                $rec[$k] = isset($post[$k][$id]) ? trim($post[$k][$id]) : '';
+            }
+            foreach ($repeatables as $grp => $cols) {
+                $rec[$grp] = [];
+                $rows = isset($post[$grp]) && is_array($post[$grp]) ? $post[$grp] : [];
+                foreach ($rows as $row) {
+                    $r = [];
+                    foreach ($cols as $c) {
+                        $r[$c] = isset($row[$c][$id]) ? trim($row[$c][$id]) : '';
+                    }
+                    $rec[$grp][] = $r;
+                }
+            }
+            $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
+        }
+        Configuration::updateValue('TWIZA_CREATIONS', $values);
+
+        $imgMap = json_decode(Configuration::get('TWIZA_CREATIONS_IMG'), true) ?: [];
+        $errors = [];
+        $imgMap = $this->applyImgUploads('creations', array_keys(self::CREATIONS_IMG_SLOTS), $imgMap, $errors);
+        Configuration::updateValue('TWIZA_CREATIONS_IMG', json_encode($imgMap, JSON_UNESCAPED_UNICODE));
+
+        if ($errors) {
+            return $this->displayError(implode('<br>', $errors));
+        }
+
+        return $this->displayConfirmation($this->l('Contenu de « Les créations TWIZA » enregistré.'));
+    }
+
+    /** The page's copy, FR + AR. Anything the BO leaves blank falls back here. */
+    private function creationsDefaults($iso)
+    {
+        if ($iso === 'ar') {
+            return [
+                'hero_eyebrow' => 'عالم المغرب',
+                'hero_h1a' => 'إبداعات',
+                'hero_h1b' => 'تويزا',
+                'hero_h2' => 'مهاراتٌ التقيناها على امتداد حكايتنا.',
+                'hero_p1' => 'قبل أن تبني «تويزا» عوالمها الترابية، واكبت وعملت مع حرفيين وتعاونيات من مختلف جهات المغرب.',
+                'hero_p2' => 'يجمع هذا الفضاء إبداعاتهم ويواصل منحها الظهور الذي تستحقه، في انتظار اندماجها التدريجي في عوالم «تويزا» المقبلة.',
+                'hero_script1' => 'نموذجنا الجديد لا يمحو حكايتنا.',
+                'hero_script2' => 'بل يُطيلها.',
+                'hero_cta1' => 'اكتشف إبداعاتهم',
+                'hero_cta2' => 'شاهد التعاونيات',
+                'tr_h1' => 'كانوا بالفعل جزءًا من تويزا.',
+                'tr_h2' => 'ويواصلون المغامرة معنا.',
+                'tr_p1' => 'على امتداد برامجنا وأعمالنا في المناطق، التقينا وواكبنا وأدمجنا في «تويزا» تعاونياتٍ وحرفيين بمهاراتٍ متعددة.',
+                'tr_p2' => 'اليوم، تتطوّر «تويزا» نحو نموذجٍ منظَّمٍ حول المناطق والشُّعب الرمزية والعوالم المهيكلة.',
+                'tr_p3' => 'وقد اخترنا الحفاظ على ظهور هؤلاء الشركاء التاريخيين ومواصلة تثمين إبداعاتهم خلال هذه المرحلة الانتقالية.',
+                'tr_link' => 'اعرف المزيد عن نموذجنا',
+                'steps' => [
+                    ['t' => 'حرفيون وتعاونيات تمّت مواكبتهم في كل أنحاء المغرب'],
+                    ['t' => 'فضاء <b>إبداعات تويزا</b> من أجل ظهورهم'],
+                    ['t' => 'بناءٌ تدريجيٌّ <b>لعوالم جديدة</b>'],
+                    ['t' => 'الاندماج في عالَمهم الترابي أو في شُعبتهم'],
+                ],
+                'cr_eyebrow' => 'الأكثر مبيعًا',
+                'cr_h' => 'اكتشف <em>إبداعاتهم</em>',
+                'cr_all' => 'الكل',
+                'cr_cta' => 'شاهد كل الإبداعات',
+                'cr_empty' => 'لا توجد إبداعات متاحة في هذه الفئة حاليًا.',
+                'co_eyebrow' => 'شركاؤنا',
+                'co_h' => 'اكتشف <em>التعاونيات</em>',
+                'co_p' => 'خلف كل إبداعٍ نساءٌ ورجالٌ ومهارات.',
+                'co_badge' => 'شريك تويزا',
+                'co_count' => 'منتجًا متاحًا',
+                'co_link' => 'اكتشف التعاونية',
+                'co_cta' => 'شاهد كل التعاونيات',
+                'fu_eyebrow' => 'انتقالٌ نحو',
+                'fu_h' => 'عوالم <em>تويزا</em> المقبلة',
+                'fu_p' => 'مع <b>تفعيل المناطق والشُّعب</b>، سينضمّ هؤلاء الحرفيون والتعاونيات <b>تدريجيًا</b> إلى العوالم الموافقة لمنطقتهم ومهارتهم.',
+                'fu_strong' => 'حكايتهم مستمرّة. معًا.',
+                'fu_cta' => 'اكتشف عوالمنا',
+            ];
+        }
+
+        return [
+            'hero_eyebrow' => 'Univers du Maroc',
+            'hero_h1a' => 'Les créations',
+            'hero_h1b' => 'TWIZA',
+            'hero_h2' => 'Des savoir-faire rencontrés au fil de notre histoire.',
+            'hero_p1' => "Avant de construire ses univers territoriaux, TWIZA a accompagné et travaillé avec des artisans et coopératives issus de différentes régions du Maroc.",
+            'hero_p2' => "Cet espace rassemble leurs créations et continue de leur offrir la visibilité qu'elles méritent, en attendant leur intégration progressive dans les futurs univers TWIZA.",
+            'hero_script1' => "Notre nouveau modèle n'efface pas notre histoire.",
+            'hero_script2' => 'Il la prolonge.',
+            'hero_cta1' => 'Découvrir leurs créations',
+            'hero_cta2' => 'Voir les coopératives',
+            'tr_h1' => 'Ils faisaient déjà partie de TWIZA.',
+            'tr_h2' => "Ils continuent l'aventure avec nous.",
+            'tr_p1' => "Au fil de nos programmes et de nos actions sur les territoires, nous avons rencontré, accompagné et intégré à TWIZA des coopératives et artisans aux savoir-faire multiples.",
+            'tr_p2' => "Aujourd'hui, TWIZA évolue vers un modèle organisé autour des territoires, des filières emblématiques et d'univers structurés.",
+            'tr_p3' => "Nous avons choisi de préserver la visibilité de ces partenaires historiques et de continuer à valoriser leurs créations pendant cette transition.",
+            'tr_link' => 'En savoir plus sur notre modèle',
+            'steps' => [
+                ['t' => 'Artisans et coopératives accompagnés partout au Maroc'],
+                ['t' => 'Espace <b>Les créations TWIZA</b> pour leur visibilité'],
+                ['t' => 'Construction progressive des <b>nouveaux univers</b>'],
+                ['t' => 'Intégration dans leur univers territorial ou filière'],
+            ],
+            'cr_eyebrow' => 'Meilleures ventes',
+            'cr_h' => 'Découvrez <em>leurs créations</em>',
+            'cr_all' => 'Tous',
+            'cr_cta' => 'Voir toutes les créations',
+            'cr_empty' => "Aucune création disponible dans cette famille pour le moment.",
+            'co_eyebrow' => 'Nos partenaires',
+            'co_h' => 'Découvrez les <em>coopératives</em>',
+            'co_p' => 'Derrière chaque création, des femmes, des hommes et des savoir-faire.',
+            'co_badge' => 'Partenaire TWIZA',
+            'co_count' => 'produits disponibles',
+            'co_link' => 'Découvrir la coopérative',
+            'co_cta' => 'Voir toutes les coopératives',
+            'fu_eyebrow' => 'Une transition vers',
+            'fu_h' => 'Les futurs <em>univers TWIZA</em>',
+            'fu_p' => "Au fur et à mesure de <b>l'activation des territoires et des filières</b>, ces coopératives et artisans <b>rejoindront progressivement</b> les univers correspondant à leur territoire et à leur savoir-faire.",
+            'fu_strong' => 'Leur histoire continue. Ensemble.',
+            'fu_cta' => 'Découvrir nos univers',
+        ];
     }
 
     /* =====================================================================
