@@ -618,6 +618,58 @@
     window.prestashop.blockcart.showModal = show;
   }
 
+  /* ---------------------------------------------------------------
+     Filter toggle — brief « Améliorations design de la Marketplace » pt.5.
+     « Afficher les filtres » renders at every breakpoint (see
+     catalog/_partials/products-top.tpl). The boundary is 768px, not 992:
+     classic binds the same button to its own drawer by toggling
+     hidden-sm-down, which only bites below 768px. Below that we stay out of
+     the way; from 768px up there is no drawer — the sidebar is simply always
+     there — so we collapse it and let the gallery run the full width. Guard
+     at 992 instead and the button is dead between 768 and 991, where our
+     handler declines and classic's class toggle is inert.
+     The label follows the state AND the viewport, so it never lies: below
+     768px the drawer is closed at rest, so the button offers to open it.
+     --------------------------------------------------------------- */
+  function filterToggle() {
+    var btn = document.getElementById('search_filter_toggler');
+    if (!btn || !btn.classList.contains('tw-ctrlbar__filters')) return;
+
+    var DESKTOP = '(min-width: 768px)';
+    var show = btn.getAttribute('data-label-show') || '';
+    var hide = btn.getAttribute('data-label-hide') || '';
+    var label = btn.querySelector('.tw-ctrlbar__filters-label');
+
+    function isDesktop() {
+      return window.matchMedia && window.matchMedia(DESKTOP).matches;
+    }
+
+    function paint() {
+      // below 768px the sidebar is classic's drawer, closed at rest, so the
+      // button always offers to open it; from 768px up it tracks our own state
+      var open = isDesktop() && !document.body.classList.contains('tw-filters-off');
+      if (label) label.textContent = open ? hide : show;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      if (!isDesktop()) return;            // leave the mobile drawer to classic
+      document.body.classList.toggle('tw-filters-off');
+      paint();
+    });
+
+    // a resize across the breakpoint must not strand the page with a hidden
+    // sidebar and a mobile drawer that never knew about it
+    window.addEventListener('resize', function () {
+      if (!isDesktop()) {
+        document.body.classList.remove('tw-filters-off');
+      }
+      paint();
+    });
+
+    paint();
+  }
+
   ready(function () {
     sbw();
     counters();
@@ -630,5 +682,6 @@
     scrollReveal();
     coverFrames();
     selRails();
+    filterToggle();
   });
 })();

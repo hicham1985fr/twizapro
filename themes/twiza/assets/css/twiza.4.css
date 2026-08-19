@@ -4023,6 +4023,45 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
 @media (prefers-reduced-motion:reduce){
   .tw-toast{ transition:opacity .01s linear, visibility 0s; transform:none; }
 }
+
+/* ============================================================
+   MARKETPLACE listing — brief « Améliorations design de la Marketplace »
+   pt.2 (filter panel), pt.3 (duplicate nav removed via an empty
+   ps_categorytree override) and pt.5 (product control bar).
+   ============================================================ */
+
+/* ---- pt.5 · control bar: count · sort · Afficher les filtres ---- */
+#js-product-list-top.tw-ctrlbar{ display:flex; align-items:center; justify-content:space-between;
+  flex-wrap:wrap; gap:12px 18px; margin:0 0 1.15rem; padding:0 0 .95rem;
+  border-bottom:1px solid var(--line); }
+.tw-ctrlbar__count{ display:flex; align-items:center; gap:9px; color:var(--ink);
+  font-size:14.5px; font-weight:600; }
+.tw-ctrlbar__ico{ width:17px; height:17px; flex:none; color:var(--muted); }
+.tw-ctrlbar__tools{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-inline-start:auto; }
+/* classic prints the sort control inside .products-sort-order wrapped in bootstrap
+   columns — unwrap it so it sits on our flex row without a stray 100% width */
+.tw-ctrlbar .products-sort-order{ padding:0; margin:0; width:auto; max-width:none; flex:0 0 auto; }
+.tw-ctrlbar .products-sort-order .select-title{ display:inline-flex; align-items:center; gap:8px;
+  background:#fff; border:1px solid var(--line); border-radius:100px; padding:9px 14px;
+  color:var(--ink); font-size:14px; box-shadow:none; min-width:0; }
+.tw-ctrlbar .products-sort-order .select-title:hover{ border-color:var(--accent); }
+.tw-ctrlbar__filters{ display:inline-flex; align-items:center; gap:8px;
+  background:#fff; border:1px solid var(--line); border-radius:100px; padding:9px 16px;
+  color:var(--ink); font-size:14px; font-weight:600; line-height:1; cursor:pointer;
+  box-shadow:none; text-transform:none; letter-spacing:0;
+  transition:border-color .25s var(--ease), background .25s var(--ease), color .25s var(--ease); }
+.tw-ctrlbar__filters:hover,.tw-ctrlbar__filters:focus{ border-color:var(--accent); background:var(--orange-tint); color:var(--accent-deep); }
+.tw-ctrlbar__filters .tw-ctrlbar__ico{ color:currentColor; }
+.tw-ctrlbar__showing{ flex:1 0 100%; color:var(--muted); font-size:13px; text-align:center; }
+
+/* From 768px up — classic's own drawer owns everything below, so this is
+   exactly where our collapse takes over. The button hides the sidebar and the
+   gallery runs the full width. */
+@media (min-width:768px){
+  body.tw-filters-off #left-column{ display:none; }
+  body.tw-filters-off #content-wrapper{ flex:0 0 100%; max-width:100%; }
+}
+
 /* ============================================================
    COMPTE CLIENT — « Votre compte » dashboard
    Brief « Modifications UX Compte Client » (13 août 2026) §1.
