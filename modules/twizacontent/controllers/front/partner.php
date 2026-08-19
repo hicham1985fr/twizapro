@@ -53,6 +53,18 @@ class TwizacontentPartnerModuleFrontController extends ModuleFrontController
             'consent' => false,
         ];
 
+        // A CTA may name the profile it speaks for: « Rejoindre l'écosystème
+        // TWIZA » on the artisans page is a maker knocking, so the select
+        // arrives already set to « Artisan / Coopérative » rather than asking
+        // again what the visitor just clicked. Only a value from the known
+        // vocabulary is taken, so the parameter cannot put anything else into
+        // the form — and postProcess() rebuilds twValues from the POST, so a
+        // failed submission still comes back with what was actually typed.
+        $twProfile = (string) Tools::getValue('profil');
+        if ($twProfile !== '' && in_array($twProfile, TwizaPartner::profiles(), true)) {
+            $this->twValues['profile'] = $twProfile;
+        }
+
         if (Tools::getValue('envoi') === 'ok') {
             $ref = (string) Tools::getValue('ref');
             // Only ever echoed inside the confirmation panel — keep it to the
