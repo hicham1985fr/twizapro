@@ -64,13 +64,23 @@
 
 <article class="product" data-id-product="{$product.id_product}">
   <div class="product__media">
-    {* CooperativeMaker: show a badge for each cooperative the product is assigned to. *}
-    {if !empty($product.cooperatives)}
-      {foreach from=$product.cooperatives item="coop"}
-        <a class="product__coop-badge" href="{$coop.url|escape:'html':'UTF-8'}">{$coop.name|escape:'html':'UTF-8'}</a>
-      {/foreach}
-    {elseif !empty($product.manufacturer_name)}
-      <span class="product__tag">{$product.manufacturer_name}</span>
+    {* CooperativeMaker: show a badge for each cooperative the product is assigned to.
+     *
+     * TEMPORARY: $twcHideCoopTag hides the maker tag on every card. It covers
+     * the manufacturer fallback too — that branch is NOT a second opinion, it
+     * is what renders once the cooperative branch goes quiet, and the only
+     * manufacturer in the catalogue is the test record « Sous teste » on two
+     * products. Hiding one without the other swaps a cooperative name for a
+     * test string. Set the flag to false to bring both back. *}
+    {assign var=twcHideCoopTag value=true}
+    {if !$twcHideCoopTag}
+      {if !empty($product.cooperatives)}
+        {foreach from=$product.cooperatives item="coop"}
+          <a class="product__coop-badge" href="{$coop.url|escape:'html':'UTF-8'}">{$coop.name|escape:'html':'UTF-8'}</a>
+        {/foreach}
+      {elseif !empty($product.manufacturer_name)}
+        <span class="product__tag">{$product.manufacturer_name}</span>
+      {/if}
     {/if}
 
     <div class="product__flags">
