@@ -10,6 +10,231 @@ We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish
 
 ---
 
+## ▶ THE FOUR 13-AUGUST BRIEFS — remaining-work ledger (verified 2026-08-16)
+
+The four `.docx` in `shots/` dated 13 August 2026 are the current work queue. Read them with
+`unzip -p shots/<f>.docx word/document.xml` — there is **no python3, pandoc or libreoffice on
+this host**. Each carries a reference mockup under `word/media/`, worth extracting before
+starting the section it illustrates.
+
+**All four are closed or worked through. Brief 3 (compte client) was taken on 2026-08-19: seven of its eight sections are done; what remains is listed under « Order of work » below.**
+
+**How this ledger was verified (2026-08-16):** every item below was checked against the
+source `.docx` *and* against the tree or the live HTML — `curl` on `/fr/2-accueil` and on a
+product page, `find` over `themes/twiza/templates`, and greps of `twiza.4.css`. It is not a
+transcription of an earlier status list; three items that older ledgers called "not started"
+turned out to be shipped or half-shipped. **Anything below marked "not re-verified" is the
+brief's own finding**, kept because the account area is login-gated and this pass would not
+create an account or place an order on a live shop to see it.
+
+### 1. `TWIZA_Remarques_Politiques_Checkout_v4` — ✅ CLOSED (5/5)
+The COD quick-order 500, « Continuer mes achats » → Marketplace, the three policy rows
+clickable across their whole surface with hover (plus the new CMS 15 « Politique de
+sécurité »), the header heart opening the favourites drawer, and the card hearts actually
+saving. Nothing owed.
+
+**Verified live 2026-08-16:** the product page renders all three reassurance rows as real
+`<a class="br-row br-row--link">` to **three distinct** CMS pages — `15-politique-de-securite`,
+`1-Livraison`, `9-politique-retour-remboursement` (no generic destination, which the brief
+names explicitly) — from the override at
+`themes/twiza/modules/blockreassurance/views/templates/hook/displayBlockProduct.tpl`. The
+drawer ships on the listing (`#tw-fav` panel + backdrop + `#tw-fav-open` opener, bound in
+`custom.4.js`) and every card carries a `button.wish[data-wish]`. « Continuer mes achats »
+resolves through `getCategoryLink(Configuration::get('PS_HOME_CATEGORY'))` in
+`quickorder/controllers/front/success.php` — the Marketplace, read from config, not
+hardcoded as 2. The 500 itself is **not re-testable here**: placing an order on twiza.pro
+fires real WhatsApp notifiers, so it stays verified by its fix commits only.
+
+### 2. `TWIZA_Ameliorations_Design_Marketplace` — ✅ CLOSED (12/12, 2026-08-19)
+On `/fr/2-accueil` and `/ar/2-accueil`. The five items this ledger carried as open or
+part-done were finished on 2026-08-19 and verified in the rendered HTML of **both**
+languages; the seven already shipped were re-checked at the same time and still hold
+(12 cards, 12 hearts, 3-up grid, struck old prices, promo badges, hover, art direction).
+
+**1. Bannière** — height cut from `clamp(230px,24vw,320px)` to `clamp(168px,17vw,232px)`
+(mobile `clamp(200px,44vw,280px)` → `clamp(148px,30vw,200px)`), so the band reads wide and
+short as the mockup does. The accroche was never a template gap: `category-header.tpl`
+always had the slot and **the category description was empty in BO**. It now holds
+« Découvrez des créations authentiques faites main par nos artisans et coopératives
+partenaires. » in FR and its AR counterpart — edit at BO ▸ Catalogue ▸ Catégories ▸
+Marketplace, not in the theme.
+
+**2. Filtres** — `themes/twiza/modules/ps_facetedsearch/views/templates/front/catalog/facets.tpl`.
+⚠ The override that matters is the **module's** template, not classic's
+`catalog/_partials/facets.tpl`: ps_facetedsearch renders its own file and iterates
+`$displayedFacets` (classic's iterates `$facets`), so a theme `_partials/facets.tpl` is
+never reached on this shop — the first attempt at this item was written there and rendered
+nothing. One panel head (« Filtres » / « عوامل التصفية ») carries « Réinitialiser » at the
+far end; it is a real clear-all button when a filter is active and an inert muted span when
+none is, so the control never shifts position. Facet titles print once instead of twice
+(classic printed a `hidden-sm-down` copy plus a mobile copy — that is what made the panel
+tall). The four facets are untouched (Catégories, Disponibilité, Sélections, Prix), and the
+module's own hooks are preserved verbatim: `#search_filters`, `data-type` / `data-name`,
+`facet_{id}`, `js-search-link`, and the whole `faceted-slider` block with its
+`data-slider-*` attributes. Verified: filtering still narrows the listing (934 → 911
+créations on « Catégories · Art du Maroc ») and the active-filter chips still render.
+
+**3. Doublon de navigation** — removed via an **empty** `ps_categorytree` hook template at
+`themes/twiza/modules/ps_categorytree/views/templates/hook/ps_categorytree.tpl`, not by
+unhooking the module. The removal therefore travels with the theme and is one file deletion
+away from being undone; BO ▸ Design ▸ Positions still lists the module on `displayLeftColumn`.
+
+**4. Sous-catégories** — now horizontal rows: square thumbnail, then name + short
+description, arrow pinned at the end; two per row on desktop, one below 560px. The
+description is the native category description, `strip_tags`-ed and truncated to 95 chars,
+so a category without one simply renders without it and the row keeps its shape.
+**Art du Maroc (186) had no description in either language** and got one. A pre-existing
+typo surfaced when the descriptions became visible: Art du Métal's Arabic text began
+« كتشفوا » (missing alif) — fixed in the DB.
+
+**5. Barre de contrôle** — `themes/twiza/templates/catalog/_partials/products-top.tpl`.
+The count reads « N créations » / « N إبداعاً », the unit the brief and the mockup both use,
+not classic's « Il y a N produits. ». « Afficher les filtres » renders at **every**
+breakpoint, and **the boundary between the two mechanisms is 768px, not 992** — corrected
+2026-08-19 after a probe found the button dead between 768 and 991. Classic binds the same
+button to its own drawer, but it does so by toggling `hidden-sm-down`, which stops biting at
+768px; guarding `filterToggle()` at 992 left a band where our handler declined and classic's
+class toggle did nothing. Below 768px classic's drawer owns the button and the theme stays
+out of the way; from 768px up `filterToggle()` in `custom.4.js` toggles `body.tw-filters-off`,
+which hides `#left-column` and lets `#content-wrapper` run full width. The label follows the
+state **and the viewport** (« Afficher » ⇄ « Masquer »), so it never offers to hide something
+already hidden, and a resize back below the breakpoint clears the class so the two mechanisms
+cannot strand each other.
+
+**Measured at five widths** (`probe-filters.mjs`, untracked at root), reading
+`#search_filters_wrapper` — not `#left-column`, which is `col-xs-12` and stays full-width even
+when its inner wrapper is hidden, so measuring it reports a visible sidebar that is not there:
+
+| width | at rest | after the click |
+|---|---|---|
+| 1440 / 900 / 800 | filters shown, « Masquer les filtres » | filters hidden, content full width, « Afficher les filtres » |
+| 600 / 390 | filters hidden, « Afficher les filtres » | classic's drawer: filters shown, `#content-wrapper` hidden |
+
+**Deliberately not built:** the mockup's orange « Voir les résultats » button at the foot of
+the filter panel. Filters apply on click, so the button would be a no-op; item 2's text asks
+only for compactness, legibility, « Réinitialiser » and the four facets. Say the word if it
+is wanted as a mobile-only "apply and close".
+### 3. `TWIZA_Modifications_UX_Compte_Client_13_Aout_2026` — ✅ 7 of 8 sections closed (2026-08-19)
+
+Worked through on 2026-08-19. Everything below was verified against the live shop as a
+throwaway probe customer (`php probe-fav-setup.php up` … `down`, no order ever placed),
+and the probe scripts are `probe-reorder.php`, `probe-orderdetail.php`,
+`probe-rgpdpdf.php`, `shot-acct.mjs`, `shot-avoirs.mjs` (untracked, root).
+
+| § | Item | State |
+|---|---|---|
+| 3 · 4 · 8 | « Commander à nouveau » → panier (❌ Prioritaire) | ✅ `override/controllers/front/OrderController.php` |
+| 1 | Dashboard: six cards, FR/AR labels, CTA Marketplace, RGPD séparé | ✅ `themes/twiza/templates/customer/my-account.tpl` |
+| 5 | « Mes avoirs »: état vide + CTA | ✅ `customer/order-slip.tpl` + `_partials/tw-empty.tpl` |
+| 4 | Double affichage du suivi | ✅ `customer/order-detail.tpl` |
+| 2 | Texte CGV anglais / newsletter précochée | ✅ traduit · ⚠ pré-cochage non reproduit |
+| 6 | Export CSV à tester | ✅ testé, il fonctionne |
+| 7 | Export PDF — six points | ✅ 5 sur 6 · ⏳ 7d bloqué sur un numéro |
+
+**§3/§4/§8 — the reorder.** PrestaShop duplicates the order's cart and redirects to
+`controller=order`, which on this shop is the address step. The override intercepts
+`submitReorder`, keeps core's duplication verbatim (ownership check included) and redirects
+to the cart. It also **consumes the parameter**, or `OrderControllerCore::postProcess()`
+would duplicate the cart a second time and stack the same error twice. `thecheckout` carries
+its own reorder handler and is **inactive** (`ps_module.active = 0`); switching it on needs
+the same change. Overrides required `var/cache/prod/class_index.php` to be deleted once.
+*Verified:* 30 assertions — the class index points at the override, the destination URL is a
+live cart page in FR and AR, a real order's cart duplicates with identical lines and is
+rolled back leaving the shop with exactly as many carts as before, and a refused reorder
+records one error, not two. **Not verified by clicking:** the success path end to end, which
+would need an order owned by a throwaway customer — this shop does not get test orders.
+
+**§1 — the dashboard.** Classic's seven bare links (two still English, « My wishlists »
+leading to blockwishlist's Vue page that this theme never boots) are replaced by the
+mockup's six cards. « Mes favoris » is a **button** that opens the favourites drawer, so
+`favorites()` in `custom.4.js` now binds openers by delegation (`#tw-fav-open,
+[data-fav-open]`). `displayCustomerAccount` is still called: the two anchors we render
+ourselves are stripped out of its output and anything else a module adds still prints below
+the grid — `twizasolidarity` also sits on that hook and printed nothing for this customer.
+The RGPD row's href is pulled out of the hook's own output, so an uninstalled psgdpr takes
+the row with it. The mockup's still-life is not in the repo; the hero halo carries the
+khatem instead, and the greeting's 👋 is drawn because an emoji is a font the shop does not
+ship. Shots: `shots/acct-{fr,ar}-{1440,390}.png`.
+
+**§2 — identity.** The English « I agree to the terms and conditions and the privacy
+policy » was **not a template string**: psgdpr stores the consent text per language in
+`PSGDPR_CREATION_FORM` / `PSGDPR_CUSTOMER_FORM`, and all six values held the English preset.
+FR and AR now hold « J'accepte les conditions générales et la politique de confidentialité »
+and « أوافق على الشروط العامة وسياسة الخصوصية » — **a configuration change, not code**; edit
+at BO ▸ RGPD ▸ Consentement. The **newsletter pre-check did not reproduce**: the registration
+form renders `<input name="newsletter" type="checkbox" value="1">` with no `checked`, and the
+identity page shows the customer's own stored value, which is what it should do. If the
+owner saw it ticked, it was a customer who had subscribed — say so and it will be re-opened.
+
+**§6 — the CSV.** Downloads, 200, `personalData-YYYY-MM-DD.csv`. Content is correct French,
+**UTF-16LE with a BOM and tab-separated** (`application/x-msexcel`) — it opens cleanly in
+Excel, and as mojibake in anything that trusts the `.csv` extension. Not in the brief; worth
+a decision. It also carried the same `0000-00-00` / age 0 defect as the PDF, now fixed for
+both at once.
+
+**§7 — the PDF.** (a) the status prefix was already fixed at the source and the PDF reads the
+state name from the DB. (b) « Quick Order (COD) » and « Paiement comptant à la livraison
+(Cash on delivery) » both print « Paiement à la livraison »; the order rows are historical
+record and are untouched. (c) « Non renseignée » / « Non renseigné ». (e) the document takes
+the shop's palette, its own header and footer — the invoice and the delivery slip keep
+theirs — and the Arabic header no longer draws the logo half off the page. (f) `white-space:
+nowrap` was set on **every** cell, so long messages and referrer URLs were cut at the page
+edge; that is gone, and the connections table writes « — » where it knows nothing.
+**Also fixed in passing:** « 1 / 2 » printed as two empty boxes at the foot of *every* PDF
+this shop produces — `pdf/pagination.tpl` writes TCPDF's page-group aliases, which a unicode
+font needs wrapped in a second pair of braces. The invoice and delivery slip share that
+footer and **could not be re-rendered from the CLI** (they need the Symfony container):
+eyeball one from the back office. Shots: `shots/rgpd-pdf-{fr,ar}*.png` (Ghostscript is on
+this host; `pdftoppm` is not, and headless Chromium renders PDFs blank).
+
+**Arabic, while in there:** psgdpr shipped no `ar.php` at all, so on a shop whose default
+language is Arabic the RGPD page and the export spoke English. 70 strings added — the
+account page and every label the PDF prints. **Still English in Arabic:** the CSV export's
+own labels and the back-office tabs.
+
+#### Open on this brief
+
+1. **§7d — the support number.** The PDF footer prints `PS_SHOP_PHONE`, still the mobile
+   `+212 666-706674`. The brief asks for **STATION A's official landline**, which nobody has
+   given us. One BO value (Paramètres de la boutique ▸ Coordonnées) changes it for the PDF,
+   the invoice and the delivery slip at once.
+2. **Order-state prefixes.** State 13 is clean, but customers still read « 1 Confirmée »,
+   « 2 En cours de préparation », « 3 En cours de livraison » (states 2, 3, 4, 8, 9, 11, 12)
+   — the back office's sorting prefixes, on the customer's own order. Renaming them is an
+   operations decision (the prefixes are how the BO list sorts) and would need re-baselining
+   in `twizasolidarity`'s `OrderStateOutcomeMap`, so it is **not done**. States 14–23, 30 and
+   31 also have no Arabic name at all — they show French to Arabic customers.
+3. **« Mes bons de réduction »** still answers an empty account with classic's grey alert.
+   The empty-state partial from §5 fits it as-is; the brief only asked for avoirs.
+### 4. `TWIZA_Formulaire_Devenir_Partenaire_Redirection` — ✅ CLOSED (2026-08-16)
+Superseded ledgers still call this one "not started" — it is not. `/devenir-partenaire` is a
+real page (`modules/twizacontent/controllers/front/partner.php` + the `moduleRoutes` entry),
+and **`footer.tpl:86` now resolves through `getModuleLink('twizacontent','partner')`**, not
+the contact form. « Notre modèle » §9's path card was rewired the same round, FR + AR.
+
+**Left open on purpose, outside this brief:** there is no back-office screen listing the
+submitted requests (they arrive by mail), and « Rejoindre TWIZA » / « Voir notre impact en
+détail » on « Notre modèle » still point at the contact form.
+
+### Order of work
+**All four briefs are worked through (2026-08-19).** What is left is not a brief, it is a
+short list of decisions and one number:
+
+1. **STATION A's landline** (brief 3 §7d) — one BO value, and the PDF, the invoice and the
+   delivery slip all pick it up.
+2. **The order-state prefixes** customers read on their own orders (« 1 Confirmée »…), and
+   the states with no Arabic name at all — an operations decision, not a build.
+3. **The CSV export** is UTF-16LE/tab-separated behind a `.csv` name, and still speaks
+   English in Arabic.
+4. **« Mes bons de réduction »** can take the §5 empty state as it stands.
+5. Brief 2's deliberate non-goal, if it is ever wanted: the mockup's orange « Voir les
+   résultats » button as a mobile-only "apply and close".
+
+Everything front-office is FR **and** AR — translate in the same phase as the string, never
+after.
+
+---
+
 ## ▶ FULL AUDIT — FR/AR × desktop/mobile (2026-08-08)
 **Coverage:** 8 pages (home · category · product · notre-modèle · khémisset · bejaâd · nos-univers · panier) × FR/AR × 1440/390 = **32 page loads**, plus an interaction pass over hovers and every overlay, plus 22 screenshots in `shots/audit/`. Harnesses: `audit-pages.mjs`, `audit-interact.mjs`, `audit-interact2.mjs`, `audit-verify.mjs`, `audit-shots.mjs` (untracked, root).
 
