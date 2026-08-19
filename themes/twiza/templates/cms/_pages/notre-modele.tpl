@@ -19,8 +19,10 @@
  * `.twiza-home` (typography, .section full-bleed, .wrap, .bg-*, .eyebrow,
  * .btn--*). Page-specific components live under `.twiza-model` in twiza.4.css.
  *
- * ⚠ THE FOUR DIAGRAMS ARE FLAT ART WITH FRENCH LABELS BAKED IN (2026-08-16):
+ * ⚠ THE FOUR DIAGRAMS ARE FLAT ART WITH THEIR LABELS BAKED IN (2026-08-16):
  *   modele-ecosysteme / modele-vente-solidaire / modele-integre / modele-univers.
+ *   Two of them now have an Arabic twin (`-ar`, see $dia below); the other two
+ *   are still French-only, which is what the paragraph beneath describes.
  *   They replaced the ph/*.svg placeholders. Their labels are pixels, so they do
  *   NOT translate: an Arabic reader sees French inside the frame. The Arabic
  *   `*_dia_alt` strings are the ONLY thing that carries their content on /ar/,
@@ -45,6 +47,14 @@
   {assign var=img value="`$urls.theme_assets`img/twiza/"}
 {/if}
 {assign var=isRTL value=($language.iso_code == 'ar')}
+
+{* ---- language-twinned artwork ----
+   The schémas carry their labels painted into the pixels, so a translated one
+   is a second FILE, not a second string: `name.webp` reads in French,
+   `name-ar.webp` in Arabic. Only the two below have a twin drawn so far, so
+   only they interpolate {$dia} — appending it to a schéma whose `-ar` file does
+   not exist would break the image on /ar/ rather than leave it in French. *}
+{if $isRTL}{assign var=dia value='-ar'}{else}{assign var=dia value=''}{/if}
 
 {* ---- destinations (see §links in the handoff) ---- *}
 {assign var=uShop value=$link->getCategoryLink(2)}
@@ -382,7 +392,7 @@
           </a>
         </div>
         <figure class="mfig mfig--eco">
-          <img src="{$img}modele-ecosysteme.webp" alt="{$T.hero_dia_alt}" width="1254" height="1254" loading="eager">
+          <img src="{$img}modele-ecosysteme{$dia}.webp" alt="{$T.hero_dia_alt}" width="1254" height="1254" loading="eager">
         </figure>
       </div>
 
@@ -531,7 +541,7 @@
           </aside>
         </div>
         <figure class="mfig mfig--wheel">
-          <img src="{$img}modele-integre.webp" alt="{$T.loop_dia_alt}" width="1400" height="1050" loading="lazy">
+          <img src="{$img}modele-integre{$dia}.webp" alt="{$T.loop_dia_alt}" width="1400" height="1050" loading="lazy">
         </figure>
       </div>
 
