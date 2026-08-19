@@ -101,12 +101,53 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.6-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7-2.3c0 4.7-7 9.3-7 9.3Z"></path></svg>
     </button>
 
-    <a href="{$product.url}" class="product__imglink">
-      {if $product.cover}
-        <img src="{$product.cover.bySize.home_default.url}" alt="{if !empty($product.cover.legend)}{$product.cover.legend}{else}{$product.name|escape:'html'}{/if}" loading="lazy">
-      {else}
-        <img src="{$urls.no_picture_image.bySize.home_default.url}" alt="{$product.name|escape:'html'}" loading="lazy">
+    {* The card asked for `home_default` — 250×250 — and for nothing else, on every
+       screen. Every grid on this site draws it wider than that: 394px on the
+       homepage, 351 in search, up to 499 at a 576px viewport. So the browser was
+       inventing pixels on every card, ×1.58 on a desktop and ×3.16 on a phone,
+       which is the « les photos sont pixelisées » complaint in one line of markup.
+
+       The sharp files were already on disk — all 1412 product images have their
+       `medium_default` (452) and `large_default` (800) generated. srcset just
+       stops us choosing for the browser: it knows its own box and its own pixel
+       density, and it picks. Nothing is regenerated, nothing changes in BO.
+
+       The `w` descriptors are read from the image types rather than typed here,
+       so redefining a type in BO ▸ Design ▸ Images keeps them honest — a lying
+       descriptor is worse than no srcset at all.
+
+       `sizes` is measured, not guessed (probe-cardw.mjs across five pages and
+       thirteen viewports): ~96vw below 576px, about half the viewport up to
+       991px, a ~400px box above. It overestimates on the narrower grids — the
+       créations page draws 292px — and that only ever costs a tier, never
+       sharpness.
+
+       `loading="lazy"` stays, and it is what keeps the bigger files a cost paid
+       per screen actually looked at rather than per page opened.
+
+       ⚠ Build the srcset with {if}, never with a ternary inside a |cat: argument:
+       `value=$s|cat:($s ? ', ' : '')` is a SmartyCompilerException, and a card
+       that fails to COMPILE does not 500 — PrestaShop renders it as nothing, so
+       the listing silently loses every product. *}
+    {if $product.cover}
+      {assign var=twcImg value=$product.cover}
+    {else}
+      {assign var=twcImg value=$urls.no_picture_image}
+    {/if}
+
+    {assign var=twcSrcset value=''}
+    {foreach from=['home_default', 'medium_default', 'large_default'] item=twcSize}
+      {if !empty($twcImg.bySize[$twcSize].url) && !empty($twcImg.bySize[$twcSize].width)}
+        {if $twcSrcset != ''}{assign var=twcSrcset value=$twcSrcset|cat:', '}{/if}
+        {assign var=twcSrcset value=$twcSrcset|cat:$twcImg.bySize[$twcSize].url|cat:' '|cat:$twcImg.bySize[$twcSize].width|cat:'w'}
       {/if}
+    {/foreach}
+
+    <a href="{$product.url}" class="product__imglink">
+      <img src="{$twcImg.bySize.home_default.url}"
+           {if $twcSrcset != ''}srcset="{$twcSrcset}" sizes="(max-width: 575px) 96vw, (max-width: 991px) 48vw, 400px"{/if}
+           alt="{if $product.cover && !empty($product.cover.legend)}{$product.cover.legend}{else}{$product.name|escape:'html'}{/if}"
+           loading="lazy">
     </a>
   </div>
 
