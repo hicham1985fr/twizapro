@@ -1228,6 +1228,15 @@ label,.form-control-label{ color:var(--ink); }
    equal gap reads as cramped vertically. */
 #js-product-list .products,#products .products{ display:grid; grid-template-columns:repeat(3,1fr);
   gap:38px 26px; margin:0; }
+/* FOUR per row on the category listing from 1400px up. Scoped to #category on
+   purpose: that is the only listing running on the theme's page width, which
+   gave the product column back the ~100px bootstrap's container was holding —
+   a 4th card lands at 226px there. Search and brand listings are still on the
+   narrow container, where a 4th would squeeze every card to 182px. */
+@media (min-width:1400px){
+  #category #js-product-list .products,#category #products .products{
+    grid-template-columns:repeat(4,1fr); gap:38px 24px; }
+}
 /* A listing row is only as tall as its tallest card, and a card with a rating
    line is taller than one without. `stretch` (the grid default) then leaves the
    short card's button floating mid-air; the card fills the row instead and its
