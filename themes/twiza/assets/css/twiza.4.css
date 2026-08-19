@@ -4481,3 +4481,263 @@ textarea.tw-cf__control{ min-height:150px; resize:vertical; line-height:1.55; }
   .tw-cf__form{ max-width:none; }
   .tw-cf__send{ width:100%; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   « LES CRÉATIONS TWIZA » — CMS 16
+   The pre-territorial catalogue's own page. Built on the homepage primitives
+   (.twiza-home .section / .wrap / .eyebrow / .section-head / .btn--*); only
+   what the mockup adds lives here. RTL lives in rtl.css.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* Own hero, so the default breadcrumb + page title go (same call as CMS 10/13/14). */
+body.cms-id-16 .breadcrumb,
+body.cms-id-16 .page-header{ display:none !important; }
+body.cms-id-16 #wrapper{ padding-top:0; }
+
+/* The page speaks the Univers page's palette — it is the page that card opens,
+   and headings four shades apart were the loudest thing telling the two apart. */
+.twiza-creations{ --u-green:#22412f; }
+.twiza-creations h1,.twiza-creations h2,.twiza-creations h3{ color:var(--u-green); font-family:var(--font-head); }
+.twiza-creations h1 em,.twiza-creations h2 em{
+  color:var(--accent-deep); font-style:normal;
+  background:linear-gradient(var(--accent),var(--accent)) left bottom / 100% 3px no-repeat;
+  padding-bottom:3px;
+}
+.twiza-creations .dia{ width:14px; height:14px; color:var(--accent); flex:none; }
+
+/* ---- 1 · HERO ------------------------------------------------------- */
+/* Neither the hero nor §5 is a `.section`, so neither inherits the full-bleed
+   breakout at the top of this sheet — the same trap the Territoires and Univers
+   heroes fell into. Without it both stop at bootstrap's ~1110px container while
+   every band between them runs edge to edge. Same two margins, same scrollbar
+   correction as the shared rule. */
+.twiza-creations .chero,
+.twiza-creations .cfut{
+  margin-left:calc(50% - 50vw + var(--sbw)/2);
+  margin-right:calc(50% - 50vw + var(--sbw)/2); }
+
+/* The Univers hero's band, grid and framing, to the value: white→cream, the
+   wider `wrap-wide` box, no gap, and the band fading over the picture's inner
+   edge. The slanted cream panel it replaces was this page's alone. */
+.twiza-creations .chero{ background:linear-gradient(180deg,#fff 0%,var(--cream) 100%);
+  padding-block:clamp(40px,6vw,84px) clamp(34px,4.5vw,64px); overflow:hidden; }
+.twiza-creations .chero__grid{ display:grid; grid-template-columns:1fr 1.04fr; gap:0;
+  align-items:center; }
+.twiza-creations .chero__text{ display:flex; flex-direction:column; justify-content:center;
+  padding-inline-end:clamp(28px,4vw,64px); position:relative; z-index:2; }
+.twiza-creations .chero__h1{ font-size:clamp(34px,4.4vw,58px); line-height:1.06;
+  margin:20px 0 0; letter-spacing:-.01em; }
+.twiza-creations .chero__rule{ display:flex; align-items:center; gap:8px; margin:22px 0 0; }
+.twiza-creations .chero__rule i{ width:44px; height:3px; border-radius:3px; background:var(--u-green); }
+.twiza-creations .chero__rule i.o{ background:var(--accent); }
+.twiza-creations .chero__rule svg{ width:16px; height:16px; color:var(--accent); }
+.twiza-creations .chero__lead{ font-family:var(--font-head); font-weight:600; color:var(--u-green);
+  font-size:clamp(18px,1.7vw,23px); line-height:1.32; margin:22px 0 0; max-width:28ch; }
+.twiza-creations .chero__p{ color:var(--muted); font-size:16px; line-height:1.72;
+  margin:16px 0 0; max-width:540px; }
+.twiza-creations .chero__cta{ display:flex; flex-wrap:wrap; gap:14px; margin-top:30px; }
+
+/* The mosaic is ONE photograph already cut into eight tiles: cropping it to
+   whatever height the copy sets — which is what a stretched row does — ate the
+   outer column and the bottom row. It keeps its own 1600:853 instead and sits
+   centred in its half, so every tile prints. A replacement photo of another
+   shape crops to that frame, like every other hero on the site. */
+.twiza-creations .chero__media{ display:flex; flex-direction:column; justify-content:center; }
+.twiza-creations .chero__frame{ position:relative; display:block; }
+.twiza-creations .chero__frame img{ display:block; width:100%; aspect-ratio:1600/853;
+  object-fit:cover; }
+.twiza-creations .chero__frame::after{ content:""; position:absolute; inset:0; z-index:1;
+  pointer-events:none;
+  background:linear-gradient(90deg, var(--cream) 0%, rgba(251,247,240,.35) 16%, rgba(251,247,240,0) 42%); }
+
+/* the hand-written closing line: the house has no script face (see .mscript) */
+.twiza-creations .chero__script{ margin-top:18px; display:flex; flex-direction:column;
+  align-items:flex-end; gap:2px; font-family:var(--font-head); font-style:italic;
+  color:var(--accent); font-size:clamp(14px,1.25vw,17px); line-height:1.5; text-align:end; }
+.twiza-creations .chero__swash{ position:relative; padding-bottom:12px; }
+.twiza-creations .chero__swash svg{ position:absolute; inset-inline-start:0; bottom:0;
+  width:100%; height:9px; color:var(--accent); }
+
+/* ---- 2 · LA TRANSITION ---------------------------------------------- */
+.twiza-creations .ctrans__grid{ display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);
+  gap:clamp(28px,5vw,72px); align-items:center; }
+.twiza-creations .ctrans__h{ font-family:var(--font-head); font-size:clamp(19px,2vw,25px);
+  line-height:1.28; margin:0 0 20px; }
+.twiza-creations .ctrans__h b{ display:block; font-weight:700; text-transform:uppercase;
+  letter-spacing:.01em; }
+.twiza-creations .ctrans__h b.o{ color:var(--accent); }
+.twiza-creations .ctrans__text p{ color:var(--muted); font-size:15px; line-height:1.75; margin:0 0 14px; }
+.twiza-creations .ctrans__link{ display:inline-flex; align-items:center; gap:8px; margin-top:6px;
+  color:var(--accent); font-weight:600; font-size:14.5px; }
+.twiza-creations .ctrans__link:hover{ color:var(--accent-deep); }
+
+/* the four-step axis: a dashed rule with a dot per step, arrows between icons */
+.twiza-creations .cflow{ list-style:none; margin:0; padding:0;
+  display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); }
+.twiza-creations .cflow__i{ display:grid; grid-template-rows:auto auto 1fr;
+  justify-items:center; text-align:center; }
+.twiza-creations .cflow__ic{ position:relative; display:grid; place-items:center;
+  width:64px; height:64px; color:var(--accent); }
+.twiza-creations .cflow__ic > svg{ width:44px; height:44px; }
+.twiza-creations .cflow__arr{ position:absolute; inset-inline-end:100%; top:50%;
+  transform:translateY(-50%); width:26px; height:26px; color:var(--muted);
+  display:grid; place-items:center; }
+.twiza-creations .cflow__arr svg{ width:20px; height:20px; }
+
+.twiza-creations .cflow__ax{ position:relative; display:block; width:100%; height:26px; }
+.twiza-creations .cflow__ax::before{ content:""; position:absolute; inset-inline:0; top:50%;
+  border-top:1px dashed var(--line); }
+/* the axis stops at the first and last dot rather than running off the row */
+.twiza-creations .cflow__i:first-child .cflow__ax::before{ inset-inline-start:50%; }
+.twiza-creations .cflow__i:last-child .cflow__ax::before{ inset-inline-end:50%; }
+.twiza-creations .cflow__ax::after{ content:""; position:absolute; inset-inline-start:calc(50% - 5px);
+  top:calc(50% - 5px); width:10px; height:10px; border-radius:50%; background:var(--accent); }
+
+/* the four captions sit in adjacent grid cells with no column gap (the dashed
+   axis has to run through unbroken), so the breathing room is padding on the
+   caption itself — without it « … partout au Maroc » touches « Espace … ». */
+.twiza-creations .cflow__t{ margin-top:12px; padding-inline:12px; font-size:13.5px;
+  line-height:1.55; color:var(--muted); }
+.twiza-creations .cflow__t b{ color:var(--ink); font-weight:600; }
+
+/* ---- 3 · DÉCOUVREZ LEURS CRÉATIONS ---------------------------------- */
+/* The mockup underlines the emphasised half of the heading, and so does the
+   house — the shared `h2 em` rule above draws it now, at the house's weight. */
+.twiza-creations .cchips{ display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
+  margin:34px 0 0; }
+.twiza-creations .cchip{ display:inline-flex; align-items:center; padding:9px 20px;
+  border-radius:100px; border:1px solid var(--line); background:#fff;
+  color:var(--ink); font-size:14px; font-weight:500; line-height:1.2;
+  transition:border-color .25s var(--ease), color .25s var(--ease), background .25s var(--ease); }
+.twiza-creations .cchip:hover{ border-color:var(--accent); color:var(--accent-deep); }
+.twiza-creations .cchip.is-on{ background:var(--accent); border-color:var(--accent); color:#fff;
+  box-shadow:0 10px 22px -14px var(--accent); }
+.twiza-creations .cchip.is-on:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; }
+
+.twiza-creations .cgrid{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:22px; margin-top:30px; }
+.twiza-creations .ccrea__cta,
+.twiza-creations .ccoop__cta{ display:flex; justify-content:center; margin-top:34px; }
+.twiza-creations .cempty{ text-align:center; color:var(--muted); margin:34px 0 0; }
+
+/* ---- 4 · DÉCOUVREZ LES COOPÉRATIVES --------------------------------- */
+.twiza-creations .ccoops{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr));
+  gap:22px; margin-top:34px; }
+.twiza-creations .ccoop-card{ display:flex; flex-direction:column; background:#fff;
+  border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; color:inherit;
+  transition:transform .3s var(--ease), box-shadow .3s, border-color .3s; }
+.twiza-creations .ccoop-card:hover{ transform:translateY(-5px); box-shadow:var(--shadow-lift);
+  border-color:transparent; }
+/* 3/2, the ratio CooperativeMaker's own cards already use: several of these
+   images are logos rather than photographs, and a taller box crops them more. */
+.twiza-creations .ccoop-card__media{ position:relative; display:block; aspect-ratio:3/2;
+  overflow:hidden; background:var(--cream); }
+.twiza-creations .ccoop-card__media img{ width:100%; height:100%; object-fit:cover; display:block;
+  transition:transform .9s var(--ease); }
+.twiza-creations .ccoop-card:hover .ccoop-card__media img{ transform:scale(1.06); }
+.twiza-creations .ccoop-card__ribbon{ position:absolute; top:12px; inset-inline-start:12px;
+  padding:5px 11px; border-radius:6px; background:var(--accent); color:#fff;
+  font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; }
+.twiza-creations .ccoop-card__body{ display:flex; flex-direction:column; gap:7px; flex:1 1 auto;
+  padding:16px 18px 18px; }
+.twiza-creations .ccoop-card__n{ font-family:var(--font-head); font-size:18px; font-weight:600;
+  line-height:1.25; color:var(--ink); }
+.twiza-creations .ccoop-card__c{ font-size:13.5px; color:var(--muted); }
+.twiza-creations .ccoop-card__go{ margin-top:auto; padding-top:8px; display:inline-flex;
+  align-items:center; gap:8px; color:var(--accent); font-size:14px; font-weight:600; }
+.twiza-creations .ccoop-card:hover .ccoop-card__go{ color:var(--accent-deep); }
+
+/* ---- 5 · LES FUTURS UNIVERS ----------------------------------------- */
+.twiza-creations .cfut{ position:relative; background:var(--cream-2); overflow:hidden;
+  border-block:1px solid var(--line); }
+.twiza-creations .cfut__grid{ display:grid; grid-template-columns:minmax(0,.5fr) minmax(0,1.4fr) minmax(0,.5fr);
+  align-items:center; min-height:clamp(260px,26vw,360px); }
+.twiza-creations .cfut__media{ position:relative; height:100%; min-height:inherit; }
+.twiza-creations .cfut__media img{ position:absolute; inset:0; width:100%; height:100%;
+  object-fit:cover; display:block; }
+/* the photograph dissolves into the band rather than butting against it */
+.twiza-creations .cfut__media::after{ content:""; position:absolute; inset:0;
+  background:linear-gradient(to right, transparent 35%, var(--cream-2)); }
+.twiza-creations[dir="rtl"] .cfut__media::after{ background:linear-gradient(to left, transparent 35%, var(--cream-2)); }
+
+.twiza-creations .cfut__body{ position:relative; z-index:2; text-align:center;
+  padding:clamp(30px,4vw,52px) clamp(14px,2vw,30px); display:flex; flex-direction:column;
+  align-items:center; gap:0; }
+.twiza-creations .cfut__h{ font-family:var(--font-head); font-size:clamp(26px,3.1vw,40px);
+  font-weight:700; margin:14px 0 0; }
+.twiza-creations .cfut__p{ color:var(--muted); font-size:15px; line-height:1.75;
+  margin:14px 0 0; max-width:62ch; }
+.twiza-creations .cfut__p b{ color:var(--accent); font-weight:600; }
+.twiza-creations .cfut__strong{ margin:12px 0 0; font-weight:700; color:var(--ink); font-size:15.5px; }
+.twiza-creations .cfut__body .btn{ margin-top:20px; }
+
+/* A country outline this size needs a body: at .34 opacity and 2px the old
+   stroke read as a scribble beside a photograph and a heading. The land is
+   filled, the coast drawn over it, and the markers left at full strength —
+   three legible values instead of one faint one. It is NOT mirrored in RTL:
+   the grid moves it to the other column, which is all that should move. */
+.twiza-creations .cfut__map{ height:100%; min-height:inherit;
+  display:grid; place-items:center; color:var(--accent); }
+.twiza-creations .cfut__map > svg{ width:auto; height:min(80%,232px); }
+.twiza-creations .cfut__ml{ fill:currentColor; fill-opacity:.13; opacity:.72; }
+.twiza-creations .cfut__mx{ opacity:.85; }
+.twiza-creations .cfut__mr{ opacity:.45; }
+
+/* ---- responsive ------------------------------------------------------ */
+@media (max-width:1199px){
+  .twiza-creations .cgrid,
+  .twiza-creations .ccoops{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+}
+@media (max-width:991px){
+  /* The hero stacks, photograph first — the Univers hero's own order. The
+     media column dissolves (display:contents) so its two children order
+     independently: the closing note belongs AFTER the copy it closes, not
+     between the photograph and the headline. */
+  .twiza-creations .chero__grid{ grid-template-columns:1fr; }
+  .twiza-creations .chero__text{ padding-inline-end:0; padding-block-start:32px; order:1; }
+  .twiza-creations .chero__media{ display:contents; }
+  .twiza-creations .chero__frame{ order:0; border-radius:var(--radius-lg); overflow:hidden; }
+  /* stacked, the picture has no neighbour to fade into */
+  .twiza-creations .chero__frame::after{ display:none; }
+  .twiza-creations .chero__script{ order:2; margin-top:26px;
+    align-items:flex-start; text-align:start; }
+
+  .twiza-creations .ctrans__grid{ grid-template-columns:1fr; }
+
+  .twiza-creations .cfut__grid{ grid-template-columns:1fr; min-height:0; }
+  .twiza-creations .cfut__media{ min-height:0; aspect-ratio:16/7; }
+  .twiza-creations .cfut__media::after{ background:linear-gradient(to bottom, transparent 30%, var(--cream-2)); }
+  .twiza-creations[dir="rtl"] .cfut__media::after{ background:linear-gradient(to bottom, transparent 30%, var(--cream-2)); }
+  .twiza-creations .cfut__map{ display:none; }
+}
+@media (max-width:767px){
+  .twiza-creations .cgrid,
+  .twiza-creations .ccoops{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
+  /* four steps do not fit a phone row; two by two, and the axis goes with them */
+  .twiza-creations .cflow{ grid-template-columns:repeat(2, minmax(0,1fr)); row-gap:26px; }
+  .twiza-creations .cflow__ax{ display:none; }
+  .twiza-creations .cflow__arr{ display:none; }
+  .twiza-creations .cflow__t{ margin-top:6px; }
+  .twiza-creations .cchips{ justify-content:flex-start; flex-wrap:nowrap; overflow-x:auto;
+    scrollbar-width:none; margin-inline:calc(var(--gutter) * -1); padding-inline:var(--gutter); }
+  .twiza-creations .cchips::-webkit-scrollbar{ display:none; }
+  .twiza-creations .cchip{ flex:0 0 auto; }
+}
+@media (max-width:479px){
+  .twiza-creations .cgrid,
+  .twiza-creations .ccoops{ grid-template-columns:1fr; }
+}
+
+/* ---- « Les créations TWIZA » · RTL ---- */
+/* Everything that could be expressed logically already was (inset-inline,
+   margin-inline, border-inline). What is left is what has no logical form:
+   drawn arrows, and the hero fade whose gradient angle is physical. The map is
+   deliberately absent: a mirrored Morocco is a wrong Morocco. */
+body.lang-rtl .twiza-creations .ar,
+body.lang-rtl .twiza-creations .cflow__arr svg{ transform:scaleX(-1); }
+body.lang-rtl .twiza-creations .btn:hover .ar,
+body.lang-rtl .twiza-creations .ctrans__link:hover .ar,
+body.lang-rtl .twiza-creations .ccoop-card:hover .ccoop-card__go .ar{ transform:scaleX(-1) translateX(3px); }
+/* the grid mirrors on its own, so the picture's inner edge moves to its right */
+body.lang-rtl .twiza-creations .chero__frame::after{
+  background:linear-gradient(270deg, var(--cream) 0%, rgba(251,247,240,.35) 16%, rgba(251,247,240,0) 42%); }

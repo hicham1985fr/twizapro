@@ -7,7 +7,8 @@
  *
  * Map: id 10 → Notre modèle · id 11 → Khémisset · id 12 → Bejaâd ·
  *       id 13 → Nos univers · id 14 → Territoires (the hub page; 11 and 12 are
- *       the per-territory pages it links into).
+ *       the per-territory pages it links into) · id 16 → Les créations TWIZA
+ *       (the pre-territorial catalogue, reached from the Nos univers grid).
  *       Add new entries as more pages are built.
  *}
 {extends file='page.tpl'}
@@ -25,6 +26,8 @@
     {include file='cms/_pages/notre-univers.tpl'}
   {elseif $cms.id == 14}
     {include file='cms/_pages/territoires.tpl'}
+  {elseif $cms.id == 16}
+    {include file='cms/_pages/creations.tpl'}
   {else}
     <section id="content" class="page-content page-cms page-cms-{$cms.id}">
       {block name='cms_content'}
