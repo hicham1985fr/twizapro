@@ -9,15 +9,15 @@
 We're building **`themes/twiza`**, a **child theme of `classic`** for a live-ish **dev** PrestaShop **8.2.0** site (twiza.pro), reproducing a hi-fi design ("TWIZA Clair" — Moroccan artisan/coop marketplace, cream/orange/green, Playfair Display + Inter). Homepage, header/footer, real products, menu, inner-page brand skin, self-hosted fonts, and two module-compat fixes are **done**. **RTL/Arabic** is done at the layout level too (2026-08-06 — see the RTL entry below; what remains there is translation of BO content, not layout). The live active theme is twiza (we activated it during testing — site is a dev server).
 
 ---
+## ▶ THE SEVEN DOCUMENTS — remaining-work ledger (re-verified 2026-08-19)
 
-## ▶ THE FOUR 13-AUGUST BRIEFS — remaining-work ledger (verified 2026-08-16)
+Seven `.docx` in `shots/`: **four briefs dated 13 August 2026** and **three policy documents
+dated 18 August**. Read them with `unzip -p shots/<f>.docx word/document.xml` — there is **no
+python3, pandoc or libreoffice on this host**. Each brief carries a reference mockup under
+`word/media/`, worth extracting before starting the section it illustrates.
 
-The four `.docx` in `shots/` dated 13 August 2026 are the current work queue. Read them with
-`unzip -p shots/<f>.docx word/document.xml` — there is **no python3, pandoc or libreoffice on
-this host**. Each carries a reference mockup under `word/media/`, worth extracting before
-starting the section it illustrates.
-
-**All four are closed or worked through. Brief 3 (compte client) was taken on 2026-08-19: seven of its eight sections are done; what remains is listed under « Order of work » below.**
+**All seven are closed.** What remains is under « Order of work » below: one back-office
+value, one operations decision, and three things nobody has asked for.
 
 **How this ledger was verified (2026-08-16):** every item below was checked against the
 source `.docx` *and* against the tree or the live HTML — `curl` on `/fr/2-accueil` and on a
@@ -114,7 +114,7 @@ when its inner wrapper is hidden, so measuring it reports a visible sidebar that
 the filter panel. Filters apply on click, so the button would be a no-op; item 2's text asks
 only for compactness, legibility, « Réinitialiser » and the four facets. Say the word if it
 is wanted as a mobile-only "apply and close".
-### 3. `TWIZA_Modifications_UX_Compte_Client_13_Aout_2026` — ✅ 7 of 8 sections closed (2026-08-19)
+### 3. `TWIZA_Modifications_UX_Compte_Client_13_Aout_2026` — ✅ 8 of 8 sections closed (2026-08-19), one BO value owed
 
 Worked through on 2026-08-19. Everything below was verified against the live shop as a
 throwaway probe customer (`php probe-fav-setup.php up` … `down`, no order ever placed),
@@ -166,11 +166,35 @@ form renders `<input name="newsletter" type="checkbox" value="1">` with no `chec
 identity page shows the customer's own stored value, which is what it should do. If the
 owner saw it ticked, it was a customer who had subscribed — say so and it will be re-opened.
 
-**§6 — the CSV.** Downloads, 200, `personalData-YYYY-MM-DD.csv`. Content is correct French,
-**UTF-16LE with a BOM and tab-separated** (`application/x-msexcel`) — it opens cleanly in
-Excel, and as mojibake in anything that trusts the `.csv` extension. Not in the brief; worth
-a decision. It also carried the same `0000-00-00` / age 0 defect as the PDF, now fixed for
-both at once.
+**§6 — the CSV. ✅ CLOSED 2026-08-19.** It downloaded as `personalData-YYYY-MM-DD.csv` and
+was **UTF-16LE with a hand-written BOM, tab-separated**, sent under two contradictory
+`Content-Type` headers of which only the second (`application/x-msexcel`) survived. Excel
+opened it; a text editor, a script, Google Sheets or anything else trusting the `.csv`
+extension got mojibake or a single column. It is now **UTF-8 with a BOM, semicolon-separated,
+`text/csv`** — semicolon and not comma because Excel under an fr/ar locale splits on «;».
+
+Two language defects went with it. The Arabic catalogue added the day before covered the
+account page and the PDF and **named the CSV's own labels as not yet covered**: all 48 are
+in `ar.php` now, reusing the PDF's wording so the two exports of the same data do not name it
+differently. And the module's **own `fr.php` carried only 46 of the 48** — « Phone(s) » and
+« Product(s) still in cart » had no key at all, so a French file printed two English column
+heads. Both catalogues are at 48/48.
+
+`exportDataToCsv()` now only sends; `buildCsv()` returns the string, which is what made the
+export assertable at all. **`probe-rgpdcsv.php`** (untracked, root) builds it for a customer
+who already exists and asserts 13 things — no NUL bytes, valid UTF-8, «;» present and tabs
+gone, every line parses as CSV, no cell of the Arabic file is an untranslated English label,
+both catalogues complete. `php probe-rgpdcsv.php write` also drops
+`shots/rgpd-export-{fr,ar}.csv` to look at.
+
+⚠ **Two traps if you run it again.** `Db::getValue()` appends its own `LIMIT 1`, so a query
+that already carries one dies with a syntax error — and because `buildCsv()` writes through
+`ob_start()`, the fatal is swallowed with the buffer and the script just exits 255 in
+silence; the probe registers a shutdown handler for exactly that. And the export asks every
+module for its share through `actionExportGDPRData`, where `productcomments` resolves a
+Symfony service: `Module::get()` returns `false` with no container booted and the hook fatals
+on a bool. The probe boots `AppKernel` first. A web request always has a container, so this
+is a CLI artefact, not a defect in the export.
 
 **§7 — the PDF.** (a) the status prefix was already fixed at the source and the PDF reads the
 state name from the DB. (b) « Quick Order (COD) » and « Paiement comptant à la livraison
@@ -213,20 +237,54 @@ and **`footer.tpl:86` now resolves through `getModuleLink('twizacontent','partne
 the contact form. « Notre modèle » §9's path card was rewired the same round, FR + AR.
 
 **Left open on purpose, outside this brief:** there is no back-office screen listing the
-submitted requests (they arrive by mail), and « Rejoindre TWIZA » / « Voir notre impact en
-détail » on « Notre modèle » still point at the contact form.
+submitted requests (they arrive by mail), and « Voir notre impact en détail » on « Notre
+modèle » still points at the contact form. Its neighbour no longer does — re-checked
+2026-08-19, that CTA now reads « Devenir partenaire » and resolves to
+`/fr/devenir-partenaire`.
+
+### 5–7. The three policy `.docx` (18 August 2026) — ✅ CLOSED
+`Politique_de_livraison_TWIZA`, `Politique_retour_echange_remboursement_TWIZA` and
+`Politique_de_securite_twiza_ma` in `shots/`, live on **CMS 1 / 9 / 15** in FR and AR.
+
+**They go in verbatim.** The first pass "adapted" them to today's `ps_configuration` — cut
+international delivery and international returns, rewrote the shipping-fee section as
+« livraison offerte », replaced online payments with cash-on-delivery — and was corrected:
+*« I want the same content on the docx to be implemented. »* « Adapter au contenu des pages
+existantes » meant fit the text onto the CMS pages that already exist, not rewrite the
+substance. A policy page may describe a capability not switched on yet; which parts are
+premature is the owner's call. Fill only the obvious blanks (`[Numéro de contact]`, dead
+`support@` addresses) with real values, and report config mismatches as notes.
+
+**Re-verified 2026-08-19** by diffing each document's text against the rendered page:
+« 11. Livraison internationale », « 14. Commandes internationales », « 7 jours calendaires »,
+« 2 à 10 jours ouvrables » and the whole online-payment section are all present, so the
+verbatim correction did ship. One residue was found and fixed the same day — the security
+page's heading 2 read « Des paiements sécurisés » where the document says « Des paiements
+**en ligne** sécurisés »; its body was already verbatim. AR followed: « أداءات مؤمَّنة » →
+« أداءات إلكترونية مؤمَّنة », matching the « الأداءات الإلكترونية » the body already used.
+**That text lives in the DB, not in the theme** — there is no commit for it.
 
 ### Order of work
-**All four briefs are worked through (2026-08-19).** What is left is not a brief, it is a
-short list of decisions and one number:
+**All seven documents are worked through (2026-08-19).** The three policy `.docx` of 18
+August are live verbatim on CMS 1 / 9 / 15 in FR and AR; brief 3 §6 was closed the same day.
+What is left is not a document, it is a short list of decisions and one number:
 
 1. **STATION A's landline** (brief 3 §7d) — one BO value, and the PDF, the invoice and the
-   delivery slip all pick it up.
-2. **The order-state prefixes** customers read on their own orders (« 1 Confirmée »…), and
-   the states with no Arabic name at all — an operations decision, not a build.
-3. **The CSV export** is UTF-16LE/tab-separated behind a `.csv` name, and still speaks
-   English in Arabic.
-4. **« Mes bons de réduction »** can take the §5 empty state as it stands.
+   delivery slip all pick it up. The only item of any brief still owed a fix.
+2. **The order-state names customers read**, which are worse than the earlier ledger said.
+   Brief 3 §3 asked only that « 0-Nouvelle commande » lose its prefix, and it did — but of
+   the **15 states that orders on this shop actually carry, 12 still show a back-office
+   sorting label**: « 1 Appel 1 NA » (71 orders), « 1 Annulée - Raison Valable » (97),
+   « 2 Ramassé » (40), « 3 Annulée – Pas de réponse » (43), « Términée » (59, misspelt).
+   **13 states have no Arabic name at all** — the AR column simply repeats the French, which
+   is why an Arabic order reads « بإنتظار المصادقة على الدفع عند الإستلام » where the French
+   one reads « Nouvelle commande ». Renaming changes how the back office sorts, so it is an
+   operations decision, not a build. Query it with `qb0j_order_state_lang` joined to
+   `qb0j_orders.current_state`.
+3. **« Mes bons de réduction »** can take the §5 empty state as it stands.
+4. **« Voir notre impact en détail »** on Notre modèle still resolves to `/nous-contacter`.
+   Its neighbour is already « Devenir partenaire » → the partner page. Outside brief 4's
+   text, which is why it was left; say the word and it moves.
 5. Brief 2's deliberate non-goal, if it is ever wanted: the mockup's orange « Voir les
    résultats » button as a mobile-only "apply and close".
 
