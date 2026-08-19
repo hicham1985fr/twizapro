@@ -425,31 +425,10 @@ html{ scrollbar-gutter:stable; }
 }
 
 /* ============================================================
-   3 · UNIVERS — editorial cards (the ≤2-category layout of §3;
-   the round tiles that take over at 3+ are further down)
+   3 · UNIVERS — the category cards live with the Univers page's
+   « Explorer par univers » (.ucards / .ucard), which the homepage
+   now shares; search for them there, not here.
    ============================================================ */
-/* auto-fit, not a hard `1fr 1fr`: a single category should own the full row
-   rather than sit in a half-width card beside a hole. The margin matches
-   .tw-unicircles so the head sits the same distance above either layout. */
-.twiza-home .uni-grid{
-  display:grid; gap:24px; margin-top:38px;
-  grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr));
-}
-.twiza-home .uni{ position:relative; overflow:hidden; border-radius:var(--radius-lg); min-height:330px; display:flex; align-items:flex-end; box-shadow:var(--shadow-sm); }
-.twiza-home .uni img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform 1s var(--ease); }
-.twiza-home .uni:hover img{ transform:scale(1.05); }
-/* Scrim reaches higher and holds more density in the middle than it did for
-   the old hand-picked art: the covers are now whatever photo the category
-   carries, and the bright ones (raw wool, polished copper) left the caption
-   line sitting on a near-white patch. */
-.twiza-home .uni::after{ content:""; position:absolute; inset:0; background:linear-gradient(0deg, rgba(20,15,8,.86) 0%, rgba(20,15,8,.62) 34%, rgba(20,15,8,.20) 68%, rgba(20,15,8,0) 100%); }
-.twiza-home .uni__body{ position:relative; z-index:2; padding:clamp(26px,3vw,40px); color:#fff; }
-.twiza-home .uni__kick{ font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; color:#fff; background:var(--accent); display:inline-block; padding:5px 11px; border-radius:100px; }
-.twiza-home .uni__title{ font-size:clamp(24px,2.4vw,32px); margin:14px 0 6px; color:#fff; }
-.twiza-home .uni__sub{ font-size:15px; color:rgba(255,255,255,.86); max-width:380px; }
-.twiza-home .uni__link{ display:inline-flex; align-items:center; gap:9px; margin-top:16px; font-size:14px; font-weight:600; color:#fff; }
-.twiza-home .uni__link .arr{ transition:transform .35s var(--ease); }
-.twiza-home .uni:hover .uni__link .arr{ transform:translateX(5px); }
 .twiza-home .future{ margin-top:40px; }
 .twiza-home .future__head{ display:flex; align-items:center; gap:16px; margin-bottom:22px; }
 .twiza-home .future__head .lbl{ font-size:12px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--green-deep); background:var(--green-soft); padding:6px 12px; border-radius:100px; }
@@ -592,42 +571,6 @@ html{ scrollbar-gutter:stable; }
   .twiza-home .tm-strip{ grid-template-columns:repeat(2,1fr); }
   .twiza-home .tm-actions .btn{ width:100%; justify-content:center; }
 }
-
-/* ============================================================
-   3 · ACHETER PAR UNIVERS — round category tiles
-   ============================================================ */
-/* The tiles SHARE the row rather than clustering at its start. Fixed-width
-   tiles were sized for a catalogue with many universes; with the three the
-   shop has today they took 506px of a 1240px row and left the other 734
-   blank, which reads as a shelf someone forgot to fill.
-   The flex basis lets each tile take an equal share, and the max-width stops
-   three of them from becoming absurd — beyond 380px a circle stops being a
-   tile and starts being a hero. Whatever the cap leaves over is
-   centred, so the row is a composition at any count: 3 large circles today,
-   smaller ones as universes are added, and it never needs revisiting. */
-.twiza-home .tw-unicircles{
-  display:flex; flex-wrap:wrap; justify-content:center;
-  gap:34px clamp(26px,3.4vw,52px);
-  list-style:none; margin:38px 0 0; padding:0;
-}
-.twiza-home .tw-unicircle{ flex:1 1 clamp(104px,12vw,146px); min-width:0; max-width:380px; }
-/* Narrow: two per row, and NOT growing. With flex-grow on, a third tile alone
-   on the second row stretches to the full width and lands beside two half-width
-   ones — three universes today, so that is the case that actually renders. */
-@media (max-width:560px){
-  .twiza-home .tw-unicircle{ flex:0 1 calc(50% - 13px); max-width:none; }
-}
-.twiza-home .tw-unicircle a{ display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; color:inherit; }
-.twiza-home .tw-unicircle__media{
-  width:100%; aspect-ratio:1/1; border-radius:50%; overflow:hidden;
-  background:var(--cream); border:1px solid var(--line);
-  transition:transform .3s var(--ease), box-shadow .3s, border-color .3s;
-}
-.twiza-home .tw-unicircle__media img{ width:100%; height:100%; object-fit:cover; display:block; }
-.twiza-home .tw-unicircle a:hover .tw-unicircle__media{ transform:translateY(-4px); box-shadow:var(--shadow-lift); border-color:var(--accent); }
-.twiza-home .tw-unicircle__name{ font-family:var(--font-head); font-size:16.5px; font-weight:600; line-height:1.25; }
-.twiza-home .tw-unicircle a:hover .tw-unicircle__name{ color:var(--accent-deep); }
-.twiza-home .tw-unicircle__count{ font-size:12.5px; color:var(--muted); margin-top:-6px; }
 
 /* maker info sits bottom-start (next to CooperativeMaker's own coop badge),
    leaving the top-start corner to the commercial flags below. */
@@ -849,7 +792,6 @@ body.lang-rtl :is(.twiza-home,.products) .product__coop-badge{ left:auto; right:
 }
 @media (max-width:640px){
   .twiza-home{ font-size:16px; }
-  .twiza-home .uni-grid{ grid-template-columns:1fr; }
   .twiza-home .flow{ grid-template-columns:1fr; }
   .twiza-home .products, .twiza-home .coops{ grid-template-columns:1fr; }
   .twiza-home .future__grid{ grid-template-columns:repeat(2,1fr); }
@@ -2323,7 +2265,6 @@ body.lang-rtl .twiza-home .hero__badge{ left:auto; right:-34px; }
 /* inline "→" arrows mirror */
 body.lang-rtl .twiza-home .arr{ display:inline-block; transform:scaleX(-1); }
 body.lang-rtl .twiza-home .tlink:hover .arr{ transform:scaleX(-1) translateX(4px); }
-body.lang-rtl .twiza-home .uni:hover .uni__link .arr{ transform:scaleX(-1) translateX(5px); }
 /* coop territory chip → opposite bottom corner */
 body.lang-rtl .twiza-home .coop__terr{ left:auto; right:12px; }
 /* stat vertical divider → opposite side */
@@ -2755,18 +2696,22 @@ body.lang-rtl .twiza-home .tm-cta:hover .arr{ transform:scaleX(-1) translateX(4p
 .twiza-univers .uquote__leaf{ width:44px; height:60px; color:var(--green-soft); flex:none; }
 .twiza-univers .uquote .hd{ color:var(--accent); width:26px; height:26px; flex:none; }
 
-/* ---- 3 · EXPLORER (dynamic category cards) ---- */
-.twiza-univers .ucards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:clamp(16px,2vw,24px); margin-top:clamp(30px,4vw,48px); }
-.twiza-univers .ucard{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:270px; padding:26px 22px; border-radius:var(--radius); overflow:hidden; background-image:var(--bg); background-size:cover; background-position:center; box-shadow:var(--shadow-sm); transition:transform .3s var(--ease),box-shadow .3s; isolation:isolate; }
-.twiza-univers .ucard:hover{ transform:translateY(-6px); box-shadow:var(--shadow-lift); }
-.twiza-univers .ucard__ovl{ position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(34,45,30,.28) 0%,rgba(34,45,30,.72) 100%); }
-.twiza-univers .ucard__ic{ position:absolute; top:20px; left:50%; transform:translateX(-50%); width:56px; height:56px; border-radius:50%; background:rgba(255,255,255,.94); color:var(--accent-deep); display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-sm); }
-.twiza-univers .ucard__ic svg{ width:26px; height:26px; }
-.twiza-univers .ucard__body{ display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; }
-.twiza-univers .ucard__t{ font-family:var(--font-head); font-size:23px; font-weight:600; color:#fff; }
-.twiza-univers .ucard__d{ font-size:13px; color:rgba(255,255,255,.85); line-height:1.5; max-width:24ch; }
-.twiza-univers .ucard__btn{ margin-top:8px; display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:#fff; border:1.5px solid rgba(255,255,255,.6); border-radius:100px; padding:9px 18px; transition:background .25s,color .25s,border-color .25s; }
-.twiza-univers .ucard:hover .ucard__btn{ background:var(--accent); border-color:var(--accent); }
+/* ---- 3 · EXPLORER (dynamic category cards) ----
+   Scoped to the homepage too: its « Acheter par univers » §3 draws the same
+   card off the same live list, so the two pages cannot disagree about what an
+   univers looks like. Keep the rules here, beside the page that owns the
+   design, rather than duplicating them under .twiza-home. */
+:is(.twiza-univers,.twiza-home) .ucards{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:clamp(16px,2vw,24px); margin-top:clamp(30px,4vw,48px); }
+:is(.twiza-univers,.twiza-home) .ucard{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:270px; padding:26px 22px; border-radius:var(--radius); overflow:hidden; background-image:var(--bg); background-size:cover; background-position:center; box-shadow:var(--shadow-sm); transition:transform .3s var(--ease),box-shadow .3s; isolation:isolate; }
+:is(.twiza-univers,.twiza-home) .ucard:hover{ transform:translateY(-6px); box-shadow:var(--shadow-lift); }
+:is(.twiza-univers,.twiza-home) .ucard__ovl{ position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(34,45,30,.28) 0%,rgba(34,45,30,.72) 100%); }
+:is(.twiza-univers,.twiza-home) .ucard__ic{ position:absolute; top:20px; left:50%; transform:translateX(-50%); width:56px; height:56px; border-radius:50%; background:rgba(255,255,255,.94); color:var(--accent-deep); display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-sm); }
+:is(.twiza-univers,.twiza-home) .ucard__ic svg{ width:26px; height:26px; }
+:is(.twiza-univers,.twiza-home) .ucard__body{ display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; }
+:is(.twiza-univers,.twiza-home) .ucard__t{ font-family:var(--font-head); font-size:23px; font-weight:600; color:#fff; }
+:is(.twiza-univers,.twiza-home) .ucard__d{ font-size:13px; color:rgba(255,255,255,.85); line-height:1.5; max-width:24ch; }
+:is(.twiza-univers,.twiza-home) .ucard__btn{ margin-top:8px; display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:#fff; border:1.5px solid rgba(255,255,255,.6); border-radius:100px; padding:9px 18px; transition:background .25s,color .25s,border-color .25s; }
+:is(.twiza-univers,.twiza-home) .ucard:hover .ucard__btn{ background:var(--accent); border-color:var(--accent); }
 
 /* ---- CTA bands (shared by §3 & §4) ---- */
 .twiza-univers .uband{ display:flex; align-items:center; gap:clamp(16px,2vw,26px); flex-wrap:wrap; margin-top:clamp(30px,4vw,44px); padding:clamp(18px,2.4vw,26px) clamp(22px,3vw,34px); border:1.5px dashed var(--orange-soft); border-radius:var(--radius); background:var(--orange-tint); }

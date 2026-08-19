@@ -3469,7 +3469,7 @@ class Twizacontent extends Module
             // live shop_cats rail; the keys stay so stored content is untouched.
             'uni_eyebrow', 'uni_h2', 'uni1_kick', 'uni1_title', 'uni1_sub',
             'uni2_kick', 'uni2_title', 'uni2_sub', 'uni_link',
-            'shop_eyebrow', 'shop_h2', 'shop_link', 'shop_count_lbl',
+            'shop_eyebrow', 'shop_h2', 'shop_link', 'shop_card_btn',
             'sel_eyebrow', 'sel_h2', 'sel_link', 'sel_cta',
             'ban1_t', 'ban1_d', 'ban1_cta', 'ban1_url',
             'ban2_t', 'ban2_d', 'ban2_cta', 'ban2_url',
@@ -3631,7 +3631,7 @@ class Twizacontent extends Module
                 'scalars' => [
                     ['shop_eyebrow', $this->l('Surtitre'), $text],
                     ['shop_h2', $this->l('Titre'), $text],
-                    ['shop_count_lbl', $this->l('Libellé compteur (ex. « pièces »)'), $text],
+                    ['shop_card_btn', $this->l('Libellé bouton des cartes'), $text],
                     ['shop_link', $this->l('Libellé lien — tous les univers'), $text],
                 ],
                 'repeat' => [],
@@ -3788,8 +3788,7 @@ class Twizacontent extends Module
         // « Sélection TWIZA » rows are built in the SAME walk: the section shows
         // the per-univers rails the Univers page (CMS 13) shows in its
         // « Sélection d'exception », so the two can never disagree about what an
-        // univers holds. Its excerpt is cut at 60 like that page's, not at the
-        // 90 the §3 cards use — the label column beside a rail is narrower.
+        // univers holds.
         $selection = [];
         foreach ($this->universCategories($idLang) as $c) {
             $id = (int) $c['id_category'];
@@ -3800,10 +3799,10 @@ class Twizacontent extends Module
                 'name'  => $c['name'],
                 'url'   => $url,
                 'img'   => $this->universCatImage($id, $c['link_rewrite']),
-                'count' => isset($c['nb_products']) ? (int) $c['nb_products'] : 0,
-                // Only the editorial 2-up card layout prints this (see the
-                // §3 comment in index.tpl); the round tiles ignore it.
-                'desc'  => $this->plainExcerpt($raw, 90),
+                // Cut at 60 like the Univers page's explorer_cats: §3 draws that
+                // page's card now, so a longer excerpt would be the one thing
+                // that gave the two away as different.
+                'desc'  => $this->plainExcerpt($raw, 60),
             ];
 
             $products = $this->universBestSellers($id, $idLang);
@@ -3975,7 +3974,7 @@ class Twizacontent extends Module
                 'vs_imp_p' => 'فهو يدعم الحِرفيين والتعاونيات، ويساهم في توزيعٍ أكثر إنصافًا للفرص الاقتصادية.',
                 'uni_eyebrow' => 'استكشف حسب الصنف', 'uni_h2' => 'حِرفٌ فنية، ونفس مستوى الإتقان',
                 'shop_eyebrow' => 'تسوّق حسب الصنف', 'shop_h2' => 'اختر عالمك',
-                'shop_count_lbl' => 'قطعة', 'shop_link' => 'كل الأصناف',
+                'shop_card_btn' => 'اكتشف', 'shop_link' => 'كل الأصناف',
                 'uni1_kick' => 'فن النسيج', 'uni1_title' => 'الزربية الزمّورية', 'uni1_sub' => 'زرابي معقودة يدويًا من الصوف المندوف، بزخارف عريقة من هضاب الخميسات.',
                 'uni2_kick' => 'فن المعادن', 'uni2_title' => 'منتجات نحاسية', 'uni2_sub' => 'أباريق وصواني ومصابيح مطروقة ومحفورة يدويًا على يد معلّمي النحاس.',
                 'uni_link' => 'استكشف الصنف',
@@ -4089,7 +4088,7 @@ class Twizacontent extends Module
             'vs_imp_p' => "Il soutient les artisans et coopératives, et contribue à une répartition plus juste des opportunités économiques.",
             'uni_eyebrow' => 'Explorer par univers', 'uni_h2' => "Des métiers d'art, une même exigence",
             'shop_eyebrow' => 'Acheter par univers', 'shop_h2' => 'Choisissez votre univers',
-            'shop_count_lbl' => 'pièces', 'shop_link' => 'Tous les univers',
+            'shop_card_btn' => 'Découvrir', 'shop_link' => 'Tous les univers',
             'uni1_kick' => 'Art Textile', 'uni1_title' => 'Zarbia Zemmouria', 'uni1_sub' => 'Tapis noués main en laine cardée, motifs ancestraux des plateaux de Khémisset.',
             'uni2_kick' => 'Art du Métal', 'uni2_title' => 'Produits en cuivre', 'uni2_sub' => 'Théières, plateaux et lampes martelés et gravés à la main par les maâlems du cuivre.',
             'uni_link' => "Explorer l'univers",

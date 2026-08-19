@@ -25,7 +25,7 @@
     're_t2'=>'التوصيل إلى كل المغرب', 're_d2'=>'شحن سريع ومتابَع.',
     're_t3'=>'صناعة يدوية أصيلة', 're_d3'=>'قطع موقّعة من تعاونياتنا.',
     'shop_eyebrow'=>'تسوّق حسب الصنف', 'shop_h2'=>'اختر عالمك',
-    'shop_count_lbl'=>'قطعة', 'shop_link'=>'كل الأصناف',
+    'shop_card_btn'=>'اكتشف', 'shop_link'=>'كل الأصناف',
     'trust1'=>'تعاونية', 'trust2'=>'حِرفي', 'trust3'=>'مناطق',
     'badge_t'=>'100% تضامني', 'badge_d'=>'كل عملية شراءٍ تدعم تعاونية بشكل مباشر.',
     'model_eyebrow'=>'نموذجنا', 'model_title'=>'شراؤك تضامني.<br>وطريقتنا في البيع كذلك.',
@@ -116,7 +116,7 @@
     're_t2'=>'Livraison partout au Maroc', 're_d2'=>'Expédition rapide et suivie.',
     're_t3'=>'Artisanat authentique', 're_d3'=>'Des pièces signées par nos coopératives.',
     'shop_eyebrow'=>'Acheter par univers', 'shop_h2'=>'Choisissez votre univers',
-    'shop_count_lbl'=>'pièces', 'shop_link'=>'Tous les univers',
+    'shop_card_btn'=>'Découvrir', 'shop_link'=>'Tous les univers',
     'trust1'=>'coopératives', 'trust2'=>'artisans', 'trust3'=>'territoires',
     'badge_t'=>'100% solidaire', 'badge_d'=>'Chaque achat soutient directement une coopérative.',
     'model_eyebrow'=>'Notre modèle', 'model_title'=>"Votre achat est solidaire.<br>Notre façon de vendre l'est aussi.",
@@ -197,6 +197,9 @@
     'final_cta'=>'Explorer nos produits'
   ]}
 {/if}
+
+{* the diamond that marks an univers card, same glyph the Univers page uses *}
+{assign var=DIA value='<path d="M12 3l4 9-4 9-4-9 4-9Z"/>'}
 
 {* ---- image URLs: theme defaults, overridden by BO content (twizacontent) ---- *}
 {assign var=heroImg1 value="`$img`hero-slide-1.jpg"}
@@ -524,40 +527,24 @@
           </a>
         {/if}
       </div>
-      {* Two layouts off the same live list, because the round tiles only read
-         as a shelf once there are several of them: with the two univers the
-         catalogue has today they huddle at the start of the row and leave the
-         rest of it blank. Up to two categories → the editorial 2-up cards
-         (the old « Explorer par univers » block, kept in CSS as .uni-grid).
-         Three or more → the tiles, which is what they were built for. This
-         flips on its own as categories are added; nothing to undo. *}
-      {if $T.shop_cats|@count <= 2}
-        <div class="uni-grid">
-          {foreach $T.shop_cats as $sc}
-            <a class="uni" href="{$sc.url}">
-              <img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy">
-              <div class="uni__body">
-                {if $sc.count > 0}<span class="uni__kick">{$sc.count} {$T.shop_count_lbl}</span>{/if}
-                <h3 class="uni__title">{$sc.name}</h3>
-                {if $sc.desc}<p class="uni__sub">{$sc.desc}</p>{/if}
-                <span class="uni__link">{$T.uni_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
-              </div>
-            </a>
-          {/foreach}
-        </div>
-      {else}
-        <ul class="tw-unicircles">
-          {foreach $T.shop_cats as $sc}
-            <li class="tw-unicircle">
-              <a href="{$sc.url}">
-                <span class="tw-unicircle__media"><img src="{$sc.img}" alt="{$sc.name|escape:'html':'UTF-8'}" loading="lazy"></span>
-                <span class="tw-unicircle__name">{$sc.name}</span>
-                {if $sc.count > 0}<span class="tw-unicircle__count">{$sc.count} {$T.shop_count_lbl}</span>{/if}
-              </a>
-            </li>
-          {/foreach}
-        </ul>
-      {/if}
+      {* The very same card the Univers page shows in its « Explorer par univers »
+         (.ucards / .ucard, styled once in twiza.4.css for both pages) — one
+         component, so a category cannot be drawn two ways on two pages. It
+         replaces the round tiles AND the ≤2 editorial fallback they needed:
+         the grid is auto-fit, so it composes at any count on its own. *}
+      <div class="ucards">
+        {foreach $T.shop_cats as $sc}
+          <a class="ucard" href="{$sc.url}" style="--bg:url('{$sc.img}')">
+            <span class="ucard__ovl"></span>
+            <span class="ucard__ic"><svg viewBox="0 0 24 24" fill="currentColor">{$DIA nofilter}</svg></span>
+            <span class="ucard__body">
+              <span class="ucard__t">{$sc.name}</span>
+              {if $sc.desc}<span class="ucard__d">{$sc.desc}</span>{/if}
+              <span class="ucard__btn">{$T.shop_card_btn} {include file='_partials/tw-arrow.tpl'}</span>
+            </span>
+          </a>
+        {/foreach}
+      </div>
     </div>
   </section>
   {/if}
