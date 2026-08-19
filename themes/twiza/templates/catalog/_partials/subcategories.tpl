@@ -27,8 +27,17 @@
           {assign var=twScDesc value=($subcategory.description|default:''|strip_tags|trim)}
           <li class="tw-subcat">
             <a class="tw-subcat__link" href="{$subcategory.url}" title="{$subcategory.name|escape:'html':'UTF-8'}">
+              {* The core `category_default` thumbnail is FITTED into 141×180 and
+                 padded with white, so how much of the tile is photograph depends
+                 on the aspect of whatever was uploaded — under object-fit:cover
+                 that white is part of the picture and the strips read as
+                 different sizes. twizacontent cuts a proper 6:5 cover instead;
+                 the core format stays as the fallback when there is no crop. *}
+              {assign var=twScCover value=$twiza_content.subcat_covers[$subcategory.id_category]|default:''}
               <span class="tw-subcat__media">
-                {if !empty($subcategory.image.large.url)}
+                {if $twScCover}
+                  <img class="tw-subcat__img" src="{$twScCover}" alt="{$subcategory.name|escape:'html':'UTF-8'}" loading="lazy">
+                {elseif !empty($subcategory.image.large.url)}
                   <img class="tw-subcat__img" src="{$subcategory.image.large.url}" alt="{$subcategory.name|escape:'html':'UTF-8'}" loading="lazy">
                 {else}
                   <span class="tw-subcat__ph" aria-hidden="true"></span>

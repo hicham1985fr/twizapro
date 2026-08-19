@@ -1611,14 +1611,19 @@ body#category.tw-filters-off .breadcrumb{ width:auto; margin-inline-start:0;
 #subcategories.tw-subcats{ margin:0 0 1.75rem; padding:0; border:0; border-top:0; background:none; box-shadow:none; }
 #subcategories .tw-subcats__heading{ font-family:var(--font-head); font-size:clamp(20px,2.2vw,28px); color:var(--ink); margin:0 0 1.1rem; font-weight:600; }
 /* Brief pt.4 — HORIZONTAL cards: square thumbnail, then name + short
-   description, arrow pinned at the end. Two per row on desktop; auto-fit drops
-   to one per row before the description would squeeze under two lines.
-   The photo no longer carries the name, so it needs no gradient scrim and any
-   uploaded crop stays legible. */
-#subcategories .tw-subcats__grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:18px;
+   description, arrow pinned at the end.
+   ONE PER ROW, deliberately. An auto-fit grid gave two per row in the ~977px
+   product column, and the shop has THREE sub-categories: the third sat alone in
+   a half-empty row, which reads as a broken grid — and as that card being
+   bigger, though every box measures the same. One column widows nothing at any
+   item count, lines every card up with the product grid's edges, and lets the
+   description run on one line instead of being clamped at two.
+   The min-height is the second half of the promise: without it a row whose
+   description wraps is taller than its neighbours. */
+#subcategories .tw-subcats__grid{ display:grid; grid-template-columns:1fr; gap:14px;
   list-style:none; margin:0; padding:0; flex-wrap:nowrap; justify-content:stretch; }
 #subcategories .tw-subcat{ width:auto; min-width:0; margin:0; padding:0; float:none; text-align:start; }
-#subcategories .tw-subcat__link{ position:relative; display:flex; align-items:stretch; min-height:0;
+#subcategories .tw-subcat__link{ position:relative; display:flex; align-items:stretch; min-height:104px;
   background:#fff; border:1px solid var(--line); border-radius:var(--radius-lg); overflow:hidden;
   box-shadow:none; text-decoration:none; padding:0;
   transition:border-color .3s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease); }
@@ -1643,7 +1648,7 @@ body#category.tw-filters-off .breadcrumb{ width:auto; margin-inline-start:0;
 #subcategories .tw-subcat__link:hover .tw-subcat__img{ transform:scale(1.06); }
 #subcategories .tw-subcat__link:hover .tw-subcat__go{ background:var(--accent); color:#fff; }
 .tw-subcats[dir="rtl"] .tw-subcat__go .arr{ transform:scaleX(-1); }
-@media (max-width:560px){ #subcategories .tw-subcats__grid{ grid-template-columns:1fr; gap:12px; } }
+@media (max-width:560px){ #subcategories .tw-subcats__grid{ gap:12px; } }
 
 /* ============================================================
    LANDING (hide_chrome) products — match PRS01001 clean COD landing:
