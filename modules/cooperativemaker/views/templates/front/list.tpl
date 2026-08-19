@@ -52,7 +52,7 @@
           <p>{$L.h_p2 nofilter}</p>
         </div>
         <div class="cl-hero__cta">
-          <a class="btn btn--solid" href="{$L.contact_url|escape:'html':'UTF-8'}">{$L.h_cta1|escape:'html':'UTF-8'} {$ic_arrow nofilter}</a>
+          <a class="btn btn--solid" href="{$L.partner_url|escape:'html':'UTF-8'}">{$L.h_cta1|escape:'html':'UTF-8'} {$ic_arrow nofilter}</a>
           <a class="btn btn--ghost" href="{$L.anchor_coops|escape:'html':'UTF-8'}">{$ic_play nofilter} {$L.h_cta2|escape:'html':'UTF-8'}</a>
         </div>
       </div>

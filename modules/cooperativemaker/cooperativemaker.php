@@ -582,6 +582,13 @@ class Cooperativemaker extends Module
         // resolved CTA hrefs (labels are editable, targets resolved here)
         $link = $this->context->link;
         $out['contact_url'] = $link->getPageLink('contact', true, $idLang);
+        // « Rejoindre l'écosystème TWIZA » is a maker asking to sell, and the
+        // brief TWIZA_Formulaire_Devenir_Partenaire_Redirection is explicit that
+        // a partnership CTA — « dans le menu, le footer ou toute autre zone du
+        // site » — must open the partnership form, never the customer-support
+        // one. twizacontent owns that page; ?profil=artisan arrives at the form
+        // with « Artisan / Coopérative » already selected.
+        $out['partner_url'] = $link->getModuleLink('twizacontent', 'partner', ['profil' => 'artisan'], null, $idLang);
         $out['anchor_coops'] = '#coop-createurs';
         $out['anchor_reponse'] = '#coop-reponse';
 
