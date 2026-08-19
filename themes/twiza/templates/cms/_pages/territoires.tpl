@@ -343,20 +343,32 @@
         <a class="btn btn--solid txoffer__cta" href="{$contactUrl}">{$T.off_cta} {include file='_partials/tw-arrow.tpl'}</a>
       </div>
 
+      {* The four panels and the médaillon are HTML because their words are the
+         section's words: they translate, they are editable, and a screen reader
+         reads them. `offer_img` is the same composition drawn as one picture —
+         when the shop supplies it for a language, it stands in for the whole
+         block THERE and the HTML keeps serving every other language. The alt
+         carries the four labels so the artwork is not a dead end. *}
       <div class="txoffer__media">
-        <div class="txpanels">
-          {foreach $T.off_panels as $p}
-            <div class="txpanel" style="--bg:url('{$T.panel_img[$p@index]|default:$heroMap}')">
-              <span class="txpanel__ovl"></span>
-              <span class="txpanel__body">
-                <svg class="txpanel__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{$OIC[$p@index] nofilter}</svg>
-                <span class="txpanel__t">{$p.t}</span>
-                <span class="txpanel__d">{$p.d}</span>
-              </span>
-            </div>
-          {/foreach}
-        </div>
-        <div class="txoffer__badge"><span>{$T.off_badge nofilter}</span></div>
+        {if $T.offer_img}
+          <div class="txoffer__art">
+            <img src="{$T.offer_img}" alt="{foreach $T.off_panels as $p}{$p.t|strip_tags|escape:'html':'UTF-8'} — {$p.d|strip_tags|escape:'html':'UTF-8'}{if !$p@last} · {/if}{/foreach}" loading="lazy">
+          </div>
+        {else}
+          <div class="txpanels">
+            {foreach $T.off_panels as $p}
+              <div class="txpanel" style="--bg:url('{$T.panel_img[$p@index]|default:$heroMap}')">
+                <span class="txpanel__ovl"></span>
+                <span class="txpanel__body">
+                  <svg class="txpanel__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{$OIC[$p@index] nofilter}</svg>
+                  <span class="txpanel__t">{$p.t}</span>
+                  <span class="txpanel__d">{$p.d}</span>
+                </span>
+              </div>
+            {/foreach}
+          </div>
+          <div class="txoffer__badge"><span>{$T.off_badge nofilter}</span></div>
+        {/if}
       </div>
     </div>
   </section>

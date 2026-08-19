@@ -3605,6 +3605,12 @@ body#checkout .cart-grid-right .card{ border:1px solid var(--line);
 /* Four slanted panels. The skew lives on the tile and is undone on the inner
    body so the type stays upright, which is what the mockup shows. */
 .twiza-territoires .txoffer__media{ position:relative; }
+/* §2 supplied as one drawn picture instead of the four panels. It already
+   carries the médaillon and the labels, so it gets the panels' footprint and
+   nothing on top of it — and it is never cropped: the composition is the
+   content, and a fixed ratio would cut a label off. */
+.twiza-territoires .txoffer__art{ padding-inline:22px; }
+.twiza-territoires .txoffer__art img{ display:block; width:100%; height:auto; border-radius:6px; }
 .twiza-territoires .txpanels{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; overflow:hidden; padding-inline:22px; }
 .twiza-territoires .txpanel{
   position:relative; aspect-ratio:.5; min-height:340px; overflow:hidden; border-radius:6px;
@@ -3861,6 +3867,7 @@ body.lang-rtl .twiza-territoires .txchip__ar{ transform:scaleX(-1); }
   .twiza-territoires .txfinal__cta .btn{ width:100%; justify-content:center; }
   /* the four skewed panels stop being a composition at this width */
   .twiza-territoires .txpanels{ grid-template-columns:repeat(2,1fr); padding-inline:0; }
+  .twiza-territoires .txoffer__art{ padding-inline:0; }
   .twiza-territoires .txpanel{ transform:none; min-height:190px; }
   .twiza-territoires .txpanel:hover{ transform:translateY(-4px); }
   .twiza-territoires .txpanel__body{ transform:none; }
