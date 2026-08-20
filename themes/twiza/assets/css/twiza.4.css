@@ -1185,12 +1185,49 @@ body{ font-family:var(--font-body); color:var(--ink); background:#fff; }
 .h1,.h2,.h3,h1.page-title,.page-header h1,.product-title,
 #main .card-block h1,#product .product-information h1{ font-family:var(--font-head); }
 
-/* ---- breadcrumb ---- */
-.breadcrumb{ background:transparent; padding:1.25rem 0 .5rem; margin:0; }
-.breadcrumb ol{ margin:0; padding:0; }
-.breadcrumb a{ color:var(--muted); font-size:13.5px; }
-.breadcrumb a:hover{ color:var(--accent-deep); }
-.breadcrumb li::after{ color:var(--line); }
+/* ---- breadcrumb ----------------------------------------------------------
+   Classic writes its ENTIRE trail as `#wrapper .breadcrumb …` (theme.css), so
+   every bare `.breadcrumb` rule this file used to carry was dead CSS — an ID
+   beats a class however late the file loads. What the shop actually rendered
+   was stock classic: near-black 13.5px links beside a 16px grey current page,
+   a body-size cold-grey slash between them, and no room above or below. The
+   hierarchy was backwards (the pages you had already left shouted, the page
+   you were standing on whispered) and the two sizes on one line read as a bug.
+   So the block is re-stated at classic's own specificity and dressed in the
+   theme: one size for the whole trail, the warm greys instead of the cold
+   ones, the current page in ink, and a hairline slash.
+   The separator stays "/" on purpose — a bidi-neutral, non-mirrored character,
+   so the Arabic trail needs no rtl.css counterpart: flex reverses the order and
+   the slash looks the same from either side. A chevron would have to be flipped.
+   ------------------------------------------------------------------------ */
+#wrapper .breadcrumb{ display:flex; flex-wrap:wrap; align-items:center;
+  background:transparent; margin:0 0 1rem; padding:.35rem 0 0;
+  font-family:var(--font-body); font-size:12.5px; letter-spacing:.015em;
+  line-height:1.5; color:var(--muted); }
+#wrapper .breadcrumb ol{ display:flex; flex-wrap:wrap; align-items:center;
+  margin:0; padding:0; list-style:none; }
+#wrapper .breadcrumb li{ display:inline-flex; align-items:center; min-width:0;
+  font-size:inherit; color:inherit; }
+#wrapper .breadcrumb li a{ color:var(--muted); font-size:inherit;
+  text-decoration:none; border-radius:4px; transition:color .2s var(--ease); }
+#wrapper .breadcrumb li a:hover{ color:var(--accent-deep); text-decoration:underline;
+  text-underline-offset:3px; text-decoration-thickness:1px; }
+#wrapper .breadcrumb li a:focus-visible{ color:var(--accent-deep);
+  outline:2px solid var(--accent); outline-offset:3px; }
+/* the page you are ON — ink and a little weight, so the trail ends somewhere */
+#wrapper .breadcrumb li:last-child{ margin:0; color:var(--ink); font-weight:500; }
+/* A hairline slash: classic's was body-size and cold, and out-shouted the words
+   on either side of it. It stays glued to the crumb BEFORE it (::after, not a
+   ::before on the one after) — measured at 360px on the longest product name in
+   the catalogue, that is what lets a wrapped crumb start flush at the margin
+   instead of hanging off an orphaned slash. */
+#wrapper .breadcrumb li::after{ content:"/"; margin:0 .55em; font-size:.95em;
+  font-weight:400; color:#C7BBAC; }
+#wrapper .breadcrumb li:last-child::after{ content:none; margin:0; }
+@media (max-width:575px){
+  #wrapper .breadcrumb{ font-size:12px; }
+  #wrapper .breadcrumb li::after{ margin:0 .4em; }
+}
 
 /* ---- page header / titles ---- */
 .page-header{ margin-bottom:1.5rem; }
@@ -1443,10 +1480,13 @@ nav.pagination .col-md-4{ color:var(--muted); font-size:14px; }
    Same breakpoints as the sidebar itself (col-md-4 / col-lg-3); below 768 the
    sidebar is classic's drawer and the breadcrumb goes back to a normal
    full-width line. No physical side is named, so in Arabic the block lands on
-   the right with the columns. */
+   the right with the columns. The trail is a flex row now, so the centring is
+   justify-content; text-align is kept beside it because it is what wraps a
+   crumb that is too long for the column. */
 @media (min-width:768px){
   #category .breadcrumb{ width:calc((100% + 30px) / 3); margin-inline-start:-15px;
-    padding-inline:15px; text-align:center; }
+    padding-inline:15px; text-align:center; justify-content:center; }
+  #category .breadcrumb ol{ justify-content:center; }
 }
 @media (min-width:992px){
   #category .breadcrumb{ width:calc((100% + 30px) / 4); }
@@ -1454,7 +1494,8 @@ nav.pagination .col-md-4{ color:var(--muted); font-size:14px; }
 /* « Masquer les filtres » takes the column away — with nothing left to sit over,
    the breadcrumb returns to the full band and its normal start alignment. */
 body#category.tw-filters-off .breadcrumb{ width:auto; margin-inline-start:0;
-  padding-inline:0; text-align:start; }
+  padding-inline:0; text-align:start; justify-content:flex-start; }
+body#category.tw-filters-off .breadcrumb ol{ justify-content:flex-start; }
 /* ---- Category HERO: a FULL-BLEED band — the cover image is the background and
    the title + description sit on a directional scrim (same language as the
    .uni / .tw-subcat cover cards, no box: a box read as "stuck on").
