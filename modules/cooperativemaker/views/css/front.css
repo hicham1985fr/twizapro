@@ -491,11 +491,57 @@ body.lang-rtl .cooperativemaker-card:hover .cooperativemaker-card__more .cl-arr 
 .coop-landing .cl-crea__list .cooperativemaker-grid{
   grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); justify-content:stretch;
 }
+/* Four across, not five: a page holds twelve cards, and twelve over five
+   columns ends on a row of two with three holes beside it. 12 divides by the
+   1, 2, 3 and 4 columns every other width gives, so every row stays full. */
+@media (min-width:1080px){
+  .coop-landing .cl-crea__list .cooperativemaker-grid{ grid-template-columns:repeat(4,1fr); }
+}
 .coop-landing .cl-crea__list .cooperativemaker-card{ max-width:none; }
 .coop-landing .cl-crea__empty{ text-align:center; color:var(--muted); }
 
+/* Pager. There are ~190 active cooperatives: the section used to print all of
+   them, so the landing ended in a wall of cards nobody scrolled to the foot of.
+   Twelve a page — three rows of four at the wide breakpoint. */
+.coop-landing .cl-pager{
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap;
+  gap:10px; margin-top:clamp(28px,3vw,42px);
+}
+.coop-landing .cl-pager__nav{
+  display:inline-flex; align-items:center; gap:9px;
+  padding:11px 18px; border:1px solid var(--line); border-radius:999px;
+  background:var(--white); color:var(--ink); font-size:14.5px; font-weight:600;
+  text-decoration:none; transition:border-color .2s var(--ease), color .2s var(--ease);
+}
+.coop-landing .cl-pager__nav:hover{ border-color:var(--green); color:var(--green-deep); }
+.coop-landing .cl-pager__nav.is-off{ opacity:.35; pointer-events:none; }
+.coop-landing .cl-pager__nav--prev .cl-arr{ transform:scaleX(-1); }
+.coop-landing .cl-pager__pages{
+  display:flex; align-items:center; gap:6px; list-style:none; margin:0; padding:0;
+}
+.coop-landing .cl-pager__p{
+  display:grid; place-items:center; min-width:40px; height:40px; padding:0 10px;
+  border-radius:999px; font-size:14.5px; font-weight:600;
+  color:var(--ink); text-decoration:none;
+  transition:background .2s var(--ease), color .2s var(--ease);
+}
+.coop-landing .cl-pager__p:hover{ background:var(--green-soft); color:var(--green-deep); }
+.coop-landing .cl-pager__p.is-current{ background:var(--green-deep); color:var(--white); }
+.coop-landing .cl-pager__gap{ color:var(--muted); padding:0 2px; }
+.coop-landing .cl-pager__count{
+  margin:14px 0 0; text-align:center; color:var(--muted); font-size:14px;
+}
+@media (max-width:560px){
+  .coop-landing .cl-pager__nav span{ display:none; }
+  .coop-landing .cl-pager__nav{ padding:11px 14px; }
+}
+
 /* ---------- RTL ---------- */
 body.lang-rtl .coop-landing .cl-arr{ transform:scaleX(-1); }
+/* …except the pager's « précédent », which points back toward the start of the
+   row — and in Arabic the start is on the right, where the unflipped arrow
+   already points. */
+body.lang-rtl .coop-landing .cl-pager__nav--prev .cl-arr{ transform:none; }
 body.lang-rtl .coop-landing .cl-band__side--r{ text-align:left; }
 body.lang-rtl .coop-landing .cl-repfoot__col:last-child{ align-items:flex-start; text-align:left; }
 body.lang-rtl .coop-landing .cl-repfoot__col:last-child .cl-mini{ flex-direction:row; text-align:left; }

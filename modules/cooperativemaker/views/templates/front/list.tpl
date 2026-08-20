@@ -215,6 +215,41 @@
             </article>
           {/foreach}
         </div>
+
+        {if $pager.pages > 1}
+          <nav class="cl-pager" aria-label="{l s='Pagination des coopératives' mod='cooperativemaker'}">
+            {if $pager.prev}
+              <a class="cl-pager__nav cl-pager__nav--prev" rel="prev" href="{$pager.prev|escape:'html':'UTF-8'}">{$ic_arrow nofilter} <span>{l s='Précédent' mod='cooperativemaker'}</span></a>
+            {else}
+              <span class="cl-pager__nav cl-pager__nav--prev is-off" aria-hidden="true">{$ic_arrow nofilter} <span>{l s='Précédent' mod='cooperativemaker'}</span></span>
+            {/if}
+
+            <ol class="cl-pager__pages">
+              {foreach $pager.links as $lnk}
+                {if $lnk.gap}
+                  <li class="cl-pager__gap" aria-hidden="true">…</li>
+                {elseif $lnk.current}
+                  <li><span class="cl-pager__p is-current" aria-current="page">{$lnk.page|escape:'html':'UTF-8'}</span></li>
+                {else}
+                  <li><a class="cl-pager__p" href="{$lnk.url|escape:'html':'UTF-8'}" aria-label="{l s='Page %n%' sprintf=['%n%' => $lnk.page] mod='cooperativemaker'}">{$lnk.page|escape:'html':'UTF-8'}</a></li>
+                {/if}
+              {/foreach}
+            </ol>
+
+            {if $pager.next}
+              <a class="cl-pager__nav cl-pager__nav--next" rel="next" href="{$pager.next|escape:'html':'UTF-8'}"><span>{l s='Suivant' mod='cooperativemaker'}</span> {$ic_arrow nofilter}</a>
+            {else}
+              <span class="cl-pager__nav cl-pager__nav--next is-off" aria-hidden="true"><span>{l s='Suivant' mod='cooperativemaker'}</span> {$ic_arrow nofilter}</span>
+            {/if}
+          </nav>
+
+          {* The range is wrapped in <bdi> on purpose: in Arabic the hyphen
+             between two Arabic-Indic numbers is a neutral, the two halves swap
+             around it and the range prints « 12-1 ». Same repair as the theme
+             pager in _partials/pagination.tpl. *}
+          {capture name='clPagerCount'}{l s='Coopératives %from%-%to% sur %total%' sprintf=['%from%' => $pager.from, '%to%' => $pager.to, '%total%' => $pager.total] mod='cooperativemaker'}{/capture}
+          <p class="cl-pager__count">{$smarty.capture.clPagerCount|regex_replace:'/(\d+[-\x{2013}]\d+)/u':'<bdi>$1</bdi>' nofilter}</p>
+        {/if}
       {else}
         <p class="cl-crea__empty">{l s='Aucune coopérative active pour le moment.' mod='cooperativemaker'}</p>
       {/if}
