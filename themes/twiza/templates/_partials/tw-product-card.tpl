@@ -135,19 +135,43 @@
       {assign var=twcImg value=$urls.no_picture_image}
     {/if}
 
+    {* Two srcsets, one per format. `sources` is what PrestaShop 8.2 fills once
+       the `multiple_image_format` feature flag is on and PS_IMAGE_FORMAT lists
+       more than jpg; it holds the same thumbnail in each configured format, and
+       the .webp of a photograph on this shop weighs a fraction of the .jpg —
+       431 KB → 11 KB on the worst of them, because PS_IMAGE_QUALITY is `png`
+       and the "jpg" files actually hold PNG data.
+
+       The <img> keeps the jpg set, so a browser without WebP still gets exactly
+       what it got before; `sources` being empty (flag off) simply skips the
+       <source> and leaves the card as it was. *}
     {assign var=twcSrcset value=''}
+    {assign var=twcWebp value=''}
     {foreach from=['home_default', 'medium_default', 'large_default'] item=twcSize}
       {if !empty($twcImg.bySize[$twcSize].url) && !empty($twcImg.bySize[$twcSize].width)}
         {if $twcSrcset != ''}{assign var=twcSrcset value=$twcSrcset|cat:', '}{/if}
         {assign var=twcSrcset value=$twcSrcset|cat:$twcImg.bySize[$twcSize].url|cat:' '|cat:$twcImg.bySize[$twcSize].width|cat:'w'}
+        {if !empty($twcImg.bySize[$twcSize].sources.webp)}
+          {if $twcWebp != ''}{assign var=twcWebp value=$twcWebp|cat:', '}{/if}
+          {assign var=twcWebp value=$twcWebp|cat:$twcImg.bySize[$twcSize].sources.webp|cat:' '|cat:$twcImg.bySize[$twcSize].width|cat:'w'}
+        {/if}
       {/if}
     {/foreach}
+    {assign var=twcSizes value='(max-width: 575px) 96vw, (max-width: 991px) 48vw, 400px'}
 
     <a href="{$product.url}" class="product__imglink">
-      <img src="{$twcImg.bySize.home_default.url}"
-           {if $twcSrcset != ''}srcset="{$twcSrcset}" sizes="(max-width: 575px) 96vw, (max-width: 991px) 48vw, 400px"{/if}
-           alt="{if $product.cover && !empty($product.cover.legend)}{$product.cover.legend}{else}{$product.name|escape:'html'}{/if}"
-           loading="lazy">
+      {* ⚠ <picture> is display:inline by default. `.product__media img` is sized
+         `height:100%`, which resolves against its PARENT — so an unstyled
+         <picture> between them leaves the image at its natural height and the
+         card's layout collapses. `.product__media picture` is given block +
+         100%/100% in twiza.4.css for exactly this reason. *}
+      <picture>
+        {if $twcWebp != ''}<source type="image/webp" srcset="{$twcWebp}" sizes="{$twcSizes}">{/if}
+        <img src="{$twcImg.bySize.home_default.url}"
+             {if $twcSrcset != ''}srcset="{$twcSrcset}" sizes="{$twcSizes}"{/if}
+             alt="{if $product.cover && !empty($product.cover.legend)}{$product.cover.legend}{else}{$product.name|escape:'html'}{/if}"
+             loading="lazy">
+      </picture>
     </a>
   </div>
 
