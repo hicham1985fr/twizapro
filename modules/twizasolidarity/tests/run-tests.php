@@ -30702,4 +30702,187 @@ function (TestRunner $r) use ($moduleDir) {
     }
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D7 — a cooperative declares a dispatch; TWIZA receives it.
+
+   The gap this phase found first: P17-D6 authorized the door where a COUNT
+   begins and left unlocked the door where the count becomes STOCK.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── C/D/E/G/H. The tenant boundary, and what it refuses ────────────────── */
+$r->test('794. A cooperative dispatches its own goods, and only its own',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Receiving\CooperativeDispatchPolicy::class;
+
+    /* Permitted: the tenant owns the offer, the destination works, qty >= 1. */
+    $r->assertSame(null, $P::refuse(303, 303, true, 272, true, 7),
+        'a cooperative may dispatch its own active offer');
+
+    /* C/D/E — THE TENANT BOUNDARY. Both sides of the comparison come from the
+       server: the session's cooperative and the offer row's cooperative. */
+    $r->assertSame($P::REFUSED_NOT_OWN_OFFER, $P::refuse(303, 999, true, 272, true, 7),
+        'and never another cooperative\'s');
+    $r->assertSame($P::REFUSED_NOT_OWN_OFFER, $P::refuse(303, null, true, 272, true, 7),
+        'an offer that does not exist belongs to nobody');
+    $r->assertSame($P::REFUSED_NOT_OWN_OFFER, $P::refuse(303, 0, true, 272, true, 7),
+        'and a zero owner is not a match');
+    $r->assertSame($P::REFUSED_NO_TENANT, $P::refuse(0, 303, true, 272, true, 7),
+        'an unauthenticated caller has no tenant to act for');
+
+    /* F — the destination is validated, not trusted. */
+    $r->assertSame($P::REFUSED_NO_DESTINATION, $P::refuse(303, 303, true, 0, true, 7),
+        'a dispatch must name a destination');
+    $r->assertSame($P::REFUSED_DESTINATION_UNUSABLE, $P::refuse(303, 303, true, 272, false, 7),
+        'and one that can actually receive stock');
+    $r->assertSame($P::REFUSED_OFFER_UNUSABLE, $P::refuse(303, 303, false, 272, true, 7),
+        'an inactive offer cannot be dispatched');
+
+    /* G/H — quantity. Zero is not a dispatch; negative is a return in the
+       wrong form. Neither is silently corrected. */
+    $r->assertSame($P::REFUSED_QUANTITY, $P::refuse(303, 303, true, 272, true, 0),
+        'zero units is not a dispatch');
+    $r->assertSame($P::REFUSED_QUANTITY, $P::refuse(303, 303, true, 272, true, -5),
+        'and neither is a negative quantity');
+    $r->assertSame(null, $P::refuse(303, 303, true, 272, true, 1),
+        'one unit is');
+
+    /* The tenant is checked BEFORE anything else about the goods, so a
+       stranger never learns whether an offer id exists. */
+    $r->assertSame($P::REFUSED_NOT_OWN_OFFER, $P::refuse(303, 999, false, 0, false, 0),
+        'a foreign caller is told only that it is not their offer');
+});
+
+/* ── §15. A declaration is not an arrival ──────────────────────────────── */
+$r->test('795. Declaring a dispatch proves only that somebody declared it',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Receiving\CooperativeDispatchPolicy::class;
+
+    $r->assert(!$P::provesHandover(), 'no carrier collected anything yet');
+    $r->assert(!$P::provesArrival(), 'nothing has reached TWIZA');
+    $r->assert(!$P::provesReception(), 'and TWIZA has accepted nothing');
+
+    /* THE IDENTITY THAT MUST NOT COLLAPSE: the member who pressed the button
+       is a recorder; the cooperative is the supply provenance. */
+    $r->assert(!$P::recorderIsSupplyOwner(),
+        'the member who declared it does not become the supply owner');
+
+    /* A cooperative announces an intention TWIZA can plan around — it does not
+       get to say the goods are in transit, still less that they arrived. */
+    $r->assertSame(\Twiza\Solidarity\Domain\Receiving\ShipmentStatus::EXPECTED,
+        $P::submittedStatus(), 'a submitted declaration enters EXPECTED');
+    $r->assert(!$P::mayDeclareReception(),
+        'and a cooperative may never record its own reception');
+});
+
+/* ── J. Immutable once it has left DRAFT ───────────────────────────────── */
+$r->test('796. A declaration stops being editable when it is declared',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Receiving\CooperativeDispatchPolicy::class;
+    $S = \Twiza\Solidarity\Domain\Receiving\ShipmentStatus::class;
+
+    $r->assert($P::isEditable($S::DRAFT), 'a draft may still be corrected');
+
+    /* THE DEFECT THIS PREVENTS: editing the declaration to match whatever
+       arrived, which erases the discrepancy both numbers exist to show. */
+    foreach ([$S::EXPECTED, $S::IN_TRANSIT, $S::ARRIVED, $S::RECEIVING,
+              $S::PARTIALLY_RECEIVED, $S::COMPLETED, $S::CANCELLED] as $status) {
+        $r->assert(!$P::isEditable($status), $status . ' is no longer editable');
+    }
+
+    $r->assert(!$P::isEditable(null), 'and an unknown status is not editable either');
+
+    foreach (['id_ts_cooperative', 'id_ts_sales_point',
+              'id_ts_cooperative_product_offer', 'expected_quantity'] as $field) {
+        $r->assert(in_array($field, $P::frozenFields(), true), $field . ' is frozen');
+    }
+});
+
+/* ── T/U/V/W/X. The firewalls this phase must not breach ────────────────── */
+$r->test('797. Moving goods changes no commercial fact and ranks nobody',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Receiving\CooperativeDispatchPolicy::class;
+
+    /* T — the invariant the owner restated for this phase. */
+    $r->assert(!$P::affectsFulfilmentExecutionMode(),
+        'dispatching does not declare a fulfilment execution mode');
+    $r->assert(!$P::affectsSupplyMode(), 'nor change the supply terms');
+    $r->assert(!$P::affectsSalesChannel(), 'nor the sales channel');
+
+    /* W/X — this phase transfers stock; it does not decide who deserves an
+       order. */
+    $r->assert(!$P::affectsEligibility(),
+        'and a dispatch makes its cooperative no more eligible for anything');
+
+    $M = \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode::class;
+    $r->assert(!$M::mayInferFromStock(),
+        'stock arriving at TWIZA still implies no execution mode');
+    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+        'no mode exists in which the module chooses a seller for a real order');
+});
+
+/* ── K/L/M. The gate on the door where stock is created ────────────────── */
+$r->test('798. Committing a receipt authorizes the employee for that building',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Receiving/ReceivingCommitService.php'));
+
+    /* THE GAP P17-D7 FOUND: start() was gated, commit() was not. */
+    $r->assert(strpos($code, 'OPERATION_RECEIVE_COMPLETE') !== false,
+        'commit() authorizes the employee to complete a reception');
+
+    /* The point comes from the SESSION row, never the request (ADR-263). */
+    $r->assert(preg_match('/authorize\(\(int\) \$actorId,\s*\(int\) \$session\[\'id_ts_sales_point\'\]/', $code) === 1,
+        'against the point the SESSION names');
+
+    /* And a non-employee actor is refused outright rather than skipping the
+       id check, which is what the old `&&` guard allowed. */
+    $r->assert(preg_match('/if \(\$actorType !== ActorType::EMPLOYEE\) \{/', $code) === 1,
+        'a system, migration or fixture actor cannot commit stock at all');
+
+    /* The gate must precede the transaction, or an unauthorized caller would
+       already have opened one. */
+    $gate = strpos($code, 'OPERATION_RECEIVE_COMPLETE');
+    $txn = strpos($code, "START TRANSACTION");
+    $r->assert($gate !== false && $txn !== false && $gate < $txn,
+        'and it runs before START TRANSACTION');
+
+    /* The verdict is ACTED ON — the mutation that survived twice before. */
+    $r->assert(preg_match('/if \(!\$verdict\[\'allowed\'\]\)\s*\{(.*?)\n        \}/s', $code, $branch) === 1,
+        'a refusal branch exists on the verdict');
+    $r->assert(strpos($branch[1], 'self::UNAUTHORIZED') !== false,
+        'and returns UNAUTHORIZED rather than falling through');
+});
+
+/* ── I/R/S. What a dispatch writes, and what it must not ───────────────── */
+$r->test('799. A dispatch writes a document, never stock',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Shipment/CooperativeDispatchService.php'));
+
+    /* Goods in transit are not TWIZA's stock. The document IS the evidence of
+       that state — a batch or a movement here would put them on a shelf they
+       have not reached. */
+    foreach (['createBatch', 'RECEIPT_IN', 'MovementType', 'StockLedgerService',
+              'ts_stock_movement', 'ts_stock_batch'] as $stock) {
+        $r->assert(strpos($code, $stock) === false,
+            'the dispatch service never touches ' . $stock);
+    }
+
+    /* E — identity comes from the context, never the request. */
+    foreach (['Tools::' . 'getValue', '$_POS' . 'T', '$_GE' . 'T', '$_REQUES' . 'T'] as $request) {
+        $r->assert(strpos($code, $request) === false, 'and reads no ' . $request);
+    }
+
+    /* The tenant is written from the CONTEXT, not from the offer and not from
+       the request — they were proved equal a moment earlier. */
+    $r->assert(strpos($code, "'id_ts_cooperative' => \$tenant") !== false,
+        'the shipment records the tenant the session resolved');
+
+    /* I — idempotency is a durable code under a UNIQUE index, checked first. */
+    $r->assert(strpos($code, 'idByCode($code)') !== false,
+        'a replay finds the declaration it already made');
+    $r->assert(strpos($code, 'ALREADY_DECLARED') !== false,
+        'and says so rather than making a second one');
+});
+
 exit($r->summary());
