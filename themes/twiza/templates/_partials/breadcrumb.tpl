@@ -6,6 +6,11 @@
  * instead of the site homepage — so "Accueil / Art du Textile" sends the user
  * back into the shop, not to the Twiza landing page. getCategoryLink(2)
  * auto-localises the URL (/fr/2-accueil, /ar/…).
+ *
+ * The last crumb also carries aria-current="page". The styling says "you are
+ * here" with ink and a little weight, which a screen reader cannot see. No
+ * aria-label on the <nav>: that would be a new translatable string for a
+ * styling change, and an untranslated one would read English on /ar.
  *}
 <nav data-depth="{$breadcrumb.count}" class="breadcrumb">
   <ol>
@@ -20,7 +25,7 @@
                 <a href="{$path.url}"><span>{$path.title}</span></a>
               {/if}
             {else}
-              <span>{$path.title}</span>
+              <span aria-current="page">{$path.title}</span>
             {/if}
           </li>
         {/block}
