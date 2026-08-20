@@ -30940,4 +30940,235 @@ function (TestRunner $r) use ($moduleDir) {
         'and assembles the needles it would otherwise match itself on');
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D7.1 — the dispatch service becomes reachable from the portal.
+
+   Three repairs came first: a resource declared but never registered, a
+   capability that did not exist, and a CSRF token no form was ever given.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── A/B/C. The capability chain, end to end ────────────────────────────── */
+$r->test('801. A dispatch capability exists, is off by default, and is owner-only',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Domain\Capability\MarketplaceCapability::class;
+    $A = \Twiza\Solidarity\Domain\Access\CooperativeAction::class;
+    $O = \Twiza\Solidarity\Domain\Access\OwnedResource::class;
+
+    /* P17-D7 declared the resource and never registered it, so isKnown() was
+       false and every capability derived from it failed closed — safe, and
+       silently unusable. */
+    $r->assert($O::isKnown($O::STOCK_SHIPMENT), 'the resource is registered');
+    $r->assert($O::isCooperativeOwned($O::STOCK_SHIPMENT), 'and classified as cooperative-owned');
+
+    /* The key the resolver derives must be the constant we declared, or the
+       capability is looked up under a name nobody granted. */
+    $r->assertSame($C::STOCK_DISPATCH_CREATE, $C::key($O::STOCK_SHIPMENT, $A::CREATE),
+        'the derived capability key matches the declared constant');
+    $r->assertSame($C::STOCK_DISPATCH_VIEW, $C::key($O::STOCK_SHIPMENT, $A::VIEW),
+        'for viewing too');
+
+    $r->assert($C::isKnown($C::STOCK_DISPATCH_CREATE), 'creating is a known capability');
+    $r->assert($C::isKnown($C::STOCK_DISPATCH_VIEW), 'viewing is a known capability');
+
+    /* B — seeing your own is ordinary; DECLARING is a new obligation on both
+       sides, so TWIZA turns it on per cooperative. */
+    $r->assert($C::defaultFor($C::STOCK_DISPATCH_VIEW), 'viewing is on by default');
+    $r->assert(!$C::defaultFor($C::STOCK_DISPATCH_CREATE),
+        'declaring is OFF by default — the schema does not enrol anybody');
+
+    /* Delegable, or TWIZA could never turn it on. */
+    $r->assert($C::isDelegable($C::STOCK_DISPATCH_CREATE),
+        'and TWIZA can grant it without a release');
+
+    /* The role split: the operator prepares, the owner commits. */
+    $R = \Twiza\Solidarity\Domain\Access\CooperativeRole::class;
+    $r->assert($A::permits($R::OWNER, $O::STOCK_SHIPMENT, $A::CREATE), 'an owner may declare');
+    $r->assert(!$A::permits($R::OPERATOR, $O::STOCK_SHIPMENT, $A::CREATE),
+        'an operator may not — declaring speaks to TWIZA for the cooperative');
+    $r->assert($A::permits($R::OPERATOR, $O::STOCK_SHIPMENT, $A::VIEW),
+        'but an operator may look');
+
+    /* Never more than that. */
+    foreach ([$A::EDIT, $A::SUBMIT, $A::WITHDRAW] as $action) {
+        $r->assert(!$A::permits($R::OWNER, $O::STOCK_SHIPMENT, $action),
+            'not even an owner may ' . $action . ' a dispatch');
+    }
+});
+
+/* ── N. The CSRF token every SSP form was missing ───────────────────────── */
+$r->test('802. Every write form on the cooperative page is given a real token',
+function (TestRunner $r) use ($moduleDir) {
+    $controller = (string) file_get_contents($moduleDir
+        . '/controllers/front/cooperativespace.php');
+    $template = (string) file_get_contents($moduleDir
+        . '/views/templates/front/cooperativespace.tpl');
+
+    /* THE DEFECT: the forms referenced these and nothing assigned them, so
+       every submit posted an empty token and isTokenValid() refused it. Zero
+       revisions and zero proposals exist, which is what that looks like. */
+    $r->assert(strpos($controller, "'ts_token' => Tools::getToken(false)") !== false,
+        'the page assigns the CSRF token the forms post');
+    $r->assert(strpos($controller, "'ts_action_url' =>") !== false,
+        'and the target the forms post to');
+
+    /* Every form on the page uses both. */
+    $forms = substr_count($template, '<form');
+    $r->assert($forms >= 2, 'the page carries more than one write form');
+    $r->assertSame($forms, substr_count($template, 'name="token"'),
+        'every form posts a token');
+    $r->assertSame($forms, substr_count($template, '$ts_action_url'),
+        'and every form posts to the assigned target');
+
+    /* And postProcess still refuses a bad one rather than ignoring it. */
+    $r->assert(strpos($controller, 'if (!$this->isTokenValid())') !== false,
+        'a wrong token is refused, not silently dropped');
+});
+
+/* ── L/M/P/Q. The POST path trusts nothing it is handed ─────────────────── */
+$r->test('803. The controller parses; the service decides',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/controllers/front/cooperativespace.php'));
+
+    $handler = '';
+    if (preg_match('/function handleDispatchAction\(.*?\n    \}/s', $code, $m) === 1) {
+        $handler = $m[0];
+    }
+
+    $r->assert($handler !== '', 'the dispatch handler is readable');
+
+    /* P/Q — no identity is read from the request. The context is resolved. */
+    foreach (['ts_cooperative', 'id_ts_cooperative', 'ts_actor', 'id_employee',
+              'ts_customer'] as $identity) {
+        $r->assert(strpos($handler, $identity) === false,
+            'the handler never reads ' . $identity . ' from the request');
+    }
+
+    $r->assert(strpos($handler, 'CooperativeContextService(null, $audit))->resolve()') !== false,
+        'it resolves the tenant server-side');
+
+    /* No SQL, no capability logic, no policy — the service owns all of it. */
+    foreach (['SELECT ', 'INSERT ', 'Db::', '->may(', 'MarketplaceCapability'] as $shape) {
+        $r->assert(strpos($handler, $shape) === false,
+            'and contains no ' . trim($shape));
+    }
+
+    /* M — the write is reachable only through a submitted action, and
+       postProcess is the only entry. A GET renders; it never declares. */
+    $r->assert(strpos($code, "Tools::isSubmit('ts_revision_action')") !== false,
+        'the write path is gated on a submitted action');
+    $r->assert(strpos($code, 'public function postProcess()') !== false,
+        'which only postProcess() reaches');
+});
+
+/* ── §15. Refusals do not enumerate other cooperatives ──────────────────── */
+$r->test('804. A tenant failure says the same thing as a missing offer',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/controllers/front/cooperativespace.php'));
+
+    $mapper = '';
+    if (preg_match('/function dispatchRefusalMessage\(.*?\n    \}/s', $code, $m) === 1) {
+        $mapper = $m[0];
+    }
+
+    $r->assert($mapper !== '', 'the refusal mapper is readable');
+
+    /* THE ENUMERATION DEFECT THIS PREVENTS: distinct messages would let a
+       cooperative probe offer ids until one answered differently. */
+    $r->assert(strpos($mapper, 'REFUSED_NOT_OWN_OFFER') === false,
+        'no branch names the not-your-offer case');
+    $r->assert(strpos($mapper, 'default:') !== false,
+        'it collapses to one default instead');
+
+    /* The cases that CAN be distinguished are the ones about the actor's own
+       situation, which reveal nothing about anybody else. */
+    foreach (['REFUSED_NO_CAPABILITY', 'REFUSED_QUANTITY',
+              'REFUSED_DESTINATION_UNUSABLE'] as $safe) {
+        $r->assert(strpos($mapper, $safe) !== false,
+            $safe . ' is answered specifically — it is about the caller');
+    }
+});
+
+/* ── D/E/H/I. Tenant scoping, and where it lives ────────────────────────── */
+$r->test('805. The tenant predicate is in SQL, not in a PHP filter afterwards',
+function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Shipment/CooperativeDispatchService.php'));
+
+    /* D/E — own() delegates to a repository filter, so a LIMIT can never
+       expose a page of another tenant's rows. */
+    $r->assert(preg_match("/function own\(.*?'cooperative' => \\\$context->idCooperative\(\)/s", $service) === 1,
+        'own() scopes by the resolved cooperative in the repository filter');
+
+    /* H/I — the form's offer list is scoped the same way. */
+    $r->assert(preg_match("/function dispatchableOffers\(.*?'cooperative' => \\\$context->idCooperative\(\)/s", $service) === 1,
+        'the form only offers this cooperative\'s own offers');
+
+    /* Both refuse outright without a granted context. */
+    foreach (['own', 'dispatchableOffers', 'mayDeclare'] as $method) {
+        $r->assert(preg_match('/function ' . $method . '\([^)]*\)[^{]*\{\s*if \(!\$context->isGranted\(\)\)/s', $service) === 1,
+            $method . '() refuses an ungranted context first');
+    }
+
+    /* J/K — destinations reuse the sales-point capability filter rather than
+       a second query that could drift from what declare() validates. */
+    $r->assert(strpos($service, 'Capabilities::CAN_RECEIVE_STOCK') !== false,
+        'destinations are filtered by the receiving capability');
+});
+
+/* ── §5/§6. The capability is enforced in the service, not the surface ──── */
+$r->test('806. Hiding the button is a courtesy; the service is the protection',
+function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Shipment/CooperativeDispatchService.php'));
+
+    /* THE POINT: declare() asks, so a future API or CLI reaching the same
+       write path cannot skip the question by not being a template. */
+    $r->assert(preg_match('/function declare\(.*?\$this->capabilities->may\(/s', $service) === 1,
+        'declare() checks the capability itself');
+
+    /* And it asks BEFORE the offer is even looked up, so an unauthorised
+       caller learns nothing about the catalogue. */
+    $capAt = strpos($service, '$this->capabilities->may(');
+    $offerAt = strpos($service, '$this->offers->find(');
+    $r->assert($capAt !== false && $offerAt !== false && $capAt < $offerAt,
+        'before anything is read about the goods');
+
+    /* mayDeclare() exists for the surface and asks the SAME question. */
+    $r->assert(preg_match('/function mayDeclare\(.*?\$this->capabilities->may\(/s', $service) === 1,
+        'mayDeclare() asks the same conjunction the write path asks');
+
+    /* A refused capability is audited, not silently dropped. */
+    $r->assert(preg_match('/REFUSED_NO_CAPABILITY.*?recordDispatch|recordDispatch.*?REFUSED_NO_CAPABILITY/s', $service) === 1,
+        'and a refusal is recorded in the trail');
+});
+
+/* ── W/AA. The portal writes no stock and shows no customer ─────────────── */
+$r->test('807. The portal declares dispatches, never stock, and names no customer',
+function (TestRunner $r) use ($moduleDir) {
+    $template = (string) file_get_contents($moduleDir
+        . '/views/templates/front/cooperativespace.tpl');
+
+    /* AA — dispatch has no customer-order linkage, so no PII can be correct
+       here. */
+    foreach (['customer', 'firstname', 'lastname', 'phone', 'address',
+              'id_order', 'payment'] as $pii) {
+        $r->assert(stripos($template, 'dispatch') === false
+            || !preg_match('/dispatches\.[a-z_]*' . $pii . '/i', $template),
+            'the dispatch panel exposes no ' . $pii);
+    }
+
+    /* §16 — the panel must never add declared units to the stock figure or
+       call them available. */
+    $r->assert(strpos($template, '$ts_view.dispatches') !== false,
+        'the panel reads the dispatch section');
+    $r->assert(!preg_match('/ts_view\.stock\.units[^}]*dispatches|dispatches[^}]*ts_view\.stock\.units/', $template),
+        'and never adds declared units to the stock figure');
+
+    /* The wording must not claim arrival. */
+    $r->assert(stripos($template, 'stock only once TWIZA has received') !== false,
+        'the page says declared is not received, in words');
+});
+
 exit($r->summary());
