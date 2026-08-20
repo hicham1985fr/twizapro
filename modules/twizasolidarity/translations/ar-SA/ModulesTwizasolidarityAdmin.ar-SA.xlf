@@ -6673,6 +6673,30 @@
         <source>Unknown fulfilment execution mode.</source>
         <target>نمط تنفيذ غير معروف.</target>
       </trans-unit>
+      <trans-unit id="7be04721ab45d5a81a3bf59494cc0215c24965e9" resname="Committing a receipt into stock no longer authorizes the employee for that sales point">
+        <source>Committing a receipt into stock no longer authorizes the employee for that sales point</source>
+        <target>لم تعد ترحيل الاستلام إلى المخزون تتحقق من أهلية الموظف لنقطة البيع</target>
+      </trans-unit>
+      <trans-unit id="05ba3c748065b36e2d0661739bd89717b36988a8" resname="The dispatch path takes a cooperative identity from the request">
+        <source>The dispatch path takes a cooperative identity from the request</source>
+        <target>مسار الإرسال يأخذ هوية التعاونية من الطلب</target>
+      </trans-unit>
+      <trans-unit id="024de44cc8f46a3934cd88b448cac482fa4a5277" resname="Declaring a dispatch creates stock for goods nobody has counted">
+        <source>Declaring a dispatch creates stock for goods nobody has counted</source>
+        <target>التصريح بالإرسال ينشئ مخزونًا لبضاعة لم يعدّها أحد</target>
+      </trans-unit>
+      <trans-unit id="1f24f6a1d60df735c2b0c9e73e5ba138b27af1a4" resname="Moving goods now changes supply terms, sales channel or fulfilment mode">
+        <source>Moving goods now changes supply terms, sales channel or fulfilment mode</source>
+        <target>صار نقل البضاعة يغيّر شروط التوريد أو قناة البيع أو نمط التنفيذ</target>
+      </trans-unit>
+      <trans-unit id="953f1bd9e525db54b80651f388058643f1bb6026" resname="A dispatch whose line belongs to a different cooperative than its sender">
+        <source>A dispatch whose line belongs to a different cooperative than its sender</source>
+        <target>إرسالية يعود سطرها إلى تعاونية غير التي أرسلتها</target>
+      </trans-unit>
+      <trans-unit id="c6545418de96940ae3da8f7312a6974c18971c06" resname="More units accepted against a line than were ever dispatched">
+        <source>More units accepted against a line than were ever dispatched</source>
+        <target>قبول وحدات على سطر أكثر مما أُرسل أصلًا</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

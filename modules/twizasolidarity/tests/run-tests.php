@@ -30885,4 +30885,53 @@ function (TestRunner $r) use ($moduleDir) {
         'and says so rather than making a second one');
 });
 
+/* ── Y/Z. The six dispatch checks are reached, labelled and translated ──── */
+$r->test('800. Every dispatch check is wired into the screen in both languages',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/DispatchIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    $fr = (string) file_get_contents($moduleDir
+        . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $ar = (string) file_get_contents($moduleDir
+        . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+
+    foreach (['dispatch_commit_unauthorized', 'dispatch_trusts_request',
+              'dispatch_creates_stock', 'dispatch_changes_commercial_facts',
+              'dispatch_tenant_mismatch', 'dispatch_received_beyond_dispatched'] as $key) {
+        $r->assert(strpos($repo, $key) !== false, $key . ' is produced');
+        $r->assert(preg_match('/\'' . $key . '\'\s*=>\s*\'([^\']+)\'/', $service, $m) === 1,
+            $key . ' is labelled');
+        $id = sha1($m[1]);
+        $r->assert(strpos($fr, $id) !== false, $key . ' is translated into French');
+        $r->assert(strpos($ar, $id) !== false, $key . ' is translated into Arabic');
+    }
+
+    $r->assert(strpos($service, 'new DispatchIntegrityRepository()') !== false,
+        'and the repository is run by the diagnostics screen');
+
+    /* Y — REACHED. The P17-D5 lesson, for the third time: a check that exists
+       but is never called reports perfect health forever. */
+    $r->assert(preg_match('/function runAll\(\): array\s*\{(.*?)\n    \}/s', $repo, $body) === 1,
+        'runAll() is readable');
+
+    foreach (['commitUnauthorized', 'dispatchTrustsRequest', 'dispatchTouchesStock',
+              'dispatchChangesCommercialFacts', 'shipmentTenantMismatch',
+              'receivedBeyondDispatched'] as $method) {
+        $r->assert(strpos($body[1], '$this->' . $method . '()') !== false,
+            $method . '() is actually called by runAll()');
+    }
+
+    /* It reports; it must never dispatch or receive. */
+    foreach (['->declare(', '->commit(', 'INSERT' . ' INTO', '->insert(', '->update('] as $write) {
+        $r->assert(stripos($repo, $write) === false, 'the checker performs no ' . trim($write));
+    }
+
+    /* ADR-165 — exempts itself and assembles its needles. */
+    $r->assert(strpos($repo, "private const SELF = 'DispatchIntegrityRepository.php'") !== false,
+        'it knows its own filename');
+    $r->assert(strpos($repo, "'create' . 'Batch'") !== false,
+        'and assembles the needles it would otherwise match itself on');
+});
+
 exit($r->summary());

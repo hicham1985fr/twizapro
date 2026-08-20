@@ -41,6 +41,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentAttributionIntegrityRe
 use Twiza\Solidarity\Infrastructure\Persistence\InventoryGovernanceIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointAccessIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentModeIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\DispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -441,6 +442,14 @@ class DiagnosticsService
 
             /* P17-D5.0 — module lifecycle coherence. */
             'module_shop_enablement_mismatch' => 'The module is active but not enabled for any shop, so its hooks never run',
+
+            /* P17-D7 — cooperative dispatch and TWIZA reception. */
+            'dispatch_commit_unauthorized' => 'Committing a receipt into stock no longer authorizes the employee for that sales point',
+            'dispatch_trusts_request' => 'The dispatch path takes a cooperative identity from the request',
+            'dispatch_creates_stock' => 'Declaring a dispatch creates stock for goods nobody has counted',
+            'dispatch_changes_commercial_facts' => 'Moving goods now changes supply terms, sales channel or fulfilment mode',
+            'dispatch_tenant_mismatch' => 'A dispatch whose line belongs to a different cooperative than its sender',
+            'dispatch_received_beyond_dispatched' => 'More units accepted against a line than were ever dispatched',
 
             /* P17-D6.1 — the declared fulfilment execution mode. */
             'mode_inferred_from_stock' => 'The fulfilment execution mode deduced from stock or from supply terms',
@@ -1279,6 +1288,14 @@ class DiagnosticsService
            its own frozen snapshot. */
         $modeChecks = new FulfilmentModeIntegrityRepository();
         $checks = array_merge($checks, $modeChecks->runAll());
+
+        /* P17-D7 checks. Zero shipments is the correct state of a workflow
+           nobody has used, so none of these warns about emptiness. The one
+           that matters is dispatch_commit_unauthorized: P17-D6 gated the
+           door where a COUNT begins and left unlocked the door where the
+           count becomes STOCK, for a whole phase, and nothing noticed. */
+        $dispatchChecks = new DispatchIntegrityRepository();
+        $checks = array_merge($checks, $dispatchChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(

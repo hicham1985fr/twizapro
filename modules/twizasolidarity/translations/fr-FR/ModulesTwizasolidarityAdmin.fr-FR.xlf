@@ -6673,6 +6673,30 @@
         <source>Unknown fulfilment execution mode.</source>
         <target>Mode d'exécution inconnu.</target>
       </trans-unit>
+      <trans-unit id="7be04721ab45d5a81a3bf59494cc0215c24965e9" resname="Committing a receipt into stock no longer authorizes the employee for that sales point">
+        <source>Committing a receipt into stock no longer authorizes the employee for that sales point</source>
+        <target>La validation d'une réception en stock n'habilite plus l'employé pour ce point de vente</target>
+      </trans-unit>
+      <trans-unit id="05ba3c748065b36e2d0661739bd89717b36988a8" resname="The dispatch path takes a cooperative identity from the request">
+        <source>The dispatch path takes a cooperative identity from the request</source>
+        <target>Le flux d'expédition tire l'identité de la coopérative de la requête</target>
+      </trans-unit>
+      <trans-unit id="024de44cc8f46a3934cd88b448cac482fa4a5277" resname="Declaring a dispatch creates stock for goods nobody has counted">
+        <source>Declaring a dispatch creates stock for goods nobody has counted</source>
+        <target>Déclarer une expédition crée du stock pour des marchandises que personne n'a comptées</target>
+      </trans-unit>
+      <trans-unit id="1f24f6a1d60df735c2b0c9e73e5ba138b27af1a4" resname="Moving goods now changes supply terms, sales channel or fulfilment mode">
+        <source>Moving goods now changes supply terms, sales channel or fulfilment mode</source>
+        <target>Le déplacement de marchandises modifie désormais les conditions d'approvisionnement, le canal ou le mode d'exécution</target>
+      </trans-unit>
+      <trans-unit id="953f1bd9e525db54b80651f388058643f1bb6026" resname="A dispatch whose line belongs to a different cooperative than its sender">
+        <source>A dispatch whose line belongs to a different cooperative than its sender</source>
+        <target>Une expédition dont la ligne appartient à une coopérative différente de l'expéditeur</target>
+      </trans-unit>
+      <trans-unit id="c6545418de96940ae3da8f7312a6974c18971c06" resname="More units accepted against a line than were ever dispatched">
+        <source>More units accepted against a line than were ever dispatched</source>
+        <target>Plus d'unités acceptées sur une ligne qu'il n'en a jamais été expédié</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
