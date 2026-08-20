@@ -461,16 +461,17 @@ html{ scrollbar-gutter:stable; }
    ============================================================ */
 .twiza-home .sel__head{ display:flex; justify-content:space-between; align-items:flex-end; gap:24px; margin-bottom:40px; }
 .twiza-home .products{ display:grid; grid-template-columns:repeat(3,1fr); gap:30px 26px; }
-/* Sélection and Nouveautés run four across: each shows 8 products
-   (HOME_FEATURED_NBR / NEW_PRODUCTS_NBR), so four gives two full rows where
-   three left a ragged 3+3+2. Scoped to those two ids — the other rails keep
-   three, which is what « promotions » (3 products) wants. The id beats the
-   shared .twiza-home .products rule, so this ladder has to restate every step
-   down rather than inherit the ones below. */
-.twiza-home :is(#selection,#nouveautes) .products{ grid-template-columns:repeat(4,1fr); gap:30px 22px; }
-@media (max-width:1240px){ .twiza-home :is(#selection,#nouveautes) .products{ grid-template-columns:repeat(3,1fr); } }
-@media (max-width:1080px){ .twiza-home :is(#selection,#nouveautes) .products{ grid-template-columns:repeat(2,1fr); } }
-@media (max-width:640px){  .twiza-home :is(#selection,#nouveautes) .products{ grid-template-columns:1fr; } }
+/* Sélection, Nouveautés and Meilleures ventes run four across: each shows 8
+   products (HOME_FEATURED_NBR / NEW_PRODUCTS_NBR /
+   PS_BLOCK_BESTSELLERS_TO_DISPLAY), so four gives two full rows where three
+   left a ragged 3+3+2. Scoped to those three ids — the other rails keep three,
+   which is what « promotions » (3 products) wants. The id beats the shared
+   .twiza-home .products rule, so this ladder has to restate every step down
+   rather than inherit the ones below. */
+.twiza-home :is(#selection,#nouveautes,#meilleures-ventes) .products{ grid-template-columns:repeat(4,1fr); gap:30px 22px; }
+@media (max-width:1240px){ .twiza-home :is(#selection,#nouveautes,#meilleures-ventes) .products{ grid-template-columns:repeat(3,1fr); } }
+@media (max-width:1080px){ .twiza-home :is(#selection,#nouveautes,#meilleures-ventes) .products{ grid-template-columns:repeat(2,1fr); } }
+@media (max-width:640px){  .twiza-home :is(#selection,#nouveautes,#meilleures-ventes) .products{ grid-template-columns:1fr; } }
 :is(.twiza-home,.products) .product{ background:#fff; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; transition:transform .3s var(--ease), box-shadow .3s, border-color .3s; }
 :is(.twiza-home,.products) .product:hover{ transform:translateY(-5px); box-shadow:var(--shadow-lift); border-color:transparent; }
 :is(.twiza-home,.products) .product__media{ position:relative; aspect-ratio:4/3.4; overflow:hidden; background:var(--cream); }
