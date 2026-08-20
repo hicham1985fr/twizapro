@@ -335,7 +335,7 @@
    shows 43% of its height instead of 30%.
    The focal point sits above centre because these are photographs of people
    working — hands and faces are in the upper half, and a centred crop cut the
-   fingers off the spinner in the first card. */
+   fingers off the spinner in the first card.
    The ratio is carried by the IMG, not by its wrapper: the card is a column
    flex container, the wrapper's height is indefinite there, and an
    `aspect-ratio` on it is ignored — the image then falls back to its natural
