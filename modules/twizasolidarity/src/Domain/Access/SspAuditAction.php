@@ -63,6 +63,13 @@ final class SspAuditAction
      */
     public const REVISION_REFUSED = 'offer_revision.refused';
 
+    /* P17-D7 — a cooperative declaring that it has sent goods to TWIZA.
+       DECLARED, not "shipped" and not "delivered": the trail records what
+       the tenant asserted, and arrival is a later fact with a different
+       witness. */
+    public const DISPATCH_DECLARED = 'stock_shipment.declared';
+    public const DISPATCH_REFUSED = 'stock_shipment.refused';
+
     /* ── SSP-5 — cooperative product proposals ───────────────────────── */
 
     public const PROPOSAL_CREATED = 'product_proposal.created';
@@ -115,6 +122,8 @@ final class SspAuditAction
             self::REVISION_SUBMITTED,
             self::REVISION_WITHDRAWN,
             self::REVISION_REFUSED,
+            self::DISPATCH_DECLARED,
+            self::DISPATCH_REFUSED,
             self::PROPOSAL_CREATED,
             self::PROPOSAL_UPDATED,
             self::PROPOSAL_SUBMITTED,

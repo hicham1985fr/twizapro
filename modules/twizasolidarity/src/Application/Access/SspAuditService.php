@@ -197,6 +197,39 @@ final class SspAuditService
      * something their role does not allow", which is a different incident with
      * a different response.
      */
+    /**
+     * A cooperative declared a dispatch toward TWIZA (P17-D7).
+     *
+     * This is what answers "which member of which cooperative said these
+     * goods were sent" WITHOUT a column on the shipment: the document names
+     * the cooperative because that is the supply provenance, and the trail
+     * names the person because that is the recorder. Keeping them in two
+     * places is what stops a shared account from becoming the supply owner.
+     */
+    public function recordDispatch(
+        CooperativeContext $context,
+        int $idShipment,
+        string $outcome,
+        string $reason = ''
+    ): int {
+        return $this->append([
+            'action' => $outcome === 'granted'
+                ? SspAuditAction::DISPATCH_DECLARED
+                : SspAuditAction::DISPATCH_REFUSED,
+            'id_customer' => $context->idCustomer(),
+            'id_ts_cooperative' => $context->idCooperative(),
+            'role' => $context->role(),
+            'resource_type' => \Twiza\Solidarity\Domain\Access\OwnedResource::STOCK_SHIPMENT,
+            'resource_id' => max(0, $idShipment),
+            'outcome' => $outcome,
+            'reason' => $reason,
+            'key_parts' => [
+                'dispatch', $context->idCustomer(), $context->idCooperative(),
+                $idShipment, $outcome, $reason,
+            ],
+        ]);
+    }
+
     public function recordRevisionRefused(
         CooperativeContext $context,
         int $idRevision,

@@ -47,6 +47,8 @@ use Twiza\Solidarity\Domain\Receiving\ReceiptIdentity;
 use Twiza\Solidarity\Domain\Receiving\ReceivingValidator;
 use Twiza\Solidarity\Domain\Receiving\SessionStatus;
 use Twiza\Solidarity\Domain\Receiving\ShipmentStatus;
+use Twiza\Solidarity\Application\SalesPoint\SalesPointAccessService;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
 use Twiza\Solidarity\Domain\Stock\ActorType;
 use Twiza\Solidarity\Domain\Stock\MovementType;
 use Twiza\Solidarity\Domain\Stock\ReferenceType;
@@ -63,6 +65,16 @@ final class ReceivingCommitService
     public const INSPECTION_REQUIRED = 'inspection_required';
     public const IDEMPOTENCY_CONFLICT = 'idempotency_conflict';
     public const SESSION_REFUSED = 'session_refused';
+
+    /**
+     * The employee is authenticated, but not for THIS building (P17-D7).
+     *
+     * P17-D6 put the authorization gate on `ReceivingSessionService::start()`
+     * — the door where a COUNT begins. This is the door where the count
+     * becomes STOCK, and it was unlocked: any employee could commit any
+     * session at any sales point.
+     */
+    public const UNAUTHORIZED = 'unauthorized';
     public const FAILED = 'failed';
 
     /** @var \Db */
@@ -83,6 +95,9 @@ final class ReceivingCommitService
     /** @var Logger */
     private $logger;
 
+    /** @var SalesPointAccessService */
+    private $access;
+
     /** @var string[] */
     private $errors = [];
 
@@ -92,7 +107,8 @@ final class ReceivingCommitService
         ?ShipmentRepository $shipments = null,
         ?StockRepository $stock = null,
         ?StockLedgerService $ledger = null,
-        ?Logger $logger = null
+        ?Logger $logger = null,
+        ?SalesPointAccessService $access = null
     ) {
         $this->db = $db ?: \Db::getInstance();
         $this->receiving = $receiving ?: new ReceivingRepository($this->db);
@@ -100,6 +116,7 @@ final class ReceivingCommitService
         $this->stock = $stock ?: new StockRepository($this->db);
         $this->ledger = $ledger ?: new StockLedgerService($this->db, $this->stock);
         $this->logger = $logger ?: new Logger();
+        $this->access = $access ?: new SalesPointAccessService();
     }
 
     /** @return string[] */
@@ -137,8 +154,42 @@ final class ReceivingCommitService
             )]);
         }
 
-        if ($actorType === ActorType::EMPLOYEE && (int) $actorId <= 0) {
+        /* ── P17-D7: AN EMPLOYEE, AND AN EMPLOYEE FOR THIS BUILDING ──
+
+           The old guard asked only whether an EMPLOYEE actor carried an id,
+           which let two things through: a `system`/`migration`/`fixture`
+           actor with no id at all, and an authenticated employee committing
+           a session for a sales point they may not operate.
+
+           Committing is where a count becomes STOCK — a batch is created and
+           a RECEIPT_IN movement is written into the append-only ledger. It is
+           the LAST place that should be less guarded than opening the count
+           was (ADR-131: a person asserts that goods entered the building). */
+        if ($actorType !== ActorType::EMPLOYEE) {
+            return $this->refuse(self::UNAUTHORIZED, [
+                'Only an authenticated employee may commit a receipt into stock.',
+            ]);
+        }
+
+        if ((int) $actorId <= 0) {
             return $this->refuse(self::INVALID, ['A commit must name the employee who authorised it.']);
+        }
+
+        /* The point comes from the SESSION, never from the request: a caller
+           cannot nominate the building it would like to be judged against
+           (ADR-263). */
+        $verdict = $this->access->authorize((int) $actorId,
+            (int) $session['id_ts_sales_point'],
+            SalesPointAuthorization::OPERATION_RECEIVE_COMPLETE);
+
+        if (!$verdict['allowed']) {
+            $this->logger->warning('Receipt commit refused', [
+                'session' => (string) $session['code'],
+                'sales_point' => (int) $session['id_ts_sales_point'],
+                'status' => $verdict['status'],
+            ]);
+
+            return $this->refuse(self::UNAUTHORIZED, [$verdict['reason']]);
         }
 
         $this->db->execute('START TRANSACTION');

@@ -65,6 +65,11 @@ final class OwnedResource
      */
     public const OFFER_REVISION = 'cooperative_product_offer_revision';
 
+    /* P17-D7 — the dispatch document. Owned by the cooperative that
+       declared it, which is what makes it visible in that tenant's portal
+       and invisible in every other. */
+    public const STOCK_SHIPMENT = 'ts_stock_shipment';
+
     public const OFFER_PRICE_HISTORY = 'offer_price_history';
     public const PRODUCT_PROPOSAL = 'product_proposal';
     public const SALES_POINT = 'sales_point';
