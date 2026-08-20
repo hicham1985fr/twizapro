@@ -73,20 +73,24 @@
         <h4>{$F.discover}</h4>
         <ul>
           <li><a href="{$link->getCategoryLink(2)}">{$F.marketplace}</a></li>
-          <li><a href="{$urls.base_url}#univers">{$F.univers}</a></li>
+          {* The home-page anchors below take $urls.pages.index, NOT $urls.base_url:
+             base_url carries no language segment, and https://twiza.pro/ answers
+             every request with a 302 to /ar/ — so a base_url href hands a French
+             visitor the Arabic home page. The anchors themselves are fine. *}
+          <li><a href="{$urls.pages.index}#univers">{$F.univers}</a></li>
           {* « Les créations TWIZA » (CMS 16) — the pre-territorial catalogue. It is
              not in the top menu, so this and the Nos univers grid card are the
              only ways in. *}
           <li><a href="{$link->getCMSLink(16)}">{$F.creations}</a></li>
-          <li><a href="{$urls.base_url}#selection">{$F.selection}</a></li>
-          <li><a href="{$urls.base_url}#territoires">{$F.regions}</a></li>
+          <li><a href="{$urls.pages.index}#selection">{$F.selection}</a></li>
+          <li><a href="{$urls.pages.index}#territoires">{$F.regions}</a></li>
         </ul>
       </div>
 
       <div class="tw-footer__col">
         <h4>{$F.coops}</h4>
         <ul>
-          <li><a href="{$urls.base_url}#modele">{$F.modele}</a></li>
+          <li><a href="{$urls.pages.index}#modele">{$F.modele}</a></li>
           {* CooperativeMaker: keep manufacturer pages intact; only this cooperative footer link points to the module. *}
           <li><a href="{$link->getModuleLink('cooperativemaker','list')}">{$F.our_coops}</a></li>
           {* « Devenir partenaire » → the dedicated partnership page (/devenir-partenaire).
