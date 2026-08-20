@@ -156,7 +156,7 @@
 {if isset($twiza_content.univers) && $twiza_content.univers}
   {assign var=T value=$T|array_merge:$twiza_content.univers}
 {/if}
-{assign var=marketUrl value=($T.marketplace_url|default:$urls.base_url)}
+{assign var=marketUrl value=($T.marketplace_url|default:$urls.pages.index)}
 
 <section id="content" class="page-cms page-cms-13 twiza-home twiza-univers"{if $isRTL} dir="rtl"{/if}>
 

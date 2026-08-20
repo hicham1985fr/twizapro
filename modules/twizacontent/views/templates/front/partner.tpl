@@ -263,7 +263,7 @@
           <p class="tw-pf__ref">{$T.ok_ref} <strong>{$tw_sent_ref|escape:'html':'UTF-8'}</strong></p>
           <div class="tw-pf__done-actions">
             <a class="tw-pf__btn tw-pf__btn--solid" href="{$tw_action}">{$T.ok_again}</a>
-            <a class="tw-pf__btn tw-pf__btn--ghost" href="{$urls.base_url}">{$T.ok_home}</a>
+            <a class="tw-pf__btn tw-pf__btn--ghost" href="{$urls.pages.index}">{$T.ok_home}</a>
           </div>
         </div>
 

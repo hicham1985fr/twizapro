@@ -288,8 +288,8 @@
 {if isset($twiza_content.territoires) && $twiza_content.territoires}
   {assign var=T value=$T|array_merge:$twiza_content.territoires}
 {/if}
-{assign var=marketUrl value=($T.marketplace_url|default:$urls.base_url)}
-{assign var=contactUrl value=($T.contact_url|default:$urls.base_url)}
+{assign var=marketUrl value=($T.marketplace_url|default:$urls.pages.index)}
+{assign var=contactUrl value=($T.contact_url|default:$urls.pages.index)}
 {* The two « mon territoire » CTAs are a commune offering to work with TWIZA, so
    they open the partnership form on its « Territoire / Institution » profile
    rather than the customer-support form — see the brief
