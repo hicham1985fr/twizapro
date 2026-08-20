@@ -6400,3 +6400,45 @@ CLI only, and its own approval.
   vocabulary answering two questions, which is the defect that made this phase
   necessary. Declaring a mode remains an expectation and never evidence: P17-D4
   still answers that no cooperative has executed anything.
+
+### ADR-265 — A dispatch is a declaration, and it writes no stock
+
+- **Date.** 2026-08-20 (P17-D7). **Status.** **accepted.**
+- **Context.** A cooperative must be able to say "I have sent these goods to
+  TWIZA". The obvious implementation records that as inventory somewhere, since
+  the units exist and are moving.
+- **Decision.** A dispatch writes one shipment document and one item, and no
+  batch or stock movement whatsoever. Goods that have left a cooperative and not
+  yet been counted at TWIZA are not TWIZA's stock; the document IS the evidence
+  of the in-transit state. The declaration enters EXPECTED rather than IN_TRANSIT
+  or ARRIVED, because a sender cannot witness a carrier event and must never be
+  able to decide that TWIZA has received something. Who declared it is recorded
+  in the SSP audit trail rather than on the shipment: the document names the
+  cooperative (supply provenance), the trail names the person (recorder).
+- **Consequences.** No schema change was needed — `created_by_employee` was
+  already nullable, and a NULL employee now means the cooperative declared it.
+  In-transit quantity is derivable from the documents rather than stored, so no
+  second inventory balance appears. The cost is that "how much is on its way" is
+  a query over shipments rather than a column; the benefit is that it cannot
+  drift from the documents that justify it.
+
+### ADR-266 — Every door into the ledger is authorized, not just the first one
+
+- **Date.** 2026-08-20 (P17-D7). **Status.** **accepted.**
+- **Context.** P17-D6 authorized `ReceivingSessionService::start()` and stopped
+  there. `ReceivingCommitService::commit()` — which creates the batch and writes
+  RECEIPT_IN — validated only that an EMPLOYEE actor carried an id, so any
+  employee could commit any session at any sales point, and a non-employee actor
+  skipped the id check entirely because the guard used `&&`.
+- **Decision.** Authorization belongs at every boundary that writes governed
+  evidence, not at the boundary that happens to come first in the workflow. The
+  commit path now refuses non-employee actors outright and authorizes the
+  employee for OPERATION_RECEIVE_COMPLETE at the point read from the session row,
+  before the transaction opens. A diagnostic asserts all four properties from the
+  shipped source.
+- **Consequences.** Every future write path into the ledger must ask the same
+  question, and `dispatch_commit_unauthorized` will notice if one stops asking.
+  The general lesson is worth more than the fix: gating the entrance to a
+  workflow is not gating the workflow, and the step that creates the irreversible
+  evidence is the one most worth guarding — it was the one left open for a whole
+  phase, and every test still passed.
