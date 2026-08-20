@@ -68,14 +68,16 @@
 {* ---- destinations (see §links in the handoff) ---- *}
 {assign var=uShop value=$link->getCategoryLink(2)}
 {assign var=uUnivers value=$link->getCMSLink(13)}
-{assign var=uContact value=$urls.pages.contact}
 {* « Devenir partenaire » and « Rejoindre TWIZA » are the same invitation worded
    twice, and the brief TWIZA_Formulaire_Devenir_Partenaire_Redirection forbids
    sending either to the customer-support contact form: both open the dedicated
-   page. What is left on $uContact here — « Découvrir nos partenaires »,
-   « Voir notre impact en détail » — promises something the contact form does not
-   answer either, but that is a labelling question and not this brief's. *}
+   page. No CTA on this page reaches the contact form any more — the two that
+   used to, « Découvrir nos partenaires » and « Voir notre impact en détail »,
+   now open the partner logos below and the cooperatives landing, the two things
+   they actually promise. That closes the labelling question this comment used
+   to hold open. *}
 {assign var=uPartner value=$link->getModuleLink('twizacontent','partner')}
+{assign var=uCoops value=$link->getModuleLink('cooperativemaker','list')}
 {* $urls.pages.index, never $urls.base_url: base_url has no language segment and
    https://twiza.pro/ 302s to /ar/, so a base_url href sends a French visitor to
    the Arabic home page. The module builds the same destination for §9's cards —
@@ -629,7 +631,11 @@
         <span class="mbar__q" aria-hidden="true">&ldquo;</span>
         <p class="mbar__t">{$T.part_bar nofilter}</p>
         <div class="mbar__end">
-          <a class="btn btn--solid" href="{$uContact}">
+          {* « Découvrir nos partenaires » opens the logo wall a few hundred pixels
+             below, not the contact form: the partners it promises are named on this
+             very page, and there is no partners page to send anyone to. Same
+             in-page-anchor pattern as #explorer, #creations and #coop-createurs. *}
+          <a class="btn btn--solid" href="#partenaires">
             <span>{$T.part_cta}</span>
             <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg>
           </a>
@@ -640,7 +646,7 @@
       {* The mockup draws a strip of real logos we do not have. Until they land this
          keeps the named cards the previous page carried — readable, translatable,
          and honest about being names rather than pretending to be artwork. *}
-      <div class="mlogos">
+      <div class="mlogos" id="partenaires">
         <h3 class="mlogos__h">{$T.part_logos_h}</h3>
         <div class="partners">
           {foreach $T.partners as $p}
@@ -682,7 +688,12 @@
         {/foreach}
       </ul>
 
-      <a class="mmore" href="{$uContact}">
+      {* « Voir notre impact en détail » opens the Artisans & Coopératives landing,
+         not the contact form. Its own promise — « nos résultats, nos histoires et
+         les changements que nous construisons ensemble » — is what that page is:
+         stat tiles, the 150→800 DH value chain, and the live cooperatives grid.
+         A form answers none of it. *}
+      <a class="mmore" href="{$uCoops}">
         <span class="mmore__ic"><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$IC.arrow nofilter}</svg></span>
         <span class="mmore__body">
           <strong>{$T.imp_more}</strong>
