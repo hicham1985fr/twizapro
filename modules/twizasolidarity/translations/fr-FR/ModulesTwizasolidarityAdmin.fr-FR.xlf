@@ -6697,6 +6697,22 @@
         <source>More units accepted against a line than were ever dispatched</source>
         <target>Plus d'unités acceptées sur une ligne qu'il n'en a jamais été expédié</target>
       </trans-unit>
+      <trans-unit id="09152f6bec3c66302cd2c4d5c29929e79b8c0863" resname="A write form on the cooperative page posts no CSRF token">
+        <source>A write form on the cooperative page posts no CSRF token</source>
+        <target>Un formulaire de la page coopérative n'envoie aucun jeton CSRF</target>
+      </trans-unit>
+      <trans-unit id="7900197ebb3a0e3e458c17eb1f10389ee681a615" resname="The cooperative page takes a cooperative or actor identity from the request">
+        <source>The cooperative page takes a cooperative or actor identity from the request</source>
+        <target>La page coopérative tire une identité de coopérative ou d'acteur de la requête</target>
+      </trans-unit>
+      <trans-unit id="88ac11d87e1a90862cad15eaedc2632c87427088" resname="Business logic or SQL has moved into the cooperative-facing controller">
+        <source>Business logic or SQL has moved into the cooperative-facing controller</source>
+        <target>De la logique métier ou du SQL est passé dans le contrôleur côté coopérative</target>
+      </trans-unit>
+      <trans-unit id="9dc431d5ca7f5dee358217ade83faefaa73b0f30" resname="Customer data appears on a dispatch screen that has no customer">
+        <source>Customer data appears on a dispatch screen that has no customer</source>
+        <target>Des données client apparaissent sur un écran d'expédition qui n'a aucun client</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

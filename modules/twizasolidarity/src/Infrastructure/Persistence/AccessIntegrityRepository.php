@@ -257,6 +257,22 @@ final class AccessIntegrityRepository
            has a reader on the other side. */
         $allowed = ['token', 'ts_revision_action', 'ts_offer_id', 'ts_revision_id'];
 
+        /* P17-D7.1 — the four the dispatch form posts, reviewed here rather
+           than exempted in the scanner. Each has a reader on the other
+           side and none of them is an identity:
+
+             ts_dispatch_key        the idempotency key minted at render
+             ts_dispatch_offer_id   an offer id, re-scoped to the tenant
+                                    server-side before it decides anything
+             ts_dispatch_point_id   a destination, validated against the
+                                    same predicate declare() uses
+             ts_dispatch_quantity   units, refused below 1
+
+           This check earned its keep: it caught all four the moment the
+           form shipped. */
+        $allowed = array_merge($allowed, ['ts_dispatch_key', 'ts_dispatch_offer_id',
+            'ts_dispatch_point_id', 'ts_dispatch_quantity']);
+
         foreach (\Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint::fields() as $field) {
             $allowed[] = 'ts_' . $field;
         }

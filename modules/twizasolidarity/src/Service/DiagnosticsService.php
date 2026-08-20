@@ -42,6 +42,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\InventoryGovernanceIntegrityRepo
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointAccessIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentModeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\DispatchIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\PortalDispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -442,6 +443,12 @@ class DiagnosticsService
 
             /* P17-D5.0 — module lifecycle coherence. */
             'module_shop_enablement_mismatch' => 'The module is active but not enabled for any shop, so its hooks never run',
+
+            /* P17-D7.1 — the cooperative-facing dispatch surface. */
+            'portal_form_without_token' => 'A write form on the cooperative page posts no CSRF token',
+            'portal_trusts_posted_tenant' => 'The cooperative page takes a cooperative or actor identity from the request',
+            'portal_controller_decides' => 'Business logic or SQL has moved into the cooperative-facing controller',
+            'portal_dispatch_exposes_customer' => 'Customer data appears on a dispatch screen that has no customer',
 
             /* P17-D7 — cooperative dispatch and TWIZA reception. */
             'dispatch_commit_unauthorized' => 'Committing a receipt into stock no longer authorizes the employee for that sales point',
@@ -1296,6 +1303,15 @@ class DiagnosticsService
            count becomes STOCK, for a whole phase, and nothing noticed. */
         $dispatchChecks = new DispatchIntegrityRepository();
         $checks = array_merge($checks, $dispatchChecks->runAll());
+
+        /* P17-D7.1 checks. P17-D7 guards the domain; these four guard what
+           became possible only when the service acquired a surface a
+           customer's browser can reach. portal_form_without_token is the
+           one that matters: every SSP write form was posting an empty CSRF
+           token and had been inert since it shipped, and nothing noticed
+           because a refused form looks exactly like a form nobody used. */
+        $portalChecks = new PortalDispatchIntegrityRepository();
+        $checks = array_merge($checks, $portalChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
