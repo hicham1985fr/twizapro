@@ -154,7 +154,7 @@
     'tr_quote'=>'اختَر منطقةً. واكتشف الحكايات التي تحملُها.',
     'tr_card_cta'=>'اكتشف', 'tr_soon_t'=>'المنطقةُ القادمة',
     'tr_soon_d'=>'حكايةٌ جديدة تصلُ قريبًا.', 'tr_soon_cta'=>'قريبًا',
-    'tr_cta'=>'شاهد كل المناطق',
+    'tr_cta'=>'تسوّق منتجات المناطق',
 
     'mk_num'=>'05', 'mk_eyebrow'=>'سوقُ المناطق',
     'mk_h2'=>'لكلِّ منطقةٍ <em>إبداعاتُها.</em>',
@@ -248,7 +248,7 @@
     'tr_quote'=>"Choisissez un territoire. Découvrez les histoires qu'il porte.",
     'tr_card_cta'=>'Découvrir', 'tr_soon_t'=>'Prochain territoire',
     'tr_soon_d'=>'Une nouvelle histoire arrive bientôt.', 'tr_soon_cta'=>'Prochainement',
-    'tr_cta'=>'Voir tous les territoires',
+    'tr_cta'=>'Acheter les produits des territoires',
 
     'mk_num'=>'05', 'mk_eyebrow'=>'La marketplace des territoires',
     'mk_h2'=>'À chaque territoire, <em>ses créations.</em>',
@@ -290,6 +290,12 @@
 {/if}
 {assign var=marketUrl value=($T.marketplace_url|default:$urls.pages.index)}
 {assign var=contactUrl value=($T.contact_url|default:$urls.pages.index)}
+{* « Découvrir les filières » opens Nos univers (CMS 13), not the marketplace:
+   the filières ARE the univers, and that page presents them one by one, while
+   the marketplace is 910 products in no particular order. There is no narrower
+   listing to offer — the seven craft families under Univers du Maroc hold no
+   classified product yet. *}
+{assign var=filieresUrl value=$link->getCMSLink(13)}
 {* The two « mon territoire » CTAs are a commune offering to work with TWIZA, so
    they open the partnership form on its « Territoire / Institution » profile
    rather than the customer-support form — see the brief
@@ -313,7 +319,7 @@
         <blockquote class="txhero__quote">{$T.hero_quote}</blockquote>
         <div class="txhero__cta">
           <a class="btn btn--solid" href="#territoires">{$T.hero_cta1} {include file='_partials/tw-arrow.tpl'}</a>
-          <a class="btn btn--ghost" href="{$marketUrl}">{$T.hero_cta2} {include file='_partials/tw-arrow.tpl'}</a>
+          <a class="btn btn--ghost" href="{$filieresUrl}">{$T.hero_cta2} {include file='_partials/tw-arrow.tpl'}</a>
         </div>
       </div>
       <div class="txhero__media">
