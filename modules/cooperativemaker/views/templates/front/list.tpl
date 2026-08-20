@@ -199,13 +199,18 @@
         <div class="cooperativemaker-grid">
           {foreach from=$cooperatives item=cooperative}
             <article class="cooperativemaker-card">
-              <a href="{$cooperative.url|escape:'html':'UTF-8'}">
-                <img src="{$cooperative.image_url|escape:'html':'UTF-8'}" alt="{$cooperative.name|escape:'html':'UTF-8'}" loading="lazy">
+              <a class="cooperativemaker-card__media" href="{$cooperative.url|escape:'html':'UTF-8'}" tabindex="-1" aria-hidden="true">
+                <img src="{$cooperative.image_url|escape:'html':'UTF-8'}" alt="" loading="lazy">
               </a>
               <div class="cooperativemaker-card__body">
                 {if !empty($cooperative.territoire_name)}<span class="cooperativemaker-territoire">{$cooperative.territoire_name|escape:'html':'UTF-8'}</span>{/if}
                 <h2><a href="{$cooperative.url|escape:'html':'UTF-8'}">{$cooperative.name|escape:'html':'UTF-8'}</a></h2>
-                <p>{$cooperative.description|strip_tags|truncate:180:'...'}</p>
+                {* Descriptions run from nothing to six hundred characters. This
+                   truncate is only a DOM guard — the visible cut is the
+                   three-line clamp in the stylesheet, and the reserved height
+                   next to it is what keeps every card the same size. *}
+                <p class="cooperativemaker-card__desc">{$cooperative.description|strip_tags|truncate:240:''}</p>
+                <span class="cooperativemaker-card__more"><span>{l s='Lire la suite' mod='cooperativemaker'}</span> {$ic_arrow nofilter}</span>
               </div>
             </article>
           {/foreach}

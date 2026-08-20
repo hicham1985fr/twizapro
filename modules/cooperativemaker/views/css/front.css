@@ -7,7 +7,10 @@
   gap: 1.5rem;
   grid-template-columns: repeat(auto-fill, minmax(240px, 300px));
   justify-content: start;
-  align-items: start;
+  /* stretch, not start: the cards are built to one height (clamped title and
+     description) and a start-aligned row would undo that on every row whose
+     tallest card sets the track. */
+  align-items: stretch;
 }
 
 /*
@@ -27,6 +30,17 @@
   overflow: hidden;
   background: #fff;
   max-width: 300px;
+  /* One card, one height. The names run from « Saya » to « Association Dar Al
+     Ma'allama pour le Développement et la Revitalisation du Patrimoine » and
+     the descriptions from nothing at all to six hundred characters, so a card
+     that simply wrapped its own text made every row a different height. The
+     name and the description are clamped AND given the height of their clamp
+     below, and the column layout here puts « Lire la suite » on the same line
+     across the whole grid. */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 /*
@@ -46,20 +60,91 @@
   background: #FBF7F0;
 }
 
-.cooperativemaker-card__body {
-  padding: 1rem;
+.cooperativemaker-card__media {
+  display: block;
 }
 
+.cooperativemaker-card__body {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+}
+
+/* The reserved height is computed from --lh rather than written out, because
+   Arabic keeps its own leading: `body.lang-rtl h1,h2,h3,h4` sets 1.45 and
+   `body.lang-rtl .twiza-home p` sets 1.85, both of which outrank the value
+   here. Hard-coding the Latin leading in the height cropped the Arabic cards
+   through the middle of their last line. --lh follows those rules instead. */
 .cooperativemaker-card__body h2 {
-  display: block;
+  --lh: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
   margin: .75rem 0 .5rem;
   font-size: 1.25rem;
-  line-height: 1.25;
+  line-height: var(--lh);
+  height: calc(2 * var(--lh) * 1em);
 }
+
+body.lang-rtl .cooperativemaker-card__body h2 { --lh: 1.45; }
 
 .cooperativemaker-card__body h2 a {
   color: inherit;
   text-decoration: none;
+}
+
+/* The name is the card's only link in the accessibility tree; stretching it
+   over the whole card makes the photo, the text and « Lire la suite » clickable
+   without repeating the same destination three times for a screen reader. */
+.cooperativemaker-card__body h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.cooperativemaker-card__desc {
+  --lh: 1.55;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  font-size: .92rem;
+  line-height: var(--lh);
+  height: calc(3 * var(--lh) * 1em);
+  color: var(--muted, #7C7167);
+}
+
+body.lang-rtl .cooperativemaker-card__desc { --lh: 1.85; }
+
+.cooperativemaker-card__more {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: auto;
+  padding-top: .85rem;
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--green-deep, #3C7146);
+}
+
+.cooperativemaker-card__more .cl-arr {
+  width: 16px;
+  height: 16px;
+  transition: transform .25s var(--ease, cubic-bezier(.4, .16, .18, 1));
+}
+
+.cooperativemaker-card:hover .cooperativemaker-card__more .cl-arr {
+  transform: translateX(3px);
+}
+
+body.lang-rtl .cooperativemaker-card:hover .cooperativemaker-card__more .cl-arr {
+  transform: scaleX(-1) translateX(3px);
 }
 
 .cooperativemaker-territoire,

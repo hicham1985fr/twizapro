@@ -13,6 +13,7 @@ $_MODULE = array();
 // views/templates/front/list.tpl  + breadcrumb (source: cooperativemaker)
 $_MODULE['<{cooperativemaker}prestashop>list_c7ba1b534b5a64601e4f20b3db1fdfc9'] = 'كل التعاونيات';
 $_MODULE['<{cooperativemaker}prestashop>list_7ad288372414604f25577fd9ff4e0e67'] = 'لا توجد تعاونيات نشطة في الوقت الحالي.';
+$_MODULE['<{cooperativemaker}prestashop>list_f75cc2183b2393eedaebcd64f626de58'] = 'اقرأ المزيد';
 $_MODULE['<{cooperativemaker}prestashop>cooperativemaker_c7ba1b534b5a64601e4f20b3db1fdfc9'] = 'كل التعاونيات';
 
 // views/templates/front/detail.tpl
