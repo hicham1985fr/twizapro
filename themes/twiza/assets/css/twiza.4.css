@@ -825,6 +825,13 @@ body{ padding-top:var(--tw-header-h); }
    remove the top gap on the homepage so the hero butts against the header. */
 #wrapper{ background:#fff; }
 body#index #wrapper{ padding-top:0; background:transparent; }
+/* classic renders an empty <footer class="page-footer"> inside #main and gives it
+   `margin-bottom:1.563rem`. Our pages end on a full-bleed cream section and #wrapper
+   is white, so those 25px paint a white band between the section and the cream
+   footer. Collapse the margin while the element holds nothing — `:empty` never
+   matches it (it carries whitespace and an HTML comment), and `:has` lets the
+   spacing come back by itself if a module ever fills the block. */
+#main > .page-footer:not(:has(*)){ margin-bottom:0; }
 
 .tw-header{
   position:fixed; inset:0 0 auto 0; z-index:1000;
