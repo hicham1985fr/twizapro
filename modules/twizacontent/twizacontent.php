@@ -2760,7 +2760,11 @@ class Twizacontent extends Module
                 'shop' => $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, (int) $idLang),
                 'univers' => $link->getCMSLink(self::UNIVERS_CMS, null, null, (int) $idLang),
                 'contact' => $link->getPageLink('contact', true, (int) $idLang),
-                'terr' => $this->context->shop->getBaseURL(true) . '#territoires',
+                // getPageLink('index'), NOT getBaseURL(true): the base URL carries
+                // no language segment and https://twiza.pro/ 302s to /ar/, so a
+                // base-URL href sent every French visitor to the Arabic home page.
+                // The four destinations around it were already language-aware.
+                'terr' => $link->getPageLink('index', true, (int) $idLang) . '#territoires',
                 // « Devenir partenaire » has its own page and its own form. The
                 // brief TWIZA_Formulaire_Devenir_Partenaire_Redirection forbids
                 // pointing that card at the customer-support contact form.

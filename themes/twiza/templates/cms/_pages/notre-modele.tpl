@@ -76,7 +76,11 @@
    « Voir notre impact en détail » — promises something the contact form does not
    answer either, but that is a labelling question and not this brief's. *}
 {assign var=uPartner value=$link->getModuleLink('twizacontent','partner')}
-{assign var=uTerr value="`$urls.base_url`#territoires"}
+{* $urls.pages.index, never $urls.base_url: base_url has no language segment and
+   https://twiza.pro/ 302s to /ar/, so a base_url href sends a French visitor to
+   the Arabic home page. The module builds the same destination for §9's cards —
+   see twizacontent::getModelContent(), which must stay in step with this. *}
+{assign var=uTerr value="`$urls.pages.index`#territoires"}
 
 {* ---- icon set (language-independent, 24×24 stroked) ---- *}
 {assign var=IC value=[
