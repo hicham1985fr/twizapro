@@ -4779,6 +4779,35 @@ body.lang-rtl .twiza-creations .chero__frame::after{
    and an empty reviews block on a shop that has never had a review.
    ============================================================ */
 
+/* ---- 1. The gallery follows the buy box ----
+   The right column on this shop is enormous (quick-order form, cooperative
+   card, three policy links). The left one is a square photo and a thumbnail
+   strip, so it used to sit at the top of a column of dead white. Sticky is
+   only correct once there is something to stick past, hence the ≥992px gate:
+   below that the two columns are stacked and the photo is simply first.
+
+   A sticky child can only travel inside its containing block, and classic's
+   .row is still Bootstrap 4's FLOAT grid (display:block — the same float grid
+   that never mirrored for RTL). Under floats the left column is only as tall
+   as the photo, so position:sticky computes but has nowhere to go and the
+   photo scrolls away like anything else. The column has to stretch first,
+   hence display:flex on the row. Measured, not assumed.
+
+   Scoped three ways: to #product, to ≥992px (the only width where the columns
+   sit side by side), and away from body.lp-chrome-hidden — the 51 products
+   whose landing page replaces the site header with landingpagecod's own 56px
+   bar. Those pages are the module's to lay out, and an offset measured off
+   --tw-header-h would be wrong for them anyway. */
+@media (min-width:992px){
+  body#product:not(.lp-chrome-hidden) .product-container{
+    display:flex; flex-wrap:wrap; align-items:stretch; }
+  body#product:not(.lp-chrome-hidden) .product-container>.col-md-6{ float:none; }
+  /* --tw-header-h, not a literal: the header is fixed and the offset has to
+     track it, the way .twiza-territoires scroll-margin-top already does. */
+  body#product:not(.lp-chrome-hidden) .product-container>.col-md-6:first-child>#content.page-content{
+    position:sticky; top:calc(var(--tw-header-h) + 20px); }
+}
+
 /* ---- 2. Description tabs, full width ----
    .tw-product-more is the wrapper the template puts around the moved
    .tabs node. It is a direct child of #main, so it spans the container. */
