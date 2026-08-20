@@ -3989,10 +3989,12 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
   .tw-fav__backdrop, .tw-fav__panel{ transition:none; }
 }
 
-/* ---- head ---- */
+/* ---- head ----
+   Cream, like the account page's RGPD row: the drawer opens over whatever the
+   shopper was reading, and a white head on a white body gave it no edge. */
 .tw-fav__head{
   flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:18px 20px; border-bottom:1px solid var(--line);
+  padding:18px 20px; background:var(--cream); border-bottom:1px solid var(--line);
 }
 .tw-fav__title{
   margin:0; display:flex; align-items:center; gap:9px;
@@ -4000,17 +4002,19 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
 }
 .tw-fav__count{
   min-width:24px; height:24px; padding:0 7px; display:inline-flex; align-items:center; justify-content:center;
-  background:var(--accent-soft); color:var(--accent-deep); border-radius:100px;
+  background:var(--accent); color:#fff; border-radius:100px;
   font-family:var(--font-body); font-size:12px; font-weight:700;
 }
 .tw-fav__count[hidden]{ display:none; }
+/* the 42px circle every other icon button in the header is */
 .tw-fav__close{
-  flex:0 0 auto; width:38px; height:38px; display:flex; align-items:center; justify-content:center;
-  background:transparent; border:0; border-radius:50%; color:var(--muted); cursor:pointer;
-  transition:background .18s ease, color .18s ease;
+  flex:0 0 auto; width:42px; height:42px; display:flex; align-items:center; justify-content:center;
+  background:transparent; border:0; border-radius:50%; color:var(--ink); cursor:pointer;
+  transition:background .2s ease, color .2s ease;
 }
 .tw-fav__close svg{ width:19px; height:19px; }
-.tw-fav__close:hover{ background:var(--cream); color:var(--ink); }
+.tw-fav__close:hover,
+.tw-fav__close:focus-visible{ background:var(--accent-soft); color:var(--accent-deep); }
 
 /* ---- body ---- */
 .tw-fav__body{ flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 0 18px; }
@@ -4018,43 +4022,62 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
 
 /* ---- the two empty states (guest, and nothing saved yet) ---- */
 .tw-fav__state{ padding:44px 26px; text-align:center; }
+/* the halo the account pages' empty state uses, at drawer scale */
 .tw-fav__state-icon{
-  width:66px; height:66px; margin:0 auto 16px; display:flex; align-items:center; justify-content:center;
-  background:var(--accent-soft); border-radius:50%; color:var(--accent-deep);
+  width:88px; height:88px; margin:0 auto 20px; display:flex; align-items:center; justify-content:center;
+  background:var(--orange-tint); border-radius:50%; color:var(--accent);
 }
-.tw-fav__state-icon svg{ width:29px; height:29px; }
+.tw-fav__state-icon svg{ width:38px; height:38px; }
 .tw-fav__state-h{
-  margin:0 0 6px; font-family:var(--font-head); font-size:19px; font-weight:700; color:var(--ink);
+  margin:0 0 8px; font-family:var(--font-head); font-size:20px; font-weight:700; line-height:1.25; color:var(--ink);
 }
-.tw-fav__state-p{ margin:0 0 20px; font-size:14px; line-height:1.55; color:var(--muted); }
+.tw-fav__state-p{ margin:0 auto 22px; max-width:34ch; font-size:14px; line-height:1.65; color:var(--muted); }
+
+/* ⚠ THESE HOVERS WERE WRITTEN `#main .tw-fav__…` AND NEVER FIRED ONCE.
+   The drawer is rendered from _partials/header.tpl, which prints it as a
+   sibling BEFORE #wrapper — so nothing inside it is ever a descendant of
+   #main, and every rule qualified that way was dead: the drawer's buttons,
+   product names and « Ajouter au panier » had no hover state at all. The #main
+   was there to out-rank classic's `#main a:hover`, which for the same reason
+   cannot reach in here either. Plain class selectors are enough, and they are
+   the only ones that work. Do not put #main back. */
 .tw-fav__btn{
   display:block; width:100%; margin-top:9px; padding:12px 18px; border-radius:100px;
   border:1px solid var(--line); background:var(--white); color:var(--ink);
   font-size:14.5px; font-weight:600; text-align:center; text-decoration:none;
-  transition:background .18s ease, border-color .18s ease, color .18s ease;
+  transition:background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), transform .2s var(--ease);
 }
-#main .tw-fav__btn:hover{ background:var(--cream); color:var(--ink); text-decoration:none; }
+.tw-fav__btn:hover,
+.tw-fav__btn:focus-visible{ background:var(--orange-tint); border-color:var(--accent); color:var(--accent-deep); text-decoration:none; }
 .tw-fav__btn--solid{ background:var(--accent); border-color:var(--accent); color:#fff; }
-#main .tw-fav__btn--solid:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; }
+.tw-fav__btn--solid:hover,
+.tw-fav__btn--solid:focus-visible{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; transform:translateY(-2px); }
 
 /* ---- one saved piece ---- */
 .tw-fav__list{ margin:0; padding:0; list-style:none; }
 .tw-fav__row{
   display:grid; grid-template-columns:74px 1fr 32px; align-items:start; gap:13px;
-  padding:15px 20px;
+  padding:15px 20px; transition:background .2s ease;
 }
 .tw-fav__row + .tw-fav__row{ border-top:1px solid var(--line-2); }
+.tw-fav__row:hover{ background:var(--cream); }
 .tw-fav__row.is-going{ opacity:.4; }
 
 .tw-fav__thumb{ display:block; border-radius:var(--radius-sm); overflow:hidden; background:var(--cream); }
-.tw-fav__thumb img{ display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover; }
+/* the same slow push-in every product photograph in this theme answers a hover with */
+.tw-fav__thumb img{ display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover;
+  transition:transform .6s var(--ease); }
+.tw-fav__row:hover .tw-fav__thumb img{ transform:scale(1.06); }
 
 .tw-fav__col{ min-width:0; }
+/* Playfair, like the product name in the cart preview and on every card —
+   this line was the drawer's loudest tell that it was not part of the theme. */
 .tw-fav__name{
-  display:block; color:var(--ink); font-size:14px; font-weight:600; line-height:1.35;
-  text-decoration:none;
+  display:block; font-family:var(--font-head); color:var(--ink); font-size:15px; font-weight:600;
+  line-height:1.3; text-decoration:none; transition:color .2s ease;
 }
-#main .tw-fav__name:hover{ color:var(--accent-deep); text-decoration:none; }
+.tw-fav__name:hover,
+.tw-fav__name:focus-visible{ color:var(--accent-deep); text-decoration:none; }
 .tw-fav__coop{ display:block; margin-top:3px; font-size:12px; color:var(--muted); }
 .tw-fav__price{
   display:block; margin-top:5px; font-size:14.5px; font-weight:700; color:var(--accent-deep);
@@ -4063,20 +4086,23 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
 
 .tw-fav__addform{ margin:9px 0 0; }
 .tw-fav__add{
-  display:inline-block; padding:7px 15px; border:0; border-radius:100px;
+  display:inline-block; padding:7px 15px; border:1px solid var(--accent-soft); border-radius:100px;
   background:var(--accent-soft); color:var(--accent-deep);
   font-family:var(--font-body); font-size:13px; font-weight:700; cursor:pointer; text-decoration:none;
-  transition:background .18s ease, color .18s ease;
+  transition:background .2s ease, border-color .2s ease, color .2s ease;
 }
-#main .tw-fav__add:hover{ background:var(--accent); color:#fff; text-decoration:none; }
+.tw-fav__add:hover,
+.tw-fav__add:focus-visible{ background:var(--accent); border-color:var(--accent); color:#fff; text-decoration:none; }
 
+/* the bordered circle the cart preview's own « Retirer » is */
 .tw-fav__remove{
   width:30px; height:30px; display:flex; align-items:center; justify-content:center;
-  background:transparent; border:0; border-radius:50%; color:var(--muted); cursor:pointer;
-  transition:background .18s ease, color .18s ease;
+  background:var(--white); border:1px solid var(--line); border-radius:50%; color:var(--muted); cursor:pointer;
+  transition:background .2s ease, border-color .2s ease, color .2s ease;
 }
-.tw-fav__remove svg{ width:15px; height:15px; }
-.tw-fav__remove:hover{ background:var(--cream); color:var(--ink); }
+.tw-fav__remove svg{ width:13px; height:13px; }
+.tw-fav__remove:hover,
+.tw-fav__remove:focus-visible{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent-deep); }
 
 /* ---- a heart mid-request ---- */
 .wish.is-busy, .tw-fav__remove.is-busy{ opacity:.5; pointer-events:none; }
