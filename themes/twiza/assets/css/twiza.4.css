@@ -3997,10 +3997,12 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
   .tw-fav__backdrop, .tw-fav__panel{ transition:none; }
 }
 
-/* ---- head ---- */
+/* ---- head ----
+   Cream, like the account page's RGPD row: the drawer opens over whatever the
+   shopper was reading, and a white head on a white body gave it no edge. */
 .tw-fav__head{
   flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:18px 20px; border-bottom:1px solid var(--line);
+  padding:18px 20px; background:var(--cream); border-bottom:1px solid var(--line);
 }
 .tw-fav__title{
   margin:0; display:flex; align-items:center; gap:9px;
@@ -4008,17 +4010,19 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
 }
 .tw-fav__count{
   min-width:24px; height:24px; padding:0 7px; display:inline-flex; align-items:center; justify-content:center;
-  background:var(--accent-soft); color:var(--accent-deep); border-radius:100px;
+  background:var(--accent); color:#fff; border-radius:100px;
   font-family:var(--font-body); font-size:12px; font-weight:700;
 }
 .tw-fav__count[hidden]{ display:none; }
+/* the 42px circle every other icon button in the header is */
 .tw-fav__close{
-  flex:0 0 auto; width:38px; height:38px; display:flex; align-items:center; justify-content:center;
-  background:transparent; border:0; border-radius:50%; color:var(--muted); cursor:pointer;
-  transition:background .18s ease, color .18s ease;
+  flex:0 0 auto; width:42px; height:42px; display:flex; align-items:center; justify-content:center;
+  background:transparent; border:0; border-radius:50%; color:var(--ink); cursor:pointer;
+  transition:background .2s ease, color .2s ease;
 }
 .tw-fav__close svg{ width:19px; height:19px; }
-.tw-fav__close:hover{ background:var(--cream); color:var(--ink); }
+.tw-fav__close:hover,
+.tw-fav__close:focus-visible{ background:var(--accent-soft); color:var(--accent-deep); }
 
 /* ---- body ---- */
 .tw-fav__body{ flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:6px 0 18px; }
@@ -4026,43 +4030,72 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
 
 /* ---- the two empty states (guest, and nothing saved yet) ---- */
 .tw-fav__state{ padding:44px 26px; text-align:center; }
+/* the halo the account pages' empty state uses, at drawer scale */
 .tw-fav__state-icon{
-  width:66px; height:66px; margin:0 auto 16px; display:flex; align-items:center; justify-content:center;
-  background:var(--accent-soft); border-radius:50%; color:var(--accent-deep);
+  width:88px; height:88px; margin:0 auto 20px; display:flex; align-items:center; justify-content:center;
+  background:var(--orange-tint); border-radius:50%; color:var(--accent);
 }
-.tw-fav__state-icon svg{ width:29px; height:29px; }
+.tw-fav__state-icon svg{ width:38px; height:38px; }
 .tw-fav__state-h{
-  margin:0 0 6px; font-family:var(--font-head); font-size:19px; font-weight:700; color:var(--ink);
+  margin:0 0 8px; font-family:var(--font-head); font-size:20px; font-weight:700; line-height:1.25; color:var(--ink);
 }
-.tw-fav__state-p{ margin:0 0 20px; font-size:14px; line-height:1.55; color:var(--muted); }
-.tw-fav__btn{
+.tw-fav__state-p{ margin:0 auto 22px; max-width:34ch; font-size:14px; line-height:1.65; color:var(--muted); }
+
+/* ⚠ WHERE THE DRAWER ACTUALLY LIVES, AND WHY EVERY LINK IN IT NEEDS #tw-fav.
+   _partials/header.tpl prints the drawer INSIDE `<header id="header">`, before
+   #wrapper. Two consequences, and the old code had both of them backwards:
+
+   · `#main .tw-fav__…` — how every hover here used to be written — can never
+     match, because the drawer is not inside #main. All four rules were dead:
+     the buttons, the product name and « Ajouter au panier » had no hover at
+     all. Do not put #main back.
+   · classic's `#header a{color:#232323}` and `#header a:hover{color:#24b9d7}`
+     DO match, and at (1,0,1)/(1,0,2) they beat anything built from classes.
+     Measured before this was scoped: the product name rested in classic's ink
+     and turned CYAN under the pointer, and « Se connecter » — white text on
+     the orange pill — came out dark.
+
+   So every rule below that colours an ANCHOR carries #tw-fav, which is on the
+   drawer's own root: (1,1,0) and (1,1,1) clear both. Rules on <button> and on
+   non-anchors are left as classes; #header only reaches them by inheritance,
+   which any explicit declaration outranks. */
+#tw-fav .tw-fav__btn{
   display:block; width:100%; margin-top:9px; padding:12px 18px; border-radius:100px;
   border:1px solid var(--line); background:var(--white); color:var(--ink);
   font-size:14.5px; font-weight:600; text-align:center; text-decoration:none;
-  transition:background .18s ease, border-color .18s ease, color .18s ease;
+  transition:background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), transform .2s var(--ease);
 }
-#main .tw-fav__btn:hover{ background:var(--cream); color:var(--ink); text-decoration:none; }
-.tw-fav__btn--solid{ background:var(--accent); border-color:var(--accent); color:#fff; }
-#main .tw-fav__btn--solid:hover{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; }
+#tw-fav .tw-fav__btn:hover,
+#tw-fav .tw-fav__btn:focus-visible{ background:var(--orange-tint); border-color:var(--accent); color:var(--accent-deep); text-decoration:none; }
+#tw-fav .tw-fav__btn--solid{ background:var(--accent); border-color:var(--accent); color:#fff; }
+#tw-fav .tw-fav__btn--solid:hover,
+#tw-fav .tw-fav__btn--solid:focus-visible{ background:var(--accent-deep); border-color:var(--accent-deep); color:#fff; transform:translateY(-2px); }
 
 /* ---- one saved piece ---- */
 .tw-fav__list{ margin:0; padding:0; list-style:none; }
 .tw-fav__row{
   display:grid; grid-template-columns:74px 1fr 32px; align-items:start; gap:13px;
-  padding:15px 20px;
+  padding:15px 20px; transition:background .2s ease;
 }
 .tw-fav__row + .tw-fav__row{ border-top:1px solid var(--line-2); }
+.tw-fav__row:hover{ background:var(--cream); }
 .tw-fav__row.is-going{ opacity:.4; }
 
 .tw-fav__thumb{ display:block; border-radius:var(--radius-sm); overflow:hidden; background:var(--cream); }
-.tw-fav__thumb img{ display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover; }
+/* the same slow push-in every product photograph in this theme answers a hover with */
+.tw-fav__thumb img{ display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover;
+  transition:transform .6s var(--ease); }
+.tw-fav__row:hover .tw-fav__thumb img{ transform:scale(1.06); }
 
 .tw-fav__col{ min-width:0; }
-.tw-fav__name{
-  display:block; color:var(--ink); font-size:14px; font-weight:600; line-height:1.35;
-  text-decoration:none;
+/* Playfair, like the product name in the cart preview and on every card —
+   this line was the drawer's loudest tell that it was not part of the theme. */
+#tw-fav .tw-fav__name{
+  display:block; font-family:var(--font-head); color:var(--ink); font-size:15px; font-weight:600;
+  line-height:1.3; text-decoration:none; transition:color .2s ease;
 }
-#main .tw-fav__name:hover{ color:var(--accent-deep); text-decoration:none; }
+#tw-fav .tw-fav__name:hover,
+#tw-fav .tw-fav__name:focus-visible{ color:var(--accent-deep); text-decoration:none; }
 .tw-fav__coop{ display:block; margin-top:3px; font-size:12px; color:var(--muted); }
 .tw-fav__price{
   display:block; margin-top:5px; font-size:14.5px; font-weight:700; color:var(--accent-deep);
@@ -4070,21 +4103,26 @@ body.lang-rtl .tw-fav.is-open .tw-fav__panel{ transform:translateX(0); }
 .tw-fav__price del{ margin-inline-end:5px; font-weight:500; font-size:12.5px; color:var(--muted); }
 
 .tw-fav__addform{ margin:9px 0 0; }
-.tw-fav__add{
-  display:inline-block; padding:7px 15px; border:0; border-radius:100px;
+/* a <button> when the piece can be added, an <a> (« Voir la pièce ») when it
+   cannot — so this one is scoped too, or the anchor form loses its colour */
+#tw-fav .tw-fav__add{
+  display:inline-block; padding:7px 15px; border:1px solid var(--accent-soft); border-radius:100px;
   background:var(--accent-soft); color:var(--accent-deep);
   font-family:var(--font-body); font-size:13px; font-weight:700; cursor:pointer; text-decoration:none;
-  transition:background .18s ease, color .18s ease;
+  transition:background .2s ease, border-color .2s ease, color .2s ease;
 }
-#main .tw-fav__add:hover{ background:var(--accent); color:#fff; text-decoration:none; }
+#tw-fav .tw-fav__add:hover,
+#tw-fav .tw-fav__add:focus-visible{ background:var(--accent); border-color:var(--accent); color:#fff; text-decoration:none; }
 
+/* the bordered circle the cart preview's own « Retirer » is */
 .tw-fav__remove{
   width:30px; height:30px; display:flex; align-items:center; justify-content:center;
-  background:transparent; border:0; border-radius:50%; color:var(--muted); cursor:pointer;
-  transition:background .18s ease, color .18s ease;
+  background:var(--white); border:1px solid var(--line); border-radius:50%; color:var(--muted); cursor:pointer;
+  transition:background .2s ease, border-color .2s ease, color .2s ease;
 }
-.tw-fav__remove svg{ width:15px; height:15px; }
-.tw-fav__remove:hover{ background:var(--cream); color:var(--ink); }
+.tw-fav__remove svg{ width:13px; height:13px; }
+.tw-fav__remove:hover,
+.tw-fav__remove:focus-visible{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent-deep); }
 
 /* ---- a heart mid-request ---- */
 .wish.is-busy, .tw-fav__remove.is-busy{ opacity:.5; pointer-events:none; }
@@ -4774,3 +4812,269 @@ body.lang-rtl .twiza-creations .ccoop-card:hover .ccoop-card__go .ar{ transform:
 /* the grid mirrors on its own, so the picture's inner edge moves to its right */
 body.lang-rtl .twiza-creations .chero__frame::after{
   background:linear-gradient(270deg, var(--cream) 0%, rgba(251,247,240,.35) 16%, rgba(251,247,240,0) 42%); }
+
+/* ============================================================
+   CONNEXION · INSCRIPTION — the two doors into the account area
+   customer/authentication.tpl and customer/registration.tpl.
+
+   Classic laid both out as a full-width `.card.card-block` holding bootstrap's
+   3/6/3 form grid: a 1240px slab with a 130px fixed-width label beside every
+   field. Two things follow from that grid, and both are fixed here by taking
+   the grid off rather than by patching around it.
+
+   · IT NEVER MIRRORED. `label.required{width:130px}`,
+     `.form-control-label{text-align:left}` and
+     `.forgot-password{margin-left:14.38rem}` are all PHYSICAL — the same story
+     rtl.css tells about the listing. Stacked labels have no side to be on, so
+     the Arabic pages come out right without a single RTL override below.
+   · IT WAS UNREADABLE AT THE SLAB'S WIDTH. A label at x=0 and its field at
+     x=310 on a 1240px page is not a form, it is two columns of unrelated text.
+
+   Everything below is CSS reaching into classic's own login-form.tpl and
+   customer-form.tpl. Neither partial is copied into this theme, so a
+   PrestaShop upgrade that adds a field gets it styled for free.
+   ============================================================ */
+
+.tw-auth{
+  --tw-auth-w:520px;
+  max-width:var(--tw-auth-w); margin-inline:auto;
+  padding-block:clamp(8px,1.6vw,24px) clamp(28px,4vw,56px);
+}
+/* nine fields, not two — see the note in registration.tpl */
+.tw-auth--register{ --tw-auth-w:640px; }
+
+/* ---- the head: the account area's halo, title and lede ---- */
+.tw-auth__head{ text-align:center; margin-bottom:clamp(20px,2.6vw,32px); }
+.tw-auth__seal{
+  display:grid; place-items:center; width:76px; height:76px; margin:0 auto 18px;
+  border-radius:50%; background:var(--orange-tint); color:var(--accent);
+}
+.tw-auth__seal svg{ width:34px; height:34px; }
+.tw-auth__title{
+  margin:0 0 10px; font-family:var(--font-head); font-weight:700;
+  font-size:clamp(26px,3vw,38px); line-height:1.16; color:var(--ink);
+}
+.tw-auth__sub{
+  margin:0 auto; max-width:42ch; color:var(--muted);
+  font-size:clamp(14px,1.1vw,16px); line-height:1.7;
+}
+
+/* ---- the card ----
+   `#content` still carries `.page-content`, so this has to out-rank whatever
+   classic hangs on that class; it does not have to out-rank `.card`, which the
+   template no longer prints. */
+/* `#main .page-content{margin-bottom:1.563rem}` carries an ID and wins over a
+   bare class, so the gap under the card is stated here rather than left to
+   classic — .tw-auth__alt sets its own margin-top and the two used to add up. */
+#content.tw-auth__card{
+  padding:clamp(22px,2.8vw,38px); margin:0; background:var(--white);
+  border:1px solid var(--line); border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-sm);
+}
+
+/* ---- one field ----
+   The bootstrap row is dismantled here: `.row` is flex and its children are
+   percentage columns, so both have to be told to stop. */
+.tw-auth .form-group.row,
+.tw-auth .form-group{ display:block; margin:0 0 18px; }
+.tw-auth .form-group.row [class*="col-"],
+.tw-auth .form-group.row .js-input-column{
+  flex:none; float:none; width:100%; max-width:none; padding-inline:0; margin:0;
+}
+/* the empty 3-column gutter classic leaves at the end of every row */
+.tw-auth .form-group.row .col-md-3.form-control-comment:empty{ display:none; }
+
+.tw-auth .form-control-label{
+  display:block; width:auto; margin:0 0 7px; padding:0; text-align:start;
+  font-family:var(--font-body); font-size:13.5px; font-weight:600; color:var(--ink);
+}
+/* classic marks a required field nowhere the eye can see it */
+.tw-auth .form-control-label.required::after{
+  content:"*"; margin-inline-start:4px; color:var(--accent); font-weight:700;
+}
+/* The RGPD consent and the newsletter opt-in ship an EMPTY column label — the
+   sentence lives inside the checkbox's own <label> instead. Left alone it
+   printed a bare orange asterisk floating on its own line above the box.
+   `:empty` cannot match it (the tag is full of newlines), so the row is
+   identified by what it actually contains. */
+.tw-auth .form-group.row:has(.custom-checkbox) > .form-control-label{ display:none; }
+
+.tw-auth .form-control,
+.tw-auth input[type=text],
+.tw-auth input[type=email],
+.tw-auth input[type=password],
+.tw-auth input[type=tel],
+.tw-auth select{
+  width:100%; height:auto; padding:13px 16px;
+  background:var(--white); border:1px solid var(--line); border-radius:12px;
+  font-family:var(--font-body); font-size:15px; color:var(--ink);
+  transition:border-color .2s ease, box-shadow .2s ease;
+}
+.tw-auth .form-control::placeholder{ color:var(--muted); }
+.tw-auth .form-control:focus{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); outline:0; }
+
+/* the hint under a field, and the server's answer when it refuses one */
+.tw-auth .form-control-comment{
+  display:block; margin-top:7px; padding:0;
+  font-size:12.5px; line-height:1.5; color:var(--muted);
+}
+.tw-auth .form-group.has-error .form-control,
+.tw-auth .form-control.is-invalid{ border-color:#C0392B; }
+.tw-auth .help-block li,
+.tw-auth .form-group.has-error .form-control-comment{ color:#C0392B; list-style:none; }
+.tw-auth .help-block{ margin:7px 0 0; padding:0; font-size:12.5px; }
+
+/* ---- the password field and its « Afficher » ----
+   classic's `.input-group` is display:table with a table-cell button, which
+   cannot share a rounded edge with the input. Flex can. */
+.tw-auth .input-group{ display:flex; width:100%; border-collapse:initial; }
+.tw-auth .input-group .form-control{
+  flex:1 1 auto; min-width:0;
+  border-start-end-radius:0; border-end-end-radius:0; border-inline-end:0;
+}
+.tw-auth .input-group-btn{
+  display:flex; width:auto; vertical-align:initial; font-size:inherit;
+}
+/* ⚠ classic paints this one `background:#7a7a7a` from
+   `.input-group .input-group-btn>.btn[data-action=show-password]`, which is
+   four class-level parts — measured: the button still came out grey against a
+   three-part selector. The attribute is carried here for the same reason. */
+.tw-auth .input-group-btn .btn,
+.tw-auth .input-group .input-group-btn .btn[data-action=show-password]{
+  height:auto; padding:0 16px; border:1px solid var(--line); border-inline-start:0;
+  border-start-start-radius:0; border-end-start-radius:0;
+  border-start-end-radius:12px; border-end-end-radius:12px;
+  background:var(--cream); color:var(--muted); box-shadow:none;
+  font-family:var(--font-body); font-size:12.5px; font-weight:600; text-transform:none; letter-spacing:0;
+  transition:background .2s ease, color .2s ease;
+}
+.tw-auth .input-group .input-group-btn .btn:hover,
+.tw-auth .input-group .input-group-btn .btn:focus-visible{ background:var(--accent-soft); color:var(--accent-deep); }
+/* the focus ring belongs to the pair, not to the input alone, or half of the
+   control lights up and the other half does not */
+.tw-auth .input-group:focus-within{ border-radius:12px; box-shadow:0 0 0 3px var(--accent-soft); }
+.tw-auth .input-group:focus-within .form-control,
+.tw-auth .input-group:focus-within .input-group-btn .btn{ border-color:var(--accent); }
+.tw-auth .input-group:focus-within .form-control{ box-shadow:none; }
+
+/* the strength meter PrestaShop drops under the password */
+.tw-auth .password-strength-feedback{ margin-top:9px; font-size:12.5px; color:var(--muted); }
+.tw-auth .progress{ height:5px; margin-top:9px; border-radius:100px; background:var(--line-2); }
+.tw-auth .progress-bar{ border-radius:100px; }
+
+/* ---- radios and checkboxes ----
+   Title (M./Mme), the RGPD consent and the newsletter opt-in.
+
+   ⚠ THE CHECKBOX LABEL MUST NOT BE A FLEX CONTAINER. Its content is
+   `<input><span></span>Recevoir notre newsletter<br><em>…</em>` — a bare text
+   node followed by an <em>. Flex turns EACH of those into its own anonymous
+   item, so the sentence and its small print end up side by side in two narrow
+   columns instead of stacked. Measured on the register page; it is why this is
+   a block with an absolutely-positioned box, which is classic's own model. */
+.tw-auth .form-control-valign{ display:flex; flex-wrap:wrap; gap:10px 22px; padding-top:2px; }
+.tw-auth .radio-inline{ display:inline-flex; align-items:center; gap:9px; margin:0; padding:0;
+  font-size:14.5px; color:var(--ink); cursor:pointer; }
+/* the gap above does the spacing; classic's physical margin would add to it on
+   one side only, and on the wrong side in Arabic */
+.tw-auth .custom-radio{ margin-right:0; margin-inline-end:0; }
+
+.tw-auth .custom-checkbox{ position:relative; display:block; }
+/* two physical rules of classic's are undone here: `.custom-checkbox>label`
+   pads LEFT, and `#authentication .custom-checkbox label` (1,1,1) adds more. */
+.tw-auth .custom-checkbox > label,
+body#authentication .tw-auth .custom-checkbox > label{
+  display:block; margin:0; padding-left:0; padding-inline-start:29px;
+  font-size:14px; line-height:1.6; color:var(--ink); cursor:pointer; }
+/* classic pins the drawn box to `left:0` — physical, so in Arabic it landed on
+   the far side of its own sentence */
+.tw-auth .custom-checkbox input[type=checkbox] + span{
+  position:absolute; top:2px; left:auto; right:auto; inset-inline-start:0;
+  width:18px; height:18px; margin:0; border:1px solid var(--line); border-radius:5px; }
+.tw-auth .custom-checkbox em{ display:block; margin-top:4px; font-size:12.5px; color:var(--muted); font-style:normal; }
+
+.tw-auth .custom-radio span,
+.tw-auth .custom-checkbox span{ border-color:var(--line); }
+/* classic fills both of these #24b9d7 at the same specificity this rule has,
+   and wins on source order alone if it is ever loaded last — the :checked
+   selector is spelled out to stay ahead of it either way */
+.tw-auth .custom-radio input[type=radio]:checked + span,
+.tw-auth .custom-checkbox input[type=checkbox]:checked + span{
+  border-color:var(--accent); background:var(--accent); background-color:var(--accent); }
+.tw-auth .custom-checkbox input[type=checkbox]:checked + span .checkbox-checked{ color:#fff; }
+
+/* ---- « Mot de passe oublié ? » ----
+   a real target at the end of the line, not a link floated 14.38rem from the
+   left edge of a page that may not have a left edge.
+
+   ⚠ THE ID IS LOAD-BEARING. classic centres this from
+   `.page-customer-account #content .forgot-password`, which is (1,2,0) and
+   beats any selector built out of classes alone — measured: `text-align`
+   still computed `center` with `.tw-auth .forgot-password`. `#content` is the
+   card itself, so the chain goes through `.tw-auth` to reach (1,3,0). */
+.tw-auth #content.tw-auth__card .forgot-password{
+  margin:-4px 0 0; padding:0; text-align:end; font-size:13.5px;
+}
+.tw-auth .forgot-password a{
+  color:var(--muted); text-decoration:none; transition:color .2s ease;
+}
+.tw-auth .forgot-password a:hover,
+.tw-auth .forgot-password a:focus-visible{ color:var(--accent-deep); text-decoration:underline; }
+
+/* ---- the submit ---- */
+.tw-auth .form-footer{
+  display:block; margin:24px 0 0; padding:24px 0 0; text-align:center;
+  border-top:1px solid var(--line-2);
+}
+.tw-auth .form-footer .btn,
+.tw-auth .form-footer .btn-primary{
+  float:none; width:100%; padding:15px 30px; border:1px solid var(--accent); border-radius:100px;
+  background:var(--accent); color:#fff;
+  font-family:var(--font-body); font-size:15.5px; font-weight:600; text-transform:none; letter-spacing:.01em;
+  box-shadow:0 10px 22px -12px var(--accent);
+  transition:background .25s var(--ease), border-color .25s var(--ease), transform .25s var(--ease), box-shadow .25s var(--ease);
+}
+.tw-auth .form-footer .btn:hover,
+.tw-auth .form-footer .btn:focus-visible{
+  background:var(--accent-deep); border-color:var(--accent-deep); color:#fff;
+  transform:translateY(-2px); box-shadow:0 16px 30px -14px var(--accent);
+}
+.tw-auth .form-footer .btn:active{ transform:none; }
+
+/* ---- the way to the other door ---- */
+.tw-auth__alt{
+  display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px 16px;
+  margin-top:clamp(18px,2.2vw,26px); padding:18px 22px;
+  background:var(--cream); border:1px solid var(--line); border-radius:var(--radius);
+}
+.tw-auth__alt-q{ color:var(--muted); font-size:14.5px; }
+/* the pill « Se déconnecter » is on the account dashboard — same job (the
+   secondary way out of a cream row), so the same object. */
+.tw-auth__alt-btn{
+  display:inline-flex; align-items:center; gap:9px;
+  padding:11px 22px; border:1px solid var(--line); border-radius:100px;
+  background:var(--white); color:var(--accent-deep);
+  font-size:14.5px; font-weight:700; text-decoration:none;
+  transition:background .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease);
+}
+.tw-auth__alt-btn .arr{ width:18px; height:18px; transition:transform .25s var(--ease); }
+/* ⚠ COLOUR ALONE CANNOT BE THE HOVER HERE. `#main a:hover{color:var(--accent-deep)}`
+   is (1,1,1) and this link really is inside #main, so it pins the colour to the
+   very value the resting state already uses — measured: the hover changed
+   nothing at all. The ground and the border carry the feedback instead, and
+   they are what this component's twin on the dashboard uses anyway. */
+#main .tw-auth__alt-btn:hover,
+#main .tw-auth__alt-btn:focus-visible{
+  background:var(--orange-tint); border-color:var(--accent); color:var(--accent-deep); text-decoration:none;
+}
+.tw-auth__alt-btn:hover .arr{ transform:translateX(4px); }
+/* the arrow is a direction, so it turns around with the text */
+.tw-auth[dir="rtl"] .tw-auth__alt-btn .arr{ transform:scaleX(-1); }
+.tw-auth[dir="rtl"] .tw-auth__alt-btn:hover .arr{ transform:scaleX(-1) translateX(4px); }
+
+@media (max-width:575.98px){
+  .tw-auth__seal{ width:64px; height:64px; }
+  .tw-auth__seal svg{ width:28px; height:28px; }
+  .tw-auth__alt{ flex-direction:column; gap:10px; }
+  /* stacked, « Afficher » beside a 15px input leaves the input barely 110px */
+  .tw-auth .input-group-btn .btn{ padding:0 12px; font-size:12px; }
+}
