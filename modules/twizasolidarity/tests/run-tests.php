@@ -31059,6 +31059,26 @@ function (TestRunner $r) use ($moduleDir) {
         'the write path is gated on a submitted action');
     $r->assert(strpos($code, 'public function postProcess()') !== false,
         'which only postProcess() reaches');
+
+    /* §13 — THE IDEMPOTENCY KEY COMES FROM THE FORM.
+
+       Minted once when the page rendered and posted back. Generated HERE it
+       would be new on every retry, and a double click would become two
+       dispatches — the mutation that survived the first run, because
+       nothing asserted where the key came from. */
+    $r->assert(strpos($handler, "Tools::getValue('ts_dispatch_key')") !== false,
+        'the operation key is read from the submitted form');
+
+    foreach (['random_bytes', 'uniqid', 'mt_rand', 'bin2hex', 'microtime'] as $minted) {
+        $r->assert(strpos($handler, $minted) === false,
+            'and the handler mints no key of its own with ' . $minted);
+    }
+
+    /* It IS minted on render, exactly once per page. */
+    $r->assert(preg_match('/\$dispatchKey = .*random_bytes/', $code) === 1,
+        'the key is minted when the page renders');
+    $r->assert(strpos($code, "'ts_dispatch_key' => \$dispatchKey") !== false,
+        'and handed to the form');
 });
 
 /* ── §15. Refusals do not enumerate other cooperatives ──────────────────── */
