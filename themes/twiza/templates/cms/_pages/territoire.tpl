@@ -368,8 +368,16 @@
       </div>
 
       {if (isset($T.fb_p1) && $T.fb_p1 != '') || (isset($T.fb_p2) && $T.fb_p2 != '')}
+        {* This banner's button is about filières, plural — Bejaâd's reads
+           « Découvrir toutes les filières » — so it falls back to Nos univers
+           (CMS 13), which presents them one by one, and NOT to $collLink: that
+           is category 134 alone, and « toutes les filières » pointing at a
+           single one is the mismatch the CTA audit caught. A BO fb_url still
+           wins, for a territory that wants its own destination. *}
         {assign var=filBtnUrl value=$T.fb_url}
-        {if $filBtnUrl == ''}{assign var=filBtnUrl value=$collLink}{/if}
+        {if $filBtnUrl == ''}
+          {if isset($link)}{assign var=filBtnUrl value=$link->getCMSLink(13)}{else}{assign var=filBtnUrl value=$collLink}{/if}
+        {/if}
         <aside class="tp-fil2banner reveal-up">
           <span class="tp-fil2banner__deco" aria-hidden="true"></span>
           <span class="tp-fil2banner__ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{$HANDSIC nofilter}</svg></span>
