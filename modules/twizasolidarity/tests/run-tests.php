@@ -19819,10 +19819,16 @@ function (TestRunner $r) {
        `verification_status`, `active`, `code` and the geography a future
        allocator will trust out of every writer a cooperative can call
        (ADR-232). The assertions below hold both narrowings. */
+    /* P17-D7.1 adds the FIFTH, and narrows it the same way: the matrix
+       gives STOCK_SHIPMENT only VIEW to an operator and VIEW + CREATE to an
+       owner — never EDIT, SUBMIT or WITHDRAW — and the write it permits
+       creates a DOCUMENT, never a stock row, which is the whole reason a
+       tenant may be handed it at all (ADR-265). */
     $r->assertSame(
-        [$O::OFFER, $O::OFFER_REVISION, $O::PRODUCT_PROPOSAL, $O::COOPERATIVE],
+        [$O::OFFER, $O::OFFER_REVISION, $O::PRODUCT_PROPOSAL,
+            $O::STOCK_SHIPMENT, $O::COOPERATIVE],
         $P::writableResources(),
-        'exactly four writable resources, all of them SSP\'s own'
+        'exactly five writable resources, all of them SSP\'s own'
     );
 
     $F = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;

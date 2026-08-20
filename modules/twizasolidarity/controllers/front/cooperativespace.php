@@ -49,7 +49,9 @@ use Twiza\Solidarity\Application\Access\CooperativeSpaceReadModel;
 use Twiza\Solidarity\Application\Access\SspAuditService;
 use Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService;
 use Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService;
+use Twiza\Solidarity\Application\Shipment\CooperativeDispatchService;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
+use Twiza\Solidarity\Domain\Receiving\CooperativeDispatchPolicy;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -162,6 +164,14 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
            this rule: the controller parses, the service decides. */
         if (strpos($action, 'proposal_') === 0) {
             $this->handleProposalAction($action, new SspAuditService());
+
+            return;
+        }
+
+        /* P17-D7.1 — dispatch shares this surface, this token check and
+           this rule: the controller parses, the service decides. */
+        if (strpos($action, 'dispatch_') === 0) {
+            $this->handleDispatchAction($action, new SspAuditService());
 
             return;
         }
@@ -289,6 +299,86 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
      *
      * @return array<string, mixed>
      */
+    /**
+     * Declare a dispatch toward TWIZA (P17-D7.1).
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE CONTROLLER PARSES. THE SERVICE DECIDES.                       │
+     * │                                                                    │
+     * │  Nothing here checks a capability, compares a cooperative or        │
+     * │  touches SQL. It reads three scalars off the request and hands the  │
+     * │  RESOLVED context to the service, which re-asks every question —    │
+     * │  so a future surface reaching the same service cannot skip one.     │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    private function handleDispatchAction(string $action, SspAuditService $audit): void
+    {
+        if ($action !== 'dispatch_create') {
+            return;
+        }
+
+        $context = (new CooperativeContextService(null, $audit))->resolve();
+
+        /* The idempotency key comes from the FORM, minted once when the page
+           rendered. A key generated here would be new on every retry, which
+           is exactly how a double submit becomes two dispatches (§13). */
+        $result = (new CooperativeDispatchService(null, null, null, null, $audit))->declare(
+            $context,
+            (int) Tools::getValue('ts_dispatch_offer_id'),
+            (int) Tools::getValue('ts_dispatch_point_id'),
+            (int) Tools::getValue('ts_dispatch_quantity'),
+            (string) Tools::getValue('ts_dispatch_key')
+        );
+
+        if ($result['status'] === CooperativeDispatchService::OK) {
+            $this->success[] = $this->trans(
+                'Your dispatch has been declared. TWIZA will confirm what it receives.',
+                [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        if ($result['status'] === CooperativeDispatchService::ALREADY_DECLARED) {
+            /* A refresh or a double click. Say so plainly rather than
+               pretending a second dispatch was created. */
+            $this->success[] = $this->trans(
+                'This dispatch was already declared.',
+                [], 'Modules.Twizasolidarity.Shop');
+
+            return;
+        }
+
+        $this->errors[] = $this->dispatchRefusalMessage((string) $result['reason']);
+    }
+
+    /**
+     * A refusal the cooperative can act on, without confirming anything about
+     * anybody else.
+     *
+     * Every tenant failure collapses to one message. "That offer is not
+     * yours" and "no such offer" must read alike, or the form becomes a way
+     * to enumerate other cooperatives' offers (§15).
+     */
+    private function dispatchRefusalMessage(string $reason): string
+    {
+        switch ($reason) {
+            case CooperativeDispatchPolicy::REFUSED_NO_CAPABILITY:
+                return $this->trans(
+                    'Your cooperative is not enabled to declare dispatches. Contact TWIZA.',
+                    [], 'Modules.Twizasolidarity.Shop');
+            case CooperativeDispatchPolicy::REFUSED_QUANTITY:
+                return $this->trans('Enter a quantity of at least one unit.',
+                    [], 'Modules.Twizasolidarity.Shop');
+            case CooperativeDispatchPolicy::REFUSED_NO_DESTINATION:
+            case CooperativeDispatchPolicy::REFUSED_DESTINATION_UNUSABLE:
+                return $this->trans('Choose a TWIZA destination that can receive stock.',
+                    [], 'Modules.Twizasolidarity.Shop');
+            default:
+                /* NOT_OWN_OFFER, OFFER_UNUSABLE and NO_TENANT all land here. */
+                return $this->trans('That product cannot be dispatched from your account.',
+                    [], 'Modules.Twizasolidarity.Shop');
+        }
+    }
     private function postedProposal(): array
     {
         $fields = [];
@@ -413,10 +503,13 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        $dispatches = new CooperativeDispatchService(null, null, null, null, $audit);
+
         $view = (new CooperativeSpaceReadModel(
             null,
             new CooperativeOfferRevisionService(null, $audit),
-            new CooperativeProductProposalService(null, $audit)
+            new CooperativeProductProposalService(null, $audit),
+            $dispatches
         ))->build($context, (int) $this->context->language->id);
 
         if (!$view['granted']) {
@@ -429,8 +522,34 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             return;
         }
 
+        /* Minted ONCE per rendered page and carried in the form. A key
+           generated at submit time would be new on every retry, and a
+           double click would become two dispatches (§13). */
+        $dispatchKey = 'coop-' . $context->idCooperative() . '-' . bin2hex(random_bytes(12));
+
         $this->context->smarty->assign([
             'ts_granted' => true,
+
+            /* ── THE CSRF TOKEN AND THE FORM TARGET ──────────────────────
+
+               Both were referenced by the SSP revision and proposal forms
+               and never assigned, so every write form on this page has been
+               posting an EMPTY token — which `isTokenValid()` refuses,
+               which is why postProcess() has been answering "This form has
+               expired" to every submit. Zero revisions and zero proposals
+               exist, which is what that looks like from the database.
+
+               Found while adding the dispatch form, which could not have
+               worked either. `Tools::getToken(false)` is the same value
+               `isTokenValid()` compares against — not a second
+               authentication, and never a tenant identifier. */
+            'ts_token' => Tools::getToken(false),
+            'ts_action_url' => $this->context->link->getModuleLink(
+                'twizasolidarity', 'cooperativespace', [], true),
+
+            'ts_dispatch_key' => $dispatchKey,
+            'ts_dispatch_offers' => $dispatches->dispatchableOffers($context, (int) $this->context->language->id),
+            'ts_dispatch_points' => $dispatches->eligibleDestinations(),
             'ts_view' => $view,
             'ts_account_url' => $this->context->link->getPageLink('my-account', true),
             'ts_is_rtl' => (bool) $this->context->language->is_rtl,

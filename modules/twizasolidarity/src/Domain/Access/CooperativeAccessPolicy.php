@@ -86,6 +86,12 @@ final class CooperativeAccessPolicy
 
             OwnedResource::PRODUCT_PROPOSAL,
 
+            /* P17-D7.1 — a dispatch declaration. Writable because the
+               cooperative is the party asserting it sent goods; the write
+               creates a DOCUMENT and never a stock row, which is the whole
+               reason it can be exposed to a tenant at all (ADR-265). */
+            OwnedResource::STOCK_SHIPMENT,
+
             /* SSP-2B. The vendor's OWN record — and only the harmless half of
                it. `ProfileFieldPolicy` is the second narrowing: `status`,
                `verification_status`, `active`, `code` and the geography a

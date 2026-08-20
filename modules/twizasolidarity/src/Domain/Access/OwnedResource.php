@@ -141,6 +141,18 @@ final class OwnedResource
                 'owner_column' => 'id_ts_cooperative',
                 'note' => 'SSP-5. Classified now so it cannot arrive unclassified.',
             ],
+            self::STOCK_SHIPMENT => [
+                'class' => self::CLASS_OWNED,
+
+                /* The cooperative is ON the row and NOT NULL, so the tenant
+                   predicate is a column comparison rather than a join that
+                   somebody has to remember. P17-D7 declared this constant
+                   and never registered it here, which left `isKnown()`
+                   false and every capability derived from it fail-closed —
+                   safe, but silently unusable. */
+                'owner_column' => 'id_ts_cooperative',
+                'note' => 'P17-D7.1. A dispatch DECLARATION. Writable from SSP; never a stock write.',
+            ],
             self::STOCK_BATCH => [
                 'class' => self::CLASS_OWNED,
                 'owner_column' => '',

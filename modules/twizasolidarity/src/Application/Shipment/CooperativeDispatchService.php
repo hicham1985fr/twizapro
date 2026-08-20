@@ -28,8 +28,12 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Application\Shipment;
 
 use Twiza\Solidarity\Application\Access\SspAuditService;
+use Twiza\Solidarity\Application\Capability\CapabilityResolver;
+use Twiza\Solidarity\Domain\Access\CooperativeAction;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
+use Twiza\Solidarity\Domain\Access\OwnedResource;
 use Twiza\Solidarity\Domain\Receiving\CooperativeDispatchPolicy;
+use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
 use Twiza\Solidarity\Domain\Receiving\ShipmentStatus;
 use Twiza\Solidarity\Domain\Receiving\ShipmentType;
 use Twiza\Solidarity\Infrastructure\Persistence\OfferRepository;
@@ -59,6 +63,9 @@ final class CooperativeDispatchService
     /** @var SspAuditService */
     private $audit;
 
+    /** @var CapabilityResolver */
+    private $capabilities;
+
     /** @var Logger */
     private $logger;
 
@@ -71,7 +78,8 @@ final class CooperativeDispatchService
         ?OfferRepository $offers = null,
         ?SalesPointRepository $points = null,
         ?SspAuditService $audit = null,
-        ?Logger $logger = null
+        ?Logger $logger = null,
+        ?CapabilityResolver $capabilities = null
     ) {
         $this->db = $db ?: \Db::getInstance();
         $this->shipments = $shipments ?: new ShipmentRepository($this->db);
@@ -79,6 +87,7 @@ final class CooperativeDispatchService
         $this->points = $points ?: new SalesPointRepository($this->db);
         $this->audit = $audit ?: new SspAuditService();
         $this->logger = $logger ?: new Logger();
+        $this->capabilities = $capabilities ?: new CapabilityResolver();
     }
 
     /** @return string[] */
@@ -114,6 +123,24 @@ final class CooperativeDispatchService
         }
 
         $tenant = $context->idCooperative();
+
+        /* ── THE CAPABILITY, CHECKED IN THE SERVICE ──────────────────
+
+           Here and not in the controller, so a second surface — a future
+           API, a CLI, a hook — cannot reach the write path without asking
+           the same question. `may()` is a conjunction: the marketplace
+           capability AND membership AND governance status AND role AND row
+           ownership. Granting the capability skips none of them. */
+        $verdict = $this->capabilities->may($context, OwnedResource::STOCK_SHIPMENT,
+            CooperativeAction::CREATE, $tenant);
+
+        if (!$verdict['allowed']) {
+            $this->audit->recordDispatch($context, 0, 'denied',
+                CooperativeDispatchPolicy::REFUSED_NO_CAPABILITY);
+
+            return $this->refuse(CooperativeDispatchPolicy::REFUSED_NO_CAPABILITY,
+                $this->explain(CooperativeDispatchPolicy::REFUSED_NO_CAPABILITY));
+        }
 
         /* IDEMPOTENCY FIRST, before any read that could race: a refreshed form
            must find the declaration it already made rather than making a
@@ -221,6 +248,62 @@ final class CooperativeDispatchService
         return $this->shipments->search($idLang, ['cooperative' => $context->idCooperative()]);
     }
 
+    /**
+     * May this tenant declare a dispatch at all?
+     *
+     * The SAME conjunction `declare()` enforces — capability, membership,
+     * governance status, role and ownership — asked once so a surface can hide
+     * a button it would otherwise offer and then refuse. Hiding is a courtesy;
+     * `declare()` re-asks, because a hidden button is not a permission (§6).
+     */
+    public function mayDeclare(CooperativeContext $context): bool
+    {
+        if (!$context->isGranted()) {
+            return false;
+        }
+
+        return (bool) $this->capabilities->may($context, OwnedResource::STOCK_SHIPMENT,
+            CooperativeAction::CREATE, $context->idCooperative())['allowed'];
+    }
+
+    /**
+     * The offers this tenant could validly dispatch, for a form's select.
+     *
+     * Tenant-scoped in SQL by the repository. Neutral ordering — by code —
+     * because a dispatch form is not a place to rank anything (§10).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function dispatchableOffers(CooperativeContext $context, int $idLang): array
+    {
+        if (!$context->isGranted()) {
+            return [];
+        }
+
+        return $this->offers->search($idLang, [
+            'cooperative' => $context->idCooperative(),
+            'active' => 1,
+        ]);
+    }
+
+    /**
+     * The TWIZA sales points that can actually receive a dispatch.
+     *
+     * The same predicate `declare()` validates against, so a form never offers
+     * a destination the service would refuse.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function eligibleDestinations(): array
+    {
+        /* The repository already has a capability filter — reused rather
+           than given a second method that could drift from it. */
+        return $this->points->search(1, [
+            'active' => 1,
+            'capability' => Capabilities::CAN_RECEIVE_STOCK,
+        ]);
+    }
+
     /* ── plumbing ─────────────────────────────────────────────────────── */
 
     /**
@@ -239,6 +322,7 @@ final class CooperativeDispatchService
     {
         $map = [
             CooperativeDispatchPolicy::REFUSED_NO_TENANT => 'You are not acting for a cooperative.',
+            CooperativeDispatchPolicy::REFUSED_NO_CAPABILITY => 'Your cooperative is not enabled to declare dispatches.',
             CooperativeDispatchPolicy::REFUSED_NOT_OWN_OFFER => 'That offer does not belong to your cooperative.',
             CooperativeDispatchPolicy::REFUSED_OFFER_UNUSABLE => 'That offer cannot be dispatched.',
             CooperativeDispatchPolicy::REFUSED_NO_DESTINATION => 'No destination sales point was chosen.',

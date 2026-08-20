@@ -49,10 +49,14 @@ final class CooperativeSpaceReadModel
     /** @var \Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService|null */
     private $proposals;
 
+    /** @var \Twiza\Solidarity\Application\Shipment\CooperativeDispatchService|null */
+    private $dispatches;
+
     public function __construct(
         ?CooperativeSpaceRepository $repository = null,
         ?\Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService $revisions = null,
-        ?\Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService $proposals = null
+        ?\Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService $proposals = null,
+        ?\Twiza\Solidarity\Application\Shipment\CooperativeDispatchService $dispatches = null
     ) {
         $this->repository = $repository ?: new CooperativeSpaceRepository();
 
@@ -66,6 +70,11 @@ final class CooperativeSpaceReadModel
            revision service: a view with no proposal service shows no
            proposal section rather than failing to render. */
         $this->proposals = $proposals;
+
+        /* P17-D7.1. Null in the dependency-free suite for the same reason
+           as the two above: a view with no dispatch service shows no
+           dispatch section rather than failing to render. */
+        $this->dispatches = $dispatches;
     }
 
     /**
@@ -111,7 +120,40 @@ final class CooperativeSpaceReadModel
             'stock' => $this->repository->stockSummary($id),
             'team' => $this->repository->teamSummary($id),
             'proposals' => $this->proposalView($context),
+            'dispatches' => $this->dispatchView($context, $idLang),
             'capabilities' => self::capabilities(),
+        ];
+    }
+
+    /**
+     * The cooperative's own dispatches toward TWIZA, and nobody else's.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  DECLARED IS NOT RECEIVED.                                     │
+     * │                                                                │
+     * │  These rows say what the cooperative asserted it sent. None of │
+     * │  it is TWIZA inventory until a receiving session commits it,   │
+     * │  so this view never adds the units to a stock figure and never │
+     * │  calls them available (P17-D7 §16).                            │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<string, mixed>
+     */
+    private function dispatchView(CooperativeContext $context, int $idLang): array
+    {
+        if ($this->dispatches === null) {
+            return ['available' => false, 'may_declare' => false, 'rows' => [], 'count' => 0];
+        }
+
+        /* The tenant predicate lives in the service, which filters in SQL.
+           Nothing global is fetched and narrowed here. */
+        $rows = $this->dispatches->own($context, $idLang);
+
+        return [
+            'available' => true,
+            'may_declare' => $this->dispatches->mayDeclare($context),
+            'rows' => $rows,
+            'count' => count($rows),
         ];
     }
 

@@ -39,6 +39,12 @@ final class CooperativeDispatchPolicy
     public const REFUSED_DESTINATION_UNUSABLE = 'refused_destination_unusable';
     public const REFUSED_QUANTITY = 'refused_quantity';
 
+    /* P17-D7.1 — the cooperative is real, the offer is theirs, and TWIZA
+       has still not switched dispatching on for them. Its own reason,
+       because "you may not do this yet" and "that is not your offer" must
+       not read alike. */
+    public const REFUSED_NO_CAPABILITY = 'refused_no_capability';
+
     /**
      * May this cooperative declare a dispatch of this offer's goods?
      *

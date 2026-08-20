@@ -433,6 +433,70 @@
         <source>You already have an open proposal with this name. Edit or withdraw it before starting another.</source>
         <target>Vous avez déjà une proposition ouverte portant ce nom. Modifiez-la ou retirez-la avant d&apos;en commencer une autre.</target>
       </trans-unit>
+      <trans-unit id="5c1bdf9856a9331a36831c6caeea0eea50f9461b" resname="Your dispatch has been declared. TWIZA will confirm what it receives.">
+        <source>Your dispatch has been declared. TWIZA will confirm what it receives.</source>
+        <target>Votre expédition a été déclarée. TWIZA confirmera ce qu'elle reçoit.</target>
+      </trans-unit>
+      <trans-unit id="2fb3049d9315091cc77b922bc4c31510f8dcaefd" resname="This dispatch was already declared.">
+        <source>This dispatch was already declared.</source>
+        <target>Cette expédition avait déjà été déclarée.</target>
+      </trans-unit>
+      <trans-unit id="bd6f9c300d5e5fdcffd69ae66e8290c7a0500b9b" resname="Your cooperative is not enabled to declare dispatches. Contact TWIZA.">
+        <source>Your cooperative is not enabled to declare dispatches. Contact TWIZA.</source>
+        <target>Votre coopérative n'est pas habilitée à déclarer des expéditions. Contactez TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="45a3d7238c3cdb0466a82019a6d5643d2cb0c392" resname="Enter a quantity of at least one unit.">
+        <source>Enter a quantity of at least one unit.</source>
+        <target>Indiquez une quantité d'au moins une unité.</target>
+      </trans-unit>
+      <trans-unit id="9350482c91ac11288c61dafccf3d0aab436db005" resname="Choose a TWIZA destination that can receive stock.">
+        <source>Choose a TWIZA destination that can receive stock.</source>
+        <target>Choisissez une destination TWIZA capable de recevoir du stock.</target>
+      </trans-unit>
+      <trans-unit id="42361f2e5379c98608ef643c338561d6ec883af8" resname="That product cannot be dispatched from your account.">
+        <source>That product cannot be dispatched from your account.</source>
+        <target>Ce produit ne peut pas être expédié depuis votre compte.</target>
+      </trans-unit>
+      <trans-unit id="85cd2cc068820124772be04075bc6ba1e7f86142" resname="Your dispatches to TWIZA">
+        <source>Your dispatches to TWIZA</source>
+        <target>Vos expéditions vers TWIZA</target>
+      </trans-unit>
+      <trans-unit id="3d32475969240d15d9d57451fd6922b37e69dc03" resname="You have not declared any dispatch yet.">
+        <source>You have not declared any dispatch yet.</source>
+        <target>Vous n'avez encore déclaré aucune expédition.</target>
+      </trans-unit>
+      <trans-unit id="db1c784524e1b54011a95823026161f7c8517fe0" resname="Reference">
+        <source>Reference</source>
+        <target>Référence</target>
+      </trans-unit>
+      <trans-unit id="d42713493ca811109d8a2a18c46b93f70cff4c27" resname="Destination">
+        <source>Destination</source>
+        <target>Destination</target>
+      </trans-unit>
+      <trans-unit id="6399ea064bf3737d6501679778b22ebae3bd21da" resname="Declared on">
+        <source>Declared on</source>
+        <target>Déclarée le</target>
+      </trans-unit>
+      <trans-unit id="a72502067518684f9deeec70cf119fd26326cd33" resname="State">
+        <source>State</source>
+        <target>État</target>
+      </trans-unit>
+      <trans-unit id="5c7c16c4c9711895267be70429413e61e566a4c8" resname="A declared dispatch is what you told TWIZA you sent. It becomes stock only once TWIZA has received and counted it.">
+        <source>A declared dispatch is what you told TWIZA you sent. It becomes stock only once TWIZA has received and counted it.</source>
+        <target>Une expédition déclarée est ce que vous avez annoncé à TWIZA. Elle ne devient du stock qu'une fois reçue et comptée par TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="0bb3acb615dbcde43e58ab74bcfcbd2b73e33530" resname="TWIZA destination">
+        <source>TWIZA destination</source>
+        <target>Destination TWIZA</target>
+      </trans-unit>
+      <trans-unit id="1cd4882ff04689ff4c6c6c3067288ebf65a0bf4c" resname="Quantity sent">
+        <source>Quantity sent</source>
+        <target>Quantité envoyée</target>
+      </trans-unit>
+      <trans-unit id="899d3b484d533eef346b2fdb50195cc4a839a83e" resname="Declare this dispatch">
+        <source>Declare this dispatch</source>
+        <target>Déclarer cette expédition</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

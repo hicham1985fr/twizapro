@@ -109,6 +109,20 @@ final class CooperativeAction
                product is preparation, and asking TWIZA to carry it speaks
                for the cooperative. `writableResources()` has listed this
                resource since SSP-1; this is the phase that activates it. */
+            /* P17-D7.1 — a dispatch declaration.
+
+               VIEW for both, CREATE for the owner alone. Elsewhere in this
+               matrix the operator prepares and the owner commits, because
+               committing speaks to TWIZA on the cooperative's behalf.
+               Declaring that goods have left the building is exactly that
+               kind of statement — TWIZA will plan a reception around it —
+               so it sits with the owner, conservatively, until the business
+               says otherwise. */
+            OwnedResource::STOCK_SHIPMENT => [
+                CooperativeRole::OPERATOR => [self::VIEW],
+                CooperativeRole::OWNER => [self::VIEW, self::CREATE],
+            ],
+
             OwnedResource::PRODUCT_PROPOSAL => [
                 CooperativeRole::OPERATOR => [self::VIEW, self::CREATE, self::EDIT],
                 CooperativeRole::OWNER => [

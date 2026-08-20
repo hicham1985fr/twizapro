@@ -44,6 +44,12 @@ final class MarketplaceCapability
     public const OFFER_REVISION_WITHDRAW = 'cooperative_product_offer_revision:withdraw';
 
     /** Asking TWIZA to carry a product (SSP-5). */
+    /* P17-D7.1 — declaring that goods have been sent to TWIZA. A
+       DOCUMENT capability: it never writes stock, which is what makes it
+       safe to hand a tenant at all (ADR-265). */
+    public const STOCK_DISPATCH_VIEW = 'ts_stock_shipment:view';
+    public const STOCK_DISPATCH_CREATE = 'ts_stock_shipment:create';
+
     public const PRODUCT_PROPOSAL_VIEW = 'product_proposal:view';
     public const PRODUCT_PROPOSAL_CREATE = 'product_proposal:create';
     public const PRODUCT_PROPOSAL_EDIT = 'product_proposal:edit';
@@ -96,6 +102,15 @@ final class MarketplaceCapability
             self::OFFER_REVISION_WITHDRAW => true,
 
             /* SSP-5, as delivered. */
+            /* Seeing your own dispatches is ordinary self-service.
+               DECLARING one is not on by default: it is a new operational
+               obligation on both sides, and P17-D7 recorded that whether a
+               cooperative may dispatch at all is an owner decision. TWIZA
+               turns it on per cooperative through the existing override
+               mechanism — conservative, and reversible without a release. */
+            self::STOCK_DISPATCH_VIEW => true,
+            self::STOCK_DISPATCH_CREATE => false,
+
             self::PRODUCT_PROPOSAL_VIEW => true,
             self::PRODUCT_PROPOSAL_CREATE => true,
             self::PRODUCT_PROPOSAL_EDIT => true,

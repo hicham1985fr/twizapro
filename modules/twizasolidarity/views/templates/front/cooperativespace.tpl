@@ -324,6 +324,88 @@
       </p>
     </section>
 
+
+    {* ─────────── Dispatches toward TWIZA (P17-D7.1) ───────────
+
+       DECLARED IS NOT RECEIVED. Every quantity in this panel is what the
+       cooperative SAID it sent. None of it is added to the stock figure
+       above, and nothing here calls a unit available. *}
+    {if $ts_view.dispatches.available}
+      <section class="ts-space__panel">
+        <h2 class="ts-space__panel-title">{l s='Your dispatches to TWIZA' d='Modules.Twizasolidarity.Shop'}</h2>
+
+        {if $ts_view.dispatches.count == 0}
+          <p class="ts-space__empty">
+            {l s='You have not declared any dispatch yet.' d='Modules.Twizasolidarity.Shop'}
+          </p>
+        {else}
+          <table class="ts-space__table">
+            <thead>
+              <tr>
+                <th>{l s='Reference' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='Destination' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='Declared on' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='State' d='Modules.Twizasolidarity.Shop'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {foreach from=$ts_view.dispatches.rows item=row}
+                <tr>
+                  <td>{$row.code|escape:'html':'UTF-8'}</td>
+                  <td>{$row.sales_point_code|default:''|escape:'html':'UTF-8'}</td>
+                  <td>{$row.created_at|default:''|escape:'html':'UTF-8'}</td>
+                  <td>{$row.status|default:''|escape:'html':'UTF-8'}</td>
+                </tr>
+              {/foreach}
+            </tbody>
+          </table>
+        {/if}
+
+        <p class="ts-space__footnote">
+          {l s='A declared dispatch is what you told TWIZA you sent. It becomes stock only once TWIZA has received and counted it.' d='Modules.Twizasolidarity.Shop'}
+        </p>
+
+        {* The button is hidden without the capability as a courtesy. The
+           service re-asks on every submit, so hiding it is never the
+           protection. *}
+        {if $ts_view.dispatches.may_declare}
+          <form class="ts-space__form" method="post"
+                action="{$ts_action_url|escape:'html':'UTF-8'}">
+            <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}">
+            <input type="hidden" name="ts_dispatch_key"
+                   value="{$ts_dispatch_key|escape:'html':'UTF-8'}">
+
+            <label for="ts_dispatch_offer_id">{l s='Product' d='Modules.Twizasolidarity.Shop'}</label>
+            <select id="ts_dispatch_offer_id" name="ts_dispatch_offer_id" required>
+              {foreach from=$ts_dispatch_offers item=offer}
+                <option value="{$offer.id_ts_cooperative_product_offer|intval}">
+                  {$offer.product_name|default:$offer.code|escape:'html':'UTF-8'}
+                </option>
+              {/foreach}
+            </select>
+
+            <label for="ts_dispatch_point_id">{l s='TWIZA destination' d='Modules.Twizasolidarity.Shop'}</label>
+            <select id="ts_dispatch_point_id" name="ts_dispatch_point_id" required>
+              {foreach from=$ts_dispatch_points item=point}
+                <option value="{$point.id_ts_sales_point|intval}">
+                  {$point.code|escape:'html':'UTF-8'}
+                </option>
+              {/foreach}
+            </select>
+
+            <label for="ts_dispatch_quantity">{l s='Quantity sent' d='Modules.Twizasolidarity.Shop'}</label>
+            <input id="ts_dispatch_quantity" name="ts_dispatch_quantity" type="number"
+                   min="1" step="1" required>
+
+            <button type="submit" name="ts_revision_action" value="dispatch_create"
+                    class="btn btn-primary">
+              {l s='Declare this dispatch' d='Modules.Twizasolidarity.Shop'}
+            </button>
+          </form>
+        {/if}
+      </section>
+    {/if}
+
     {* ─────────── What is not here yet ─────────── *}
     <section class="ts-space__panel ts-space__panel--muted">
       <h2 class="ts-space__panel-title">{l s='What you can do here' d='Modules.Twizasolidarity.Shop'}</h2>
