@@ -4766,3 +4766,93 @@ body.lang-rtl .twiza-creations .ccoop-card:hover .ccoop-card__go .ar{ transform:
 /* the grid mirrors on its own, so the picture's inner edge moves to its right */
 body.lang-rtl .twiza-creations .chero__frame::after{
   background:linear-gradient(270deg, var(--cream) 0%, rgba(251,247,240,.35) 16%, rgba(251,247,240,0) 42%); }
+
+/* ============================================================
+   PRODUCT PAGE (no landing) — the ~887 products landingpagecod
+   does not repaint, which until now rendered as bare classic.
+
+   The structural half of this lives in templates/catalog/product.tpl:
+   the description tabs are re-emitted after .product-container instead
+   of inside the right column. What is left here is the styling that
+   assumes that move, plus the two things that were simply wrong on a
+   themed shop — a gallery marooned beside two thousand pixels of white,
+   and an empty reviews block on a shop that has never had a review.
+   ============================================================ */
+
+/* ---- 2. Description tabs, full width ----
+   .tw-product-more is the wrapper the template puts around the moved
+   .tabs node. It is a direct child of #main, so it spans the container. */
+/* Capped and centred rather than edge-to-edge. Readable body copy tops out at
+   about 72ch; in a 1200px card that leaves a third of the white empty on the
+   right, which reads as a bug rather than as a margin. The cap is set so the
+   card roughly hugs that measure once its own padding is taken off — a card
+   sized to its text, centred under a wider row, reads as a decision. */
+.tw-product-more{ margin:clamp(32px,4vw,56px) auto 0; max-width:min(100%, 820px); }
+#product .tw-product-more .tabs{
+  border:1px solid var(--line); border-radius:var(--radius); background:#fff;
+  padding:clamp(20px,2.4vw,34px) clamp(20px,2.8vw,40px); }
+#product .tw-product-more .nav-tabs{
+  display:flex; flex-wrap:wrap; gap:clamp(18px,2.4vw,34px);
+  margin:0 0 clamp(18px,2vw,26px); padding:0 0 2px; list-style:none; }
+#product .tw-product-more .nav-tabs .nav-item{ margin:0; }
+#product .tw-product-more .nav-tabs .nav-link{
+  display:block; padding:0 0 12px; font-family:var(--font-body);
+  font-size:15px; font-weight:600; letter-spacing:.01em;
+  border:0; border-bottom:2px solid transparent; background:transparent;
+  color:var(--muted); transition:color .25s var(--ease), border-color .25s var(--ease); }
+#product .tw-product-more .nav-tabs .nav-link:hover{ color:var(--ink); }
+#product .tw-product-more .nav-tabs .nav-link.active{
+  color:var(--accent-deep); border-bottom-color:var(--accent); }
+
+/* Body copy: the card is full width, the paragraph is not — a 1200px line is
+   as unreadable as the 55-character one this replaced. 72ch is the measure. */
+#product .tw-product-more .tab-content{ font-size:15.5px; line-height:1.75; color:var(--ink); }
+#product .tw-product-more .product-description{ max-width:72ch; }
+#product .tw-product-more .product-description p{ margin:0 0 1em; }
+#product .tw-product-more .product-description p:last-child{ margin-bottom:0; }
+#product .tw-product-more .product-description h2,
+#product .tw-product-more .product-description h3,
+#product .tw-product-more .product-description h4{
+  font-family:var(--font-head); color:var(--ink); margin:1.6em 0 .5em; }
+#product .tw-product-more .product-description img{ max-width:100%; height:auto; border-radius:var(--radius-sm); }
+#product .tw-product-more .product-description ul,
+#product .tw-product-more .product-description ol{ padding-inline-start:1.25em; margin:0 0 1em; }
+
+/* « Détails du produit » — classic emits <dl>/<div class="product-reference">
+   rows here; give them a readable two-column rhythm instead of run-on text. */
+#product .tw-product-more #product-details{ max-width:72ch; }
+#product .tw-product-more #product-details .h6,
+#product .tw-product-more #product-details .h5{ font-family:var(--font-head); color:var(--ink); }
+#product .tw-product-more #product-details dl.data-sheet{
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0;
+  margin:0; padding:0; }
+#product .tw-product-more #product-details dl.data-sheet dt,
+#product .tw-product-more #product-details dl.data-sheet dd{
+  margin:0; padding:11px 14px; background:transparent;
+  border-bottom:1px solid var(--line-2); font-size:14.5px; }
+#product .tw-product-more #product-details dl.data-sheet dt{ font-weight:600; color:var(--muted); }
+#product .tw-product-more #product-details dl.data-sheet dd{ color:var(--ink); }
+
+/* ---- 3. « Vous aimerez aussi » ---- */
+#product .product-accessories{ margin-top:clamp(36px,4.5vw,64px); }
+#product .product-accessories>.h5,
+#product .product-accessories>.h3{
+  font-family:var(--font-head); font-weight:600; letter-spacing:0;
+  font-size:clamp(21px,2.2vw,28px); color:var(--ink); text-transform:none;
+  margin:0 0 clamp(16px,2vw,24px); }
+
+/* Air before the footer — classic ends the page flush against it. */
+#product #main{ padding-bottom:clamp(40px,5vw,72px); }
+
+/* ---- 5. Landing pages must not inherit the new wrapper ----
+   landingpagecod hides '.tabs' by selector, which still matches after the
+   move, but the wrapper around it is new and would leave a gap. */
+body.lp-chrome-hidden .tw-product-more{ display:none !important; }
+
+@media (max-width:767px){
+  .tw-product-more{ margin-top:28px; }
+  #product .tw-product-more .tabs{ padding:18px 16px; }
+  #product .tw-product-more .nav-tabs{ gap:18px; }
+  #product .tw-product-more #product-details dl.data-sheet{ grid-template-columns:1fr; }
+  #product .tw-product-more #product-details dl.data-sheet dt{ padding-bottom:0; border-bottom:0; }
+}
