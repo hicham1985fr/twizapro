@@ -533,6 +533,22 @@
         <source>Units counted at TWIZA and units still on their way are shown separately and never added together. Only counted units can be sold.</source>
         <target>Les unités comptées chez TWIZA et celles encore en route sont affichées séparément et jamais additionnées. Seules les unités comptées peuvent être vendues.</target>
       </trans-unit>
+      <trans-unit id="da9d8f1510468e164f1b06131cb065522ae6b42c" resname="%sellable% units can be sold online right now. %reserved% units are held by orders in progress.">
+        <source>%sellable% units can be sold online right now. %reserved% units are held by orders in progress.</source>
+        <target>%sellable% unités peuvent être vendues en ligne actuellement. %reserved% unités sont retenues par des commandes en cours.</target>
+      </trans-unit>
+      <trans-unit id="d8b4a03e58525d1ced4ef129c851a11468ce11ee" resname="More units are held by orders than are currently in stock for one of your products. TWIZA has been notified; you do not need to do anything.">
+        <source>More units are held by orders than are currently in stock for one of your products. TWIZA has been notified; you do not need to do anything.</source>
+        <target>Pour l'un de vos produits, plus d'unités sont retenues par des commandes qu'il n'y en a en stock. TWIZA en est informée ; vous n'avez rien à faire.</target>
+      </trans-unit>
+      <trans-unit id="e3ab76d239339b469d2e12721de579aaed336410" resname="Sellable online">
+        <source>Sellable online</source>
+        <target>Vendable en ligne</target>
+      </trans-unit>
+      <trans-unit id="30ff18ae8f8f77c19b1aa8e7d067c6a8b1e8bc56" resname="Counted, in transit and sellable are three different numbers and are never added together. Sellable is what is left after orders in progress, and after stock that is expired, closed or quarantined has been set aside.">
+        <source>Counted, in transit and sellable are three different numbers and are never added together. Sellable is what is left after orders in progress, and after stock that is expired, closed or quarantined has been set aside.</source>
+        <target>Compté, en transit et vendable sont trois nombres différents, jamais additionnés. Le vendable est ce qui reste après les commandes en cours, et après avoir écarté le stock périmé, clos ou en quarantaine.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

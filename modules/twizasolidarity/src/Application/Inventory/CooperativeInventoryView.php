@@ -65,16 +65,30 @@ final class CooperativeInventoryView
 
         $physical = $this->repository->physicalByPoint($id, $idLang);
         $transit = $this->repository->inTransitByPoint($id, $idLang);
+        $sellable = $this->repository->sellableByPoint($id, $idLang);
 
         return [
             'granted' => true,
             'physical' => $physical,
             'in_transit' => $transit,
+            'sellable' => $sellable,
 
             /* Totals are reported SEPARATELY and never summed together. */
             'physical_units' => self::sum($physical, 'physical_quantity'),
             'in_transit_units' => self::sum($transit, 'declared_quantity'),
             'points' => self::distinctPoints($physical),
+
+            /* A FOURTH total, and still nothing is added to anything else.
+               `public_sellable` is what a shop could offer today; it is not
+               physical minus transit, and it is not physical at all — the
+               eligible base already excludes quarantined, closed and expired
+               batches and non-sellable locations. */
+            'sellable_units' => self::sum($sellable, 'public_sellable'),
+            'reserved_units' => self::sum($sellable, 'actively_reserved'),
+
+            /* Kept apart from the public figure so an over-reservation is
+               visible rather than rounded away (§9). */
+            'has_oversell' => self::hasOversell($sellable),
 
             /* §31 — a negative balance is surfaced, not hidden. The page can
                then say so instead of showing a confident wrong number. */
@@ -116,6 +130,16 @@ final class CooperativeInventoryView
         return false;
     }
 
+    /**
+     * The version of the arithmetic behind `public_sellable`.
+     *
+     * Not stored anywhere — it names the derivation so a later simulation
+     * can say which rules produced a historical figure (§29). The
+     * eligibility half is still `AVAILABILITY_POLICY_V1`; this version
+     * covers only the subtraction P9 defined and this view groups.
+     */
+    public const DERIVATION_VERSION = 'online-sellable-v1';
+
     /** @return array<string,mixed> */
     public static function empty(): array
     {
@@ -123,10 +147,14 @@ final class CooperativeInventoryView
             'granted' => false,
             'physical' => [],
             'in_transit' => [],
+            'sellable' => [],
             'physical_units' => 0,
             'in_transit_units' => 0,
+            'sellable_units' => 0,
+            'reserved_units' => 0,
             'points' => 0,
             'has_negative' => false,
+            'has_oversell' => false,
         ];
     }
 
@@ -152,6 +180,26 @@ final class CooperativeInventoryView
         }
 
         return count($points);
+    }
+
+    /**
+     * Is more held than exists anywhere in this cooperative's stock?
+     *
+     * Read from `raw_sellable`, never from `public_sellable` — the floored
+     * figure cannot be negative by construction, so asking it this question
+     * would always answer no.
+     *
+     * @param array<int,array<string,mixed>> $rows
+     */
+    private static function hasOversell(array $rows): bool
+    {
+        foreach ($rows as $row) {
+            if ((int) ($row['raw_sellable'] ?? 0) < 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param array<int,array<string,mixed>> $rows */

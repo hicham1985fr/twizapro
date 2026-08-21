@@ -344,6 +344,18 @@
           <p>
             {l s='%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.' sprintf=['%physical%' => $ts_view.inventory.physical_units, '%points%' => $ts_view.inventory.points, '%transit%' => $ts_view.inventory.in_transit_units] d='Modules.Twizasolidarity.Shop'}
           </p>
+          <p>
+            {l s='%sellable% units can be sold online right now. %reserved% units are held by orders in progress.' sprintf=['%sellable%' => $ts_view.inventory.sellable_units, '%reserved%' => $ts_view.inventory.reserved_units] d='Modules.Twizasolidarity.Shop'}
+          </p>
+
+          {if $ts_view.inventory.has_oversell}
+            {* More is held than exists. Shown, not rounded away — the floored
+               public figure cannot express it, which is exactly why the raw
+               one is kept. *}
+            <p class="ts-space__footnote">
+              {l s='More units are held by orders than are currently in stock for one of your products. TWIZA has been notified; you do not need to do anything.' d='Modules.Twizasolidarity.Shop'}
+            </p>
+          {/if}
 
           {if $ts_view.inventory.has_negative}
             {* Surfaced, never smoothed: a negative balance is a ledger
@@ -361,6 +373,7 @@
                   <th>{l s='Product' d='Modules.Twizasolidarity.Shop'}</th>
                   <th>{l s='Sales point' d='Modules.Twizasolidarity.Shop'}</th>
                   <th>{l s='Counted at TWIZA' d='Modules.Twizasolidarity.Shop'}</th>
+                  <th>{l s='Sellable online' d='Modules.Twizasolidarity.Shop'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -369,6 +382,18 @@
                     <td>{$row.product_name|escape:'html':'UTF-8'}</td>
                     <td>{$row.sales_point_code|escape:'html':'UTF-8'}</td>
                     <td>{$row.physical_quantity|intval}</td>
+                    {* Looked up per row rather than assumed equal to the
+                       physical figure: eligibility already removed closed,
+                       expired and quarantined stock, so the two differ. *}
+                    <td>
+                      {assign var=sellableQty value=0}
+                      {foreach from=$ts_view.inventory.sellable item=s}
+                        {if $s.id_ts_cooperative_product_offer == $row.id_ts_cooperative_product_offer && $s.id_ts_sales_point == $row.id_ts_sales_point}
+                          {assign var=sellableQty value=$s.public_sellable}
+                        {/if}
+                      {/foreach}
+                      {$sellableQty|intval}
+                    </td>
                   </tr>
                 {/foreach}
               </tbody>
@@ -399,7 +424,7 @@
         {/if}
 
         <p class="ts-space__footnote">
-          {l s='Units counted at TWIZA and units still on their way are shown separately and never added together. Only counted units can be sold.' d='Modules.Twizasolidarity.Shop'}
+          {l s='Counted, in transit and sellable are three different numbers and are never added together. Sellable is what is left after orders in progress, and after stock that is expired, closed or quarantined has been set aside.' d='Modules.Twizasolidarity.Shop'}
         </p>
       </section>
     {/if}

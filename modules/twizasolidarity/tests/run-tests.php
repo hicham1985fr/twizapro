@@ -31298,10 +31298,29 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* L — NO CLAMP. Hiding it on the one screen somebody might notice it on
        is the worst possible place to be tidy. */
+    /* P17-D8.1 REFINES THIS, and the distinction is the point.
+
+       There is now ONE deliberate floor — `public_sellable` — because a
+       customer cannot buy minus two. It is legitimate only because
+       `raw_sellable` sits beside it keeping the sign, so an over-reservation
+       is still visible. A clamp on the PHYSICAL balance would have no such
+       companion and would delete the evidence outright. */
+    $physicalRows = preg_match('/function physicalByPoint\(.*?\n    \}/s', $repo, $pm) === 1 ? $pm[0] : '';
+    $atPointRows = preg_match('/function physicalAtPoint\(.*?\n    \}/s', $repo, $am) === 1 ? $am[0] : '';
+
     foreach (['GREATEST(0', 'max(0,', '< 0 ? 0'] as $clamp) {
-        $r->assert(stripos($repo, $clamp) === false, 'the repository does not clamp with ' . $clamp);
-        $r->assert(stripos($view, $clamp) === false, 'nor does the view');
+        $r->assert(stripos($physicalRows, $clamp) === false,
+            'the physical balance is never clamped with ' . $clamp);
+        $r->assert(stripos($atPointRows, $clamp) === false,
+            'nor is the per-point one');
     }
+
+    /* And the floor that DOES exist is paired with an unfloored twin. */
+    $sellableRows = preg_match('/function sellableByPoint\(.*?\n    \}/s', $repo, $sm) === 1 ? $sm[0] : '';
+    $r->assert(strpos($sellableRows, "'raw_sellable' => \$physical - \$reserved") !== false,
+        'raw sellable keeps its sign');
+    $r->assert(strpos($sellableRows, "'public_sellable' => max(0,") !== false,
+        'and only the public figure is floored');
 
     $r->assert(strpos($view, "'has_negative'") !== false,
         'and the view surfaces that a negative balance exists');

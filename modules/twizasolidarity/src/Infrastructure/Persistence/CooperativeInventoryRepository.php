@@ -186,6 +186,117 @@ final class CooperativeInventoryRepository
     }
 
     /**
+     * What of this cooperative's stock is still gettable by the next customer.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  THE FORMULA IS NOT NEW, AND DELIBERATELY NOT REWRITTEN.       │
+     * │                                                                │
+     * │    free = SUM(quantity_delta) − SUM(allocated of HOLDING)      │
+     * │                                                                │
+     * │  It is P9's, expressed in `ReservationRepository::candidates()`│
+     * │  per batch and location. This groups the same arithmetic for   │
+     * │  one cooperative, and reuses `holdingCondition()` rather than  │
+     * │  restating which reservation states hold — one place decides   │
+     * │  that, or the two answers drift and nobody notices which is    │
+     * │  wrong.                                                        │
+     * │                                                                │
+     * │  ALLOCATION IS NOT SUBTRACTED SEPARATELY. `ts_batch_allocation`│
+     * │  IS the concrete decomposition of a reservation; subtracting   │
+     * │  both would count every held unit twice.                       │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * The eligibility filter is the same one P9 applies — sellable location,
+     * active point that stores stock, open unexpired batch — so a unit this
+     * reports as free is a unit the reservation path would actually hand out.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function sellableByPoint(int $idCooperative, int $idLang, ?string $now = null): array
+    {
+        if ($idCooperative <= 0) {
+            return [];
+        }
+
+        $now = $now ?? (new \Twiza\Solidarity\Domain\Availability\Clock())->now();
+
+        $rows = (array) $this->db->executeS(
+            'SELECT o.`id_ts_cooperative_product_offer`, o.`id_product`,
+                    o.`id_product_attribute`, pl.`name` AS `product_name`,
+                    sp.`id_ts_sales_point`, sp.`code` AS `sales_point_code`,
+                    SUM(mv.`quantity_delta`) AS `physical`,
+                    COALESCE(SUM(res.`reserved`), 0) AS `reserved`
+               FROM `' . _DB_PREFIX_ . 'ts_stock_movement` mv
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_stock_batch` bt
+                       ON bt.`id_ts_stock_batch` = mv.`id_ts_stock_batch`
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_storage_location` sl
+                       ON sl.`id_ts_storage_location` = mv.`id_ts_storage_location`
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_sales_point` sp
+                       ON sp.`id_ts_sales_point` = sl.`id_ts_sales_point`
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+                      ON o.`id_ts_cooperative_product_offer` = bt.`id_ts_cooperative_product_offer`
+               LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
+                      ON pl.`id_product` = o.`id_product`
+                     AND pl.`id_lang` = ' . (int) $idLang . '
+                     AND pl.`id_shop` = ' . (int) \Context::getContext()->shop->id . '
+               LEFT JOIN (
+                    SELECT al.`id_ts_stock_batch`, al.`id_ts_storage_location`,
+                           SUM(al.`allocated_quantity`) AS `reserved`
+                      FROM `' . _DB_PREFIX_ . ReservationRepository::TABLE_ALLOCATION . '` al
+                      INNER JOIN `' . _DB_PREFIX_ . ReservationRepository::TABLE_RESERVATION . '` r
+                              ON r.`id_ts_stock_reservation` = al.`id_ts_stock_reservation`
+                     WHERE ' . ReservationRepository::holdingCondition('r', $now) . '
+                     GROUP BY al.`id_ts_stock_batch`, al.`id_ts_storage_location`
+               ) res
+                      ON res.`id_ts_stock_batch` = mv.`id_ts_stock_batch`
+                     AND res.`id_ts_storage_location` = mv.`id_ts_storage_location`
+              WHERE bt.`id_ts_cooperative_snapshot` = ' . (int) $idCooperative . '
+                AND sl.`location_type` = \'sellable\'
+                AND sl.`active` = 1
+                AND sp.`status` = \'active\'
+                AND sp.`active` = 1
+                AND sp.`can_store_stock` = 1
+                AND bt.`status` = \'open\'
+                AND (bt.`expiry_date` IS NULL OR bt.`expiry_date` >= \'' . pSQL(substr($now, 0, 10)) . '\')
+              GROUP BY o.`id_ts_cooperative_product_offer`, o.`id_product`,
+                       o.`id_product_attribute`, pl.`name`,
+                       sp.`id_ts_sales_point`, sp.`code`
+              ORDER BY pl.`name` ASC, sp.`code` ASC');
+
+        $out = [];
+
+        foreach ($rows as $row) {
+            $physical = (int) $row['physical'];
+            $reserved = (int) $row['reserved'];
+
+            $out[] = [
+                'id_ts_cooperative_product_offer' => (int) $row['id_ts_cooperative_product_offer'],
+                'id_product' => (int) $row['id_product'],
+                'id_product_attribute' => (int) $row['id_product_attribute'],
+                'product_name' => (string) $row['product_name'],
+                'id_ts_sales_point' => (int) $row['id_ts_sales_point'],
+                'sales_point_code' => (string) $row['sales_point_code'],
+
+                /* Eligible physical — already excludes quarantine, closed and
+                   expired batches, and non-sellable locations. It is therefore
+                   NOT the same number as physicalByPoint()'s, on purpose. */
+                'eligible_physical' => $physical,
+                'actively_reserved' => $reserved,
+
+                /* RAW keeps the sign. A cooperative whose stock is over-reserved
+                   has a real problem, and rounding it to zero here would delete
+                   the only number that says so. */
+                'raw_sellable' => $physical - $reserved,
+
+                /* PUBLIC is what a shop could offer. Floored, because a
+                   customer cannot buy minus two. Both are kept because they
+                   answer different questions (§9). */
+                'public_sellable' => max(0, $physical - $reserved),
+            ];
+        }
+
+        return $out;
+    }
+    /**
      * Physical stock AT one sales point, whoever supplied it.
      *
      * For an authorized operator (P17-D6). Provenance is shown because the
