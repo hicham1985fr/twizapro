@@ -6495,3 +6495,87 @@ CLI only, and its own approval.
   incidents produced this rule and all three are recorded in the phase
   documents; the pattern is that permissions are exactly what later phases
   widen, so any assertion resting on a refusal has a shelf life.
+
+### ADR-269 — Feature admissibility is derived from measurement, never declared
+
+- **Date.** 2026-08-21 (P17-E0). **Status.** **accepted.**
+- **Context.** P17-E0 had to decide which inputs a Solidarity Allocation Policy
+  V1 may consume. The obvious design gives each registered feature a flag —
+  `'admissible' => true` — set by whoever adds it. The failure mode is
+  immediate and undetectable: the first feature somebody wants badly enough
+  gets the flag, and the registry documents an intention rather than a
+  capability. The module already contains a worked example of how this goes
+  wrong. `Simulation\NaiveBestPerformancePolicy` ranks sellers on execution
+  performance and runs perfectly, because `SimSeller` carries a field named
+  `$syntheticRating`. Nothing structural distinguishes that from a production
+  policy, and measured on this installation the production equivalent cannot be
+  computed at all.
+- **Decision.** A registry entry names the governed fact it rests on and
+  carries no verdict of its own — no `admissible`, no `verdict`, no `refused`
+  key, and a test asserts the ABSENCE of all three. `FeatureAdmissibility`
+  resolves the verdict from `SellerFactCatalogue`, which is maintained by the
+  measurement phase and knows nothing about allocation. A feature whose fact
+  the catalogue refuses is refused, and its reason is read through verbatim
+  rather than restated, so the two can never drift apart.
+- **Consequences.** Seven of seventeen registered features are refused for V1,
+  and every one of them is a performance or reputation signal: acceptance,
+  reliability, dispatch speed, delivery speed, fault rate, realised turnover,
+  customer rating. That is the finding of the phase rather than a gap in it — a
+  V1 that ranks on performance is not buildable here and would have to invent
+  the numbers it claimed to measure. The refusals are computed, so they will
+  lift on the day the underlying facts become measurable and not one commit
+  earlier. What survives is not nothing: turn-taking, value share and
+  being-passed-over are all measurable today, because each counts what the
+  PLATFORM did rather than what a cooperative achieved.
+
+### ADR-270 — Unknown demands abstention; abstention never removes candidacy
+
+- **Date.** 2026-08-21 (P17-E0). **Status.** **accepted.**
+- **Context.** A two-valued gate — usable or not — forces one of two bad
+  handlings onto every unmeasured value: invent a default, or throw the feature
+  away. Both are wrong for the one fact that carries a number on this
+  installation. `seller_region_known` is governed as "absence means UNKNOWN",
+  and a proximity feature that scored an unknown region as zero would penalise
+  a cooperative for an incomplete profile while calling the result proximity.
+  Discarding proximity entirely would throw away the only measurement there is.
+- **Decision.** Three verdicts. Where the catalogue governs absence as a
+  meaningful ZERO the feature reads it directly, because a cooperative with no
+  allocations genuinely has zero allocations — the number is small, not
+  missing. Where absence means UNKNOWN the feature is usable but must ABSTAIN:
+  that cooperative is left out of that one comparison. `mayDefaultAMissingValue()`
+  is false with no override anywhere, and — the part that matters —
+  `abstentionExcludesFromCandidacy()` is false, so abstaining on one signal
+  never drops a cooperative from the allocation.
+- **Consequences.** `requiresAbstention()` is deliberately a separate question
+  from `isUsable()`. A caller that only ever asks whether it may use a feature
+  will substitute a default for the missing value and reintroduce exactly the
+  defect the middle verdict exists to prevent, so the API makes the second
+  question unavoidable rather than available. A hard constraint may never
+  abstain — "we do not know whether this cooperative may serve" has no safe
+  reading but refusal, and encoding that would let a missing profile field
+  become a silent commercial exclusion — so it is reported as a defect instead.
+
+### ADR-271 — A diagnostic needle short enough to live inside English must be anchored
+
+- **Date.** 2026-08-21 (P17-E0). **Status.** **accepted.**
+- **Context.** `decision_reason_implies_party` looks for a cancellation reason
+  and a party name inside one statement, which is the right shape: both names
+  in the same file is not proof, both in the same statement is. But the reason
+  `other` is five letters and lives inside the word "another". A new file
+  describing stock "reserved for another customer" was reported as mapping a
+  cancellation reason onto a responsible party. The check was correct in
+  intent, wrong in fact, and would have fired again for any future author who
+  wrote an ordinary English sentence.
+- **Decision.** The reason is anchored at word boundaries. This is a
+  strengthening, not a loosening: a genuine mapping writes the reason as a
+  quoted code, which carries boundaries on both sides. The fix was proven both
+  ways — a mutation restoring the English phrase now SURVIVES, and a mutation
+  introducing a real `'other' => 'customer'` mapping is still CAUGHT. Only the
+  pair proves anything; the first alone is equally consistent with a check that
+  can no longer fire at all.
+- **Consequences.** A related limitation was found and deliberately left alone:
+  the scan is case-sensitive and searches for reason VALUES, so a mapping
+  written with class constants (`CancellationReason::OTHER`) would not be
+  caught today. Widening it belongs to the phase that owns those checks, and
+  reporting it is more useful than a silent broadening that could cascade
+  findings across the module. It is listed among the returned owner items.
