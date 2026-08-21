@@ -32400,4 +32400,102 @@ function (TestRunner $r) {
        have said nothing true about the shop. They are verified live at
        closure instead, which is the only place the answer is real. */
 });
+/* ── Three mutation survivors, each a genuine hole in the tests above ───── */
+
+$r->test('844. The approved stage ordering is fairness-first, and cannot flip quietly',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+
+    /* §7: "Do not silently change the approved ordering." A mutation that
+       promoted locality above fairness survived every other test in this
+       file, because nothing asserted which order the default runs in. */
+    $r->assertSame(false, (new $P())->parameters()['locality_before_fairness'],
+        'the default policy compares fairness before locality');
+
+    /* And behaviourally, not just as a flag. A local seller who has already
+       had everything must NOT beat a remote seller who has had nothing. */
+    $o = new $O('T844', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
+    $localHog = $C::of('LOCAL_HOG', 20, 20, 5, 'CITY-1', 'PROV-1', 'REG-1', 2, 10);
+    $remoteStarved = $C::of('REMOTE_STARVED', 0, 20, null, 'CITY-9', 'PROV-9', 'REG-9', 2, 10);
+
+    $r->assertSame('REMOTE_STARVED',
+        (new $P())->choose([$localHog, $remoteStarved], $o)['winner']->cooperativeId,
+        'solidarity outranks proximity under the approved ordering');
+
+    /* The alternative is still measurable — that is what §7 asked for — and
+       it must genuinely differ, or the comparison the owner is being shown
+       would be two names for one policy. */
+    $r->assertSame('LOCAL_HOG',
+        (new $P(['locality_before_fairness' => true]))
+            ->choose([$localHog, $remoteStarved], $o)['winner']->cooperativeId,
+        'while locality-first reverses it, which is the trade-off being quantified');
+});
+
+$r->test('845. The least-recently-allocated stage actually decides something',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+
+    /* Deleting this stage entirely survived the suite: fairness usually
+       decides first, and when it ties the hash resolves it, so no test ever
+       observed the stage doing work. This one does. */
+    $o = new $O('T845', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
+
+    /* Identical deficit, identical locality — only the clock differs. */
+    $long = $C::of('WAITING_LONGEST', 4, 8, 1, 'CITY-1', 'PROV-1', 'REG-1', 2, 10);
+    $recent = $C::of('SERVED_RECENTLY', 4, 8, 99, 'CITY-1', 'PROV-1', 'REG-1', 2, 10);
+
+    $result = (new $P())->choose([$long, $recent], $o);
+
+    $r->assertSame('WAITING_LONGEST', $result['winner']->cooperativeId,
+        'the cooperative that has waited longest wins the tie');
+    $r->assert(in_array($P::R_LEAST_RECENTLY_ALLOCATED, $result['reasons'], true),
+        'and the reason trace names the stage that decided it');
+    $r->assert(!in_array($P::R_STABLE_HASH_TIEBREAK, $result['reasons'], true),
+        'so the hash is never consulted — it is the LAST word, not the first');
+
+    /* Reversed input, same answer: the stage is not reading row order. */
+    $r->assertSame('WAITING_LONGEST',
+        (new $P())->choose([$recent, $long], $o)['winner']->cooperativeId,
+        'and it does not depend on which row came back first');
+
+    /* With no history at all the stage abstains and the hash decides — never
+       treating "never allocated" as "waiting since the beginning of time",
+       which would duplicate the cold-start tier without its exposure rule. */
+    $fresh = (new $P())->choose([
+        $C::of('A', 4, 8, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10),
+        $C::of('B', 4, 8, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10)], $o);
+
+    $r->assert(in_array($P::R_STABLE_HASH_TIEBREAK, $fresh['reasons'], true),
+        'with no allocation history the stage abstains and the hash decides');
+});
+
+$r->test('846. The simulation guard still consults the SAPI',
+function (TestRunner $r) {
+    $G = \Twiza\Solidarity\Simulation\SimulationGuard::class;
+
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  WHY THIS ONE IS SOURCE-SHAPED, AND SAYS SO.                     │
+       │                                                                  │
+       │  Replacing the guard body with `return true` survived every test │
+       │  in this module: the suite runs in the CLI, where the honest     │
+       │  answer is also true, so no behavioural assertion could tell the │
+       │  two apart. PHP_SAPI cannot be changed in-process, so the only   │
+       │  available proof is that the implementation still asks.          │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $r->assert($G::isAllowedContext(), 'the CLI is permitted, which is where tests run');
+
+    $source = preg_replace('!/\*.*?\*/!s', '',
+        file_get_contents(_PS_MODULE_DIR_ . 'twizasolidarity/src/Simulation/SimulationGuard.php'));
+
+    $r->assert(strpos($source, 'PHP_' . 'SAPI') !== false,
+        'and the guard decides by asking the SAPI, not by agreeing with everybody');
+    $r->assert(preg_match('/function isAllowedContext\(\): bool\s*\{\s*return true;/', $source) === 0,
+        'it is not a constant true wearing a guard\'s name');
+    $r->assert(strpos($source, 'throw new \\RuntimeException') !== false,
+        'and assertAllowed still refuses rather than warning');
+});
 exit($r->summary());
