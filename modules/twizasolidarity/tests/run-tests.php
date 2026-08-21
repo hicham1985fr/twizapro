@@ -32498,4 +32498,44 @@ function (TestRunner $r) {
     $r->assert(strpos($source, 'throw new \\RuntimeException') !== false,
         'and assertAllowed still refuses rather than warning');
 });
+$r->test('847. A rolling fairness window forgets an inherited imbalance (E7)',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
+    $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
+    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+
+    /* S5 seeds a cooperative that was eligible forty times and chosen none,
+       beside one that won twenty. Under LIFETIME counters the policy spends
+       the whole run correcting that. Under any rolling window the seed is
+       outside the window, both start level, and the forty times nobody chose
+       it are simply forgotten. */
+    $sc = $S::get('S5');
+
+    $lifetime = $R::run($sc['world'], $sc['stream'], new $P(), $sc['eligible_for'], null);
+    $rolling = $R::run($sc['world'], $sc['stream'], new $P(), $sc['eligible_for'], 20);
+
+    $r->assertSame(10, $lifetime['fairness']['per_seller']['PASSED_OVER']['assignments'],
+        'lifetime counters let the passed-over cooperative catch up');
+    $r->assertSame(5, $rolling['fairness']['per_seller']['PASSED_OVER']['assignments'],
+        'a rolling window splits evenly instead, as if the history never happened');
+
+    /* Where there is no inherited imbalance the two agree, which is what makes
+       the disagreement above attributable to the seed rather than to noise. */
+    $long = $S::get('S23');
+    $a = $R::run($long['world'], $long['stream'], new $P(), $long['eligible_for'], null);
+    $b = $R::run($long['world'], $long['stream'], new $P(), $long['eligible_for'], 50);
+    $r->assertSame($a['fairness']['gini'], $b['fairness']['gini'],
+        'with no seeded imbalance a window of 50 is indistinguishable from lifetime');
+
+    /* And a window short enough to be noisy is measurably WORSE, so nothing
+       is bought by shortening it. */
+    $short = $R::run($long['world'], $long['stream'], new $P(), $long['eligible_for'], 10);
+    $r->assert($short['fairness']['longest_starvation_run']
+        > $a['fairness']['longest_starvation_run'],
+        'while a window of 10 starves cooperatives longer than lifetime does');
+
+    /* The window never mutates the caller's world. */
+    $r->assertSame(0, $sc['world'][0]->assignments->value(),
+        'and the seeded world is untouched by either run');
+});
 exit($r->summary());

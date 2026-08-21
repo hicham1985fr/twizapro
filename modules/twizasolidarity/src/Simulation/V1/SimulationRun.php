@@ -38,13 +38,33 @@ final class SimulationRun
      *
      * @return array<string,mixed>
      */
+    /**
+     * @param int|null $fairnessWindow rounds of history the policy may see;
+     *                                 null means LIFETIME (owner decision E7)
+     */
     public static function run(
         array $world,
         array $stream,
         $policy,
-        ?callable $eligibleFor = null
+        ?callable $eligibleFor = null,
+        ?int $fairnessWindow = null
     ): array {
         SimulationGuard::assertAllowed();
+
+        /* ┌──────────────────────────────────────────────────────────────┐
+           │  WHAT A ROLLING WINDOW ACTUALLY MEANS HERE.                  │
+           │                                                              │
+           │  Under a window of N, the counters the policy reads are      │
+           │  rebuilt from the last N ROUNDS OF THIS RUN, and the seeded  │
+           │  history each candidate arrived with is DISCARDED — because  │
+           │  a seed represents everything that happened before the run   │
+           │  began, which is precisely what a window is meant to forget. │
+           │                                                              │
+           │  Lifetime keeps the seed, which is why the two disagree most │
+           │  sharply on a world that starts unequal.                     │
+           └──────────────────────────────────────────────────────────────┘ */
+        $windowed = $fairnessWindow !== null;
+        $history = [];
 
         /* A defensive copy of the world. The caller keeps its own array intact
            so the same world can be handed to the next policy unchanged. */
@@ -82,7 +102,9 @@ final class SimulationRun
             /* The policy sees the PRE-EXPOSURE snapshot of this round, because
                being considered for this very opportunity is not evidence about
                how this opportunity should be allocated. */
-            $result = $policy->choose($candidates, $opportunity);
+            $result = $policy->choose(
+                $windowed ? self::withinWindow($candidates, $history, $round, $fairnessWindow) : $candidates,
+                $opportunity);
             $winner = $result['winner'];
 
             $decisions[] = [
@@ -101,6 +123,11 @@ final class SimulationRun
                     ? (int) $winner->declaredLeadTimeDays->value() : null,
             ];
 
+            foreach ($eligibleIds as $id) {
+                $history[] = ['round' => $round, 'cooperative' => $id,
+                    'won' => $winner !== null && $winner->cooperativeId === $id];
+            }
+
             if ($winner !== null) {
                 $state[$winner->cooperativeId] =
                     $state[$winner->cooperativeId]->withAllocation($round);
@@ -115,6 +142,54 @@ final class SimulationRun
             'fairness' => FairnessMetrics::compute($decisions),
             'locality' => FairnessMetrics::locality($decisions),
         ];
+    }
+
+    /**
+     * Rebuild each candidate's counters from the last N rounds only.
+     *
+     * @param AllocationCandidate[]          $candidates
+     * @param array<int,array<string,mixed>> $history
+     *
+     * @return AllocationCandidate[]
+     */
+    private static function withinWindow(array $candidates, array $history, int $round, int $window): array
+    {
+        $from = $round - $window;
+        $assignments = [];
+        $exposure = [];
+        $lastWin = [];
+
+        foreach ($history as $h) {
+            if ($h['round'] <= $from) {
+                continue;
+            }
+
+            $id = $h['cooperative'];
+            $exposure[$id] = ($exposure[$id] ?? 0) + 1;
+
+            if ($h['won']) {
+                $assignments[$id] = ($assignments[$id] ?? 0) + 1;
+                $lastWin[$id] = $h['round'];
+            }
+        }
+
+        $out = [];
+
+        foreach ($candidates as $c) {
+            $id = $c->cooperativeId;
+            $clone = clone $c;
+            $clone->assignments = ($assignments[$id] ?? 0) === 0
+                ? FeatureValue::governedZero() : FeatureValue::measured($assignments[$id]);
+            $clone->eligibleOpportunities = ($exposure[$id] ?? 0) === 0
+                ? FeatureValue::governedZero() : FeatureValue::measured($exposure[$id]);
+            /* Outside the window there is no allocation to be recent about, so
+               the tie stage abstains rather than reading a forgotten date. */
+            $clone->lastAllocatedAt = isset($lastWin[$id])
+                ? FeatureValue::measured($lastWin[$id]) : FeatureValue::abstain();
+            $out[] = $clone;
+        }
+
+        return $out;
     }
 
     /**

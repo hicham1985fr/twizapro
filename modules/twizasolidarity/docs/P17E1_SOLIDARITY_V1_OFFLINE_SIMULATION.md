@@ -338,10 +338,9 @@ Not activated. `TS_ALLOCATION_SHADOW_POLICIES` remains 0.
   service rationale.
 - **E6 — tie-break.** Confirmed as specified; order-independent, not
   seniority, reproducible.
-- **E7 — fairness window, lifetime vs rolling.** **NOT ANSWERED.** Every
-  scenario used lifetime counters. A rolling window forgives a historic
-  imbalance after a while and would materially change S5 and S19. It needs its
-  own simulation.
+- **E7 — fairness window, lifetime vs rolling.** Recommend **lifetime**,
+  measured in §17. A rolling window does not soften the mechanism, it disables
+  it: every window tested erased an inherited imbalance completely.
 - **E8 — controlled stochasticity.** Not evaluated. B2 shows deterministic
   pseudo-random alone is worse than V1 on every fairness metric, but a small
   stochastic component *inside* V1 was not tested.
@@ -352,3 +351,39 @@ differ in exposure or history — which is an argument for shipping it, since
 that difference is what the marketplace will look like once it has more than
 one cooperative, but it is also an honest statement that round robin would do
 today's job.
+
+---
+
+## 17. Fairness window: lifetime vs rolling (E7)
+
+The counters the policy reads are rebuilt from the last N rounds; under a
+window the seeded history a cooperative arrives with falls outside it, which
+is exactly what a window is for.
+
+| Scenario | Window | Gini | Longest starvation | Split |
+|---|---|---|---|---|
+| S5 passed-over 0/40 vs winner 20/40 | **lifetime** | 0.500 | 10 | 10 / 0 |
+| S5 | 100 · 50 · 20 · 10 | 0 | 1 | **5 / 5** |
+| S19 A 1/2 vs B 5/100 | **lifetime** | 0.400 | 7 | 1 / 9 |
+| S19 | any window | 0 | 1 | **5 / 5** |
+| S3 cold vs established | **lifetime** | 0.300 | 6 | 8 / 2 |
+| S3 | any window | 0 | 1 | **5 / 5** |
+| S23 no inherited imbalance | lifetime · 100 · 50 · 20 | 0.0027 | 11 | even |
+| S23 | 10 | 0.0125 | **33** | uneven |
+
+**A rolling window does not soften the fairness mechanism — it switches it
+off.** In all three seeded worlds every window from 10 to 100 produced an
+identical 5/5 split, meaning the forty occasions on which a cooperative was
+eligible and passed over stopped counting.
+
+The usual argument for a window is that a seller should not be punished
+forever for a distant past. That argument does not apply here, because the
+"punishment" is receiving fewer NEW allocations while somebody else catches
+up — which is the mechanism itself, not a penalty attached to it.
+
+And nothing is bought in exchange. Where no imbalance was inherited, any
+window of 20 or more is indistinguishable from lifetime, and a window of 10 is
+measurably worse: three times the starvation run and five times the Gini,
+because a short window is too noisy to see the pattern it is meant to correct.
+
+**Recommendation: lifetime counters for shadow V1.**

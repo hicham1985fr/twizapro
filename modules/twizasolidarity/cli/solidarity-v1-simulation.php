@@ -46,7 +46,7 @@ use Twiza\Solidarity\Simulation\V1\SolidarityV1Policy;
 SimulationGuard::assertAllowed();
 
 $opts = getopt('', ['scenario::', 'suite', 'baselines', 'formulas', 'thresholds',
-    'ordering', 'observed', 'explain', 'gaming', 'perf']);
+    'ordering', 'observed', 'explain', 'gaming', 'perf', 'window']);
 
 echo str_repeat('═', 78), "\n";
 echo '  ', SimulationGuard::BANNER, "\n";
@@ -200,6 +200,32 @@ if (isset($opts['ordering'])) {
     }
 }
 
+/* ── fairness window: lifetime against rolling (owner decision E7) ───── */
+if (isset($opts['window'])) {
+    echo "  FAIRNESS WINDOW — how much history the policy is allowed to remember\n\n";
+
+    foreach (['S5', 'S19', 'S3', 'S23'] as $name) {
+        $sc = ScenarioLibrary::get($name);
+        echo "  ", $name, "\n";
+
+        foreach ([null, 100, 50, 20, 10] as $w) {
+            $r = SimulationRun::run($sc['world'], $sc['stream'], new SolidarityV1Policy(),
+                $sc['eligible_for'], $w);
+            $f = $r['fairness'];
+            $shares = [];
+
+            foreach ($f['per_seller'] as $id => $row) {
+                $shares[] = substr($id, 0, 12) . '=' . $row['assignments'];
+            }
+
+            printf("    window %-9s gini %-7s starve %-4s  %s\n",
+                $w === null ? 'lifetime' : (string) $w, $f['gini'],
+                $f['longest_starvation_run'], implode(' ', array_slice($shares, 0, 4)));
+        }
+
+        echo "\n";
+    }
+}
 /* ── the natural observed opportunities, READ ONLY ───────────────────── */
 if (isset($opts['observed'])) {
     $db = Db::getInstance();
