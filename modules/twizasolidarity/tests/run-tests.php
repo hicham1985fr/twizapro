@@ -31484,4 +31484,176 @@ function (TestRunner $r) use ($moduleDir) {
     }
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D8.1 — sellable online, and the three numbers it is not.
+
+   The formula was already P9's. This phase surfaced it and proved it is not
+   double-counted, not clamped where it matters, and not connected to anything
+   that chooses.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── A/B/C/D/E/F. The formula, and what it subtracts ────────────────────── */
+$r->test('815. Only holding reservations reduce what is sellable',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Reservation\ReservationStatus::class;
+
+    /* §13 — the canonical answer, asserted rather than restated. */
+    $r->assertSame([$S::ACTIVE, $S::CONFIRMED], $S::holding(),
+        'exactly two states hold quantity back');
+
+    /* B — an active reservation holds. */
+    $r->assert($S::isHolding($S::ACTIVE), 'active holds');
+    $r->assert($S::isHolding($S::CONFIRMED), 'confirmed holds');
+
+    /* C/D/E — and every terminal or not-yet state does not. Subtracting one
+       of these would hide stock that is genuinely for sale. */
+    foreach ([$S::PENDING, $S::CONSUMED, $S::EXPIRED, $S::RELEASED,
+              $S::CANCELLED, $S::FAILED] as $idle) {
+        $r->assert(!$S::isHolding($idle), $idle . ' holds nothing');
+    }
+
+    $r->assert(!$S::isHolding(null), 'and an unknown status is not treated as holding');
+});
+
+/* ── F/G. The double-subtraction test the brief made mandatory ──────────── */
+$r->test('816. Allocation is the decomposition of a reservation, not a second one',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/CooperativeInventoryRepository.php'));
+
+    $body = preg_match('/function sellableByPoint\(.*?\n    \}/s', $repo, $m) === 1 ? $m[0] : '';
+    $r->assert($body !== '', 'the derivation is readable');
+
+    /* THE MANDATORY TEST: the held quantity comes from allocations JOINED to
+       holding reservations — one subtraction, not two. */
+    $r->assert(strpos($body, 'ReservationRepository::TABLE_ALLOCATION') !== false,
+        'the held quantity is read from batch allocations');
+    $r->assert(strpos($body, 'ReservationRepository::TABLE_RESERVATION') !== false,
+        'joined to their reservations');
+    $r->assert(strpos($body, "ReservationRepository::holdingCondition('r'") !== false,
+        'filtered by the ONE holding rule, reused rather than restated');
+
+    /* And nothing else is subtracted. A second `- SUM(` anywhere in the
+       expression would be the double count. */
+    $r->assertSame(1, substr_count($body, "SUM(al.`allocated_quantity`)"),
+        'the allocated quantity is summed exactly once');
+    $r->assert(strpos($body, 'ts_order_fulfillment') === false,
+        'fulfilment is not subtracted again — consumption already left the ledger');
+    $r->assert(strpos($body, 'ts_stock_shipment') === false,
+        'and transit is not subtracted either — it was never in the ledger');
+});
+
+/* ── H/I/J. What the eligible base already excludes ─────────────────────── */
+$r->test('817. Sellable is not physical, and the page must not pretend it is',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/CooperativeInventoryRepository.php'));
+    $body = preg_match('/function sellableByPoint\(.*?\n    \}/s', $repo, $m) === 1 ? $m[0] : '';
+
+    /* I/J — the same eligibility P9 applies, so a unit reported free is a
+       unit the reservation path would actually hand out. */
+    /* The SQL lives inside a PHP string, so its quotes are escaped in the
+       source bytes. Matching the column and the value separately reads what
+       is actually there instead of what it looks like on screen. */
+    foreach (['location_type', 'sellable', 'sl.`active` = 1',
+              'sp.`can_store_stock` = 1', 'active', 'open',
+              'expiry_date'] as $filter) {
+        $r->assert(strpos($body, $filter) !== false,
+            'the eligible base filters on ' . $filter);
+    }
+
+    /* The physical query deliberately does NOT filter that way — the two
+       numbers answer different questions and must stay different. */
+    $physical = preg_match('/function physicalByPoint\(.*?\n    \}/s', $repo, $pm) === 1 ? $pm[0] : '';
+    $r->assert(strpos($physical, "location_type` = 'sellable'") === false,
+        'while physical counts every unit the ledger holds, wherever it is');
+});
+
+/* ── O/P. Raw keeps the sign; only the public figure is floored ─────────── */
+$r->test('818. An over-reservation is visible, and unbuyable is still shown as zero',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/CooperativeInventoryRepository.php'));
+    $body = preg_match('/function sellableByPoint\(.*?\n    \}/s', $repo, $m) === 1 ? $m[0] : '';
+
+    /* O — the fact. P — the customer-facing floor. Both, or neither works. */
+    $r->assert(strpos($body, "'raw_sellable' => \$physical - \$reserved") !== false,
+        'raw sellable keeps its sign');
+    $r->assert(strpos($body, "'public_sellable' => max(0, \$physical - \$reserved)") !== false,
+        'and the public figure is floored at zero');
+
+    $V = \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView::class;
+
+    /* THE DEFECT THIS PREVENTS: asking the floored figure whether anything is
+       over-reserved. It cannot be negative, so it would always answer no. */
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Inventory/CooperativeInventoryView.php'));
+    $oversell = preg_match('/function hasOversell\(.*?\n    \}/s', $code, $om) === 1 ? $om[0] : '';
+    $r->assert(strpos($oversell, 'raw_sellable') !== false,
+        'the oversell flag reads the raw figure');
+    $r->assert(strpos($oversell, 'public_sellable') === false,
+        'never the floored one');
+
+    /* §29 — the arithmetic is named so a later simulation can say which rules
+       produced a historical figure. */
+    $r->assertSame('online-sellable-v1', $V::DERIVATION_VERSION, 'the derivation is versioned');
+});
+
+/* ── K/L/M. The dimensions survive ──────────────────────────────────────── */
+$r->test('819. Cooperative, sales point and offer stay separate in the answer',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/CooperativeInventoryRepository.php'));
+    $body = preg_match('/function sellableByPoint\(.*?\n    \}/s', $repo, $m) === 1 ? $m[0] : '';
+
+    /* K — the tenant predicate, in SQL. */
+    $r->assert(strpos($body, 'bt.`id_ts_cooperative_snapshot` = ') !== false,
+        'the answer is scoped to one cooperative');
+
+    /* L/M — and grouped so two points and two offers never merge. */
+    foreach (['o.`id_ts_cooperative_product_offer`', 'o.`id_product_attribute`',
+              'sp.`id_ts_sales_point`'] as $dimension) {
+        $r->assert(preg_match('/GROUP BY[^;]*' . preg_quote($dimension, '/') . '/s', $body) === 1,
+            $dimension . ' is part of the grouping key');
+    }
+
+    /* A zero tenant asks nothing rather than everything. */
+    $r->assert(preg_match('/function sellableByPoint\([^{]*\{\s*if \(\$idCooperative <= 0\)/s', $repo) === 1,
+        'and a zero cooperative returns nothing');
+});
+
+/* ── R/S/V/W/X/Y. It derives, and decides nothing ───────────────────────── */
+$r->test('820. The derivation stores nothing and starts nothing',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/CooperativeInventoryRepository.php'));
+    $view = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Inventory/CooperativeInventoryView.php'));
+
+    /* R/S — no write, and no counter to drift from the ledger. */
+    foreach (['INSERT' . ' INTO', 'UPD' . 'ATE ', 'DEL' . 'ETE ', '->insert(', '->update('] as $write) {
+        $r->assert(stripos($repo, $write) === false, 'the repository performs no ' . trim($write));
+        $r->assert(stripos($view, $write) === false, 'nor does the view');
+    }
+
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    foreach (['online_stock', 'sellable_quantity', 'available_cache',
+              'ts_online_availability'] as $counter) {
+        $r->assert(strpos($sql, $counter) === false, 'no persisted ' . $counter);
+    }
+
+    /* V/W/X — no replenishment, no supplier, no allocation. */
+    foreach ([$repo, $view] as $code) {
+        foreach (['Replenishment', 'choose' . 'Supplier', 'select' . 'Supplier',
+                  'auto' . 'Replenish', 'choose' . 'Seller', 'auto' . 'Assign',
+                  'seller' . 'Score', 'seller' . 'Rank'] as $forbidden) {
+            $r->assert(stripos($code, $forbidden) === false, 'contains no ' . $forbidden);
+        }
+    }
+
+    /* AB/AC/AD. */
+    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+        'and no allocator became operational');
+});
+
 exit($r->summary());
