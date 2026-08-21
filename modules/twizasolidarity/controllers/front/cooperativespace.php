@@ -509,7 +509,8 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
             null,
             new CooperativeOfferRevisionService(null, $audit),
             new CooperativeProductProposalService(null, $audit),
-            $dispatches
+            $dispatches,
+            new \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView()
         ))->build($context, (int) $this->context->language->id);
 
         if (!$view['granted']) {

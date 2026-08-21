@@ -497,6 +497,42 @@
         <source>Declare this dispatch</source>
         <target>التصريح بهذه الإرسالية</target>
       </trans-unit>
+      <trans-unit id="77fce31710ca307d4bceff8f8626cb58e5dc4fd1" resname="Your stock at TWIZA, product by product">
+        <source>Your stock at TWIZA, product by product</source>
+        <target>مخزونكم لدى تويزا، منتجًا منتجًا</target>
+      </trans-unit>
+      <trans-unit id="b4fe8651fbc941b49c1e74689cabc2142373d62d" resname="TWIZA is holding none of your stock, and nothing of yours is on its way.">
+        <source>TWIZA is holding none of your stock, and nothing of yours is on its way.</source>
+        <target>لا تحتفظ تويزا بأي من مخزونكم، ولا شيء منكم في الطريق.</target>
+      </trans-unit>
+      <trans-unit id="959dcdae33632230ffe15affff13df7c16b71e6b" resname="%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.">
+        <source>%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.</source>
+        <target>%physical% وحدة معدودة لدى تويزا في %points% نقطة بيع. و%transit% وحدة مصرَّح بإرسالها ولم تُعدّ بعد.</target>
+      </trans-unit>
+      <trans-unit id="bf3744b61342668ddc2f23c01f292c342038dbb6" resname="One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.">
+        <source>One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.</source>
+        <target>أحد هذه الأرصدة سالب. هذه مشكلة في تسجيل المخزون لدى تويزا، ولستم مطالبين بتصحيحها — يرجى إخبارنا بها.</target>
+      </trans-unit>
+      <trans-unit id="71f6ce4f1f79edbf6f68609c3ff4ec0e637ba624" resname="Sales point">
+        <source>Sales point</source>
+        <target>نقطة البيع</target>
+      </trans-unit>
+      <trans-unit id="ff16142888ef3a14a19c12c023c3dba8a78525b0" resname="Counted at TWIZA">
+        <source>Counted at TWIZA</source>
+        <target>المعدود لدى تويزا</target>
+      </trans-unit>
+      <trans-unit id="7df4ed15879e203d1bfd58ca05d4ca102b5385a0" resname="Declared as sent, not yet counted">
+        <source>Declared as sent, not yet counted</source>
+        <target>مصرَّح بإرساله ولم يُعدّ بعد</target>
+      </trans-unit>
+      <trans-unit id="8df7435bef18c96250f6fe445d35e7b53b2ddf91" resname="Declared">
+        <source>Declared</source>
+        <target>المصرَّح به</target>
+      </trans-unit>
+      <trans-unit id="de0b071b94d9f8251d48cc48437835a970024fc6" resname="Units counted at TWIZA and units still on their way are shown separately and never added together. Only counted units can be sold.">
+        <source>Units counted at TWIZA and units still on their way are shown separately and never added together. Only counted units can be sold.</source>
+        <target>تُعرض الوحدات المعدودة لدى تويزا وتلك التي لا تزال في الطريق بشكل منفصل ولا تُجمع أبدًا. ولا يمكن بيع إلا الوحدات المعدودة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

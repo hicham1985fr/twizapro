@@ -52,11 +52,15 @@ final class CooperativeSpaceReadModel
     /** @var \Twiza\Solidarity\Application\Shipment\CooperativeDispatchService|null */
     private $dispatches;
 
+    /** @var \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView|null */
+    private $inventory;
+
     public function __construct(
         ?CooperativeSpaceRepository $repository = null,
         ?\Twiza\Solidarity\Application\Offer\CooperativeOfferRevisionService $revisions = null,
         ?\Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService $proposals = null,
-        ?\Twiza\Solidarity\Application\Shipment\CooperativeDispatchService $dispatches = null
+        ?\Twiza\Solidarity\Application\Shipment\CooperativeDispatchService $dispatches = null,
+        ?\Twiza\Solidarity\Application\Inventory\CooperativeInventoryView $inventory = null
     ) {
         $this->repository = $repository ?: new CooperativeSpaceRepository();
 
@@ -75,6 +79,9 @@ final class CooperativeSpaceReadModel
            as the two above: a view with no dispatch service shows no
            dispatch section rather than failing to render. */
         $this->dispatches = $dispatches;
+
+        /* P17-D8, null-safe like the three above. */
+        $this->inventory = $inventory;
     }
 
     /**
@@ -121,8 +128,34 @@ final class CooperativeSpaceReadModel
             'team' => $this->repository->teamSummary($id),
             'proposals' => $this->proposalView($context),
             'dispatches' => $this->dispatchView($context, $idLang),
+            'inventory' => $this->inventoryView($context, $idLang),
             'capabilities' => self::capabilities(),
         ];
+    }
+
+
+    /**
+     * What this cooperative physically has at TWIZA, and what is on its way.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  `stock` (SSP-2) AND `inventory` (P17-D8) BOTH EXIST HERE.     │
+     * │                                                                │
+     * │  The older one is a three-number summary of the whole          │
+     * │  cooperative. This one breaks the same ledger down by product  │
+     * │  and by sales point and adds the in-transit column. Neither is │
+     * │  a stored balance and neither can drift from the other —       │
+     * │  they are two readings of the same movements.                  │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<string, mixed>
+     */
+    private function inventoryView(CooperativeContext $context, int $idLang): array
+    {
+        if ($this->inventory === null) {
+            return \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView::empty();
+        }
+
+        return $this->inventory->build($context, $idLang);
     }
 
     /**

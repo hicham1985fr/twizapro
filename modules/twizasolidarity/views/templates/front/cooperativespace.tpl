@@ -325,6 +325,85 @@
     </section>
 
 
+
+    {* ─────────── Physical stock at TWIZA, and what is on its way ───────────
+
+       TWO COLUMNS THAT ARE NEVER ADDED. `physical` is counted at TWIZA and
+       derived from the ledger. `in transit` is what the cooperative declared
+       and nobody has opened a box to confirm. A combined total would be the
+       most requested column on this page and the most misleading. *}
+    {if $ts_view.inventory.granted}
+      <section class="ts-space__panel">
+        <h2 class="ts-space__panel-title">{l s='Your stock at TWIZA, product by product' d='Modules.Twizasolidarity.Shop'}</h2>
+
+        {if $ts_view.inventory.physical|@count == 0 && $ts_view.inventory.in_transit|@count == 0}
+          <p class="ts-space__empty">
+            {l s='TWIZA is holding none of your stock, and nothing of yours is on its way.' d='Modules.Twizasolidarity.Shop'}
+          </p>
+        {else}
+          <p>
+            {l s='%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.' sprintf=['%physical%' => $ts_view.inventory.physical_units, '%points%' => $ts_view.inventory.points, '%transit%' => $ts_view.inventory.in_transit_units] d='Modules.Twizasolidarity.Shop'}
+          </p>
+
+          {if $ts_view.inventory.has_negative}
+            {* Surfaced, never smoothed: a negative balance is a ledger
+               integrity problem and hiding it on the one screen somebody
+               might notice it on would be the worst place to be tidy. *}
+            <p class="ts-space__footnote">
+              {l s='One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.' d='Modules.Twizasolidarity.Shop'}
+            </p>
+          {/if}
+
+          {if $ts_view.inventory.physical|@count > 0}
+            <table class="ts-space__table">
+              <thead>
+                <tr>
+                  <th>{l s='Product' d='Modules.Twizasolidarity.Shop'}</th>
+                  <th>{l s='Sales point' d='Modules.Twizasolidarity.Shop'}</th>
+                  <th>{l s='Counted at TWIZA' d='Modules.Twizasolidarity.Shop'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {foreach from=$ts_view.inventory.physical item=row}
+                  <tr>
+                    <td>{$row.product_name|escape:'html':'UTF-8'}</td>
+                    <td>{$row.sales_point_code|escape:'html':'UTF-8'}</td>
+                    <td>{$row.physical_quantity|intval}</td>
+                  </tr>
+                {/foreach}
+              </tbody>
+            </table>
+          {/if}
+
+          {if $ts_view.inventory.in_transit|@count > 0}
+            <h3 class="ts-space__panel-title">{l s='Declared as sent, not yet counted' d='Modules.Twizasolidarity.Shop'}</h3>
+            <table class="ts-space__table">
+              <thead>
+                <tr>
+                  <th>{l s='Product' d='Modules.Twizasolidarity.Shop'}</th>
+                  <th>{l s='Sales point' d='Modules.Twizasolidarity.Shop'}</th>
+                  <th>{l s='Declared' d='Modules.Twizasolidarity.Shop'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {foreach from=$ts_view.inventory.in_transit item=row}
+                  <tr>
+                    <td>{$row.product_name|escape:'html':'UTF-8'}</td>
+                    <td>{$row.sales_point_code|escape:'html':'UTF-8'}</td>
+                    <td>{$row.declared_quantity|intval}</td>
+                  </tr>
+                {/foreach}
+              </tbody>
+            </table>
+          {/if}
+        {/if}
+
+        <p class="ts-space__footnote">
+          {l s='Units counted at TWIZA and units still on their way are shown separately and never added together. Only counted units can be sold.' d='Modules.Twizasolidarity.Shop'}
+        </p>
+      </section>
+    {/if}
+
     {* ─────────── Dispatches toward TWIZA (P17-D7.1) ───────────
 
        DECLARED IS NOT RECEIVED. Every quantity in this panel is what the

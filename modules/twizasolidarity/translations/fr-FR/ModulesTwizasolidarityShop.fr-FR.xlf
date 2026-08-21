@@ -497,6 +497,42 @@
         <source>Declare this dispatch</source>
         <target>Déclarer cette expédition</target>
       </trans-unit>
+      <trans-unit id="77fce31710ca307d4bceff8f8626cb58e5dc4fd1" resname="Your stock at TWIZA, product by product">
+        <source>Your stock at TWIZA, product by product</source>
+        <target>Votre stock chez TWIZA, produit par produit</target>
+      </trans-unit>
+      <trans-unit id="b4fe8651fbc941b49c1e74689cabc2142373d62d" resname="TWIZA is holding none of your stock, and nothing of yours is on its way.">
+        <source>TWIZA is holding none of your stock, and nothing of yours is on its way.</source>
+        <target>TWIZA ne détient aucun de vos stocks, et rien de votre part n'est en route.</target>
+      </trans-unit>
+      <trans-unit id="959dcdae33632230ffe15affff13df7c16b71e6b" resname="%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.">
+        <source>%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.</source>
+        <target>%physical% unités comptées chez TWIZA sur %points% point(s) de vente. %transit% unités déclarées comme envoyées et pas encore comptées.</target>
+      </trans-unit>
+      <trans-unit id="bf3744b61342668ddc2f23c01f292c342038dbb6" resname="One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.">
+        <source>One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.</source>
+        <target>L'un de ces soldes est négatif. C'est un problème d'enregistrement de stock chez TWIZA, que vous n'avez pas à corriger — signalez-le nous.</target>
+      </trans-unit>
+      <trans-unit id="71f6ce4f1f79edbf6f68609c3ff4ec0e637ba624" resname="Sales point">
+        <source>Sales point</source>
+        <target>Point de vente</target>
+      </trans-unit>
+      <trans-unit id="ff16142888ef3a14a19c12c023c3dba8a78525b0" resname="Counted at TWIZA">
+        <source>Counted at TWIZA</source>
+        <target>Compté chez TWIZA</target>
+      </trans-unit>
+      <trans-unit id="7df4ed15879e203d1bfd58ca05d4ca102b5385a0" resname="Declared as sent, not yet counted">
+        <source>Declared as sent, not yet counted</source>
+        <target>Déclaré comme envoyé, pas encore compté</target>
+      </trans-unit>
+      <trans-unit id="8df7435bef18c96250f6fe445d35e7b53b2ddf91" resname="Declared">
+        <source>Declared</source>
+        <target>Déclaré</target>
+      </trans-unit>
+      <trans-unit id="de0b071b94d9f8251d48cc48437835a970024fc6" resname="Units counted at TWIZA and units still on their way are shown separately and never added together. Only counted units can be sold.">
+        <source>Units counted at TWIZA and units still on their way are shown separately and never added together. Only counted units can be sold.</source>
+        <target>Les unités comptées chez TWIZA et celles encore en route sont affichées séparément et jamais additionnées. Seules les unités comptées peuvent être vendues.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
