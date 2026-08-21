@@ -31273,14 +31273,16 @@ function (TestRunner $r) use ($moduleDir) {
        `self::sum($transit, …)` walked straight past it — the local is called
        $transit, not $in_transit. A total built from one source has no `+`
        in it at all. */
-    $r->assert(preg_match("/'physical_units' => ([^,]*),/", $view, $pu) === 1,
+    /* To END OF LINE, not to the first comma — `[^,]*` stopped inside
+       `self::sum($physical, …)` and never saw what followed it. */
+    $r->assert(preg_match("/'physical_units' => (.*)$/m", $view, $pu) === 1,
         'the physical total is a single expression');
     $r->assert(strpos($pu[1], '+') === false,
         'built from one source, with nothing added to it');
     $r->assert(strpos($pu[1], '$transit') === false,
         'and it never reads the transit rows');
 
-    $r->assert(preg_match("/'in_transit_units' => ([^,]*),/", $view, $tu) === 1,
+    $r->assert(preg_match("/'in_transit_units' => (.*)$/m", $view, $tu) === 1,
         'the transit total is a single expression too');
     $r->assert(strpos($tu[1], '$physical') === false,
         'and it never reads the physical rows');
