@@ -133,7 +133,12 @@ final class DecisionIntegrityRepository
                 foreach ($parties as $party) {
                     /* Both names in the same file is not proof; both in the
                        same statement is. */
-                    if (preg_match('/' . preg_quote($reason, '/')
+                    /* \b around the reason: 'other' is short enough to live
+                       inside ordinary English, so without the boundary the
+                       phrase "another customer" in any string literal reports
+                       a reason-to-party mapping that is not there. A check
+                       that cries wolf is a check somebody stops reading. */
+                    if (preg_match('/\b' . preg_quote($reason, '/') . '\b'
                         . '[^;\n]{0,120}' . preg_quote($party, '/') . '/', $code)) {
                         $offenders[] = basename($path) . ': ' . $reason . '→' . $party;
                     }
