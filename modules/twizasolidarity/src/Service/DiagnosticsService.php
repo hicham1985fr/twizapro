@@ -44,6 +44,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentModeIntegrityRepositor
 use Twiza\Solidarity\Infrastructure\Persistence\DispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\PortalDispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\InventoryVisibilityIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\AllocationPolicyIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -455,6 +456,13 @@ class DiagnosticsService
 
             /* P17-D7.1 — the cooperative-facing dispatch surface. */
             'portal_form_without_token' => 'A write form on the cooperative page posts no CSRF token',
+            'allocation_policy_invariant_violated' => 'An allocation policy V1 invariant no longer holds',
+            'allocation_feature_dangling_source' => 'A registered allocation feature names a fact or source that does not exist',
+            'allocation_hard_feature_rests_on_measurement' => 'An eligibility constraint rests on measured behaviour instead of structure',
+            'allocation_hard_feature_could_abstain' => 'An eligibility decision could be made by an unknown value',
+            'allocation_refused_feature_consumed' => 'Module code reads an allocation feature that has no evidence path',
+            'allocation_weights_introduced' => 'Allocation weights appeared before the owner decision that sets them',
+            'allocation_policy_became_operational' => 'Allocation policy V1 reports itself operational',
             'portal_trusts_posted_tenant' => 'The cooperative page takes a cooperative or actor identity from the request',
             'portal_controller_decides' => 'Business logic or SQL has moved into the cooperative-facing controller',
             'portal_dispatch_exposes_customer' => 'Customer data appears on a dispatch screen that has no customer',
@@ -1330,6 +1338,16 @@ class DiagnosticsService
            would sell goods nobody has opened a box to confirm. */
         $inventoryViewChecks = new InventoryVisibilityIntegrityRepository();
         $checks = array_merge($checks, $inventoryViewChecks->runAll());
+
+        /* P17-E0 checks. These guard a VOCABULARY rather than data: the
+           registry of features a future allocation policy may read, and
+           the invariants that keep it from becoming an allocator. The
+           failure they prevent is a ranker written against a fact that
+           has no evidence path — it runs, it never errors, and it treats
+           every cooperative as equally unreliable while appearing to
+           measure reliability. */
+        $policyChecks = new AllocationPolicyIntegrityRepository();
+        $checks = array_merge($checks, $policyChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
