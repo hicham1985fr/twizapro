@@ -166,17 +166,46 @@ final class InventoryVisibilityIntegrityRepository
     private function balanceClamped(): array
     {
         $offenders = [];
+        $repository = $this->repositorySource();
 
-        foreach ([$this->repositorySource(), $this->viewSource()] as $code) {
-            if ($code === null) {
+        /* P17-D8.1 MADE THIS PRECISE, because one floor is now legitimate.
+
+           `public_sellable` is floored at zero deliberately: a customer
+           cannot buy minus two. That is only acceptable because
+           `raw_sellable` sits beside it keeping the sign, so an
+           over-reservation stays visible.
+
+           A clamp on a PHYSICAL balance has no such companion and would
+           delete the evidence outright — so the physical methods are
+           checked, and the sellable one is checked for the OPPOSITE
+           property: that its raw twin is still unclamped. */
+        foreach (['physicalByPoint', 'physicalAtPoint', 'inTransitByPoint'] as $method) {
+            $body = self::methodBody($repository, $method);
+
+            if ($body === null) {
                 continue;
             }
 
-            foreach (['GREA' . 'TEST(0', 'max(0,', 'abs(' , '< 0 ? 0'] as $shape) {
-                if (stripos($code, $shape) !== false) {
-                    $offenders[] = 'a balance is clamped with ' . trim($shape);
+            foreach (['GREA' . 'TEST(0', 'max(0,', '< 0 ? 0'] as $shape) {
+                if (stripos($body, $shape) !== false) {
+                    $offenders[] = $method . '() clamps a balance with ' . trim($shape);
                 }
             }
+        }
+
+        $sellable = self::methodBody($repository, 'sellableByPoint');
+
+        if ($sellable !== null
+            && strpos($sellable, "'raw_sellable' => \$physical - \$reserved") === false) {
+            $offenders[] = 'the raw sellable figure no longer keeps its sign';
+        }
+
+        /* And the view must read the RAW figure when asking about oversell:
+           the floored one cannot be negative, so it would always say no. */
+        $oversell = self::methodBody($this->viewSource(), 'hasOversell');
+
+        if ($oversell !== null && strpos($oversell, 'raw_sellable') === false) {
+            $offenders[] = 'the oversell flag no longer reads the raw figure';
         }
 
         return $this->result('inventory_balance_clamped', self::SEVERITY_ERROR,
