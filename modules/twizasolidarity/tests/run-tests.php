@@ -31209,9 +31209,13 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($body, 'WHERE b.`id_ts_cooperative_snapshot` = ') !== false,
         'physical stock is scoped to the batch provenance in SQL');
 
-    /* C — AND the cooperative stays in the grouping key. With the predicate
-       but without the key, two tenants would still collapse into one row. */
-    $r->assert(preg_match('/GROUP BY b\.`id_ts_cooperative_snapshot`/', $code) === 1,
+    /* C — AND the cooperative stays in the grouping key OF THIS METHOD.
+       With the predicate but without the key, two tenants collapse into one
+       row. Asserted against the extracted body, not the file: physicalAtPoint()
+       groups by provenance too, so a file-wide search stays green while
+       physicalByPoint() quietly loses it — which is exactly what happened
+       the first time this was written. */
+    $r->assert(strpos($body, 'GROUP BY b.`id_ts_cooperative_snapshot`') !== false,
         'and the cooperative remains part of the grouping key');
 
     /* D/E — per point and per location, from the canonical chain. */
