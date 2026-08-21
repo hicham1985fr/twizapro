@@ -30982,11 +30982,27 @@ function (TestRunner $r) {
 
     /* The role split: the operator prepares, the owner commits. */
     $R = \Twiza\Solidarity\Domain\Access\CooperativeRole::class;
+    /* P17-D8.3 — owner decision K settled: BOTH roles may declare.
+
+       Loading a van is the daily logistics work the operator role exists to
+       do; requiring an owner to sign for it would mean the person holding
+       the boxes cannot say they sent them. The governance did not go away —
+       it moved dimension, and the capability below is that dimension. */
     $r->assert($A::permits($R::OWNER, $O::STOCK_SHIPMENT, $A::CREATE), 'an owner may declare');
-    $r->assert(!$A::permits($R::OPERATOR, $O::STOCK_SHIPMENT, $A::CREATE),
-        'an operator may not — declaring speaks to TWIZA for the cooperative');
+    $r->assert($A::permits($R::OPERATOR, $O::STOCK_SHIPMENT, $A::CREATE),
+        'and so may an operator — dispatch is operational work');
     $r->assert($A::permits($R::OPERATOR, $O::STOCK_SHIPMENT, $A::VIEW),
-        'but an operator may look');
+        'both may look');
+
+    /* AND NOTHING ELSE WIDENED. The other resources keep the shape where
+       the operator prepares and the owner commits — a revision or a
+       proposal is a negotiating position, and that stayed with the owner. */
+    foreach ([$O::OFFER_REVISION, $O::PRODUCT_PROPOSAL] as $negotiated) {
+        $r->assert(!$A::permits($R::OPERATOR, $negotiated, $A::SUBMIT),
+            'an operator still may not submit ' . $negotiated);
+        $r->assert(!$A::permits($R::OPERATOR, $negotiated, $A::WITHDRAW),
+            'nor withdraw ' . $negotiated);
+    }
 
     /* Never more than that. */
     foreach ([$A::EDIT, $A::SUBMIT, $A::WITHDRAW] as $action) {
@@ -31671,6 +31687,107 @@ function (TestRunner $r) use ($moduleDir) {
     /* AB/AC/AD. */
     $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
         'and no allocator became operational');
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D8.3 — an operator may dispatch, and the capability still decides.
+
+   The governance did not go away. It moved dimension: the ROLE says the action
+   is operational work, and TWIZA's per-cooperative CAPABILITY says whether this
+   cooperative may do it at all.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── A/B/C. Two dimensions, and neither alone is enough ─────────────────── */
+$r->test('821. Role and capability are both required, and both are checked',
+function (TestRunner $r) use ($moduleDir) {
+    $service = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Shipment/CooperativeDispatchService.php'));
+
+    /* THE DEFECT §6 FORBIDS: reducing the question to `role === operator`.
+       The service asks CapabilityResolver::may(), which is a conjunction —
+       marketplace capability AND membership AND governance AND role AND row
+       ownership. Removing the capability half would make the role sufficient. */
+    $r->assert(strpos($service, '$this->capabilities->may($context, OwnedResource::STOCK_SHIPMENT') !== false,
+        'the service asks the capability resolver, not the role directly');
+    $r->assert(strpos($service, 'CooperativeAction::CREATE') !== false,
+        'for the CREATE action');
+
+    /* And it never short-circuits on a role name. */
+    foreach (['=== \'operator\'', '=== \'owner\'', 'isOwner()'] as $shortcut) {
+        $r->assert(strpos($service, $shortcut) === false,
+            'and never decides on a role name directly: ' . $shortcut);
+    }
+
+    /* mayDeclare() asks the SAME conjunction as declare(), or a surface could
+       offer a button the write path refuses. */
+    $r->assertSame(
+        substr_count($service, '$this->capabilities->may($context, OwnedResource::STOCK_SHIPMENT'), 2,
+        'both declare() and mayDeclare() ask it');
+});
+
+/* ── §5. The change is minimal — nothing else moved ─────────────────────── */
+$r->test('822. Only dispatch-create widened; every other privilege is untouched',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Access\CooperativeAction::class;
+    $O = \Twiza\Solidarity\Domain\Access\OwnedResource::class;
+    $R = \Twiza\Solidarity\Domain\Access\CooperativeRole::class;
+
+    /* The one intended change. */
+    $r->assert($A::permits($R::OPERATOR, $O::STOCK_SHIPMENT, $A::CREATE),
+        'an operator may declare a dispatch');
+
+    /* THE REGRESSION GUARD: the negotiating actions stayed with the owner.
+       A revision or a proposal speaks to TWIZA on the cooperative's behalf;
+       loading a van does not. */
+    foreach ([$O::OFFER_REVISION, $O::PRODUCT_PROPOSAL] as $negotiated) {
+        $r->assert($A::permits($R::OWNER, $negotiated, $A::SUBMIT),
+            'an owner still submits ' . $negotiated);
+        $r->assert(!$A::permits($R::OPERATOR, $negotiated, $A::SUBMIT),
+            'an operator still does not submit ' . $negotiated);
+        $r->assert(!$A::permits($R::OPERATOR, $negotiated, $A::WITHDRAW),
+            'nor withdraw ' . $negotiated);
+    }
+
+    /* Dispatch gained CREATE and nothing more — no editing a declaration
+       after the fact, which P17-D7 froze deliberately. */
+    foreach ([$A::EDIT, $A::SUBMIT, $A::WITHDRAW] as $absent) {
+        foreach ([$R::OPERATOR, $R::OWNER] as $role) {
+            $r->assert(!$A::permits($role, $O::STOCK_SHIPMENT, $absent),
+                'no ' . $role . ' may ' . $absent . ' a dispatch');
+        }
+    }
+
+    /* And no role gained anything on the cooperative record itself. */
+    $r->assert(!$A::permits($R::OPERATOR, $O::COOPERATIVE, $A::CREATE),
+        'an operator still may not create a cooperative');
+});
+
+/* ── D/E/F/G. Tenant and membership guards did not move (§7) ────────────── */
+$r->test('823. Being an operator somewhere is not being an operator anywhere',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Receiving\CooperativeDispatchPolicy::class;
+
+    /* E — the tenant comparison is unchanged: an operator of A dispatching
+       B's offer is still refused, and the role has nothing to do with it. */
+    $r->assertSame($P::REFUSED_NOT_OWN_OFFER, $P::refuse(303, 999, true, 272, true, 5),
+        'an operator of one cooperative cannot dispatch another\'s goods');
+    $r->assertSame($P::REFUSED_NO_TENANT, $P::refuse(0, 303, true, 272, true, 5),
+        'and an unresolved tenant is still refused');
+
+    /* H/I/J/K — every other rule is exactly as it was. */
+    $r->assertSame($P::REFUSED_OFFER_UNUSABLE, $P::refuse(303, 303, false, 272, true, 5),
+        'an inactive offer is still refused');
+    $r->assertSame($P::REFUSED_DESTINATION_UNUSABLE, $P::refuse(303, 303, true, 272, false, 5),
+        'an unusable destination is still refused');
+    $r->assertSame($P::REFUSED_QUANTITY, $P::refuse(303, 303, true, 272, true, 0),
+        'and zero units is still not a dispatch');
+    $r->assertSame(null, $P::refuse(303, 303, true, 272, true, 5),
+        'while a valid one still passes');
+
+    /* N/O/P — the firewalls the role change must not disturb. */
+    $r->assert(!$P::affectsFulfilmentExecutionMode(), 'dispatch still declares no fulfilment mode');
+    $r->assert(!$P::affectsSalesChannel(), 'nor a sales channel');
+    $r->assert(!$P::affectsEligibility(), 'and makes nobody more eligible');
 });
 
 exit($r->summary());

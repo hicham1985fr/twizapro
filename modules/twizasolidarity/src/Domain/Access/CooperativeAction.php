@@ -109,17 +109,34 @@ final class CooperativeAction
                product is preparation, and asking TWIZA to carry it speaks
                for the cooperative. `writableResources()` has listed this
                resource since SSP-1; this is the phase that activates it. */
-            /* P17-D7.1 — a dispatch declaration.
+            /* P17-D7.1 proposed owner-only; P17-D8.3 settled it (owner
+               decision K), and BOTH roles may declare.
 
-               VIEW for both, CREATE for the owner alone. Elsewhere in this
-               matrix the operator prepares and the owner commits, because
-               committing speaks to TWIZA on the cooperative's behalf.
-               Declaring that goods have left the building is exactly that
-               kind of statement — TWIZA will plan a reception around it —
-               so it sits with the owner, conservatively, until the business
-               says otherwise. */
+               ┌──────────────────────────────────────────────────────────┐
+               │  THIS IS NOT THE SAME SHAPE AS THE OTHER RESOURCES, AND  │
+               │  THAT IS THE POINT.                                      │
+               │                                                          │
+               │  Elsewhere the operator prepares and the owner commits,  │
+               │  because SUBMIT speaks to TWIZA on the cooperative's     │
+               │  behalf — a revision or a proposal is a negotiating      │
+               │  position. Loading a van is not. It is the daily         │
+               │  logistics work the operator role exists to do, and      │
+               │  requiring an owner to sign for it would mean the person │
+               │  holding the boxes cannot say they sent them.            │
+               └──────────────────────────────────────────────────────────┘
+
+               The governance did not move — it moved DIMENSION. Dispatch
+               remains two-dimensional: the role permits the action, and
+               TWIZA's per-cooperative `ts_stock_shipment:create` capability
+               decides whether this cooperative may do it at all. That
+               capability is off by default and stays the administrative
+               switch. An operator whose cooperative has not been enabled
+               is refused exactly as before.
+
+               Note what did NOT widen: EDIT, SUBMIT and WITHDRAW remain
+               absent for both roles, and no other resource changed. */
             OwnedResource::STOCK_SHIPMENT => [
-                CooperativeRole::OPERATOR => [self::VIEW],
+                CooperativeRole::OPERATOR => [self::VIEW, self::CREATE],
                 CooperativeRole::OWNER => [self::VIEW, self::CREATE],
             ],
 
