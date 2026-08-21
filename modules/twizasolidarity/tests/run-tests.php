@@ -31268,8 +31268,22 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($view, $merged) === false, 'and there is no ' . $merged);
     }
 
-    $r->assert(!preg_match('/physical_units.{0,40}\+.{0,40}in_transit/s', $view),
-        'the two are never summed');
+    /* Asserted on the SHAPE of the line, not on a variable name. The first
+       version looked for `in_transit` after the `+` and a mutation adding
+       `self::sum($transit, …)` walked straight past it — the local is called
+       $transit, not $in_transit. A total built from one source has no `+`
+       in it at all. */
+    $r->assert(preg_match("/'physical_units' => ([^,]*),/", $view, $pu) === 1,
+        'the physical total is a single expression');
+    $r->assert(strpos($pu[1], '+') === false,
+        'built from one source, with nothing added to it');
+    $r->assert(strpos($pu[1], '$transit') === false,
+        'and it never reads the transit rows');
+
+    $r->assert(preg_match("/'in_transit_units' => ([^,]*),/", $view, $tu) === 1,
+        'the transit total is a single expression too');
+    $r->assert(strpos($tu[1], '$physical') === false,
+        'and it never reads the physical rows');
 });
 
 /* ── K/L. Unknown is not zero; negative is not hidden ──────────────────── */
