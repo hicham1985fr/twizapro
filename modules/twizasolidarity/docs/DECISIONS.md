@@ -6579,3 +6579,87 @@ CLI only, and its own approval.
   caught today. Widening it belongs to the phase that owns those checks, and
   reporting it is more useful than a silent broadening that could cascade
   findings across the module. It is listed among the returned owner items.
+
+### ADR-272 — Fairness is exposure-normalised, and the formula has a bootstrap limit
+
+- **Date.** 2026-08-21 (P17-E1). **Status.** **accepted.**
+- **Context.** Owner decision E-A set allocation-count deficit as the primary
+  V1 rule, "measured relative to actual eligible opportunities". Four
+  formulations were implemented and compared rather than one being assumed.
+  The case that separates them: cooperative A has 1 allocation from 2 chances,
+  B has 5 from 100. Raw count calls A disadvantaged, and a policy built on it
+  would keep handing orders to a cooperative that already wins half of
+  everything it is considered for. All three exposure-aware forms call B
+  disadvantaged.
+- **Decision.** `EXPECTED_SHORTFALL` — expected allocations at the pool's own
+  realised rate, minus actual — is recommended for shadow V1. It is stated in
+  ASSIGNMENTS OWED, which is a sentence a cooperative can be told; it does not
+  divide by zero, unlike the rate form, whose every workaround is a policy
+  decision smuggled into a division; and it gives a cooperative with no
+  exposure a deficit of exactly zero, so nobody acquires a claim merely by
+  registering.
+- **Consequences.** A limit was found by measurement and is documented rather
+  than patched: at bootstrap, when the pool has made no allocations at all,
+  the realised rate is zero and every deficit is zero — including for a
+  cooperative eligible fifty times and chosen none. That is why owner decision
+  E-C's cold-start tier is a SEPARATE stage running before fairness, not a
+  special case inside the formula. `SHARE_GAP` does separate those two cases at
+  bootstrap, and choosing between them is returned to the owner as E3 rather
+  than settled here. Two further findings follow: raw Gini reports an
+  exposure-normalised policy as LESS equal, because it counts allocations
+  without asking how often each cooperative was in the running; and on a
+  uniform world V1 is metric-for-metric identical to round robin, so the
+  machinery earns its place only where cooperatives differ.
+
+### ADR-273 — Unknown geography abstains, and that choice has a measured price
+
+- **Date.** 2026-08-21 (P17-E1). **Status.** **accepted.**
+- **Context.** Owner decision E-D: unknown geography must never mean remote,
+  different region, zero locality or ineligible, and the candidate remains
+  eligible. The conservative implementation is that the locality stage narrows
+  to the best-ranked MEASURED candidates plus every abstainer — an abstainer
+  earns no rank and no preference, it is simply not removed by a question it
+  could not answer.
+- **Decision.** Implemented as stated, with abstention decided per
+  administrative LEVEL rather than once per candidate, so a pair comparable at
+  region level is compared there even when one side has no city. A measured
+  "somewhere else" is a rank and sorts last; an abstention is not a rank at all.
+- **Consequences.** The price was measured rather than assumed. With two
+  sellers the fairness stage alternates and hides everything; with three, the
+  probe can see it. Under the approved fairness-first ordering a cooperative
+  that withholds its geography gains about one allocation in twenty over one
+  that honestly declares a remote address (7 against 6). Under locality-first
+  it is decisive: the honest remote seller receives NOTHING (10 / 10 / 0) while
+  the withholder is never excluded. So E-D's protection is cheap under the
+  approved ordering and expensive under the alternative — which is a second,
+  independent argument against locality-first, beyond the fairness cost.
+  Production can only compare at REGION level today in any case: the customer
+  side resolves city, province and region for 4 of 5 observed opportunities,
+  while the seller side has a region and no province and no city.
+
+### ADR-274 — A production diagnostic may inspect the laboratory, never enter it
+
+- **Date.** 2026-08-21 (P17-E1). **Status.** **accepted.**
+- **Context.** The P17-E1 diagnostics repository was first written to IMPORT
+  the offline policy and run it, because a behavioural check is stronger than
+  a source scan: it can prove the tie-break really is order-independent rather
+  than merely that it contains a hash. The module's own P17-C firewall
+  (`simulation_reachable_from_production`) rejected it on the first run.
+- **Decision.** The firewall was upheld and the repository rewritten to
+  inspect source only. It was right for two independent reasons, and the
+  second is the one that would have hurt: diagnostics run in the BACK OFFICE,
+  `SimulationGuard` refuses any non-CLI context, so every behavioural check
+  would have thrown a RuntimeException on the very screen it was meant to
+  reassure. The first reason stands alone anyway — a production class that
+  imports the laboratory is the dependency the firewall exists to forbid,
+  whatever its motive.
+- **Consequences.** Behavioural assertions moved to the CLI test suite, where
+  they can actually run, and the diagnostics keep ten source-shaped checks.
+  Two of those are deliberately structural rather than textual: the tie-break
+  check requires a digest AND the absence of the shapes that return "whatever
+  came first", because an implementation can hash diligently and hand back
+  `$candidates[0]` two lines later; and the omitted-check detector derives
+  helper-versus-check from whether a method is called anywhere but `runAll()`,
+  so a new helper never has to be added to an exemption list somebody would
+  forget. The second CLI runner was added to the firewall's exemption list by
+  exact filename rather than by pattern, so a third has to be a decision.
