@@ -6442,3 +6442,56 @@ CLI only, and its own approval.
   workflow is not gating the workflow, and the step that creates the irreversible
   evidence is the one most worth guarding — it was the one left open for a whole
   phase, and every test still passed.
+
+### ADR-267 — Dispatch authority is a role AND a capability, and the role is operational
+
+- **Date.** 2026-08-21 (P17-D8.3). **Status.** **accepted.** Supersedes the
+  owner-only reading recorded in P17-D7.1.
+- **Context.** P17-D7.1 gave `ts_stock_shipment:create` to the OWNER role alone,
+  by analogy with the rest of the SSP matrix: elsewhere the operator prepares and
+  the owner commits, because SUBMIT on a revision or a proposal speaks to TWIZA
+  on the cooperative's behalf. P17-D8.2 then activated the capability for the
+  pilot and found the analogy had a cost — the cooperative's only member holds
+  the OPERATOR role, so nobody could dispatch at all.
+- **Decision.** Both roles may declare a dispatch. A revision is a negotiating
+  position; loading a van is not. Dispatch is the daily logistics work the
+  operator role exists to do, and requiring an owner to sign for it means the
+  person holding the boxes cannot say they sent them. Authority stays
+  two-dimensional: the ROLE permits the action, and TWIZA's per-cooperative
+  `ts_stock_shipment:create` capability — off by default, delegable, revocable
+  without a release — decides whether this cooperative may do it at all.
+- **Consequences.** The governance did not weaken, it moved dimension: an
+  operator whose cooperative has not been enabled is refused exactly as before,
+  and the service still asks `CapabilityResolver::may()`, a conjunction of
+  capability, membership, governance status, role and row ownership. Nothing
+  else widened — SUBMIT and WITHDRAW on revisions and proposals remain
+  owner-only, dispatch gained CREATE and not EDIT, and a test now guards that
+  boundary so a future convenience cannot quietly ride along. The cost is that
+  the matrix no longer has one uniform shape; the benefit is that each row
+  reflects what the action actually is.
+
+### ADR-268 — A verifier must not exercise a refusal that a later phase can grant
+
+- **Date.** 2026-08-21 (P17-D8.3). **Status.** **accepted.**
+- **Context.** Live verifiers were written to prove refusals: "the capability is
+  off, so declare() refuses", "this employee is unauthorized, so the point view
+  refuses". Each assertion was true when written. Then P17-D8.2 granted the
+  capability and P17-D8.3 let operators dispatch — and both suites silently
+  became success paths, creating real shipment rows in production. A third
+  verifier revoked a genuine sales-point authorization, because its fixture
+  grant-and-revoke cycle picked the same employee and point that had just been
+  authorised for real; the audit trail records "P17-D6 live verification" as the
+  reason somebody lost access.
+- **Decision.** A live verifier may not call a write path whose permission is
+  administratively grantable. It asks the read predicate — `mayDeclare()`,
+  `isAuthorized()` — and leaves the write path to the unit suite, where a
+  doubled database cannot reach production. Where a fixture must grant
+  something, it selects an actor that provably holds no live grant, and refuses
+  to run rather than borrow a real one.
+- **Consequences.** The live suites prove less per run and are safe to run at
+  any time, which is the trade that matters for a production store — a
+  verification tool that damages the thing it verifies is worse than no tool.
+  Behavioural coverage of the write paths moves to the unit suite. Three
+  incidents produced this rule and all three are recorded in the phase
+  documents; the pattern is that permissions are exactly what later phases
+  widen, so any assertion resting on a refusal has a shelf life.
