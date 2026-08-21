@@ -171,3 +171,69 @@ Measured below.
 - [P17D7_COOPERATIVE_DISPATCH.md](P17D7_COOPERATIVE_DISPATCH.md) · [P17D71_COOPERATIVE_DISPATCH_PORTAL.md](P17D71_COOPERATIVE_DISPATCH_PORTAL.md)
 - [P17D6_SALES_POINT_AUTHORIZATION.md](P17D6_SALES_POINT_AUTHORIZATION.md)
 - [P17D5_INVENTORY_GOVERNANCE.md](P17D5_INVENTORY_GOVERNANCE.md) — provenance, location, one quantity
+
+---
+
+## Appendix — P17-D8.2 operational activation (2026-08-21)
+
+Two governed grants were made through the canonical services, to retire the
+smoke tests deferred since P17-D7.1.
+
+### Grants
+
+| | |
+|---|---|
+| **Capability** | `ts_stock_shipment:create` → cooperative **303 (PILOT-001)**, via `CapabilityAdministrationService::set()`, override row #15, `granted_by_employee` 1, reason recorded, audited |
+| **Sales point** | employee **#1 (Hicham Hamami, SuperAdmin)** → point **272 (PILOT-SP-001)**, via `SalesPointAuthorizationRepository::grant()`, row #42 |
+
+Both verified isolated: another cooperative resolves `create = false`; another
+employee (#3) is refused the point and refused `receive_complete`; a posted
+point id still yields `refused_no_point`.
+
+The SuperAdmin grant is the flow P17-D6 explicitly anticipated when it chose
+option B — a SuperAdmin does **not** bypass authorization and may grant
+themselves a point. **Employee #15 (`Logistique/magasinier`) is the operationally
+natural long-term holder** and is left for the owner to add.
+
+### The blocker this activation exposed
+
+**Cooperative 303's only member is an OPERATOR**, not an owner —
+`ts_cooperative_user` #12, customer 140, role `operator`.
+
+Owner decision K (kept per §4) gives `create` to owners only. So after the
+capability grant:
+
+```
+mayDeclare(operator) = false      the role matrix refuses
+mayDeclare(owner)    = true       but no owner member exists
+```
+
+**No member of the pilot cooperative can declare a dispatch today.** That is the
+conservative policy working exactly as written, not a defect — and it is the
+single thing standing between here and a real dispatch smoke.
+
+### What the activation proved live
+
+- Sales-point inventory for an authorized employee: **3 units, matching
+  `SUM(quantity_delta)` for point 272 exactly**, provenance `PILOT-001`, zero
+  unknown provenance.
+- An unrelated employee is refused with `refused_not_authorized`, an unknown
+  point with `refused_no_point`.
+- Cooperative inventory: physical 3 / in transit 0 / sellable 3 / reserved 0.
+  **The reservation subtraction was NOT exercised** — production holds zero
+  holding reservations, so eligible-physical and sellable are legitimately equal.
+
+### A verifier wrote to production, and its own guard removed it
+
+Running `d71verify` after the capability grant made `declare()` succeed and it
+created shipment #55. The self-cleaning guard added in P17-D7.1 detected the
+leak, removed the row and failed loudly — exactly what it was written for.
+Shipments are back to **0**; movements and batches untouched at the pilot 1:1.
+
+The verifier has since been realigned: it no longer invokes the success path at
+all, and asserts the refusal that still exists — the role matrix.
+
+### Audit delta (append-only, retained)
+
+`capability.granted`, plus `stock_shipment.refused` / `stock_shipment.declared`
+rows from verifier runs. Legitimate governed evidence; not test residue.
