@@ -43,6 +43,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\SalesPointAccessIntegrityReposit
 use Twiza\Solidarity\Infrastructure\Persistence\FulfilmentModeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\DispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\PortalDispatchIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\InventoryVisibilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -443,6 +444,14 @@ class DiagnosticsService
 
             /* P17-D5.0 — module lifecycle coherence. */
             'module_shop_enablement_mismatch' => 'The module is active but not enabled for any shop, so its hooks never run',
+
+            /* P17-D8 — inventory visibility. */
+            'inventory_tenant_predicate_missing' => 'An inventory query no longer scopes to one cooperative or one sales point',
+            'inventory_transit_counted_as_physical' => 'Units declared as sent are counted as stock nobody has counted',
+            'inventory_balance_clamped' => 'A negative stock balance is hidden behind a zero',
+            'inventory_view_selects_supplier' => 'An inventory view chooses a supplier or creates replenishment demand',
+            'inventory_second_balance_stored' => 'A stored stock balance exists beside the ledger it should be derived from',
+            'inventory_negative_balance' => 'A batch has left a location more times than it entered it',
 
             /* P17-D7.1 — the cooperative-facing dispatch surface. */
             'portal_form_without_token' => 'A write form on the cooperative page posts no CSRF token',
@@ -1312,6 +1321,15 @@ class DiagnosticsService
            because a refused form looks exactly like a form nobody used. */
         $portalChecks = new PortalDispatchIntegrityRepository();
         $checks = array_merge($checks, $portalChecks->runAll());
+
+        /* P17-D8 checks. These guard the READING of a ledger other phases
+           write. The failure that matters is not bad data — the ledger is
+           append-only and already guarded — but a view that quietly answers
+           a different question than the one on screen. Adding declared
+           units to counted ones is one line, makes every number larger, and
+           would sell goods nobody has opened a box to confirm. */
+        $inventoryViewChecks = new InventoryVisibilityIntegrityRepository();
+        $checks = array_merge($checks, $inventoryViewChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(

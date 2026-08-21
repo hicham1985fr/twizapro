@@ -31191,4 +31191,258 @@ function (TestRunner $r) use ($moduleDir) {
         'the page says declared is not received, in words');
 });
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-D8 — a cooperative sees its own stock; nobody's need selects a supplier.
+
+   The phase's finding: the replenishment-demand domain already existed. What
+   did not was any way for a cooperative to see what TWIZA holds for it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── A/B/C/D/E. Tenant isolation lives in SQL ───────────────────────────── */
+$r->test('808. Two cooperatives supplying one product hold two quantities',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/CooperativeInventoryRepository.php'));
+
+    /* B — the predicate is on the BATCH's provenance snapshot, in SQL. */
+    $body = preg_match('/function physicalByPoint\(.*?\n    \}/s', $code, $m) === 1 ? $m[0] : '';
+    $r->assert(strpos($body, 'WHERE b.`id_ts_cooperative_snapshot` = ') !== false,
+        'physical stock is scoped to the batch provenance in SQL');
+
+    /* C — AND the cooperative stays in the grouping key. With the predicate
+       but without the key, two tenants would still collapse into one row. */
+    $r->assert(preg_match('/GROUP BY b\.`id_ts_cooperative_snapshot`/', $code) === 1,
+        'and the cooperative remains part of the grouping key');
+
+    /* D/E — per point and per location, from the canonical chain. */
+    foreach (['ts_stock_movement', 'ts_stock_batch', 'ts_storage_location',
+              'ts_sales_point'] as $link) {
+        $r->assert(strpos($code, $link) !== false,
+            'the balance walks the canonical chain through ' . $link);
+    }
+
+    $r->assert(strpos($code, 'SUM(m.`quantity_delta`)') !== false,
+        'and the quantity is the ledger sum, not a stored figure');
+
+    /* An ungranted or zero tenant is refused before any query runs. */
+    $r->assert(preg_match('/function physicalByPoint\(int \$idCooperative[^{]*\{\s*if \(\$idCooperative <= 0\)/s', $code) === 1,
+        'a zero cooperative returns nothing rather than everything');
+});
+
+/* ── F/G. Transit is separate, and never from the ledger ───────────────── */
+$r->test('809. Declared units and counted units are never added together',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/CooperativeInventoryRepository.php'));
+    $view = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Inventory/CooperativeInventoryView.php'));
+
+    /* G — in-transit is read from SHIPMENT documents. Goods nobody has
+       counted have no movement row, so reading the ledger for them would
+       always answer zero and quietly hide the whole concept. */
+    /* The METHOD BODY, extracted first. A pattern that wanders into the
+       next method reports the innocent; one that stops at the first semicolon
+       reports nobody. Both happened while writing this phase. */
+    $transit = preg_match('/function inTransitByPoint\(.*?\n    \}/s', $repo, $m) === 1 ? $m[0] : '';
+    $r->assert(strpos($transit, 'ts_stock_shipment') !== false,
+        'in-transit comes from the shipment documents');
+    $r->assert(strpos($transit, 'ts_stock_movement') === false,
+        'and never from the stock ledger');
+
+    /* Only shipments that still owe goods. Counting a COMPLETED or CANCELLED
+       one would leave phantom units in transit forever. */
+    foreach (['COMPLETED', 'CANCELLED', 'ARCHIVED'] as $closed) {
+        $r->assert(strpos($repo, 'ShipmentStatus::' . $closed) === false,
+            'a ' . $closed . ' shipment owes nothing and is not counted');
+    }
+
+    /* F — THE ONE-LINE CHANGE THIS PREVENTS: a combined total. */
+    $r->assert(strpos($view, "'physical_units'") !== false, 'physical has its own total');
+    $r->assert(strpos($view, "'in_transit_units'") !== false, 'transit has its own total');
+
+    foreach (['total_units', 'available_units', 'combined_units'] as $merged) {
+        $r->assert(strpos($view, $merged) === false, 'and there is no ' . $merged);
+    }
+
+    $r->assert(!preg_match('/physical_units.{0,40}\+.{0,40}in_transit/s', $view),
+        'the two are never summed');
+});
+
+/* ── K/L. Unknown is not zero; negative is not hidden ──────────────────── */
+$r->test('810. A negative balance is shown and unknown provenance stays unknown',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/CooperativeInventoryRepository.php'));
+    $view = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Inventory/CooperativeInventoryView.php'));
+
+    /* L — NO CLAMP. Hiding it on the one screen somebody might notice it on
+       is the worst possible place to be tidy. */
+    foreach (['GREATEST(0', 'max(0,', '< 0 ? 0'] as $clamp) {
+        $r->assert(stripos($repo, $clamp) === false, 'the repository does not clamp with ' . $clamp);
+        $r->assert(stripos($view, $clamp) === false, 'nor does the view');
+    }
+
+    $r->assert(strpos($view, "'has_negative'") !== false,
+        'and the view surfaces that a negative balance exists');
+
+    /* K — a batch whose provenance no longer resolves is UNKNOWN, never
+       reassigned to whoever owns the offer today (§32). */
+    $r->assert(strpos($repo, "'provenance_known'") !== false,
+        'unknown provenance is reported as unknown');
+    $r->assert(preg_match("/'cooperative_code' => \\\$code === '' \\? null/", $repo) === 1,
+        'and reads null rather than an empty string');
+
+    /* The view's own totals must not invent numbers either. */
+    $V = \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView::class;
+    $empty = $V::empty();
+    $r->assertSame(false, $empty['granted'], 'an empty view is not granted');
+    $r->assertSame(0, $empty['physical_units'], 'and reports zero rather than null');
+    $r->assertSame([], $empty['physical'], 'with no rows');
+});
+
+/* ── Q/R/S/Y/AA/AB/AC. The firewalls ───────────────────────────────────── */
+$r->test('811. Seeing an empty shelf decides nothing and names nobody',
+function (TestRunner $r) use ($moduleDir) {
+    $C = \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView::class;
+    $S = \Twiza\Solidarity\Application\Inventory\SalesPointInventoryView::class;
+
+    /* §15 — stockout is a FACT. */
+    $r->assert($C::isOutOfStock(0), 'zero units is out of stock');
+    $r->assert($C::isOutOfStock(-3), 'and so is a negative balance');
+    $r->assert(!$C::isOutOfStock(1), 'one unit is not');
+    $r->assert(!$C::isOutOfStock(null), 'and an unmeasured quantity is not out of stock — it is unknown');
+
+    /* §19/§23/§24 — and the fact decides nothing. */
+    $r->assert(!$C::suggestsQuantity(), 'the view suggests no quantity');
+    $r->assert(!$C::selectsSupplier(), 'names no supplier');
+    $r->assert(!$S::selectsSupplier(), 'nor does the sales-point view');
+    $r->assert(!$S::createsDemand(), 'and seeing an empty shelf creates no demand');
+
+    /* AC/AB/AA — nothing in the Inventory namespace ranks, replenishes or
+       reaches for a customer order. */
+    foreach (['CooperativeInventoryView.php', 'SalesPointInventoryView.php'] as $file) {
+        $code = strip_php_comments((string) file_get_contents($moduleDir
+            . '/src/Application/Inventory/' . $file));
+
+        foreach (['choose' . 'Supplier', 'select' . 'Supplier', 'recommended' . 'Supplier',
+                  'supplier' . 'Score', 'supplier' . 'Rank', 'auto' . 'Replenish',
+                  'select' . 'CustomerOrder', 'fallback' . 'ToCooperative',
+                  'seller' . 'Score', 'seller' . 'Rank'] as $forbidden) {
+            $r->assert(stripos($code, $forbidden) === false, $file . ' contains no ' . $forbidden);
+        }
+    }
+
+    /* AH/AI/AJ — the standing firewalls. */
+    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+        'no allocator became operational');
+});
+
+/* ── N/O/P. The sales-point view authorizes, never accepts ─────────────── */
+$r->test('812. Knowing a sales-point id is not permission to look into it',
+function (TestRunner $r) use ($moduleDir) {
+    $code = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Application/Inventory/SalesPointInventoryView.php'));
+
+    /* P — the id is judged, not trusted, by the P17-D6 service. */
+    $r->assert(strpos($code, '$this->access->authorize($employeeId, $idSalesPoint') !== false,
+        'the point is authorized for this employee');
+    $r->assert(strpos($code, 'OPERATION_VIEW') !== false, 'for the viewing operation');
+
+    /* The authorization happens BEFORE any row is read. */
+    $authAt = strpos($code, '->authorize(');
+    $readAt = strpos($code, '->physicalAtPoint(');
+    $r->assert($authAt !== false && $readAt !== false && $authAt < $readAt,
+        'before a single row is fetched');
+
+    /* O — a refusal carries its reason. An empty list would read as "there
+       is nothing here" to somebody standing in a warehouse. */
+    $r->assert(preg_match("/if \\(!\\\$verdict\\['allowed'\\]\\)[^}]*'granted' => false/s", $code) === 1,
+        'and a refusal is not an empty result');
+    $r->assert(strpos($code, "'reason' => \$verdict['reason']") !== false,
+        'it names why');
+
+    /* No commercial data on an operator's screen (§13). */
+    foreach (['purchase_price', 'quoted_', 'supply_mode', 'currency'] as $commercial) {
+        $r->assert(strpos($code, $commercial) === false,
+            'an operator sees no ' . $commercial);
+    }
+
+    /* Z — and no customer, anywhere. */
+    foreach (['customer', 'id_order', 'payment', 'address', 'phone'] as $pii) {
+        $r->assert(stripos($code, $pii) === false, 'nor any ' . $pii);
+    }
+});
+
+/* ── W/X/AD. The demand domain already existed and was not duplicated ──── */
+$r->test('813. No second replenishment domain, and no second stock balance',
+function (TestRunner $r) use ($moduleDir) {
+    /* §5 — the P11 tables are the canonical demand model. This phase added
+       none of its own, and a test is the cheapest way to keep it that way. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    foreach (['ts_replenishment_policy', 'ts_replenishment_need',
+              'ts_replenishment_request', 'ts_replenishment_request_item'] as $existing) {
+        $r->assert(strpos($sql, $existing) !== false, $existing . ' already exists');
+    }
+
+    foreach (['ts_inventory_snapshot', 'ts_cooperative_stock', 'ts_stock_demand',
+              'ts_replenishment_demand', 'ts_point_inventory'] as $invented) {
+        $r->assert(strpos($sql, $invented) === false,
+            'and P17-D8 invented no ' . $invented);
+    }
+
+    /* AD — no stored balance beside the ledger. */
+    foreach (['cooperative_balance', 'point_balance', 'inventory_balance',
+              'cached_quantity'] as $cache) {
+        $r->assert(strpos($sql, $cache) === false, 'no stored ' . $cache . ' column');
+    }
+
+    /* W/X — demand, shipment and receipt remain three tables. */
+    $r->assert(strpos($sql, 'ts_replenishment_shipment_link') !== false,
+        'demand and shipment are linked, not merged');
+});
+
+/* ── AG. The six checks are reached, labelled and translated ───────────── */
+$r->test('814. Every inventory check is wired into the screen in both languages',
+function (TestRunner $r) use ($moduleDir) {
+    $repo = (string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/InventoryVisibilityIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+    $fr = (string) file_get_contents($moduleDir
+        . '/translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf');
+    $ar = (string) file_get_contents($moduleDir
+        . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+
+    foreach (['inventory_tenant_predicate_missing', 'inventory_transit_counted_as_physical',
+              'inventory_balance_clamped', 'inventory_view_selects_supplier',
+              'inventory_second_balance_stored', 'inventory_negative_balance'] as $key) {
+        $r->assert(strpos($repo, $key) !== false, $key . ' is produced');
+        $r->assert(preg_match('/\'' . $key . '\'\s*=>\s*\'([^\']+)\'/', $service, $m) === 1,
+            $key . ' is labelled');
+        $id = sha1($m[1]);
+        $r->assert(strpos($fr, $id) !== false, $key . ' is translated into French');
+        $r->assert(strpos($ar, $id) !== false, $key . ' is translated into Arabic');
+    }
+
+    $r->assert(strpos($service, 'new InventoryVisibilityIntegrityRepository()') !== false,
+        'and the repository is run by the diagnostics screen');
+
+    /* Reached — the lesson from P17-D5, for the fourth time. */
+    $r->assert(preg_match('/function runAll\(\): array\s*\{(.*?)\n    \}/s', $repo, $body) === 1,
+        'runAll() is readable');
+
+    foreach (['tenantPredicateMissing', 'transitCountedAsPhysical', 'balanceClamped',
+              'viewSelectsSupplierOrDemand', 'secondBalanceStored',
+              'negativeBalancePresent'] as $method) {
+        $r->assert(strpos($body[1], '$this->' . $method . '()') !== false,
+            $method . '() is actually called by runAll()');
+    }
+
+    /* It reports; it never counts or moves stock. */
+    foreach (['INSERT' . ' INTO', 'UPD' . 'ATE `', '->insert(', '->update('] as $write) {
+        $r->assert(stripos($repo, $write) === false, 'the checker performs no ' . trim($write));
+    }
+});
+
 exit($r->summary());

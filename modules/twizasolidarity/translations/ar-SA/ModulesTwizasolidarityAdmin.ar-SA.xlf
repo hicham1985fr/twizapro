@@ -6713,6 +6713,30 @@
         <source>Customer data appears on a dispatch screen that has no customer</source>
         <target>تظهر بيانات زبون في شاشة إرسالية لا زبون لها</target>
       </trans-unit>
+      <trans-unit id="b420b87ca8dc5b6be425d44b2f93c969327506a9" resname="An inventory query no longer scopes to one cooperative or one sales point">
+        <source>An inventory query no longer scopes to one cooperative or one sales point</source>
+        <target>استعلام الجرد لم يعد محصورًا في تعاونية واحدة أو نقطة بيع واحدة</target>
+      </trans-unit>
+      <trans-unit id="99e4097972221d2fede55261655d84a3a593807e" resname="Units declared as sent are counted as stock nobody has counted">
+        <source>Units declared as sent are counted as stock nobody has counted</source>
+        <target>وحدات مصرَّح بإرسالها تُحتسب مخزونًا لم يعدّه أحد</target>
+      </trans-unit>
+      <trans-unit id="ffd0601a752452cad3b61fd385930beb15375f8c" resname="A negative stock balance is hidden behind a zero">
+        <source>A negative stock balance is hidden behind a zero</source>
+        <target>رصيد مخزون سالب مخفيّ خلف صفر</target>
+      </trans-unit>
+      <trans-unit id="12b06790ff8ee3297285da614fac4f910b78cf4a" resname="An inventory view chooses a supplier or creates replenishment demand">
+        <source>An inventory view chooses a supplier or creates replenishment demand</source>
+        <target>واجهة جرد تختار مورّدًا أو تنشئ طلب تموين</target>
+      </trans-unit>
+      <trans-unit id="ef2c3fc6c4556ccc2df7cafb5113ad78ea249ae3" resname="A stored stock balance exists beside the ledger it should be derived from">
+        <source>A stored stock balance exists beside the ledger it should be derived from</source>
+        <target>رصيد مخزون مخزَّن يوجد إلى جانب السجل الذي يجب أن يُشتقّ منه</target>
+      </trans-unit>
+      <trans-unit id="e2730a2589dd1216552056ad0ea29f37ed74e44d" resname="A batch has left a location more times than it entered it">
+        <source>A batch has left a location more times than it entered it</source>
+        <target>دفعة غادرت موقعًا أكثر مما دخلته</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

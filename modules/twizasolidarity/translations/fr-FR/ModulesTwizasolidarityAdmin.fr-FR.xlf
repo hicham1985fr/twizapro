@@ -6713,6 +6713,30 @@
         <source>Customer data appears on a dispatch screen that has no customer</source>
         <target>Des données client apparaissent sur un écran d'expédition qui n'a aucun client</target>
       </trans-unit>
+      <trans-unit id="b420b87ca8dc5b6be425d44b2f93c969327506a9" resname="An inventory query no longer scopes to one cooperative or one sales point">
+        <source>An inventory query no longer scopes to one cooperative or one sales point</source>
+        <target>Une requête d'inventaire ne se limite plus à une coopérative ou à un point de vente</target>
+      </trans-unit>
+      <trans-unit id="99e4097972221d2fede55261655d84a3a593807e" resname="Units declared as sent are counted as stock nobody has counted">
+        <source>Units declared as sent are counted as stock nobody has counted</source>
+        <target>Des unités déclarées comme envoyées sont comptées comme du stock que personne n'a compté</target>
+      </trans-unit>
+      <trans-unit id="ffd0601a752452cad3b61fd385930beb15375f8c" resname="A negative stock balance is hidden behind a zero">
+        <source>A negative stock balance is hidden behind a zero</source>
+        <target>Un solde de stock négatif est masqué derrière un zéro</target>
+      </trans-unit>
+      <trans-unit id="12b06790ff8ee3297285da614fac4f910b78cf4a" resname="An inventory view chooses a supplier or creates replenishment demand">
+        <source>An inventory view chooses a supplier or creates replenishment demand</source>
+        <target>Une vue d'inventaire choisit un fournisseur ou crée un besoin de réapprovisionnement</target>
+      </trans-unit>
+      <trans-unit id="ef2c3fc6c4556ccc2df7cafb5113ad78ea249ae3" resname="A stored stock balance exists beside the ledger it should be derived from">
+        <source>A stored stock balance exists beside the ledger it should be derived from</source>
+        <target>Un solde de stock stocké coexiste avec le journal dont il devrait être dérivé</target>
+      </trans-unit>
+      <trans-unit id="e2730a2589dd1216552056ad0ea29f37ed74e44d" resname="A batch has left a location more times than it entered it">
+        <source>A batch has left a location more times than it entered it</source>
+        <target>Un lot a quitté un emplacement plus de fois qu'il n'y est entré</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
