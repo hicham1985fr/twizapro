@@ -31594,6 +31594,23 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($oversell, 'public_sellable') === false,
         'never the floored one');
 
+    /* EACH TOTAL READS ITS OWN ROWS. On this installation physical and
+       sellable happen to be equal, so a view reporting one where it means
+       the other is invisible to every behavioural check — until the day
+       eligibility excludes something or a reservation exists, and the
+       cooperative is told it can sell stock it cannot. */
+    $r->assert(preg_match("/'sellable_units' => (.*)$/m", $code, $su) === 1,
+        'the sellable total is a single expression');
+    $r->assert(strpos($su[1], '\$sellable') !== false,
+        'summed from the sellable rows');
+    $r->assert(strpos($su[1], '\$physical') === false && strpos($su[1], '\$transit') === false,
+        'and never from the physical or transit rows');
+
+    $r->assert(preg_match("/'reserved_units' => (.*)$/m", $code, $ru) === 1,
+        'the reserved total is a single expression too');
+    $r->assert(strpos($ru[1], '\$sellable') !== false,
+        'read from the same rows that computed it');
+
     /* §29 — the arithmetic is named so a later simulation can say which rules
        produced a historical figure. */
     $r->assertSame('online-sellable-v1', $V::DERIVATION_VERSION, 'the derivation is versioned');
