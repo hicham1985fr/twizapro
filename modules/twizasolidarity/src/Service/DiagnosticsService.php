@@ -45,6 +45,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\DispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\PortalDispatchIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\InventoryVisibilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AllocationPolicyIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\SimulationPolicyIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -463,6 +464,16 @@ class DiagnosticsService
             'allocation_refused_feature_consumed' => 'Module code reads an allocation feature that has no evidence path',
             'allocation_weights_introduced' => 'Allocation weights appeared before the owner decision that sets them',
             'allocation_policy_became_operational' => 'Allocation policy V1 reports itself operational',
+            'sim_policy_reachable_from_request' => 'A request-path controller references the offline allocation policy',
+            'sim_policy_writes_to_database' => 'The offline allocation policy can write to the database',
+            'sim_policy_touches_stock_or_assignment' => 'The offline policy references stock, reservations or assignments',
+            'sim_policy_reads_refused_feature' => 'The offline policy reads a feature that has no evidence path',
+            'sim_policy_coerces_missing_to_zero' => 'A deciding class turns a missing measurement into a number',
+            'sim_tiebreak_uses_clock_or_random' => 'The tie-break consults the clock or a random source',
+            'sim_tiebreak_is_positional' => 'The tie-break returns whichever candidate came first',
+            'sim_policy_version_missing' => 'The policy version is absent or does not change with its parameters',
+            'sim_duplicate_offers_not_collapsed' => 'A cooperative\'s offers are not collapsed to one fairness identity',
+            'sim_check_omitted_from_runall' => 'A simulation-policy check is defined but never run',
             'portal_trusts_posted_tenant' => 'The cooperative page takes a cooperative or actor identity from the request',
             'portal_controller_decides' => 'Business logic or SQL has moved into the cooperative-facing controller',
             'portal_dispatch_exposes_customer' => 'Customer data appears on a dispatch screen that has no customer',
@@ -1348,6 +1359,15 @@ class DiagnosticsService
            measure reliability. */
         $policyChecks = new AllocationPolicyIntegrityRepository();
         $checks = array_merge($checks, $policyChecks->runAll());
+
+        /* P17-E1 checks. P17-E0 guards the VOCABULARY; these guard the
+           offline policy built from it. A simulator becomes an allocator one
+           innocent commit at a time — a controller that wants the winner
+           "just to log it", an insert that keeps a record, a hash replaced
+           by the cooperative id because it reads better in a test. None of
+           those looks like switching on automatic allocation. */
+        $simPolicyChecks = new SimulationPolicyIntegrityRepository();
+        $checks = array_merge($checks, $simPolicyChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(
