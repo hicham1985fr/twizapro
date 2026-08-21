@@ -31601,14 +31601,14 @@ function (TestRunner $r) use ($moduleDir) {
        cooperative is told it can sell stock it cannot. */
     $r->assert(preg_match("/'sellable_units' => (.*)$/m", $code, $su) === 1,
         'the sellable total is a single expression');
-    $r->assert(strpos($su[1], '\$sellable') !== false,
+    $r->assert(strpos($su[1], '$sellable') !== false,
         'summed from the sellable rows');
-    $r->assert(strpos($su[1], '\$physical') === false && strpos($su[1], '\$transit') === false,
+    $r->assert(strpos($su[1], '$physical') === false && strpos($su[1], '$transit') === false,
         'and never from the physical or transit rows');
 
     $r->assert(preg_match("/'reserved_units' => (.*)$/m", $code, $ru) === 1,
         'the reserved total is a single expression too');
-    $r->assert(strpos($ru[1], '\$sellable') !== false,
+    $r->assert(strpos($ru[1], '$sellable') !== false,
         'read from the same rows that computed it');
 
     /* §29 — the arithmetic is named so a later simulation can say which rules
