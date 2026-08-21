@@ -31790,4 +31790,230 @@ function (TestRunner $r) {
     $r->assert(!$P::affectsEligibility(), 'and makes nobody more eligible');
 });
 
+/* ══════════════════════════════════════════════════════════════════════════
+   P17-E0 — SOLIDARITY ALLOCATION POLICY V1: FEATURE GOVERNANCE
+
+   The phase ships a vocabulary and a gate, not an allocator. These tests
+   protect three things, in order of how quietly each could be lost:
+
+     1. that admissibility is DERIVED from the measurement catalogue and never
+        declared by the feature itself;
+     2. that "unknown" and "zero" stay different answers;
+     3. that nothing here can choose a cooperative.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('824. A feature cannot declare itself admissible',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Policy\AllocationFeature::class;
+    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+    $C = \Twiza\Solidarity\Domain\Facts\SellerFactCatalogue::class;
+
+    /* The registry entry carries no verdict of its own. If it ever does, an
+       inconvenient feature can be marked usable by hand and the gate becomes
+       decorative — so the ABSENCE of the key is the assertion. */
+    foreach ($F::all() as $code => $entry) {
+        $r->assert(!array_key_exists('admissible', $entry),
+            $code . ' does not declare its own admissibility');
+        $r->assert(!array_key_exists('verdict', $entry),
+            $code . ' does not carry a verdict');
+        $r->assert(!array_key_exists('refused', $entry),
+            $code . ' does not carry a refusal marker');
+    }
+
+    /* Every refusal must be traceable to the catalogue, not to this registry. */
+    foreach ($A::refusedCodes() as $code) {
+        $fact = $A::resolve($code)['fact'];
+        $r->assert(is_string($fact) && $C::has($fact),
+            $code . ' is refused because of a catalogued fact');
+        $r->assert(!$C::isImplemented($fact),
+            'and that fact genuinely has no evidence path');
+    }
+});
+
+$r->test('825. Unknown and zero are different answers',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+
+    /* assignments_recorded: absence IS zero — a cooperative with no
+       allocations has zero allocations, and the number is small, not
+       missing. So the feature reads it directly. */
+    $r->assertSame($A::ADMISSIBLE, $A::resolve('never_allocated')['verdict'],
+        'a governed zero is read directly');
+    $r->assert(!$A::requiresAbstention('never_allocated'),
+        'and needs no abstention');
+
+    /* seller_region_known: absence is UNKNOWN. Scoring it zero would
+       penalise a cooperative for an incomplete profile while calling the
+       result proximity. */
+    $r->assertSame($A::ADMISSIBLE_WITH_ABSTENTION,
+        $A::resolve('same_region_as_customer')['verdict'],
+        'an unknown demands abstention');
+    $r->assert($A::requiresAbstention('same_region_as_customer'),
+        'and says so through the question a policy author actually asks');
+    $r->assert($A::isUsable('same_region_as_customer'),
+        'while remaining usable — abstention is not refusal');
+
+    /* The two prohibitions that make abstention meaningful rather than a
+       label: no substituted value, and no silent exclusion. */
+    $r->assert(!$A::mayDefaultAMissingValue(),
+        'a missing measurement is never replaced by a default');
+    $r->assert(!$A::abstentionExcludesFromCandidacy(),
+        'and abstaining on one comparison never drops a cooperative from the allocation');
+});
+
+$r->test('826. Performance and reputation are refused for V1',
+function (TestRunner $r) {
+    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
+    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+
+    /* The finding of the phase, asserted rather than described. Each of
+       these rests on a fact this installation cannot produce, and every one
+       of them is a judgement about how well a cooperative performs. */
+    foreach (['acceptance_rate', 'execution_reliability', 'dispatch_speed',
+              'delivery_speed', 'seller_fault_rate', 'realised_turnover',
+              'customer_satisfaction'] as $code) {
+        $r->assertSame($A::REFUSED_NO_EVIDENCE_PATH, $A::resolve($code)['verdict'],
+            $code . ' has no evidence path');
+        $r->assert(!$A::isUsable($code), 'so V1 may not read ' . $code);
+    }
+
+    $r->assert(!$V::performanceIsAvailable(),
+        'V1 therefore cannot rank on execution performance');
+    $r->assert(!$V::ratingIsAvailable(),
+        'nor on a seller rating, because no rating system names a seller');
+
+    /* And the refusal is derived: it would flip the day the facts became
+       measurable, which is what makes it a finding and not an opinion. */
+    $r->assert(count($V::refusedFeatures()) === 7,
+        'seven features are refused, each named with the fact that refuses it');
+});
+
+$r->test('827. Fairness signals ARE available, and rest on governed zeros',
+function (TestRunner $r) {
+    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
+    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+
+    /* The other half of the finding: refusing performance does not leave V1
+       with nothing. Turn-taking, value share and being passed over are all
+       measurable today, because each counts what the PLATFORM did rather
+       than what the cooperative achieved. */
+    foreach (['never_allocated', 'allocation_count_deficit',
+              'allocated_value_deficit', 'passed_over_exposure',
+              'settled_turnover'] as $code) {
+        $r->assertSame($A::ADMISSIBLE, $A::resolve($code)['verdict'],
+            $code . ' is admissible on measured evidence');
+    }
+
+    $r->assert(in_array('passed_over_exposure', $V::availableFeatures(), true),
+        'and the sharpest fairness signal survives: eligible, and not chosen');
+
+    /* Deficit is legitimately relative; performance-based demotion is not,
+       and the distinction is the whole reason one survives and one does not. */
+    $r->assert($V::deficitMayBeRelative(), 'a deficit is meaningless in isolation');
+    $r->assert(!$V::mayPenaliseForUnbuiltEvidence(),
+        'but nobody is marked down for evidence TWIZA never built a way to collect');
+});
+
+$r->test('828. Hard constraints never rest on history, and never abstain',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Policy\AllocationFeature::class;
+    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
+
+    $r->assertSame([], $F::hardFeaturesRestingOnFacts(),
+        'an eligibility rule reading a behavioural fact would refuse every '
+        . 'cooperative on its first day for having no record');
+    $r->assertSame([], $A::hardFeaturesThatCouldAbstain(),
+        'and eligibility can never be decided by an unknown');
+
+    foreach ($F::hardCodes() as $code) {
+        $r->assertSame($A::ADMISSIBLE_STRUCTURAL, $A::resolve($code)['verdict'],
+            $code . ' is decided from current state');
+        $r->assertSame(null, $F::entry($code)['fact'],
+            $code . ' names no seller fact');
+    }
+
+    /* The invariant that stops fairness selling goods that do not exist. */
+    $r->assert(!$V::softMayOverrideHard(),
+        'a cooperative owed a turn is still a cooperative with no stock');
+});
+
+$r->test('829. The registry is closed, and its sources exist',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Domain\Policy\AllocationFeature::class;
+    $A = \Twiza\Solidarity\Domain\Policy\FeatureAdmissibility::class;
+    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
+
+    $r->assertSame([], $F::danglingSources(),
+        'every soft feature names a published fact and every hard one a source');
+
+    /* An input nobody registered may not enter a policy, however sensible
+       it looks — which is exactly how an ungoverned score starts. */
+    $r->assertSame($A::REFUSED_UNREGISTERED, $A::resolve('best_seller_bonus')['verdict'],
+        'an unregistered feature is refused');
+    $r->assertSame($A::REFUSED_UNREGISTERED, $A::resolve(null)['verdict'],
+        'and so is nothing at all');
+    $r->assert(!$A::isUsable('best_seller_bonus'), 'and it is not usable');
+    $r->assert(!$V::mayReadUnregisteredFeature(), 'the specification agrees');
+
+    /* A REGISTERED feature naming a fact that does not exist is a different
+       defect from an unregistered feature, and gets its own verdict so the
+       two are never confused in a report. The condition itself is
+       unreachable while danglingSources() is empty — which is precisely
+       what the first assertion of this test proves — so what is asserted
+       here is that the two verdicts remain distinguishable, not that the
+       defect currently exists. */
+    $r->assert($A::REFUSED_UNKNOWN_FACT !== $A::REFUSED_UNREGISTERED,
+        'a registered feature with a bad fact is not the same defect as an unregistered one');
+});
+
+$r->test('830. Nothing in P17-E0 can allocate anything',
+function (TestRunner $r) {
+    $V = \Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::class;
+
+    $r->assert(!$V::isOperational(), 'V1 is a specification, not an allocator');
+    $r->assert(!$V::mayRunOnRequestPath(), 'and never runs where a customer waits');
+    $r->assert(!$V::mayAssignSeller(), 'and never chooses a cooperative');
+
+    /* The weights are absent on purpose. Coefficients written as an
+       illustration are quoted back as the design, and afterwards nobody can
+       tell which numbers were measured and which were typed. */
+    $r->assert(!$V::hasWeights(), 'the weights are an owner decision, not a placeholder');
+
+    /* Ties are the NORMAL state here: every cooperative has an identical
+       empty record, so the tie-break IS the allocation. */
+    $r->assert($V::tieBreakMustBeDeterministic(),
+        'so it must be reproducible, never a random draw');
+    $r->assert($V::decisionMustNameItsFeatures(),
+        'and a cooperative not chosen is entitled to the reason');
+    $r->assert(!$V::mayCiteSimulationAsEvidence(),
+        'a synthetic seller performing well is not evidence about a real one');
+
+    $r->assertSame([], $V::violatedInvariants(), 'every declared invariant holds');
+    $r->assert(count($V::invariants()) >= 12, 'and there are twelve of them to hold');
+});
+
+$r->test('831. The gate is wired into diagnostics and can actually fire',
+function (TestRunner $r) {
+    $R = new \Twiza\Solidarity\Infrastructure\Persistence\AllocationPolicyIntegrityRepository();
+    $checks = $R->runAll();
+
+    $r->assertSame(7, count($checks), 'seven checks guard the vocabulary');
+
+    $keys = array_column($checks, 'key');
+    foreach (['allocation_policy_invariant_violated',
+              'allocation_feature_dangling_source',
+              'allocation_hard_feature_rests_on_measurement',
+              'allocation_hard_feature_could_abstain',
+              'allocation_refused_feature_consumed',
+              'allocation_weights_introduced',
+              'allocation_policy_became_operational'] as $key) {
+        $r->assert(in_array($key, $keys, true), $key . ' is among them');
+    }
+
+    foreach ($checks as $c) {
+        $r->assertSame(0, (int) $c['count'], $c['key'] . ' reports clean: ' . $c['sample']);
+        $r->assertSame('error', $c['severity'], $c['key'] . ' is an error, not a warning');
+    }
+});
 exit($r->summary());
