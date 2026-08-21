@@ -23708,6 +23708,7 @@ function (TestRunner $r) use ($moduleDir) {
            the watchman as the intruder. */
         if (strpos($path, '/src/Simulation/') !== false
             || strpos($path, '/cli/allocation-simulation.php') !== false
+            || strpos($path, '/cli/solidarity-v1-simulation.php') !== false
             || strpos($path, '/cli/allocation-shadow.php') !== false
             || strpos($path, '/tests/') !== false
             || basename($path) === 'OfferIntegrityRepository.php') {
@@ -32015,5 +32016,388 @@ function (TestRunner $r) {
         $r->assertSame(0, (int) $c['count'], $c['key'] . ' reports clean: ' . $c['sample']);
         $r->assertSame('error', $c['severity'], $c['key'] . ' is an error, not a warning');
     }
+});
+/* ══════════════════════════════════════════════════════════════════════════
+   P17-E1 — SOLIDARITY V1 OFFLINE SIMULATION
+
+   The behavioural assertions live HERE and not in the diagnostics repository.
+   The first draft put them there, and the module's own P17-C firewall
+   rejected it correctly: diagnostics run in the back office, the simulator
+   refuses to run outside the CLI, and every behavioural check would have
+   thrown on the screen it was meant to reassure.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('832. A missing measurement cannot become a number',
+function (TestRunner $r) {
+    $F = \Twiza\Solidarity\Simulation\V1\FeatureValue::class;
+
+    $r->assert($F::measured(7)->isComparable(), 'a measurement is comparable');
+    $r->assert($F::governedZero()->isComparable(), 'and so is a governed zero');
+    $r->assertSame(0, $F::governedZero()->value(), 'which really is the number zero');
+
+    $r->assert(!$F::abstain()->isComparable(), 'an abstention is not comparable');
+    $r->assert(!$F::refused()->isComparable(), 'nor is a refused fact');
+
+    /* The whole protection: reaching for the value must fail loudly rather
+       than return something plausible. */
+    foreach ([$F::abstain(), $F::refused()] as $absent) {
+        $threw = false;
+
+        try {
+            $absent->value();
+        } catch (\LogicException $e) {
+            $threw = true;
+        }
+
+        $r->assert($threw, $absent->state() . ' throws instead of yielding a number');
+    }
+
+    $r->assert($F::abstain()->isAbstaining(), 'and abstention is distinguishable from refusal');
+    $r->assert($F::refused()->isRefused(), 'in both directions');
+});
+
+$r->test('833. Exposure changes who is behind (§5)',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $D = \Twiza\Solidarity\Simulation\V1\DeficitFormula::class;
+
+    /* A won half of the two chances it ever had; B won five of a hundred.
+       Raw count says A is behind, which would keep handing orders to the
+       cooperative that already wins half of everything it is considered for. */
+    $pool = [$C::of('A', 1, 2), $C::of('B', 5, 100)];
+
+    $raw = $D::compare($pool)[$D::RAW_COUNT];
+    $r->assert($raw['A'] > $raw['B'], 'raw count calls A disadvantaged');
+
+    foreach ([$D::ASSIGNMENT_RATE, $D::SHARE_GAP, $D::EXPECTED_SHORTFALL] as $formula) {
+        $d = $D::compare($pool)[$formula];
+        $r->assert($d['B'] > $d['A'], $formula . ' calls B disadvantaged');
+    }
+
+    /* Owner decision E-C, obtained from arithmetic: no exposure, no claim. */
+    $r->assertSame(0.0, $D::deficit($D::EXPECTED_SHORTFALL,
+        $C::of('GHOST', 0, 0), [$C::of('GHOST', 0, 0), $C::of('REAL', 4, 8)]),
+        'a cooperative that has never been eligible is owed nothing');
+
+    /* And the measured LIMIT of the recommended formula, asserted rather than
+       hidden: at bootstrap the pool rate is 0 and every deficit is 0, which
+       is exactly why the cold-start tier is a separate stage. */
+    $bootstrap = [$C::of('NO_EXPOSURE', 0, 0), $C::of('PASSED_OVER', 0, 5)];
+    $b = $D::compare($bootstrap);
+    $r->assertSame(0.0, $b[$D::EXPECTED_SHORTFALL]['PASSED_OVER'],
+        'expected shortfall cannot separate them before the first allocation');
+    $r->assert($b[$D::SHARE_GAP]['PASSED_OVER'] > $b[$D::SHARE_GAP]['NO_EXPOSURE'],
+        'while share gap can — the trade-off the owner is asked to settle');
+
+    /* Platform-side counts are never unknown, and coercing one is refused. */
+    $threw = false;
+
+    try {
+        $D::deficit($D::RAW_COUNT, new \Twiza\Solidarity\Simulation\V1\AllocationCandidate(
+            'X', 'X-1', \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Simulation\V1\FeatureValue::governedZero(),
+            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Simulation\V1\FeatureValue::measured(10)), []);
+    } catch (\LogicException $e) {
+        $threw = true;
+    }
+
+    $r->assert($threw, 'an unknown allocation count is a defect, not a zero');
+});
+
+$r->test('834. Unknown geography abstains and is never penalised (E-D)',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $L = \Twiza\Solidarity\Simulation\V1\LocalityLadder::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+
+    $o = new $O('T834', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
+
+    $r->assertSame($L::SAME_CITY, $L::rank($C::of('A', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10), $o),
+        'same city is the closest rung');
+    $r->assertSame($L::SAME_REGION, $L::rank($C::of('B', 0, 0, null, 'CITY-7', 'PROV-7', 'REG-1', 2, 10), $o),
+        'same region is a coarser match');
+    $r->assertSame($L::KNOWN_DIFFERENT, $L::rank($C::of('C', 0, 0, null, 'CITY-9', 'PROV-9', 'REG-9', 2, 10), $o),
+        'known elsewhere is a MEASUREMENT and ranks last');
+    $r->assertSame(null, $L::rank($C::of('D', 0, 0, null, null, null, null, 2, 10), $o),
+        'unknown is not a rung at all');
+
+    /* The invariant that matters: an abstainer survives a stage it could not
+       answer, and is never ranked below a seller who IS known to be remote. */
+    $pool = [$C::of('LOCAL', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10),
+             $C::of('REMOTE', 0, 0, null, 'CITY-9', 'PROV-9', 'REG-9', 2, 10),
+             $C::of('UNKNOWN', 0, 0, null, null, null, null, 2, 10)];
+
+    $kept = array_map(static function ($c) { return $c->cooperativeId; },
+        $L::narrow($pool, $o)['kept']);
+
+    $r->assert(in_array('UNKNOWN', $kept, true), 'the abstainer is kept');
+    $r->assert(in_array('LOCAL', $kept, true), 'beside the local seller it did not beat');
+    $r->assert(!in_array('REMOTE', $kept, true), 'while a measured-remote seller is narrowed out');
+});
+
+$r->test('835. Hard eligibility fails closed; soft signals never rescue',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $P = new \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy();
+
+    $o = new $O('T835', 'P1', 5, 'CITY-1', 'PROV-1', 'REG-1');
+
+    /* The most deserving cooperative in the world, with one unit. */
+    $result = $P->choose([$C::of('STARVED', 0, 99, null, 'CITY-1', 'PROV-1', 'REG-1', 1, 1)], $o);
+    $r->assertSame(null, $result['winner'], 'a fairness claim does not conjure stock');
+
+    /* Unknown quantity fails CLOSED — the one place an abstention may not
+       pass, because the customer is who finds out. */
+    $unknownStock = $C::of('MYSTERY', 0, 99, null, 'CITY-1', 'PROV-1', 'REG-1', 2, null);
+    $r->assertSame(null, $P->choose([$unknownStock], $o)['winner'],
+        'and an unknown quantity is refused rather than assumed');
+
+    $r->assert($P->choose([$C::of('STOCKED', 9, 9, 1, 'CITY-1', 'PROV-1', 'REG-1', 2, 50)], $o)['winner'] !== null,
+        'while a candidate that can actually serve it is eligible');
+});
+
+$r->test('836. The tie-break is stable, positional-blind and not a seniority rule',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $T = \Twiza\Solidarity\Simulation\V1\StableTieBreak::class;
+    $V = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::VERSION;
+
+    $candidates = [];
+
+    foreach (['ALPHA', 'BRAVO', 'CHARLIE', 'DELTA'] as $id) {
+        $candidates[] = $C::of($id, 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10);
+    }
+
+    $o = new $O('T836', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
+
+    $r->assert($T::isOrderIndependent($V, $o, $candidates),
+        'reversing the candidate list does not change the winner');
+    $r->assertSame($T::pick($V, $o, $candidates)->cooperativeId,
+        $T::pick($V, $o, $candidates)->cooperativeId, 'and the same call twice agrees');
+
+    /* Not lowest id: over many opportunities the winner must move around,
+       or the hash is a sort with extra steps. */
+    $winners = [];
+
+    for ($i = 1; $i <= 50; ++$i) {
+        $winners[$T::pick($V, new $O('T836-' . $i, 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1'),
+            $candidates)->cooperativeId] = true;
+    }
+
+    $r->assert(count($winners) > 1, 'the lowest id does not win every tie');
+
+    /* The version is inside the digest, so a new version may break ties
+       differently without rewriting what an old decision meant. */
+    $r->assert($T::ticket($V, $o, $candidates[0]) !== $T::ticket('other-version', $o, $candidates[0]),
+        'a different policy version draws a different ticket');
+    $r->assert($T::ticket($V, $o, $candidates[0]) !== $T::ticket($V,
+        new $O('T836-OTHER', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1'), $candidates[0]),
+        'and so does a different opportunity');
+});
+
+$r->test('837. A run is reproducible and order-invariant (§15)',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
+    $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
+    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+
+    foreach (['S2', 'S17', 'S20', 'S21'] as $name) {
+        $sc = $S::get($name);
+
+        $a = $R::run($sc['world'], $sc['stream'], new $P(), $sc['eligible_for']);
+        $b = $R::run($sc['world'], $sc['stream'], new $P(), $sc['eligible_for']);
+
+        $r->assertSame(json_encode($a['decisions']), json_encode($b['decisions']),
+            $name . ' produces byte-identical decisions on a second run');
+
+        /* A permutation of the SQL row order must not change anything. */
+        $permuted = $R::run(array_reverse($sc['world']), $sc['stream'], new $P(), $sc['eligible_for']);
+        $r->assertSame($a['fairness']['per_seller'], $permuted['fairness']['per_seller'],
+            $name . ' is unchanged when the candidate rows arrive in the opposite order');
+    }
+});
+
+$r->test('838. The policy never mutates what it was given',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
+    $P = new \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy();
+
+    $sc = $S::get('S3');
+    $before = json_encode(array_map(static function ($c) {
+        return [$c->cooperativeId, $c->assignments->state(), $c->assignments->forDisplay(),
+            $c->eligibleOpportunities->forDisplay(), $c->lastAllocatedAt->state()];
+    }, $sc['world']));
+
+    foreach ($sc['stream'] as $o) {
+        $P->choose($sc['world'], $o);
+    }
+
+    $after = json_encode(array_map(static function ($c) {
+        return [$c->cooperativeId, $c->assignments->state(), $c->assignments->forDisplay(),
+            $c->eligibleOpportunities->forDisplay(), $c->lastAllocatedAt->state()];
+    }, $sc['world']));
+
+    $r->assertSame($before, $after, 'ten decisions later the candidates are untouched');
+
+    /* History advances by producing a NEW candidate, never by editing one. */
+    $c = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::of('A', 2, 4, 1);
+    $next = $c->withAllocation(9);
+    $r->assertSame(2, $c->assignments->value(), 'the original still reads two');
+    $r->assertSame(3, $next->assignments->value(), 'and the copy reads three');
+});
+
+$r->test('839. Duplicate offers buy nothing (§16)',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $P = new \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy();
+
+    $world = [
+        $C::of('DUP', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10, 'DUP-1'),
+        $C::of('DUP', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10, 'DUP-2'),
+        $C::of('DUP', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10, 'DUP-3'),
+        $C::of('SOLO', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10, 'SOLO-1'),
+    ];
+
+    $wins = ['DUP' => 0, 'SOLO' => 0];
+
+    for ($i = 1; $i <= 20; ++$i) {
+        $winner = $P->choose($world, new $O('T839-' . $i, 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1'))['winner'];
+        ++$wins[$winner->cooperativeId];
+
+        foreach ($world as $k => $c) {
+            if ($c->cooperativeId === $winner->cooperativeId) {
+                $world[$k] = $c->withAllocation($i);
+            }
+        }
+    }
+
+    $r->assert(abs($wins['DUP'] - $wins['SOLO']) <= 2,
+        'three offers against one still splits evenly: ' . json_encode($wins));
+});
+
+$r->test('840. Cold start requires exposure, and refused facts stay out (E-C, §10)',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $Pc = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+
+    $o = new $O('T840', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
+
+    /* 0 allocations and 0 exposure has NOT been passed over. */
+    $ghost = $C::of('GHOST', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10);
+    $passed = $C::of('PASSED', 0, 20, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10);
+    $busy = $C::of('BUSY', 12, 20, 3, 'CITY-1', 'PROV-1', 'REG-1', 2, 10);
+
+    $result = (new $Pc(['cold_start_threshold' => 1]))->choose([$ghost, $passed, $busy], $o);
+    $r->assertSame('PASSED', $result['winner']->cooperativeId,
+        'the genuinely passed-over cooperative wins the cold-start tier');
+    $r->assert(in_array($Pc::R_COLD_START_TIER, $result['reasons'], true),
+        'and says so in the trace');
+
+    /* Raise the bar above what PASSED has, and the tier stops firing. */
+    $high = (new $Pc(['cold_start_threshold' => 50]))->choose([$ghost, $passed, $busy], $o);
+    $r->assert(!in_array($Pc::R_COLD_START_TIER, $high['reasons'], true),
+        'a threshold nobody meets separates nobody');
+
+    /* §19: only reasons that actually decided are emitted. */
+    foreach ($result['reasons'] as $reason) {
+        $r->assert($reason !== $Pc::R_LEAD_TIME_LOWER && $reason !== $Pc::R_CAPACITY_MARGIN,
+            'a stage that is switched off contributes no reason: ' . $reason);
+    }
+
+    /* §10: the refused features are absent from the policy's whole vocabulary. */
+    $source = file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Simulation/V1/SolidarityV1Policy.php');
+    $stripped = preg_replace('!/\*.*?\*/!s', '', $source);
+
+    foreach (['execution_' . 'reliability', 'acceptance_' . 'rate', 'seller_fault_' . 'rate',
+              'customer_' . 'satisfaction', 'settled_' . 'turnover'] as $refused) {
+        $r->assert(strpos($stripped, $refused) === false,
+            'the policy never names ' . $refused);
+    }
+});
+
+$r->test('841. Every scenario and every baseline runs, and the metrics agree',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
+    $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
+    $B = \Twiza\Solidarity\Simulation\V1\BaselinePolicy::class;
+    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+
+    $r->assertSame(25, count($S::all()), 'twenty-five scenarios');
+    $r->assertSame(6, count($B::all()), 'and six baselines to beat');
+
+    foreach ($S::names() as $name) {
+        $sc = $S::get($name);
+        $run = $R::run($sc['world'], $sc['stream'], new $P(), $sc['eligible_for']);
+        $f = $run['fairness'];
+
+        $r->assertSame($sc['label'], $S::SYNTHETIC, $name . ' is labelled synthetic');
+        $r->assert($f['rounds'] === count($sc['stream']),
+            $name . ' decided every opportunity in the stream');
+        $r->assert($f['allocated'] + $f['unallocated'] === $f['rounds'],
+            $name . ' allocated or explicitly did not, with nothing lost');
+
+        /* Every allocation went to a cooperative that could actually serve it. */
+        foreach ($run['decisions'] as $d) {
+            if ($d['winner'] !== null) {
+                $r->assert($d['winner_covers_demand'],
+                    $name . ' round ' . $d['round'] . ' chose a cooperative with the goods');
+                $r->assert(in_array($d['winner'], $d['eligible'], true),
+                    $name . ' round ' . $d['round'] . ' chose from the eligible set');
+            }
+        }
+    }
+
+    foreach ($B::all() as $mode) {
+        $sc = $S::get('S21');
+        $run = $R::run($sc['world'], $sc['stream'], new $B($mode), $sc['eligible_for']);
+        $r->assert($run['fairness']['rounds'] === count($sc['stream']), $mode . ' runs to completion');
+    }
+});
+
+$r->test('842. The policy version moves when its meaning moves (§21)',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+
+    $r->assertSame('solidarity-v1-offline-1', $P::VERSION, 'the shadow version is explicit');
+    $r->assert(strpos((new $P())->identity(), $P::VERSION) === 0, 'and every result carries it');
+
+    $base = (new $P())->identity();
+
+    foreach ([['cold_start_threshold' => 9], ['locality_before_fairness' => true],
+              ['use_lead_time' => true], ['deficit_formula' => 'raw_count']] as $changed) {
+        $r->assert((new $P($changed))->identity() !== $base,
+            'changing ' . implode(',', array_keys($changed)) . ' produces a different identity');
+    }
+
+    $r->assertSame($base, (new $P())->identity(), 'while the default identity is stable');
+});
+
+$r->test('843. Nothing offline can allocate, write or reserve anything (§22, §31)',
+function (TestRunner $r) {
+    $checks = (new \Twiza\Solidarity\Infrastructure\Persistence\SimulationPolicyIntegrityRepository())
+        ->runAll();
+
+    $r->assertSame(10, count($checks), 'ten checks guard the offline policy');
+
+    foreach ($checks as $c) {
+        $r->assertSame(0, (int) $c['count'], $c['key'] . ' reports clean: ' . $c['sample']);
+        $r->assertSame('error', $c['severity'], $c['key'] . ' is an error, not a warning');
+    }
+
+    /* The governance settings are deliberately NOT asserted here. This suite
+       runs against test_ stubs with no production database, so
+       Configuration::get() answers for the stub — a green assertion would
+       have said nothing true about the shop. They are verified live at
+       closure instead, which is the only place the answer is real. */
 });
 exit($r->summary());
