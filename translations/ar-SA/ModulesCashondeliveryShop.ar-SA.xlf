@@ -28,7 +28,7 @@
       </trans-unit>
       <trans-unit id="0db71da7150c27142eef9d22b843b4a9" approved="yes">
         <source>For any questions or for further information, please contact our</source>
-        <target state="final">لأية أسئلة أو لمزيد من المعلومات ، يرجى الاتصال</target>
+        <target state="final">لأي سؤال أو لمزيد من المعلومات، يرجى التواصل مع</target>
         <note>Line: 24</note>
       </trans-unit>
       <trans-unit id="64430ad2835be8ad60c59e7d44e4b0b1" approved="yes">
@@ -42,7 +42,7 @@
     <body>
       <trans-unit id="536dc7424180872c8c2488ae0286fb53" approved="yes">
         <source>You pay for the merchandise upon delivery</source>
-        <target state="final">ما تدفعه للبضائع عند الاستلام</target>
+        <target state="final">تدفع ثمن البضاعة عند الاستلام</target>
         <note>Line: 21</note>
       </trans-unit>
     </body>
