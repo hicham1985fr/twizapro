@@ -32804,18 +32804,35 @@ function (TestRunner $r) {
         $keys[$c['key']] = $c;
     }
 
-    /* The suite runs against stubs, so the checks may return nothing; what
-       matters is that they are WIRED and carry the right severity when they
-       are present. A check defined and never run reports perfect health for
-       ever. */
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  ASSERTED FROM SOURCE, NOT FROM THE RESULT.                      │
+       │                                                                  │
+       │  The first version read the severity out of runAll() and skipped │
+       │  when the key was absent. Against a stub database runAll()       │
+       │  returns an empty array, so it skipped BOTH keys and asserted    │
+       │  nothing — a mutation downgrading the hierarchy gap from error   │
+       │  to warning survived the whole suite.                            │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $source = file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/GeographyIntegrityRepository.php');
+
+    /* An unfinished profile is business data: the cooperative has done
+       nothing wrong, so it can never be an error. A hole in the hierarchy
+       is different — nobody chose it and nobody can see it. */
+    $r->assert(preg_match(
+        '/seller_locality_below_region\'\s*,\s*self::SEVERITY_WARNING/', $source) === 1,
+        'an unfinished profile is a warning, never an error');
+    $r->assert(preg_match(
+        '/seller_locality_hierarchy_gap\'\s*,\s*self::SEVERITY_ERROR/', $source) === 1,
+        'while a silent hole in the hierarchy is an error');
+
+    /* And if they ever DO return rows, the severity must agree with the source. */
     foreach (['seller_locality_below_region' => 'warning',
               'seller_locality_hierarchy_gap' => 'error'] as $key => $severity) {
-        if (!isset($keys[$key])) {
-            continue;
+        if (isset($keys[$key])) {
+            $r->assertSame($severity, $keys[$key]['severity'],
+                $key . ' reports the severity its source declares');
         }
-
-        $r->assertSame($severity, $keys[$key]['severity'],
-            $key . ' carries the severity its meaning deserves');
     }
 
     /* Both checks must be REACHABLE from runAll(), or they report perfect
