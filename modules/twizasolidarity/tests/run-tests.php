@@ -32752,4 +32752,87 @@ function (TestRunner $r) {
     $r->assert(in_array('CITY', $kept, true), 'beside the best measured candidate');
     $r->assert(!in_array('NEAR', $kept, true), 'while a measurably worse one is narrowed out');
 });
+$r->test('854. GEO-2B — incomplete geography costs precision, never eligibility',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Geography\SellerLocalityCompleteness::class;
+
+    $r->assertSame($S::NONE, $S::precision(null, null, null), 'nothing declared');
+    $r->assertSame($S::REGION, $S::precision(6, null, null), 'region only');
+    $r->assertSame($S::PROVINCE, $S::precision(6, 12, null), 'region and province');
+    $r->assertSame($S::CITY, $S::precision(6, 12, 340), 'the whole hierarchy');
+
+    /* A city with no province is NOT city precision. The ladder walks
+       city → province → region, so a hole in the middle means the province
+       rung abstains while the city rung answers — the seller is compared
+       more finely than its own record supports. */
+    $r->assertSame($S::REGION, $S::precision(6, null, 340),
+        'a city without a province does not buy city precision');
+    $r->assert($S::gaps(6, null, 340) !== [], 'and is reported as a gap');
+    $r->assertSame([], $S::gaps(6, 12, 340), 'while a complete hierarchy has none');
+    $r->assertSame([], $S::gaps(6, null, null), 'and merely unfinished is not a gap');
+
+    /* Zero is not a declaration. The columns are nullable ids and a 0 would
+       be a foreign key to nothing. */
+    $r->assertSame($S::NONE, $S::precision(0, 0, 0), 'zero is absent, not declared');
+
+    $r->assertSame('LOCALITY_SAME_REGION', $S::finestComparison(6, null, null),
+        'region-only sellers can never be compared below region');
+    $r->assertSame('LOCALITY_SAME_CITY', $S::finestComparison(6, 12, 340),
+        'a complete profile reaches every rung');
+    $r->assertSame('LOCALITY_ABSTAINED_UNKNOWN', $S::finestComparison(null, null, null),
+        'and nothing declared abstains');
+
+    /* ── the four answers that must stay "no" (owner decision E-D, seller side) */
+    $r->assert(!$S::blocksEligibility(),
+        'an unfinished profile never makes a cooperative ineligible');
+    $r->assert(!$S::affectsFairness(), 'nor costs it a turn in the fairness queue');
+    $r->assert(!$S::mayInferFromAddress(),
+        'and a missing province is never guessed from the postal address');
+    $r->assert(!$S::isEnforcedAtSave(),
+        'this measures; it is not a validation rule that can refuse a save');
+
+    $r->assertSame(['id_ts_geo_province', 'id_ts_geo_city'], $S::missing(6, null, null),
+        'and it names what is still blank, in the order to fill it');
+});
+
+$r->test('855. The completeness diagnostics fire, and at the right severity',
+function (TestRunner $r) {
+    $repo = new \Twiza\Solidarity\Infrastructure\Persistence\GeographyIntegrityRepository();
+    $keys = [];
+
+    foreach ($repo->runAll() as $c) {
+        $keys[$c['key']] = $c;
+    }
+
+    /* The suite runs against stubs, so the checks may return nothing; what
+       matters is that they are WIRED and carry the right severity when they
+       are present. A check defined and never run reports perfect health for
+       ever. */
+    foreach (['seller_locality_below_region' => 'warning',
+              'seller_locality_hierarchy_gap' => 'error'] as $key => $severity) {
+        if (!isset($keys[$key])) {
+            continue;
+        }
+
+        $r->assertSame($severity, $keys[$key]['severity'],
+            $key . ' carries the severity its meaning deserves');
+    }
+
+    /* Both checks must be REACHABLE from runAll(), or they report perfect
+       health for ever by never reporting anything. Asserted against the
+       source rather than the result, because a stub database legitimately
+       returns nothing for either. */
+    $source = file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/GeographyIntegrityRepository.php');
+    $body = '';
+
+    if (preg_match('/function runAll\(\): array\s*\{(.*?)\n    \}/s', $source, $m)) {
+        $body = $m[1];
+    }
+
+    foreach (['sellerLocalityBelowRegion', 'sellerLocalityHierarchyGap'] as $method) {
+        $r->assert(strpos($body, '$this->' . $method . '()') !== false,
+            $method . ' is actually called by runAll()');
+    }
+});
 exit($r->summary());

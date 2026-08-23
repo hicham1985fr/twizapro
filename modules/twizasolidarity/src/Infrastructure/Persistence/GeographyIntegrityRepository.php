@@ -89,6 +89,8 @@ final class GeographyIntegrityRepository
             $this->localityWithoutProvenance(),
             $this->resolverWritesAddress(),
             $this->observerRequiresLocality(),
+            $this->sellerLocalityBelowRegion(),
+            $this->sellerLocalityHierarchyGap(),
         ];
     }
 
@@ -469,6 +471,56 @@ final class GeographyIntegrityRepository
      *
      * @return array{key:string, severity:string, count:int, sample:string, target:string}
      */
+    /**
+     * Cooperatives that can only ever be compared at region level.
+     *
+     * A WARNING, never an error. An unfinished profile is business data: the
+     * cooperative has done nothing wrong, `LocalityLadder` already abstains
+     * per level so nothing is broken, and turning a blank form field into a
+     * red diagnostic would train everybody to ignore this screen.
+     *
+     * What it makes visible is the COST of leaving it blank — every rung
+     * finer than region is unreachable for these sellers, and once the
+     * adjacency map is sourced they also cannot be told apart from any other
+     * seller in the same region.
+     */
+    private function sellerLocalityBelowRegion(): array
+    {
+        $rows = (array) $this->db->executeS(
+            'SELECT `code`, `id_ts_cooperative`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative`
+              WHERE `active` = 1
+                AND `id_ts_geo_region` IS NOT NULL
+                AND (`id_ts_geo_province` IS NULL OR `id_ts_geo_city` IS NULL)
+              ORDER BY `id_ts_cooperative`');
+
+        return $this->check('seller_locality_below_region', self::SEVERITY_WARNING, $rows, 'code');
+    }
+
+    /**
+     * A hole in the middle of a cooperative's geography.
+     *
+     * A city with no province, or either with no region. `CooperativeValidator`
+     * refuses to CREATE one of these, so any that exist arrived before the
+     * rule or by a path that bypassed it — and unlike an unfinished profile,
+     * this one silently changes what the ladder measures: the province rung
+     * abstains while the city rung answers, so the seller is compared more
+     * finely than its own record supports.
+     *
+     * That is an ERROR, because nobody chose it and nobody can see it.
+     */
+    private function sellerLocalityHierarchyGap(): array
+    {
+        $rows = (array) $this->db->executeS(
+            'SELECT `code`, `id_ts_cooperative`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative`
+              WHERE (`id_ts_geo_city` IS NOT NULL AND `id_ts_geo_province` IS NULL)
+                 OR (`id_ts_geo_city` IS NOT NULL AND `id_ts_geo_region` IS NULL)
+                 OR (`id_ts_geo_province` IS NOT NULL AND `id_ts_geo_region` IS NULL)
+              ORDER BY `id_ts_cooperative`');
+
+        return $this->check('seller_locality_hierarchy_gap', self::SEVERITY_ERROR, $rows, 'code');
+    }
     private function check(string $key, string $severity, array $rows, string $column): array
     {
         $sample = [];

@@ -474,6 +474,8 @@ class DiagnosticsService
             'sim_policy_version_missing' => 'The policy version is absent or does not change with its parameters',
             'sim_duplicate_offers_not_collapsed' => 'A cooperative\'s offers are not collapsed to one fairness identity',
             'sim_check_omitted_from_runall' => 'A simulation-policy check is defined but never run',
+            'seller_locality_below_region' => 'A cooperative can only be compared at region level',
+            'seller_locality_hierarchy_gap' => 'A cooperative declares a city or province without the level above it',
             'portal_trusts_posted_tenant' => 'The cooperative page takes a cooperative or actor identity from the request',
             'portal_controller_decides' => 'Business logic or SQL has moved into the cooperative-facing controller',
             'portal_dispatch_exposes_customer' => 'Customer data appears on a dispatch screen that has no customer',
