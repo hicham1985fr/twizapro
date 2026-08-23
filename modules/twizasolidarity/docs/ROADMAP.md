@@ -2354,3 +2354,144 @@ undetermined party for ever, because this store records cancellation reasons
 nowhere. The next problem is capturing OUTCOME, REASON, PARTY, EVIDENCE, ACTOR
 and TIMESTAMP as six separate facts — and defining the smallest taxonomy that
 fits the real workflow, not one proposed in advance.
+
+---
+
+## ⚠ A gap in this file, recorded rather than quietly filled
+
+Between `P17-B.1A` above and `P17-E0` below, **ten phases closed without a
+roadmap entry**: P17-C, P17-D0, D1, D2, D2.1, D3, D4, D5, D5.0, D6, D6.1, D7,
+D7.1, D8, D8.1, D8.2 and D8.3. Each has its own document in this directory and
+its own ADRs, so nothing is undocumented — but this index stopped being a
+reliable table of contents somewhere around 2026-08-14.
+
+The entries below resume from P17-E0. The missing ones are not backfilled here,
+because writing them now from the phase documents would produce a summary of a
+summary and date it wrongly. `ls docs/P17D*.md` is the honest index for that
+stretch.
+
+---
+
+## P17-E0 — Solidarity allocation policy V1: feature governance ✅ (2026-08-21)
+
+**The vocabulary a V1 allocation policy may read, and the gate that decides —
+`AllocationFeature`, `FeatureAdmissibility`, `SolidarityAllocationPolicyV1`.**
+
+The measurement that governed the phase: of **33 published seller facts for the
+only cooperative, exactly ONE carries a value** — `seller_region_known` — and it
+is a geographic identifier. 24 have an evidence path and no observations; **8
+have no path at all, and every one of those eight is a performance or reputation
+fact.**
+
+So V1 **cannot rank on execution, acceptance, dispatch speed, delivery speed,
+seller fault or rating**. That is the finding, not a gap: the `accepted` /
+`declined` / `fulfilled` assignment states have no writer anywhere, a fulfilment
+row names an order, a reservation and a sales point but **never a cooperative**,
+and the store's review systems rate PRODUCTS.
+
+17 features registered — **10 usable, 7 refused**. A registry entry names its
+governed fact and carries **no verdict of its own**; a test asserts the ABSENCE
+of `admissible`, `verdict` and `refused` keys, because the moment one can be set
+by hand the gate is decorative. Three verdicts, not two: the middle one —
+absence that means UNKNOWN — **abstains** rather than being scored zero, and
+abstention never removes a cooperative from candidacy.
+
+No weights. `hasWeights()` returns false so a reader knows they are absent by
+decision rather than oversight.
+
+**17 226 → 17 371 assertions / 0** · **798 diagnostics / 0 errors** · **12
+mutations, 12 as required** · zero residue. ADR-269, ADR-270, ADR-271.
+
+## P17-E1 — Solidarity V1 offline fairness simulation ✅ (2026-08-21)
+
+**Six lexicographic stages, 25 deterministic scenarios, 6 baselines — and the
+measurements that do not flatter the design.**
+
+`expected_shortfall` recommended for the fairness deficit: stated in assignments
+owed, never divides by zero, and gives a no-exposure cooperative exactly zero.
+Its measured limit is documented rather than patched — at bootstrap the pool
+rate is 0 and every deficit is 0, which is why cold start is a separate stage.
+
+**The findings that matter, including the awkward ones:**
+
+- **On a uniform world V1 is metric-for-metric identical to round robin**
+  (gini 0, starvation 9, repeat 0), and identical to the plain
+  normalised-deficit baseline in *every* scenario tested. Its value lives
+  entirely in the exposure-normalised deficit.
+- **The cold-start threshold was inert at every value swept** (1, 2, 3, 5, 10).
+- **Raw Gini penalises exposure-normalised fairness**, and a lower Gini can
+  simply mean an existing injustice was ignored.
+- **Locality-first** buys up to +75 points of same-city selection, doubles
+  inequality, and makes **withholding your address decisively profitable**
+  (10 / 10 / 0 against an honest remote seller).
+- **A rolling fairness window does not soften the rule, it switches it off** —
+  every window from 10 to 100 erased an inherited imbalance completely.
+
+**21 011 assertions / 0** · **808 diagnostics / 0 errors** · **18 mutations, all
+caught** (three first-pass survivors, each a real hole) · zero residue.
+ADR-272, ADR-273, ADR-274.
+
+Owner decisions E1–E8 returned with quantified recommendations. **Not
+activated:** `TS_ALLOCATION_SHADOW_POLICIES` remains 0.
+
+## GEO-2A / 2F — "nearest region" without a single coordinate ✅ (2026-08-23)
+
+**Owner direction: proximity means "same region, or the nearest region".**
+
+Measured first: `ts_geo_region` carries **no coordinates at all**, and **0 of
+the 1 803 reference cities** carry any either. A distance model would have had
+to begin by inventing twelve numbers.
+
+`RegionAdjacency` needs none. "Do these two regions share a border?" is a
+discrete administrative fact somebody can check on a map, and the full ordering
+is derived from it by breadth-first search as **borders crossed**. It is also
+the better answer: a centroid would rank Dakhla-Oued Ed-Dahab as close to
+Souss-Massa because the desert between them is empty.
+
+**The map is NOT sourced.** `isSourced()` returns false, `VERSION` carries
+`UNSOURCED`, and a test proves no application or controller code consumes it —
+so `LocalityLadder::rank()` returns today exactly what it always returned.
+
+`GEO-2F` graded the ladder. The first implementation had a real collision:
+`SAME_REGION` was 1, so one border computed to 0 — already `KNOWN_DIFFERENT` —
+and **a neighbouring region came out identical to one nobody could measure**,
+precisely the distinction the feature exists to draw. Tiers are now spaced by
+100 so graded distances occupy 99…88, and a test asserts they can never
+coincide again.
+
+**11 mutations, all caught.** ADR pending on sourcing.
+
+## GEO-2B — incomplete geography costs precision, never eligibility ✅ (2026-08-23)
+
+**The brief was "require cooperatives to declare province and city". Measured,
+making the columns mandatory is both unnecessary and harmful.**
+
+`CooperativeValidator` **already** enforces the full hierarchy when the fields
+are supplied. `LocalityLadder` **already** abstains per level. Nothing is
+unguarded and nothing is broken — the values are simply absent. Making them
+mandatory would block the next save of every existing cooperative, including
+saves with nothing to do with geography.
+
+`SellerLocalityCompleteness` measures and reports instead. Two severities,
+because they are two different situations:
+
+| check | severity | why |
+|---|---|---|
+| `seller_locality_below_region` | **warning** | an unfinished profile — the cooperative has done nothing wrong |
+| `seller_locality_hierarchy_gap` | **error** | a city with no province: nobody chose it and nobody can see it |
+
+A city without a province is **not** city precision — the ladder walks
+city → province → region, so a hole in the middle means the seller is compared
+more finely than its own record supports.
+
+**9 mutations: 7 caught, 2 survived and exposed a test that could not fire** —
+it read severity from `runAll()`, which returns empty against the stub database,
+so it skipped both keys and asserted nothing. Re-asserted from source; both
+re-caught.
+
+**21 258 assertions / 0** · **810 diagnostics / 0 errors / 6 warnings** (the
+sixth is `PILOT-001` itself, correctly).
+
+**Open, and blocking the value of all three phases:** the twelve-region
+adjacency needs owner verification or an authoritative source, and `PILOT-001`
+needs its province and city. Neither is engineering work.

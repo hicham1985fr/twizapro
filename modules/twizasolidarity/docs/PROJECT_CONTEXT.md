@@ -218,3 +218,64 @@ as written because history is not rewritten; this paragraph is the correction.
 
 **Phase numbering:** `PRODUCT-Px`, `EXEC-Px` and now `SSP-x`. See
 `P19_5_ROADMAP_NAMESPACE.md` and `SSP_BOUNDARIES.md`.
+
+---
+
+## Where the module actually stands — measured 2026-08-23
+
+**Nineteen phases, 202 documents, 277 ADRs, module 1.21.0 / schema 31.** The
+architecture is close to complete: stock, reservations, receiving, dispatch,
+settlements, returns, geography, the cooperative portal, eligibility,
+allocation — all built and tested.
+
+**The operational measurement says something else:**
+
+| | |
+|---|---|
+| cooperatives | **1** |
+| offers | **1** |
+| order-line assignments | **0** |
+| allocation opportunities / candidates | 7 / **0** |
+| dispatches · receptions · fulfilments | 0 · 0 · 0 |
+| settlements · outcomes · shadow runs | 0 · 0 · 0 |
+| mode | `observe` — everything watches, nothing decides |
+
+**The module is built and has not started.** What remains is far less
+engineering than 202 documents suggest.
+
+### The constraint above every phase
+
+All seven observed opportunities carry **zero candidates**, and not because of a
+defect: the ordered products were 1242, 1255, 1258, 1267 and 2137 while the only
+offer covers 1253. **With one cooperative there is no allocation problem** — any
+policy, however carefully reasoned, selects the only candidate.
+
+P17-E1 measured the consequence directly: on a uniform world the V1 policy is
+metric-for-metric identical to round robin. Its machinery earns its place only
+once cooperatives differ in exposure or history.
+
+**Onboarding a second cooperative with an offer on a product people actually
+order would produce more evidence than six more engineering phases.**
+
+### What is blocked on a decision rather than on code
+
+- **P17-E1 / E1–E8** — V1 policy parameters, each returned with a quantified
+  recommendation. Two need a real decision rather than assent: the bootstrap
+  behaviour of the deficit formula, and whether V1's complexity is warranted at
+  today's scale.
+- **The twelve-region adjacency** (GEO-2A) is unsourced by design and inert
+  until verified.
+- **`PILOT-001` has a region and no province or city**, so locality can only
+  ever be compared at region level.
+- **Tax** — 16 of 16 active products sit on a US demo tax group, which blocks
+  every financial path. Business data; must not be corrected automatically.
+
+### Two operational facts that are not in this repository
+
+The production database was wiped on 2026-08-22 and restored under a **new
+name** — `u811419378_solida`, not `u811419378_shoppro`. Recovery depended on a
+dump taken 46 minutes earlier by coincidence, not by a backup schedule.
+
+**There is still no isolated test environment.** Every phase in this document
+was verified against the live shop. That is the most serious operational item
+on the list, and it should precede any widening of autonomous work.
