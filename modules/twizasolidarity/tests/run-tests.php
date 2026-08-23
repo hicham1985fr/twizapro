@@ -32538,4 +32538,121 @@ function (TestRunner $r) {
     $r->assertSame(0, $sc['world'][0]->assignments->value(),
         'and the seeded world is untouched by either run');
 });
+/* ══════════════════════════════════════════════════════════════════════════
+   GEO-2A — "nearest region" without a single coordinate.
+
+   These tests verify STRUCTURE, not geography. They catch a mistyped border;
+   they cannot catch a border that is wrong on the ground, and the class says
+   so itself by reporting isSourced() === false.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('848. The region adjacency map is structurally sound',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+
+    $r->assertSame(12, count($A::borders()), 'all twelve regions are present');
+    $r->assertSame([], $A::asymmetricBorders(),
+        'every border is admitted by both sides — the commonest typo here');
+    $r->assertSame([], $A::malformedEntries(),
+        'no region borders itself, duplicates an edge, or names a region that does not exist');
+    $r->assert($A::isConnected(),
+        'the country is one connected whole, so no region silently returns UNKNOWN');
+
+    /* Region ids must line up with ISO 3166-2:MA, which is what the geography
+       table stores. If they ever drift, every distance is quietly wrong. */
+    foreach (array_keys($A::borders()) as $id) {
+        $r->assert($id >= 1 && $id <= 12, 'region id ' . $id . ' is within MA-01..MA-12');
+    }
+});
+
+$r->test('849. Distance is symmetric, reflexive and honest about the unknown',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+
+    $r->assertSame($A::SAME, $A::distance(6, 6), 'a region is zero borders from itself');
+
+    /* Symmetry over every pair, not a sample: the map is small enough to
+       check exhaustively, so there is no reason to check it partially. */
+    foreach (array_keys($A::borders()) as $a) {
+        foreach (array_keys($A::borders()) as $b) {
+            $r->assertSame($A::distance($a, $b), $A::distance($b, $a),
+                'distance ' . $a . '↔' . $b . ' reads the same in both directions');
+        }
+    }
+
+    /* UNKNOWN is null and never a large number. A caller that received 999
+       would sort it as "very far" rather than "not comparable", which is the
+       same defect FeatureValue exists to prevent elsewhere in the module. */
+    $r->assertSame($A::UNKNOWN, $A::distance(null, 6), 'an unknown side yields UNKNOWN');
+    $r->assertSame($A::UNKNOWN, $A::distance(6, null), 'in either position');
+    $r->assertSame($A::UNKNOWN, $A::distance(6, 99), 'and so does a region that does not exist');
+    $r->assertSame(null, $A::UNKNOWN, 'UNKNOWN is null, never a sentinel integer');
+});
+
+$r->test('850. Nearness is ordered, complete and reproducible',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+
+    /* From Casablanca-Settat, where the only real cooperative sits. */
+    $near = $A::nearestTo(6);
+
+    $r->assertSame(12, count($near), 'every region is reachable from Casablanca-Settat');
+    $r->assertSame(6, array_key_first($near), 'and the nearest region is its own');
+    $r->assertSame(0, $near[6], 'at zero borders');
+
+    /* Monotonic: the list never gets nearer as it goes on. */
+    $previous = -1;
+    foreach ($near as $id => $d) {
+        $r->assert($d >= $previous, 'region ' . $id . ' is not nearer than the one before it');
+        $previous = $d;
+    }
+
+    /* The three regions that share a border with Casablanca-Settat. */
+    foreach ([4, 5, 7] as $neighbour) {
+        $r->assert($A::areAdjacent(6, $neighbour), 'region ' . $neighbour . ' borders Casablanca-Settat');
+        $r->assertSame(1, $near[$neighbour], 'and is exactly one border away');
+    }
+
+    $r->assert(!$A::areAdjacent(6, 12), 'while Dakhla-Oued Ed-Dahab does not');
+
+    /* Reproducible: the same question twice gives the same sequence, because
+       an allocation decision has to be explainable after the fact. */
+    $r->assertSame(json_encode($near), json_encode($A::nearestTo(6)), 'asked twice, answered identically');
+    $r->assertSame([], $A::nearestTo(null), 'and an unknown region ranks nothing');
+});
+
+$r->test('851. Unsourced geography cannot reach an operational path',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+
+    /* GEO-DATA-1B set this module's norm: geographic data carries its source
+       or it does not ship. The adjacency is assembled from the 2015
+       territorial division and has NOT been confirmed against an
+       authoritative reference, so it says so — and this test is what stops a
+       later phase consuming it by accident. */
+    $r->assert(!$A::isSourced(),
+        'the adjacency is not yet sourced, and admits it');
+    $r->assert(strpos($A::VERSION, 'UNSOURCED') !== false,
+        'the version string carries the warning too, so a stored result is self-describing');
+
+    /* Nothing outside the domain may read it while that is true. */
+    $roots = [_PS_MODULE_DIR_ . 'twizasolidarity/src/Application',
+              _PS_MODULE_DIR_ . 'twizasolidarity/controllers'];
+    $offenders = [];
+
+    foreach ($roots as $root) {
+        if (!is_dir($root)) { continue; }
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root));
+        foreach ($it as $file) {
+            if (!$file->isFile() || $file->getExtension() !== 'php') { continue; }
+            $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents($file->getPathname()));
+            if (strpos($code, 'Region' . 'Adjacency') !== false) {
+                $offenders[] = $file->getBasename();
+            }
+        }
+    }
+
+    $r->assertSame([], $offenders,
+        'no application or controller code consumes the unsourced map yet');
+});
 exit($r->summary());
