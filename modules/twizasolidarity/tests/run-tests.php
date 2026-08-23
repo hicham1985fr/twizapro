@@ -32655,4 +32655,101 @@ function (TestRunner $r) {
     $r->assertSame([], $offenders,
         'no application or controller code consumes the unsourced map yet');
 });
+$r->test('852. GEO-2F — the locality ladder grades distance, but only once sourced',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $L = \Twiza\Solidarity\Simulation\V1\LocalityLadder::class;
+    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+
+    /* Customer in Casablanca-Settat, region 6. */
+    $o = new $O('T852', 'P1', 1, 'CITY-1', 'PROV-1', '6');
+    $seller = static function (string $region) use ($C) {
+        return $C::of('S' . $region, 0, 0, null, 'CITY-9', 'PROV-9', $region, 2, 10);
+    };
+
+    /* ── TODAY: the map is unsourced, so nothing changed ────────────── */
+    $r->assert(!$A::isSourced(), 'the map is still unsourced');
+
+    foreach (['4', '7', '3', '2', '12'] as $elsewhere) {
+        $r->assertSame($L::KNOWN_DIFFERENT, $L::rank($seller($elsewhere), $o),
+            'region ' . $elsewhere . ' is simply "different" while the map is unverified');
+    }
+
+    $r->assertSame($L::SAME_REGION, $L::rank($seller('6'), $o),
+        'and a matching region is unaffected either way');
+
+    /* ── ONCE SOURCED: graded by borders crossed ─────────────────────── */
+    $r->assertSame($L::SAME_REGION, $L::gradedRank($seller('6'), $o), 'same region stays top');
+
+    foreach ([['4', 1], ['7', 1], ['3', 2], ['2', 3], ['10', 3], ['12', 5]] as [$region, $borders]) {
+        $r->assertSame($L::SAME_REGION - $borders, $L::gradedRank($seller($region), $o),
+            'region ' . $region . ' grades to ' . $borders . ' border(s)');
+        $r->assertSame('LOCALITY_REGION_PLUS_' . $borders,
+            $L::label($L::SAME_REGION - $borders), 'and labels itself readably');
+    }
+
+    /* ── THE COLLISION THAT THE FIRST ATTEMPT HAD ────────────────────── */
+    $r->assert($L::SAME_REGION - 1 !== $L::KNOWN_DIFFERENT,
+        'a neighbouring region is NOT the same rank as an unmeasurable one — '
+        . 'the tier spacing exists precisely to keep those apart');
+    $r->assert($L::SAME_REGION - 12 > $L::KNOWN_DIFFERENT,
+        'and even the furthest measurable region outranks an unmeasured one, '
+        . 'because unmeasured is not "very far", it is unknown');
+
+    /* An unknown region id is measured as different, never graded. */
+    $r->assertSame($L::KNOWN_DIFFERENT, $L::gradedRank($seller('99'), $o),
+        'a region the map has never heard of falls to the floor');
+
+    /* ── ABSTENTION IS UNTOUCHED BY ALL OF THIS (owner decision E-D) ─── */
+    $noGeo = $C::of('BLANK', 0, 0, null, null, null, null, 2, 10);
+    $r->assertSame($L::ABSTAIN, $L::rank($noGeo, $o), 'unknown geography still abstains');
+    $r->assertSame($L::ABSTAIN, $L::gradedRank($noGeo, $o), 'in graded mode too');
+    $r->assertSame(null, $L::ABSTAIN, 'and abstention is still null, never a number');
+
+    /* The ordering the whole feature exists to produce. */
+    $order = [];
+    foreach (['6', '4', '3', '2', '12', '99'] as $region) {
+        $order[$region] = $L::gradedRank($seller($region), $o);
+    }
+    $sorted = $order;
+    arsort($sorted);
+    /* PHP casts numeric string keys to integers, so the expectation is
+       written as integers — the first version compared strings and failed
+       for a reason that had nothing to do with geography. */
+    $r->assertSame([6, 4, 3, 2, 12, 99], array_keys($sorted),
+        'nearest to furthest: same, 1 border, 2, 3, 5, then unmeasured');
+});
+
+$r->test('853. Grading never disturbs a candidate that already matched',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $L = \Twiza\Solidarity\Simulation\V1\LocalityLadder::class;
+
+    $o = new $O('T853', 'P1', 1, 'CITY-1', 'PROV-1', '6');
+
+    /* City and province matches sit above every graded distance, so a seller
+       in the customer's own city can never be beaten by one merely in a
+       neighbouring region — which would be the obvious way to break this. */
+    $sameCity = $C::of('CITY', 0, 0, null, 'CITY-1', 'PROV-1', '6', 2, 10);
+    $sameProv = $C::of('PROV', 0, 0, null, 'CITY-8', 'PROV-1', '6', 2, 10);
+    $oneBorder = $C::of('NEAR', 0, 0, null, 'CITY-9', 'PROV-9', '4', 2, 10);
+
+    $r->assertSame($L::SAME_CITY, $L::gradedRank($sameCity, $o), 'same city ranks top');
+    $r->assertSame($L::SAME_PROVINCE, $L::gradedRank($sameProv, $o), 'same province next');
+    $r->assert($L::gradedRank($sameProv, $o) > $L::gradedRank($oneBorder, $o),
+        'and a neighbouring region never outranks the customer\'s own province');
+    $r->assert($L::SAME_REGION > $L::SAME_REGION - 1,
+        'nor does a neighbour outrank the region itself');
+
+    /* narrow() still keeps abstainers and never eliminates them (E-D). */
+    $blank = $C::of('BLANK', 0, 0, null, null, null, null, 2, 10);
+    $kept = array_map(static function ($c) { return $c->cooperativeId; },
+        $L::narrow([$sameCity, $oneBorder, $blank], $o)['kept']);
+
+    $r->assert(in_array('BLANK', $kept, true), 'the abstainer survives the stage');
+    $r->assert(in_array('CITY', $kept, true), 'beside the best measured candidate');
+    $r->assert(!in_array('NEAR', $kept, true), 'while a measurably worse one is narrowed out');
+});
 exit($r->summary());

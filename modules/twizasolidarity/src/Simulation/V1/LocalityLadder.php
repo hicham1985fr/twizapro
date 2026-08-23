@@ -29,13 +29,34 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Simulation\V1;
 
+use Twiza\Solidarity\Domain\Geography\RegionAdjacency;
+
 final class LocalityLadder
 {
-    /* Ranks. Higher is closer. Never summed with anything. */
-    public const SAME_CITY = 3;
-    public const SAME_PROVINCE = 2;
-    public const SAME_REGION = 1;
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  Ranks. Higher is closer. Never summed with anything.            │
+       │                                                                  │
+       │  The tiers are spaced by 100 so that graded border distances can │
+       │  occupy 99…88, strictly between SAME_REGION and KNOWN_DIFFERENT. │
+       │                                                                  │
+       │  The first attempt spaced them by 1, and one border away then    │
+       │  computed to exactly KNOWN_DIFFERENT — a neighbouring region and │
+       │  a region nobody could measure came out identical, which is the  │
+       │  precise distinction this feature exists to draw.                │
+       └──────────────────────────────────────────────────────────────────┘ */
+    public const SAME_CITY = 300;
+    public const SAME_PROVINCE = 200;
+    public const SAME_REGION = 100;
+
+    /**
+     * Both sides known, different regions, and HOW FAR is not measurable.
+     *
+     * The floor of the measured scale, below every graded distance. It is not
+     * "very far" — it is unmeasured, and it must never outrank a region we
+     * did measure as five borders away.
+     */
     public const KNOWN_DIFFERENT = 0;
+
 
     /** Not a rank. A refusal to be ranked. */
     public const ABSTAIN = null;
@@ -79,10 +100,67 @@ final class LocalityLadder
             }
         }
 
+        if (!$anyComparable) {
+            return self::ABSTAIN;
+        }
+
         /* Comparable at some level and matching at none: genuinely elsewhere.
-           That is a MEASUREMENT, and it ranks last — unlike an abstention,
-           which is not a measurement at all. */
-        return $anyComparable ? self::KNOWN_DIFFERENT : self::ABSTAIN;
+           That is a MEASUREMENT and it ranks below every match — unlike an
+           abstention, which is not a measurement at all.
+
+           HOW FAR elsewhere is a further question, and it is only asked when
+           the adjacency map has been confirmed against a source. Until then
+           this returns exactly what it always returned, so an unverified map
+           cannot change a single outcome. */
+        return self::gradeDifference($c, $o, RegionAdjacency::isSourced());
+    }
+
+    /**
+     * The graded answer, asked directly.
+     *
+     * Separate from `rank()` so the grading can be exercised by tests while
+     * the map is still unsourced. A test that had to flip the real sourcing
+     * flag to reach this code would be a test that switches on the thing it
+     * is meant to be checking.
+     */
+    public static function gradedRank(AllocationCandidate $c, AllocationOpportunity $o): ?int
+    {
+        $plain = self::rank($c, $o);
+
+        if ($plain !== self::KNOWN_DIFFERENT) {
+            return $plain;
+        }
+
+        return self::gradeDifference($c, $o, true);
+    }
+
+    /**
+     * Turn "somewhere else" into "how far else".
+     *
+     * One border below SAME_REGION, two below that, and so on — landing in
+     * the 99…88 band the tier spacing reserves. Morocco has twelve regions,
+     * so the deepest possible answer is well inside it.
+     */
+    private static function gradeDifference(
+        AllocationCandidate $c,
+        AllocationOpportunity $o,
+        bool $mayGrade
+    ): int {
+        if (!$mayGrade || !$c->region->isComparable() || $o->customerRegion === null) {
+            return self::KNOWN_DIFFERENT;
+        }
+
+        $borders = RegionAdjacency::distance(
+            (int) $c->region->value(), (int) $o->customerRegion);
+
+        if ($borders === RegionAdjacency::UNKNOWN || $borders < 1) {
+            /* Either the map does not know one of these regions, or it says
+               zero borders for two regions that did not match by name — a
+               contradiction rather than a distance. Both are unmeasured. */
+            return self::KNOWN_DIFFERENT;
+        }
+
+        return self::SAME_REGION - $borders;
     }
 
     public static function label(?int $rank): string
@@ -92,7 +170,11 @@ final class LocalityLadder
             case self::SAME_PROVINCE: return 'LOCALITY_SAME_PROVINCE';
             case self::SAME_REGION: return 'LOCALITY_SAME_REGION';
             case self::KNOWN_DIFFERENT: return 'LOCALITY_KNOWN_DIFFERENT';
-            default: return 'LOCALITY_ABSTAINED_UNKNOWN';
+            case self::ABSTAIN: return 'LOCALITY_ABSTAINED_UNKNOWN';
+            default:
+                /* A graded distance: SAME_REGION - borders. Named by the
+                   number of borders so a reason trace stays readable. */
+                return 'LOCALITY_REGION_PLUS_' . (self::SAME_REGION - $rank);
         }
     }
 
