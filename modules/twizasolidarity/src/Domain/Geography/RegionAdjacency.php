@@ -26,19 +26,21 @@
  * It is also explainable, which the allocation policy requires: "your region is
  * two borders from the customer's" is a sentence a cooperative can be told.
  *
- * ⚠ THE ADJACENCY BELOW IS NOT YET SOURCED
+ * PROVENANCE
  *
  * GEO-DATA-1B established this module's norm: geographic data carries its
- * source or it does not ship. This map is assembled from the 2015 territorial
- * division and is offered for VERIFICATION, not as a sourced fact. Until an
- * owner or an authoritative reference confirms it, `isSourced()` returns false
- * and nothing operational may consume it.
+ * source or it does not ship. This map was assembled from the 2015 territorial
+ * division, shipped INERT with `isSourced()` returning false, and confirmed by
+ * the owner on 2026-08-23. `SOURCE` records that; `isSourced()` reports it.
  *
- * What CAN be verified without a source is the map's structure, and the tests
- * do exactly that: symmetry, no self-borders, all twelve present, one connected
- * country, and every code matching ISO 3166-2:MA. Those catch a typo; they
- * cannot catch a genuinely wrong border, and this docblock says so rather than
- * letting a green suite imply otherwise.
+ * What the TESTS verify is still only structure — symmetry, no self-borders,
+ * all twelve present, one connected country. Those catch a typo and **cannot
+ * catch a genuinely wrong border**. The confirmation above is what covers that,
+ * and it is a human claim rather than a computed one. Nothing in a green suite
+ * should be read as independent evidence that these borders are right.
+ *
+ * If the territorial division changes, this map is wrong until somebody says
+ * otherwise: bump `VERSION`, restate `SOURCE`, and re-verify.
  *
  * @license Proprietary
  */
@@ -49,7 +51,18 @@ namespace Twiza\Solidarity\Domain\Geography;
 
 final class RegionAdjacency
 {
-    public const VERSION = 'geo2-region-adjacency-0.1.0-UNSOURCED';
+    public const VERSION = 'geo2-region-adjacency-1.0.0';
+
+    /**
+     * WHO confirmed this map, and WHEN.
+     *
+     * "Sourced" is not a boolean somebody set; it is a claim with an author.
+     * Recording the author here means a future reader can weigh the claim
+     * instead of inheriting it, and can see how old it is — Morocco's
+     * territorial division has changed before and will change again.
+     */
+    public const SOURCE = 'Owner verification, 2026-08-23, against the 2015 '
+        . 'territorial division (ISO 3166-2:MA, twelve regions).';
 
     /** Same region: nothing is nearer. */
     public const SAME = 0;
@@ -84,15 +97,16 @@ final class RegionAdjacency
     }
 
     /**
-     * Has the adjacency been confirmed against an authoritative source?
+     * Has the adjacency been confirmed by somebody with standing?
      *
-     * NO. Returning false is what keeps this out of any operational path until
-     * somebody with standing checks it — the same shape as
-     * `SolidarityAllocationPolicyV1::isOperational()`.
+     * YES, since 2026-08-23 — see `SOURCE` for who and against what. While
+     * this returned false the map was built, tested and completely inert;
+     * `LocalityLadder::rank()` returned exactly what it had always returned.
+     * Flipping it is the whole activation, and it is one line on purpose.
      */
     public static function isSourced(): bool
     {
-        return false;
+        return true;
     }
 
     /**

@@ -32621,41 +32621,40 @@ function (TestRunner $r) {
     $r->assertSame([], $A::nearestTo(null), 'and an unknown region ranks nothing');
 });
 
-$r->test('851. Unsourced geography cannot reach an operational path',
+$r->test('851. Sourced geography carries WHO said so, not just a boolean',
 function (TestRunner $r) {
     $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
 
-    /* GEO-DATA-1B set this module's norm: geographic data carries its source
-       or it does not ship. The adjacency is assembled from the 2015
-       territorial division and has NOT been confirmed against an
-       authoritative reference, so it says so — and this test is what stops a
-       later phase consuming it by accident. */
-    $r->assert(!$A::isSourced(),
-        'the adjacency is not yet sourced, and admits it');
-    $r->assert(strpos($A::VERSION, 'UNSOURCED') !== false,
-        'the version string carries the warning too, so a stored result is self-describing');
+    /* The map shipped inert on 2026-08-23 and was confirmed by the owner the
+       same day. What is asserted here is not that the borders are RIGHT —
+       no test can establish that — but that the claim has an author and a
+       date, so a future reader can weigh it instead of inheriting it. */
+    $r->assert($A::isSourced(), 'the adjacency has been confirmed');
+    $r->assert(defined($A . '::SOURCE'), 'and the confirmation names its author');
+    $r->assert(strlen(trim($A::SOURCE)) > 30,
+        'with enough detail to be checked again: ' . $A::SOURCE);
+    $r->assert(preg_match('/\d{4}-\d{2}-\d{2}/', $A::SOURCE) === 1,
+        'including a date, because a territorial division can change');
 
-    /* Nothing outside the domain may read it while that is true. */
-    $roots = [_PS_MODULE_DIR_ . 'twizasolidarity/src/Application',
-              _PS_MODULE_DIR_ . 'twizasolidarity/controllers'];
-    $offenders = [];
+    /* A sourced map must not still be calling itself unsourced. */
+    $r->assert(strpos($A::VERSION, 'UNSOURCED') === false,
+        'the version no longer carries the warning');
+    $r->assertSame('geo2-region-adjacency-1.0.0', $A::VERSION,
+        'and the version moved when the meaning did');
 
-    foreach ($roots as $root) {
-        if (!is_dir($root)) { continue; }
-        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root));
-        foreach ($it as $file) {
-            if (!$file->isFile() || $file->getExtension() !== 'php') { continue; }
-            $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents($file->getPathname()));
-            if (strpos($code, 'Region' . 'Adjacency') !== false) {
-                $offenders[] = $file->getBasename();
-            }
-        }
-    }
-
-    $r->assertSame([], $offenders,
-        'no application or controller code consumes the unsourced map yet');
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  WHAT THIS TEST DOES NOT PROVE, STATED SO NOBODY INFERS IT.      │
+       │                                                                  │
+       │  The structural checks in test 848 catch a mistyped border. They │
+       │  cannot catch a border that is wrong on the ground. A green      │
+       │  suite is not independent evidence about Moroccan geography —    │
+       │  the SOURCE constant is the only evidence, and it is a human     │
+       │  claim.                                                          │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $r->assertSame([], $A::asymmetricBorders(), 'the structure still holds after activation');
+    $r->assert($A::isConnected(), 'and the country is still one whole');
 });
-$r->test('852. GEO-2F — the locality ladder grades distance, but only once sourced',
+$r->test('852. GEO-2F — the locality ladder grades distance by borders crossed',
 function (TestRunner $r) {
     $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
     $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
@@ -32668,18 +32667,33 @@ function (TestRunner $r) {
         return $C::of('S' . $region, 0, 0, null, 'CITY-9', 'PROV-9', $region, 2, 10);
     };
 
-    /* ── TODAY: the map is unsourced, so nothing changed ────────────── */
-    $r->assert(!$A::isSourced(), 'the map is still unsourced');
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE MAP WAS CONFIRMED ON 2026-08-23, SO rank() NOW GRADES.      │
+       │                                                                  │
+       │  Until then this block asserted the opposite — that every        │
+       │  non-matching region came back as a flat KNOWN_DIFFERENT — and   │
+       │  it FAILED the moment isSourced() flipped. That failure was the  │
+       │  activation working: one line changed a domain constant and the  │
+       │  ladder's public entry point started answering differently.      │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $r->assert($A::isSourced(), 'the map is confirmed');
 
-    foreach (['4', '7', '3', '2', '12'] as $elsewhere) {
-        $r->assertSame($L::KNOWN_DIFFERENT, $L::rank($seller($elsewhere), $o),
-            'region ' . $elsewhere . ' is simply "different" while the map is unverified');
+    foreach ([['4', 1], ['7', 1], ['3', 2], ['2', 3], ['12', 5]] as [$elsewhere, $borders]) {
+        $r->assertSame($L::SAME_REGION - $borders, $L::rank($seller($elsewhere), $o),
+            'region ' . $elsewhere . ' now grades to ' . $borders . ' border(s) through rank()');
     }
 
     $r->assertSame($L::SAME_REGION, $L::rank($seller('6'), $o),
         'and a matching region is unaffected either way');
 
-    /* ── ONCE SOURCED: graded by borders crossed ─────────────────────── */
+    /* rank() and gradedRank() must agree now that the map is sourced —
+       otherwise one of them is reading a different world. */
+    foreach (['6', '4', '3', '2', '12', '99'] as $region) {
+        $r->assertSame($L::rank($seller($region), $o), $L::gradedRank($seller($region), $o),
+            'rank() and gradedRank() agree for region ' . $region);
+    }
+
+    /* ── the graded scale, asserted directly ─────────────────────────── */
     $r->assertSame($L::SAME_REGION, $L::gradedRank($seller('6'), $o), 'same region stays top');
 
     foreach ([['4', 1], ['7', 1], ['3', 2], ['2', 3], ['10', 3], ['12', 5]] as [$region, $borders]) {
