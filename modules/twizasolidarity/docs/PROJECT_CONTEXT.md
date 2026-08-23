@@ -265,8 +265,11 @@ order would produce more evidence than six more engineering phases.**
   today's scale.
 - **The twelve-region adjacency** (GEO-2A) is unsourced by design and inert
   until verified.
-- **`PILOT-001` has a region and no province or city**, so locality can only
-  ever be compared at region level.
+- **`PILOT-001` now carries a DECLARED pilot location** (Casablanca, province
+  106, city 2299) so the locality ladder can be exercised end to end. It is a
+  fixture — no ICE, no registration number, no address — and the declaration
+  is recorded as pilot data in ROADMAP.md, not as a discovered fact. **No
+  real cooperative has any geography below region.**
 - **Tax** — 16 of 16 active products sit on a US demo tax group, which blocks
   every financial path. Business data; must not be corrected automatically.
 

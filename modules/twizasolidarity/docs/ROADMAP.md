@@ -2495,3 +2495,56 @@ sixth is `PILOT-001` itself, correctly).
 **Open, and blocking the value of all three phases:** the twelve-region
 adjacency needs owner verification or an authoritative source, and `PILOT-001`
 needs its province and city. Neither is engineering work.
+
+### GEO-2B follow-up — PILOT-001 given a DECLARED pilot location (2026-08-23)
+
+**These are pilot data, deliberately declared. They are not a discovered fact
+about a real cooperative, and nothing should later read them as one.**
+
+`PILOT-001` is a fixture, and the evidence is unambiguous: `legal_name` is
+literally *"Coopérative Pilote TWIZA"*, and `ice`, `registration_number`,
+`tax_identifier`, `address_line1`, `postal_code`, `phone` and `email` are all
+NULL. An **ICE is legally mandatory** for a registered Moroccan cooperative.
+Its sales point `PILOT-SP-001` carries no city either, and the shop's own
+configuration has no address to derive one from.
+
+So it had no province and no city **because it is not in a place**. Filling
+them in from any inference would have been fabrication — which is exactly what
+`SellerLocalityCompleteness::mayInferFromAddress()` returns false to prevent,
+and why `latitude`/`longitude` are governance-owned.
+
+The owner therefore DECLARED one, so the locality feature could be exercised
+end to end before a second cooperative exists:
+
+| | |
+|---|---|
+| region | 6 — Casablanca-Settat *(unchanged)* |
+| province | **106 — Casablanca** |
+| city | **2299 — Casablanca** |
+
+Run through `CooperativeValidator` before writing: **zero errors of any kind**,
+hierarchy coherent (province 106 → region 6, city 2299 → region 6 and province
+106). Backed up first. Two columns on one row; `ice`, `registration_number`,
+`tax_identifier`, `address_line1`, `status` and `active` all untouched, and the
+`WHERE` clause pinned `id_ts_geo_region = 6` so the region could not move.
+
+**Effect, measured:**
+
+```
+precision  region → city          finest  LOCALITY_SAME_CITY
+seller_locality_below_region      1 → 0    (810 checks · 0 errors · 5 warnings)
+```
+
+| customer | ladder answers |
+|---|---|
+| in Casablanca | `LOCALITY_SAME_CITY` |
+| elsewhere in Casablanca-Settat | `LOCALITY_SAME_REGION` |
+| in Marrakech-Safi | `LOCALITY_KNOWN_DIFFERENT` |
+| city unknown | `LOCALITY_SAME_REGION` — abstains at city, compares at region |
+
+That last row is owner decision E-D working: an unresolved customer city costs
+precision and nothing else.
+
+**What this does NOT mean.** The warning going quiet is not evidence that the
+marketplace has usable seller geography — it has one declared fixture. The
+first real cooperative supplies its own location, from its own record.
