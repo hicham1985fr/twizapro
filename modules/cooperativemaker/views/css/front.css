@@ -696,6 +696,39 @@ body.lang-rtl .coop-landing .cl-repfoot__col:last-child .cl-mini{ flex-direction
 .coop-detail .cd-empty .cd-arr{ transition:transform .35s var(--ease); }
 .coop-detail .cd-empty .btn:hover .cd-arr{ transform:translateX(4px); }
 
+/* ---------- 3 · D'AUTRES COOPÉRATIVES ---------- */
+.coop-detail .cd-more__head{
+  display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap;
+}
+.coop-detail .cd-more__head .section-head h2{ font-size:clamp(24px,2.8vw,36px); }
+.coop-detail .cd-more__grid{
+  margin-top:clamp(28px,3.4vw,42px);
+  display:grid; grid-template-columns:repeat(4,1fr); gap:18px;
+}
+.coop-detail .cd-coop{
+  background:var(--white); border:1px solid var(--line); border-radius:var(--radius);
+  box-shadow:var(--shadow-sm); padding:24px 18px; text-align:center;
+  display:flex; flex-direction:column; align-items:center; gap:12px;
+  transition:border-color .25s var(--ease), box-shadow .25s var(--ease), transform .2s var(--ease);
+}
+.coop-detail .cd-coop:hover{
+  border-color:var(--orange); box-shadow:var(--shadow); transform:translateY(-2px);
+}
+/* contain again — same 250×250 logos as the medallion above */
+.coop-detail .cd-coop__logo{
+  width:72px; height:72px; border-radius:50%; object-fit:contain;
+  background:#fff; padding:6px; border:1px solid var(--line-2);
+}
+/* flex:1 so the count sits on the card's floor. Cooperative names run from one
+   word to « La coopérative Afaq pour le développement artisanal féminin », and
+   without this the count follows the name up and the row's four baselines
+   disagree. */
+.coop-detail .cd-coop__name{
+  flex:1; display:flex; align-items:center;
+  font-family:var(--font-head); font-weight:600; font-size:15.5px; line-height:1.3; color:var(--ink);
+}
+.coop-detail .cd-coop__n{ font-size:12.5px; color:var(--muted); }
+
 /* ---------- RTL ---------- */
 body.lang-rtl .coop-detail .cd-arr{ transform:scaleX(-1); }
 body.lang-rtl .coop-detail .cd-id__back:hover .cd-arr{ transform:scaleX(-1) translateX(-4px); }
@@ -708,4 +741,8 @@ body.lang-rtl .coop-detail .cd-empty .btn:hover .cd-arr{ transform:scaleX(-1) tr
   .coop-detail .cd-id__card{ max-width:260px; }
   .coop-detail .cd-id__prose{ margin-inline:auto; }
   .coop-detail .cd-id__cta{ justify-content:center; }
+  .coop-detail .cd-more__grid{ grid-template-columns:repeat(2,1fr); }
+}
+@media (max-width:560px){
+  .coop-detail .cd-more__grid{ grid-template-columns:1fr; }
 }

@@ -9,6 +9,9 @@ class CooperativemakerDetailModuleFrontController extends ModuleFrontController
 {
     public $php_self = 'cooperativemaker-detail';
 
+    /** How many other cooperatives the page suggests at its foot. */
+    const RELATED_LIMIT = 4;
+
     /**
      * The detail page is driven by the ?id_cooperative= query parameter.
      * PrestaShop's default canonical redirect rebuilds a "clean" URL without
@@ -46,6 +49,7 @@ class CooperativemakerDetailModuleFrontController extends ModuleFrontController
             'cooperative' => $prepared[0],
             'products' => $products,
             'products_count' => count($products),
+            'related_coops' => $this->getRelatedCooperatives((int) $cooperative->id),
             'list_url' => $this->module->getListUrl(),
         ]);
 
@@ -101,6 +105,32 @@ class CooperativemakerDetailModuleFrontController extends ModuleFrontController
         return $out;
     }
 
+    /**
+     * Four other cooperatives for the foot of the page, the ones holding the
+     * most products first — a cooperative with an empty shelf is a dead end to
+     * send a reader to. Deliberately NOT Cooperative::getCooperatives(): that
+     * loads all ~195 records and prepareCooperatives() then runs two queries on
+     * each one, to draw four cards.
+     */
+    protected function getRelatedCooperatives($idCooperative)
+    {
+        $idLang = (int) $this->context->language->id;
+        $rows = Db::getInstance()->executeS(
+            'SELECT c.id_cooperative, c.id_territoire, cl.name, cl.description, cl.link_rewrite,
+                    COUNT(cp.id_product) AS n
+             FROM `' . _DB_PREFIX_ . 'cooperative` c
+             INNER JOIN `' . _DB_PREFIX_ . 'cooperative_lang` cl
+                ON cl.id_cooperative = c.id_cooperative AND cl.id_lang = ' . $idLang . '
+             INNER JOIN `' . _DB_PREFIX_ . 'cooperative_product` cp
+                ON cp.id_cooperative = c.id_cooperative
+             WHERE c.active = 1 AND c.id_cooperative != ' . (int) $idCooperative . '
+             GROUP BY c.id_cooperative
+             ORDER BY n DESC, c.position ASC
+             LIMIT ' . (int) self::RELATED_LIMIT
+        );
+
+        return $rows ? $this->module->prepareCooperatives($rows) : [];
+    }
 
     public function getBreadcrumbLinks()
     {

@@ -115,5 +115,35 @@
     </div>
   </section>
 
+  {* ============ 3 · D'AUTRES COOPÉRATIVES ============ *}
+  {if !empty($related_coops)}
+    <section class="section bg-cream cd-more">
+      <div class="wrap">
+
+        <div class="cd-more__head">
+          <div class="section-head">
+            <span class="eyebrow cd-diamond">{l s='Continuer' mod='cooperativemaker'}</span>
+            <h2>{l s='D\'autres coopératives' mod='cooperativemaker'}</h2>
+          </div>
+          <a class="tlink" href="{$list_url|escape:'html':'UTF-8'}">
+            <span>{l s='Voir toutes les coopératives' mod='cooperativemaker'}</span>{$cd_arrow nofilter}
+          </a>
+        </div>
+
+        <div class="cd-more__grid">
+          {foreach from=$related_coops item=coop}
+            <a class="cd-coop" href="{$coop.url|escape:'html':'UTF-8'}">
+              <img class="cd-coop__logo" src="{$coop.image_url|escape:'html':'UTF-8'}"
+                   alt="{$coop.name|escape:'html':'UTF-8'}" width="72" height="72" loading="lazy">
+              <span class="cd-coop__name">{$coop.name|escape:'html':'UTF-8'}</span>
+              <span class="cd-coop__n">{$coop.products_count|intval} {if $coop.products_count == 1}{l s='création' mod='cooperativemaker'}{else}{l s='créations' mod='cooperativemaker'}{/if}</span>
+            </a>
+          {/foreach}
+        </div>
+
+      </div>
+    </section>
+  {/if}
+
 </div>
 {/block}
