@@ -228,8 +228,9 @@ own labels and the back-office tabs.
    operations decision (the prefixes are how the BO list sorts) and would need re-baselining
    in `twizasolidarity`'s `OrderStateOutcomeMap`, so it is **not done**. States 14–23, 30 and
    31 also have no Arabic name at all — they show French to Arabic customers.
-3. **« Mes bons de réduction »** still answers an empty account with classic's grey alert.
-   The empty-state partial from §5 fits it as-is; the brief only asked for avoirs.
+3. ~~**« Mes bons de réduction »** still answers an empty account with classic's grey alert.~~
+   ✅ **CLOSED 2026-08-24** — `themes/twiza/templates/customer/discount.tpl`, the §5 partial
+   as-is with its `voucher` glyph. The brief only asked for avoirs; this was its twin.
 ### 4. `TWIZA_Formulaire_Devenir_Partenaire_Redirection` — ✅ CLOSED (2026-08-16)
 Superseded ledgers still call this one "not started" — it is not. `/devenir-partenaire` is a
 real page (`modules/twizacontent/controllers/front/partner.php` + the `moduleRoutes` entry),
@@ -281,7 +282,10 @@ What is left is not a document, it is a short list of decisions and one number:
    one reads « Nouvelle commande ». Renaming changes how the back office sorts, so it is an
    operations decision, not a build. Query it with `qb0j_order_state_lang` joined to
    `qb0j_orders.current_state`.
-3. **« Mes bons de réduction »** can take the §5 empty state as it stands.
+3. ~~**« Mes bons de réduction »** can take the §5 empty state as it stands.~~ ✅ **CLOSED
+   2026-08-24** (`4a58f12f`). `customer/discount.tpl` is now the theme's, built as the sibling
+   of `order-slip.tpl`; `tw-empty.tpl` already shipped the `voucher` glyph for it. Verified
+   signed in as a throwaway probe customer, FR+AR, no order placed.
 4. ~~**« Voir notre impact en détail »** on Notre modèle resolves to `/nous-contacter`.~~
    ✅ **CLOSED 2026-08-24** (`a4cc1385`). Both §7 and §8 are off the contact form:
    « Découvrir nos partenaires » scrolls to `#partenaires`, the named cards already on
