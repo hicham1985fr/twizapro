@@ -282,9 +282,14 @@ What is left is not a document, it is a short list of decisions and one number:
    operations decision, not a build. Query it with `qb0j_order_state_lang` joined to
    `qb0j_orders.current_state`.
 3. **« Mes bons de réduction »** can take the §5 empty state as it stands.
-4. **« Voir notre impact en détail »** on Notre modèle still resolves to `/nous-contacter`.
-   Its neighbour is already « Devenir partenaire » → the partner page. Outside brief 4's
-   text, which is why it was left; say the word and it moves.
+4. ~~**« Voir notre impact en détail »** on Notre modèle resolves to `/nous-contacter`.~~
+   ✅ **CLOSED 2026-08-24** (`a4cc1385`). Both §7 and §8 are off the contact form:
+   « Découvrir nos partenaires » scrolls to `#partenaires`, the named cards already on
+   that section, and « Voir notre impact en détail » opens the **Territoires hub (CMS 14)**
+   — user's call, taken because **there is no impact page on this shop** (CMS runs 1–16)
+   and the hub plus the two territory pages are the closest thing to the subtitle's
+   « nos résultats, nos histoires ». `$uImpact` in `notre-modele.tpl` is the one line to
+   repoint if a real impact page is ever built. `$uContact` stays assigned but unrendered.
 5. Brief 2's deliberate non-goal, if it is ever wanted: the mockup's orange « Voir les
    résultats » button as a mobile-only "apply and close".
 
@@ -522,24 +527,34 @@ cms/_pages/notre-univers.tpl:157 {assign var=T value=$T|array_merge:$twiza_conte
 ```
 The two REPLACE sites discard the template's own dictionary wholesale, so they are only safe while `homeDefaults()` / `terrDefaultsInternal()` mirror the template key-for-key. **Add a key to `index.tpl` or `territoire.tpl` and forget the module and it renders blank** — whereas the same slip on the two merge sites falls back harmlessly. `footer.tpl:52` documents exactly this hazard and the footer chose `array_merge` because of it. Making the two REPLACE sites merge would remove the whole failure mode; it is not a live bug today, just an unpaid one.
 
-**Breaks on another shop ❌ — hardcoded DB ids** · *re-audited 2026-08-08, and the surface had GROWN*
+**Breaks on another shop ❌ — hardcoded DB ids** · *re-inventoried 2026-08-24, after Phase 1*
 ```
-templates/cms/page.tpl:17,19,21,23      cms.id == 10 / 11 / 12 / 13      ← page routing
-templates/index.tpl:303,438,461         getCMSLink(10)
-templates/index.tpl:472,480             getCMSLink(11), (12)
-templates/index.tpl:235,302             getCategoryLink(2)
-templates/_partials/footer.tpl:89       getCMSLink(10)                   ← NEW since the audit
-templates/_partials/footer.tpl:104-107  getCMSLink(2), (6), (7), (9)     ← NEW since the audit
-templates/_partials/footer.tpl:73       getCategoryLink(2)               ← NEW since the audit
-templates/cms/_pages/notre-modele.tpl:48,49   getCategoryLink(2), getCMSLink(13)  ← NEW
-templates/cms/_pages/territoire.tpl:272,451   getCategoryLink(134)
-templates/_partials/breadcrumb.tpl:18   getCategoryLink(2)
-assets/css/twiza.4.css:1629-1638        body.cms-id-10/13/14
-assets/css/twiza.4.css:2489-2492        body.cms-id-11/12
+templates/cms/page.tpl:19,21,23,25,27,29   cms.id == 10/11/12/13/14/16   ← page routing
+templates/index.tpl                        getCMSLink(10)×3, (11), (12), (14)
+templates/index.tpl                        getCategoryLink(2)×2
+templates/_partials/footer.tpl             getCMSLink(10), (16), (2), (6), (7), (9)
+templates/_partials/footer.tpl             getCategoryLink(2)
+templates/_partials/breadcrumb.tpl         getCategoryLink(2)×2
+templates/cms/_pages/notre-modele.tpl      getCMSLink(13), (14), getCategoryLink(2)
+templates/cms/_pages/territoire.tpl        getCategoryLink(134)×2
+templates/customer/my-account.tpl          getCategoryLink(2)            ← NEW since 08-08
+templates/customer/_partials/tw-empty.tpl  getCategoryLink(2)            ← NEW since 08-08
+assets/css/*.css                           — none. Phase 1 removed all 15.
 ```
-**19 call sites across 5 templates + 12 CSS selectors**, ids `{2,6,7,9,10,11,12,13}` (CMS) and `{2,134}` (category).
+**24 call sites across 8 templates + 6 routing branches + 0 CSS selectors**, ids
+`{2,6,7,9,10,11,12,13,14,16}` (CMS) and `{2,134}` (category).
 
-On a fresh install those ids are absent or point at unrelated records, so: the **5 custom pages never route** (`cms/page.tpl` falls through → blank stock CMS page), homepage CTAs hit dead links, and the breadcrumb-hide CSS targets whatever page happens to hold that id.
+**The CSS half is CLOSED (2026-08-24, `0bc92131`).** All 15 `body.cms-id-*` selectors are
+gone, replaced by `body:has(.twiza-model)` and friends — see Phase 1 in the table below.
+The id surface is now entirely in templates.
+
+**And it kept growing, exactly as the lesson below predicted.** Since the 2026-08-08 audit:
+the account area gained two `getCategoryLink(2)` (`my-account.tpl`, `tw-empty.tpl`), the
+footer gained `getCMSLink(16)`, `index.tpl` and `page.tpl` gained CMS 14 and 16, and the
+impact CTA added a `getCMSLink(14)`. **19 → 24 in sixteen days**, on a file nobody was
+editing for portability reasons.
+
+On a fresh install those ids are absent or point at unrelated records, so: the **6 custom pages never route** (`cms/page.tpl` falls through → blank stock CMS page) and homepage, footer and account CTAs hit dead links. The breadcrumb-hide CSS is no longer part of this failure — since Phase 1 it keys on the class the template emits, so it simply never fires when the page did not route.
 
 **What the 2026-08-05 audit got wrong by 2026-08-08** — every line number in it had drifted, and two entries were substantively stale:
 - `index.tpl:333,386,395 getCategoryLink(134), (133)` — **gone.** Neither 133 nor 134 appears in `index.tpl` any more; the univers cards now build their links from the category loop. The only ids left in that file are CMS 10/11/12 and category 2.
@@ -551,10 +566,10 @@ On a fresh install those ids are absent or point at unrelated records, so: the *
 ```bash
 grep -rn "getCMSLink\|getCategoryLink" themes/twiza/templates
 grep -n  "cms.id ==" themes/twiza/templates/cms/page.tpl
-grep -n  "cms-id-[0-9]" themes/twiza/assets/css/*.css
+grep -n  "cms-id-[0-9]" themes/twiza/assets/css/*.css   # must stay EMPTY — Phase 1
 ```
 
-**Not in the theme at all — lives in the DB** (see `§5`, `§6`, `§9`): CMS pages 10–14, menu rows `LNK6`–`LNK11`, the `landingpagecod` + `quickorder` re-hooks, catalog and logo. None of it travels with a clone.
+**Not in the theme at all — lives in the DB** (see `§5`, `§6`, `§9`): CMS pages 10–16, menu rows `LNK6`–`LNK11`, the `landingpagecod` + `quickorder` re-hooks, catalog and logo. None of it travels with a clone.
 
 **To make it portable (future Milestone H):** lift the ids into theme settings or `twizacontent` config, and ship an installer that creates the CMS pages + menu entries. Only worth doing if the theme is to be reused or sold — twiza.pro alone does not need it.
 
@@ -737,7 +752,7 @@ Theme activation unhooked third-party modules. Re-registered via `INSERT INTO qb
 | **E** | **Module re-hook audit** — full audit of every active module's `install()` registerHook vs DB `hook_module` | ✅ **done** (hooks restored; theme.yml made self-healing — see memory `twiza-theme-build.md`) |
 | **F** | **RTL / Arabic** (translatable text + AR + dir=rtl + RTL CSS + Arabic webfont) | 🔄 **CURRENT — DEFERRED: waiting on user's JSON of page strings. Don't start conversion until it arrives.** |
 | G | Production prep: real cache headers + versioned assets, replace `preview.png` with real screenshot, remove dev `.htaccess` no-cache | ⏳ last |
-| H | **Portability** — de-hardcode shop ids (CMS 10–14, cats 133/134/2) + installer for CMS pages & menu | ⏳ **deferred by decision 2026-08-05** — audit in `▶ PORTABILITY` |
+| H | **Portability** — de-hardcode shop ids (CMS 10–16, cats 134/2) + installer for CMS pages & menu | 🔄 **Phase 1 ✅ done 2026-08-24** (CSS ids gone); Phases 2–4 still deferred by decision — audit in `▶ PORTABILITY` |
 
 ---
 
@@ -780,12 +795,12 @@ Route on the slug and the brand pages silently stop routing on `/en/`. The ancho
 
 | Phase | What | Effort |
 |---|---|---|
-| **1** | Remove the 12 `body.cms-id-*` selectors. All three brand templates already emit `twiza-model` / `twiza-territory` / `twiza-univers` on their root `<section id="content">`, so `body:has(.twiza-model) .breadcrumb` replaces `body.cms-id-10 .breadcrumb` and ids leave the CSS entirely. Pure CSS, no module, no DB, cannot affect twiza.pro (same elements targeted). | small |
-| **2** | The mapping layer. BO tab in `twizacontent` to pick which CMS page is Notre modèle / the two territoires / Nos univers, which category is the marketplace, which four CMS pages are the footer legal links. Store in `Configuration`, expose as `$twiza_map` from the **same** `hookActionFrontControllerSetMedia` that already assigns `$twiza_content` (`twizacontent.php:483` — one extra assign), consume at all 19 call sites as `{$twiza_map.modele\|default:10}` so the theme still works with the module absent. Collapse the module's duplicate copy in the same pass. | medium |
+| **1** | ✅ **DONE 2026-08-24** (`0bc92131`). All **15** `body.cms-id-*` selectors removed — the estimate of 12 was written before CMS 16 existed. Each of the five brand templates already emits its own marker on `<section id="content">` (`.twiza-model` · `.twiza-univers` · `.twiza-territory` · `.twiza-territoires` · `.twiza-creations`), and each marker appears on exactly one page root in the whole theme, so `body:has(.twiza-model) .breadcrumb` selects precisely what the id did. The territoire pair collapsed to one `.twiza-territory` rule, so a **new territory page now needs no CSS at all**. Verified by A/B — the pre-edit stylesheet served into the live pages via Playwright route interception, computed breadcrumb/page-header/`#wrapper` padding/territory margin/overflow compared over 14 loads (five brand pages × FR+AR, a plain CMS control, both homepages): identical on every one. | small |
+| **2** | The mapping layer. BO tab in `twizacontent` to pick which CMS page is Notre modèle / the two territoires / Nos univers, which category is the marketplace, which five CMS pages the footer links (4 legal + Les créations). Store in `Configuration`, expose as `$twiza_map` from the **same** `hookActionFrontControllerSetMedia` that already assigns `$twiza_content` (`twizacontent.php:483` — one extra assign), consume at all 24 call sites as `{$twiza_map.modele\|default:10}` so the theme still works with the module absent. Collapse the module's duplicate copy in the same pass. | medium |
 | **3** | An installer that *creates* the CMS pages + menu entries on a fresh shop, so a clone is faithful rather than merely unbroken. | medium-large |
 | **4** | The ~2,300 lines of hardcoded FR/AR copy → translations or BO fields. See `(F)` above, which is the same work from the i18n side. | large |
 
-Phases 1 and 2 together are the honest definition of portable for this theme: *installs anywhere without landing content on the wrong pages*. Phase 4 is the one to push back on — the copy is not incidental coupling, it is the brand, and lifting it out only pays off if someone other than TWIZA runs the theme.
+**Phase 1 is done; Phase 2 is now the whole of "portable".** Together they are the honest definition for this theme: *installs anywhere without landing content on the wrong pages*. Phase 4 is the one to push back on — the copy is not incidental coupling, it is the brand, and lifting it out only pays off if someone other than TWIZA runs the theme.
 
 ---
 
