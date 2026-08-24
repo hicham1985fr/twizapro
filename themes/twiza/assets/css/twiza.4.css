@@ -1772,17 +1772,24 @@ a:hover{ color:var(--accent); }
    Added 2026-06-11 (new-pages integration, page 1/3).
    ════════════════════════════════════════════════════════════════════════ */
 
-/* ---- suppress default breadcrumb + page-header title (own hero handles it) ---- */
-body.cms-id-10 .breadcrumb,
-body.cms-id-10 .page-header,
-body.cms-id-13 .breadcrumb,
-body.cms-id-13 .page-header,
-body.cms-id-14 .breadcrumb,
-body.cms-id-14 .page-header{ display:none !important; }
+/* ---- suppress default breadcrumb + page-header title (own hero handles it) ----
+   Keyed on the class each brand template puts on its own <section id="content">,
+   not on the CMS id: the ids are this shop's, and on any other install they
+   would hide the breadcrumb of whatever unrelated page happened to hold them.
+   .twiza-model = Notre modèle · .twiza-univers = Nos univers ·
+   .twiza-territoires = the Territoires hub (NOT .twiza-territory, which is a
+   single territory page and is handled further down with its own rules). */
+body:has(.twiza-model) .breadcrumb,
+body:has(.twiza-model) .page-header,
+body:has(.twiza-univers) .breadcrumb,
+body:has(.twiza-univers) .page-header,
+body:has(.twiza-territoires) .breadcrumb,
+body:has(.twiza-territoires) .page-header{ display:none !important; }
 /* own hero must butt up under the fixed header — drop classic #wrapper's top
-   padding (~1.563rem) that otherwise leaves a gap where the breadcrumb was */
-body.cms-id-13 #wrapper,
-body.cms-id-14 #wrapper{ padding-top:0; }
+   padding (~1.563rem) that otherwise leaves a gap where the breadcrumb was.
+   Notre modèle is deliberately NOT in this list: it does not show the gap. */
+body:has(.twiza-univers) #wrapper,
+body:has(.twiza-territoires) #wrapper{ padding-top:0; }
 
 /* ---- Arabic self-hosted webfonts (headings: El Messiri · body: Cairo) ---- */
 @font-face{ font-family:'Cairo'; font-style:normal; font-weight:400; font-display:swap;
@@ -2652,11 +2659,11 @@ body.lang-rtl .tw-footer__legal,
   .twiza-territory[dir="rtl"] .tp-feature__media::after{ background:linear-gradient(0deg, var(--terre-deep) 0%, rgba(58,42,29,0) 55%); }
 }
 
-/* Territoire pages: hero supplies the H1 — hide the redundant CMS page-header */
-body.cms-id-11 .page-header,
-body.cms-id-12 .page-header{ display:none; }
-body.cms-id-11 #content.twiza-territory,
-body.cms-id-12 #content.twiza-territory{ margin-top:calc(-1 * var(--gutter, 24px)); }
+/* Territoire pages: hero supplies the H1 — hide the redundant CMS page-header.
+   Keyed on .twiza-territory (Khémisset, Bejaâd and any territory added later)
+   rather than on ids 11/12, so a new territory page needs no CSS at all. */
+body:has(.twiza-territory) .page-header{ display:none; }
+body:has(.twiza-territory) #content.twiza-territory{ margin-top:calc(-1 * var(--gutter, 24px)); }
 
 /* ════════════════════════════════════════════════════════════════════════
    RESPONSIVE HARDENING — small screens (≤430px / iPhone SE 320px etc.)
@@ -4547,10 +4554,11 @@ textarea.tw-cf__control{ min-height:150px; resize:vertical; line-height:1.55; }
    what the mockup adds lives here. RTL lives in rtl.css.
    ════════════════════════════════════════════════════════════════════════ */
 
-/* Own hero, so the default breadcrumb + page title go (same call as CMS 10/13/14). */
-body.cms-id-16 .breadcrumb,
-body.cms-id-16 .page-header{ display:none !important; }
-body.cms-id-16 #wrapper{ padding-top:0; }
+/* Own hero, so the default breadcrumb + page title go (same call as the three
+   brand pages above, and keyed the same way — on .twiza-creations, not the id). */
+body:has(.twiza-creations) .breadcrumb,
+body:has(.twiza-creations) .page-header{ display:none !important; }
+body:has(.twiza-creations) #wrapper{ padding-top:0; }
 
 /* The page speaks the Univers page's palette — it is the page that card opens,
    and headings four shades apart were the loudest thing telling the two apart. */
