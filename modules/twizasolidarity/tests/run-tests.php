@@ -32921,10 +32921,28 @@ function (TestRunner $r) {
     $P = \Twiza\Solidarity\Domain\Geography\OfferProximity::class;
     $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
 
-    /* The map was confirmed on 2026-08-23, so distances answer. If it is ever
-       withdrawn, every distance must go back to UNKNOWN rather than to a
-       stale number — the ordering degrades, it does not lie. */
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  WHY THE NEXT ASSERTION IS SOURCE-SHAPED, AND SAYS SO.           │
+       │                                                                  │
+       │  borders() refuses to answer while the adjacency map is          │
+       │  unsourced. Deleting that guard changes NOTHING today, because   │
+       │  the map IS sourced and both branches agree — so a mutation      │
+       │  removing it survived the whole suite.                           │
+       │                                                                  │
+       │  The behaviour cannot be exercised without de-sourcing the map,  │
+       │  and a test that switched off the thing under test would prove   │
+       │  nothing. So the guard's EXISTENCE is asserted instead, and this │
+       │  comment records that it is weaker than a behavioural check.     │
+       └──────────────────────────────────────────────────────────────────┘ */
     $r->assert($A::isSourced(), 'the map is confirmed');
+
+    $proximitySource = preg_replace('!/\*.*?\*/!s', '', file_get_contents(
+        _PS_MODULE_DIR_ . 'twizasolidarity/src/Domain/Geography/OfferProximity.php'));
+
+    $r->assert(preg_match(
+        '/function borders\([^)]*\): \?int\s*\{\s*if \(!RegionAdjacency::isSourced\(\)\) \{\s*'
+        . 'return self::UNKNOWN;/', $proximitySource) === 1,
+        'borders() still refuses to answer from an unsourced map, before anything else');
     $r->assertSame(0, $P::borders(6, 6), 'same region');
     $r->assertSame(1, $P::borders(6, 4), 'one border');
     $r->assertSame(5, $P::borders(6, 12), 'five borders');
