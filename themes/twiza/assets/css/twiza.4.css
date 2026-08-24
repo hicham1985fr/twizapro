@@ -5183,6 +5183,17 @@ body#authentication .tw-auth .custom-checkbox > label{
 #product .tw-product-more #product-details dl.data-sheet dt{ font-weight:600; color:var(--muted); }
 #product .tw-product-more #product-details dl.data-sheet dd{ color:var(--ink); }
 
+/* ---- 3. « Vous aimerez aussi » ---- */
+#product .product-accessories{ margin-top:clamp(36px,4.5vw,64px); }
+#product .product-accessories>.h5,
+#product .product-accessories>.h3{
+  font-family:var(--font-head); font-weight:600; letter-spacing:0;
+  font-size:clamp(21px,2.2vw,28px); color:var(--ink); text-transform:none;
+  margin:0 0 clamp(16px,2vw,24px); }
+
+/* Air before the footer — classic ends the page flush against it. */
+#product #main{ padding-bottom:clamp(40px,5vw,72px); }
+
 /* ---- 5. Landing pages must not inherit the new wrapper ----
    landingpagecod hides '.tabs' by selector, which still matches after the
    move, but the wrapper around it is new and would leave a gap. */
