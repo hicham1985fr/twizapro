@@ -32866,4 +32866,112 @@ function (TestRunner $r) {
             $method . ' is actually called by runAll()');
     }
 });
+/* ══════════════════════════════════════════════════════════════════════════
+   GEO-2C — "products from your region", from the address they already gave.
+
+   The property under test everywhere below is that the list never SHRINKS.
+   Proximity is an ordering hint; the moment it filters, a customer far from
+   where cooperatives happen to be sees a smaller shop and never learns why.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+$r->test('856. Proximity orders offers and never removes one',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Geography\OfferProximity::class;
+
+    $offers = [
+        ['id' => 'FAR', 'region' => 12], ['id' => 'BLANK1', 'region' => null],
+        ['id' => 'HOME', 'region' => 6], ['id' => 'NEXT', 'region' => 4],
+        ['id' => 'TWO', 'region' => 3],  ['id' => 'BLANK2', 'region' => null],
+    ];
+
+    $ordered = $P::order($offers, 6);
+
+    $r->assertSame(count($offers), count($ordered), 'nothing is dropped');
+    $r->assertSame(['HOME', 'NEXT', 'TWO', 'FAR', 'BLANK1', 'BLANK2'],
+        array_column($ordered, 'id'), 'nearest first, unmeasured last');
+
+    $r->assertSame(0, $ordered[0]['borders'], 'the customer\'s own region is zero borders');
+    $r->assertSame('PROXIMITY_SAME_REGION', $ordered[0]['proximity'], 'and says so');
+    $r->assertSame(null, $ordered[4]['borders'],
+        'an unplaced cooperative keeps a NULL distance — never a big number');
+
+    /* Stable within a band: BLANK1 arrived before BLANK2 and stays there, so
+       a caller's own secondary ordering survives inside each distance. */
+    $r->assert(array_search('BLANK1', array_column($ordered, 'id'), true)
+        < array_search('BLANK2', array_column($ordered, 'id'), true),
+        'ties hold their input order');
+
+    /* An unplaced CUSTOMER gets the list untouched, not an empty one. */
+    $unplaced = $P::order($offers, null);
+    $r->assertSame(count($offers), count($unplaced), 'an unplaced customer still sees everything');
+    $r->assertSame(array_column($offers, 'id'), array_column($unplaced, 'id'),
+        'in the list\'s own order');
+
+    /* ── the three answers that must stay fixed ─────────────────────────── */
+    $r->assert(!$P::excludesDistantOffers(),
+        'a customer in Dakhla can still buy from Casablanca');
+    $r->assert($P::showsOffersWhenCustomerUnplaced(),
+        'and a customer with no address sees an unsorted list rather than none');
+    $r->assert(!$P::affectsAllocation(),
+        'browsing location never routes an order — allocation reads the delivery address');
+});
+
+$r->test('857. Proximity is inert until the adjacency map is confirmed',
+function (TestRunner $r) {
+    $P = \Twiza\Solidarity\Domain\Geography\OfferProximity::class;
+    $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
+
+    /* The map was confirmed on 2026-08-23, so distances answer. If it is ever
+       withdrawn, every distance must go back to UNKNOWN rather than to a
+       stale number — the ordering degrades, it does not lie. */
+    $r->assert($A::isSourced(), 'the map is confirmed');
+    $r->assertSame(0, $P::borders(6, 6), 'same region');
+    $r->assertSame(1, $P::borders(6, 4), 'one border');
+    $r->assertSame(5, $P::borders(6, 12), 'five borders');
+
+    $r->assertSame($P::UNKNOWN, $P::borders(null, 6), 'an unplaced customer measures nothing');
+    $r->assertSame($P::UNKNOWN, $P::borders(6, null), 'nor does an unplaced cooperative');
+    $r->assertSame($P::UNKNOWN, $P::borders(6, 999), 'nor a region the map never heard of');
+    $r->assertSame(null, $P::UNKNOWN, 'UNKNOWN is null, never a sortable integer');
+
+    $r->assertSame('PROXIMITY_SAME_REGION', $P::label(0), 'labels read plainly');
+    $r->assertSame('PROXIMITY_3_BORDERS', $P::label(3), 'including the graded ones');
+    $r->assertSame('PROXIMITY_UNKNOWN', $P::label(null), 'and the unmeasured one');
+});
+
+$r->test('858. The display bar is not the allocation bar',
+function (TestRunner $r) {
+    $repoFile = _PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/PublishableOfferRepository.php';
+    $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents($repoFile));
+
+    /* Four display conditions, all of them existing state rather than new
+       policy: offer active and approved, cooperative active and approved,
+       product active. */
+    foreach (['o.`active` = 1', 'o.`status` = ' . "\\'approved\\'",
+              'c.`active` = 1', 'c.`status` = ' . "\\'approved\\'",
+              'p.`active` = 1'] as $condition) {
+        $r->assert(strpos($code, $condition) !== false,
+            'the query requires ' . $condition);
+    }
+
+    /* It must NOT reach for reservation-aware stock. A page listing "products
+       from your region" promises nobody that a particular cooperative will
+       fulfil their order, and applying the allocation test here would hide
+       products the shop can perfectly well sell. */
+    foreach (['ts_' . 'reservation', 'ts_' . 'stock_movement', 'sellable' . 'ByPoint'] as $tooStrict) {
+        $r->assert(strpos($code, $tooStrict) === false,
+            'the display query does not consult ' . $tooStrict);
+    }
+
+    /* One query, not one per offer: this decorates a page view. */
+    $r->assertSame(1, substr_count($code, 'executeS('),
+        'the whole list costs one query');
+    $r->assert(strpos($code, 'LIMIT') !== false, 'and carries a hard ceiling');
+
+    /* A NULL region stays NULL. Casting it to 0 would make an undeclared
+       cooperative look like it had a region id and rank against real ones. */
+    $r->assert(strpos($code, "\$row['region'] === null ? null : (int) \$row['region']") !== false,
+        'an absent region is preserved as null, never cast to zero');
+});
 exit($r->summary());
