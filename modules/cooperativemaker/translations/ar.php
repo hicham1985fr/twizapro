@@ -26,6 +26,29 @@ $_MODULE['<{cooperativemaker}prestashop>cooperativemaker_c7ba1b534b5a64601e4f20b
 // views/templates/front/detail.tpl
 $_MODULE['<{cooperativemaker}prestashop>detail_d3fa67e5af9e3822a5f7c66e2ea778ff'] = 'منتجات هذه التعاونية';
 $_MODULE['<{cooperativemaker}prestashop>detail_b9849b2815a2562e5ef3de9da19de25a'] = 'لا توجد منتجات مُسندة في الوقت الحالي.';
+// 1 · identité
+$_MODULE['<{cooperativemaker}prestashop>detail_c7ba1b534b5a64601e4f20b3db1fdfc9'] = 'كل التعاونيات';
+$_MODULE['<{cooperativemaker}prestashop>detail_d81f2accbd7c8e550f8c2011a0e4858c'] = 'تعاونية شريكة';
+$_MODULE['<{cooperativemaker}prestashop>detail_cc616b269e5b70895aaedfaff0377206'] = 'قطعة معروضة للبيع';
+$_MODULE['<{cooperativemaker}prestashop>detail_bbbbc13d8c12517a5d58c47db96f610b'] = 'قطعة معروضة للبيع';
+$_MODULE['<{cooperativemaker}prestashop>detail_08b3386ee774b3f5a8380f0bebbe887f'] = 'اكتشف إبداعاتها';
+// 2 · ses créations
+$_MODULE['<{cooperativemaker}prestashop>detail_e59744c6a54f1bcf534a672e25fab627'] = 'مهارتها';
+$_MODULE['<{cooperativemaker}prestashop>detail_e06278dbf8af70bb8b35f1c57fd119b7'] = 'إبداعاتها';
+// ⚠ APOSTROPHES ARE ESCAPED BEFORE HASHING. classes/Translate.php:50 runs
+// preg_replace("/\\\*'/", "\'", $string) on the source string and hashes THAT,
+// so the key for « … aujourd'hui … » is md5 of « … aujourd\'hui … ». Hashing
+// the string as it reads in the template yields 725d0b36… — a key nothing ever
+// looks up, and the line silently stays French on the Arabic page.
+$_MODULE['<{cooperativemaker}prestashop>detail_901fd99261290bc04ca5953e5d84a3ce'] = 'القطع التي تعرضها هذه التعاونية اليوم على تويزة.';
+$_MODULE['<{cooperativemaker}prestashop>detail_a4348ae9d1aa9785d638b9c5edf5b52e'] = 'اكتشف التعاونيات الأخرى';
+// 3 · d'autres coopératives
+$_MODULE['<{cooperativemaker}prestashop>detail_83d7c4db6d0e7126f00b9381141d0df7'] = 'تابع';
+// escaped-apostrophe key, as above: md5 of « D\'autres coopératives »
+$_MODULE['<{cooperativemaker}prestashop>detail_1801af740207814859508c512187bc35'] = 'تعاونيات أخرى';
+$_MODULE['<{cooperativemaker}prestashop>detail_47fecb5615fa5e6d62d68fbaa907ad80'] = 'عرض كل التعاونيات';
+$_MODULE['<{cooperativemaker}prestashop>detail_ddb5d5dd3f8787fea37abe2ae2fe2406'] = 'قطعة';
+$_MODULE['<{cooperativemaker}prestashop>detail_e70c82eacdb9d6be59c383b7e738340e'] = 'قطعة';
 
 // views/templates/hook/home_cooperatives.tpl
 $_MODULE['<{cooperativemaker}prestashop>home_cooperatives_b73fd0dfbaeabce583bb492f22b8f27f'] = 'منتج';
