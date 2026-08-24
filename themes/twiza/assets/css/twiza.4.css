@@ -5194,6 +5194,18 @@ body#authentication .tw-auth .custom-checkbox > label{
 /* Air before the footer — classic ends the page flush against it. */
 #product #main{ padding-bottom:clamp(40px,5vw,72px); }
 
+/* ---- 4. The reviews block that never has reviews ----
+   qb0j_product_comment is empty, PRODUCT_COMMENTS_ALLOW_GUESTS is 0 and
+   moderation is on, so every visitor got a "Commentaires (0)" counter and
+   an "Aucun avis…" line and no way to add one. Both are the module's
+   empty state — #product-comments-list itself is untouched, so the day a
+   comment is approved it still renders. Landing pages already hid these
+   (see the body.lp-chrome-hidden rule above); this extends it to the rest. */
+#product .comments-nb,
+#product #product-comments-list-header,
+#product #empty-product-comment,
+#product #product-comments-list-footer:empty{ display:none !important; }
+
 /* ---- 5. Landing pages must not inherit the new wrapper ----
    landingpagecod hides '.tabs' by selector, which still matches after the
    move, but the wrapper around it is new and would leave a gap. */
