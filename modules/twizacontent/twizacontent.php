@@ -5172,10 +5172,11 @@ class Twizacontent extends Module
        strings per language, which makes it the simplest schema here.
 
        LABELS ONLY. Every destination in footer.tpl is a resolved link
-       ($link->getCMSLink(2), getModuleLink('cooperativemaker','list'), the
+       ($link->getCMSLink($twiza_map.legal1|default:2), the module links, the
        #anchors) and stays in the template on purpose: a CMS id typed into a
-       text field is a 404 nobody notices. If a destination has to move, it
-       moves in the template.
+       free-text field is a 404 nobody notices. Destinations that must be
+       configurable are configurable in the « Pages & catégories » tab, where
+       they are picked from a list of real pages instead of typed.
        ===================================================================== */
 
     /** Bumped when the key set is re-cut; an older record is ignored, not merged. */
