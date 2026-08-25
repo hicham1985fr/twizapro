@@ -72,12 +72,12 @@
       <div class="tw-footer__col">
         <h4>{$F.discover}</h4>
         <ul>
-          <li><a href="{$link->getCategoryLink(2)}">{$F.marketplace}</a></li>
+          <li><a href="{$link->getCategoryLink($twiza_map.marketplace|default:2)}">{$F.marketplace}</a></li>
           <li><a href="{$urls.base_url}#univers">{$F.univers}</a></li>
           {* « Les créations TWIZA » (CMS 16) — the pre-territorial catalogue. It is
              not in the top menu, so this and the Nos univers grid card are the
              only ways in. *}
-          <li><a href="{$link->getCMSLink(16)}">{$F.creations}</a></li>
+          <li><a href="{$link->getCMSLink($twiza_map.creations|default:16)}">{$F.creations}</a></li>
           <li><a href="{$urls.base_url}#selection">{$F.selection}</a></li>
           <li><a href="{$urls.base_url}#territoires">{$F.regions}</a></li>
         </ul>
@@ -95,7 +95,7 @@
              partnership form itself. Same module-link pattern as « Nos coopératives ». *}
           <li><a href="{$link->getModuleLink('twizacontent','partner')}">{$F.partner}</a></li>
           {* « Labellisation TWIZA » → Notre modèle page (CMS 10), where labellisation is step 4 of the value chain. *}
-          <li><a href="{$link->getCMSLink(10)}">{$F.label}</a></li>
+          <li><a href="{$link->getCMSLink($twiza_map.modele|default:10)}">{$F.label}</a></li>
         </ul>
       </div>
 
@@ -110,10 +110,14 @@
     <div class="tw-footer__bottom">
       <span>© {'Y'|date} {$shop.name} — {$F.rights}</span>
       <div class="tw-footer__legal">
-        <a href="{$link->getCMSLink(2)}">{$F.legal_1}</a>
-        <a href="{$link->getCMSLink(6)}">{$F.legal_2}</a>
-        <a href="{$link->getCMSLink(7)}">{$F.legal_3}</a>
-        <a href="{$link->getCMSLink(9)}">{$F.legal_4}</a>
+      {* The four legal links are the ones worth checking after a clone. Their
+         ids are low, so on another shop they almost always EXIST — pointing at
+         some other document. A dead link is visible; a link to the wrong CGV is
+         not. They are named in BO ▸ Twiza — Contenu ▸ « Pages & catégories ». *}
+        <a href="{$link->getCMSLink($twiza_map.legal1|default:2)}">{$F.legal_1}</a>
+        <a href="{$link->getCMSLink($twiza_map.legal2|default:6)}">{$F.legal_2}</a>
+        <a href="{$link->getCMSLink($twiza_map.legal3|default:7)}">{$F.legal_3}</a>
+        <a href="{$link->getCMSLink($twiza_map.legal4|default:9)}">{$F.legal_4}</a>
       </div>
     </div>
   </div>
