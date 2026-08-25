@@ -75,14 +75,10 @@ class Twizacontent extends Module
      */
     const MODEL_SCHEMA_V = 2;
 
-    /** Territoire pages → CMS id. (11 = Khémisset, 12 = Bejaâd — see cms/page.tpl router.) */
-    const TERR_CMS = ['khemisset' => 11, 'bejaad' => 12];
-
-    /** "Notre univers" experience page → CMS id (see cms/page.tpl router). */
-    const UNIVERS_CMS = 13;
-
-    /** "Territoires" hub page → CMS id (see cms/page.tpl router). */
-    const TERRITOIRES_CMS = 14;
+    /* The CMS and category ids these pages used to name as constants now live in
+       mapDefaults(), because the theme needs the same answers and two copies of an
+       id map drift. Ask for them by role: $this->mapId('univers'), 'territoires',
+       'creations', 'creations_cat', 'marketplace', or terrCms() for the pair. */
 
     /** Max products pulled per territory rail on the Territoires hub. */
     const TERRITOIRES_RAIL_LIMIT = 8;
@@ -119,9 +115,6 @@ class Twizacontent extends Module
         'step3'  => 'zarbia-shop.jpg',
         'step4'  => 'zarbia-store.jpg',
     ];
-
-    /** Root marketplace category whose active, non-empty children become the "univers" grid. */
-    const UNIVERS_ROOT_CAT = 2;
 
     /** Max best-seller products pulled per univers for the "Sélection d'exception" carousel. */
     const UNIVERS_SEL_LIMIT = 8;
@@ -444,7 +437,7 @@ class Twizacontent extends Module
             'tw_ref_lang' => (int) $langs[0]['id_lang'],
             'tw_groups' => $groups,
             'tw_values' => $perLang,
-            'tw_page_url' => $this->context->link->getCMSLink(10),
+            'tw_page_url' => $this->context->link->getCMSLink($this->mapId('modele')),
             'tw_panel_title' => $this->l('Notre modèle'),
             'tw_submit_name' => 'submitTwizaModel',
             'tw_terr' => '',
@@ -645,6 +638,21 @@ class Twizacontent extends Module
         return isset($map[$key]) ? (int) $map[$key] : 0;
     }
 
+    /**
+     * The two territoire pages, keyed by the token territoire.tpl is given.
+     *
+     * The router walks this both ways — id → token when a CMS page is being
+     * rendered, token → id when a tab is being built — so it stays one array
+     * rather than two lookups that could disagree.
+     */
+    public function terrCms()
+    {
+        return [
+            'khemisset' => $this->mapId('khemisset'),
+            'bejaad' => $this->mapId('bejaad'),
+        ];
+    }
+
     /* ---------------------------------------------------------------------
        THE ID MAP — back office
        --------------------------------------------------------------------- */
@@ -830,17 +838,17 @@ class Twizacontent extends Module
                 $idCms = (int) $controller->cms->id;
             }
 
-            if ($idCms === 10) {
+            if ($idCms === $this->mapId('modele')) {
                 $data['model'] = $this->getModelContent($idLang);
-            } elseif ($idCms === self::UNIVERS_CMS) {
+            } elseif ($idCms === $this->mapId('univers')) {
                 $data['univers'] = $this->getUniversContent($idLang);
-            } elseif ($idCms === self::CREATIONS_CMS) {
+            } elseif ($idCms === $this->mapId('creations')) {
                 $data['creations'] = $this->getCreationsContent($idLang);
-            } elseif ($idCms === self::TERRITOIRES_CMS) {
+            } elseif ($idCms === $this->mapId('territoires')) {
                 $data['territoires'] = $this->getTerritoiresContent($idLang);
             } else {
                 // Territoire pages: id 11 = Khémisset, id 12 = Bejaâd.
-                $terr = array_search($idCms, self::TERR_CMS, true);
+                $terr = array_search($idCms, $this->terrCms(), true);
                 if ($terr !== false) {
                     $data['territoire'] = $this->getTerritoireContent($idLang, $terr);
                 }
@@ -909,12 +917,12 @@ class Twizacontent extends Module
             // pre-territorial catalogue, and it has a page of its own that tells
             // that story (CMS 16). Its card goes there rather than to a bare
             // listing — this is the only way in the visitor is offered.
-            $isCreations = ((int) $cat['id_category'] === self::CREATIONS_CAT);
+            $isCreations = ((int) $cat['id_category'] === $this->mapId('creations_cat'));
             $explorer[] = [
                 'id'   => (int) $cat['id_category'],
                 'name' => $cat['name'],
                 'url'  => $isCreations
-                    ? $link->getCMSLink(self::CREATIONS_CMS, null, null, $idLang)
+                    ? $link->getCMSLink($this->mapId('creations'), null, null, $idLang)
                     : $link->getCategoryLink((int) $cat['id_category'], $cat['link_rewrite'], $idLang),
                 'img'  => $this->universCatImage((int) $cat['id_category'], $cat['link_rewrite']),
                 'desc' => $desc,
@@ -934,7 +942,7 @@ class Twizacontent extends Module
 
         $out['explorer_cats']   = $explorer;
         $out['selection']       = $selection;
-        $out['marketplace_url'] = $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, $idLang);
+        $out['marketplace_url'] = $link->getCategoryLink($this->mapId('marketplace'), null, $idLang);
         $out['contact_url']     = $link->getPageLink('contact', true, $idLang);
 
         return $out;
@@ -1113,7 +1121,7 @@ class Twizacontent extends Module
             'tw_ref_lang' => (int) $langs[0]['id_lang'],
             'tw_groups' => $groups,
             'tw_values' => $perLang,
-            'tw_page_url' => $this->context->link->getCMSLink(self::UNIVERS_CMS),
+            'tw_page_url' => $this->context->link->getCMSLink($this->mapId('univers')),
             'tw_panel_title' => $this->l('Nos univers'),
             'tw_submit_name' => 'submitTwizaUnivers',
             'tw_terr' => '',
@@ -1171,10 +1179,10 @@ class Twizacontent extends Module
 
        The page for everything TWIZA sold before it had territorial universes:
        the artisans and cooperatives met along the way, gathered under the
-       marketplace category « Univers du Maroc » (CREATIONS_CAT).
+       marketplace category « Univers du Maroc » (map key « creations_cat »).
 
        Three live feeds, none of them editable:
-         - families : the craft families = active children of CREATIONS_CAT that
+         - families : the craft families = active children of the « creations_cat » category that
                       own at least one active product. The chip row is built from
                       them, so it grows on its own as products get classified in
                       BO ▸ Catalogue ▸ Catégories and stays EMPTY until then.
@@ -1185,12 +1193,6 @@ class Twizacontent extends Module
          - coops    : CooperativeMaker's records, the eight with the most
                       assigned products.
        ===================================================================== */
-
-    /** « Les créations TWIZA » experience page → CMS id (see cms/page.tpl router). */
-    const CREATIONS_CMS = 16;
-
-    /** Marketplace category the page is about; its children are the craft families. */
-    const CREATIONS_CAT = 186;
 
     /** Products shown in the créations grid. */
     const CREATIONS_GRID_LIMIT = 8;
@@ -1254,28 +1256,28 @@ class Twizacontent extends Module
 
         // Chip links are this page + ?fam=. getCMSLink may already carry a query
         // string (friendly URLs off), hence the separator test.
-        $self = $link->getCMSLink(self::CREATIONS_CMS, null, null, $idLang);
+        $self = $link->getCMSLink($this->mapId('creations'), null, null, $idLang);
         $out['page_url'] = $self;
         $out['fam_url'] = $self . (strpos($self, '?') === false ? '?' : '&') . 'fam=';
 
         // ---- the grid ----
         $out['products'] = $this->presentProductIds(
-            $this->creationsBestSellerIds($active ?: self::CREATIONS_CAT, self::CREATIONS_GRID_LIMIT)
+            $this->creationsBestSellerIds($active ?: $this->mapId('creations_cat'), self::CREATIONS_GRID_LIMIT)
         );
 
         // « Voir toutes les créations » follows the chip.
-        $catCat = new Category(self::CREATIONS_CAT, $idLang);
+        $catCat = new Category($this->mapId('creations_cat'), $idLang);
         $out['all_url'] = $active
             ? $link->getCategoryLink($active, null, $idLang)
-            : $link->getCategoryLink(self::CREATIONS_CAT, $catCat->link_rewrite, $idLang);
+            : $link->getCategoryLink($this->mapId('creations_cat'), $catCat->link_rewrite, $idLang);
 
         // ---- the cooperatives ----
         $out['coops'] = $this->creationsCoops($idLang);
         $out['coops_url'] = $this->cooperativesListUrl();
 
         // ---- outbound links ----
-        $out['model_url'] = $link->getCMSLink(10, null, null, $idLang);
-        $out['univers_url'] = $link->getCMSLink(self::UNIVERS_CMS, null, null, $idLang);
+        $out['model_url'] = $link->getCMSLink($this->mapId('modele'), null, null, $idLang);
+        $out['univers_url'] = $link->getCMSLink($this->mapId('univers'), null, null, $idLang);
 
         return $out;
     }
@@ -1298,7 +1300,7 @@ class Twizacontent extends Module
     }
 
     /**
-     * The craft families: active children of CREATIONS_CAT holding at least one
+     * The craft families: active children of the « creations_cat » category holding at least one
      * active product. An empty family is not a chip — it would lead to a listing
      * page with nothing on it.
      */
@@ -1311,7 +1313,7 @@ class Twizacontent extends Module
                     ON cl.id_category = c.id_category AND cl.id_lang = ' . (int) $idLang . ' AND cl.id_shop = ' . $idShop . '
                 INNER JOIN ' . _DB_PREFIX_ . 'category_shop cs
                     ON cs.id_category = c.id_category AND cs.id_shop = ' . $idShop . '
-                WHERE c.id_parent = ' . (int) self::CREATIONS_CAT . '
+                WHERE c.id_parent = ' . (int) $this->mapId('creations_cat') . '
                     AND c.active = 1
                     AND EXISTS (
                         SELECT 1 FROM ' . _DB_PREFIX_ . 'category_product cp
@@ -1583,7 +1585,7 @@ class Twizacontent extends Module
             'tw_ref_lang' => (int) $langs[0]['id_lang'],
             'tw_groups' => $groups,
             'tw_values' => $perLang,
-            'tw_page_url' => $this->context->link->getCMSLink(self::CREATIONS_CMS),
+            'tw_page_url' => $this->context->link->getCMSLink($this->mapId('creations')),
             'tw_panel_title' => $this->l('Les créations TWIZA'),
             'tw_submit_name' => 'submitTwizaCreations',
             'tw_terr' => '',
@@ -2013,7 +2015,7 @@ class Twizacontent extends Module
         $out['terr_rails'] = $this->territoiresRails($idLang, $out['terr_cards']);
         $out['coops'] = $this->territoiresCoops($idLang);
         $out['coops_url'] = $this->cooperativesListUrl();
-        $out['marketplace_url'] = $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, $idLang);
+        $out['marketplace_url'] = $link->getCategoryLink($this->mapId('marketplace'), null, $idLang);
         // « Valoriser mon territoire » and « Activer mon territoire » are a commune
         // or an institution offering to work with TWIZA, which is the partnership
         // form's « Territoire / Institution » profile — not a support question. The
@@ -2104,7 +2106,7 @@ class Twizacontent extends Module
                 $name = ($short && trim($short[0]) !== '') ? trim($short[0]) : $title;
             }
 
-            $terr = array_search($idCms, self::TERR_CMS, true);
+            $terr = array_search($idCms, $this->terrCms(), true);
             $img = $this->themeImgUrl() . 'zarbia-wall.jpg';
             if ($terr !== false && isset(self::TERR_IMG_SLOTS[$terr]['hero'])) {
                 $terrMap = json_decode((string) Configuration::get($this->terrImgKey($terr)), true) ?: [];
@@ -2291,7 +2293,7 @@ class Twizacontent extends Module
             'tw_ref_lang' => (int) $langs[0]['id_lang'],
             'tw_groups' => $groups,
             'tw_values' => $perLang,
-            'tw_page_url' => $this->context->link->getCMSLink(self::TERRITOIRES_CMS),
+            'tw_page_url' => $this->context->link->getCMSLink($this->mapId('territoires')),
             'tw_panel_title' => $this->l('Territoires (hub)'),
             'tw_submit_name' => 'submitTwizaTerritoires',
             'tw_terr' => '',
@@ -2694,7 +2696,7 @@ class Twizacontent extends Module
                     ON cl.id_category = c.id_category AND cl.id_lang = ' . (int) $idLang . ' AND cl.id_shop = ' . $idShop . '
                 INNER JOIN ' . _DB_PREFIX_ . 'category_shop cs
                     ON cs.id_category = c.id_category AND cs.id_shop = ' . $idShop . '
-                WHERE c.id_parent = ' . (int) self::UNIVERS_ROOT_CAT . '
+                WHERE c.id_parent = ' . (int) $this->mapId('marketplace') . '
                     AND c.active = 1
                     AND EXISTS (
                         SELECT 1 FROM ' . _DB_PREFIX_ . 'category_product cp
@@ -3016,8 +3018,8 @@ class Twizacontent extends Module
         if (!empty($data['tog_paths']) && is_array($data['tog_paths'])) {
             $link = $this->context->link;
             $urls = [
-                'shop' => $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, (int) $idLang),
-                'univers' => $link->getCMSLink(self::UNIVERS_CMS, null, null, (int) $idLang),
+                'shop' => $link->getCategoryLink($this->mapId('marketplace'), null, (int) $idLang),
+                'univers' => $link->getCMSLink($this->mapId('univers'), null, null, (int) $idLang),
                 'contact' => $link->getPageLink('contact', true, (int) $idLang),
                 'terr' => $this->context->shop->getBaseURL(true) . '#territoires',
                 // « Devenir partenaire » has its own page and its own form. The
@@ -4442,7 +4444,7 @@ class Twizacontent extends Module
         }
         unset($g);
 
-        $cmsId = self::TERR_CMS[$terr];
+        $cmsId = $this->mapId($terr);
         $name = ($terr === 'khemisset') ? 'Khémisset' : 'Bejaâd';
 
         $this->context->smarty->assign([
@@ -4821,8 +4823,8 @@ class Twizacontent extends Module
                 // and opens the page that tells that story (CMS 16), not a bare
                 // listing. The rail below keeps the listing link — a « voir
                 // tout » under a row of products means those products.
-                'url'   => $id === self::CREATIONS_CAT
-                    ? $link->getCMSLink(self::CREATIONS_CMS, null, null, $idLang)
+                'url'   => $id === $this->mapId('creations_cat')
+                    ? $link->getCMSLink($this->mapId('creations'), null, null, $idLang)
                     : $url,
                 'img'   => $this->universCatImage($id, $c['link_rewrite']),
                 // Cut at 60 like the Univers page's explorer_cats: §3 draws that
@@ -4843,7 +4845,7 @@ class Twizacontent extends Module
             }
         }
         $data['shop_cats']       = $cats;
-        $data['marketplace_url'] = $link->getCategoryLink(self::UNIVERS_ROOT_CAT, null, $idLang);
+        $data['marketplace_url'] = $link->getCategoryLink($this->mapId('marketplace'), null, $idLang);
 
         $data['selection'] = $selection;
 

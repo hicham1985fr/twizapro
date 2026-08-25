@@ -227,7 +227,9 @@ class TwizacontentPartnerModuleFrontController extends ModuleFrontController
             'tw_extensions' => TwizaPartner::allowedExtensions(),
             'tw_contact_email' => TwizaPartner::notifyEmail(),
             'tw_action' => $this->context->link->getModuleLink('twizacontent', 'partner'),
-            'tw_privacy_url' => $this->context->link->getCMSLink(6),
+            // Which CMS page is the privacy policy is a shop answer, not a
+            // theme one — BO ▸ Twiza — Contenu ▸ « Pages & catégories ».
+            'tw_privacy_url' => $this->context->link->getCMSLink($this->module->mapId('privacy')),
             'tw_help_url' => $this->context->link->getPageLink('contact', true),
         ]);
 
