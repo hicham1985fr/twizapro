@@ -254,8 +254,12 @@
 {if isset($C.fil)}{foreach $C.fil as $fl}{append var=filImg value="`$img``$fl`"}{/foreach}{/if}
 
 {* ---- swap in Back-Office content when the module provides it (id 11/12) ---- *}
+{* BO overlay (Twiza — Contenu ▸ Territoire · …). MERGE, never assign — same
+   reasoning as index.tpl and footer.tpl: the offline dicts above are this
+   page's fallback, and a wholesale assign blanks any key they gained before
+   the module did. *}
 {if isset($twiza_content.territoire) && $twiza_content.territoire}
-  {assign var=T value=$twiza_content.territoire}
+  {assign var=T value=$T|array_merge:$twiza_content.territoire}
   {assign var=heroImg value=$T.hero_img}
   {assign var=figImg value=$T.fig_img}
   {assign var=featImg value=$T.feat_img}

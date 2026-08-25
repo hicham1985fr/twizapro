@@ -222,8 +222,14 @@
 {assign var=vsartImg value=["`$img`market-woman.jpg", "`$img`market-woman.jpg", "`$img`market-man.jpg"]}
 
 {* ---- swap in Back-Office content when the module provides it (index controller) ---- *}
+{* BO overlay (Twiza — Contenu ▸ Accueil). MERGE, never assign: a wholesale
+   {assign var=T value=$twiza_content.home} blanks any key added to the dict
+   above but not yet in the module's homeDefaults() — the failure that took out
+   « Notre modèle », and the reason footer.tpl chose array_merge. Merging costs
+   nothing: getHomeContent() already returns every key it knows, cleared fields
+   included as empty strings, so staff can still empty a field. *}
 {if isset($twiza_content.home) && $twiza_content.home}
-  {assign var=T value=$twiza_content.home}
+  {assign var=T value=$T|array_merge:$twiza_content.home}
   {assign var=heroImg1 value=$T.hero1_img}
   {assign var=heroImg2 value=$T.hero2_img}
   {assign var=heroImg3 value=$T.hero3_img}
