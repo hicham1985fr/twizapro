@@ -267,9 +267,9 @@
   {if isset($T.fil_img)}{assign var=filImg value=$T.fil_img}{/if}
 {/if}
 
-{* ---- Collections/filières link → Art du Textile marketplace category (134); fallback #selection if $link missing ---- *}
+{* ---- Collections/filières link → the map’s « collection » category (this shop: 134, Art du Tapis); fallback #selection if $link missing ---- *}
 {if isset($link)}
-  {assign var=collLink value=$link->getCategoryLink(134)}
+  {assign var=collLink value=$link->getCategoryLink($twiza_map.collection|default:134)}
 {else}
   {assign var=collLink value="`$urls.base_url`#selection"}
 {/if}
@@ -448,7 +448,7 @@
 
       {assign var=shopUrl value=$T.s3c_url}
       {if $shopUrl == ''}
-        {if isset($link)}{assign var=shopUrl value=$link->getCategoryLink(134)}{else}{assign var=shopUrl value="`$urls.base_url`"}{/if}
+        {if isset($link)}{assign var=shopUrl value=$link->getCategoryLink($twiza_map.collection|default:134)}{else}{assign var=shopUrl value="`$urls.base_url`"}{/if}
       {/if}
       <aside class="tp-shopcta reveal-up">
         <div class="tp-shopcta__media"><img src="{$bannerImg}" alt="{$T.s3c_h2}" loading="lazy"></div>

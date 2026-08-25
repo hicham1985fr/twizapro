@@ -66,8 +66,8 @@
 {assign var=dv value='?v=20260819'}
 
 {* ---- destinations (see §links in the handoff) ---- *}
-{assign var=uShop value=$link->getCategoryLink(2)}
-{assign var=uUnivers value=$link->getCMSLink(13)}
+{assign var=uShop value=$link->getCategoryLink($twiza_map.marketplace|default:2)}
+{assign var=uUnivers value=$link->getCMSLink($twiza_map.univers|default:13)}
 {assign var=uContact value=$urls.pages.contact}
 {* « Devenir partenaire » and « Rejoindre TWIZA » are the same invitation worded
    twice, and the brief TWIZA_Formulaire_Devenir_Partenaire_Redirection forbids
@@ -80,7 +80,7 @@
    page; if one is ever built, $uImpact is the single line to repoint.
    $uContact is kept assigned: nothing renders it today, but the dictionary and
    the back-office fields still describe CTAs that may want it back. *}
-{assign var=uImpact value=$link->getCMSLink(14)}
+{assign var=uImpact value=$link->getCMSLink($twiza_map.territoires|default:14)}
 {assign var=uPartner value=$link->getModuleLink('twizacontent','partner')}
 {assign var=uTerr value="`$urls.base_url`#territoires"}
 
