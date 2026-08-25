@@ -513,6 +513,52 @@ Last band-level edit of the commercialisation sprint. « Pourquoi TWIZA » (four
 - Commits: `01985f7` merge · `7dd8fcd` re-band · `fbd6c35` CTA · `f8d55e6` dead keys. ~~`twizacontent.php` edits are **uncommitted by policy** (shop-specific).~~ *(Corrected 2026-08-08: not true, and not true then either — `twizacontent.php` has been tracked since the `820ba63e` baseline and committed repeatedly since, e.g. `85bd3ef8`, `e7bb6d79`, `79dcd13c`. Commit module edits with the theme change they serve.)*
 
 ---
+## ▶ WEB ROOT — the dev harness was publicly EXECUTABLE (closed 2026-08-25)
+
+**Where the tools went.** Every `probe-*` / `shot-*` / `rtl-*` / `audit-*` script,
+all eleven loose `.php` harnesses and `node_modules` now live in
+**`/home/u811419378/domains/twiza.pro/twiza-tools/`** (0700, outside any served
+directory), with their own `README.md`. Run `.mjs` from there — `node_modules`
+moved with them. The `.php` were re-anchored on
+`dirname(__DIR__) . '/public_html'`; **do not restore `$root = __DIR__`**.
+Verified after the move: `node probe-hoverflow.mjs fr 1440` → 13 pages, 0
+overflows, exit 0, no leaked renderer; `php probe-orderdetail.php` → 21 passed.
+
+**What was actually wrong.** Not "downloadable source", which is how this file and
+memory both described it for weeks. A plain `GET https://twiza.pro/probe-fav-setup.php`
+**executed** the script: it created customer id=4523 and printed its login and
+password in the response body (found by fetching it, torn down within the minute —
+`REMOVED 1 · residue customers=0 · CLEAN`). `tools-webp-generate.php` started a
+1412-product image sweep the same way, repeatable, against a ~50-process cap.
+`probe-rgpdcsv.php`, `probe-rgpdpdf.php`, `probe-orderdetail.php` and
+`probe-reorder.php` bootstrap PrestaShop and read a real customer's personal-data
+export or a real order — those four were read on disk and never fetched, because
+fetching is what would print the PII into a public response.
+
+Also being served, all now closed: **`passwords.txt`** (792 bytes, `text/plain`,
+HTTP 200, dated 24 March — moved unread), 18 MB of `node_modules`, the Hostinger
+default page kept twice, and **`TWIZA_THEME_HANDOFF.md` whole** — this file, which
+names `adminstationa`, the DB prefix and every gotcha of four months.
+
+**Second line of defence** — a deny block appended to `public_html/.htaccess`,
+**outside** PrestaShop's `~~start~~/~~end~~` markers, which is the documented
+contract for surviving a regenerated `.htaccess`. Written twice, once under
+`mod_authz_core` and once without, so it cannot 500 an Apache 2.2 host. It refuses
+`.mjs .patch .md .log .pl .sh .sql .bak .orig .save .swp .dist`, the bare names
+`error_log passwords.txt INSTALL.txt Makefile LICENSES`, and
+`^(probe|shot|shotseg|audit|rtl|tools)[-.]…\.php`. Checked against every file under
+`modules/`, `themes/` and `js/`: **no false positives**; theme CSS and JS still 200;
+FR, AR, Notre modèle and the Marketplace listing all 200 after.
+
+**The lesson, because it cost nothing to learn and could have cost a lot:** *a
+script in the web root and a URL that runs it are the same sentence.* The memory
+note calling this harmless was written by reading the files, not by asking the
+server for one.
+
+Commits `0cc6b697` (the move) and `db368e94` (the deny block) — local only.
+
+---
+
 
 ## ▶ PORTABILITY — Phases 1 & 2 DONE (2026-08-25) · the id coupling is closed
 `themes/twiza` was coupled to **this shop's database**: cloning it onto a stock PrestaShop 8.2 gave a *working theme* (homepage, header/footer, brand skin, fonts all render) but **not a faithful site**, because thirty-odd links and the whole CMS router named this shop's primary keys. **That is now closed.** Phase 1 (2026-08-24) took the ids out of the CSS; Phase 2 (2026-08-25) took them out of the templates and the module. What remains for a *faithful* clone is Phase 3 — an installer that creates the pages — and it is a different kind of work: the theme no longer breaks, it only arrives unconfigured.
@@ -651,6 +697,7 @@ Rebuilt the homepage `#modele` section (`index.tpl` §2) to match the user's `sh
 3. **If F is still blocked / user has new feedback → do that instead.** Any new CSS goes in **`themes/twiza/assets/css/twiza.4.css`**; any new JS in **`themes/twiza/assets/js/custom.4.js`** (NOT `custom.js` — must stay absent, see `§2.1`). Reference design in `/tmp/twiza-theme-src/.../design/` (**gone as of 2026-08-05 — see `§1` for how to recover it**).
 4. Then **Milestone G — production prep** (last).
 5. **You CAN see pages now** via Playwright (installed). Capture readable tiles and Read them:
+   **Run every probe from `../twiza-tools/` now — they left the web root on 2026-08-25, see `▶ WEB ROOT`.**
    `node shotseg.mjs "https://twiza.pro/fr/<page>" shots/x 1700 1440` → reads `shots/x-00.png`, `x-01.png`… Also verify over HTTP (`§10`). (Headless Chromium lacks an Arabic font → Arabic text shows as □□□ tofu in shots only — cosmetic, fixed by the Arabic webfont in Milestone F.)
 
 ---
@@ -752,7 +799,7 @@ Theme activation unhooked third-party modules. Re-registered via `INSERT INTO qb
 | — | Real catalog loaded by user (replaces AR test data); real logo uploaded | ✅ done (see `§9`) |
 | **E** | **Module re-hook audit** — full audit of every active module's `install()` registerHook vs DB `hook_module` | ✅ **done** (hooks restored; theme.yml made self-healing — see memory `twiza-theme-build.md`) |
 | **F** | **RTL / Arabic** (translatable text + AR + dir=rtl + RTL CSS + Arabic webfont) | 🔄 **CURRENT — DEFERRED: waiting on user's JSON of page strings. Don't start conversion until it arrives.** |
-| G | Production prep: real cache headers + versioned assets, replace `preview.png` with real screenshot, remove dev `.htaccess` no-cache | ⏳ last |
+| G | Production prep: real cache headers + versioned assets, replace `preview.png` with real screenshot, remove dev `.htaccess` no-cache | ⏳ last — **one item done early (2026-08-25): the web root no longer serves the dev harness.** That was not tidiness, it was a publicly executable `probe-fav-setup.php`; see `▶ WEB ROOT`. The cache-header and `preview.png` items are untouched. |
 | H | **Portability** — de-hardcode shop ids (CMS 10–16, cats 134/2) + installer for CMS pages & menu | 🔄 **Phases 1 & 2 ✅ done 2026-08-24/25.** 0 hardcoded ids left in the theme: CSS keys on marker classes, templates and the module read `$twiza_map` from the « Pages & catégories » BO tab. **Phase 3 (installer) is what is left**; Phase 4 (copy → i18n) is `(F)`. Audit in `▶ PORTABILITY` |
 
 ---
