@@ -72,3 +72,34 @@ AddType font/woff2 .woff2
 ErrorDocument 404 /index.php?controller=404
 
 # ~~end~~ Do not remove this comment, Prestashop will keep automatically the code outside this comment when .htaccess will be generated again
+# ~~ TWIZA — development artefacts are not public ~~
+# This block sits OUTSIDE PrestaShop's ~~start~~/~~end~~ markers above, so a
+# regenerated .htaccess keeps it (that is the documented contract of those
+# markers). The tooling itself now lives in ../twiza-tools, outside the web
+# root; this is the second line of defence for whatever reappears here — a
+# probe copied back, a patch left by a rebase, an error_log the host writes.
+<IfModule mod_authz_core.c>
+  <FilesMatch "\.(mjs|patch|md|log|pl|sh|sql|bak|orig|save|swp|dist)$">
+    Require all denied
+  </FilesMatch>
+  <FilesMatch "^(error_log|passwords\.txt|INSTALL\.txt|Makefile|LICENSES)$">
+    Require all denied
+  </FilesMatch>
+  <FilesMatch "^(probe|shot|shotseg|audit|rtl|tools)[-.].*\.php$">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <FilesMatch "\.(mjs|patch|md|log|pl|sh|sql|bak|orig|save|swp|dist)$">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+  <FilesMatch "^(error_log|passwords\.txt|INSTALL\.txt|Makefile|LICENSES)$">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+  <FilesMatch "^(probe|shot|shotseg|audit|rtl|tools)[-.].*\.php$">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+</IfModule>
