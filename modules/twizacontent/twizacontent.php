@@ -283,9 +283,12 @@ class Twizacontent extends Module
         if (Tools::isSubmit('submitTwizaFooter')) {
             $output .= $this->saveFooter();
         }
+        if (Tools::isSubmit('submitTwizaMap')) {
+            $output .= $this->saveMap();
+        }
 
         $page = Tools::getValue('tw_page');
-        if (!in_array($page, ['home', 'model', 'univers', 'creations', 'territoires', 'terr_khemisset', 'terr_bejaad', 'footer', 'dyn'], true)) {
+        if (!in_array($page, ['home', 'model', 'univers', 'creations', 'territoires', 'terr_khemisset', 'terr_bejaad', 'footer', 'map', 'dyn'], true)) {
             $page = 'home';
         }
 
@@ -313,6 +316,8 @@ class Twizacontent extends Module
             $output .= $this->renderTerritoiresForm();
         } elseif ($page === 'footer') {
             $output .= $this->renderFooterForm();
+        } elseif ($page === 'map') {
+            $output .= $this->renderMapForm();
         } else {
             $output .= $this->renderHomeForm();
         }
@@ -339,6 +344,7 @@ class Twizacontent extends Module
             'terr_khemisset' => $this->l('Territoire · Khémisset'),
             'terr_bejaad' => $this->l('Territoire · Bejaâd'),
             'footer' => $this->l('Pied de page'),
+            'map' => $this->l('Pages & catégories'),
             'dyn' => $this->l('Pages dynamiques'),
         ];
         $html = '<ul class="nav nav-tabs" style="margin-bottom:16px">';
@@ -544,6 +550,253 @@ class Twizacontent extends Module
     }
 
     /* =====================================================================
+       THE ID MAP — which CMS page / category each theme link means
+       =====================================================================
+       The theme used to name this shop's primary keys directly: CMS 10 was
+       « Notre modèle », category 134 was the territoire's collection, and
+       `cms/page.tpl` routed on `$cms.id == 11`. Clone the theme onto another
+       PrestaShop and those ids are absent, or — worse for the four legal
+       links, whose ids are low — present and pointing at unrelated documents.
+
+       So the ids move here, into one editable map, and the theme asks for
+       them by name. Two rules keep that safe:
+
+         1. `twizaMap()` ALWAYS returns every key, resolved and validated.
+            Staff can leave a field unset; they cannot produce a half-map.
+         2. The theme still writes its own id as a Smarty `|default:`, so a
+            shop running the theme WITHOUT this module behaves exactly as it
+            did before the map existed. Degrading to today is the floor.
+
+       Adding a link that names an id? Add the key in mapDefaults(), a row in
+       mapFields() so staff can point it somewhere, and use it at the call
+       site. The inventory in TWIZA_THEME_HANDOFF.md ▶ PORTABILITY is the
+       audit trail. */
+
+    /** Configuration key holding the JSON map. */
+    const MAP_CONF = 'TWIZA_MAP';
+
+    /**
+     * The ids this theme ships with — twiza.pro's own.
+     *
+     * These are defaults, not truth: every one is overridable from
+     * BO ▸ Apparence ▸ Twiza — Contenu ▸ « Pages & catégories ». The
+     * marketplace is the one key that needs no configuring anywhere, because
+     * PrestaShop already records which category is the shop's home.
+     */
+    public static function mapDefaults()
+    {
+        $home = (int) Configuration::get('PS_HOME_CATEGORY');
+
+        return [
+            // CMS — the five brand pages the theme renders itself
+            'modele'        => 10,
+            'khemisset'     => 11,
+            'bejaad'        => 12,
+            'univers'       => 13,
+            'territoires'   => 14,
+            'creations'     => 16,
+            // CMS — documents the theme only links to
+            'legal1'        => 2,
+            'legal2'        => 6,
+            'legal3'        => 7,
+            'legal4'        => 9,
+            'privacy'       => 6,
+            // Categories
+            'marketplace'   => $home > 0 ? $home : 2,
+            'collection'    => 134,
+            'creations_cat' => 186,
+        ];
+    }
+
+    /** Resolved map, memoised for the request (see twizaMap). */
+    private $mapCache = null;
+
+    /** Resolved map, memoised for the request. */
+    public function twizaMap()
+    {
+        if ($this->mapCache !== null) {
+            return $this->mapCache;
+        }
+
+        $map = self::mapDefaults();
+
+        $raw = Configuration::get(self::MAP_CONF);
+        $stored = $raw ? json_decode($raw, true) : null;
+        if (is_array($stored)) {
+            foreach ($map as $key => $default) {
+                // A stored 0, empty string or junk means "not chosen" and keeps
+                // the shipped id — never a broken link built from nothing.
+                if (isset($stored[$key]) && (int) $stored[$key] > 0) {
+                    $map[$key] = (int) $stored[$key];
+                }
+            }
+        }
+
+        $this->mapCache = $map;
+
+        return $map;
+    }
+
+    /** One id by name, with the shipped default as the floor. */
+    public function mapId($key)
+    {
+        $map = $this->twizaMap();
+
+        return isset($map[$key]) ? (int) $map[$key] : 0;
+    }
+
+    /* ---------------------------------------------------------------------
+       THE ID MAP — back office
+       --------------------------------------------------------------------- */
+
+    /**
+     * The map, described for the form: key, what kind of record it points at,
+     * the label staff read, and a hint saying what breaks if it is wrong.
+     *
+     * Grouped the way the pages are grouped everywhere else in this tab bar,
+     * so the tab reads like the site rather than like a table of ids.
+     */
+    private function mapFields()
+    {
+        return [
+            [
+                'title' => $this->l('Pages de marque — celles que le thème dessine lui-même'),
+                'intro' => $this->l('Le thème reconnaît ces pages à leur identifiant : c’est ce qui décide quel gabarit s’affiche. Pointez-les ailleurs et c’est l’autre page qui prend le dessin.'),
+                'rows' => [
+                    ['modele', 'cms', $this->l('« Notre modèle »'), ''],
+                    ['univers', 'cms', $this->l('« Nos univers »'), ''],
+                    ['territoires', 'cms', $this->l('« Territoires » (le hub)'), ''],
+                    ['creations', 'cms', $this->l('« Les créations TWIZA »'), ''],
+                    ['khemisset', 'cms', $this->l('Territoire · Khémisset'), ''],
+                    ['bejaad', 'cms', $this->l('Territoire · Bejaâd'), ''],
+                ],
+            ],
+            [
+                'title' => $this->l('Documents — le thème ne fait qu’y renvoyer'),
+                'intro' => $this->l('Ce sont les quatre liens du bas de page, plus la page de confidentialité citée par le formulaire « Devenir partenaire ». Leurs identifiants sont bas, donc sur une autre boutique ils existent presque toujours — en désignant autre chose. Un lien qui mène au mauvais document ne se voit pas ; vérifiez-les.'),
+                'rows' => [
+                    ['legal1', 'cms', $this->l('Bas de page · lien 1 — mentions légales'), ''],
+                    ['legal2', 'cms', $this->l('Bas de page · lien 2 — confidentialité'), ''],
+                    ['legal3', 'cms', $this->l('Bas de page · lien 3 — CGV'), ''],
+                    ['legal4', 'cms', $this->l('Bas de page · lien 4 — retours'), ''],
+                    ['privacy', 'cms', $this->l('Confidentialité citée par le formulaire partenaire'), $this->l('En général la même page que le lien 2 ci-dessus.')],
+                ],
+            ],
+            [
+                'title' => $this->l('Catégories'),
+                'intro' => $this->l('Les boutons « Découvrir la marketplace » du site entier, et les deux passerelles vers une collection précise.'),
+                'rows' => [
+                    ['marketplace', 'cat', $this->l('Marketplace — la racine boutique'), $this->l('Par défaut : la catégorie d’accueil de PrestaShop. Il n’y a normalement rien à changer ici.')],
+                    ['collection', 'cat', $this->l('Collection mise en avant par les pages Territoire'), $this->l('Le bouton boutique des pages territoire quand aucune URL n’est saisie dans leur onglet.')],
+                    ['creations_cat', 'cat', $this->l('Catégorie des « créations TWIZA »'), $this->l('Ses sous-catégories deviennent les familles de savoir-faire.')],
+                ],
+            ],
+        ];
+    }
+
+    /** Active CMS pages, id => title, for the dropdowns. */
+    private function mapCmsChoices($idLang)
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT c.id_cms, l.meta_title
+               FROM ' . _DB_PREFIX_ . 'cms c
+               JOIN ' . _DB_PREFIX_ . 'cms_lang l
+                 ON l.id_cms = c.id_cms AND l.id_lang = ' . (int) $idLang . '
+              WHERE c.active = 1
+           ORDER BY c.id_cms'
+        );
+
+        $out = [];
+        foreach ((array) $rows as $r) {
+            $out[(int) $r['id_cms']] = '#' . (int) $r['id_cms'] . ' · ' . $r['meta_title'];
+        }
+
+        return $out;
+    }
+
+    /** Active categories below the root, id => indented name, for the dropdowns. */
+    private function mapCatChoices($idLang)
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT c.id_category, c.level_depth, l.name
+               FROM ' . _DB_PREFIX_ . 'category c
+               JOIN ' . _DB_PREFIX_ . 'category_lang l
+                 ON l.id_category = c.id_category AND l.id_lang = ' . (int) $idLang . '
+              WHERE c.active = 1 AND c.id_parent > 0
+           ORDER BY c.nleft'
+        );
+
+        $out = [];
+        foreach ((array) $rows as $r) {
+            $depth = max(0, (int) $r['level_depth'] - 1);
+            $out[(int) $r['id_category']] = str_repeat('— ', $depth) . $r['name']
+                . ' (#' . (int) $r['id_category'] . ')';
+        }
+
+        return $out;
+    }
+
+    private function renderMapForm()
+    {
+        $idLang = (int) $this->context->language->id;
+        $map = $this->twizaMap();
+        $defaults = self::mapDefaults();
+        $cms = $this->mapCmsChoices($idLang);
+        $cats = $this->mapCatChoices($idLang);
+
+        $groups = $this->mapFields();
+        foreach ($groups as &$g) {
+            foreach ($g['rows'] as &$row) {
+                $key = $row[0];
+                $choices = ($row[1] === 'cms') ? $cms : $cats;
+                $current = (int) $map[$key];
+                $row = [
+                    'key' => $key,
+                    'label' => $row[2],
+                    'hint' => $row[3],
+                    'value' => $current,
+                    'default' => (int) $defaults[$key],
+                    'choices' => $choices,
+                    // A page can be deleted after it was chosen. Say so on the
+                    // row rather than silently showing the first option.
+                    'missing' => !isset($choices[$current]),
+                ];
+            }
+            unset($row);
+        }
+        unset($g);
+
+        $this->context->smarty->assign([
+            'tw_action' => $this->configureBaseUrl() . '&tw_page=map',
+            'tw_map_groups' => $groups,
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/map.tpl');
+    }
+
+    private function saveMap()
+    {
+        $post = Tools::getValue('tw_map');
+        if (!is_array($post)) {
+            $post = [];
+        }
+
+        $out = [];
+        foreach (array_keys(self::mapDefaults()) as $key) {
+            if (isset($post[$key]) && (int) $post[$key] > 0) {
+                $out[$key] = (int) $post[$key];
+            }
+        }
+        Configuration::updateValue(self::MAP_CONF, json_encode($out));
+
+        // The memo was filled before this save; drop it so the confirmation
+        // screen re-reads what was just written.
+        $this->mapCache = null;
+
+        return $this->displayConfirmation($this->l('Correspondance des pages et catégories enregistrée.'));
+    }
+
+    /* =====================================================================
        FRONT — expose resolved content to the template
        ===================================================================== */
     public function hookActionFrontControllerSetMedia()
@@ -595,6 +848,12 @@ class Twizacontent extends Module
         }
 
         $this->context->smarty->assign('twiza_content', $data);
+
+        // The map rides along on the same hook and the same request. It is
+        // assigned unconditionally, like the footer above: the ids it carries
+        // are needed by the footer and the breadcrumb, which render on every
+        // controller, not only on the branches handled above.
+        $this->context->smarty->assign('twiza_map', $this->twizaMap());
     }
 
     /* =====================================================================
