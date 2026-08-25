@@ -1,12 +1,45 @@
-# TWIZA dev: never cache CSS/JS so theme edits load immediately.
-# (Images keep normal caching.) Remove/relax this for production.
+# TWIZA — caching for the theme's own assets.
+#
+# The stylesheet is ~82 KB gzipped and the script ~10 KB. Until 2026-08-25 this
+# file sent `no-store, must-revalidate, max-age=0` plus `Pragma: no-cache` and
+# `Expires: 0` — which is not "always fresh", it is "never keep a copy". Every
+# page view re-transferred the whole stylesheet.
+#
+# ⚠ MEASURED ON THIS HOST, and it is not what the RFC would lead you to expect:
+# Hostinger's CDN only performs conditional handling for objects it considers
+# cacheable. With `no-cache`, and equally with `public, max-age=0,
+# must-revalidate`, a request carrying a MATCHING ETag still came back 200 with
+# the full 82 KB body. The same request against a file with a positive max-age
+# came back 304 with 0 bytes. A positive max-age is therefore not an optional
+# optimisation here — it is the thing that turns revalidation on at all.
+#
+# 60 seconds is chosen so that the two properties both hold:
+#   · a repeat view costs 0 bytes (fresh) or a 304 (revalidated), not 82 KB;
+#   · an edit is live within a minute, so the edit-then-look-at-the-page loop
+#     this file was originally written to protect still works.
+#
+# Why not `max-age=31536000, immutable`, the usual production answer: that is
+# only safe when the URL changes whenever the bytes do. Here the cache-buster
+# is the digit in the filename (`twiza.4.css`) and it is bumped BY HAND — the
+# file has been edited in place many times under the same name. Long-caching it
+# would serve a stale stylesheet for a year to everyone who had already
+# visited. Make the rename mandatory and this block can become immutable; until
+# then, a minute is what the workflow actually supports.
 <FilesMatch "\.(css|js)$">
   <IfModule mod_headers.c>
-    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
-    Header set Pragma "no-cache"
-    Header set Expires "0"
+    Header set Cache-Control "public, max-age=60, must-revalidate"
+    Header unset Pragma
+    Header unset Expires
   </IfModule>
   <IfModule mod_expires.c>
     ExpiresActive Off
+  </IfModule>
+</FilesMatch>
+
+# Fonts genuinely never change under a given name — a new weight is a new file.
+# These are the assets where `immutable` is true rather than hoped for.
+<FilesMatch "\.(woff2?|ttf|otf|eot)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "public, max-age=31536000, immutable"
   </IfModule>
 </FilesMatch>
