@@ -188,7 +188,7 @@ class Twizacontent extends Module
 
     public function install()
     {
-        return parent::install()
+        $ok = parent::install()
             && $this->registerHook('actionFrontControllerSetMedia')
             && $this->registerHook('moduleRoutes')
             && $this->registerHook('filterCmsContent')
@@ -198,6 +198,21 @@ class Twizacontent extends Module
             && TwizaBuilder::installTables()
             && TwizaPartner::installTable()
             && $this->installTab();
+
+        if (!$ok) {
+            return false;
+        }
+
+        // Portability Phase 3 — deliberately AFTER the chain above and
+        // deliberately not part of it. A shop that already has the six brand
+        // pages gets a no-op; a shop where creating one fails still ends up
+        // with a working module, because every call site in the theme falls
+        // back to its shipped id. Failing an install over a CMS page would be
+        // the wrong trade.
+        $this->ensureBrandPages();
+        $this->ensureMenuLinks();
+
+        return true;
     }
 
     public function uninstall()
@@ -654,6 +669,279 @@ class Twizacontent extends Module
     }
 
     /* ---------------------------------------------------------------------
+       THE ID MAP — the installer (portability Phase 3)
+       --------------------------------------------------------------------- */
+
+    /**
+     * The six pages the theme draws itself, described well enough to create.
+     *
+     * The theme's cms/page.tpl replaces the BODY of these pages entirely, so
+     * what is created here is a shell: a title, a slug, and one sentence that
+     * is read only if the twiza theme is switched off. The copy lives in this
+     * module's own tabs, never in the CMS record — which is exactly why
+     * creating the page is enough to make a clone faithful.
+     *
+     * The slug is deliberately the SAME in every language, which is what this
+     * shop already does (id 10 is `notre-modele` in Arabic too). Routing never
+     * reads it: the router matches on the id, for the reason recorded in
+     * TWIZA_THEME_HANDOFF.md ▶ PORTABILITY — slugs are not language-stable.
+     */
+    public function brandPageSpecs()
+    {
+        return [
+            'modele' => [
+                'slug' => 'notre-modele',
+                'title' => ['fr' => 'Notre modèle', 'ar' => 'نموذجنا', 'en' => 'Our model'],
+            ],
+            'univers' => [
+                'slug' => 'notre-univers',
+                'title' => ['fr' => 'Nos univers', 'ar' => 'عوالمنا', 'en' => 'Our universes'],
+            ],
+            'territoires' => [
+                'slug' => 'territoires',
+                'title' => ['fr' => 'Territoires', 'ar' => 'المناطق', 'en' => 'Territories'],
+            ],
+            'creations' => [
+                'slug' => 'les-creations-twiza',
+                'title' => ['fr' => 'Les créations TWIZA', 'ar' => 'إبداعات تويزا', 'en' => 'TWIZA creations'],
+            ],
+            'khemisset' => [
+                'slug' => 'khemisset',
+                'title' => ['fr' => 'Khémisset', 'ar' => 'الخميسات', 'en' => 'Khemisset'],
+            ],
+            'bejaad' => [
+                'slug' => 'bejaad',
+                'title' => ['fr' => 'Bejaâd', 'ar' => 'بجعد', 'en' => 'Bejaad'],
+            ],
+        ];
+    }
+
+    /**
+     * The body a created page carries — the only text on it the theme does not
+     * overwrite, and therefore the only text anyone reads if the theme is off.
+     */
+    private function brandPageBody($iso, $title)
+    {
+        if ($iso === 'ar') {
+            return '<p>تُرسم صفحة « ' . $title . ' » بواسطة قالب TWIZA.'
+                . ' يُحرَّر محتواها من لوحة التحكم ▸ المظهر ▸ Twiza — Contenu.</p>';
+        }
+        if ($iso === 'en') {
+            return '<p>The « ' . $title . ' » page is drawn by the TWIZA theme.'
+                . ' Its content is edited in BO ▸ Design ▸ Twiza — Contenu.</p>';
+        }
+
+        return '<p>La page « ' . $title . ' » est dessinée par le thème TWIZA.'
+            . ' Son contenu se modifie dans BO ▸ Apparence ▸ Twiza — Contenu.</p>';
+    }
+
+    /**
+     * Create the brand pages this shop is missing and record their ids.
+     *
+     * Idempotent by construction: a key whose mapped id loads a real CMS record
+     * is left alone. On twiza.pro every one of them does, so this is a no-op
+     * here — which is the point. It is written for the OTHER shop, the clone
+     * where the theme renders but the six pages do not exist.
+     *
+     * Categories are deliberately NOT created. A category the installer invents
+     * would be empty, and an empty marketplace is worse than a marketplace
+     * pointing at the shop's real home category — which `marketplace` already
+     * defaults to. Those three keys stay a human decision in the BO tab.
+     *
+     * @param bool $dryRun report what would happen and write nothing
+     *
+     * @return array key => ['status' => present|created|would-create|failed, 'id' => int, 'title' => string]
+     */
+    public function ensureBrandPages($dryRun = false)
+    {
+        $report = [];
+        $map = $this->twizaMap();
+
+        $raw = Configuration::get(self::MAP_CONF);
+        $stored = $raw ? json_decode($raw, true) : null;
+        if (!is_array($stored)) {
+            $stored = [];
+        }
+        $changed = false;
+
+        foreach ($this->brandPageSpecs() as $key => $spec) {
+            $id = isset($map[$key]) ? (int) $map[$key] : 0;
+
+            if ($id > 0) {
+                $cms = new CMS($id);
+                if (Validate::isLoadedObject($cms)) {
+                    $report[$key] = [
+                        'status' => 'present',
+                        'id' => $id,
+                        'title' => $spec['title']['fr'],
+                    ];
+                    continue;
+                }
+            }
+
+            if ($dryRun) {
+                $report[$key] = ['status' => 'would-create', 'id' => 0, 'title' => $spec['title']['fr']];
+                continue;
+            }
+
+            $newId = $this->createBrandPage($spec);
+            if ($newId > 0) {
+                $stored[$key] = $newId;
+                $changed = true;
+                $report[$key] = ['status' => 'created', 'id' => $newId, 'title' => $spec['title']['fr']];
+            } else {
+                $report[$key] = ['status' => 'failed', 'id' => 0, 'title' => $spec['title']['fr']];
+            }
+        }
+
+        if ($changed) {
+            Configuration::updateValue(self::MAP_CONF, json_encode($stored));
+            // The memo was filled by twizaMap() above, before these ids existed.
+            $this->mapCache = null;
+        }
+
+        return $report;
+    }
+
+    /** One brand page, in every installed language. Returns its id, or 0. */
+    private function createBrandPage(array $spec)
+    {
+        $cms = new CMS();
+        $cms->id_cms_category = 1;
+        $cms->active = 1;
+        $cms->indexation = 1;
+        $cms->position = 1 + (int) Db::getInstance()->getValue(
+            'SELECT MAX(position) FROM ' . _DB_PREFIX_ . 'cms WHERE id_cms_category = 1'
+        );
+
+        foreach (Language::getLanguages(false) as $lang) {
+            $idLang = (int) $lang['id_lang'];
+            $iso = $lang['iso_code'];
+            $title = isset($spec['title'][$iso]) ? $spec['title'][$iso] : $spec['title']['fr'];
+
+            $cms->meta_title[$idLang] = $title;
+            $cms->meta_description[$idLang] = '';
+            $cms->link_rewrite[$idLang] = $spec['slug'];
+            $cms->content[$idLang] = $this->brandPageBody($iso, $title);
+        }
+
+        $cms->id_shop_list = Shop::getContextListShopID();
+
+        if (!$cms->add()) {
+            return 0;
+        }
+
+        // multilang_shop objects normally associate themselves, but a module
+        // installed from the CLI has no shop context to associate FROM. Assert
+        // the row rather than trust it: a page with no cms_shop row exists in
+        // the back office and 404s on the front, which reads as a theme bug.
+        $idCms = (int) $cms->id;
+        foreach (Shop::getShops(true, null, true) as $idShop) {
+            Db::getInstance()->execute(
+                'INSERT IGNORE INTO ' . _DB_PREFIX_ . 'cms_shop (id_cms, id_shop) VALUES ('
+                . $idCms . ', ' . (int) $idShop . ')'
+            );
+        }
+
+        return $idCms;
+    }
+
+    /**
+     * Put the brand pages in the main menu on a shop that has no menu yet.
+     *
+     * Deliberately conservative: this runs ONLY when ps_mainmenu carries no
+     * custom link at all. A shop whose menu someone has already arranged is
+     * left exactly as it is — an installer that appends six entries to a menu
+     * somebody curated is a bug, not a feature, and it is the kind of bug that
+     * is noticed a week later by a customer rather than by whoever installed
+     * the theme.
+     *
+     * On twiza.pro MOD_BLOCKTOPMENU_ITEMS is already `LNK6,…,LNK11`, so this
+     * returns 'skipped' and touches nothing.
+     *
+     * @param bool $dryRun report what would happen and write nothing
+     *
+     * @return array ['status' => created|skipped|unavailable, 'links' => [label…]]
+     */
+    public function ensureMenuLinks($dryRun = false)
+    {
+        if (!Module::isInstalled('ps_mainmenu') || !Module::isEnabled('ps_mainmenu')) {
+            return ['status' => 'unavailable', 'links' => []];
+        }
+
+        $items = (string) Configuration::get('MOD_BLOCKTOPMENU_ITEMS');
+        if (strpos($items, 'LNK') !== false) {
+            return ['status' => 'skipped', 'links' => []];
+        }
+
+        // What goes in the menu, in order. 'cms' rows resolve through the map,
+        // so they follow whatever ensureBrandPages() just created; the two
+        // others are computed per language like every other link in the theme.
+        $wanted = [
+            ['home', null, ['fr' => 'Accueil', 'ar' => 'الرئيسية', 'en' => 'Home']],
+            ['cms', 'modele', ['fr' => 'Notre modèle', 'ar' => 'نموذجنا', 'en' => 'Our model']],
+            ['cms', 'univers', ['fr' => 'Nos univers', 'ar' => 'عوالمنا', 'en' => 'Our universes']],
+            ['cms', 'territoires', ['fr' => 'Territoires', 'ar' => 'المناطق', 'en' => 'Territories']],
+            ['cat', 'marketplace', ['fr' => 'Marketplace', 'ar' => 'المتجر', 'en' => 'Marketplace']],
+        ];
+
+        $labels = [];
+        foreach ($wanted as $row) {
+            $labels[] = $row[2]['fr'];
+        }
+
+        if ($dryRun) {
+            return ['status' => 'would-create', 'links' => $labels];
+        }
+
+        $db = Db::getInstance();
+        $idShop = (int) $this->context->shop->id;
+        $langs = Language::getLanguages(false);
+        $created = [];
+
+        foreach ($wanted as $row) {
+            list($kind, $key, $label) = $row;
+
+            $db->insert('linksmenutop', ['id_shop' => $idShop, 'new_window' => 0]);
+            $idLink = (int) $db->Insert_ID();
+            if (!$idLink) {
+                continue;
+            }
+
+            foreach ($langs as $lang) {
+                $idLang = (int) $lang['id_lang'];
+                $iso = $lang['iso_code'];
+
+                if ($kind === 'cms') {
+                    $url = $this->context->link->getCMSLink($this->mapId($key), null, null, $idLang);
+                } elseif ($kind === 'cat') {
+                    $url = $this->context->link->getCategoryLink($this->mapId($key), null, $idLang);
+                } else {
+                    $url = $this->context->link->getPageLink('index', null, $idLang);
+                }
+
+                $db->insert('linksmenutop_lang', [
+                    'id_linksmenutop' => $idLink,
+                    'id_lang' => $idLang,
+                    'id_shop' => $idShop,
+                    'label' => pSQL(isset($label[$iso]) ? $label[$iso] : $label['fr']),
+                    // The column is varchar(128); a long absolute URL would be
+                    // truncated into a 404 rather than rejected.
+                    'link' => pSQL(Tools::substr($url, 0, 128)),
+                ]);
+            }
+
+            $created[] = 'LNK' . $idLink;
+        }
+
+        if ($created) {
+            Configuration::updateValue('MOD_BLOCKTOPMENU_ITEMS', implode(',', $created));
+        }
+
+        return ['status' => 'created', 'links' => $labels];
+    }
+
+    /* ---------------------------------------------------------------------
        THE ID MAP — back office
        --------------------------------------------------------------------- */
 
@@ -803,7 +1091,6 @@ class Twizacontent extends Module
 
         return $this->displayConfirmation($this->l('Correspondance des pages et catégories enregistrée.'));
     }
-
     /* =====================================================================
        FRONT — expose resolved content to the template
        ===================================================================== */
