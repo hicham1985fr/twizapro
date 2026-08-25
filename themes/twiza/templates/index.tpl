@@ -243,7 +243,7 @@
 {* Only the module can resolve the marketplace URL; keep the shop CTAs working
    when it is disabled. *}
 {if empty($T.marketplace_url)}
-  {assign var=T value=$T|array_merge:['marketplace_url' => $link->getCategoryLink(2)]}
+  {assign var=T value=$T|array_merge:['marketplace_url' => $link->getCategoryLink($twiza_map.marketplace|default:2)]}
 {/if}
 
 {* fixed value-chain step icons (language-independent) — 1 territoire · 2 accompagnement · 3 valorisation · 4 labellisation · 5 développement · 6 vente solidaire *}
@@ -310,8 +310,8 @@
         {* The primary button sells: it goes to the marketplace, not down the page.
            « Découvrir notre modèle » keeps its place as the secondary. *}
         <div class="hero__cta">
-          <a class="btn btn--solid" href="{$link->getCategoryLink(2)}">{$T.hero_cta_shop}</a>
-          <a class="btn btn--ghost" href="{$link->getCMSLink(10)}">{$T.hero_cta1}</a>
+          <a class="btn btn--solid" href="{$link->getCategoryLink($twiza_map.marketplace|default:2)}">{$T.hero_cta_shop}</a>
+          <a class="btn btn--ghost" href="{$link->getCMSLink($twiza_map.modele|default:10)}">{$T.hero_cta1}</a>
         </div>
         <div class="hero__trust">
           <div class="t"><b>{$nPre}{$T.n_coops}{$nSuf}</b> {$T.trust1}</div>
@@ -446,7 +446,7 @@
           {if $T.hub_p2}<p>{$T.hub_p2}</p>{/if}
           {if $T.hub_p3}<p class="tm-terr__strong">{$T.hub_p3}</p>{/if}
         </div>
-        {if $T.hub_cta}<a class="btn btn--solid tm-cta" href="{$link->getCMSLink(10)}"><span>{$T.hub_cta}</span> <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$ARROWIC nofilter}</svg></a>{/if}
+        {if $T.hub_cta}<a class="btn btn--solid tm-cta" href="{$link->getCMSLink($twiza_map.modele|default:10)}"><span>{$T.hub_cta}</span> <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{$ARROWIC nofilter}</svg></a>{/if}
         {if $T.hub_note}<p class="tm-note">{$T.hub_note}</p>{/if}
       </div>
       <div class="tm-terr__media">
@@ -469,7 +469,7 @@
 
       <div class="tm-actions">
         <a class="btn btn--solid" href="{$T.marketplace_url}">{$T.model_cta_shop}</a>
-        <a class="btn btn--ghost" href="{$link->getCMSLink(10)}">{$T.model_link}</a>
+        <a class="btn btn--ghost" href="{$link->getCMSLink($twiza_map.modele|default:10)}">{$T.model_link}</a>
       </div>
     </div>
     {* ---- Band 4: « Explorer par territoire » — cartes régions (déplacé de l'ancienne §7) ---- *}
@@ -480,7 +480,7 @@
         <h2>{$T.terr_h2}</h2>
       </div>
       <div class="terr">
-        <a class="tcard" href="{$link->getCMSLink(11)}">
+        <a class="tcard" href="{$link->getCMSLink($twiza_map.khemisset|default:11)}">
           <img src="{$terrImg1}" alt="{$T.terr1_name}" loading="lazy">
           <div class="tcard__body">
             <div class="reg">{$T.terr_region}</div>
@@ -488,7 +488,7 @@
             <p>{$T.terr1_sub}</p>
           </div>
         </a>
-        <a class="tcard" href="{$link->getCMSLink(12)}">
+        <a class="tcard" href="{$link->getCMSLink($twiza_map.bejaad|default:12)}">
           <img src="{$terrImg2}" alt="{$T.terr2_name}" loading="lazy">
           <div class="tcard__body">
             <div class="reg">{$T.terr_region}</div>
@@ -508,7 +508,7 @@
          drops the territory the visitor was reading about. It goes to the
          Territoires hub (CMS 14), straight to the section that sells by
          territory, which is what its label promises. *}
-      <div class="terr__cta"><a class="btn btn--ghost" href="{$link->getCMSLink(14)}#marketplace">{$T.terr_cta_shop}</a></div>
+      <div class="terr__cta"><a class="btn btn--ghost" href="{$link->getCMSLink($twiza_map.territoires|default:14)}#marketplace">{$T.terr_cta_shop}</a></div>
     </div>
 
   </section>
