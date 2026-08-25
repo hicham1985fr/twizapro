@@ -40,7 +40,7 @@
   <p class="tw-empty__title">{$twTitle}</p>
   <p class="tw-empty__text">{$twText}</p>
 
-  <a class="tw-empty__cta" href="{$link->getCategoryLink(2)}">
+  <a class="tw-empty__cta" href="{$link->getCategoryLink($twiza_map.marketplace|default:2)}">
     {if $twRTL}متابعة التسوق{else}Continuer mes achats{/if}
   </a>
 

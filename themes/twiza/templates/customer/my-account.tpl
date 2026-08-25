@@ -229,7 +229,7 @@
     {/if}
 
     <div class="tw-acct__foot">
-      <a class="tw-acct__shop" href="{$link->getCategoryLink(2)}">
+      <a class="tw-acct__shop" href="{$link->getCategoryLink($twiza_map.marketplace|default:2)}">
         <span class="tw-acct__ico tw-acct__ico--plain" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
         </span>
