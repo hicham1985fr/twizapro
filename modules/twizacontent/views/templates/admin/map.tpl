@@ -54,3 +54,37 @@
     </div>
   </div>
 </form>
+
+{* The installer. Its own form, so pressing it can never carry the dropdowns
+   above with it — creating pages and repointing links are different decisions
+   and a stray submit should not make both. *}
+<form class="defaultForm form-horizontal" action="{$tw_action}" method="post">
+  <div class="panel">
+    <h3><i class="icon icon-magic"></i> {l s='Créer les pages manquantes' mod='twizacontent'}</h3>
+
+    {if $tw_map_missing}
+      <p>
+        {l s='Ces pages de marque n’existent pas sur cette boutique. Le thème sait les dessiner, mais il n’a rien à dessiner dessus :' mod='twizacontent'}
+        <strong>{$tw_map_missing|escape:'html':'UTF-8'}</strong>
+      </p>
+      <p class="text-muted">
+        {l s='Le bouton les crée, actives, dans toutes les langues installées, et inscrit leurs identifiants dans la correspondance ci-dessus. Il ne crée aucune catégorie : une catégorie inventée serait vide.' mod='twizacontent'}
+      </p>
+      {if $tw_map_menu == 'would-create'}
+        <p class="text-muted">
+          {l s='Le menu principal est vide : les entrées Accueil, Notre modèle, Nos univers, Territoires et Marketplace seront ajoutées en même temps.' mod='twizacontent'}
+        </p>
+      {/if}
+      <div class="panel-footer">
+        <button type="submit" name="submitTwizaEnsurePages" class="btn btn-default pull-right">
+          <i class="process-icon-new"></i> {l s='Créer les pages manquantes' mod='twizacontent'}
+        </button>
+      </div>
+    {else}
+      <p class="text-muted" style="margin-bottom:0">
+        <i class="icon icon-check"></i>
+        {l s='Les six pages de marque existent et sont bien désignées ci-dessus. Il n’y a rien à créer.' mod='twizacontent'}
+      </p>
+    {/if}
+  </div>
+</form>

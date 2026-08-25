@@ -294,6 +294,9 @@ class Twizacontent extends Module
         if (Tools::isSubmit('submitTwizaMap')) {
             $output .= $this->saveMap();
         }
+        if (Tools::isSubmit('submitTwizaEnsurePages')) {
+            $output .= $this->runInstaller();
+        }
 
         $page = Tools::getValue('tw_page');
         if (!in_array($page, ['home', 'model', 'univers', 'creations', 'territoires', 'terr_khemisset', 'terr_bejaad', 'footer', 'map', 'dyn'], true)) {
@@ -1062,9 +1065,23 @@ class Twizacontent extends Module
         }
         unset($g);
 
+        // What the installer WOULD do, computed for the page rather than after
+        // pressing it: a tab that can only tell you what is missing once you
+        // have already changed something is not much of an answer.
+        $plan = $this->ensureBrandPages(true);
+        $missing = [];
+        foreach ($plan as $key => $row) {
+            if ($row['status'] !== 'present') {
+                $missing[] = $row['title'];
+            }
+        }
+        $menuPlan = $this->ensureMenuLinks(true);
+
         $this->context->smarty->assign([
             'tw_action' => $this->configureBaseUrl() . '&tw_page=map',
             'tw_map_groups' => $groups,
+            'tw_map_missing' => $missing ? implode(' · ', $missing) : '',
+            'tw_map_menu' => $menuPlan['status'],
         ]);
 
         return $this->display(__FILE__, 'views/templates/admin/map.tpl');
@@ -1091,6 +1108,63 @@ class Twizacontent extends Module
 
         return $this->displayConfirmation($this->l('Correspondance des pages et catégories enregistrée.'));
     }
+
+    /**
+     * The « Créer les pages manquantes » button on the map tab.
+     *
+     * Same code path the install hook takes, so what staff can press and what
+     * a fresh install does cannot drift apart. It reports per page rather than
+     * saying "done": an installer that silently creates five pages and fails
+     * the sixth is the one that wastes an afternoon.
+     */
+    private function runInstaller()
+    {
+        $pages = $this->ensureBrandPages();
+        $menu = $this->ensureMenuLinks();
+
+        $created = [];
+        $present = [];
+        $failed = [];
+        foreach ($pages as $row) {
+            if ($row['status'] === 'created') {
+                $created[] = $row['title'] . ' (#' . $row['id'] . ')';
+            } elseif ($row['status'] === 'present') {
+                $present[] = $row['title'] . ' (#' . $row['id'] . ')';
+            } else {
+                $failed[] = $row['title'];
+            }
+        }
+
+        $out = '';
+
+        if ($created) {
+            $out .= $this->displayConfirmation(
+                $this->l('Pages créées et enregistrées dans la correspondance :') . ' ' . implode(' · ', $created)
+            );
+        }
+        if ($present && !$created) {
+            $out .= $this->displayConfirmation(
+                $this->l('Rien à créer : les six pages de marque existent déjà.')
+            );
+        } elseif ($present) {
+            $out .= $this->displayConfirmation(
+                $this->l('Déjà en place :') . ' ' . implode(' · ', $present)
+            );
+        }
+        if ($failed) {
+            $out .= $this->displayError(
+                $this->l('Échec de création :') . ' ' . implode(' · ', $failed)
+            );
+        }
+        if ($menu['status'] === 'created') {
+            $out .= $this->displayConfirmation(
+                $this->l('Menu principal renseigné :') . ' ' . implode(' · ', $menu['links'])
+            );
+        }
+
+        return $out;
+    }
+
     /* =====================================================================
        FRONT — expose resolved content to the template
        ===================================================================== */
