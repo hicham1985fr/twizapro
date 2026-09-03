@@ -32992,4 +32992,286 @@ function (TestRunner $r) {
     $r->assert(strpos($code, "\$row['region'] === null ? null : (int) \$row['region']") !== false,
         'an absent region is preserved as null, never cast to zero');
 });
+/* ══════════════════════════════════════════════════════════════════════════
+   P17-E2 — CANDIDATE MATERIALISATION & PRODUCTION FACT LOADING
+
+   The bridge from real marketplace data to the governed policy input. It
+   decides nothing. Every test below is about whether the SNAPSHOT is honest:
+   0/1/N all valid, one cooperative one identity, unknown never a zero.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/** Deterministic synthetic offer row. Never written anywhere. */
+function e2offer(int $coop, int $offer, bool $eligible = true, string $reason = ''): array
+{
+    return [
+        'id_ts_cooperative' => $coop,
+        'id_ts_cooperative_product_offer' => $offer,
+        'is_eligible' => $eligible ? 1 : 0,
+        'eligibility_reason' => $reason,
+    ];
+}
+
+$r->test('859. Reason codes are identifiers, never sentences',
+function (TestRunner $r) {
+    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+
+    $r->assert(count($C::all()) >= 18, 'the vocabulary is populated');
+
+    foreach ($C::all() as $code) {
+        $r->assert($C::isWellFormed($code), $code . ' is a namespaced identifier');
+        $r->assert(strpos($code, ' ') === false, $code . ' contains no spaces');
+        $r->assert(strtoupper($code) === $code, $code . ' is uppercase');
+    }
+
+    /* Four namespaces answering four different questions. Collapsing any two
+       would undo work several phases exist to protect. */
+    foreach (['ELIGIBILITY.', 'FACT.', 'ABSTAIN.', 'REFUSED.', 'SOURCE.'] as $ns) {
+        $r->assert(count(array_filter($C::all(), static function ($c) use ($ns) {
+            return strpos($c, $ns) === 0;
+        })) > 0, $ns . ' is populated');
+    }
+
+    $r->assert($C::isExclusion($C::EXCLUDED_INSUFFICIENT_SELLABLE), 'an exclusion is recognised');
+    $r->assert(!$C::isExclusion($C::ELIGIBLE), 'and passing is not an exclusion');
+    $r->assert(!$C::isWellFormed('Le stock est insuffisant'),
+        'a translated sentence is refused as an identifier');
+});
+
+$r->test('860. A snapshot is immutable and cooperative-grained',
+function (TestRunner $r) {
+    $S = \Twiza\Solidarity\Domain\Allocation\CandidateSnapshot::class;
+    $O = \Twiza\Solidarity\Domain\Allocation\OpportunityInput::class;
+    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $MV = \Twiza\Solidarity\Domain\Facts\MeasuredValue::class;
+
+    $facts = ['x' => $MV::measured(1, null, 'test', 'lifetime')];
+
+    /* Offer ids are sorted and deduplicated, so identical marketplace facts
+       produce byte-identical evidence whatever order SQL returned them in. */
+    $a = new $S(303, [9, 3, 9, 7], true, [$C::ELIGIBLE], $facts);
+    $r->assertSame([3, 7, 9], $a->offerIds(), 'offer evidence is sorted and deduplicated');
+    $r->assertSame(3, $a->supportingOfferCount(), 'and counted for audit');
+
+    /* A raw number cannot carry measured-vs-unobserved, so it is refused. */
+    $threw = false;
+    try { new $S(1, [1], true, [$C::ELIGIBLE], ['x' => 7]); }
+    catch (\InvalidArgumentException $e) { $threw = true; }
+    $r->assert($threw, 'a fact must be a MeasuredValue, never a bare number');
+
+    /* Reason codes are validated at the boundary. */
+    $threw = false;
+    try { new $S(1, [1], true, ['stock trop faible'], $facts); }
+    catch (\InvalidArgumentException $e) { $threw = true; }
+    $r->assert($threw, 'a sentence is refused as a reason code');
+
+    /* ONE COOPERATIVE, ONE CANDIDATE — enforced at the set boundary too. */
+    $threw = false;
+    try {
+        new $O(1, 'k', 1, 0, 1, null, null, null,
+            [new $S(303, [1], true, [$C::ELIGIBLE], $facts),
+             new $S(303, [2], true, [$C::ELIGIBLE], $facts)]);
+    } catch (\InvalidArgumentException $e) { $threw = true; }
+    $r->assert($threw, 'the same cooperative cannot appear twice in one candidate set');
+});
+
+$r->test('861. Zero, one and many are all valid results',
+function (TestRunner $r) {
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $syn = $C::SOURCE_SYNTHETIC;
+
+    /* ZERO — a legitimate answer, not a failure and not a reason to invent
+       a fallback. It is also the state of every opportunity this shop has. */
+    $zero = $M->materialiseFrom([], 0, 'z', 1, 0, 1, 6, null, null, 2, $syn, [], []);
+    $r->assertSame('ZERO', $zero->cardinality(), 'no offers means no candidates');
+    $r->assertSame(0, $zero->eligibleCount(), 'and nothing eligible');
+    $r->assert(in_array($C::EXCLUDED_NO_MATCHING_OFFER, $zero->reasons(), true),
+        'with the reason stated');
+
+    /* ONE — do not invent competition. */
+    $one = $M->materialiseFrom([e2offer(11, 101)], 0, 'o', 1, 0, 1, 6, null, null, 2,
+        $syn, [11 => [101 => 5]], []);
+    $r->assertSame('ONE', $one->cardinality(), 'one cooperative is one candidate');
+    $r->assertSame(1, $one->eligibleCount(), 'and it is eligible');
+
+    /* MANY — every identity represented exactly once. */
+    $rows = [];
+    $stock = [];
+    for ($i = 1; $i <= 10; ++$i) { $rows[] = e2offer($i, 100 + $i); $stock[$i] = [100 + $i => 5]; }
+    $many = $M->materialiseFrom($rows, 0, 'm', 1, 0, 1, 6, null, null, 2, $syn, $stock, []);
+    $r->assertSame('MANY', $many->cardinality(), 'ten cooperatives are many');
+    $r->assertSame(10, $many->eligibleCount(), 'all ten eligible');
+    $r->assertSame(10, count(array_unique(array_map(static function ($c) {
+        return $c->cooperativeId(); }, $many->all()))), 'each identity exactly once');
+});
+
+$r->test('862. Duplicate offers buy no extra fairness identity',
+function (TestRunner $r) {
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+
+    /* One cooperative, ten equivalent offers, against one with a single
+       offer. The candidate count must be two, not eleven. */
+    $rows = [e2offer(20, 900)];
+    $stock = [20 => [900 => 5], 21 => []];
+    for ($i = 1; $i <= 10; ++$i) { $rows[] = e2offer(21, 800 + $i); $stock[21][800 + $i] = 5; }
+
+    $in = $M->materialiseFrom($rows, 0, 'd', 1, 0, 1, 6, null, null, 2,
+        $C::SOURCE_SYNTHETIC, $stock, []);
+
+    $r->assertSame(2, count($in->all()), 'eleven offers collapse to two cooperatives');
+    $r->assertSame(2, $in->eligibleCount(), 'both eligible');
+
+    $byId = [];
+    foreach ($in->all() as $c) { $byId[$c->cooperativeId()] = $c; }
+    $r->assertSame(10, $byId[21]->supportingOfferCount(), 'the evidence is kept');
+    $r->assertSame(1, $byId[20]->supportingOfferCount(), 'for both');
+
+    /* The count is evidence, never weight — no policy stage may read it. */
+    $policy = file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Simulation/V1/SolidarityV1Policy.php');
+    $r->assert(strpos($policy, 'supportingOfferCount') === false,
+        'no policy stage reads the offer count');
+});
+
+$r->test('863. Hard eligibility fails closed, and every exclusion names a code',
+function (TestRunner $r) {
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $syn = $C::SOURCE_SYNTHETIC;
+
+    /* Sellable below demand. */
+    $short = $M->materialiseFrom([e2offer(30, 300)], 0, 's', 1, 0, 5, 6, null, null, 2,
+        $syn, [30 => [300 => 2]], []);
+    $r->assertSame(0, $short->eligibleCount(), 'two units cannot serve five');
+    $r->assert($short->all()[0]->hasReason($C::EXCLUDED_INSUFFICIENT_SELLABLE),
+        'and the reason is named');
+
+    /* Sellable UNKNOWN fails CLOSED — the one place an abstention may not
+       pass, because the customer is who discovers nobody had the goods. */
+    $unknown = $M->materialiseFrom([e2offer(31, 310)], 0, 'u', 1, 0, 1, 6, null, null, 2,
+        $syn, [31 => []], []);
+    $r->assertSame(0, $unknown->eligibleCount(), 'unknown stock is refused, not assumed');
+    $r->assert($unknown->all()[0]->hasReason($C::EXCLUDED_SELLABLE_UNKNOWN),
+        'with its own distinct code — not confused with "insufficient"');
+
+    /* The canonical offer rule refuses, and its verdict is carried through. */
+    $rule = $M->materialiseFrom([e2offer(32, 320, false, 'offer_not_approved')],
+        0, 'r', 1, 0, 1, 6, null, null, 2, $syn, [32 => [320 => 99]], []);
+    $r->assertSame(0, $rule->eligibleCount(), 'an unapproved offer is not eligible');
+    $r->assert($rule->all()[0]->hasReason($C::EXCLUDED_OFFER_RULE), 'named as the offer rule');
+
+    /* An excluded candidate is still CONSIDERED and its facts loaded, so the
+       exclusion stays explainable rather than becoming an absence. */
+    $r->assertSame(1, count($short->all()), 'the excluded candidate is still in the set');
+    $r->assert(count($short->all()[0]->facts()) >= 6, 'with its facts loaded');
+});
+
+$r->test('864. Unknown is never a zero, and the state survives loading',
+function (TestRunner $r) {
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $Mat = \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser::class;
+
+    $in = $M->materialiseFrom([e2offer(40, 400)], 0, 'n', 1, 0, 1, 6, null, null, 2,
+        $C::SOURCE_SYNTHETIC, [40 => [400 => 5]], []);
+    $c = $in->all()[0];
+
+    /* A synthetic cooperative has no governed history: the facts must come
+       back UNOBSERVED, never as a measured zero. */
+    foreach ([$Mat::F_ALLOCATIONS, $Mat::F_EXPOSURE, $Mat::F_LAST_ALLOCATED] as $key) {
+        $fact = $c->fact($key);
+        $r->assert($fact !== null, $key . ' is loaded');
+        $r->assert(!$fact->isMeasured(), $key . ' is unobserved, not a measured zero');
+    }
+
+    /* Never allocated is not "allocated infinitely long ago". */
+    $r->assert($c->hasReason($C::ABSTAIN_NEVER_ALLOCATED),
+        'no allocation history abstains rather than reporting a date');
+
+    /* Reaching for an unmeasured value throws rather than yielding a number. */
+    $threw = false;
+    try { $c->factValue($Mat::F_LAST_ALLOCATED); }
+    catch (\LogicException $e) { $threw = true; }
+    $r->assert($threw, 'an unmeasured fact throws instead of defaulting');
+
+    /* Geography absent → unobserved and abstaining, not "far away". */
+    $r->assert(!$c->fact($Mat::F_REGION)->isMeasured(), 'unknown region stays unknown');
+    $r->assert($c->hasReason($C::ABSTAIN_REGION_UNKNOWN), 'and says so');
+});
+
+$r->test('865. The snapshot does not depend on the order rows arrived in',
+function (TestRunner $r) {
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+
+    $rows = []; $stock = [];
+    foreach ([7, 3, 11, 5] as $coop) {
+        $rows[] = e2offer($coop, $coop * 10);
+        $rows[] = e2offer($coop, $coop * 10 + 1);
+        $stock[$coop] = [$coop * 10 => 4, $coop * 10 + 1 => 9];
+    }
+
+    $a = $M->materialiseFrom($rows, 0, 'p', 1, 0, 1, 6, null, null, 2, $C::SOURCE_SYNTHETIC, $stock, []);
+    $b = $M->materialiseFrom(array_reverse($rows), 0, 'p', 1, 0, 1, 6, null, null, 2,
+        $C::SOURCE_SYNTHETIC, $stock, []);
+
+    $r->assertSame(json_encode($a->toArray()), json_encode($b->toArray()),
+        'reversing the SQL row order produces an identical snapshot');
+    $r->assertSame([3, 5, 7, 11], array_map(static function ($c) {
+        return $c->cooperativeId(); }, $a->all()), 'the set is ordered stably by identity');
+});
+
+$r->test('866. E2 writes nothing and the policy reads nothing',
+function (TestRunner $r) {
+    $dir = _PS_MODULE_DIR_ . 'twizasolidarity/src/';
+    $strip = static function (string $p) {
+        return preg_replace('!//.*!', '', preg_replace('!/\*.*?\*/!s', '',
+            file_get_contents($p))); };
+
+    /* No writer anywhere in the E2 classes. */
+    foreach (['Application/Allocation/CandidateMaterialiser.php',
+              'Domain/Allocation/CandidateSnapshot.php',
+              'Domain/Allocation/OpportunityInput.php',
+              'Domain/Allocation/CandidateReason.php'] as $file) {
+        $code = $strip($dir . $file);
+        foreach (['INSERT ', 'UPDATE ', 'DELETE ', '->insert(', '->update(', '->delete(',
+                  '->execute('] as $writer) {
+            $r->assert(strpos($code, $writer) === false,
+                basename($file) . ' contains no ' . trim($writer));
+        }
+    }
+
+    /* The allocation layer may not reach the assignment table at all — the
+       guard that caught the first draft of this phase. */
+    $mat = $strip($dir . 'Application/Allocation/CandidateMaterialiser.php');
+    $r->assert(strpos($mat, 'ts_order_line' . '_assignment') === false,
+        'the materialiser does not name the assignment table');
+
+    /* The P17-C firewall: production code may not name the laboratory. */
+    foreach (['Application/Allocation/CandidateMaterialiser.php',
+              'Domain/Allocation/CandidateSnapshot.php',
+              'Domain/Allocation/OpportunityInput.php'] as $file) {
+        $r->assert(strpos($strip($dir . $file), 'Simulation' . '\\') === false,
+            basename($file) . ' does not name the Simulation namespace');
+    }
+
+    /* And the policy still performs no loading of its own. */
+    $policy = $strip($dir . 'Simulation/V1/SolidarityV1Policy.php');
+    foreach (['Db::', 'executeS', 'getValue', 'Repository', 'Context::'] as $needle) {
+        $r->assert(strpos($policy, $needle) === false,
+            'the policy does not reach for ' . $needle);
+    }
+});
+
+$r->test('867. The approved policy identity is unchanged by E2',
+function (TestRunner $r) {
+    $V = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+
+    /* If loading ever changes policy semantics, this is where it shows. */
+    $r->assertSame('solidarity-v1-offline-1/1743361d8a95', (new $V())->identity(),
+        'the owner-approved fingerprint still holds after E2');
+    $r->assert(!\Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::isOperational(),
+        'and nothing became operational — the spec class, not the simulation policy');
+});
 exit($r->summary());
