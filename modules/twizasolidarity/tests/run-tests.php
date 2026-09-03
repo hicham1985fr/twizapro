@@ -33623,4 +33623,35 @@ function (TestRunner $r) {
     $r->assert($stages !== [], 'a competitive decision carries its stage trace');
     $r->assert(in_array('STAGE.ELIGIBLE', $stages, true), 'starting with eligibility');
 });
+$r->test('878. A foregone conclusion is not evidence about fairness',
+function (TestRunner $r) {
+    $C = '\Twiza\Solidarity\Infrastructure\Persistence\ShadowObservationRepository';
+
+    /* This is the headline number an owner would read to decide whether V1
+       has been validated, so it is asserted behaviourally rather than by
+       source shape. A mutation merging the two counts survived an earlier
+       source-only check. */
+
+    /* Selected, with no NON_COMPETITIVE marker: somebody was passed over. */
+    $r->assertSame(true, $C::isCompetitive(7,
+        'STAGE.ELIGIBLE|STAGE.FAIRNESS_DEFICIT|RESULT.POLICY_SELECTED'),
+        'choosing between rivals is a fairness outcome');
+
+    /* Selected, but it was the only eligible candidate. Nobody lost. */
+    $r->assertSame(false, $C::isCompetitive(7,
+        'STAGE.ELIGIBLE|RESULT.NON_COMPETITIVE|RESULT.POLICY_SELECTED'),
+        'a sole eligible candidate is a foregone conclusion, not evidence');
+
+    /* Nothing selected — not competition either way. */
+    $r->assertSame(false, $C::isCompetitive(null, 'RESULT.NO_ELIGIBLE_CANDIDATE'),
+        'no selection is not a competitive decision');
+    $r->assertSame(false, $C::isCompetitive(null, 'RESULT.POLICY_SELECTED_NONE'),
+        'and neither is the policy declining to select');
+
+    /* The marker must be read, not merely the selection: a null winner with a
+       competitive-looking trace still counts as nothing. */
+    $r->assertSame(false, $C::isCompetitive(null,
+        'STAGE.FAIRNESS_DEFICIT|STAGE.STABLE_HASH_TIEBREAK'),
+        'a rich trace without a winner is still not a decision');
+});
 exit($r->summary());

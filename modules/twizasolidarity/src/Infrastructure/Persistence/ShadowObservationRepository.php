@@ -90,10 +90,10 @@ final class ShadowObservationRepository
                 $id = (int) $row['sel'];
                 $selections[$id] = ($selections[$id] ?? 0) + 1;
 
-                if (strpos($trace, 'RESULT.NON_COMPETITIVE') !== false) {
-                    ++$nonCompetitive;
-                } else {
+                if (self::isCompetitive($id, $trace)) {
                     ++$competitive;
+                } else {
+                    ++$nonCompetitive;
                 }
 
                 if ($id === $lastWinner) {
@@ -170,6 +170,25 @@ final class ShadowObservationRepository
         ];
     }
 
+    /**
+     * A decision is evidence about fairness only if somebody could have been
+     * chosen instead. The runner marks a single-eligible-candidate outcome
+     * RESULT.NON_COMPETITIVE; anything that selected without that marker chose
+     * between two or more. Counting the two together would inflate the
+     * apparent basis for calibration, which is the one number an owner would
+     * read to decide whether V1 has been validated.
+     *
+     * @param int|null $selected cooperative chosen, or null if none was
+     * @param string   $trace    the recorded explanation
+     */
+    public static function isCompetitive(?int $selected, string $trace): bool
+    {
+        if ($selected === null) {
+            return false;
+        }
+
+        return strpos($trace, 'RESULT.NON_COMPETITIVE') === false;
+    }
     /**
      * @param array<int,int>                    $selections
      * @param array<int,array{seen:int,eligible:int}> $exposure
