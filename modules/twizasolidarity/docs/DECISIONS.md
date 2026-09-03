@@ -6712,3 +6712,70 @@ CLI only, and its own approval.
   group is merchant configuration, and no future phase should reopen it absent
   a demonstrated integration defect between this module and PrestaShop
   taxation.
+
+### ADR-276 — Solidarity Allocation Policy V1 parameters are approved and frozen
+
+- **Date.** 2026-08-27. **Status.** **accepted.** **Owner decision.**
+- **Context.** P17-E1 returned eight parameter questions with quantified
+  recommendations and left them pending. Pending parameters are the state in
+  which a policy quietly acquires its defaults from whoever writes the next
+  phase, so they are closed here before P17-E2 begins.
+- **Decision.** The V1 policy is approved as:
+
+  | | Decision | Approved |
+  |---|---|---|
+  | E1 | stage ordering | **fairness-first** |
+  | E2 | cold-start exposure threshold | **1** |
+  | E3 | primary fairness deficit | **`expected_shortfall`** |
+  | E3b | `share_gap` | **diagnostic/baseline only — never a V1 driver** |
+  | E4 | declared lead time | **excluded from the V1 decision** |
+  | E5 | capacity margin beyond hard eligibility | **excluded** |
+  | E6 | tie-break | **deterministic — approved** |
+  | E7 | fairness window | **lifetime cumulative** |
+  | E8 | stochasticity | **deferred** |
+
+- **Verified against the implementation before recording.** All nine already
+  match the shipped defaults: `locality_before_fairness=false`,
+  `cold_start_threshold=1`, `deficit_formula=expected_shortfall`,
+  `use_lead_time=false`, `use_capacity_margin=false`, `sha256` tie-break,
+  `fairnessWindow` defaulting to null (lifetime), `share_gap` available but not
+  recommended, and no randomness in the policy. The approval and the code do
+  not disagree on any point.
+
+  The parameter set has a fingerprint: **`solidarity-v1-offline-1/1743361d8a95`**.
+  `identity()` folds the parameters into it, so a later result claiming this
+  identity provably ran under these decisions, and any change to a threshold or
+  an ordering produces a different one (§21 of the E1 brief).
+
+- **Consequences.** E1–E8 leave the pending register. The two questions that
+  needed real judgement rather than assent are settled: bootstrap behaviour
+  comes from the **cold-start tier** rather than from `share_gap` inside the
+  formula, and V1 proceeds despite being metric-for-metric identical to round
+  robin on a uniform world — because that identity is a property of a
+  single-seller marketplace, not of the design.
+
+  **This does not switch anything on.** `SolidarityAllocationPolicyV1`
+  continues to report `isOperational()` false, `mayAssignSeller()` false and
+  `hasWeights()` false, and `TS_ALLOCATION_SHADOW_POLICIES` remains 0.
+
+### ADR-277 — ONBOARD-1 gates P17-E3's meaning, not P17-E2's correctness
+
+- **Date.** 2026-08-27. **Status.** **accepted.** **Owner clarification.**
+- **Context.** Successive reports, including this assistant's, listed "a second
+  cooperative" as a precondition for P17-E2. That conflated two different
+  things and would have delayed buildable work behind an onboarding event.
+- **Decision.** **P17-E2 does not depend on ONBOARD-1.** Candidate
+  materialisation and production fact loading must be **correct for 0, 1 and N
+  candidates**, and all three cases are testable today: zero is the state of
+  all seven observed opportunities, one is the current cooperative, and N is
+  reachable with synthetic fixtures in the existing offline harness.
+
+  **ONBOARD-1 is a DATA-MATURITY prerequisite for P17-E3** — shadow
+  observation and calibration need natural multi-candidate opportunities before
+  their output means anything. A shadow run over a single candidate records a
+  foregone conclusion.
+- **Consequences.** The critical path shortens: E2 may begin once E1–E8 are
+  settled (ADR-276), which they now are. The backup cron registration remains
+  an **operational safety action to complete as soon as possible**, and is
+  explicitly **not** part of E2's business logic — it gates neither the design
+  nor the code.

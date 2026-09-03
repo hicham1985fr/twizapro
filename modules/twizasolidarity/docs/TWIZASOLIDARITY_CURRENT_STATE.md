@@ -94,8 +94,14 @@ GEO-2A sourced ✅ ─────┘                                           
 ```
 
 Two prerequisites sit **off** the numeric sequence and are load-bearing:
-**ENV-1** before M3, and **a second cooperative** before shadow output means
-anything.
+**ENV-1** before M3, and **ONBOARD-1** before P17-E3's output means anything.
+
+**ONBOARD-1 does not gate P17-E2** (ADR-277). Candidate materialisation and
+fact loading must be correct for **0, 1 and N candidates**, and all three are
+testable today: zero is the state of all seven observed opportunities, one is
+the current cooperative, and N is reachable with synthetic fixtures in the
+existing offline harness. A shadow run over a single candidate records a
+foregone conclusion, which is why the dependency belongs to E3.
 
 ## Most recently closed
 
@@ -110,7 +116,7 @@ anything.
 | **ADR-275** | Tax responsibility closed — PrestaShop's, not the marketplace's | 2026-08-27 |
 ## Owner decisions
 
-### P17-E1 — E1…E8: recommendations issued, awaiting confirmation
+### P17-E1 — E1…E8: **APPROVED and frozen** (ADR-276, 2026-08-27)
 
 | | Decision | Owner direction |
 |---|---|---|
@@ -122,7 +128,16 @@ anything.
 | E5 | capacity margin beyond hard eligibility | **excluded** |
 | E6 | deterministic tie-break | **approved** |
 | E7 | fairness window | **lifetime cumulative** |
-| E8 | stochasticity | **deferred, low priority** |
+| E8 | stochasticity | **deferred** |
+
+**No longer pending.** Verified against the implementation before approval:
+all nine already match the shipped defaults. The parameter set has a
+fingerprint — **`solidarity-v1-offline-1/1743361d8a95`** — which `identity()`
+folds the parameters into, so a later result claiming it provably ran under
+these decisions.
+
+**This switches nothing on:** `isOperational()` false, `mayAssignSeller()`
+false, `hasWeights()` false, `TS_ALLOCATION_SHADOW_POLICIES` = 0.
 
 ### P17-E0 — E-A…E-G: **RESOLVED** during P17-E1
 
@@ -195,8 +210,11 @@ exercising a write path whose permission a later phase can grant.
 
 ## Data-maturity dependencies
 
-A second cooperative · offers on products people actually order · natural
-eligible opportunities · settlement volume · outcome volume.
+**ONBOARD-1** (a second cooperative, with offers on products people actually
+order) · natural multi-candidate opportunities · settlement volume · outcome
+volume.
+
+**These gate P17-E3, not P17-E2** (ADR-277).
 
 **P17-E1 measured the consequence:** on a uniform world the V1 policy is
 metric-for-metric identical to round robin. Its machinery earns its place only
@@ -210,6 +228,8 @@ once cooperatives differ in exposure or history.
 2. **Backup:** verified script at `/home/u811419378/bin-twiza-backup.sh`,
    status at `~/backups/auto/LAST_RUN.txt`. **The cron is NOT registered** —
    `crontab` is a restricted alias here; it must be added from hPanel.
+   An **operational safety action to complete as soon as possible**, and
+   explicitly **not** part of P17-E2's business logic (ADR-277).
 3. **No test orders on the live shop.** Real orders trigger live WhatsApp
    notifiers.
 4. **Never delete append-only ledger history**, including rows a test created.
@@ -228,4 +248,5 @@ once cooperatives differ in exposure or history.
 - Pilot: [P19_5_PILOT_ACCEPTANCE.md](P19_5_PILOT_ACCEPTANCE.md) ·
   [P19_5_PILOT_BLOCKERS.md](P19_5_PILOT_BLOCKERS.md)
 - Key recent ADRs: **269–271** (feature governance) · **272–274** (fairness
-  simulation) · **275** (tax responsibility)
+  simulation) · **275** (tax responsibility) · **276** (V1 parameters approved
+  and frozen) · **277** (ONBOARD-1 gates E3, not E2)
