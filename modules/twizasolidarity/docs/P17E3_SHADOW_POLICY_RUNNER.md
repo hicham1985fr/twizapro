@@ -1,0 +1,129 @@
+# P17-E3 — Shadow policy runner & natural observation
+
+**Status: COMPLETE — technically shadow-ready, not yet naturally calibrated.**
+
+Answers one question about real opportunities: *if Solidarity V1 had been
+allowed to decide this, what would it have done, and why?* — without changing
+what actually happened.
+
+---
+
+## 1. What already existed
+
+Almost all the persistence. **No migration was needed.**
+
+| Need | Existing | Verdict |
+|---|---|---|
+| shadow storage | `ts_allocation_shadow` | reused |
+| idempotency | **UNIQUE `(opportunity, policy_id)`** | reused — the schema's, not a race |
+| writer | `AllocationOpportunityRepository::addShadow()` | reused |
+| shadow gate | `TS_ALLOCATION_SHADOW_POLICIES` | untouched, still `0` |
+
+`addShadow()` uses `Db::insert()` inside a try/catch, so a duplicate hits the
+unique key and returns 0 — a no-op, not an error. Retrying cannot distort the
+record.
+
+## 2. Activation model
+
+**`TS_ALLOCATION_SHADOW_POLICIES` gates AUTOMATIC shadow evaluation from the
+observation hook. E3 adds no hook, so it stays at `0`** and continues to mean
+exactly what it says: nothing evaluates shadow on its own.
+
+A replay is a deliberate operator action, gated by a deliberate operator flag —
+`--write` on a CLI-only command. Creating a second configuration switch meaning
+the same thing was the alternative, and §5 rules it out.
+
+## 3. Architecture
+
+```
+ts_allocation_opportunity
+   ↓ CandidateMaterialiser (E2, read-only)
+OpportunityInput  ── namespace-neutral, production-safe
+   ↓ ProductionSnapshotAdapter  ← lives in the LABORATORY (ADR-278)
+AllocationCandidate[] + AllocationOpportunity
+   ↓ SolidarityV1Policy (pure — no DB, clock or randomness)
+ShadowRunner result
+   ↓ cli/shadow-v1.php --write
+ts_allocation_shadow
+```
+
+The runner **does not persist**. It computes and returns; the CLI decides
+whether to record. That is what makes `--dry-run` honest rather than a flag
+somebody has to remember to check.
+
+**What absence means is read from `SellerFactCatalogue`**, not listed in the
+adapter: `no allocations` is a governed zero, an unrecorded region is not
+region zero. A hard-coded list would be a second opinion competing with the
+phase that measured it.
+
+## 4. Three outcomes
+
+| Outcome | Meaning |
+|---|---|
+| `no_eligible_candidate` | nobody could serve it — not an error, not a fabricated seller |
+| `single_eligible` | exactly one candidate, recorded **NON-COMPETITIVE** |
+| `would_select` | two or more competed and the policy chose |
+| `shadow_failed` | classified, isolated, never thrown to the caller |
+
+`single_eligible` is deliberately not reported as a fairness outcome. Claiming
+the stages chose when there was nothing to choose between would overstate the
+evidence.
+
+## 5. Provenance
+
+Every row carries the **approved fingerprint**
+`solidarity-v1-offline-1/1743361d8a95`, the policy version, its parameters, and
+a **snapshot fingerprint** — sha256 over the E2 snapshot's canonical array
+(candidates sorted by cooperative, offer ids sorted and deduplicated). Same
+facts → same fingerprint, whatever order SQL returned them in. Nothing volatile
+is included.
+
+The CLI **refuses to run** if the policy identity has drifted: a shadow row is
+worthless unless it can later be proved to have come from the approved set.
+
+## 6. Natural replay — the seven opportunities
+
+**7 evaluated · 7 `no_eligible_candidate` · 0 competitive.** Second run wrote
+**0** rows.
+
+| | before | after |
+|---|---|---|
+| `ts_allocation_shadow` | 0 | **7** ← the only authorised change |
+| orders · opportunities · candidates | 1635 · 7 · 0 | unchanged |
+| assignments · stock · shipments · settlements | 0 · 1 · 0 · 0 | unchanged |
+
+**What this proves:** observation → E2 → policy → persistence works end to end;
+no fallback is fabricated; reason traces survive; idempotency holds.
+
+**What it does not prove:** fairness ordering, the locality trade-off,
+starvation behaviour or cold-start competition. **Zero competitive decisions
+have ever occurred.**
+
+## 7. Two defects found by verification
+
+**PHP's `+` array union keeps the LEFT operand's key.** `$base + ['selected' =>
+$winner]` silently discarded every winner, and would have written `NULL` into
+every competitive shadow row. Caught by running it, not by reading it.
+
+**`cli/allocation-shadow.php` calls `$repo->recordShadow()` — a method that was
+never defined.** Only `addShadow()` exists. Its write path has never executed,
+which is also why the table held zero rows. A new diagnostic
+(`cli_calls_missing_repository_method`) now catches that class of latent fatal.
+The P17-B/C CLI is left as-is: fixing it would make five simulation policies
+write shadow rows, and §41 forbids confusing baseline simulation with
+production shadow.
+
+## 8. Failure isolation
+
+Every path returns a result; none throws to the caller. The error **class** is
+recorded, the **message is not** — a message can carry customer data a shadow
+row has no business holding, and a test asserts an injected email does not
+reach the trace.
+
+## 9. Limitations
+
+1. **No natural competitive evidence.** One cooperative; every natural
+   opportunity yields zero candidates. N is proven synthetically only.
+2. **Bounded sequential reads**, inherited from E2 — not a transaction. Adequate
+   for shadow; **E4 must revisit before operational allocation.**
+3. **No live hook.** Shadow runs only when invoked. Adding one is E4's decision.

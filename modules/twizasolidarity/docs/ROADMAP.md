@@ -2701,3 +2701,35 @@ unchanged.
 
 [P17E2_CANDIDATE_MATERIALISATION.md](P17E2_CANDIDATE_MATERIALISATION.md) ·
 ADR-278.
+
+## P17-E3 — Shadow policy runner & natural observation ✅ (2026-09-03)
+
+**"If Solidarity V1 had been allowed to decide this, what would it have done?"
+— answered for real opportunities, without changing what happened.**
+
+Almost all persistence already existed: `ts_allocation_shadow`, `addShadow()`,
+and a **UNIQUE key on (opportunity, policy_id)** making idempotency the
+schema's rather than a read-then-write race. **No migration.**
+
+`TS_ALLOCATION_SHADOW_POLICIES` stays at `0` — it gates AUTOMATIC evaluation
+and E3 adds no hook. A replay is a deliberate operator action behind `--write`
+on a CLI-only command, rather than a second switch meaning the same thing.
+
+**Natural replay: 7 opportunities → 7 `no_eligible_candidate`, 0 competitive.**
+Second run wrote 0. `ts_allocation_shadow` 0 → 7 was the *only* table that
+changed.
+
+**Two defects found by running rather than reading.** PHP's `+` array union
+keeps the left key, so every winner was being discarded — `NULL` would have
+gone into every competitive row. And `cli/allocation-shadow.php` calls
+`recordShadow()`, a method that never existed; its write path had never
+executed, which is why the table held zero rows.
+
+**21 582 assertions / 0** · **816 diagnostics / 0 errors / 6 warnings** (the
+sixth is the latent CLI defect, now caught by a check) · **9 mutations, all
+caught** · policy identity unchanged.
+
+**Technically shadow-ready, not yet naturally calibrated** — zero competitive
+decisions have ever occurred.
+
+[P17E3_SHADOW_POLICY_RUNNER.md](P17E3_SHADOW_POLICY_RUNNER.md)

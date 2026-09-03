@@ -23,7 +23,7 @@ tests, diagnostics and live read-only measurement.
 
 ## Current milestone
 
-### **M1 — MODULE FOUNDATION COMPLETE**
+### **M2 — SHADOW-READY** *(M1 complete; M2 reached 2026-09-03)*
 
 All required domains and governance exist: stock, reservations, receiving,
 replenishment, fulfilment, settlement, returns, coexistence, publication,
@@ -65,7 +65,7 @@ configuration, and it is why M2 needs two phases rather than a flag.
 | | Milestone | Engineering phases |
 |---|---|---|
 | **M1** | Module foundation complete | ✅ achieved |
-| **M2** | Shadow-ready — policy evaluates natural opportunities without affecting production | **1** *(P17-E2 done)* |
+| **M2** | Shadow-ready | ✅ **ACHIEVED** — E2 and E3 complete |
 | **M3** | Controlled pilot-ready — scoped real allocator with kill switch, audit, override | **4 total** |
 | **M4** | Production-ready — progressive enablement with monitoring and rollback | **5 total** |
 
@@ -76,7 +76,6 @@ accumulation, the backup cron registration.
 
 | Phase | Purpose |
 |---|---|
-| **P17-E3** | Shadow Policy Runner & Natural Observation |
 | **ENV-1** | Isolated Test Environment *(prerequisite to E4, not sequential)* |
 | **P17-E4** | Governed Operational Allocator (kill switch, audit, override) |
 | **P17-E5** | Progressive Production Rollout |
@@ -114,6 +113,7 @@ foregone conclusion, which is why the dependency belongs to E3.
 | **BACKUP-1** | Verified nightly backup script; **cron not registered** | 2026-08-27 |
 | **ADR-275** | Tax responsibility closed — PrestaShop's, not the marketplace's | 2026-08-27 |
 | **P17-E2** | Read-only bridge: candidate materialisation + governed fact loading. 7 natural opportunities → all ZERO candidates; 1-candidate proven on real facts; N synthetic only | 2026-08-27 |
+| **P17-E3** | Shadow runner + natural replay. 7 opportunities → 7 no-eligible-candidate, 0 competitive. Shadow rows 0 → 7, the only table changed | 2026-09-03 |
 ## Owner decisions
 
 ### P17-E1 — E1…E8: **APPROVED and frozen** (ADR-276, 2026-08-27)
