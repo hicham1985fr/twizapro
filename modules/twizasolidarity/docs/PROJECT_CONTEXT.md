@@ -270,8 +270,13 @@ order would produce more evidence than six more engineering phases.**
   fixture — no ICE, no registration number, no address — and the declaration
   is recorded as pilot data in ROADMAP.md, not as a discovered fact. **No
   real cooperative has any geography below region.**
-- **Tax** — 16 of 16 active products sit on a US demo tax group, which blocks
-  every financial path. Business data; must not be corrected automatically.
+- **Tax** — **not a blocker, and outside this module's scope** (ADR-275).
+  Product taxation is governed entirely by native PrestaShop; the module
+  consumes the financial values PrestaShop stores and never recomputes them.
+  The catalogue state — measured 2026-08-27 as **887 of 910 active products
+  with no tax rule group and 23 on `US-DC Rate (6%)`** — is merchant
+  configuration, not a twizasolidarity engineering item, and blocks none of
+  P17-E2, P17-E3, ENV-1, P17-E4, P17-E5, M2, M3 or M4.
 
 ### Two operational facts that are not in this repository
 

@@ -2548,3 +2548,35 @@ precision and nothing else.
 **What this does NOT mean.** The warning going quiet is not evidence that the
 marketplace has usable seller geography — it has one declared fixture. The
 first real cooperative supplies its own location, from its own record.
+
+---
+
+## Tax responsibility — closed (2026-08-27, owner decision)
+
+**ADR-275.** Product taxation is governed entirely by native PrestaShop. This
+module consumes the financial truth PrestaShop stores; it is not the authority
+that creates it.
+
+**Catalogue tax configuration blocks nothing on the allocation roadmap** —
+not P17-E2, P17-E3, ENV-1, P17-E4, P17-E5, nor milestones M2, M3 or M4. The
+remaining-engineering counts are unchanged at **2 / 4 / 5**, because tax never
+appeared in the dependency graph that produced them.
+
+**The 2026-08-13 entry above is left exactly as written.** It recorded a
+settlement gate as it was understood that day — *"Blocked by ADR-017: 65
+products currently sit on a US demo tax group"* — and this project does not
+rewrite history. This paragraph is the correction. Two things changed: the
+measurement (the catalogue is now **910 active products, 887 with no tax rule
+group, 23 on `US-DC Rate (6%)`**) and, more importantly, the classification.
+Whether a merchant's products carry a tax rule group is a PrestaShop catalogue
+decision belonging to the merchant and their accountant.
+
+**The module already complied**, which is why this entry ratifies rather than
+changes: `TaxCalculator`, `TaxManager` and `getTaxes` appear in zero files;
+`Domain/Availability`, `Domain/Policy` and `Simulation/V1` contain zero tax
+references; `id_tax_rules_group` sits in `OfferRevisionValidator`'s
+forbidden-fields list; and both tax diagnostics are non-blocking warnings.
+
+One distinction is kept: a genuinely invalid financial state on an **actual
+order** may still be treated as an operational issue if discovered later. The
+**catalogue** question is closed.

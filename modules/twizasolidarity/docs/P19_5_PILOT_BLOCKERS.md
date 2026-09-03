@@ -12,17 +12,39 @@ Every item below was **measured**, not assumed. No business data was corrected.
 
 ---
 
-## 1. Tax — 65 products on a US demo tax group
+## 1. Tax — merchant PrestaShop configuration, not a module blocker
 
-**Class: Business-owned.** Measured: 65 of 69 products; **16 of 16 active
-products are on it — there is no tax-clean active product.**
+**Class: Business-owned. NOT a twizasolidarity blocker (ADR-275).**
 
-Blocks anything computing money: margins, settlements, statements (ADR-017).
+**Re-measured 2026-08-27**, and both the figure and the classification below
+had gone stale. The catalogue had grown roughly thirteen-fold since this
+document was written:
 
-**Does it block THIS pilot?** No. The managed inventory pilot publishes a
-**quantity**, and excludes settlement entirely. Tax never enters the path.
+| | then (2026-08-13) | now (2026-08-27) |
+|---|---|---|
+| active products | 69 | **910** |
+| on `US-DC Rate (6%)` | 16 | **23** |
+| **with no tax rule group at all** | not recorded | **887** |
 
-**Must not** be corrected automatically. It is business data.
+The earlier wording — *"blocks anything computing money"* — is **withdrawn**.
+Product taxation is governed entirely by native PrestaShop (ADR-224, ADR-275):
+tax rule groups, tax rules, address resolution and order computation. This
+module consumes the values PrestaShop stores and never recomputes them, never
+infers a missing group, and never treats the absence of one as an eligibility
+condition. Verified in code: `TaxCalculator`, `TaxManager` and `getTaxes`
+appear in zero files, and both tax diagnostics are non-blocking warnings.
+
+**Does it block THIS pilot?** No — and not for the reason first given. The
+managed inventory pilot publishes a quantity and excludes settlement, but even
+where money is computed the authority is PrestaShop's.
+
+**Must not** be corrected automatically. It is merchant catalogue
+configuration: if a merchant wants tax applied to a product, they configure it
+natively.
+
+**What is still worth surfacing.** A genuinely invalid financial state on an
+*actual order* remains an operational issue if it is ever found. What is closed
+is the *catalogue* question.
 
 ## 2. No product reference, EAN or UPC
 

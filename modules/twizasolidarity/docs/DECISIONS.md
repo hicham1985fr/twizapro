@@ -6663,3 +6663,52 @@ CLI only, and its own approval.
   so a new helper never has to be added to an exemption list somebody would
   forget. The second CLI runner was added to the firewall's exemption list by
   exact filename rather than by pattern, so a third has to be a decision.
+
+### ADR-275 — Product taxation is PrestaShop's; the marketplace consumes it, never creates it
+
+- **Date.** 2026-08-27. **Status.** **accepted.** **Owner decision.**
+- **Extends** ADR-224, which delegated customer-facing pricing and tax
+  calculation to native PrestaShop. ADR-224 settled the *arithmetic*; this
+  settles the *responsibility*, and closes a question that had been reopening
+  itself as a roadmap blocker.
+- **Context.** Successive audits recorded catalogue tax configuration as a
+  blocker "blocking anything computing money". Re-measured on 2026-08-27 the
+  catalogue had grown roughly thirteen-fold and the figure quoted everywhere
+  was stale: not "16 of 16 active products on a US demo group" but **887 of
+  910 active products carrying no tax rule group at all, and 23 on
+  `US-DC Rate (6%)`**. More importantly, the classification was wrong in kind.
+  Whether a merchant's products carry a tax rule group is a PrestaShop
+  catalogue decision belonging to the merchant and their accountant. It is not
+  a marketplace question, and treating it as one had put an item on the
+  allocation critical path that allocation never touched.
+- **Decision.** Product taxation is governed **entirely** by native PrestaShop:
+  tax rule groups, tax rules, customer/address resolution, cart and order
+  computation, and the standard order financial model. `twizasolidarity` must
+  not introduce a parallel tax engine, define marketplace tax rates, infer or
+  fabricate a missing tax group, repair tax configuration automatically,
+  override PrestaShop's calculation, duplicate tax amounts, or make allocation
+  depend on tax configuration in any way. **The absence of a tax rule group is
+  never an allocation eligibility condition and never blocks the allocation
+  roadmap.**
+- **The module already complied, which is why this ratifies rather than
+  changes.** Measured before recording: `TaxCalculator`, `TaxManager` and
+  `getTaxes` appear in **zero** files; `Domain/Availability`, `Domain/Policy`
+  and `Simulation/V1` contain **zero** tax references; `id_tax_rules_group`
+  sits in `OfferRevisionValidator`'s **forbidden-fields** list, so a
+  cooperative's revision naming it is refused; both tax diagnostics are
+  `SEVERITY_WARNING` and `'blocking' => false`; and `SellerFactCatalogue`
+  states in its own words that "PrestaShop's stored per-line values are
+  authoritative. No tax is recomputed here and no second tax engine exists."
+- **Consequences.** Tax leaves the blocker registers and the critical path. The
+  remaining-engineering counts to shadow-ready, controlled pilot and
+  production-ready are **unchanged at 2 / 4 / 5**, because tax never appeared
+  in the dependency graph — the audit that produced those numbers had already
+  shown it sitting outside them.
+
+  One distinction is preserved deliberately, because collapsing it would swap
+  one error for another. A genuinely invalid financial state on an **actual
+  order** remains an operational matter worth surfacing if it is ever found.
+  What is closed is the **catalogue** question: products lacking a tax rule
+  group is merchant configuration, and no future phase should reopen it absent
+  a demonstrated integration defect between this module and PrestaShop
+  taxation.
