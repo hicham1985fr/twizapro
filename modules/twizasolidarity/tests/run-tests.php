@@ -33541,6 +33541,16 @@ function (TestRunner $r) {
     $r->assert(strpos($code, 'INSUFFICIENT') !== false,
         'insufficiency is a stated outcome');
 
+    /* CALL-SITE GUARD, and weaker than test 878 on purpose. 878 proves the
+       predicate classifies correctly; nothing in this suite can prove the
+       aggregation loop USES it, because that loop needs a shadow table and
+       the stubs have no database. A mutation replacing the call with a
+       literal true survived every behavioural assertion available here. */
+    $r->assert(strpos($code, 'self::isCompetitive($id, $trace)') !== false,
+        'the aggregation loop classifies via the tested predicate');
+    $r->assert(preg_match("/RESULT\.NON_COMPETITIVE'\)\s*!==\s*false\)\s*\{\s*\+\+\\\$nonCompetitive/", $code) === 0,
+        'and does not re-derive the marker test inline beside it');
+
     $m = (new \Twiza\Solidarity\Infrastructure\Persistence\ShadowObservationRepository())
         ->metrics();
 
