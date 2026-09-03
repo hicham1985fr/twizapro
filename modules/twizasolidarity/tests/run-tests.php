@@ -33348,6 +33348,17 @@ function (TestRunner $r) {
     $r->assertSame(null, $zero['selected'], 'and nobody is invented');
     $r->assert(!$zero['competitive'], 'it is not a competitive decision');
 
+    /* "No candidate existed" and "the policy declined" are different facts,
+       and only the first carries E2's reasons explaining WHY nobody could
+       serve it. A mutation collapsing the two survived until this asserted
+       the trace rather than only the outcome. */
+    $r->assert(in_array('RESULT.NO_ELIGIBLE_CANDIDATE', $zero['reasons'], true),
+        'the zero case is named as no-candidate');
+    $r->assert(!in_array('RESULT.POLICY_SELECTED_NONE', $zero['reasons'], true),
+        'and NOT as the policy having declined');
+    $r->assert(in_array('ELIGIBILITY.NO_MATCHING_OFFER', $zero['reasons'], true),
+        'carrying E2\'s explanation of why nobody was eligible');
+
     /* ONE — a foregone conclusion, and labelled as one. Reporting it as a
        fairness outcome would claim the stages did work they never did. */
     $one = $R->evaluate(e3snapshot([501 => []]));
