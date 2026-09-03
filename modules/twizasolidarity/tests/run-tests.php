@@ -33264,6 +33264,41 @@ function (TestRunner $r) {
     }
 });
 
+$r->test('868. The production path loads the GOVERNED sellable figure',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  WHY THIS IS SOURCE-SHAPED, AND SAYS SO.                         │
+       │                                                                  │
+       │  Every other E2 test injects sellable quantities, which is what   │
+       │  makes 0/1/N testable without production data — and it left the   │
+       │  real loader uncovered. A mutation replacing it with an empty     │
+       │  array survived the whole suite.                                 │
+       │                                                                  │
+       │  This suite has no production database, so the behaviour cannot   │
+       │  be exercised here. What CAN be asserted is that the production   │
+       │  path reaches the governed repository and not something else.     │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Application/Allocation/CandidateMaterialiser.php'));
+
+    $r->assert(strpos($code, '$this->inventory->sellableByPoint(') !== false,
+        'the production path calls the governed sellableByPoint (P17-D8.1)');
+    $r->assert(strpos($code, '$this->sellableFor($cooperativeId, $idLang)') !== false,
+        'and the materialiser actually invokes it when no override is supplied');
+
+    /* It must NOT fall back to the observer's older movement sum, which
+       predates P17-D8.1 and does not subtract held reservations — using it
+       would let a cooperative pass on units already promised elsewhere. */
+    $r->assert(strpos($code, 'sellableStockFor') === false,
+        'and never the observer\'s pre-D8.1 movement sum');
+
+    /* public_sellable, not raw_sellable: the floored figure is the one a
+       customer could actually be sold. */
+    $r->assert(strpos($code, "'public_sellable'") !== false,
+        'the floored public figure is what eligibility uses');
+    $r->assert(strpos($code, "'raw_sellable'") === false,
+        'not the signed raw figure, which may be negative');
+});
 $r->test('867. The approved policy identity is unchanged by E2',
 function (TestRunner $r) {
     $V = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
