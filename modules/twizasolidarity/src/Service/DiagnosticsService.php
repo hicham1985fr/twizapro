@@ -46,6 +46,7 @@ use Twiza\Solidarity\Infrastructure\Persistence\PortalDispatchIntegrityRepositor
 use Twiza\Solidarity\Infrastructure\Persistence\InventoryVisibilityIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\AllocationPolicyIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SimulationPolicyIntegrityRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\ShadowIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\OutcomeIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\ReceivingIntegrityRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointIntegrityRepository;
@@ -474,6 +475,12 @@ class DiagnosticsService
             'sim_policy_version_missing' => 'The policy version is absent or does not change with its parameters',
             'sim_duplicate_offers_not_collapsed' => 'A cooperative\'s offers are not collapsed to one fairness identity',
             'sim_check_omitted_from_runall' => 'A simulation-policy check is defined but never run',
+            'shadow_read_as_authority' => 'A production path reads a shadow result as authority',
+            'shadow_writes_assignment' => 'The shadow layer can write an order-line assignment',
+            'shadow_row_without_policy_identity' => 'A shadow result cannot be traced to an approved policy',
+            'shadow_idempotency_key_missing' => 'Shadow results are not protected against duplicate replay',
+            'cli_calls_missing_repository_method' => 'A CLI command calls a repository method that does not exist',
+            'shadow_operational_mode_reachable' => 'An operational allocation mode has become reachable',
             'seller_locality_below_region' => 'A cooperative can only be compared at region level',
             'seller_locality_hierarchy_gap' => 'A cooperative declares a city or province without the level above it',
             'portal_trusts_posted_tenant' => 'The cooperative page takes a cooperative or actor identity from the request',
@@ -1370,6 +1377,13 @@ class DiagnosticsService
            those looks like switching on automatic allocation. */
         $simPolicyChecks = new SimulationPolicyIntegrityRepository();
         $checks = array_merge($checks, $simPolicyChecks->runAll());
+
+        /* P17-E3 checks. Shadow is evidence, never authority: these prove no
+           production path reads a shadow row to choose a seller, the shadow
+           layer cannot write an assignment, every row carries the policy it
+           came from, and idempotency is the schema's rather than a hope. */
+        $shadowChecks = new ShadowIntegrityRepository();
+        $checks = array_merge($checks, $shadowChecks->runAll());
 
         $versionChecks = new VersionIntegrityRepository();
         $checks = array_merge($checks, $versionChecks->runAll(

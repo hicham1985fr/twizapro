@@ -23709,6 +23709,7 @@ function (TestRunner $r) use ($moduleDir) {
         if (strpos($path, '/src/Simulation/') !== false
             || strpos($path, '/cli/allocation-simulation.php') !== false
             || strpos($path, '/cli/solidarity-v1-simulation.php') !== false
+            || strpos($path, '/cli/shadow-v1.php') !== false
             || strpos($path, '/cli/allocation-shadow.php') !== false
             || strpos($path, '/tests/') !== false
             || basename($path) === 'OfferIntegrityRepository.php') {
@@ -33308,5 +33309,184 @@ function (TestRunner $r) {
         'the owner-approved fingerprint still holds after E2');
     $r->assert(!\Twiza\Solidarity\Domain\Policy\SolidarityAllocationPolicyV1::isOperational(),
         'and nothing became operational — the spec class, not the simulation policy');
+});
+/* ══════════════════════════════════════════════════════════════════════════
+   P17-E3 — SHADOW POLICY RUNNER
+
+   Shadow is EVIDENCE, never AUTHORITY. Every test below asks whether the
+   answer is honest and whether it can leak into a real decision.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+function e3snapshot(array $coops, int $quantity = 1, string $key = 'E3-KEY'): object
+{
+    $M = new \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser();
+    $C = \Twiza\Solidarity\Domain\Allocation\CandidateReason::class;
+    $rows = []; $stock = []; $geo = [];
+
+    foreach ($coops as $id => $spec) {
+        $rows[] = ['id_ts_cooperative' => $id,
+            'id_ts_cooperative_product_offer' => 9000 + $id,
+            'is_eligible' => ($spec['eligible'] ?? true) ? 1 : 0,
+            'eligibility_reason' => $spec['reason'] ?? ''];
+        $stock[$id] = [9000 + $id => $spec['stock'] ?? 10];
+        $geo[$id] = ['region' => $spec['region'] ?? 6,
+            'province' => $spec['province'] ?? null, 'city' => $spec['city'] ?? null];
+    }
+
+    return $M->materialiseFrom($rows, 0, $key, 1, 0, $quantity, 6, 106, 2299, 2,
+        $C::SOURCE_SYNTHETIC, $stock, $geo);
+}
+
+$r->test('869. Shadow answers zero, one and many honestly',
+function (TestRunner $r) {
+    $R = new \Twiza\Solidarity\Simulation\V1\ShadowRunner();
+    $S = \Twiza\Solidarity\Simulation\V1\ShadowRunner::class;
+
+    /* ZERO — not an error, not a fabricated seller. */
+    $zero = $R->evaluate(e3snapshot([]));
+    $r->assertSame($S::NO_ELIGIBLE_CANDIDATE, $zero['outcome'], 'nobody eligible');
+    $r->assertSame(null, $zero['selected'], 'and nobody is invented');
+    $r->assert(!$zero['competitive'], 'it is not a competitive decision');
+
+    /* ONE — a foregone conclusion, and labelled as one. Reporting it as a
+       fairness outcome would claim the stages did work they never did. */
+    $one = $R->evaluate(e3snapshot([501 => []]));
+    $r->assertSame($S::SINGLE_ELIGIBLE, $one['outcome'], 'one eligible candidate');
+    $r->assertSame(501, $one['selected'], 'and it is the one');
+    $r->assert(!$one['competitive'], 'still NOT competitive');
+    $r->assert(in_array('RESULT.NON_COMPETITIVE', $one['reasons'], true),
+        'and the trace says so explicitly');
+
+    /* MANY — the policy actually chose. */
+    $many = $R->evaluate(e3snapshot([501 => [], 502 => [], 503 => []]));
+    $r->assertSame($S::WOULD_SELECT, $many['outcome'], 'three candidates compete');
+    $r->assert($many['selected'] !== null, 'a winner is named');
+    $r->assert($many['competitive'], 'and it IS competitive');
+    $r->assertSame(3, $many['candidates'], 'with the pool size recorded');
+});
+
+$r->test('870. Every result carries the approved policy identity',
+function (TestRunner $r) {
+    $R = new \Twiza\Solidarity\Simulation\V1\ShadowRunner();
+
+    foreach ([[], [501 => []], [501 => [], 502 => []]] as $coops) {
+        $out = $R->evaluate(e3snapshot($coops));
+        $r->assertSame('solidarity-v1-offline-1/1743361d8a95', $out['policy_id'],
+            'the approved fingerprint is recorded, not merely "v1"');
+        $r->assertSame('solidarity-v1-offline-1', $out['policy_version'], 'and the version');
+        $r->assert($out['policy_parameters'] !== '', 'and the parameters that produced it');
+        $r->assert(strlen($out['snapshot_fingerprint']) === 16,
+            'with a fingerprint of what was evaluated');
+    }
+});
+
+$r->test('871. The snapshot fingerprint is deterministic and order-independent',
+function (TestRunner $r) {
+    $R = new \Twiza\Solidarity\Simulation\V1\ShadowRunner();
+    $coops = [503 => [], 501 => [], 502 => []];
+
+    $a = $R->evaluate(e3snapshot($coops));
+    $b = $R->evaluate(e3snapshot($coops));
+    $r->assertSame($a['snapshot_fingerprint'], $b['snapshot_fingerprint'],
+        'the same facts fingerprint identically');
+    $r->assertSame($a['selected'], $b['selected'], 'and select the same cooperative');
+
+    /* Reordering the cooperatives must not change either. */
+    $c = $R->evaluate(e3snapshot([501 => [], 502 => [], 503 => []]));
+    $r->assertSame($a['snapshot_fingerprint'], $c['snapshot_fingerprint'],
+        'row order does not change the fingerprint');
+    $r->assertSame($a['selected'], $c['selected'], 'nor the winner');
+
+    /* Different facts must fingerprint differently, or the identity is
+       useless as provenance. */
+    $d = $R->evaluate(e3snapshot([501 => [], 502 => []]));
+    $r->assert($a['snapshot_fingerprint'] !== $d['snapshot_fingerprint'],
+        'a different candidate set fingerprints differently');
+});
+
+$r->test('872. Unknown stays unknown all the way through the adapter',
+function (TestRunner $r) {
+    $A = \Twiza\Solidarity\Simulation\V1\ProductionSnapshotAdapter::class;
+    $M = \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser::class;
+    $F = \Twiza\Solidarity\Simulation\V1\FeatureValue::class;
+    $MV = \Twiza\Solidarity\Domain\Facts\MeasuredValue::class;
+    $MS = \Twiza\Solidarity\Domain\Facts\MeasurementState::class;
+
+    /* The catalogue decides what absence means — not a list in the adapter. */
+    $r->assert($A::absenceMeansZero($M::F_ALLOCATIONS),
+        'no allocations IS zero allocations — small, not missing');
+    $r->assert($A::absenceMeansZero($M::F_EXPOSURE), 'and so is no exposure');
+    $r->assert(!$A::absenceMeansZero($M::F_REGION),
+        'but an unrecorded region is not region zero');
+    $r->assert(!$A::absenceMeansZero($M::F_LAST_ALLOCATED),
+        'and never-allocated is not "allocated long ago"');
+
+    $unobserved = $MV::unmeasured($MS::NO_OBSERVATIONS, 'test', 'lifetime');
+    $r->assertSame($F::GOVERNED_ZERO,
+        $A::translate($unobserved, $M::F_ALLOCATIONS)->state(), 'zero-absence becomes a governed zero');
+    $r->assertSame($F::ABSTAIN_UNKNOWN,
+        $A::translate($unobserved, $M::F_REGION)->state(), 'unknown-absence abstains');
+    $r->assertSame($F::REFUSED_NO_EVIDENCE_PATH,
+        $A::translate($MV::unmeasured($MS::NO_EVIDENCE_PATH, 't', 'lifetime'), $M::F_ALLOCATIONS)->state(),
+        'no evidence path is refused, never zero');
+    $r->assertSame($F::ABSTAIN_UNKNOWN, $A::translate(null, $M::F_REGION)->state(),
+        'and a missing fact abstains rather than defaulting');
+
+    /* Owner decisions E4 and E5: excluded features are ABSTAINED, not zeroed. */
+    $cands = $A::candidates(e3snapshot([501 => []]));
+    $r->assertSame($F::ABSTAIN_UNKNOWN, $cands[0]->declaredLeadTimeDays->state(),
+        'lead time is excluded by abstaining, never by a zero (E4)');
+});
+
+$r->test('873. Shadow failure is isolated and leaks nothing',
+function (TestRunner $r) {
+    /* A policy that throws must not propagate: a shadow evaluation may never
+       roll back an order, block a payment or stop a confirmation. */
+    $exploding = new class {
+        public function identity(): string { return 'solidarity-v1-offline-1/1743361d8a95'; }
+        public function parameters(): array { return []; }
+        public function choose(array $candidates, $opportunity): array
+        {
+            throw new \RuntimeException('customer email hicham@example.com leaked here');
+        }
+    };
+
+    $out = (new \Twiza\Solidarity\Simulation\V1\ShadowRunner($exploding))
+        ->evaluate(e3snapshot([501 => [], 502 => []]));
+
+    $r->assertSame(\Twiza\Solidarity\Simulation\V1\ShadowRunner::SHADOW_FAILED,
+        $out['outcome'], 'the failure is classified, not thrown');
+    $r->assertSame(null, $out['selected'], 'and nobody is selected');
+    $r->assert(in_array('ERROR.RUNTIMEEXCEPTION', $out['reasons'], true),
+        'the class is recorded');
+    $r->assert(strpos($out['explanation'], 'hicham@example.com') === false,
+        'but the message is NOT — it could carry customer data');
+    $r->assert($out['policy_id'] !== '', 'and the result is still traceable');
+});
+
+$r->test('874. Shadow is evidence, never authority',
+function (TestRunner $r) {
+    $checks = (new \Twiza\Solidarity\Infrastructure\Persistence\ShadowIntegrityRepository())->runAll();
+    $r->assertSame(6, count($checks), 'six checks guard the boundary');
+
+    $byKey = [];
+    foreach ($checks as $c) { $byKey[$c['key']] = $c; }
+
+    foreach (['shadow_read_as_authority', 'shadow_writes_assignment',
+              'shadow_row_without_policy_identity', 'shadow_idempotency_key_missing',
+              'shadow_operational_mode_reachable'] as $key) {
+        $r->assert(isset($byKey[$key]), $key . ' is present');
+        $r->assertSame(0, (int) $byKey[$key]['count'], $key . ': ' . $byKey[$key]['sample']);
+        $r->assertSame('error', $byKey[$key]['severity'], $key . ' is an error');
+    }
+
+    /* The explanation column is varchar(255); a trace must be compacted, not
+       silently truncated into a broken token. */
+    $R = new \Twiza\Solidarity\Simulation\V1\ShadowRunner();
+    foreach ([[], [501 => []], [501 => [], 502 => [], 503 => []]] as $coops) {
+        $out = $R->evaluate(e3snapshot($coops));
+        $r->assert(strlen($out['explanation']) <= 255,
+            'the explanation fits the column (' . strlen($out['explanation']) . ')');
+    }
 });
 exit($r->summary());
