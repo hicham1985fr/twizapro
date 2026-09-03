@@ -231,3 +231,37 @@ the CLI. This is the direct implementation of §15 — *running E3 must not
 create fairness exposure merely because E3 looked at the opportunity.* A hook
 that evaluated on every order would make every observation an event in the
 system it is trying to observe. Attaching it is E4's decision, and needs one.
+
+## 15. A coverage gap that ONBOARD-1 closes, recorded rather than papered over
+
+The metrics aggregation loop cannot be reached by the unit suite: it needs a
+populated `ts_allocation_shadow`, and the suite runs against stubs with no
+database. Mutation testing measured exactly how far the available coverage
+reaches.
+
+| Mutation | Result |
+|---|---|
+| Gini loses its `SECONDARY` rank | caught |
+| The warning text stops warning (`SECONDARY…` → `OK…`) | caught *(after strengthening — an existence check had let it through)* |
+| Evidence no longer labelled `NATURAL_PRODUCTION` | caught |
+| Zero competition reads as a clean bill | caught |
+| Per-seller shortfall disappears | caught |
+| Predicate ignores the `NON_COMPETITIVE` marker | caught |
+| Predicate ignores a null winner | caught |
+| Loop stops calling the predicate (`if (true)`) | caught *(by an explicitly weaker call-site guard)* |
+| **Loop calls the predicate and inverts it** | **SURVIVES** |
+| CLI drift check inverted | caught |
+| CLI `--write` no longer gates persistence | caught |
+
+**The surviving mutation is honest, not lazy.** Inverting the call site swaps
+`competitive` and `non_competitive`. No test can catch it today and neither
+can production: there is exactly one cooperative, so no shadow row has ever
+selected anybody, and both counts are 0 either way. A mutation with no
+observable effect on any available evidence cannot be detected by any
+evidence.
+
+It closes automatically with **ONBOARD-1**. A second cooperative produces
+selecting rows, at which point the inversion becomes visible in live output
+and a behavioural test becomes writable. This is the same insufficiency the
+runner already reports as `calibration: INSUFFICIENT`, seen from the test
+side.
