@@ -33517,7 +33517,12 @@ function (TestRunner $r) {
         'the Gini key names its own rank');
     $r->assert(preg_match("/'gini'\s*=>/", $code) === 0,
         'and no unqualified "gini" key exists to quote out of context');
-    $r->assert(strpos($code, "'gini_warning'") !== false, 'a warning ships beside it');
+    /* The key existing is not enough — it must actually warn. A mutation
+       that turned the text into 'OK …' survived an existence check. */
+    $r->assert(preg_match("/'gini_warning'\s*=>\s*'SECONDARY/", $code) === 1,
+        'the warning beside it opens by naming itself SECONDARY');
+    $r->assert(stripos($code, 'ignores exposure') !== false,
+        'and says WHY raw Gini misleads, not merely that it does');
 
     /* Exposure comes from observation, never from the shadow ledger, or the
        metric would measure E3 looking rather than the shop selling. */
