@@ -33500,4 +33500,122 @@ function (TestRunner $r) {
             'the explanation fits the column (' . strlen($out['explanation']) . ')');
     }
 });
+$r->test('875. Shadow metrics report exposure first and Gini last',
+function (TestRunner $r) {
+    /* SOURCE-SHAPED, and therefore weaker than a behavioural assertion: the
+       unit suite runs against stubs with no ts_allocation_shadow table, so
+       the live branch below cannot fire here. The source assertions run
+       unconditionally so this test cannot report health without having
+       checked anything. */
+    $code = preg_replace('!/\*.*?\*/!s', '', file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/ShadowObservationRepository.php'));
+
+    /* Gini must never appear under a bare name that could be quoted as a
+       fairness verdict; P17-E1 measured it reporting an exposure-normalised
+       policy as LESS equal than a naive one. */
+    $r->assert(strpos($code, "'gini_SECONDARY'") !== false,
+        'the Gini key names its own rank');
+    $r->assert(preg_match("/'gini'\s*=>/", $code) === 0,
+        'and no unqualified "gini" key exists to quote out of context');
+    $r->assert(strpos($code, "'gini_warning'") !== false, 'a warning ships beside it');
+
+    /* Exposure comes from observation, never from the shadow ledger, or the
+       metric would measure E3 looking rather than the shop selling. */
+    $r->assert(strpos($code, 'expected_shortfall') !== false,
+        'per-seller shortfall is reported');
+    $r->assert(strpos($code, 'NATURAL_PRODUCTION') !== false,
+        'output is labelled natural evidence');
+
+    /* Read-only: the reporter may not carry a writing verb at all. */
+    foreach (['INSERT', 'UPDATE ', 'DELETE', 'REPLACE'] as $verb) {
+        $r->assert(stripos($code, $verb) === false,
+            'the reporter contains no ' . trim($verb));
+    }
+
+    /* Zero competition must read as INSUFFICIENT, not as a clean bill. */
+    $r->assert(strpos($code, 'INSUFFICIENT') !== false,
+        'insufficiency is a stated outcome');
+
+    $m = (new \Twiza\Solidarity\Infrastructure\Persistence\ShadowObservationRepository())
+        ->metrics();
+
+    if (empty($m['available'])) {
+        $r->assert(isset($m['reason']),
+            'with no table, unavailability is explained rather than reported as zero');
+
+        return;
+    }
+
+    foreach (['competitive_decisions', 'non_competitive_decisions', 'no_selection',
+              'cold_start_incidence', 'tie_break_invoked', 'per_seller',
+              'locality', 'calibration', 'gini_SECONDARY'] as $key) {
+        $r->assert(array_key_exists($key, $m), $key . ' is reported');
+    }
+    if ((int) $m['competitive_decisions'] === 0) {
+        $r->assert(strpos($m['calibration'], 'INSUFFICIENT') === 0,
+            'zero competitive decisions reads as INSUFFICIENT');
+    }
+});
+
+$r->test('876. The shadow CLI refuses a drifted policy and never writes on its own',
+function (TestRunner $r) {
+    $cli = preg_replace('!/\*.*?\*/!s', '', file_get_contents(
+        _PS_MODULE_DIR_ . 'twizasolidarity/cli/shadow-v1.php'));
+
+    /* A shadow row is worthless unless it can be proved to have come from the
+       approved parameter set, so drift refuses rather than recording under a
+       name that no longer means what it meant. */
+    $r->assert(strpos($cli, '$identity !== $approved') !== false,
+        'the CLI compares the running identity against the approved one');
+    $r->assert(strpos($cli, 'REFUSING TO RUN') !== false, 'and refuses on drift');
+    $r->assert(strpos($cli, 'solidarity-v1-offline-1/1743361d8a95') !== false,
+        'against the frozen fingerprint, written out in full');
+
+    /* Writing requires an explicit operator flag. Default is dry run. */
+    $r->assert(strpos($cli, "isset(\$opts['write'])") !== false,
+        'writing is gated by an explicit --write');
+    $r->assert(strpos($cli, 'if (!$write) {') !== false,
+        'and the persistence call is skipped without it');
+
+    /* CLI only — the guard, not merely a comment. */
+    $r->assert(strpos($cli, "PHP_SAPI !== 'cli'") !== false, 'it refuses a web SAPI');
+    $r->assert(strpos($cli, 'SimulationGuard::assertAllowed()') !== false,
+        'and asserts the laboratory guard as well');
+
+    /* It must not reach any operational writer. */
+    foreach (['ts_order_line' . '_assignment', 'ts_stock' . '_movement',
+              'ts_' . 'reservation'] as $forbidden) {
+        $r->assert(strpos($cli, $forbidden) === false,
+            'the CLI does not name ' . $forbidden);
+    }
+});
+
+$r->test('877. E3 preserves the policy trace rather than re-deriving it',
+function (TestRunner $r) {
+    /* The stage ORDERING — cold start, fairness deficit, locality, least
+       recently allocated, stable hash — is proven exhaustively in P17-E1
+       across 25 scenarios and is deliberately NOT re-proven here. What E3
+       must show is that it consumes that behaviour instead of
+       reimplementing it, and that the trace survives into the record. */
+    $runner = preg_replace('!/\*.*?\*/!s', '', file_get_contents(
+        _PS_MODULE_DIR_ . 'twizasolidarity/src/Simulation/V1/ShadowRunner.php'));
+
+    foreach (['COLD_START', 'FAIRNESS_DEFICIT', 'LOCALITY', 'expected_shortfall',
+              'cold_start_threshold'] as $reimplemented) {
+        $r->assert(strpos($runner, $reimplemented) === false,
+            'the runner does not reimplement ' . $reimplemented);
+    }
+
+    $r->assert(strpos($runner, "'STAGE.' . \$r") !== false,
+        'it prefixes and preserves whatever stages the policy reports');
+
+    /* And the trace does reach the result for a real decision. */
+    $out = (new \Twiza\Solidarity\Simulation\V1\ShadowRunner())
+        ->evaluate(e3snapshot([601 => [], 602 => []]));
+    $stages = array_filter($out['reasons'], static function (string $x): bool {
+        return strpos($x, 'STAGE.') === 0;
+    });
+    $r->assert($stages !== [], 'a competitive decision carries its stage trace');
+    $r->assert(in_array('STAGE.ELIGIBLE', $stages, true), 'starting with eligibility');
+});
 exit($r->summary());

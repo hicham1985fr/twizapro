@@ -52,7 +52,7 @@ use Twiza\Solidarity\Simulation\V1\SolidarityV1Policy;
 
 SimulationGuard::assertAllowed();
 
-$opts = getopt('', ['opportunity::', 'all-observed', 'write', 'lang::']);
+$opts = getopt('', ['opportunity::', 'all-observed', 'write', 'lang::', 'metrics']);
 $write = isset($opts['write']);
 $idLang = (int) ($opts['lang'] ?? 2);
 
@@ -84,6 +84,37 @@ printf("  mode     : %s\n\n", $write
     ? 'WRITE — shadow rows will be recorded'
     : 'DRY RUN — nothing will be written (pass --write to record)');
 
+/* ── metrics: read the shadow ledger, change nothing ──────────────── */
+if (isset($opts['metrics'])) {
+    $m = (new \Twiza\Solidarity\Infrastructure\Persistence\ShadowObservationRepository())
+        ->metrics($approved);
+
+    if (empty($m['available'])) {
+        printf("  metrics unavailable: %s\n", $m['reason'] ?? 'unknown');
+        exit(1);
+    }
+
+    printf("  evidence            %s\n", $m['evidence']);
+    printf("  shadow results      %d  %s\n", $m['shadow_results'], json_encode($m['by_outcome']));
+    printf("  COMPETITIVE         %d   non-competitive %d   no selection %d\n",
+        $m['competitive_decisions'], $m['non_competitive_decisions'], $m['no_selection']);
+    printf("  cold start          %d   tie-breaks %d   traces with abstention %d\n",
+        $m['cold_start_incidence'], $m['tie_break_invoked'], $m['traces_with_abstention']);
+    printf("  repeated winner     %s\n", $m['repeated_winner_rate']);
+    printf("  locality            %s\n", json_encode($m['locality']));
+
+    foreach ($m['per_seller'] as $id => $row) {
+        printf("    coop %-6s selections %-4d exposure %-4d shortfall %-8s passed over %d\n",
+            $id, $row['shadow_selections'], $row['eligible_exposure'],
+            $row['expected_shortfall'], $row['passed_over']);
+    }
+
+    printf("\n  gini (SECONDARY)    %s\n  %s\n", $m['gini_SECONDARY'], $m['gini_warning']);
+    printf("\n  CALIBRATION: %s\n", $m['calibration']);
+    echo str_repeat('═', 78), "\n";
+    exit(0);
+}
+
 $ids = [];
 
 if (isset($opts['opportunity'])) {
@@ -95,7 +126,7 @@ if (isset($opts['opportunity'])) {
         $ids[] = (int) $row['i'];
     }
 } else {
-    echo "  Usage: --opportunity=<id> | --all-observed  [--write]\n";
+    echo "  Usage: --opportunity=<id> | --all-observed [--write] | --metrics\n";
     exit(1);
 }
 
