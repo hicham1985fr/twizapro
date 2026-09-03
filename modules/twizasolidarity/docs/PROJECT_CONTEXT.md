@@ -190,7 +190,8 @@ governance phase: ADR-190, ADR-192, ADR-193, ADR-201 and ADR-155 superseded,
 `ActorType` widened across 24 tables, and settlement moved from unilateral
 approval to bilateral agreement.
 
-**Phase numbering:** use `PRODUCT-Px` and `EXEC-Px` — see
+**Phase numbering** *(as recorded at P19.5; superseded — see the current
+statement at the end of this file)*: `PRODUCT-Px` and `EXEC-Px`, see
 `P19_5_ROADMAP_NAMESPACE.md`.
 
 ---
@@ -216,74 +217,33 @@ which is still an employee. Under ADR-204 the self-service context writes none
 of them, so **`ActorType` is not widened at all**. The sentence above is left
 as written because history is not rewritten; this paragraph is the correction.
 
-**Phase numbering:** `PRODUCT-Px`, `EXEC-Px` and now `SSP-x`. See
-`P19_5_ROADMAP_NAMESPACE.md` and `SSP_BOUNDARIES.md`.
-
 ---
 
-## Where the module actually stands — measured 2026-08-23
+## Current status lives elsewhere
 
-**Nineteen phases, 202 documents, 277 ADRs, module 1.21.0 / schema 31.** The
-architecture is close to complete: stock, reservations, receiving, dispatch,
-settlements, returns, geography, the cooperative portal, eligibility,
-allocation — all built and tested.
+**Read [TWIZASOLIDARITY_CURRENT_STATE.md](TWIZASOLIDARITY_CURRENT_STATE.md)
+for where the project stands.** It is the canonical current-state document:
+milestone, operational modes, remaining engineering, owner decisions,
+blockers and safety constraints.
 
-**The operational measurement says something else:**
+This file holds **durable architecture and context** — the decisions and
+boundaries that do not change week to week. It deliberately no longer carries
+counts, populations or blocker lists, because a volatile figure maintained in
+several files is a figure that will be wrong in at least one of them. That is
+not hypothetical: between 2026-08-23 and 2026-08-27 this section drifted on
+four separate claims — the document count, GEO-2A's activation, GEO-2C's
+existence, and a tax statement whose figure was stale by an order of magnitude
+and whose classification was wrong in kind (see ADR-275).
 
-| | |
-|---|---|
-| cooperatives | **1** |
-| offers | **1** |
-| order-line assignments | **0** |
-| allocation opportunities / candidates | 7 / **0** |
-| dispatches · receptions · fulfilments | 0 · 0 · 0 |
-| settlements · outcomes · shadow runs | 0 · 0 · 0 |
-| mode | `observe` — everything watches, nothing decides |
+**One durable statement belongs here rather than in the status file**, because
+it is a property of the design and not of this week:
 
-**The module is built and has not started.** What remains is far less
-engineering than 202 documents suggest.
+> The architecture is close to complete while operations are at zero. Any
+> reading of this project that counts documents or phases will overstate its
+> maturity, and any reading that counts assignments, dispatches, receptions,
+> fulfilments or settlements will find zero. Both are true. The constraint has
+> not been engineering for some time.
 
-### The constraint above every phase
-
-All seven observed opportunities carry **zero candidates**, and not because of a
-defect: the ordered products were 1242, 1255, 1258, 1267 and 2137 while the only
-offer covers 1253. **With one cooperative there is no allocation problem** — any
-policy, however carefully reasoned, selects the only candidate.
-
-P17-E1 measured the consequence directly: on a uniform world the V1 policy is
-metric-for-metric identical to round robin. Its machinery earns its place only
-once cooperatives differ in exposure or history.
-
-**Onboarding a second cooperative with an offer on a product people actually
-order would produce more evidence than six more engineering phases.**
-
-### What is blocked on a decision rather than on code
-
-- **P17-E1 / E1–E8** — V1 policy parameters, each returned with a quantified
-  recommendation. Two need a real decision rather than assent: the bootstrap
-  behaviour of the deficit formula, and whether V1's complexity is warranted at
-  today's scale.
-- **The twelve-region adjacency** (GEO-2A) is unsourced by design and inert
-  until verified.
-- **`PILOT-001` now carries a DECLARED pilot location** (Casablanca, province
-  106, city 2299) so the locality ladder can be exercised end to end. It is a
-  fixture — no ICE, no registration number, no address — and the declaration
-  is recorded as pilot data in ROADMAP.md, not as a discovered fact. **No
-  real cooperative has any geography below region.**
-- **Tax** — **not a blocker, and outside this module's scope** (ADR-275).
-  Product taxation is governed entirely by native PrestaShop; the module
-  consumes the financial values PrestaShop stores and never recomputes them.
-  The catalogue state — measured 2026-08-27 as **887 of 910 active products
-  with no tax rule group and 23 on `US-DC Rate (6%)`** — is merchant
-  configuration, not a twizasolidarity engineering item, and blocks none of
-  P17-E2, P17-E3, ENV-1, P17-E4, P17-E5, M2, M3 or M4.
-
-### Two operational facts that are not in this repository
-
-The production database was wiped on 2026-08-22 and restored under a **new
-name** — `u811419378_solida`, not `u811419378_shoppro`. Recovery depended on a
-dump taken 46 minutes earlier by coincidence, not by a backup schedule.
-
-**There is still no isolated test environment.** Every phase in this document
-was verified against the live shop. That is the most serious operational item
-on the list, and it should precede any widening of autonomous work.
+**Phase numbering:** `PRODUCT-Px`, `EXEC-Px`, `SSP-x`, `P17-x`, `GEO-x`. See
+[P19_5_ROADMAP_NAMESPACE.md](P19_5_ROADMAP_NAMESPACE.md) and
+[SSP_BOUNDARIES.md](SSP_BOUNDARIES.md).

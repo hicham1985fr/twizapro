@@ -1653,6 +1653,15 @@ matrix stays available the day an accountant fills it in.
 | SSP-6 assigned-order visibility | **blocked** — `quickorder` contract proof and a real downstream order chain. Measured: reservations, fulfilments, settlements, returns, shipments **all 0**; `TS_CONTRACT_ENTRY_POINT` **false** |
 | SSP-7 financial visibility | **blocked** — 16 of 16 active products still on no Moroccan group, **and** settlement governance is a separate unmet clause (ADR-209) |
 
+**Correction to the SSP-7 row (2026-08-27, ADR-275).** The tax half of that
+reason is withdrawn: catalogue tax configuration is merchant-owned PrestaShop
+configuration and is not a twizasolidarity blocker. The figure is also stale —
+**887 of 910 active products now carry no tax rule group, and 23 use
+`US-DC Rate (6%)`**. The row is left as written because it records the
+assessment of its day. **The ADR-209 settlement-governance half stands and is
+sufficient on its own** to keep SSP-7 blocked, so the conclusion does not
+change — only one of its two reasons does.
+
 **Both remaining gates are business decisions, not engineering work**, and
 **neither blocks non-financial cooperative workflow** — ADR-209 says so in terms.
 
@@ -2357,21 +2366,52 @@ fits the real workflow, not one proposed in advance.
 
 ---
 
-## ⚠ A gap in this file, recorded rather than quietly filled
+## Reconstructed entries — P17-B.1R … GEO-2C (backfilled 2026-08-27)
 
-Between `P17-B.1A` above and `P17-E0` below, **ten phases closed without a
-roadmap entry**: P17-C, P17-D0, D1, D2, D2.1, D3, D4, D5, D5.0, D6, D6.1, D7,
-D7.1, D8, D8.1, D8.2 and D8.3. Each has its own document in this directory and
-its own ADRs, so nothing is undocumented — but this index stopped being a
-reliable table of contents somewhere around 2026-08-14.
+**These sixteen phases closed without a roadmap entry.** The index stopped
+being a reliable table of contents around 2026-08-14 and was reconstructed by
+audit on 2026-08-27.
 
-The entries below resume from P17-E0. The missing ones are not backfilled here,
-because writing them now from the phase documents would produce a summary of a
-summary and date it wrongly. `ls docs/P17D*.md` is the honest index for that
-stretch.
+**Dates below are git-established** — the date each phase document was first
+committed — not reconstructed from prose. Where a date could not be
+established it says UNKNOWN rather than guessing. The entries are deliberately
+compact: each phase's own document is the record, and this index exists to make
+them findable.
+
+| Phase | Purpose | Doc first committed | Document |
+|---|---|---|---|
+| **P17-B.1R** | Cancellation reason capture — six facts kept separate: outcome, reason, party, evidence, actor, timestamp | 2026-08-15 | [P17B1R](P17B1R_CANCELLATION_REASON_CAPTURE.md) |
+| **P17-B.1RU** | Operator capture surface for those reasons | 2026-08-15 | [P17B1RU](P17B1RU_OPERATOR_CAPTURE.md) |
+| **P17-D0** | Seller assignment foundation — `ts_order_line_assignment`, the record of who was chosen | 2026-08-15 | [P17D0](P17D0_SELLER_ASSIGNMENT_FOUNDATION.md) |
+| **P17-D1** | Seller performance facts — 38 governed facts, 11 refused for want of an evidence path | 2026-08-15 | [P17D1](P17D1_SELLER_PERFORMANCE_FACTS.md) |
+| **P17-D2** | Assignment snapshot — what the offer said when the assignment was accepted | 2026-08-15 | [P17D2](P17D2_ASSIGNMENT_SNAPSHOT.md) |
+| **P17-D2.1** | Lead-time semantics — a declared promise is not a measured duration | 2026-08-15 | [P17D21](P17D21_LEAD_TIME_SEMANTICS.md) |
+| **P17-D3** | Fulfilment attribution — a fulfilment row names an order, a reservation and a sales point, never a cooperative | 2026-08-16 | [P17D3](P17D3_FULFILMENT_ATTRIBUTION.md) |
+| **P17-D4** | Fulfilment execution — proved no cooperative-facing fulfilment action exists | 2026-08-16 | [P17D4](P17D4_FULFILMENT_EXECUTION.md) |
+| **P17-D5** | Inventory ownership, location, channel and fulfilment-mode governance; 5 facts, 6 integrity checks | 2026-08-16 | [P17D5](P17D5_INVENTORY_GOVERNANCE.md) |
+| **P17-D5.0** | Module-shop enablement recovery — `active=1` with zero `module_shop` rows | 2026-08-17 | [P17D50](P17D50_MODULE_SHOP_ENABLEMENT.md) |
+| **P17-D6** | Sales-point authorization — the operator is an **employee** (answers D-A) | 2026-08-17 | [P17D6](P17D6_SALES_POINT_AUTHORIZATION.md) |
+| **P17-D6.1** | Fulfilment execution mode declared on the offer, snapshotted on the assignment (answers D-B, D-C) | 2026-08-17 | [P17D61](P17D61_FULFILMENT_EXECUTION_MODE.md) |
+| **P17-D7** | Cooperative dispatch, TWIZA reception and stock-transfer governance (answers D-F) | 2026-08-20 | [P17D7](P17D7_COOPERATIVE_DISPATCH.md) |
+| **P17-D7.1** | Dispatch portal activation — and the CSRF token that had never been assigned, leaving every SSP write form inert since it shipped | 2026-08-20 | [P17D71](P17D71_COOPERATIVE_DISPATCH_PORTAL.md) |
+| **P17-D8** | Cooperative inventory visibility and replenishment-demand foundation | 2026-08-21 | [P17D8](P17D8_COOPERATIVE_INVENTORY_AND_REPLENISHMENT_DEMAND.md) |
+| **P17-D8.1** | Online sellable quantity **derived**, never stored (answers D-H) | 2026-08-21 | [P17D81](P17D81_ONLINE_SELLABLE_QUANTITY.md) |
+
+**P17-D8.2** (controlled operational activation) and **P17-D8.3** (dispatch role
+governance, ADR-267/268) closed as appendices inside the P17-D8 document rather
+than as separate files, and both remain **BLOCKED_OPERATION**: the code is
+complete and the outstanding evidence is a genuine dispatch and a genuine
+reception. Neither needs another development phase.
+
+**GEO-2C** had no entry either; one is added with the GEO-2 phases below.
+
+**Why these were not written earlier, and why they are written now.** A prior
+audit recorded the gap and declined to fill it, on the grounds that summarising
+a summary would date it wrongly. The 2026-08-27 audit removed that objection by
+establishing every date from git rather than from prose. The judgement was
+right and the constraint is now satisfied.
 
 ---
-
 ## P17-E0 — Solidarity allocation policy V1: feature governance ✅ (2026-08-21)
 
 **The vocabulary a V1 allocation policy may read, and the gate that decides —
@@ -2492,9 +2532,46 @@ re-caught.
 **21 258 assertions / 0** · **810 diagnostics / 0 errors / 6 warnings** (the
 sixth is `PILOT-001` itself, correctly).
 
-**Open, and blocking the value of all three phases:** the twelve-region
-adjacency needs owner verification or an authoritative source, and `PILOT-001`
-needs its province and city. Neither is engineering work.
+**Both items that were open here have since closed.** The twelve-region
+adjacency was confirmed by the owner on 2026-08-23 — `isSourced()` now returns
+true, `SOURCE` records who confirmed it and when, and graded proximity is live.
+`PILOT-001` received a **declared pilot location** the same day (Casablanca,
+province 106, city 2299), recorded as pilot data rather than as a discovered
+fact: it is a fixture with no ICE, no registration number and no address.
+
+**No real cooperative has any geography below region.**
+
+## GEO-2C — products from your region, from the address they already gave ✅ (2026-08-23)
+
+**Proximity ORDERS and never filters.** A customer in Dakhla must still be able
+to buy from a cooperative in Casablanca; hiding distant products would turn a
+merchandising hint into a commercial boundary nobody drew. Verified across seven
+address cases — Casablanca, Rabat, Marrakech, Dakhla, a placeholder city, an
+unsupported country and no address at all — and **the offer count is identical
+in every one**.
+
+The customer's region comes from their **saved delivery address** through the
+existing resolver: 1 421 of 1 815 customers have one, and every one of the 1 526
+addresses carries a usable city. Best coverage, highest accuracy, no consent
+cost, no new technology. Browser geolocation and IP lookup were both measured
+and rejected — the prompt is declined by most people and would yield a position
+this module cannot compare to anything, and Moroccan IP allocation resolves most
+addresses to Casablanca or Rabat regardless of where the person is.
+
+Deliberately **smaller** than `LocalityLadder` rather than similar to it: the
+ladder lives in `Simulation\V1`, which the P17-C firewall forbids production
+code from naming, and duplicating its logic would guarantee the two drift. This
+answers a merchandising question at region level and shares the one thing that
+must not diverge — `RegionAdjacency`.
+
+`Domain/Geography/OfferProximity` · `Infrastructure/Persistence/PublishableOfferRepository`
+· `Application/Discovery/NearbyOffersView` · tests 856–858 · 9 mutations
+(1 survivor fixed).
+
+**Status: PARTIAL — the read model is complete; no storefront surface exists.**
+The remaining work is a controller and template, which is an owner decision
+about a customer-facing surface, not an engineering gap. With one cooperative
+it would display one product.
 
 ### GEO-2B follow-up — PILOT-001 given a DECLARED pilot location (2026-08-23)
 
