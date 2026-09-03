@@ -2657,3 +2657,47 @@ forbidden-fields list; and both tax diagnostics are non-blocking warnings.
 One distinction is kept: a genuinely invalid financial state on an **actual
 order** may still be treated as an operational issue if discovered later. The
 **catalogue** question is closed.
+## P17-E2 — Candidate materialisation & production fact loading ✅ (2026-08-27)
+
+**The read-only bridge from real marketplace data to the governed Solidarity V1
+input. It decides nothing.**
+
+Most of it was reuse: `discoverCandidates()` for offer-grain discovery,
+`OfferSupplyEligibility` for the canonical rule, `SellerFactService` for
+governed facts, `sellableByPoint()` for stock, `ts_allocation_opportunity` for
+identity. **Only the READ half of the observer is called** — writing candidate
+rows would inflate the exposure denominator the loader is about to read.
+
+**Two existing guards rejected the first draft, and both were right.** It ran
+its own SQL against `ts_order_line_assignment` — nothing under
+`Application/Allocation` may name that table, and `SellerFactService` already
+published those facts. And it could not use the policy's own input types,
+because the P17-C firewall forbids production code from naming the laboratory
+(ADR-278).
+
+**One deliberate divergence:** hard eligibility uses `sellableByPoint()`
+(P17-D8.1), not the observer's older movement sum, which predates it and does
+not subtract held reservations. Best single offer, never the sum across sales
+points — summing would silently answer open owner decision D-D.
+
+Fairness identity is the **cooperative**: ten equivalent offers collapse to one
+candidate, before any comparison, and a test asserts no policy stage reads the
+offer count.
+
+**7 natural opportunities → all ZERO candidates**, correctly, because the
+ordered products are not the offered one. The 1-candidate case is exercised
+against real production facts. N is synthetic only, labelled as such, until
+ONBOARD-1.
+
+An N+1 was measured (4.4 ms/candidate, 4.1 s for a thousand) and batched to
+2 386 ms. Still linear at ~2.4 ms/candidate — adequate for an offline pass,
+reported rather than optimised further.
+
+**21 518 assertions / 0** · **810 diagnostics / 0 errors** · **10 mutations,
+all caught** (one survivor exposed that every test injected stock and none
+exercised the production loader) · **zero production writes** · schema, version
+and modes unchanged · policy identity `solidarity-v1-offline-1/1743361d8a95`
+unchanged.
+
+[P17E2_CANDIDATE_MATERIALISATION.md](P17E2_CANDIDATE_MATERIALISATION.md) ·
+ADR-278.

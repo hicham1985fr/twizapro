@@ -65,7 +65,7 @@ configuration, and it is why M2 needs two phases rather than a flag.
 | | Milestone | Engineering phases |
 |---|---|---|
 | **M1** | Module foundation complete | ✅ achieved |
-| **M2** | Shadow-ready — policy evaluates natural opportunities without affecting production | **2** |
+| **M2** | Shadow-ready — policy evaluates natural opportunities without affecting production | **1** *(P17-E2 done)* |
 | **M3** | Controlled pilot-ready — scoped real allocator with kill switch, audit, override | **4 total** |
 | **M4** | Production-ready — progressive enablement with monitoring and rollback | **5 total** |
 
@@ -76,7 +76,6 @@ accumulation, the backup cron registration.
 
 | Phase | Purpose |
 |---|---|
-| **P17-E2** | Candidate Materialisation & Production Fact Loading |
 | **P17-E3** | Shadow Policy Runner & Natural Observation |
 | **ENV-1** | Isolated Test Environment *(prerequisite to E4, not sequential)* |
 | **P17-E4** | Governed Operational Allocator (kill switch, audit, override) |
@@ -114,6 +113,7 @@ foregone conclusion, which is why the dependency belongs to E3.
 | **GEO-2C** | Nearby-offer read model — proximity **orders and never filters**. Read model COMPLETE; **no storefront surface exists** (owner decision, not an engineering gap) | 2026-08-23 |
 | **BACKUP-1** | Verified nightly backup script; **cron not registered** | 2026-08-27 |
 | **ADR-275** | Tax responsibility closed — PrestaShop's, not the marketplace's | 2026-08-27 |
+| **P17-E2** | Read-only bridge: candidate materialisation + governed fact loading. 7 natural opportunities → all ZERO candidates; 1-candidate proven on real facts; N synthetic only | 2026-08-27 |
 ## Owner decisions
 
 ### P17-E1 — E1…E8: **APPROVED and frozen** (ADR-276, 2026-08-27)
@@ -247,6 +247,6 @@ once cooperatives differ in exposure or history.
 - Architecture: [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
 - Pilot: [P19_5_PILOT_ACCEPTANCE.md](P19_5_PILOT_ACCEPTANCE.md) ·
   [P19_5_PILOT_BLOCKERS.md](P19_5_PILOT_BLOCKERS.md)
-- Key recent ADRs: **269–271** (feature governance) · **272–274** (fairness
+- Key recent ADRs: **278** (namespace-neutral snapshot) · **269–271** (feature governance) · **272–274** (fairness
   simulation) · **275** (tax responsibility) · **276** (V1 parameters approved
   and frozen) · **277** (ONBOARD-1 gates E3, not E2)

@@ -6779,3 +6779,28 @@ CLI only, and its own approval.
   an **operational safety action to complete as soon as possible**, and is
   explicitly **not** part of E2's business logic — it gates neither the design
   nor the code.
+
+### ADR-278 — The policy input snapshot is namespace-neutral; E3 adapts it
+
+- **Date.** 2026-08-27 (P17-E2). **Status.** **accepted.**
+- **Context.** P17-E2 must hand P17-E3 everything Solidarity V1 needs. The
+  obvious design builds `Simulation\V1\AllocationCandidate` objects directly,
+  since that is what the policy consumes. Production code cannot: the P17-C
+  firewall forbids anything under `src/` or `controllers/` from naming the
+  `Simulation\` namespace, and the reason is not stylistic — `SimulationGuard`
+  refuses to run outside the CLI, so a request-path class importing it would
+  throw. ADR-274 already paid for this lesson once, when a diagnostics
+  repository imported the laboratory and had to be rewritten.
+- **Decision.** E2 produces a **namespace-neutral** snapshot in
+  `Domain\Allocation` — `OpportunityInput` and `CandidateSnapshot`, carrying
+  `Domain\Facts\MeasuredValue`. P17-E3, which owns orchestration and runs off
+  the request path, adapts it to whatever the policy consumes. Duplicating the
+  policy's own input types into production would have been the alternative, and
+  the two would have drifted the first time either changed.
+- **Consequences.** E2 and E3 stay distinct, which the brief required
+  explicitly. The snapshot is also stricter than the types it feeds:
+  `CandidateSnapshot::factValue()` throws for an unmeasured fact, where
+  `MeasuredValue::value()` returns null. That difference is deliberate — null
+  in PHP arithmetic is zero, so an unobserved allocation count would silently
+  become a measured zero one line later, which is the `?? 0` defect this module
+  has spent three phases refusing.
