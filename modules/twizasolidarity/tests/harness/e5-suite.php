@@ -73,6 +73,23 @@ $check('an unknown actor cannot enable the allocator',
     $control->setEnabled(true, 999999)['reason'] === 'actor_unknown');
 $check('an actor id of zero cannot either',
     $control->setEnabled(true, 0)['reason'] === 'actor_unknown');
+/* A deactivated employee is the realistic case: the account still exists,
+   the person has left. Read-only — an existing inactive row is used, none
+   is created or modified. */
+$inactive = (int) $db->getValue('SELECT `id_employee` FROM `' . $p . 'employee`
+    WHERE `active` = 0');
+
+if ($inactive > 0) {
+    $check('a deactivated employee cannot enable the allocator',
+        $control->setEnabled(true, $inactive)['reason'] === 'actor_unknown');
+    $check('nor change the scope',
+        $control->setScope('14', $inactive)['reason'] === 'actor_unknown');
+    $check('nor widen the execution modes',
+        $control->setModes('direct_cooperative', $inactive)['reason'] === 'actor_unknown');
+} else {
+    $check('no inactive employee exists to test with', false, 'skipped');
+}
+
 $check('and nothing changed', $control->current() == $before);
 
 /* ── 2. malformed configuration fails closed (§33) ───────────────────────── */
