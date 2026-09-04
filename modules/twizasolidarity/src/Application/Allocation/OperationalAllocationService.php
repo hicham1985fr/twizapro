@@ -65,7 +65,14 @@ final class OperationalAllocationService
     /** @var \Db */
     private $db;
 
-    /** @var CandidateMaterialiser */
+    /**
+     * @var mixed the E2 snapshot source
+     *
+     * Untyped for the same reason $policy is: CandidateMaterialiser is final,
+     * and the stale-winner behaviour cannot be proved without handing this
+     * class a snapshot that has deliberately gone out of date. A test that
+     * cannot construct the situation cannot prove the protection against it.
+     */
     private $materialiser;
 
     /** @var OrderLineAssignmentService */
@@ -80,14 +87,18 @@ final class OperationalAllocationService
     /** @var AllocationDecisionRepository */
     private $decisions;
 
+    /** @var mixed the governed sellable source, built on first use */
+    private $inventory;
+
     /** @var mixed the frozen policy; untyped because it is final and stubs replace it */
     private $policy;
 
     /**
+     * @param mixed $materialiser
      * @param mixed $policy
      */
     public function __construct(
-        ?CandidateMaterialiser $materialiser = null,
+        $materialiser = null,
         ?OrderLineAssignmentService $assignmentService = null,
         ?OrderLineAssignmentRepository $assignments = null,
         ?AllocationOpportunityRepository $opportunities = null,
@@ -295,7 +306,8 @@ final class OperationalAllocationService
             $committed = $this->commitAttempt(
                 $last, $idOpportunity, $idOrder, $idOrderDetail,
                 (int) $winner->cooperativeId, $offer,
-                (int) $input->requestedQuantity(), $competitive, $attempt, $stages);
+                (int) $input->requestedQuantity(), $competitive, $attempt, $stages,
+                $idLang);
 
             $last = $committed;
 
@@ -337,7 +349,8 @@ final class OperationalAllocationService
         int $quantity,
         bool $competitive,
         int $attempt,
-        array $stages
+        array $stages,
+        int $idLang
     ): array {
         $this->db->execute('START TRANSACTION');
 
@@ -350,6 +363,23 @@ final class OperationalAllocationService
                 return $this->recordRefusal(
                     ['outcome' => OperationalOutcome::ALREADY_ASSIGNED,
                         'reasons' => array_merge(['REFUSED.LINE_ALREADY_HELD'], $stages)] + $last,
+                    $idOpportunity, $idOrder, $idOrderDetail, $attempt);
+            }
+
+            /* ── the last unit (§32) ──────────────────────────────────────
+               Two attempts on the SAME line cannot both win; the unique
+               active-line index settles that. Two attempts on DIFFERENT
+               lines can, and measurement showed they did: one unit of stock
+               took two committed allocations, because each transaction read
+               availability before the other had committed anything to read. */
+            $scarcity = $this->stockRefusal($idCooperative, $idOffer, $quantity, $idLang);
+
+            if ($scarcity !== null) {
+                $this->db->execute('ROLLBACK');
+
+                return $this->recordRefusal(
+                    ['outcome' => OperationalOutcome::RESERVATION_FAILED,
+                        'reasons' => array_merge([$scarcity], $stages)] + $last,
                     $idOpportunity, $idOrder, $idOrderDetail, $attempt);
             }
 
@@ -414,6 +444,101 @@ final class OperationalAllocationService
         }
     }
 
+    /**
+     * Can this cooperative still serve the quantity, given what it already owes?
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  SELLABLE IS NOT THE SAME AS UNCOMMITTED.                          │
+     * │                                                                    │
+     * │  Allocation creates no stock movement — fulfilment does (§56) — so  │
+     * │  a cooperative holding one unit still reads as holding one unit     │
+     * │  after it has been assigned a line. A second line therefore sees    │
+     * │  the same unit and takes it too. Both commitments are real; only    │
+     * │  one can be honoured.                                              │
+     * │                                                                    │
+     * │  So availability here is sellable MINUS what active assignments     │
+     * │  have already promised. That is not a second reservation system:    │
+     * │  it reads the assignment ledger that already exists, and the        │
+     * │  governed sellable figure E2 uses, and subtracts one from the       │
+     * │  other.                                                            │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * The batch rows are locked FOR UPDATE first. Without that, two
+     * transactions both read "one free" before either has committed, and the
+     * subtraction changes nothing. The lock is row-level and confined to one
+     * cooperative's batches — the smallest thing that makes the read honest
+     * (§14).
+     *
+     * @return string|null a reason, or null when the quantity can be served
+     */
+    private function stockRefusal(int $idCooperative, int $idOffer, int $quantity, int $idLang): ?string
+    {
+        $offer = $this->db->getRow('SELECT `id_product`, `id_product_attribute`,
+                `fulfilment_execution_mode`
+            FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
+            WHERE `id_ts_cooperative_product_offer` = ' . $idOffer);
+
+        if (!is_array($offer) || $offer === []) {
+            return 'REFUSED.OFFER_VANISHED';
+        }
+
+        /* Only TWIZA-held stock can be counted, because only TWIZA-held stock
+           is what this figure describes. A direct-cooperative line is governed
+           by capacity, which P17-E4 does not model — see the phase document. */
+        if ((string) $offer['fulfilment_execution_mode']
+            !== \Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode::TWIZA_STOCK) {
+            return null;
+        }
+
+        $this->db->executeS('SELECT `id_ts_stock_batch`
+            FROM `' . _DB_PREFIX_ . 'ts_stock_batch`
+            WHERE `id_ts_cooperative_snapshot` = ' . $idCooperative . ' FOR UPDATE');
+
+        $sellable = 0;
+
+        foreach ($this->inventory()->sellableByPoint($idCooperative, $idLang) as $row) {
+            if ((int) $row['id_product'] !== (int) $offer['id_product']
+                || (int) $row['id_product_attribute'] !== (int) $offer['id_product_attribute']) {
+                continue;
+            }
+
+            $sellable += (int) $row['public_sellable'];
+        }
+
+        $statuses = [];
+
+        foreach (\Twiza\Solidarity\Domain\Assignment\AssignmentStatus::all() as $status) {
+            if (\Twiza\Solidarity\Domain\Assignment\AssignmentStatus::isActive($status)) {
+                $statuses[] = '"' . pSQL($status) . '"';
+            }
+        }
+
+        $owed = (int) $this->db->getValue(
+            'SELECT COALESCE(SUM(a.`assigned_quantity`), 0)
+               FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment` a
+              INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+                 ON o.`id_ts_cooperative_product_offer` = a.`id_ts_cooperative_product_offer`
+              WHERE a.`id_ts_cooperative` = ' . $idCooperative . '
+                AND a.`assignment_status` IN (' . implode(',', $statuses) . ')
+                AND o.`id_product` = ' . (int) $offer['id_product'] . '
+                AND o.`id_product_attribute` = ' . (int) $offer['id_product_attribute']);
+
+        if ($sellable - $owed < $quantity) {
+            return 'REFUSED.STOCK_ALREADY_COMMITTED.' . $sellable . '-' . $owed . '<' . $quantity;
+        }
+
+        return null;
+    }
+
+    /** @return \Twiza\Solidarity\Infrastructure\Persistence\CooperativeInventoryRepository */
+    private function inventory()
+    {
+        if ($this->inventory === null) {
+            $this->inventory = new \Twiza\Solidarity\Infrastructure\Persistence\CooperativeInventoryRepository();
+        }
+
+        return $this->inventory;
+    }
     /**
      * Turn the assignment service's refusal into a governed outcome.
      *
