@@ -5,7 +5,7 @@ It is current state, not history. ROADMAP.md holds the history; DECISIONS.md
 holds the reasoning. Nothing here is duplicated from those files beyond the
 minimum needed to be useful on its own.
 
-**Last reconciled:** 2026-08-27, by audit against git, source, migrations,
+**Last reconciled:** 2026-09-04, by audit against git, source, migrations,
 tests, diagnostics and live read-only measurement.
 
 ---
@@ -14,7 +14,7 @@ tests, diagnostics and live read-only measurement.
 
 | | |
 |---|---|
-| Version / schema | **1.21.0 / 31** |
+| Version / schema | **1.22.0 / 32** |
 | Enabled | yes (1 shop) |
 | Platform | PrestaShop 8.2.0 · PHP 8.1.34 · MariaDB 11.8.8 |
 | Build | 337 classes · 30 migrations · 202 documents · 278 ADRs |
@@ -46,19 +46,26 @@ All seven observed opportunities carry zero candidates, and not because of a
 defect: the ordered products were 1242, 1255, 1258, 1267 and 2137 while the
 only offer covers 1253.
 
-## Operational modes — nothing is switched on
+## Operational modes — the allocator exists and is switched off
 
 ```
 observation  = observe      (records; decides nothing)
 shadow       = [0]          (off)
-operational  = []           (ObservationMode defines only OFF and OBSERVE)
+operational  = 0            (P17-E4 kill switch — OFF, the installed default)
+pilot scope  = (empty)      (admits nobody, even if the switch were on)
 coexistence  = observe
 _PS_MODE_DEV_= false
 ```
 
-**`ObservationMode` has no shadow, assist or operational mode.** The vocabulary
-itself must be extended before an allocator can run — that is engineering, not
-configuration, and it is why M2 needs two phases rather than a flag.
+**`ObservationMode` still has no operational mode, and `operationalModes()` is
+still empty.** P17-E4 did not extend it. Authoritative allocation is a
+different question with different consequences, so it has its own switch
+(`TS_ALLOCATION_OPERATIONAL_ENABLED`) and its own scope
+(`TS_ALLOCATION_OPERATIONAL_PILOT`). There is no path that promotes an
+observing or shadowing module to an allocating one.
+
+Both locks must be open. An empty pilot scope admits nobody, so enabling the
+switch alone still allocates nothing.
 
 ## Milestones and remaining engineering
 
@@ -66,8 +73,8 @@ configuration, and it is why M2 needs two phases rather than a flag.
 |---|---|---|
 | **M1** | Module foundation complete | ✅ achieved |
 | **M2** | Shadow-ready | ✅ **ACHIEVED** — E2 and E3 complete |
-| **M3** | Controlled pilot-ready — scoped real allocator with kill switch, audit, override | **4 total** |
-| **M4** | Production-ready — progressive enablement with monitoring and rollback | **5 total** |
+| **M3** | Controlled pilot-ready — scoped real allocator with kill switch, audit, override | ✅ **ACHIEVED** — E4 complete |
+| **M4** | Production-ready — progressive enablement with monitoring and rollback | **1 remaining (P17-E5)** |
 
 **Not counted as engineering:** owner decisions, real operations, natural data
 accumulation, the backup cron registration.
@@ -76,9 +83,9 @@ accumulation, the backup cron registration.
 
 | Phase | Purpose |
 |---|---|
-| **ENV-1** | Isolated Test Environment *(prerequisite to E4, not sequential)* |
-| **P17-E4** | Governed Operational Allocator (kill switch, audit, override) |
-| **P17-E5** | Progressive Production Rollout |
+| ~~**ENV-1**~~ | ~~Isolated Test Environment~~ — **waived as a separate phase by the owner**, 2026-09-04; the current environment is owner-declared DEVELOPMENT |
+| ~~**P17-E4**~~ | ~~Governed Operational Allocator~~ — ✅ **COMPLETE**, see `P17E4_OPERATIONAL_ALLOCATOR.md` |
+| **P17-E5** | Progressive production rollout: activation strategy, monitored pilot, shadow-vs-operational comparison, natural calibration gates, rollback procedure |
 
 ## Critical path
 

@@ -2733,3 +2733,57 @@ caught** · policy identity unchanged.
 decisions have ever occurred.
 
 [P17E3_SHADOW_POLICY_RUNNER.md](P17E3_SHADOW_POLICY_RUNNER.md)
+
+## P17-E4 — Governed operational allocator ✅ (2026-09-04)
+
+**The first phase in which a solidarity policy decision becomes authoritative.**
+Module 1.21.0 → 1.22.0, schema 31 → 32.
+
+Environment: **DEVELOPMENT — owner confirmed.** ENV-1 waived as a separate
+phase by owner declaration, and not reopened.
+
+**What moved before anything could be built.** `SolidarityV1Policy` and seven
+pure collaborators were promoted out of `Simulation\V1` into
+`Domain\Policy\V1` (ADR-279). The guard inside `choose()` refused to run
+outside the CLI, and the P17-C firewall forbids production code from naming
+`Simulation\` at all. The approved policy stopped being laboratory code
+rather than the firewall gaining a hole at the point it matters most. The
+frozen identity survived the move unchanged:
+`solidarity-v1-offline-1/1743361d8a95`.
+
+**What was built.** `OperationalAllocationService` orchestrates and ranks
+nothing: gate → policy-identity check → opportunity → P17-B outcome gate →
+bounded retry over `{fresh E2 snapshot → frozen V1 policy → transaction →
+scarcity → revalidation → assignment → provenance → commit}`. Two locks
+(`TS_ALLOCATION_OPERATIONAL_ENABLED`, `TS_ALLOCATION_OPERATIONAL_PILOT`),
+both installed closed, and an empty scope admits nobody.
+`ts_allocation_decision` records what the assignment row deliberately cannot:
+which approved policy decided, on what snapshot, and whether anybody was
+passed over. It records refusals too.
+
+**The defect found by measuring.** Two order lines released together against
+one unit of stock both committed — sellable is not the same as uncommitted,
+because allocation creates no stock movement. Fixed by subtracting active
+assignments from governed sellable under a `FOR UPDATE` row lock (ADR-280).
+Removing that lock was mutated and caught: four of six races double-allocated.
+
+**Proven live:** two OS processes on one line → exactly one assignment; every
+application check bypassed → the unique index still refuses; a withdrawn
+winner → refused, and the *fresh* snapshot re-decided (`SOLE_CANDIDATE`, not a
+promoted runner-up); failure after the insert → assignment rolled away, three
+refusals kept, fairness history unchanged; undeclared execution mode →
+refused, never assumed; a manual assignment → untouched.
+
+**Mutations:** 25 run, 23 caught. The two survivors are redundant
+active-assignment checks sitting above an index proven sufficient on its own.
+
+**Performance:** 13.4 ms at 1 candidate, 48.1 at 10, 382 at 100 — 82% of it
+E2 fact loading, 3.45 ms of it the policy.
+
+**Not done, deliberately:** no checkout integration, no stock movement, no
+settlement, no tax, no rollout. `direct_cooperative` carries no capacity
+guarantee and the missing commitment ledger is recorded (ADR-281) rather than
+guessed at.
+
+**Natural calibration remains INSUFFICIENT.** Everything competitive here is
+synthetic; it proves the engineering and nothing about real Moroccan demand.

@@ -6804,3 +6804,125 @@ CLI only, and its own approval.
   in PHP arithmetic is zero, so an unobserved allocation count would silently
   become a measured zero one line later, which is the `?? 0` defect this module
   has spent three phases refusing.
+
+### ADR-279 — The approved policy is domain code, not laboratory code
+
+**Accepted, P17-E4, 2026-09-04.**
+
+`SolidarityV1Policy` and its seven pure collaborators move from
+`Simulation\V1` to `Domain\Policy\V1`. The `SimulationGuard` call inside
+`choose()` is removed.
+
+**Why.** P17-E4 needs an operational allocator to run the approved policy,
+and two things made that impossible: the guard refuses outside the CLI, and
+the P17-C firewall forbids anything under `src/` or `controllers/` from
+naming `Simulation\` — with no allowlist, deliberately.
+
+The available alternative was an exemption in the firewall at exactly the
+point it matters most: operational code. That would have hollowed out the
+rule where it does the most work.
+
+V1 was always the approved policy. It lived in the laboratory because that is
+where it was written, not because it belonged there. The eight promoted
+classes have zero database access, zero Context and zero randomness — they
+were already domain-shaped.
+
+**What is preserved.** The identity is `VERSION` plus a hash of the
+parameters, so it does not know what namespace it lives in:
+`solidarity-v1-offline-1/1743361d8a95`, verified before and after the move.
+Nothing about the policy's semantics changed.
+
+**What is lost.** The guard inside `choose()` was redundancy, not coverage:
+every offline caller — `ShadowRunner`, `SimulationRun`, `BaselinePolicy` and
+both CLIs — already asserts it at its own entry.
+
+**What tightened.** `SimulationPolicyIntegrityRepository` now polices both
+directories. "The policy writes nothing, reserves nothing, assigns nothing"
+matters *more* in `Domain` than in `Simulation`, because the classes are now
+reachable from a request path. The split is acyclic — the laboratory depends
+on the domain, never the reverse — and that was verified before moving
+anything.
+
+### ADR-280 — Sellable is not the same as uncommitted
+
+**Accepted, P17-E4, 2026-09-04.**
+
+Operational availability at commit time is `governed sellable` minus `the
+quantity active assignments have already promised`, evaluated with the
+cooperative's stock batch rows locked `FOR UPDATE`.
+
+**Why.** Measured, not theorised. Two order lines released at the same
+instant against a cooperative holding one unit both committed. Stock stayed
+at 1 and no movement was created — nothing was physically oversold — but two
+orders were promised to a seller who can serve one.
+
+The unique active-line index cannot help: these are different lines, so both
+commits are legal as far as assignment uniqueness goes.
+
+The cause is structural. Allocation creates no stock movement — fulfilment
+does (ADR-241) — so a cooperative still reads as holding one unit after it
+has been assigned a line, and the next line sees the same unit.
+
+**Why this is not a second reservation system.** It invents no ledger. It
+reads the assignment ledger that already exists and the governed sellable
+figure E2 already uses, and subtracts one from the other. Reservations remain
+what they are: cart-scoped, pre-order, and untouched by allocation.
+
+**Why the lock.** Without it both transactions read "one free" before either
+commits, and the subtraction changes nothing. Removing the lock was mutated
+and caught: **four of six races double-allocated.** The lock is row-level and
+confined to one cooperative's batches.
+
+**Scope.** Only `twiza_stock` is counted. A `direct_cooperative` line is
+governed by declared capacity, not by stock TWIZA holds, and judging it
+against stock would be inventing a constraint. See ADR-281.
+
+### ADR-281 — Direct-cooperative allocation lacks a commitment ledger, and says so
+
+**Accepted, P17-E4, 2026-09-04.**
+
+`direct_cooperative` allocation is permitted and is **not** judged against
+TWIZA-held stock. The missing prerequisite is recorded rather than guessed
+at.
+
+**Why.** `twiza_stock` has a governed answer to "can this cooperative still
+serve one more?" — sellable minus committed (ADR-280). `direct_cooperative`
+does not: its governing constraint is declared production capacity over a
+period, and turning that into an operational answer needs a commitment ledger
+that counts outstanding assignments against a capacity window. That ledger
+does not exist.
+
+**What was rejected.** Judging a direct-cooperative offer against TWIZA stock
+— it holds none, so the check would refuse every such allocation for a reason
+that is not true. And blocking the path entirely, which would let a missing
+model for one execution mode stop the other.
+
+**The prerequisite, stated plainly.** A capacity-commitment ledger:
+outstanding active assignments per cooperative per capacity period, compared
+against `production_capacity_quantity` / `production_capacity_period`. Until
+it exists, direct-cooperative allocation carries no capacity guarantee, and
+this ADR is the record that the gap is known rather than overlooked.
+
+### ADR-282 — An operational refusal is recorded outside the transaction it refused
+
+**Accepted, P17-E4, 2026-09-04.**
+
+A committed allocation writes its assignment and its provenance row inside
+one transaction. A **refusal** writes its decision row after the rollback,
+deliberately outside it.
+
+**Why.** These are opposite requirements and both are load-bearing.
+
+A decision row naming an assignment that was rolled away would record
+something that never happened — so the committed pair must be atomic.
+
+A refusal is the evidence that revalidation stopped a stale winner, that the
+unique index settled a race, or that the last unit was already spoken for.
+Rolling that away with the attempt it describes would hide precisely the
+behaviour worth auditing, and would leave an allocator whose safety machinery
+is invisible whenever it works.
+
+**Consequence.** Three rolled-back attempts leave three refusal rows and zero
+committed rows. Fairness history counts only committed outcomes
+(`OperationalOutcome::isCommitted()` — two of fourteen), so no amount of
+retrying can inflate a cooperative's record.
