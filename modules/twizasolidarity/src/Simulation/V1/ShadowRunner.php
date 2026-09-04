@@ -38,6 +38,9 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Simulation\V1;
 
+use Twiza\Solidarity\Domain\Policy\V1\ProductionSnapshotAdapter;
+use Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy;
+
 use Twiza\Solidarity\Domain\Allocation\OpportunityInput;
 use Twiza\Solidarity\Simulation\SimulationGuard;
 

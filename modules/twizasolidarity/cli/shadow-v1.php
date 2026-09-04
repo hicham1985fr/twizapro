@@ -48,7 +48,7 @@ use Twiza\Solidarity\Application\Allocation\CandidateMaterialiser;
 use Twiza\Solidarity\Infrastructure\Persistence\AllocationOpportunityRepository;
 use Twiza\Solidarity\Simulation\SimulationGuard;
 use Twiza\Solidarity\Simulation\V1\ShadowRunner;
-use Twiza\Solidarity\Simulation\V1\SolidarityV1Policy;
+use Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy;
 
 SimulationGuard::assertAllowed();
 

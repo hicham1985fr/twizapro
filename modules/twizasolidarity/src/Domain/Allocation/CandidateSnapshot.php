@@ -21,7 +21,7 @@
  * writer and there are no setters. P17-E3 receives this and adapts it to
  * whatever the policy consumes.
  *
- * It deliberately does NOT use `Simulation\V1\AllocationCandidate`, even
+ * It deliberately does NOT use `Domain\Policy\V1\AllocationCandidate`, even
  * though that is the type the policy eventually wants. The P17-C firewall
  * forbids production code from naming the `Simulation\` namespace, and for a
  * good reason — `SimulationGuard` refuses to run outside the CLI, so a

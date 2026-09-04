@@ -22,6 +22,9 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Simulation\V1;
 
+use Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate;
+use Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity;
+
 final class ScenarioLibrary
 {
     public const SYNTHETIC = 'SYNTHETIC — NOT OBSERVED PRODUCTION DATA';

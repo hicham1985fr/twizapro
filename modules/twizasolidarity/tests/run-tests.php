@@ -32030,7 +32030,7 @@ function (TestRunner $r) {
 
 $r->test('832. A missing measurement cannot become a number',
 function (TestRunner $r) {
-    $F = \Twiza\Solidarity\Simulation\V1\FeatureValue::class;
+    $F = \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::class;
 
     $r->assert($F::measured(7)->isComparable(), 'a measurement is comparable');
     $r->assert($F::governedZero()->isComparable(), 'and so is a governed zero');
@@ -32059,8 +32059,8 @@ function (TestRunner $r) {
 
 $r->test('833. Exposure changes who is behind (§5)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $D = \Twiza\Solidarity\Simulation\V1\DeficitFormula::class;
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $D = \Twiza\Solidarity\Domain\Policy\V1\DeficitFormula::class;
 
     /* A won half of the two chances it ever had; B won five of a hundred.
        Raw count says A is behind, which would keep handing orders to the
@@ -32094,15 +32094,15 @@ function (TestRunner $r) {
     $threw = false;
 
     try {
-        $D::deficit($D::RAW_COUNT, new \Twiza\Solidarity\Simulation\V1\AllocationCandidate(
-            'X', 'X-1', \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Simulation\V1\FeatureValue::governedZero(),
-            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Simulation\V1\FeatureValue::abstain(),
-            \Twiza\Solidarity\Simulation\V1\FeatureValue::measured(10)), []);
+        $D::deficit($D::RAW_COUNT, new \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate(
+            'X', 'X-1', \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::governedZero(),
+            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::abstain(),
+            \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::measured(10)), []);
     } catch (\LogicException $e) {
         $threw = true;
     }
@@ -32112,9 +32112,9 @@ function (TestRunner $r) {
 
 $r->test('834. Unknown geography abstains and is never penalised (E-D)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $L = \Twiza\Solidarity\Simulation\V1\LocalityLadder::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $L = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
 
     $o = new $O('T834', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
 
@@ -32143,9 +32143,9 @@ function (TestRunner $r) {
 
 $r->test('835. Hard eligibility fails closed; soft signals never rescue',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
-    $P = new \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy();
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $P = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
 
     $o = new $O('T835', 'P1', 5, 'CITY-1', 'PROV-1', 'REG-1');
 
@@ -32165,10 +32165,10 @@ function (TestRunner $r) {
 
 $r->test('836. The tie-break is stable, positional-blind and not a seniority rule',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
-    $T = \Twiza\Solidarity\Simulation\V1\StableTieBreak::class;
-    $V = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::VERSION;
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $T = \Twiza\Solidarity\Domain\Policy\V1\StableTieBreak::class;
+    $V = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::VERSION;
 
     $candidates = [];
 
@@ -32207,7 +32207,7 @@ $r->test('837. A run is reproducible and order-invariant (§15)',
 function (TestRunner $r) {
     $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
     $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
-    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
 
     foreach (['S2', 'S17', 'S20', 'S21'] as $name) {
         $sc = $S::get($name);
@@ -32228,7 +32228,7 @@ function (TestRunner $r) {
 $r->test('838. The policy never mutates what it was given',
 function (TestRunner $r) {
     $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
-    $P = new \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy();
+    $P = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
 
     $sc = $S::get('S3');
     $before = json_encode(array_map(static function ($c) {
@@ -32248,7 +32248,7 @@ function (TestRunner $r) {
     $r->assertSame($before, $after, 'ten decisions later the candidates are untouched');
 
     /* History advances by producing a NEW candidate, never by editing one. */
-    $c = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::of('A', 2, 4, 1);
+    $c = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::of('A', 2, 4, 1);
     $next = $c->withAllocation(9);
     $r->assertSame(2, $c->assignments->value(), 'the original still reads two');
     $r->assertSame(3, $next->assignments->value(), 'and the copy reads three');
@@ -32256,9 +32256,9 @@ function (TestRunner $r) {
 
 $r->test('839. Duplicate offers buy nothing (§16)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
-    $P = new \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy();
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $P = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
 
     $world = [
         $C::of('DUP', 0, 0, null, 'CITY-1', 'PROV-1', 'REG-1', 2, 10, 'DUP-1'),
@@ -32286,9 +32286,9 @@ function (TestRunner $r) {
 
 $r->test('840. Cold start requires exposure, and refused facts stay out (E-C, §10)',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
-    $Pc = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $Pc = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
 
     $o = new $O('T840', 'P1', 1, 'CITY-1', 'PROV-1', 'REG-1');
 
@@ -32316,7 +32316,7 @@ function (TestRunner $r) {
 
     /* §10: the refused features are absent from the policy's whole vocabulary. */
     $source = file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Simulation/V1/SolidarityV1Policy.php');
+        . 'twizasolidarity/src/Domain/Policy/V1/SolidarityV1Policy.php');
     $stripped = preg_replace('!/\*.*?\*/!s', '', $source);
 
     foreach (['execution_' . 'reliability', 'acceptance_' . 'rate', 'seller_fault_' . 'rate',
@@ -32331,7 +32331,7 @@ function (TestRunner $r) {
     $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
     $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
     $B = \Twiza\Solidarity\Simulation\V1\BaselinePolicy::class;
-    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
 
     $r->assertSame(25, count($S::all()), 'twenty-five scenarios');
     $r->assertSame(6, count($B::all()), 'and six baselines to beat');
@@ -32367,7 +32367,7 @@ function (TestRunner $r) {
 
 $r->test('842. The policy version moves when its meaning moves (§21)',
 function (TestRunner $r) {
-    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
 
     $r->assertSame('solidarity-v1-offline-1', $P::VERSION, 'the shadow version is explicit');
     $r->assert(strpos((new $P())->identity(), $P::VERSION) === 0, 'and every result carries it');
@@ -32405,9 +32405,9 @@ function (TestRunner $r) {
 
 $r->test('844. The approved stage ordering is fairness-first, and cannot flip quietly',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
-    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
 
     /* §7: "Do not silently change the approved ordering." A mutation that
        promoted locality above fairness survived every other test in this
@@ -32436,9 +32436,9 @@ function (TestRunner $r) {
 
 $r->test('845. The least-recently-allocated stage actually decides something',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
-    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
 
     /* Deleting this stage entirely survived the suite: fairness usually
        decides first, and when it ties the hash resolves it, so no test ever
@@ -32503,7 +32503,7 @@ $r->test('847. A rolling fairness window forgets an inherited imbalance (E7)',
 function (TestRunner $r) {
     $S = \Twiza\Solidarity\Simulation\V1\ScenarioLibrary::class;
     $R = \Twiza\Solidarity\Simulation\V1\SimulationRun::class;
-    $P = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+    $P = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
 
     /* S5 seeds a cooperative that was eligible forty times and chosen none,
        beside one that won twenty. Under LIFETIME counters the policy spends
@@ -32657,9 +32657,9 @@ function (TestRunner $r) {
 });
 $r->test('852. GEO-2F — the locality ladder grades distance by borders crossed',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
-    $L = \Twiza\Solidarity\Simulation\V1\LocalityLadder::class;
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $L = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::class;
     $A = \Twiza\Solidarity\Domain\Geography\RegionAdjacency::class;
 
     /* Customer in Casablanca-Settat, region 6. */
@@ -32738,9 +32738,9 @@ function (TestRunner $r) {
 
 $r->test('853. Grading never disturbs a candidate that already matched',
 function (TestRunner $r) {
-    $C = \Twiza\Solidarity\Simulation\V1\AllocationCandidate::class;
-    $O = \Twiza\Solidarity\Simulation\V1\AllocationOpportunity::class;
-    $L = \Twiza\Solidarity\Simulation\V1\LocalityLadder::class;
+    $C = \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate::class;
+    $O = \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity::class;
+    $L = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::class;
 
     $o = new $O('T853', 'P1', 1, 'CITY-1', 'PROV-1', '6');
 
@@ -33130,7 +33130,7 @@ function (TestRunner $r) {
 
     /* The count is evidence, never weight — no policy stage may read it. */
     $policy = file_get_contents(_PS_MODULE_DIR_
-        . 'twizasolidarity/src/Simulation/V1/SolidarityV1Policy.php');
+        . 'twizasolidarity/src/Domain/Policy/V1/SolidarityV1Policy.php');
     $r->assert(strpos($policy, 'supportingOfferCount') === false,
         'no policy stage reads the offer count');
 });
@@ -33258,7 +33258,7 @@ function (TestRunner $r) {
     }
 
     /* And the policy still performs no loading of its own. */
-    $policy = $strip($dir . 'Simulation/V1/SolidarityV1Policy.php');
+    $policy = $strip($dir . 'Domain/Policy/V1/SolidarityV1Policy.php');
     foreach (['Db::', 'executeS', 'getValue', 'Repository', 'Context::'] as $needle) {
         $r->assert(strpos($policy, $needle) === false,
             'the policy does not reach for ' . $needle);
@@ -33302,7 +33302,7 @@ function (TestRunner $r) {
 });
 $r->test('867. The approved policy identity is unchanged by E2',
 function (TestRunner $r) {
-    $V = \Twiza\Solidarity\Simulation\V1\SolidarityV1Policy::class;
+    $V = \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy::class;
 
     /* If loading ever changes policy semantics, this is where it shows. */
     $r->assertSame('solidarity-v1-offline-1/1743361d8a95', (new $V())->identity(),
@@ -33417,9 +33417,9 @@ function (TestRunner $r) {
 
 $r->test('872. Unknown stays unknown all the way through the adapter',
 function (TestRunner $r) {
-    $A = \Twiza\Solidarity\Simulation\V1\ProductionSnapshotAdapter::class;
+    $A = \Twiza\Solidarity\Domain\Policy\V1\ProductionSnapshotAdapter::class;
     $M = \Twiza\Solidarity\Application\Allocation\CandidateMaterialiser::class;
-    $F = \Twiza\Solidarity\Simulation\V1\FeatureValue::class;
+    $F = \Twiza\Solidarity\Domain\Policy\V1\FeatureValue::class;
     $MV = \Twiza\Solidarity\Domain\Facts\MeasuredValue::class;
     $MS = \Twiza\Solidarity\Domain\Facts\MeasurementState::class;
 

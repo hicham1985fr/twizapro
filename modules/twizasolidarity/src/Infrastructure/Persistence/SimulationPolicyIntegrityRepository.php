@@ -49,8 +49,18 @@ final class SimulationPolicyIntegrityRepository
     /** ADR-165: a scanner that names its own needles reports itself. */
     private const SELF = 'SimulationPolicyIntegrityRepository.php';
 
-    /** The offline directory this repository polices, named with slashes only. */
-    private const OFFLINE_DIR = '/Simulation/V1/';
+    /**
+     * The directories this repository polices, named with slashes only.
+     *
+     * P17-E4 promoted the pure V1 kernel out of the laboratory and into
+     * `Domain/Policy/V1/` so an operational allocator could reach the approved
+     * policy without production code naming `Simulation\\`. These checks follow
+     * it. They matter MORE there than they did here: the classes are now
+     * reachable from a request path, so "the policy writes nothing, reserves
+     * nothing and assigns nothing" stops being a laboratory nicety and becomes
+     * the boundary that keeps the allocator's authority in one place.
+     */
+    private const POLICY_DIRS = ['/Domain/Policy/V1/', '/Simulation/V1/'];
 
     /** The classes that DECIDE, as opposed to those that report. */
     private const DECIDING = ['StableTieBreak.php', 'SolidarityV1Policy.php', 'DeficitFormula.php',
@@ -333,8 +343,15 @@ final class SimulationPolicyIntegrityRepository
         $out = [];
 
         foreach ($this->source->paths(['src']) as $path) {
-            if (strpos($path, self::OFFLINE_DIR) !== false && basename($path) !== self::SELF) {
-                $out[] = $path;
+            if (basename($path) === self::SELF) {
+                continue;
+            }
+
+            foreach (self::POLICY_DIRS as $dir) {
+                if (strpos($path, $dir) !== false) {
+                    $out[] = $path;
+                    break;
+                }
             }
         }
 

@@ -39,9 +39,8 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation\V1;
+namespace Twiza\Solidarity\Domain\Policy\V1;
 
-use Twiza\Solidarity\Simulation\SimulationGuard;
 
 final class SolidarityV1Policy
 {
@@ -131,8 +130,6 @@ final class SolidarityV1Policy
      */
     public function choose(array $candidates, AllocationOpportunity $opportunity): array
     {
-        SimulationGuard::assertAllowed();
-
         $trace = [];
         $reasons = [];
 

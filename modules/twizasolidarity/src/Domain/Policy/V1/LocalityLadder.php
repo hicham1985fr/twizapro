@@ -27,7 +27,7 @@
 
 declare(strict_types=1);
 
-namespace Twiza\Solidarity\Simulation\V1;
+namespace Twiza\Solidarity\Domain\Policy\V1;
 
 use Twiza\Solidarity\Domain\Geography\RegionAdjacency;
 
