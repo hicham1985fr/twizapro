@@ -3109,3 +3109,76 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_sales_point_user` (
   KEY `idx_ts_sales_point_user_point` (`id_ts_sales_point`, `active`),
   KEY `idx_ts_sales_point_user_granted` (`granted_at`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+/* ═══════════════════════════════════════════════════════════════════════════
+   P17-E4 — THE OPERATIONAL ALLOCATION DECISION RECORD (schema 32)
+
+   Why this table exists, when three allocation tables already do:
+
+   `ts_allocation_opportunity` records what the demand was.
+   `ts_allocation_candidate`   records who could have served it.
+   `ts_allocation_shadow`      records what a policy WOULD have chosen.
+   `ts_order_line_assignment`  records who now holds the line.
+
+   None of them can answer "which approved policy made this authoritative, on
+   what evidence, and was anybody actually passed over?". The assignment row
+   deliberately carries no fairness fields — it is the same row whether an
+   employee assigned by hand or the allocator did — so the provenance needs a
+   home of its own rather than columns bolted onto a manual record.
+
+   APPEND-ONLY, AND IT RECORDS FAILURES TOO. A revalidation that refused and a
+   race that was lost are the evidence that the safety machinery ran. Keeping
+   only successes would leave the allocator's most important behaviour
+   invisible.
+
+   `id_ts_order_line_assignment` is UNIQUE and NULL for every non-committed
+   attempt — MariaDB ignores NULLs in a unique index — so one assignment can
+   never acquire two provenance rows while any number of failed attempts sit
+   beside it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_decision` (
+  `id_ts_allocation_decision` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_allocation_opportunity` INT UNSIGNED NOT NULL,
+  `id_order` INT UNSIGNED NOT NULL,
+  `id_order_detail` INT UNSIGNED NOT NULL,
+
+  /* Set only on a committed outcome. NULL means nothing was made authoritative. */
+  `id_ts_order_line_assignment` INT UNSIGNED NULL DEFAULT NULL,
+  `selected_id_ts_cooperative` INT UNSIGNED NULL DEFAULT NULL,
+  `selected_id_ts_cooperative_product_offer` INT UNSIGNED NULL DEFAULT NULL,
+
+  /* Which approved policy produced this, and under which parameters. The
+     fingerprint is part of the identity, so a parameter change cannot borrow
+     the name of a decision it did not make. */
+  `policy_id` VARCHAR(64) NOT NULL,
+  `policy_version` VARCHAR(48) NOT NULL,
+  `policy_parameters` VARCHAR(255) NULL DEFAULT NULL,
+  `snapshot_fingerprint` VARCHAR(32) NOT NULL,
+
+  `candidate_count` INT UNSIGNED NOT NULL,
+  `eligible_count` INT UNSIGNED NOT NULL,
+
+  /* Was anybody actually passed over? A sole eligible candidate is a foregone
+     conclusion, not evidence about fairness, and the two must never be summed. */
+  `competitive` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
+  `outcome` VARCHAR(32) NOT NULL,
+  `explanation` VARCHAR(255) NULL DEFAULT NULL,
+
+  /* Which attempt within the bounded retry produced this row. */
+  `attempt` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+
+  `fulfilment_execution_mode_snapshot` VARCHAR(32) NULL DEFAULT NULL,
+
+  `created_by_actor_type` VARCHAR(24) NOT NULL,
+  `created_by_actor_id` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_allocation_decision`),
+  UNIQUE KEY `uq_ts_decision_assignment` (`id_ts_order_line_assignment`),
+  KEY `idx_ts_decision_opportunity` (`id_ts_allocation_opportunity`),
+  KEY `idx_ts_decision_line` (`id_order_detail`),
+  KEY `idx_ts_decision_outcome` (`outcome`),
+  KEY `idx_ts_decision_cooperative` (`selected_id_ts_cooperative`, `outcome`),
+  KEY `idx_ts_decision_policy` (`policy_id`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

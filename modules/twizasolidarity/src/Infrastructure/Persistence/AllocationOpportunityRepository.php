@@ -76,6 +76,27 @@ final class AllocationOpportunityRepository
         ])), 0, 40);
     }
 
+    /**
+     * One opportunity by its own id.
+     *
+     * P17-E4 needs the order identity — `id_order`, `id_order_detail` — which
+     * the E2 snapshot deliberately does not carry: a snapshot describes the
+     * demand and the candidates, not the row that must be written.
+     *
+     * @return array<string,mixed>|null
+     */
+    public function findById(int $idOpportunity): ?array
+    {
+        if ($idOpportunity <= 0 || !$this->tableExists()) {
+            return null;
+        }
+
+        $row = $this->db->getRow('SELECT * FROM `' . _DB_PREFIX_ . self::TABLE
+            . '` WHERE `id_ts_allocation_opportunity` = ' . $idOpportunity);
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
     public function findByOperationKey(string $key): ?array
     {
         $rows = $this->db->executeS(

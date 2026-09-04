@@ -157,6 +157,10 @@ class SchemaInstaller
            somebody held access to a building between two dates, and who
            granted and withdrew it. An uninstall must not destroy it. */
         'ts_sales_point_user',
+        /* schema 32 — why an order line was allocated to whom. Append-only
+           provenance for authoritative decisions; an uninstall must not
+           destroy the record that the fairness policy chose. */
+        'ts_allocation_decision',
     ];
 
     /**
@@ -287,6 +291,10 @@ class SchemaInstaller
         'ts_order_outcome',
         'ts_order_outcome_decision',
         'ts_order_line_assignment',
+        /* schema 32 — why a line was allocated to whom, and to whom it
+           was NOT: the refusals are the evidence that the safety
+           machinery ran at all (P17-E4). */
+        'ts_allocation_decision',
     ];
 
     /**
@@ -482,6 +490,13 @@ class SchemaInstaller
            of fact: a reviewed commercial term that must not change what a
            past assignment meant. */
         '31' => [],
+        /* Schema 32 — the operational allocation decision record
+           (P17-E4). Which approved policy made an assignment
+           authoritative, on what evidence, and whether anybody was
+           actually passed over. Records refusals as well as commits. */
+        '32' => [
+            'ts_allocation_decision',
+        ],
     ];
 
     /** @var \Db */

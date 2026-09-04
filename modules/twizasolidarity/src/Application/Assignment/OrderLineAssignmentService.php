@@ -24,6 +24,7 @@ namespace Twiza\Solidarity\Application\Assignment;
 use Twiza\Solidarity\Domain\Assignment\AssignmentPolicy;
 use Twiza\Solidarity\Domain\Assignment\AssignmentStatus;
 use Twiza\Solidarity\Domain\Assignment\AssignmentTermsSnapshot;
+use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Infrastructure\Persistence\OrderLineAssignmentRepository;
 
@@ -97,6 +98,84 @@ final class OrderLineAssignmentService
      *
      * @return array{assigned:bool,id:int,reason:string,message:string}
      */
+    /**
+     * Assign a line on the authority of the approved solidarity policy.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THIS IS THE REVALIDATION STEP, NOT A SECOND POLICY.               │
+     * │                                                                    │
+     * │  The winner was chosen from a snapshot. Between that snapshot and  │
+     * │  this call the offer may have been withdrawn, the cooperative      │
+     * │  suspended, the line cancelled, or another process may have taken  │
+     * │  it. So the line and the offer are re-read HERE, and judged by the │
+     * │  same `AssignmentPolicy::mayAssign()` that judges a human's        │
+     * │  assignment. Nothing is re-ranked: a candidate that fails is       │
+     * │  refused, never quietly replaced by the runner-up.                 │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * It differs from `assign()` in exactly two ways: there is no employee to
+     * authenticate, and the row is stamped `system` so an automatic decision
+     * can never be mistaken for one somebody made by hand (§34).
+     *
+     * The caller is expected to hold a transaction open. This method does not
+     * open one, because the assignment and its provenance must commit or roll
+     * back together and only the caller knows what else belongs in that unit.
+     *
+     * @return array{assigned:bool,id:int,reason:string,message:string,
+     *               offer:array<string,mixed>|null,line:array<string,mixed>|null}
+     */
+    public function assignAsSystem(
+        int $idOrderDetail,
+        int $idCooperative,
+        int $idOffer,
+        int $quantity
+    ): array {
+        $fail = static function (array $r): array {
+            return $r + ['offer' => null, 'line' => null];
+        };
+
+        $line = $this->line($idOrderDetail);
+
+        if ($line === null) {
+            return $fail($this->refuse('line_missing', 'That order line does not exist.'));
+        }
+
+        $offer = $this->offer($idOffer);
+
+        if ($offer === null) {
+            return $fail($this->refuse('offer_missing', 'That cooperative offer does not exist.'));
+        }
+
+        /* P17-D6.1 / §30. NULL means undeclared, and undeclared is never read as
+           `twiza_stock`. An automatic allocator inferring the execution mode
+           would be deciding who fulfils the order, which is not its question. */
+        if (!FulfilmentExecutionMode::isDeclared($offer['fulfilment_execution_mode'] ?? null)) {
+            return $fail($this->refuse('execution_mode_undeclared',
+                'That offer has not declared how it would be fulfilled.'));
+        }
+
+        $decision = AssignmentPolicy::mayAssign(
+            $offer,
+            $idCooperative,
+            (int) $offer['id_ts_cooperative'],
+            (int) $offer['id_product'],
+            (int) $offer['id_product_attribute'],
+            (int) $line['product_id'],
+            (int) $line['product_attribute_id'],
+            (int) $line['product_quantity'],
+            $this->assignments->assignedQuantity($idOrderDetail),
+            $quantity,
+            $this->assignments->activeForLine($idOrderDetail) !== null
+        );
+
+        if (!$decision['allowed']) {
+            return $fail($this->refuse($decision['reason'], $this->explain($decision['reason'])));
+        }
+
+        $written = $this->write($line, $offer, $idCooperative, $idOffer, $quantity, 0, null, 'system');
+
+        return $written + ['offer' => $offer, 'line' => $line];
+    }
     public function assign(
         int $idOrderDetail,
         int $idCooperative,
@@ -284,7 +363,8 @@ final class OrderLineAssignmentService
         int $idOffer,
         int $quantity,
         int $idEmployee,
-        ?int $supersedes
+        ?int $supersedes,
+        string $actorType = 'employee'
     ): array {
         try {
             $id = $this->assignments->create([
@@ -319,6 +399,7 @@ final class OrderLineAssignmentService
 
                 'quantity' => $quantity,
                 'actor_id' => $idEmployee,
+                'actor_type' => $actorType,
                 'supersedes' => $supersedes,
             ]);
         } catch (\InvalidArgumentException $e) {

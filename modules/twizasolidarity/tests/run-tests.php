@@ -30542,14 +30542,35 @@ $r->test('790. Offer, revision and assignment each carry it, and only once',
 function (TestRunner $r) use ($moduleDir) {
     $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
 
-    /* E — three columns, nullable, no default. A DEFAULT would let the schema
-       choose the business model (§11). */
-    $r->assertSame(3, substr_count($sql, 'fulfilment_execution_mode'),
-        'exactly three columns exist on a fresh install');
+    /* E — nullable, never defaulted. A DEFAULT would let the schema choose
+       the business model (§11).
+
+       Named per table rather than counted. A bare count would still pass if
+       somebody deleted the column from the assignment and added it
+       somewhere else, which is the mistake worth catching. P17-E4 added the
+       fourth: the decision record freezes the mode it allocated under, the
+       same kind of frozen fact the assignment already carries. */
+    $block = static function (string $table) use ($sql): string {
+        $start = strpos($sql, '`PREFIX_' . $table . '` (');
+        if ($start === false) { return ''; }
+        $end = strpos($sql, 'ENGINE=ENGINE_TYPE', $start);
+        return $end === false ? '' : substr($sql, $start, $end - $start);
+    };
+
+    foreach (['ts_cooperative_product_offer' => 'fulfilment_execution_mode',
+              'ts_cooperative_product_offer_revision' => 'fulfilment_execution_mode',
+              'ts_order_line_assignment' => 'fulfilment_execution_mode_snapshot',
+              'ts_allocation_decision' => 'fulfilment_execution_mode_snapshot'] as $t => $col) {
+        $ddl = $block($t);
+        $r->assert($ddl !== '', $t . ' is defined on a fresh install');
+        $r->assert(strpos($ddl, '`' . $col . '` VARCHAR(32) NULL DEFAULT NULL') !== false,
+            $t . '.' . $col . ' is nullable with no value default');
+    }
+
+    $r->assertSame(4, substr_count($sql, 'fulfilment_execution_mode'),
+        'and it lives in exactly those four places, nowhere else');
     $r->assertSame(0, preg_match('/fulfilment_execution_mode[^,]*DEFAULT\s+\'/i', $sql),
-        'and none of them carries a value default');
-    $r->assertSame(3, preg_match_all('/fulfilment_execution_mode[a-z_]*` VARCHAR\(32\) NULL DEFAULT NULL/', $sql),
-        'all three are nullable with no default');
+        'none of them carries a value default');
 
     /* F/G — the revision proposes it and approval promotes it, in the SAME
        update as every other term, so an approval never lands half-applied. */

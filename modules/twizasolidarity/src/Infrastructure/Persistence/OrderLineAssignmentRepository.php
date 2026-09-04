@@ -166,7 +166,11 @@ final class OrderLineAssignmentRepository
             'eligibility_policy_version' => pSQL(AssignmentPolicy::eligibilityVersion()),
             'assignment_policy_version' => pSQL(AssignmentPolicy::VERSION),
             'id_supersedes' => $supersedes,
-            'created_by_actor_type' => 'employee',
+            /* P17-E4: the automatic allocator is not an employee, and an
+               assignment it made must never be mistakable for one somebody
+               chose by hand. Defaults to `employee` so every existing
+               caller — the whole P17-D0 back-office surface — is unchanged. */
+            'created_by_actor_type' => pSQL((string) ($assignment['actor_type'] ?? 'employee')),
             'created_by_actor_id' => (int) $assignment['actor_id'],
             'created_at' => pSQL($now),
 
