@@ -37,6 +37,24 @@ final class AssignmentIntegrityRepository
     private const SAMPLE_LIMIT = 5;
     private const TARGET = 'AdminTsOrderOutcomes';
 
+    /**
+     * The ONE file allowed to write an assignment from inside the allocation
+     * namespaces.
+     *
+     * P17-B and P17-C forbade both outright, and were right to: an observer
+     * that assigns is no longer observing, and history that can be deleted is
+     * not history. P17-E4 is the phase the owner authorised to make a
+     * solidarity decision authoritative, so exactly one file gains the first
+     * permission — named here, not pattern-matched, so a second one cannot
+     * arrive by resembling the first.
+     *
+     * There is deliberately no second exemption. The P17-E4 development
+     * fixtures needed to delete their own synthetic assignments, and rather
+     * than widen this rule the builder was moved out of the module
+     * altogether — a tool that removes business rows is a harness, not
+     * module code, and the guard is worth more than the convenience.
+     */
+    private const MAY_ASSIGN = 'OperationalAllocationService.php';
     /** ADR-165: a scanner that names its own needles reports itself. */
     private const SELF = 'AssignmentIntegrityRepository.php';
 
@@ -137,6 +155,10 @@ final class AssignmentIntegrityRepository
 
         foreach ($this->source->paths(['src/Application/Allocation', 'src/Domain/Allocation',
             'src/Simulation']) as $path) {
+            if (basename($path) === self::MAY_ASSIGN) {
+                continue;
+            }
+
             $code = $this->source->withoutComments($path);
 
             foreach ($names as $needle) {

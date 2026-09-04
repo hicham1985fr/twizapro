@@ -27723,16 +27723,56 @@ function (TestRunner $r) use ($moduleDir) {
     $directories = [$moduleDir . '/src/Simulation', $moduleDir . '/src/Application/Allocation',
         $moduleDir . '/src/Domain/Allocation'];
 
+    /* P17-E4 narrowed this by exactly one file, and the narrowing is the
+       point rather than an exception to it.
+
+       The invariant was never "an outcome must not be readable"; it was that
+       an outcome must not become an INPUT TO RANKING — the day a cancelled
+       order lowers a cooperative's score, the module is punishing sellers for
+       customers changing their minds. That is still forbidden everywhere,
+       including in the operational allocator.
+
+       What E4 must do is refuse to allocate a line whose order is cancelled,
+       closed or refunded, which requires reading the governed map. Refusing
+       is not scoring. So the allocator may name these; the policy may not,
+       and neither may anything else. */
+    $mayGate = 'OperationalAllocationService.php';
+
     foreach ($directories as $directory) {
         foreach (glob($directory . '/*.php') ?: [] as $path) {
             $code = strip_php_comments((string) file_get_contents($path));
 
             foreach ($outcomeNames as $needle) {
+                if (basename($path) === $mayGate
+                    && ($needle === 'OrderStateOutcomeMap' || $needle === 'OutcomeFact')) {
+                    continue;
+                }
+
                 $r->assert(strpos($code, $needle) === false,
                     basename($path) . ' cannot read ' . $needle);
             }
         }
     }
+
+    /* And the allocator uses them to REFUSE, never to order. It must not
+       reach an attribution — who was to blame is a settlement question — and
+       the outcome must not appear anywhere near a sort. */
+    $allocator = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Allocation/' . $mayGate));
+
+    foreach (['AttributionParty', 'AttributionEvidence', 'OrderOutcomeRepository',
+              'OrderOutcomeObserver'] as $forbidden) {
+        $r->assert(strpos($allocator, $forbidden) === false,
+            'the allocator still cannot read ' . $forbidden);
+    }
+
+    foreach (['usort', 'uasort', 'sort(', 'score', 'weight', 'rank'] as $ranking) {
+        $r->assert(stripos($allocator, $ranking) === false,
+            'and does not ' . $ranking . ' anything itself');
+    }
+
+    $r->assert(strpos($allocator, 'OutcomeFact::isTerminal(') !== false,
+        'it asks only whether the order is finished');
 });
 
 /* ── 702. The two axes cannot be re-conflated ───────────────────────────── */
@@ -28603,8 +28643,22 @@ function (TestRunner $r) use ($moduleDir) {
         $moduleDir . '/src/Simulation', $moduleDir . '/src/Simulation/Policy',
         $moduleDir . '/src/Simulation/Domain'];
 
+    /* The title still holds: OBSERVATION and SIMULATION cannot create
+       assignments. P17-E4 added a third thing to these directories which is
+       neither — the governed operational allocator the owner authorised to
+       make a solidarity decision authoritative.
+
+       It is exempted by exact filename rather than by pattern, so a second
+       file cannot acquire the permission by resembling the first, and adding
+       one means deleting an assertion that says why it should not. */
+    $mayAssign = 'OperationalAllocationService.php';
+
     foreach ($directories as $directory) {
         foreach (glob($directory . '/*.php') ?: [] as $path) {
+            if (basename($path) === $mayAssign) {
+                continue;
+            }
+
             $code = strip_php_comments((string) file_get_contents($path));
 
             foreach ($names as $needle) {
@@ -28613,6 +28667,31 @@ function (TestRunner $r) use ($moduleDir) {
             }
         }
     }
+
+    /* Exactly one file holds it, and it is the one named. */
+    $exempted = array_values(array_filter(
+        glob($moduleDir . '/src/Application/Allocation/*.php') ?: [],
+        static function (string $p) use ($names): bool {
+            $c = strip_php_comments((string) file_get_contents($p));
+            foreach ($names as $n) {
+                if (strpos($c, $n) !== false) { return true; }
+            }
+            return false;
+        }));
+    $r->assertSame(1, count($exempted), 'one allocation file reaches the assignment layer');
+    $r->assertSame($mayAssign, basename((string) ($exempted[0] ?? '')),
+        'and it is the operational allocator, not the observer');
+
+    /* Even that one may not write the table itself: it goes through the
+       service, so the revalidation a human's assignment gets is the same
+       revalidation the automatic one gets. */
+    $allocator = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Allocation/' . $mayAssign));
+    $r->assert(strpos($allocator, 'INSERT') === false
+        && strpos($allocator, 'UPDATE `') === false,
+        'the allocator writes no assignment SQL of its own');
+    $r->assert(strpos($allocator, 'assignAsSystem(') !== false,
+        'it assigns through the service that revalidates');
 
     /* And the reason/outcome layers must not assign either. */
     foreach (array_merge(glob($moduleDir . '/src/Domain/Reason/*.php') ?: [],
