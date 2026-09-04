@@ -222,6 +222,31 @@ $check('H. and is not also counted as non-competitive',
 $check('H. refusals are counted, not discarded',
     ($report['decisions']['refused'] ?? 0) > 0);
 
+/* A SOLE-candidate commit, so the two buckets must actually differ.
+   Without this the earlier assertions all hold under a mutation that
+   copies committed into competitive and zeroes the other — they were
+   self-consistent with the very error they were meant to catch. */
+$fixture('--destroy');
+$fixture('--create --coops=1 --stock=5');
+$sole = (int) $db->getValue('SELECT MAX(`id_ts_allocation_opportunity`)
+    FROM `' . $p . 'ts_allocation_opportunity`');
+$control->setScope((string) $sole, $employee);
+$soleResult = (new OperationalAllocationService())->allocateOrderLine($sole, true);
+
+$check('a sole eligible candidate commits as SINGLE_ELIGIBLE',
+    $soleResult['outcome'] === 'single_eligible', $soleResult['outcome']);
+
+$soleDec = (new OperationalHealthRepository())->decisions();
+$check('H. and lands in the NON-competitive bucket',
+    $soleDec['non_competitive_committed'] >= 1,
+    json_encode(['committed' => $soleDec['committed'],
+        'competitive' => $soleDec['competitive_committed'],
+        'non_competitive' => $soleDec['non_competitive_committed']]));
+$check('H. not the competitive one — nobody was passed over',
+    $soleDec['competitive_committed'] < $soleDec['committed']
+    || $soleDec['committed'] === 0,
+    'competitive=' . $soleDec['competitive_committed'] . ' committed=' . $soleDec['committed']);
+
 /* ── 9. shadow remains non-authoritative (I) ─────────────────────────────── */
 
 /* Comments stripped first. The allocator DESCRIBES the shadow table in its
