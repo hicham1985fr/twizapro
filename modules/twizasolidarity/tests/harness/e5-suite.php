@@ -207,9 +207,18 @@ $check('H. reading the health report changes no row', $beforeRead === $afterRead
     $beforeRead . ' vs ' . $afterRead);
 $check('H. and it reports the committed assignment',
     ($report['assignments']['automatic'] ?? 0) >= 1);
-$check('H. competitive and non-competitive stay separate',
-    array_key_exists('competitive_committed', $report['decisions'])
-    && array_key_exists('non_competitive_committed', $report['decisions']));
+/* Asserted on the VALUES, not the keys. Both fixtures committed with two
+   eligible candidates, so both were genuine competition; a report that
+   summed them into one bucket would still have had both keys. */
+$dec = $report['decisions'];
+$check('H. committed decisions split into competitive and not',
+    $dec['committed'] === $dec['competitive_committed'] + $dec['non_competitive_committed'],
+    json_encode([$dec['committed'], $dec['competitive_committed'], $dec['non_competitive_committed']]));
+$check('H. a two-candidate commit is counted as competitive',
+    $dec['competitive_committed'] >= 1, 'competitive=' . $dec['competitive_committed']);
+$check('H. and is not also counted as non-competitive',
+    $dec['non_competitive_committed'] === $dec['committed'] - $dec['competitive_committed'],
+    'non_competitive=' . $dec['non_competitive_committed']);
 $check('H. refusals are counted, not discarded',
     ($report['decisions']['refused'] ?? 0) > 0);
 
