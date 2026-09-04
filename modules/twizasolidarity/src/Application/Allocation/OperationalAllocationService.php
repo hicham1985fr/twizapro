@@ -385,8 +385,15 @@ final class OperationalAllocationService
             if ($scarcity !== null) {
                 $this->db->execute('ROLLBACK');
 
+                /* Scope and scarcity both refuse here and must not be
+                   conflated: one says "not yet allowed", the other says
+                   "nothing left". Only the second is worth retrying. */
+                $scoped = strpos($scarcity, 'REFUSED.EXECUTION_MODE_OUTSIDE_ROLLOUT') === 0;
+
                 return $this->recordRefusal(
-                    ['outcome' => OperationalOutcome::RESERVATION_FAILED,
+                    ['outcome' => $scoped
+                        ? OperationalOutcome::PILOT_SCOPE_REJECTED
+                        : OperationalOutcome::RESERVATION_FAILED,
                         'reasons' => array_merge([$scarcity], $stages)] + $last,
                     $idOpportunity, $idOrder, $idOrderDetail, $attempt);
             }
@@ -488,6 +495,18 @@ final class OperationalAllocationService
 
         if (!is_array($offer) || $offer === []) {
             return 'REFUSED.OFFER_VANISHED';
+        }
+
+        /* ── rollout scope, by execution mode (P17-E5) ────────────────────
+           Not a policy question and not an eligibility question: the offer
+           may be perfectly eligible and the cooperative perfectly able, and
+           the operator may still not have opened rollout to this execution
+           mode yet. It defaults to the one P17-E4 proved. */
+        if (!OperationalAllocationGate::isModeAllowed(
+                $offer['fulfilment_execution_mode'] ?? null,
+                \Configuration::get(OperationalAllocationGate::CFG_MODES))) {
+            return 'REFUSED.EXECUTION_MODE_OUTSIDE_ROLLOUT.'
+                . (string) ($offer['fulfilment_execution_mode'] ?? 'undeclared');
         }
 
         /* Only TWIZA-held stock can be counted, because only TWIZA-held stock

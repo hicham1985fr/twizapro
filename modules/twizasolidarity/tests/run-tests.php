@@ -34079,9 +34079,21 @@ function (TestRunner $r) {
     $r->assertSame(null, $G::refuse(14, '1', '14'), 'both open means proceed');
 
     /* What this phase must leave behind (§37). */
+    /* P17-E5 added the third lock: which execution modes rollout may commit.
+       All three are absent-safe by design — a fresh install declares none of
+       them and the gate still reads off, empty and twiza_stock-only. That is
+       why they are not in the configuration inventory, which tests 7 and 94
+       hold to six keys. */
     $r->assertSame(['TS_ALLOCATION_OPERATIONAL_ENABLED' => '0',
-        'TS_ALLOCATION_OPERATIONAL_PILOT' => ''], $G::safeDefaults(),
-        'the safe default is off with an empty scope');
+        'TS_ALLOCATION_OPERATIONAL_PILOT' => '',
+        'TS_ALLOCATION_OPERATIONAL_MODES' => 'twiza_stock'], $G::safeDefaults(),
+        'the safe default is off, empty, and the one proved mode');
+
+    /* Absence must behave exactly like the declared default. */
+    $r->assert(!$G::isEnabled(false), 'an absent switch is off');
+    $r->assertSame([], $G::pilotIds(false), 'an absent scope admits nobody');
+    $r->assertSame(['twiza_stock'], $G::allowedModes(false),
+        'and an absent mode list is the proved mode alone');
 
     /* It is NOT the observation switch. */
     $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
@@ -34120,5 +34132,164 @@ function (TestRunner $r) {
         $r->assert(strpos($shadow, $needle) === false,
             'the shadow runner still cannot reach ' . $needle);
     }
+});
+/* ═══════════════ P17-E5 — rollout governance and monitoring ═══════════════ */
+
+$r->test('888. The third lock narrows to what was proved, and never widens',
+function (TestRunner $r) {
+    $G = '\Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate';
+    $M = '\Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode';
+
+    /* P17-E4 proved twiza_stock end to end: governed sellable, scarcity
+       against committed assignments, a row lock, and an oversell race that
+       stopped double-allocating once the lock existed. direct_cooperative has
+       none of that (ADR-281). So absence of configuration means the proved
+       mode, and malformed configuration means the proved mode. It must never
+       mean "all" — that is how a typo grants authority. */
+    foreach ([null, false, '', '   ', ',', 'garbage', 'ALL', '*', 'twiza-stock', 0] as $bad) {
+        $r->assertSame([$M::TWIZA_STOCK], $G::allowedModes($bad),
+            var_export($bad, true) . ' narrows to the proved mode');
+    }
+
+    $r->assertSame([$M::TWIZA_STOCK], $G::allowedModes('twiza_stock'), 'the proved mode alone');
+    $r->assertSame([$M::DIRECT_COOPERATIVE], $G::allowedModes('direct_cooperative'),
+        'widening is possible, deliberately, by naming it');
+    $r->assertSame([$M::TWIZA_STOCK, $M::DIRECT_COOPERATIVE],
+        $G::allowedModes('twiza_stock,direct_cooperative'), 'or both');
+    $r->assertSame([$M::TWIZA_STOCK], $G::allowedModes('twiza_stock,twiza_stock, twiza_stock '),
+        'duplicates and spaces collapse');
+    $r->assertSame([$M::TWIZA_STOCK], $G::allowedModes('twiza_stock,teleport'),
+        'and one bad name does not drag the good one down with it');
+
+    /* Undeclared is refused here and named elsewhere. This is not the place
+       that explains why an offer has no mode. */
+    $r->assert(!$G::isModeAllowed(null, 'twiza_stock'), 'an undeclared mode is not allowed');
+    $r->assert(!$G::isModeAllowed('', 'twiza_stock'), 'nor an empty one');
+    $r->assert(!$G::isModeAllowed('teleport', 'twiza_stock'), 'nor an invented one');
+    $r->assert($G::isModeAllowed('twiza_stock', null), 'the proved mode passes with no config');
+    $r->assert(!$G::isModeAllowed('direct_cooperative', null),
+        'and the ungoverned one does not');
+});
+
+$r->test('889. The rollout state is derived, never stored',
+function (TestRunner $r) {
+    $G = '\Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate';
+
+    /* A persisted state would be a second source of truth that could disagree
+       with the switches it claims to describe — and the disagreement would
+       always be discovered at the worst moment. */
+    $r->assertSame($G::STATE_DISABLED, $G::state('0', '*'), 'off outranks any scope');
+    $r->assertSame($G::STATE_DISABLED, $G::state('0', '14'), 'however narrow');
+    $r->assertSame($G::STATE_DISABLED, $G::state(null, '*'), 'and absence is off');
+    $r->assertSame($G::STATE_PILOT, $G::state('1', '14,15'), 'a named list is a pilot');
+    $r->assertSame($G::STATE_PILOT, $G::state('1', ''), 'so is an empty one — it admits nobody');
+    $r->assertSame($G::STATE_GENERAL, $G::state('1', '*'), 'only the wildcard is general');
+
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Domain/Allocation/OperationalAllocationGate.php'));
+    $r->assert(strpos($code, 'CFG_STATE') === false,
+        'there is no configuration key holding a state to drift');
+});
+
+$r->test('890. Rollout control refuses, records, and cannot allocate',
+function (TestRunner $r) {
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Application/Allocation/RolloutControlService.php'));
+
+    /* The surface that opens the gate must never also be able to walk
+       through it. Assembled from parts so this assertion is not the thing it
+       looks for (ADR-165). */
+    foreach (['ts_order_line' . '_assignment', 'OrderLine' . 'AssignmentService',
+              'OrderLine' . 'AssignmentRepository', 'ts_allocation' . '_decision',
+              'ts_stock' . '_movement', 'choose('] as $forbidden) {
+        $r->assert(strpos($code, $forbidden) === false,
+            'rollout control cannot reach ' . $forbidden);
+    }
+
+    /* Every mutating entry point authenticates. */
+    foreach (['setEnabled', 'setScope', 'setModes', 'restoreSafeDefaults'] as $method) {
+        $r->assert(preg_match('/function ' . $method . '\([^)]*\)[^{]*\{\s*if \(!\$this->mayAct/', $code) === 1,
+            $method . '() checks the actor before doing anything');
+    }
+
+    $r->assert(strpos($code, 'AND `active` = 1') !== false,
+        'and the actor must be an ACTIVE employee, not merely a row that exists');
+
+    /* Governance events are written where employee actions already live. */
+    $r->assert(strpos($code, '$logger->warning(') !== false,
+        'a rollout change is logged at warning, not buried at info');
+    $r->assert(strpos($code, '"%s" -> "%s"') !== false,
+        'and the log carries the old value beside the new one');
+
+    /* Widening to the ungoverned mode must say so out loud. */
+    $r->assert(strpos($code, 'ADR-281') !== false,
+        'widening to direct_cooperative warns about the missing capacity ledger');
+});
+
+$r->test('891. Monitoring reads; it never writes, ranks or decides',
+function (TestRunner $r) {
+    $path = _PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/OperationalHealthRepository.php';
+    $code = strip_php_comments((string) file_get_contents($path));
+
+    /* A monitoring query that created an exposure row would change the facts
+       the next allocation is judged against. Looking must not be an event. */
+    foreach (['INSERT', 'UPDATE ', 'DELETE', 'REPLACE', 'TRUNCATE'] as $write) {
+        $r->assert(stripos($code, $write) === false,
+            'the health reporter contains no ' . trim($write));
+    }
+
+    /* It reports; it does not rank. No score may leave this class. */
+    foreach (['usort', 'uasort', 'arsort', 'rank', 'score', 'weight'] as $ranking) {
+        $r->assert(stripos($code, $ranking) === false,
+            'and does not ' . $ranking . ' anything');
+    }
+
+    /* It must not be able to assign. */
+    $r->assert(strpos($code, 'OrderLine' . 'AssignmentService') === false,
+        'monitoring cannot reach the assignment service');
+
+    /* The E3/E4 distinction survives into reporting (§15). */
+    $r->assert(strpos($code, 'competitive_committed') !== false
+        && strpos($code, 'non_competitive_committed') !== false,
+        'committed decisions are split by whether anybody was passed over');
+    $r->assert(strpos($code, "'zero_candidate'") !== false
+        && strpos($code, "'one_candidate'") !== false
+        && strpos($code, "'competitive'") !== false,
+        'and opportunities keep the three-bucket distribution');
+
+    /* Natural calibration must exclude fixtures. This once read SUFFICIENT
+       because a test had just run. */
+    $r->assert(strpos($code, 'TEST-%') !== false,
+        'fixture cooperatives are excluded from natural calibration');
+    $r->assert(strpos($code, 'competitiveNatural') !== false,
+        'and the natural count has its own method rather than reusing the raw one');
+    $r->assert(strpos($code, 'NATURAL_VALIDATION_PENDING_ONBOARD_1') !== false,
+        'the pending marker is stated in the report itself');
+});
+
+$r->test('892. A shadow/operational difference is reported, never corrected',
+function (TestRunner $r) {
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/OperationalHealthRepository.php'));
+
+    /* Comparison exists and classifies. */
+    foreach (['MATCH', 'DIFFER', 'NOT_COMPARABLE'] as $verdict) {
+        $r->assert(strpos($code, $verdict) !== false, $verdict . ' is a reported verdict');
+    }
+
+    /* But it must not feed back. No write, no policy change, no fallback —
+       the comparison is an observation of two records, and if disagreeing
+       with shadow could change an allocation, shadow would have become
+       authority by the back door (§21). */
+    $r->assert(strpos($code, 'updateValue') === false,
+        'comparison changes no configuration');
+    $r->assert(strpos($code, 'SolidarityV1Policy(') === false
+        || strpos($code, '->choose(') === false,
+        'and never re-runs the policy to second-guess a recorded decision');
+
+    /* A committed non-match must not be counted as an error anywhere. */
+    $r->assert(strpos($code, 'whyDiffer') !== false,
+        'a difference carries a stated legitimate reason');
 });
 exit($r->summary());

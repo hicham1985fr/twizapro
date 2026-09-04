@@ -29,6 +29,8 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Domain\Allocation;
 
+use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode;
+
 final class OperationalAllocationGate
 {
     public const VERSION = 'p17e4-operational-gate-1.0.0';
@@ -47,6 +49,35 @@ final class OperationalAllocationGate
 
     /** The literal that opens the scope to everything. E5's to use, not E4's. */
     public const PILOT_ALL = '*';
+
+    /**
+     * Which fulfilment execution modes rollout is allowed to touch.
+     *
+     * P17-E4 proved the `twiza_stock` path end to end: governed sellable,
+     * scarcity against committed assignments, a row lock, and an oversell
+     * race that stopped double-allocating once the lock was there.
+     *
+     * `direct_cooperative` has no equivalent. Its governing constraint is
+     * declared capacity over a period, and no ledger counts outstanding
+     * assignments against that window (ADR-281). Allocating it is not
+     * wrong — it is ungoverned, which is a different and worse thing to
+     * discover after the fact.
+     *
+     * So the rollout allowlist exists, and it defaults to the mode that has
+     * been proved. Widening it is a deliberate act by somebody who has read
+     * why it was narrow.
+     */
+    public const CFG_MODES = 'TS_ALLOCATION_OPERATIONAL_MODES';
+
+    /** The mode P17-E4 proved. Absent configuration means this and only this. */
+    public const DEFAULT_MODE = 'twiza_stock';
+
+    /* Rollout states, derived from configuration rather than stored. A
+       persisted state would be a second source of truth that could disagree
+       with the switches it claims to describe. */
+    public const STATE_DISABLED = 'DISABLED';
+    public const STATE_PILOT = 'PILOT';
+    public const STATE_GENERAL = 'GENERAL';
 
     /**
      * Is the kill switch on?
@@ -137,12 +168,74 @@ final class OperationalAllocationGate
     }
 
     /**
+     * The execution modes rollout may act on.
+     *
+     * An unset, empty or unparseable value yields the proved mode alone. It
+     * never yields "everything": a malformed configuration must not be the way
+     * authority gets widened (§28).
+     *
+     * @return string[]
+     */
+    public static function allowedModes($configured): array
+    {
+        if (!is_string($configured) || trim($configured) === '') {
+            return [self::DEFAULT_MODE];
+        }
+
+        $out = [];
+
+        foreach (explode(',', $configured) as $part) {
+            $part = trim($part);
+
+            /* Validated against the vocabulary, so a typo narrows to the
+               default rather than naming a mode nothing implements. */
+            if ($part !== '' && FulfilmentExecutionMode::isValid($part)) {
+                $out[$part] = true;
+            }
+        }
+
+        return $out === [] ? [self::DEFAULT_MODE] : array_keys($out);
+    }
+
+    /** May rollout act on an offer declaring this mode? */
+    public static function isModeAllowed(?string $mode, $configured): bool
+    {
+        /* Undeclared is never allowed through here. The allocator refuses it
+           separately and by name; this is not the place that decides. */
+        if ($mode === null || !FulfilmentExecutionMode::isValid($mode)) {
+            return false;
+        }
+
+        return in_array($mode, self::allowedModes($configured), true);
+    }
+
+    /**
+     * What an operator would call the current position, derived not stored.
+     *
+     * DISABLED — the switch is off, whatever the scope says.
+     * PILOT    — on, with a named list of opportunities.
+     * GENERAL  — on, with the scope opened to everything.
+     */
+    public static function state($configuredEnabled, $configuredPilot): string
+    {
+        if (!self::isEnabled($configuredEnabled)) {
+            return self::STATE_DISABLED;
+        }
+
+        if (self::pilotIsUnbounded($configuredPilot)) {
+            return self::STATE_GENERAL;
+        }
+
+        return self::STATE_PILOT;
+    }
+    /**
      * The safe configuration this phase must leave behind (§37).
      *
      * @return array<string,string>
      */
     public static function safeDefaults(): array
     {
-        return [self::CFG_ENABLED => '0', self::CFG_PILOT => ''];
+        return [self::CFG_ENABLED => '0', self::CFG_PILOT => '',
+            self::CFG_MODES => self::DEFAULT_MODE];
     }
 }
