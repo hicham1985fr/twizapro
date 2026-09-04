@@ -100,6 +100,35 @@ class CooperativeDirectoryService
         return $rows ? array_map('intval', array_column($rows, 'id_product')) : [];
     }
 
+    /**
+     * Which cooperatives publish this product.
+     *
+     * Presentation only. It names suppliers; it never picks one — picking is
+     * the allocator's job and happens nowhere near a template.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function suppliersOf($idProduct, $idLang)
+    {
+        $rows = \Db::getInstance()->executeS(
+            'SELECT DISTINCT c.`id_ts_cooperative` AS id_cooperative,
+                    COALESCE(NULLIF(TRIM(cl.`display_name`), \'\'), c.`legal_name`) AS name
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                       ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` cl
+                      ON cl.`id_ts_cooperative` = c.`id_ts_cooperative`
+                     AND cl.`id_lang` = ' . (int) $idLang . '
+              WHERE o.`id_product` = ' . (int) $idProduct . ' AND c.`active` = 1
+              ORDER BY name ASC') ?: [];
+
+        foreach ($rows as &$row) {
+            $row['link_rewrite'] = \Tools::link_rewrite((string) $row['name']);
+        }
+
+        return $rows;
+    }
+
     private function imageDir()
     {
         return _PS_MODULE_DIR_ . 'twizasolidarity/views/img/cooperatives/';

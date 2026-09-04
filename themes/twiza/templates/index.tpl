@@ -702,16 +702,16 @@
           <span class="eyebrow">{$T.makers_eyebrow}</span>
           <h2>{$T.makers_h2}</h2>
         </div>
-        {* CooperativeMaker: route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
-        <a class="tlink" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.makers_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        {* Artisan directory (twizasolidarity): route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
+        <a class="tlink" href="{$link->getModuleLink('twizasolidarity','cooperatives')}">{$T.makers_link} <svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
       </div>
       <div class="coops">
         {assign var=pin value='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10Z"></path><circle cx="12" cy="11" r="2.2"></circle></svg>'}
-        {* CooperativeMaker: homepage cooperatives now come from the module; static entries stay as fallback. *}
+        {* Artisan directory: homepage cooperatives come from twizasolidarity; static entries stay as fallback. *}
         {hook h='displayCooperativesHome' fallback=$T.coops fallback_img=$img pin=$pin}
       </div>
-      {* CooperativeMaker: route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
-      <div class="coops__cta"><a class="btn btn--ghost" href="{$link->getModuleLink('cooperativemaker','list')}">{$T.makers_cta}</a></div>
+      {* Artisan directory (twizasolidarity): route cooperative CTAs to the module listing instead of the manufacturer/brand page. *}
+      <div class="coops__cta"><a class="btn btn--ghost" href="{$link->getModuleLink('twizasolidarity','cooperatives')}">{$T.makers_cta}</a></div>
     </div>
   </section>
 

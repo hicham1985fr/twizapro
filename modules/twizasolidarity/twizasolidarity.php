@@ -947,6 +947,113 @@ class TwizaSolidarity extends Module
      *
      * @return string
      */
+    /* ═══════════════ The public artisan directory (moved from cooperativemaker) ═══════════ */
+
+    /**
+     * The directory's own stylesheet.
+     *
+     * Emitted by hand rather than through registerStylesheet: the asset sits
+     * behind a seven-day CDN cache and registerStylesheet produces a
+     * query-less URL, so the CDN keeps serving stale CSS after an edit. The
+     * mtime in the query string makes every change a new cache key.
+     */
+    public function hookDisplayHeader()
+    {
+        $file = _PS_MODULE_DIR_ . $this->name . '/views/css/directory.css';
+        $href = $this->getPathUri() . 'views/css/directory.css?v=' . (int) @filemtime($file);
+
+        return '<link rel="stylesheet" href="'
+            . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" media="all">';
+    }
+
+    /**
+     * The cooperatives block on the homepage.
+     *
+     * Ordered by how much each one actually offers, and cut to six. Ordering
+     * rather than filtering: a cooperative with nothing published is still
+     * worth showing, but a card reading "0 products" invites a click onto an
+     * empty shelf, so it goes last rather than nowhere.
+     */
+    public function hookDisplayCooperativesHome($params)
+    {
+        $directory = new \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService();
+
+        $cooperatives = $directory->prepareCooperatives(
+            $directory->all((int) $this->context->language->id));
+
+        usort($cooperatives, static function ($a, $b) {
+            return (int) $b['products_count'] <=> (int) $a['products_count'];
+        });
+
+        $this->context->smarty->assign([
+            'cooperatives' => array_slice($cooperatives, 0, 6),
+            'fallback_cooperatives' => isset($params['fallback']) ? $params['fallback'] : [],
+            'fallback_img' => isset($params['fallback_img']) ? $params['fallback_img'] : '',
+            'pin' => isset($params['pin']) ? $params['pin'] : '',
+            'hide_territoire' => true,
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/hook/home_cooperatives.tpl');
+    }
+
+    public function hookActionPresentProductListing($params)
+    {
+        $this->addCooperativeToPresentedProduct($params);
+    }
+
+    public function hookActionPresentProduct($params)
+    {
+        $this->addCooperativeToPresentedProduct($params);
+    }
+
+    /**
+     * Name the cooperative that supplies a product, wherever it is presented.
+     *
+     * Reads offers, so a product shows the cooperative that actually publishes
+     * it. This is presentation only: it names a supplier, it does not choose
+     * one — choosing is the allocator's job and happens nowhere near a
+     * template.
+     */
+    protected function addCooperativeToPresentedProduct(&$params)
+    {
+        if (empty($params['presentedProduct'])) {
+            return;
+        }
+
+        $idProduct = 0;
+
+        if (isset($params['presentedProduct']['id_product'])) {
+            $idProduct = (int) $params['presentedProduct']['id_product'];
+        } elseif (isset($params['presentedProduct']['id'])) {
+            $idProduct = (int) $params['presentedProduct']['id'];
+        }
+
+        if (!$idProduct) {
+            return;
+        }
+
+        $directory = new \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService();
+        $rows = $directory->suppliersOf($idProduct, (int) $this->context->language->id);
+
+        if (!$rows) {
+            return;
+        }
+
+        $cooperatives = [];
+
+        foreach ($rows as $row) {
+            $cooperatives[] = [
+                'id_cooperative' => (int) $row['id_cooperative'],
+                'name' => $row['name'],
+                'url' => $directory->getCooperativeUrl($row),
+            ];
+        }
+
+        /* The full list for templates that show every supplier, plus a single
+           entry for card badges that expect one. */
+        $params['presentedProduct']['cooperatives'] = $cooperatives;
+        $params['presentedProduct']['cooperative'] = $cooperatives[0];
+    }
     public function hookDisplayCustomerAccount($params)
     {
         try {

@@ -740,9 +740,11 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
            the operator capture panel, and it is what made the surface
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
-        ['hookActionOrderStatusPostUpdate', 'hookActionQuickOrderBeforeValidateOrder',
+        ['hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
+            'hookActionPresentProductListing', 'hookActionQuickOrderBeforeValidateOrder',
             'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
-            'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
+            'hookDisplayCooperativesHome', 'hookDisplayCustomerAccount',
+            'hookDisplayHeader', 'hookDisplayProductAdditionalInfo'],
         array_values($hookMethods),
         'the module class defines exactly the declared hook handlers');
 
@@ -1697,9 +1699,11 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
            the operator capture panel, and it is what made the surface
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
-        ['hookActionOrderStatusPostUpdate', 'hookActionQuickOrderBeforeValidateOrder',
+        ['hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
+            'hookActionPresentProductListing', 'hookActionQuickOrderBeforeValidateOrder',
             'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
-            'hookDisplayCustomerAccount', 'hookDisplayProductAdditionalInfo'],
+            'hookDisplayCooperativesHome', 'hookDisplayCustomerAccount',
+            'hookDisplayHeader', 'hookDisplayProductAdditionalInfo'],
         array_values($hookMethods),
         'the module class still defines exactly the declared hook handlers');
 
@@ -1835,7 +1839,20 @@ function p85_declared_hooks(): array
         'actionQuickOrderBeforeValidateOrder', 'displayCustomerAccount',
         'actionOrderStatusPostUpdate',
         'displayAdminOrderMainBottom',
-        'displayAdminOrderMainBottom'];
+
+        /* The public artisan directory, moved here when cooperativemaker was
+           retired. `displayHeader` carries the directory's stylesheet;
+           `displayCooperativesHome` draws the homepage block; the two
+           present-product hooks name the cooperative that publishes a
+           product wherever it is shown.
+
+           All four are presentation. They name a supplier, they never choose
+           one — choosing is the allocator's job, behind its own switch, and
+           it happens nowhere near a template. */
+        'displayHeader',
+        'displayCooperativesHome',
+        'actionPresentProduct',
+        'actionPresentProductListing'];
 }
 
 function p85_registers_only_declared_hooks(string $path, string $code): bool
@@ -2099,6 +2116,15 @@ function accepted_module_hooks(): array
            triggers no sale — which is the invariant topic 585 still enforces,
            now against a hook that exists rather than one that does not. */
         'actionOrderStatusPostUpdate',
+
+        /* The public artisan directory, moved here when cooperativemaker was
+           retired. These two name the cooperative that publishes a product
+           wherever it is presented. Presentation only: they name a supplier,
+           they never choose one — choosing is the allocator's job and happens
+           nowhere near a template. */
+        'actionPresentProduct',
+        'actionPresentProductListing',
+
         'actionQuickOrderBeforeValidateOrder',
         'actionValidateOrder',
 
@@ -2111,7 +2137,12 @@ function accepted_module_hooks(): array
            order — inserting a hook in the wrong position fails every one of
            these assertions at once and says nothing about why. */
         'displayAdminOrderMainBottom',
+
+        /* The homepage cooperatives block, and the stylesheet the directory
+           pages are built on. */
+        'displayCooperativesHome',
         'displayCustomerAccount',
+        'displayHeader',
         'displayProductAdditionalInfo',
     ];
 }
@@ -7547,7 +7578,8 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
        not a number, not a badge (ADR-114). Anything else on the front is
        still a boundary crossing. */
     $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl',
-            'customer_account.tpl', 'detail.tpl', 'list.tpl'],
+            'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
+            'list.tpl', 'product_badge.tpl'],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -8016,7 +8048,8 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
     /* The module still produces no front-office output. */
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl',
-            'customer_account.tpl', 'detail.tpl', 'list.tpl'],
+            'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
+            'list.tpl', 'product_badge.tpl'],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -13590,9 +13623,11 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
     preg_match_all('/public function hook([A-Za-z]+)/', $main, $h);
     $handled = array_values(array_unique($h[1]));
     sort($handled);
-    $r->assertSame(['ActionOrderStatusPostUpdate', 'ActionQuickOrderBeforeValidateOrder',
+    $r->assertSame(['ActionOrderStatusPostUpdate', 'ActionPresentProduct',
+            'ActionPresentProductListing', 'ActionQuickOrderBeforeValidateOrder',
             'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
-            'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
+            'DisplayCooperativesHome', 'DisplayCustomerAccount',
+            'DisplayHeader', 'DisplayProductAdditionalInfo'],
         $handled, 'and exactly those three are handled');
 
     /* Order STATUS never consumes stock. A status name is a string somebody
@@ -20186,9 +20221,11 @@ function (TestRunner $r) use ($moduleDir) {
     preg_match_all('/public function hook([A-Z][A-Za-z]*)/', $main, $matches);
     sort($matches[1]);
     $r->assertSame(
-        ['ActionOrderStatusPostUpdate', 'ActionQuickOrderBeforeValidateOrder',
+        ['ActionOrderStatusPostUpdate', 'ActionPresentProduct',
+            'ActionPresentProductListing', 'ActionQuickOrderBeforeValidateOrder',
             'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
-            'DisplayCustomerAccount', 'DisplayProductAdditionalInfo'],
+            'DisplayCooperativesHome', 'DisplayCustomerAccount',
+            'DisplayHeader', 'DisplayProductAdditionalInfo'],
         $matches[1],
         'the same three hooks as before SSP-1, and no more'
     );

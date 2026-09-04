@@ -144,7 +144,23 @@ class Installer
                        reaches the real operator surface without modifying
                        PrestaShop core or the third-party workflow module —
                        which is what made the surface shippable at all. */
-                    'displayAdminOrderMainBottom'];
+                    'displayAdminOrderMainBottom',
+
+                    /* The public artisan directory, moved here when
+                       cooperativemaker was retired. `displayHeader` carries the
+                       directory's own stylesheet, `displayCooperativesHome`
+                       draws the homepage block, and the two present-product
+                       hooks name the cooperative that publishes a product
+                       wherever it is shown.
+
+                       All four are presentation. They name a supplier; they
+                       never choose one. Choosing is the allocator's job, it
+                       sits behind its own switch, and it happens nowhere near
+                       a template. */
+                    'displayHeader',
+                    'displayCooperativesHome',
+                    'actionPresentProduct',
+                    'actionPresentProductListing'];
                 $registered = [];
 
                 foreach ($wanted as $hook) {
