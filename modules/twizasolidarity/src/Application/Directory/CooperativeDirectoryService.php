@@ -243,7 +243,7 @@ class CooperativeDirectoryService
     }
 
     /** Internal object-shaped values (defaults ⊕ stored) for a language. */
-    private function getLandingStored($idLang)
+    public function getLandingStored($idLang)
     {
         $iso = $this->landingIsoOf($idLang);
         $data = $this->landingDefaults($iso);
@@ -329,7 +329,7 @@ class CooperativeDirectoryService
         ];
     }
 
-    private function landingImageMeta()
+    public function landingImageMeta()
     {
         return [
             'hero'  => $this->t('Héro — photo principale'),
@@ -565,5 +565,211 @@ class CooperativeDirectoryService
         }
 
         return $row;
+    }
+
+    public function landingDropImg($dir, array $imgMap, $key)
+    {
+        if (!empty($imgMap[$key]) && file_exists($dir . $imgMap[$key])) {
+            @unlink($dir . $imgMap[$key]);
+        }
+    }
+
+    public function ensureLandingDir()
+    {
+        $dir = _PS_MODULE_DIR_ . 'twizasolidarity/uploads/landing/';
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+        if (is_dir($dir) && !file_exists($dir . 'index.php')) {
+            @file_put_contents($dir . 'index.php', "<?php\nheader('Location: ../');\n");
+        }
+
+        return is_dir($dir);
+    }
+
+    public function landingBoImageField($slot, $label, $default, $imgMap)
+    {
+        $dir = _PS_MODULE_DIR_ . 'twizasolidarity/uploads/landing/';
+        $variants = [];
+        $any = false;
+        foreach (\Language::getLanguages(true) as $l) {
+            $key = $this->landingImgVariantKey($slot, $l['iso_code']);
+            $has = !empty($imgMap[$key]) && file_exists($dir . $imgMap[$key]);
+            $any = $any || $has;
+            $variants[] = [
+                'key' => $key,
+                'iso' => $l['iso_code'],
+                'name' => $l['name'],
+                'url' => $has ? $this->landingUploadsUrl() . $imgMap[$key] : '',
+            ];
+        }
+
+        return [
+            'slot' => $slot,
+            'label' => $label,
+            'url' => $this->landingResolveImg($slot, $default, $imgMap),
+            'variants' => $variants,
+            'has_variant' => $any,
+        ];
+    }
+
+    public function landingFormGroups()
+    {
+        $text = 'text';
+        $area = 'textarea';
+
+        return [
+            [
+                'title' => $this->t('1 · Héro'),
+                'scalars' => [
+                    ['h_eyebrow', $this->t('Surtitre'), $text],
+                    ['h_h1', $this->t('Titre principal (2e ligne entre <em>…</em> = orange)'), $area],
+                    ['h_p1', $this->t('Paragraphe 1 (balise <b> autorisée)'), $area],
+                    ['h_p2', $this->t('Paragraphe 2 (balise <b> autorisée)'), $area],
+                    ['h_cta1', $this->t('Bouton 1 (plein)'), $text],
+                    ['h_cta2', $this->t('Bouton 2 (contour)'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'stats', 'label' => $this->t('Chiffres clés (4 — icône fixe selon la position)'), 'cols' => [['n', $this->t('Nombre'), $text], ['l', $this->t('Libellé'), $text]]],
+                ],
+                'images' => ['hero'],
+            ],
+            [
+                'title' => $this->t('2 · Pourquoi inventer TWIZA'),
+                'scalars' => [
+                    ['q_eyebrow', $this->t('Surtitre'), $text],
+                    ['q_h2', $this->t('Titre (2e ligne entre <em>…</em> = orange)'), $area],
+                    ['q_sub', $this->t('Chapô'), $area],
+                    ['q_band_l_label', $this->t('Bandeau — bloc gauche : titre'), $text],
+                    ['q_band_l_sub', $this->t('Bandeau — bloc gauche : sous-texte'), $area],
+                    ['q_band_l_amount', $this->t('Bandeau — bloc gauche : montant'), $text],
+                    ['q_band_l_note', $this->t('Bandeau — bloc gauche : note'), $text],
+                    ['q_band_c_title', $this->t('Bandeau — centre : titre du flux'), $text],
+                    ['q_band_c_note1', $this->t('Bandeau — centre : note ligne 1'), $text],
+                    ['q_band_c_note2', $this->t('Bandeau — centre : note ligne 2 (orange)'), $text],
+                    ['q_band_r_label', $this->t('Bandeau — bloc droit : titre'), $text],
+                    ['q_band_r_amount', $this->t('Bandeau — bloc droit : montant'), $text],
+                    ['q_band_r_note', $this->t('Bandeau — bloc droit : note'), $text],
+                    ['q_band_r_sub', $this->t('Bandeau — bloc droit : sous-texte'), $area],
+                    ['q_cards_head', $this->t('Titre des cartes (partie entre <em>…</em> = orange)'), $text],
+                    ['q_ban_pill1', $this->t('Bandeau final — pastille ligne 1'), $text],
+                    ['q_ban_pill2', $this->t('Bandeau final — pastille ligne 2 (orange)'), $text],
+                    ['q_ban_text', $this->t('Bandeau final — texte'), $area],
+                    ['q_ban_cta', $this->t('Bandeau final — bouton'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'q_flow', 'label' => $this->t('Étapes de la chaîne de valeur (4 — icône fixe selon la position)'), 'cols' => [['t', $this->t('Libellé'), $text]]],
+                    ['grp' => 'q_cards', 'label' => $this->t('Cartes « pertes » (4 — icône + photo fixes selon la position)'), 'cols' => [['t', $this->t('Titre'), $text], ['d', $this->t('Description'), $area]]],
+                ],
+                'images' => ['band', 'prob0', 'prob1', 'prob2', 'prob3'],
+            ],
+            [
+                'title' => $this->t('3 · Notre réponse'),
+                'scalars' => [
+                    ['r_eyebrow', $this->t('Surtitre'), $text],
+                    ['r_h1', $this->t('Titre (partie entre <em>…</em> = orange)'), $area],
+                    ['r_sub', $this->t('Sous-titre'), $text],
+                    ['r_p', $this->t('Texte (balise <b> autorisée)'), $area],
+                    ['r_cta', $this->t('Bouton central'), $text],
+                ],
+                'repeat' => [
+                    ['grp' => 'r_pillars', 'label' => $this->t('Piliers (5 — icône fixe selon la position)'), 'cols' => [['t', $this->t('Titre'), $text], ['d', $this->t('Description'), $text]]],
+                    ['grp' => 'r_trust', 'label' => $this->t('Réassurance (4 — icône fixe selon la position)'), 'cols' => [['v', $this->t('Libellé'), $text]]],
+                ],
+                'images' => ['resp'],
+            ],
+            [
+                'title' => $this->t('4 · Nos créateurs (chapeau de la liste)'),
+                'scalars' => [
+                    ['c_eyebrow', $this->t('Surtitre'), $text],
+                    ['c_h2', $this->t('Titre (2e ligne entre <em>…</em> = orange)'), $area],
+                    ['c_sub', $this->t('Texte (balise <b> autorisée)'), $area],
+                ],
+                'repeat' => [],
+                'images' => ['crea'],
+                'note' => $this->t('La liste des coopératives est affichée automatiquement sous ce chapeau.'),
+            ],
+        ];
+    }
+
+    public function saveLanding()
+    {
+        $langs = \Language::getLanguages(true);
+        $post = \Tools::getValue('m');
+        if (!is_array($post)) {
+            $post = [];
+        }
+        $scalarKeys = $this->landingScalarKeys();
+        $repeatables = $this->landingRepeatables();
+
+        $values = [];
+        foreach ($langs as $l) {
+            $id = (int) $l['id_lang'];
+            $rec = [];
+            foreach ($scalarKeys as $k) {
+                $rec[$k] = isset($post[$k][$id]) ? trim($post[$k][$id]) : '';
+            }
+            foreach ($repeatables as $grp => $cols) {
+                $rec[$grp] = [];
+                $rows = isset($post[$grp]) && is_array($post[$grp]) ? $post[$grp] : [];
+                foreach ($rows as $row) {
+                    $r = [];
+                    foreach ($cols as $c) {
+                        $r[$c] = isset($row[$c][$id]) ? trim($row[$c][$id]) : '';
+                    }
+                    $rec[$grp][] = $r;
+                }
+            }
+            // base64 so PrestaShop's SQL/HTML escaping never mangles JSON that
+            // legitimately contains HTML (<em>/<b>).
+            $values[$id] = base64_encode(json_encode($rec, JSON_UNESCAPED_UNICODE));
+        }
+        \Configuration::updateValue(self::CONFIG_LANDING, $values);
+
+        // images
+        $this->ensureLandingDir();
+        $dir = _PS_MODULE_DIR_ . 'twizasolidarity/uploads/landing/';
+        $imgMap = json_decode(\Configuration::get(self::CONFIG_LANDING_IMG), true) ?: [];
+        $errors = [];
+        // The shared slot and its per-language variants come from the same form
+        // and live in the same map, so one pass over both handles upload, replace
+        // and reset — a variant used to be removable only from code.
+        $keys = [];
+        foreach (array_keys(self::LANDING_IMG_SLOTS) as $slot) {
+            $keys[] = $slot;
+            foreach (\Language::getLanguages(true) as $l) {
+                $keys[] = $this->landingImgVariantKey($slot, $l['iso_code']);
+            }
+        }
+        foreach ($keys as $key) {
+            $field = 'img_' . $key;
+            if (!empty($_FILES[$field]['name']) && empty($_FILES[$field]['error'])) {
+                $err = \ImageManager::validateUpload($_FILES[$field], 4 * 1024 * 1024);
+                if ($err) {
+                    $errors[] = $key . ': ' . $err;
+                    continue;
+                }
+                $ext = strtolower(pathinfo($_FILES[$field]['name'], PATHINFO_EXTENSION));
+                $ext = in_array($ext, ['jpg', 'jpeg', 'png', 'webp']) ? $ext : 'jpg';
+                $filename = $key . '-' . time() . '.' . $ext;
+                if (move_uploaded_file($_FILES[$field]['tmp_name'], $dir . $filename)) {
+                    $this->landingDropImg($dir, $imgMap, $key);
+                    $imgMap[$key] = $filename;
+                } else {
+                    $errors[] = $key . ': ' . $this->t('upload failed');
+                }
+            }
+            if (\Tools::getValue('reset_' . $key)) {
+                $this->landingDropImg($dir, $imgMap, $key);
+                unset($imgMap[$key]);
+            }
+        }
+        \Configuration::updateValue(self::CONFIG_LANDING_IMG, json_encode($imgMap, JSON_UNESCAPED_UNICODE));
+
+        if ($errors) {
+            return $this->displayError(implode('<br>', $errors));
+        }
+
+        return ($this->t('Contenu de la page « Artisans & Coopératives » enregistré.'));
     }
 }

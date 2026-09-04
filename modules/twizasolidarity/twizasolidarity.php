@@ -302,13 +302,80 @@ class TwizaSolidarity extends Module
      * "Configure" in the module list redirects to the health page rather than
      * rendering a second, divergent configuration screen.
      */
+    /**
+     * The module's Configure screen: the artisan directory's editable content.
+     *
+     * It used to redirect straight to the TWIZA Solidarité tab, because there
+     * was nothing here to configure. There is now — the landing copy and the
+     * eight image slots for the public directory page, moved here when
+     * cooperativemaker was retired. The tab is still one click away in the
+     * menu, and the page itself is linked from the panel.
+     */
     public function getContent()
     {
-        $link = $this->context->link->getAdminLink(TabInstaller::PARENT_TAB_CLASS);
+        $directory = new \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService();
+        $output = '';
 
-        Tools::redirectAdmin($link);
+        if (Tools::isSubmit('submitCoopLanding')) {
+            $message = $directory->saveLanding();
+            $output .= $message === '' ? '' : $this->displayConfirmation($message);
+        }
 
-        return '';
+        return $output . $this->renderDirectoryContentForm($directory);
+    }
+
+    /**
+     * The editable-content panel.
+     *
+     * Rendering stays here because `display()` is the module's; every decision
+     * behind it — which fields exist, which images, what is already stored —
+     * belongs to the directory service and is asked for, not duplicated.
+     */
+    private function renderDirectoryContentForm($directory)
+    {
+        $langs = Language::getLanguages(true);
+        $perLang = [];
+
+        foreach ($langs as $l) {
+            $perLang[(int) $l['id_lang']] = $directory->getLandingStored((int) $l['id_lang']);
+        }
+
+        $groups = $directory->landingFormGroups();
+        $imgMeta = $directory->landingImageMeta();
+        $imgMap = json_decode(
+            Configuration::get(\Twiza\Solidarity\Application\Directory\CooperativeDirectoryService::CONFIG_LANDING_IMG),
+            true) ?: [];
+        $slots = \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService::LANDING_IMG_SLOTS;
+
+        foreach ($groups as &$g) {
+            $imgs = [];
+
+            foreach ($g['images'] as $slot) {
+                $imgs[] = $directory->landingBoImageField(
+                    $slot,
+                    isset($imgMeta[$slot]) ? $imgMeta[$slot] : $slot,
+                    isset($slots[$slot]) ? $slots[$slot] : '',
+                    $imgMap);
+            }
+
+            $g['images'] = $imgs;
+        }
+
+        unset($g);
+
+        $this->context->smarty->assign([
+            'tw_action' => AdminController::$currentIndex . '&configure=' . $this->name
+                . '&token=' . Tools::getAdminTokenLite('AdminModules'),
+            'tw_langs' => $langs,
+            'tw_ref_lang' => (int) $langs[0]['id_lang'],
+            'tw_groups' => $groups,
+            'tw_values' => $perLang,
+            'tw_page_url' => $directory->getListUrl(),
+            'tw_panel_title' => $this->l('Page « Artisans & Coopératives »'),
+            'tw_submit_name' => 'submitCoopLanding',
+        ]);
+
+        return $this->display(__FILE__, 'views/templates/admin/directory_content.tpl');
     }
 
     /**
