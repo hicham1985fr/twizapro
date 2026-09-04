@@ -33764,4 +33764,361 @@ function (TestRunner $r) {
         'STAGE.FAIRNESS_DEFICIT|STAGE.STABLE_HASH_TIEBREAK'),
         'a rich trace without a winner is still not a decision');
 });
+/* ═══════════════ P17-E4 — the governed operational allocator ═══════════════ */
+
+/** A candidate with everything measured unless the caller says otherwise. */
+function e4_candidate(string $id, array $o = [])
+{
+    $F = '\Twiza\Solidarity\Domain\Policy\V1\FeatureValue';
+    $v = static function ($x) use ($F) {
+        return $x === null ? $F::abstain() : $F::measured($x);
+    };
+
+    return new \Twiza\Solidarity\Domain\Policy\V1\AllocationCandidate(
+        $id, 'offer-' . $id,
+        $v($o['assignments'] ?? 0),
+        $v($o['exposure'] ?? 0),
+        array_key_exists('last', $o) && $o['last'] === null ? $F::abstain() : $v($o['last'] ?? 0),
+        $v($o['city'] ?? null), $v($o['province'] ?? null), $v($o['region'] ?? null),
+        $F::refused(), $v($o['sellable'] ?? 10));
+}
+
+function e4_opportunity(array $o = [])
+{
+    return new \Twiza\Solidarity\Domain\Policy\V1\AllocationOpportunity(
+        $o['key'] ?? 'op-1', $o['product'] ?? 'p-1', $o['qty'] ?? 1,
+        $o['city'] ?? null, $o['province'] ?? null, $o['region'] ?? null);
+}
+
+$r->test('879. The operational allocator runs the frozen policy, unchanged',
+function (TestRunner $r) {
+    $S = '\Twiza\Solidarity\Application\Allocation\OperationalAllocationService';
+    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+
+    /* The identity the allocator refuses to run without is the identity the
+       policy actually has. A constant that drifted from the object it guards
+       would be a gate that opens for anything. */
+    $r->assertSame($policy->identity(), $S::APPROVED_POLICY_IDENTITY,
+        'the approved identity is the running identity');
+    $r->assertSame('solidarity-v1-offline-1/1743361d8a95', $S::APPROVED_POLICY_IDENTITY,
+        'and it is the fingerprint the owner froze');
+
+    /* §46, §48 — the frozen owner decisions, read off the live parameters
+       rather than restated. */
+    $p = $policy->parameters();
+    $r->assertSame('expected_shortfall', $p['deficit_formula'],
+        'E3: expected_shortfall is the operational fairness input');
+    $r->assertSame(1, $p['cold_start_threshold'], 'E2: cold start threshold is 1');
+    $r->assertSame(false, $p['locality_before_fairness'], 'E1: fairness comes before locality');
+    $r->assertSame(false, $p['use_lead_time'], 'E4: lead time is excluded');
+    $r->assertSame(false, $p['use_capacity_margin'], 'E5: capacity margin is excluded');
+
+    /* share_gap exists, and is not what runs. */
+    $r->assert(in_array('share_gap', \Twiza\Solidarity\Domain\Policy\V1\DeficitFormula::all(), true),
+        'share_gap is still available as a diagnostic');
+    $r->assertSame('expected_shortfall',
+        \Twiza\Solidarity\Domain\Policy\V1\DeficitFormula::recommended(),
+        'but expected_shortfall is the recommended one');
+});
+
+$r->test('880. D/E  Fairness deficit picks the cooperative that has been served least',
+function (TestRunner $r) {
+    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+
+    /* Both past cold start, so the fairness stage is what speaks. B has been
+       exposed as often as A but allocated far less: its expected shortfall is
+       larger, and expected shortfall is what E3 froze as primary. */
+    $out = $policy->choose([
+        e4_candidate('A', ['assignments' => 8, 'exposure' => 10, 'region' => 'R1']),
+        e4_candidate('B', ['assignments' => 2, 'exposure' => 10, 'region' => 'R1']),
+    ], e4_opportunity(['region' => 'R1']));
+
+    $r->assertSame('B', $out['winner']->cooperativeId,
+        'the disadvantaged cooperative wins on deficit');
+    $r->assert(in_array('FAIRNESS_DEFICIT_HIGHER', $out['reasons'], true),
+        'and the decision says fairness is why: ' . implode(',', $out['reasons']));
+});
+
+$r->test('881. F  Locality never speaks before fairness has finished',
+function (TestRunner $r) {
+    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+
+    /* A is in the customer's own region and would win any proximity contest.
+       B is a region away and carries the larger shortfall. Fairness first
+       means B, and a module that answered A would have quietly reordered the
+       stages the owner approved. */
+    $out = $policy->choose([
+        e4_candidate('A', ['assignments' => 9, 'exposure' => 10, 'region' => 'R1']),
+        e4_candidate('B', ['assignments' => 1, 'exposure' => 10, 'region' => 'R2']),
+    ], e4_opportunity(['region' => 'R1']));
+
+    $r->assertSame('B', $out['winner']->cooperativeId,
+        'the further, more-deserving cooperative wins');
+    $r->assert(!in_array('LOCALITY', $out['reasons'], true),
+        'and locality never got to speak');
+
+    /* Now make the fairness stage a tie. Locality decides, and only then. */
+    $tied = $policy->choose([
+        e4_candidate('A', ['assignments' => 5, 'exposure' => 10, 'region' => 'R1']),
+        e4_candidate('B', ['assignments' => 5, 'exposure' => 10, 'region' => 'R2']),
+    ], e4_opportunity(['region' => 'R1']));
+
+    $r->assertSame('A', $tied['winner']->cooperativeId, 'the nearer one wins a fairness tie');
+    $r->assert(in_array('LOCALITY_SAME_REGION', $tied['reasons'], true),
+        'and the reason names the TIER it matched, not just "locality": '
+        . implode(',', $tied['reasons']));
+});
+
+$r->test('882. Unknown geography abstains — neither rewarded nor punished',
+function (TestRunner $r) {
+    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+
+    /* A has no region on file; B is in the customer's own region.
+       I expected B to win outright. The ladder deliberately does something
+       narrower, and it is right: an abstainer is KEPT in the pool beside the
+       best-located candidate rather than eliminated. Unknown must not become
+       zero distance — it must also not become a disqualification, because the
+       cooperative did nothing wrong by having a fact nobody has measured. */
+    $out = $policy->choose([
+        e4_candidate('A', ['assignments' => 5, 'exposure' => 10, 'region' => null]),
+        e4_candidate('B', ['assignments' => 5, 'exposure' => 10, 'region' => 'R1']),
+    ], e4_opportunity(['region' => 'R1']));
+
+    /* What must NOT happen: the abstainer winning ON PROXIMITY, which is what
+       treating null as zero distance would produce. */
+    $r->assert(!in_array('LOCALITY_SAME_CITY', $out['reasons'], true)
+        && !in_array('LOCALITY_SAME_PROVINCE', $out['reasons'], true)
+        && !in_array('LOCALITY_SAME_REGION', $out['reasons'], true),
+        'locality did not claim to decide between a known and an unknown: '
+        . implode(',', $out['reasons']));
+
+    /* Both survive, so the deterministic tie-break settles it. */
+    $r->assert(in_array('STABLE_HASH_TIEBREAK', $out['reasons'], true)
+        || in_array('LEAST_RECENTLY_ALLOCATED', $out['reasons'], true),
+        'and the decision falls to the deterministic tie-break');
+
+    /* And an abstainer is not silently dropped from consideration. */
+    $ladder = \Twiza\Solidarity\Domain\Policy\V1\LocalityLadder::narrow([
+        e4_candidate('A', ['region' => null]),
+        e4_candidate('B', ['region' => 'R1']),
+    ], e4_opportunity(['region' => 'R1']));
+
+    $r->assertSame(2, count($ladder['kept']), 'the abstainer stays in the pool');
+    $r->assertSame(1, $ladder['abstained'], 'and is counted as having abstained');
+});
+
+$r->test('883. G/H  A tie falls to least-recently-allocated, then to a stable hash',
+function (TestRunner $r) {
+    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+
+    /* Identical on fairness and locality; A was served more recently. */
+    $lra = $policy->choose([
+        e4_candidate('A', ['assignments' => 5, 'exposure' => 10, 'region' => 'R1', 'last' => 2000]),
+        e4_candidate('B', ['assignments' => 5, 'exposure' => 10, 'region' => 'R1', 'last' => 1000]),
+    ], e4_opportunity(['region' => 'R1']));
+
+    $r->assertSame('B', $lra['winner']->cooperativeId, 'the one waiting longest wins');
+    $r->assert(in_array('LEAST_RECENTLY_ALLOCATED', $lra['reasons'], true),
+        'named: ' . implode(',', $lra['reasons']));
+
+    /* Identical on everything, including when they were last served. */
+    $make = static function () {
+        return [e4_candidate('A', ['assignments' => 5, 'exposure' => 10, 'region' => 'R1', 'last' => 1000]),
+            e4_candidate('B', ['assignments' => 5, 'exposure' => 10, 'region' => 'R1', 'last' => 1000])];
+    };
+
+    $first = $policy->choose($make(), e4_opportunity(['region' => 'R1']));
+    $r->assert(in_array('STABLE_HASH_TIEBREAK', $first['reasons'], true),
+        'the hash breaks a total tie');
+
+    /* §49 — same input, same answer; and reversing the list must not change it. */
+    for ($i = 0; $i < 5; $i++) {
+        $again = $policy->choose($make(), e4_opportunity(['region' => 'R1']));
+        $r->assertSame($first['winner']->cooperativeId, $again['winner']->cooperativeId,
+            'repeated evaluation returns the same winner');
+    }
+
+    $reversed = $policy->choose(array_reverse($make()), e4_opportunity(['region' => 'R1']));
+    $r->assertSame($first['winner']->cooperativeId, $reversed['winner']->cooperativeId,
+        'and permuting the candidates does not change it');
+});
+
+$r->test('884. E  Cold start lifts the passed-over, never the merely absent',
+function (TestRunner $r) {
+    $policy = new \Twiza\Solidarity\Domain\Policy\V1\SolidarityV1Policy();
+
+    /* B has been eligible three times and served none. A has been exposed
+       nine times and served eight.
+
+       I first wrote B with ZERO exposure and expected cold start to lift
+       it. The policy refuses, deliberately: the stage requires exposure
+       >= threshold AND no allocations, so a cooperative nobody has ever
+       been able to choose gets no priority at all. Otherwise registering
+       a shell cooperative would be the cheapest way to buy the front of
+       the queue — and "never exposed" would be read as "repeatedly
+       passed over", which is exactly what §45 forbids. */
+    $out = $policy->choose([
+        e4_candidate('A', ['assignments' => 8, 'exposure' => 9, 'region' => 'R1']),
+        e4_candidate('B', ['assignments' => 0, 'exposure' => 3, 'region' => 'R1']),
+    ], e4_opportunity(['region' => 'R1']));
+
+    $r->assertSame('B', $out['winner']->cooperativeId, 'the newcomer is brought in');
+    $r->assert(in_array('COLD_START_TIER', $out['reasons'], true),
+        'and the reason names cold start: ' . implode(',', $out['reasons']));
+
+    /* Threshold 1: one exposure is enough to leave the tier, so "never
+       exposed" and "passed over once" are not the same thing. */
+    $r->assertSame(1, $policy->parameters()['cold_start_threshold'],
+        'the approved threshold is 1');
+
+    /* The other half of §45, asserted rather than described: a cooperative
+       with no exposure at all is NOT lifted. */
+    $never = $policy->choose([
+        e4_candidate('A', ['assignments' => 8, 'exposure' => 9, 'region' => 'R1']),
+        e4_candidate('C', ['assignments' => 0, 'exposure' => 0, 'region' => 'R1']),
+    ], e4_opportunity(['region' => 'R1']));
+
+    $r->assert(!in_array('COLD_START_TIER', $never['reasons'], true),
+        'no exposure is not the same as being passed over: '
+        . implode(',', $never['reasons']));
+});
+$r->test('885. Only a committed allocation may become fairness history',
+function (TestRunner $r) {
+    $O = '\Twiza\Solidarity\Domain\Allocation\OperationalOutcome';
+
+    /* The whole point of the vocabulary: two outcomes wrote something, and
+       twelve did not. If a failed attempt could count, a cooperative could be
+       credited for allocations it never received — and retrying would be the
+       cheapest way to inflate a fairness record. */
+    $committed = [];
+
+    foreach ($O::all() as $outcome) {
+        if ($O::isCommitted($outcome)) { $committed[] = $outcome; }
+    }
+
+    $r->assertSame([$O::SINGLE_ELIGIBLE, $O::SELECTED], array_values(array_intersect(
+        [$O::SINGLE_ELIGIBLE, $O::SELECTED], $committed)), 'both committing outcomes count');
+    $r->assertSame(2, count($committed), 'and nothing else does: ' . implode(',', $committed));
+
+    foreach ([$O::REVALIDATION_FAILED, $O::CONCURRENT_CONFLICT, $O::RETRY_EXHAUSTED,
+              $O::RESERVATION_FAILED, $O::ALREADY_ASSIGNED, $O::DRY_RUN,
+              $O::OPERATIONAL_DISABLED, $O::PILOT_SCOPE_REJECTED,
+              $O::NO_ELIGIBLE_CANDIDATE, $O::INVALID_EXECUTION_MODE] as $no) {
+        $r->assert(!$O::isCommitted($no), $no . ' is not fairness history');
+    }
+
+    /* Competitive is narrower than committed: a sole candidate committed, but
+       nobody was passed over, so it is not evidence about fairness. */
+    $r->assert($O::isCompetitive($O::SELECTED), 'a contested decision is competitive');
+    $r->assert(!$O::isCompetitive($O::SINGLE_ELIGIBLE),
+        'a sole eligible candidate is committed but NOT competitive');
+
+    /* Retry only where a fresh snapshot could honestly change the answer. */
+    foreach ([$O::REVALIDATION_FAILED, $O::CONCURRENT_CONFLICT, $O::RESERVATION_FAILED] as $yes) {
+        $r->assert($O::mayRetry($yes), $yes . ' may be retried — the world moved');
+    }
+
+    foreach ([$O::OPERATIONAL_DISABLED, $O::PILOT_SCOPE_REJECTED, $O::ALREADY_ASSIGNED,
+              $O::INVALID_EXECUTION_MODE, $O::NO_ELIGIBLE_CANDIDATE, $O::RETRY_EXHAUSTED,
+              $O::DRY_RUN, $O::OPPORTUNITY_MISSING, $O::LINE_NOT_ALLOCATABLE] as $no) {
+        $r->assert(!$O::mayRetry($no),
+            $no . ' says the same thing next time — retrying it is a loop');
+    }
+
+    $r->assert(!$O::isValid('assigned'), 'an unnamed outcome is refused');
+    $r->assert(!$O::isValid(null), 'and so is none at all');
+});
+
+$r->test('886. Both locks default closed, and the second one admits nobody',
+function (TestRunner $r) {
+    $G = '\Twiza\Solidarity\Domain\Allocation\OperationalAllocationGate';
+    $O = '\Twiza\Solidarity\Domain\Allocation\OperationalOutcome';
+
+    /* Off is what a missing configuration row means, and off is what anything
+       that is not exactly '1' means. A switch that reads 'true' as enabled
+       turns itself on for a typo. */
+    foreach ([null, false, '', '0', 'true', 'yes', 'on', 'TRUE', ' 1'] as $notEnabled) {
+        $r->assert(!$G::isEnabled($notEnabled),
+            var_export($notEnabled, true) . ' does not enable allocation');
+    }
+
+    $r->assert($G::isEnabled('1'), "the string '1' opens it");
+
+    /* A numeric one opens it too, and that is deliberate. What the gate
+       guards against is a value that merely LOOKS affirmative — 'true',
+       'yes', 'on' — because those are how a typo or a half-remembered
+       convention turns a switch on by accident. An actual 1 is not that. */
+    $r->assert($G::isEnabled(1), 'and so does an integer one');
+    $r->assert($G::isEnabled(1.0), 'and a float one');
+
+    /* An empty scope admits nobody — so enabling without scoping allocates
+       nothing, which is the difference between a default that is merely off
+       and one that is harmless. */
+    foreach ([null, false, '', '   ', ',', '0', 'all', 'abc'] as $empty) {
+        $r->assertSame([], $G::pilotIds($empty),
+            var_export($empty, true) . ' scopes in nobody');
+        $r->assert(!$G::isInScope(14, $empty), 'and admits no opportunity');
+    }
+
+    $r->assertSame([14, 15], $G::pilotIds('14,15'), 'a list is parsed');
+    $r->assertSame([14], $G::pilotIds('14,14, 14 '), 'duplicates and spaces collapse');
+    $r->assertSame([14], $G::pilotIds('14,-2,0,x'), 'and rubbish is dropped, not guessed');
+    $r->assert($G::isInScope(14, '14,15'), 'a named opportunity is in scope');
+    $r->assert(!$G::isInScope(16, '14,15'), 'an unnamed one is not');
+    $r->assert(!$G::isInScope(0, '*'), 'and there is no opportunity zero');
+
+    /* The unbounded scope exists for E5 to use deliberately. */
+    $r->assert($G::isInScope(999, '*'), 'the wildcard opens everything');
+    $r->assert(!$G::pilotIsUnbounded('14'), 'a list is not the wildcard');
+
+    /* Order matters: the operator must learn WHICH lock stopped them. */
+    $r->assertSame($O::OPERATIONAL_DISABLED, $G::refuse(14, '0', '14'),
+        'a disabled module reports being disabled, not out of scope');
+    $r->assertSame($O::PILOT_SCOPE_REJECTED, $G::refuse(14, '1', ''),
+        'an enabled module with an empty scope reports the scope');
+    $r->assertSame(null, $G::refuse(14, '1', '14'), 'both open means proceed');
+
+    /* What this phase must leave behind (§37). */
+    $r->assertSame(['TS_ALLOCATION_OPERATIONAL_ENABLED' => '0',
+        'TS_ALLOCATION_OPERATIONAL_PILOT' => ''], $G::safeDefaults(),
+        'the safe default is off with an empty scope');
+
+    /* It is NOT the observation switch. */
+    $r->assertSame([], \Twiza\Solidarity\Domain\Allocation\ObservationMode::operationalModes(),
+        'observation still has no mode that allocates');
+    $r->assert($G::CFG_ENABLED !== \Twiza\Solidarity\Application\Allocation\AllocationOpportunityObserver::CFG_MODE,
+        'and the two switches are different keys');
+});
+
+$r->test('887. The allocator cannot read shadow, and shadow cannot assign',
+function (TestRunner $r) {
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Application/Allocation/OperationalAllocationService.php'));
+
+    /* §8 — operational selection comes from current governed facts, never from
+       what a policy once said it would have done. Assembled from parts so this
+       assertion does not become the thing it is looking for (ADR-165). */
+    foreach (['ts_allocation' . '_shadow', 'Shadow' . 'Runner', 'Shadow' . 'ObservationRepository',
+              'would_select'] as $needle) {
+        $r->assert(strpos($code, $needle) === false,
+            'the allocator does not reach ' . $needle);
+    }
+
+    /* And it does not name the laboratory either — the P17-C firewall covers
+       the whole of src/, and E4 is the reason the policy left it. */
+    $r->assert(strpos($code, 'Simulation\\') === false,
+        'nor the simulation namespace');
+    $r->assert(strpos($code, 'Domain\Policy\V1\SolidarityV1Policy') !== false,
+        'it uses the promoted domain policy');
+
+    /* The shadow runner, conversely, still cannot assign. */
+    $shadow = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Simulation/V1/ShadowRunner.php'));
+
+    foreach (['OrderLineAssignment', 'ts_order_line' . '_assignment',
+              'ts_allocation' . '_decision'] as $needle) {
+        $r->assert(strpos($shadow, $needle) === false,
+            'the shadow runner still cannot reach ' . $needle);
+    }
+});
 exit($r->summary());

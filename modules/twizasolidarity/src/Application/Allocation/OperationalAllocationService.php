@@ -84,7 +84,15 @@ final class OperationalAllocationService
     /** @var AllocationOpportunityRepository */
     private $opportunities;
 
-    /** @var AllocationDecisionRepository */
+    /**
+     * @var mixed the provenance writer
+     *
+     * Untyped so a test can hand this class one that fails. The rollback
+     * path is the part of an allocator most likely to be wrong and least
+     * likely to be exercised in normal running, and it cannot be proved by
+     * a debug flag on production code — §51 forbids that, rightly. A
+     * constructor argument is the seam this module already uses.
+     */
     private $decisions;
 
     /** @var mixed the governed sellable source, built on first use */
@@ -102,7 +110,7 @@ final class OperationalAllocationService
         ?OrderLineAssignmentService $assignmentService = null,
         ?OrderLineAssignmentRepository $assignments = null,
         ?AllocationOpportunityRepository $opportunities = null,
-        ?AllocationDecisionRepository $decisions = null,
+        $decisions = null,
         $policy = null,
         ?\Db $db = null
     ) {
