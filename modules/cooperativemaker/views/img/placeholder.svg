@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" role="img" aria-label="Cooperative">
-  <rect width="900" height="600" fill="#f4efe7"/>
-  <path d="M170 420c72-120 152-180 240-180 69 0 116 38 155 69 44 36 80 65 155 28" fill="none" stroke="#2f6b45" stroke-width="26" stroke-linecap="round"/>
-  <circle cx="340" cy="220" r="56" fill="#c8943f"/>
-  <circle cx="500" cy="220" r="56" fill="#934c31"/>
-  <circle cx="660" cy="220" r="56" fill="#2f6b45"/>
-  <text x="450" y="510" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" fill="#3b332b">TWIZA</text>
-</svg>

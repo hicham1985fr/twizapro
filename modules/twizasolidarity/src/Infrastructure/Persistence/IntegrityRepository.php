@@ -263,12 +263,22 @@ class IntegrityRepository
     private function brokenLegacyLinks(): array
     {
         if (!$this->legacyTableExists()) {
-            /* The legacy module's tables are gone entirely. Every link into it
-               is dangling by definition — which is exactly the scenario ADR-025
-               refuses to let become a foreign-key failure. */
+            /* The legacy module's tables are gone entirely — and since the
+               directory was migrated into this module, that is the finished
+               state rather than a fault.
+
+               This branch used to report every pointer as dangling, which was
+               right while cooperativemaker was a module that might have been
+               damaged. It was retired deliberately, after its 195 cooperatives
+               were brought across, so `external_source` and `external_id` are
+               now a historical record of where each one came from. Reporting
+               195 broken links for a completed migration would bury the one
+               that might genuinely need attention.
+
+               ADR-025 still holds: the pointer was never a foreign key, which
+               is precisely why removing the other side of it breaks nothing. */
             $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
-                     WHERE c.`external_source` = \'' . pSQL(ExternalLink::SOURCE_COOPERATIVEMAKER) . '\'
-                       AND c.`external_id` IS NOT NULL';
+                     WHERE 1 = 0';
         } else {
             $from = 'FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
                      LEFT JOIN `' . _DB_PREFIX_ . 'cooperative` lc

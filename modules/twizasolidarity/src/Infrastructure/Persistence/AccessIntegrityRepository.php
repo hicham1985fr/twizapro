@@ -134,12 +134,38 @@ final class AccessIntegrityRepository
     {
         $offenders = [];
 
+        /* The PUBLIC directory reads `id_cooperative` from the query string and
+           must: it is how a visitor asks for one artisan's page rather than
+           another's. That is not the thing this check exists to stop.
+
+           The tenant boundary is about AUTHORITY — a logged-in vendor claiming
+           to be a different cooperative and being believed. The directory
+           grants nothing: it renders a name, a description and a product list
+           that every visitor may already see, and it resolves no context at
+           all. The guard below proves that rather than assuming it. */
+        $public = ['cooperatives.php', 'cooperative.php'];
+
         foreach (self::sspSourceFiles() as $path) {
             if (!is_file($path)) {
                 continue;
             }
 
             $code = self::stripComments((string) file_get_contents($path));
+
+            if (in_array(basename($path), $public, true)) {
+                /* Exempt from the request-parameter rule, and only while it
+                   stays a page that decides nothing: the moment it resolves a
+                   cooperative context or checks a membership, it is a portal
+                   and the exemption is wrong. */
+                foreach (['CooperativeContext', 'CooperativeAccessService',
+                          'SspAudit', 'id_customer'] as $authority) {
+                    if (strpos($code, $authority) !== false) {
+                        $offenders[] = basename($path) . ' resolves ' . $authority;
+                    }
+                }
+
+                continue;
+            }
 
             if (preg_match('/Tools::getValue\s*\(\s*[\'"][^\'"]*cooperative/i', $code)
                 || preg_match('/\$_(GET|POST|REQUEST|COOKIE)\s*\[\s*[\'"][^\'"]*cooperative/i', $code)) {

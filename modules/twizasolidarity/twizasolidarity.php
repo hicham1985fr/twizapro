@@ -342,8 +342,10 @@ class TwizaSolidarity extends Module
 
         $groups = $directory->landingFormGroups();
         $imgMeta = $directory->landingImageMeta();
-        $imgMap = json_decode(
-            Configuration::get(\Twiza\Solidarity\Application\Directory\CooperativeDirectoryService::CONFIG_LANDING_IMG),
+        /* Cast: Configuration::get() returns FALSE for an absent key, and
+           json_decode(false) is a TypeError in PHP 8. */
+        $imgMap = json_decode((string) Configuration::get(
+            \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService::CONFIG_LANDING_IMG),
             true) ?: [];
         $slots = \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService::LANDING_IMG_SLOTS;
 

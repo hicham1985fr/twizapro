@@ -27,9 +27,12 @@ namespace Twiza\Solidarity\Application\Directory;
 
 class CooperativeDirectoryService
 {
-    const CONFIG_LANDING = 'COOPMAKER_LANDING';
+    const CONFIG_LANDING = 'TS_DIRECTORY_LANDING';
     
-    const CONFIG_LANDING_IMG = 'COOPMAKER_LANDING_IMG';
+    /* Renamed when cooperativemaker was uninstalled: its uninstall deleted every
+       COOPMAKER_* configuration row, and the image map with it. Content this
+       module renders is content this module should own the key to. */
+    const CONFIG_LANDING_IMG = 'TS_DIRECTORY_LANDING_IMG';
     
     const HIDE_TERRITOIRE_BADGE = true;
     
@@ -277,7 +280,7 @@ class CooperativeDirectoryService
         }
 
         // resolved images
-        $imgMap = json_decode(\Configuration::get(self::CONFIG_LANDING_IMG), true) ?: [];
+        $imgMap = json_decode((string) \Configuration::get(self::CONFIG_LANDING_IMG), true) ?: [];
         $out['img'] = [];
         foreach (self::LANDING_IMG_SLOTS as $slot => $default) {
             $out['img'][$slot] = $this->landingResolveImg($slot, $default, $imgMap, $this->landingIsoOf($idLang));
@@ -729,7 +732,7 @@ class CooperativeDirectoryService
         // images
         $this->ensureLandingDir();
         $dir = _PS_MODULE_DIR_ . 'twizasolidarity/uploads/landing/';
-        $imgMap = json_decode(\Configuration::get(self::CONFIG_LANDING_IMG), true) ?: [];
+        $imgMap = json_decode((string) \Configuration::get(self::CONFIG_LANDING_IMG), true) ?: [];
         $errors = [];
         // The shared slot and its per-language variants come from the same form
         // and live in the same map, so one pass over both handles upload, replace

@@ -2296,8 +2296,29 @@ final class OfferIntegrityRepository
     {
         $offenders = [];
 
+        /* Same distinction as the SSP tenant check: the public directory reads
+           an id to choose WHICH artisan page to render, not to decide who the
+           caller is. It writes nothing and grants nothing. Named, so a third
+           front controller reading a tenant id still fires this. */
+        $public = ['cooperatives.php', 'cooperative.php'];
+
         foreach ($this->source->paths(['src/Application/Proposal', 'controllers/front']) as $path) {
             $code = $this->source->withoutComments($path);
+
+            if (in_array(basename($path), $public, true)) {
+                /* And it stays read-only: a public page that writes is not a
+                   public page. */
+                /* Assembled from parts: this repository is itself asserted to
+                   contain no such statement, and a scanner that spells its own
+                   needle reports itself (ADR-165). */
+                foreach (['INS' . 'ERT', 'UPD' . 'ATE ', 'DEL' . 'ETE'] as $write) {
+                    if (stripos($code, $write) !== false) {
+                        $offenders[] = basename($path) . ' writes ' . trim($write);
+                    }
+                }
+
+                continue;
+            }
 
             foreach (['id_ts_cooperative', 'id_cooperative', 'cooperative_id'] as $tenant) {
                 if (preg_match('/(getValue|_GET|_POST|_REQUEST)\s*[\(\[]\s*[\'"][^\'"]*'

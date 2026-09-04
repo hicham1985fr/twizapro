@@ -78,12 +78,23 @@ class CooperativeRepository
             $where[] = 'c.`active` = ' . ((int) $filters['active'] ? 1 : 0);
         }
 
-        /* A broken link = points at cooperativemaker but the row is gone. */
+        /* A broken link = points at a row that should be there and is not.
+           While cooperativemaker exists, that is a per-row question: the table
+           is present, so a missing row means somebody deleted it.
+
+           Once the module has been REMOVED the question changes. Every one of
+           these pointers becomes unresolvable at the same instant, and not
+           because anything went wrong — the source was retired deliberately
+           after its 195 cooperatives were migrated here. Reporting 195 broken
+           links for a completed migration would bury the one row that might
+           genuinely need attention, so an absent table means nothing is
+           broken: `external_source` and `external_id` stay as the historical
+           record of where each cooperative came from. */
         $brokenExpr = $legacyExists
             ? '(c.`external_source` = \'' . pSQL(ExternalLink::SOURCE_COOPERATIVEMAKER) . '\''
                 . ' AND c.`external_id` IS NOT NULL'
                 . ' AND NOT EXISTS (SELECT 1 FROM `' . $legacy . '` lc WHERE lc.`id_cooperative` = c.`external_id`))'
-            : '(c.`external_source` = \'' . pSQL(ExternalLink::SOURCE_COOPERATIVEMAKER) . '\' AND c.`external_id` IS NOT NULL)';
+            : '0';
 
         if (!empty($filters['broken_link'])) {
             $where[] = $brokenExpr;
@@ -192,7 +203,9 @@ class CooperativeRepository
         $legacy = _DB_PREFIX_ . 'cooperative';
 
         if (!$this->db->executeS('SHOW TABLES LIKE \'' . pSQL($legacy) . '\'')) {
-            return ['state' => 'broken', 'legacy_name' => ''];
+            /* The source module was removed after its cooperatives were
+               migrated. The pointer is history, not a fault. */
+            return ['state' => 'retired', 'legacy_name' => ''];
         }
 
         $idLang = (int) \Configuration::get('PS_LANG_DEFAULT');

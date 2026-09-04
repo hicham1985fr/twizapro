@@ -661,8 +661,14 @@ final class CartContextIntegrityRepository
            and is unreachable on its own. The underscore is the convention, and
            it is deliberately not a blanket exemption — a template without one
            is a new surface and still fires. */
+        /* The public artisan directory arrived when cooperativemaker was
+           retired: its list, its detail page, the homepage block and the
+           supplier badge. Four more names, each written down. The check is
+           still a list and not a pattern — a template nobody named is a
+           storefront page nobody reviewed. */
         $allowed = ['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl',
-            '_revision-form.tpl'];
+            '_revision-form.tpl', 'list.tpl', 'detail.tpl',
+            'home_cooperatives.tpl', 'product_badge.tpl'];
         $unexpected = [];
 
         foreach ([_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/front',
