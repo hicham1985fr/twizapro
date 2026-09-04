@@ -2021,9 +2021,16 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
     sort($controllers);
     sort($templates);
 
-    /* ONE controller, still. That is the surface — a second front controller
-       would be a second door with its own guards to get wrong. */
-    if ($controllers !== ['cooperativespace.php']) {
+    /* Every front controller is NAMED. A second door is not forbidden — the
+       module has three now — but an UNNAMED one is, because a door nobody
+       listed is a door nobody guarded.
+
+       `cooperativespace` is SSP-2's vendor portal, behind a customer login.
+       `cooperatives` and `cooperative` are the public artisan directory,
+       moved here when cooperativemaker was retired: read-only, listing only
+       cooperatives marked active, and carrying no supply or pricing data.
+       Adding a fourth means editing this line and saying why. */
+    if ($controllers !== ['cooperative.php', 'cooperatives.php', 'cooperativespace.php']) {
         return false;
     }
 
@@ -2032,8 +2039,14 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
        offering different fields; an underscore-prefixed template is included
        BY the page and is not reachable on its own. A template with no leading
        underscore would be a second surface, and still fails. */
+    /* Each page template is named beside its controller. `list.tpl` and
+       `detail.tpl` came with the artisan directory when it moved here from
+       cooperativemaker — kept under their own names so the diff against the
+       page they replaced stays readable. */
+    $pages = ['cooperativespace.tpl', 'list.tpl', 'detail.tpl'];
+
     foreach ($templates as $template) {
-        if ($template === 'cooperativespace.tpl') {
+        if (in_array($template, $pages, true)) {
             continue;
         }
 
@@ -2042,7 +2055,13 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
         }
     }
 
-    return in_array('cooperativespace.tpl', $templates, true);
+    foreach ($pages as $page) {
+        if (!in_array($page, $templates, true)) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /**
@@ -5524,7 +5543,7 @@ $r->test('127. The selector endpoints are Back Office actions, not an API', func
             $offenders[] = basename($path);
         }
     }
-    $r->assertSame(['cooperativespace.php'], $offenders,
+    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php'], $offenders,
         'and the only ModuleFrontController is SSP-2\'s cooperative space');
 
     $space = strip_php_comments((string) file_get_contents(
@@ -7527,7 +7546,8 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
        renders a hidden input and a listener, and publishes no availability —
        not a number, not a badge (ADR-114). Anything else on the front is
        still a boundary crossing. */
-    $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl'],
+    $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl',
+            'customer_account.tpl', 'detail.tpl', 'list.tpl'],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -7995,7 +8015,8 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
 
     /* The module still produces no front-office output. */
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
-    $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl'],
+    $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl',
+            'customer_account.tpl', 'detail.tpl', 'list.tpl'],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -20150,12 +20171,12 @@ function (TestRunner $r) use ($moduleDir) {
         }
     }
 
-    $r->assertSame(['cooperativespace.php'], $real,
+    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php'], $real,
         'the only SSP front controller is SSP-2\'s cooperative space');
 
     /* No cooperative-facing template either. */
     $templates = (array) glob($moduleDir . '/views/templates/front/*');
-    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl'], array_values(array_map('basename',
+    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'list.tpl'], array_values(array_map('basename',
         array_filter($templates, static function (string $p): bool {
             return basename($p) !== 'index.php';
         }))), 'the cooperative space is the page plus its own form partial, and nothing else');
