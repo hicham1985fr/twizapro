@@ -57,8 +57,8 @@ class Cooperative extends ObjectModel
             return [];
         }
         $rows = Db::getInstance()->executeS(
-            'SELECT id_product FROM `' . _DB_PREFIX_ . 'cooperative_product`
-             WHERE id_cooperative = ' . (int) $this->id . ' ORDER BY position ASC'
+            'SELECT DISTINCT `id_product` FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
+              WHERE `id_ts_cooperative` = ' . (int) $this->id
         );
 
         return $rows ? array_map('intval', array_column($rows, 'id_product')) : [];
@@ -73,6 +73,16 @@ class Cooperative extends ObjectModel
      */
     public function setProducts(array $ids)
     {
+        /* ── retired ────────────────────────────────────────────────────────
+           Product assignment moved to twizasolidarity: an offer carries a
+           price, a lead time and an execution mode, none of which this screen
+           can capture. Writing to `cooperative_product` would succeed and
+           change nothing anybody reads, which is worse than refusing — a
+           silent no-op is discovered months later, by somebody wondering why
+           their edit never took. */
+        throw new PrestaShopException(
+            'Product assignment now lives in twizasolidarity offers. '
+            . 'This screen no longer writes.');
         if (!$this->id) {
             return false;
         }
@@ -101,13 +111,16 @@ class Cooperative extends ObjectModel
     public static function getProductCooperatives($id_product, $id_lang)
     {
         $rows = Db::getInstance()->executeS(
-            'SELECT c.id_cooperative, cl.name, cl.link_rewrite
-             FROM `' . _DB_PREFIX_ . 'cooperative_product` cp
-             INNER JOIN `' . _DB_PREFIX_ . 'cooperative` c ON c.id_cooperative = cp.id_cooperative
-             INNER JOIN `' . _DB_PREFIX_ . 'cooperative_lang` cl
-                ON cl.id_cooperative = c.id_cooperative AND cl.id_lang = ' . (int) $id_lang . '
-             WHERE cp.id_product = ' . (int) $id_product . ' AND c.active = 1
-             ORDER BY cp.position ASC, c.position ASC'
+            'SELECT DISTINCT c.`id_ts_cooperative` AS id_cooperative,
+                    COALESCE(NULLIF(TRIM(cl.`display_name`), \'\'), c.`legal_name`) AS name
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                       ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` cl
+                      ON cl.`id_ts_cooperative` = c.`id_ts_cooperative`
+                     AND cl.`id_lang` = ' . (int) $id_lang . '
+              WHERE o.`id_product` = ' . (int) $id_product . ' AND c.`active` = 1
+              ORDER BY name ASC'
         );
 
         return $rows ?: [];
@@ -133,26 +146,89 @@ class Cooperative extends ObjectModel
     /**
      * @return array list of cooperatives with their lang fields + territoire id
      */
+    /**
+     * The cooperative directory, read from twizasolidarity.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THIS MODULE NO LONGER OWNS THE COOPERATIVES. IT ONLY SHOWS THEM.  │
+     * │                                                                    │
+     * │  The 195 rows this module used to hold were migrated into          │
+     * │  `ts_cooperative`, each with an account, before this module was    │
+     * │  due for removal. Two jobs lived here: a registry and a public     │
+     * │  page. The registry is now redundant; the page is not, and there   │
+     * │  is no copy of it anywhere.                                        │
+     * │                                                                    │
+     * │  So the page stays and its data source moved. `qb0j_cooperative`   │
+     * │  is no longer read by anything.                                    │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * BEING LISTED HERE IS NOT BEING ALLOWED TO SUPPLY. This asks only for
+     * `active`, while allocation additionally requires approved AND verified
+     * (P17-E4). A cooperative can be shown on the site while its commercial
+     * terms are still being negotiated — which is the case for 194 of them.
+     */
     public static function getCooperatives($id_lang, $only_active = true, $limit = null)
     {
-        $sql = 'SELECT c.id_cooperative, c.id_territoire, c.active, cl.name, cl.description, cl.link_rewrite
-                FROM `' . _DB_PREFIX_ . 'cooperative` c
-                INNER JOIN `' . _DB_PREFIX_ . 'cooperative_lang` cl
-                    ON cl.id_cooperative = c.id_cooperative AND cl.id_lang = ' . (int) $id_lang . '
-                ' . ($only_active ? 'WHERE c.active = 1' : '') . '
-                ORDER BY c.position ASC, c.id_cooperative DESC';
+        $sql = 'SELECT c.`id_ts_cooperative` AS id_cooperative,
+                       0 AS id_territoire,
+                       c.`active`,
+                       COALESCE(NULLIF(TRIM(cl.`display_name`), \'\'), c.`legal_name`) AS name,
+                       cl.`short_description` AS description
+                  FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
+                  LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` cl
+                         ON cl.`id_ts_cooperative` = c.`id_ts_cooperative`
+                        AND cl.`id_lang` = ' . (int) $id_lang
+                . ($only_active ? ' WHERE c.`active` = 1' : '')
+                . ' ORDER BY c.`legal_name` ASC';
+
         if ($limit !== null) {
             $sql .= ' LIMIT ' . (int) $limit;
         }
 
-        return Db::getInstance()->executeS($sql) ?: [];
+        $rows = Db::getInstance()->executeS($sql) ?: [];
+
+        /* `ts_cooperative` has no slug: it is a supply record, not a page. The
+           detail route keys on the id and carries the slug for readability
+           only, so generating it here loses nothing. */
+        foreach ($rows as &$row) {
+            $row['link_rewrite'] = Tools::link_rewrite((string) $row['name']);
+        }
+
+        return $rows;
+    }
+
+    /** One cooperative by id, in the same shape as the list. */
+    public static function getOne($id, $id_lang)
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT c.`id_ts_cooperative` AS id_cooperative, 0 AS id_territoire, c.`active`,
+                    COALESCE(NULLIF(TRIM(cl.`display_name`), \'\'), c.`legal_name`) AS name,
+                    cl.`short_description` AS description
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` cl
+                      ON cl.`id_ts_cooperative` = c.`id_ts_cooperative`
+                     AND cl.`id_lang` = ' . (int) $id_lang . '
+              WHERE c.`id_ts_cooperative` = ' . (int) $id . ' AND c.`active` = 1');
+
+        if (!$rows) {
+            return null;
+        }
+
+        $row = $rows[0];
+        $row['link_rewrite'] = Tools::link_rewrite((string) $row['name']);
+
+        return $row;
     }
 
     /** Count of products assigned to this cooperative */
     public function countProducts()
     {
+        /* The 908 links became draft offers in twizasolidarity. Counting
+           offers rather than the retired link table keeps the badge true
+           as the catalogue changes. */
         return (int) Db::getInstance()->getValue(
-            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'cooperative_product` WHERE id_cooperative = ' . (int) $this->id
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
+              WHERE `id_ts_cooperative` = ' . (int) $this->id
         );
     }
 
@@ -168,9 +244,39 @@ class Cooperative extends ObjectModel
     /* Image                                                                 */
     /* -------------------------------------------------------------------- */
 
+    /**
+     * A lightweight stand-in carrying only what the card needs.
+     *
+     * `new Cooperative($id)` used to serve this, but the ids are
+     * twizasolidarity's now and the ObjectModel is bound to the retired table.
+     * Rather than load nothing and render a placeholder for all 196, this
+     * returns an object that answers the two questions a card actually asks:
+     * has it a photograph, and how many products does it offer.
+     */
+    public static function viewOf($id)
+    {
+        $view = new self();
+        $view->id = (int) $id;
+
+        return $view;
+    }
+
+    /** Products this cooperative offers, from twizasolidarity. */
+    public static function productIdsFor($id)
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT DISTINCT o.`id_product`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+              WHERE o.`id_ts_cooperative` = ' . (int) $id);
+
+        return $rows ? array_map('intval', array_column($rows, 'id_product')) : [];
+    }
     public static function getImageDir()
     {
-        return _PS_MODULE_DIR_ . 'cooperativemaker/views/img/';
+        /* Copied to twizasolidarity and renamed from the old id to the new
+           one during the migration, so this module can be removed without
+           taking 195 photographs with it. */
+        return _PS_MODULE_DIR_ . 'twizasolidarity/views/img/cooperatives/';
     }
 
     public function hasImage()
@@ -180,11 +286,11 @@ class Cooperative extends ObjectModel
 
     public function getImageUrl()
     {
-        $base = _MODULE_DIR_ . 'cooperativemaker/views/img/';
+        $base = _MODULE_DIR_ . 'twizasolidarity/views/img/cooperatives/';
         if ($this->hasImage()) {
             return $base . (int) $this->id . '.jpg?t=' . (int) @filemtime(self::getImageDir() . (int) $this->id . '.jpg');
         }
 
-        return _MODULE_DIR_ . 'cooperativemaker/views/img/placeholder.svg';
+        return _MODULE_DIR_ . 'twizasolidarity/views/img/cooperatives/placeholder.svg';
     }
 }

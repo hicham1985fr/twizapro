@@ -255,7 +255,10 @@ class Cooperativemaker extends Module
 
         $badges = [];
         foreach ($rows as $row) {
-            $cooperative = new Cooperative((int) $row['id_cooperative']);
+            /* Not `new Cooperative(...)`: the id belongs to twizasolidarity now,
+               and the ObjectModel would look for it in the retired table, find
+               nothing, and leave every card without an image or a count. */
+            $cooperative = Cooperative::viewOf((int) $row['id_cooperative']);
             if (!Validate::isLoadedObject($cooperative)) {
                 continue;
             }
@@ -355,7 +358,10 @@ class Cooperativemaker extends Module
             $row = $this->applyLangFallback($row);
             $row['name'] = trim((string) $row['name']);
             $row['image_url'] = $this->getPathUri() . 'views/img/placeholder.svg';
-            $cooperative = new Cooperative((int) $row['id_cooperative']);
+            /* Not `new Cooperative(...)`: the id belongs to twizasolidarity now,
+               and the ObjectModel would look for it in the retired table, find
+               nothing, and leave every card without an image or a count. */
+            $cooperative = Cooperative::viewOf((int) $row['id_cooperative']);
             if (Validate::isLoadedObject($cooperative)) {
                 $row['image_url'] = $cooperative->getImageUrl();
                 $row['products_count'] = $cooperative->countProducts();

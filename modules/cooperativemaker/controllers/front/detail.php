@@ -28,22 +28,19 @@ class CooperativemakerDetailModuleFrontController extends ModuleFrontController
         parent::initContent();
 
         $idCooperative = (int) Tools::getValue('id_cooperative');
-        $cooperative = new Cooperative($idCooperative, (int) $this->context->language->id);
+        /* Read from twizasolidarity. The ObjectModel is bound to the retired
+           `cooperative` table, and loading a twizasolidarity id through it
+           would silently find nothing and 404 every page. */
+        $row = Cooperative::getOne($idCooperative, (int) $this->context->language->id);
 
-        if (!Validate::isLoadedObject($cooperative) || !(int) $cooperative->active) {
+        if ($row === null) {
             Tools::redirect('index.php?controller=404');
         }
 
-        $row = [
-            'id_cooperative' => (int) $cooperative->id,
-            'id_territoire' => (int) $cooperative->id_territoire,
-            'name' => $cooperative->name,
-            'description' => $cooperative->description,
-            'link_rewrite' => $cooperative->link_rewrite,
-        ];
         $prepared = $this->module->prepareCooperatives([$row]);
 
-        $products = $this->getPresentedProducts($cooperative->getProductIds());
+        $products = $this->getPresentedProducts(
+            Cooperative::productIdsFor($idCooperative));
 
         $this->context->smarty->assign([
             'cooperative' => $prepared[0],
