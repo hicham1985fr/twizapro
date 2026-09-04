@@ -6926,3 +6926,95 @@ is invisible whenever it works.
 committed rows. Fairness history counts only committed outcomes
 (`OperationalOutcome::isCommitted()` — two of fourteen), so no amount of
 retrying can inflate a cooperative's record.
+
+### ADR-283 — Rollout is scoped by execution mode, and defaults to the one that was proved
+
+**Accepted, P17-E5, 2026-09-04.**
+
+`TS_ALLOCATION_OPERATIONAL_MODES` gates which `FulfilmentExecutionMode` the
+operational allocator may commit. It defaults to `twiza_stock`, and a missing
+or malformed value resolves to that default rather than to "all".
+
+**Why.** P17-E4 proved exactly one execution mode end to end: `twiza_stock`
+has governed sellable, scarcity measured against already-committed
+assignments, a `FOR UPDATE` row lock, and an oversell race that stopped
+double-allocating once that lock existed (ADR-280).
+
+`direct_cooperative` has none of that. Its governing constraint is declared
+capacity over a period, and no ledger counts outstanding assignments against
+that window (ADR-281). Allocating under it is not *wrong* — it is
+*ungoverned*, and the difference only becomes visible after a cooperative has
+accepted more than it can make.
+
+**Why a third key rather than reusing the scope.** The existing scope names
+opportunities. This names a *kind* of fulfilment, and the two are answering
+different questions: an operator narrowing a pilot to two order lines has not
+thereby decided which execution modes are safe.
+
+**Why it narrows on malformed input.** A configuration value is the one place
+where a typo can silently grant authority. `''`, `'garbage'`, `'ALL'` and
+`'*'` all resolve to the proved mode alone. Widening is possible and requires
+naming the mode explicitly, which returns a warning citing ADR-281.
+
+**Not a defect and not a phase.** Restricting rollout is a rollout decision.
+`twiza_stock` allocation is unaffected, and module engineering closes with
+this limitation recorded rather than resolved.
+
+### ADR-284 — Monitoring reads; natural calibration excludes its own test data
+
+**Accepted, P17-E5, 2026-09-04.**
+
+`OperationalHealthRepository` performs no writes and produces no ranking. The
+natural-calibration count excludes opportunities whose candidates include a
+fixture cooperative.
+
+**Why the read-only rule is an invariant rather than a habit.** A monitoring
+query that created an exposure row, a candidate or a reservation would change
+the fairness facts the next allocation is judged against. Looking at the
+system must not be an event in it — the same reasoning that produced "no
+Heisenberg fairness" in P17-E3, applied to the dashboard instead of the
+shadow runner. The class contains no `INSERT`, `UPDATE`, `DELETE`, `REPLACE`
+or `TRUNCATE`, and the suite snapshots seven tables before and after building
+the full report.
+
+**Why calibration excludes fixtures.** It did not, at first, and it reported
+`SUFFICIENT` — because a test had just run and left two synthetic
+cooperatives behind. Nothing in the shop had changed. Development fixtures
+produce exactly the shape the count was looking for: an opportunity with two
+or more eligible candidates.
+
+A module that reports fairness calibration achieved on the strength of its own
+test data is worse than one that reports nothing, because the number looks
+like evidence.
+
+**Consequence.** Fixture cooperatives are excluded by the established `TEST-`
+prefix; natural and synthetic counts are reported separately; and where the
+candidate evidence is missing entirely the count reports **none** rather than
+risk reporting a fixture as natural. Under-claiming is recoverable.
+Over-claiming is not.
+
+### ADR-285 — Load-bearing harnesses live in the repository, under tests/
+
+**Accepted, P17-E5, 2026-09-04.**
+
+The harnesses that prove concurrency, oversell, rollback, kill switch and
+scope move into `modules/twizasolidarity/tests/harness/`. Convenience tooling
+may remain outside and is recorded there.
+
+**Why they must be in the repository.** The unit suite runs against stubs with
+no database. It cannot see a transaction, a row lock, a unique index or two
+processes racing — six P17-E4 mutations survived everything it could say. The
+proofs that close that gap cannot depend on an undocumented script in
+somebody's home directory, or the next developer inherits invariants they
+cannot re-check.
+
+**Why under `tests/` and not `cli/`.** They delete business rows to clean up
+after themselves, and four structural guards correctly object to that inside
+`src/`, `controllers/` or `cli/`. `tests/` is excluded from every one of those
+scans **by architecture** — `p3_source_files()` skips it and
+`ModuleSourceIndex` is never asked for it — so this costs no exemption and
+weakens no guard.
+
+**What was rejected.** Exempting the harnesses by filename, which would have
+put a hole in four guards to hold code that is not production code; and
+leaving them external, which P17-E4 already flagged as a durability risk.

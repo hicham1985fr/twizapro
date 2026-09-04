@@ -5,7 +5,7 @@ It is current state, not history. ROADMAP.md holds the history; DECISIONS.md
 holds the reasoning. Nothing here is duplicated from those files beyond the
 minimum needed to be useful on its own.
 
-**Last reconciled:** 2026-09-04, by audit against git, source, migrations,
+**Last reconciled:** 2026-09-04 (P17-E5 closure), by audit against git, source, migrations,
 tests, diagnostics and live read-only measurement.
 
 ---
@@ -46,6 +46,20 @@ All seven observed opportunities carry zero candidates, and not because of a
 defect: the ordered products were 1242, 1255, 1258, 1267 and 2137 while the
 only offer covers 1253.
 
+## Module engineering status
+
+### **ENGINEERING COMPLETE** *(P17-E5 closed 2026-09-04)*
+
+The planned module engineering roadmap is finished. There is no P17-E6, no
+M5 and no hardening phase. Everything still outstanding is an **operational
+action**, a **business/data-maturity action**, or an **optional future
+enhancement** — none of them a software blocker.
+
+**Engineering complete is not global activation.** The allocator is off, the
+rollout scope is empty, and natural calibration is insufficient. All three are
+expected: the software can be finished before enough real-world observation
+exists to justify switching it on.
+
 ## Operational modes — the allocator exists and is switched off
 
 ```
@@ -53,6 +67,7 @@ observation  = observe      (records; decides nothing)
 shadow       = [0]          (off)
 operational  = 0            (P17-E4 kill switch — OFF, the installed default)
 pilot scope  = (empty)      (admits nobody, even if the switch were on)
+exec modes   = twiza_stock  (P17-E5 — the only mode with governed scarcity)
 coexistence  = observe
 _PS_MODE_DEV_= false
 ```
@@ -74,7 +89,7 @@ switch alone still allocates nothing.
 | **M1** | Module foundation complete | ✅ achieved |
 | **M2** | Shadow-ready | ✅ **ACHIEVED** — E2 and E3 complete |
 | **M3** | Controlled pilot-ready — scoped real allocator with kill switch, audit, override | ✅ **ACHIEVED** — E4 complete |
-| **M4** | Production-ready — progressive enablement with monitoring and rollback | **1 remaining (P17-E5)** |
+| **M4** | Production-ready — progressive enablement with monitoring and rollback | ✅ **ACHIEVED** — E5 complete |
 
 **Not counted as engineering:** owner decisions, real operations, natural data
 accumulation, the backup cron registration.
@@ -85,7 +100,22 @@ accumulation, the backup cron registration.
 |---|---|
 | ~~**ENV-1**~~ | ~~Isolated Test Environment~~ — **waived as a separate phase by the owner**, 2026-09-04; the current environment is owner-declared DEVELOPMENT |
 | ~~**P17-E4**~~ | ~~Governed Operational Allocator~~ — ✅ **COMPLETE**, see `P17E4_OPERATIONAL_ALLOCATOR.md` |
-| **P17-E5** | Progressive production rollout: activation strategy, monitored pilot, shadow-vs-operational comparison, natural calibration gates, rollback procedure |
+| ~~**P17-E5**~~ | ~~Progressive production rollout~~ — ✅ **COMPLETE**, see `P17E5_ROLLOUT_GOVERNANCE.md` |
+| **— none —** | **No further engineering phase is planned.** |
+
+## What remains, and what kind of thing it is
+
+| | Item | Why it is not a software phase |
+|---|---|---|
+| **Operational** | Register the backup cron | The script exists and works (`/home/u811419378/bin-twiza-backup.sh`, 5 backups held). `crontab` is a restricted alias on this host; the schedule must be added from hPanel: `17 2 * * * /bin/bash /home/u811419378/bin-twiza-backup.sh` |
+| **Operational** | Run the first `twiza_stock` pilot | Needs an owner decision and a narrow scope, not code |
+| **Operational** | Review operational health, expand scope on evidence | `php cli/allocation-health.php` |
+| **Business / data maturity** | **ONBOARD-1** — a second genuine cooperative with eligible offers | Onboarding a real vendor. Faking it would defeat the purpose |
+| **Business / data maturity** | Collect natural 2+ candidate observations | Happens as real demand arrives |
+| **Optional enhancement** | `direct_cooperative` capacity commitment ledger | Rollout limitation, recorded in ADR-281/283. Excluded from rollout by default; `twiza_stock` is unaffected |
+| **Optional enhancement** | Richer dashboards, sophisticated locality, stochastic exploration, POS integration | Future product evolution (P17-F*), never prerequisites |
+
+**Software blockers: 0.**
 
 ## Critical path
 

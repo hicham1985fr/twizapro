@@ -2787,3 +2787,67 @@ guessed at.
 
 **Natural calibration remains INSUFFICIENT.** Everything competitive here is
 synthetic; it proves the engineering and nothing about real Moroccan demand.
+
+## P17-E5 — Rollout governance & module engineering closure ✅ (2026-09-04)
+
+**The final planned engineering phase.** Module 1.22.0, schema 32 — no schema
+change; the one new configuration key is absent-safe by design.
+
+Environment: **DEVELOPMENT — owner confirmed.** ENV-1 remains waived.
+
+**What was added, and nothing more.** A third rollout lock: which fulfilment
+execution modes the allocator may commit, defaulting to `twiza_stock` — the
+only mode P17-E4 proved end to end (ADR-283). `RolloutControlService`, which
+makes every change require an identified active employee, canonicalises
+values, refuses malformed input rather than storing it, and logs the old value
+beside the new one at warning level. `OperationalHealthRepository`, read-only,
+reporting opportunities in three buckets, decisions with committed separated
+from refused, competitive separated from non-competitive, per-cooperative
+exposure and shortfall, and shadow versus operational (ADR-284). One CLI,
+`allocation-health.php`, which reads freely and requires an employee for every
+change.
+
+**No percentage bucketing, no rollout state machine, no dashboard.** Explicit
+scope was sufficient; rollout state is derived from the switches on every read
+so it cannot drift from what it describes.
+
+**The number that lied.** Calibration first reported SUFFICIENT because a test
+had left two synthetic cooperatives behind. Development fixtures produce
+exactly the shape it was counting. Natural calibration now excludes fixture
+cooperatives and reports natural and synthetic separately — a module that
+reports fairness achieved on the strength of its own test data is worse than
+one that reports nothing.
+
+**Proven live:** switch OFF assigns nobody · ON but out of scope assigns
+nobody · ON and in scope commits exactly one · repeating is idempotent · the
+kill switch preserves the assignment and its decision row while refusing the
+next opportunity · a `twiza_stock` offer is refused when rollout allows only
+`direct_cooperative` · reading the full health report changes not one row
+across seven tables · a deactivated employee cannot change anything · a
+drifted policy cannot allocate · reset restores the installed default.
+
+**Mutations:** 15 run, 14 caught. Meaningful authority/scope/kill-switch
+survivors: **0**. The competitive-split mutation survived twice because the
+assertions were self-consistent with the error they hunted; a sole-candidate
+commit now makes the two buckets differ.
+
+**Tooling:** nine load-bearing harnesses moved into `tests/harness/` (ADR-285)
+— in the repository, under a path every structural guard excludes by
+architecture rather than exemption.
+
+---
+
+# MODULE ENGINEERING COMPLETE
+
+The planned roadmap is finished. There is no P17-E6, no M5 and no hardening
+phase.
+
+At close the allocator is **OFF**, rollout is **not globally enabled**, and
+natural calibration remains **INSUFFICIENT** — all three expected. The
+software can be complete before enough real-world observation exists to
+justify switching it on.
+
+Remaining work is operational (register the backup cron, run a first narrow
+pilot), business/data maturity (ONBOARD-1 — a second genuine cooperative), or
+optional future enhancement (`direct_cooperative` capacity governance, richer
+dashboards). **Software blockers: 0.**
