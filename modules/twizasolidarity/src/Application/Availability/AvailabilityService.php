@@ -433,6 +433,35 @@ final class AvailabilityService
             $fallback = $query->isCombinationSpecific()
                 && (int) ($offer['id_product_attribute'] ?? 0) === 0;
 
+            /* ── an offer that has not said WHEN ─────────────────────────────
+               `preparation_days_min`/`max` are nullable, and OfferLeadTime
+               models undeclared as a first-class state. This service used to
+               hand the raw pair straight to PreparationEstimate, whose
+               constructor takes strict ints — so an offer that had simply
+               never declared a lead time did not degrade, it threw, and the
+               whole availability answer for that product was lost.
+
+               Undeclared must not silently become zero either: zero days is a
+               same-day promise, and nobody made it.
+
+               So: goods physically present need no preparation, and reporting
+               zero for them states a fact rather than a promise. An offer with
+               nothing in stock AND no declared lead time cannot answer "when",
+               so it is not offered as a supply option at all. */
+            $lead = OfferLeadTime::state(
+                OfferLeadTime::toStorage($offer['preparation_days_min'] ?? null),
+                OfferLeadTime::toStorage($offer['preparation_days_max'] ?? null));
+
+            if ($lead !== OfferLeadTime::STATE_DECLARED && $sellableTotal <= 0) {
+                continue;
+            }
+
+            $preparationEstimate = $lead === OfferLeadTime::STATE_DECLARED
+                ? new PreparationEstimate(
+                    (int) OfferLeadTime::toStorage($offer['preparation_days_min'] ?? null),
+                    (int) OfferLeadTime::toStorage($offer['preparation_days_max'] ?? null))
+                : new PreparationEstimate(0, 0);
+
             /* Only the in-stock option carries a quantity, and only when this
                query actually found sellable stock. */
             $option = new SupplyOption(
@@ -443,10 +472,7 @@ final class AvailabilityService
                 SupplyOptionType::forOffer($mode, $sellableTotal > 0),
                 $mode,
                 $sellableTotal > 0 ? $sellableTotal : 0,
-                new PreparationEstimate(
-                    OfferLeadTime::toStorage($offer['preparation_days_min'] ?? null),
-                    OfferLeadTime::toStorage($offer['preparation_days_max'] ?? null)
-                ),
+                $preparationEstimate,
                 $fallback
             );
 

@@ -34292,4 +34292,43 @@ function (TestRunner $r) {
     $r->assert(strpos($code, 'whyDiffer') !== false,
         'a difference carries a stated legitimate reason');
 });
+$r->test('893. An offer that never said WHEN does not take availability down with it',
+function (TestRunner $r) {
+    $code = strip_php_comments((string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Application/Availability/AvailabilityService.php'));
+    $L = '\Twiza\Solidarity\Domain\Offer\OfferLeadTime';
+
+    /* `preparation_days_min`/`max` are nullable and OfferLeadTime models
+       undeclared as a first-class state. The service used to hand the raw
+       pair straight to PreparationEstimate, whose constructor takes strict
+       ints — so an offer that had simply never declared a lead time did not
+       degrade, it threw, and the entire availability answer for that product
+       was lost. It surfaced in P17-E4 as availability_service_unavailable. */
+    $r->assert(strpos($code, 'OfferLeadTime::state(') !== false,
+        'the service asks the domain which of the three states the pair is in');
+    $r->assert(preg_match('/new PreparationEstimate\(\s*OfferLeadTime::toStorage/', $code) === 0,
+        'and no longer passes a nullable straight into a strict int constructor');
+
+    /* Undeclared must not silently become zero: zero days is a same-day
+       promise that nobody made. It is only reported for goods already in
+       stock, where nothing remains to be prepared — a fact, not a promise. */
+    $r->assert(strpos($code, '$sellableTotal <= 0') !== false,
+        'an offer with no stock and no declared lead time is not offered at all');
+    $r->assert(strpos($code, 'new PreparationEstimate(0, 0)') !== false,
+        'while present goods report zero preparation');
+
+    /* The three states themselves, so the fix rests on the real vocabulary. */
+    $r->assertSame($L::STATE_UNDECLARED, $L::state(null, null), 'both null is undeclared');
+    $r->assertSame($L::STATE_MALFORMED, $L::state(1, null), 'one null is malformed');
+    $r->assertSame($L::STATE_MALFORMED, $L::state(5, 2), 'max below min is malformed');
+    $r->assertSame($L::STATE_DECLARED, $L::state(1, 3), 'a sane pair is declared');
+    $r->assert(!$L::isDeclared(null, null), 'undeclared is not declared');
+
+    /* And the estimate itself still refuses to invent a negative duration. */
+    $e = new \Twiza\Solidarity\Domain\Availability\PreparationEstimate(-4, -9);
+    $r->assertSame(0, $e->minDays(), 'a negative minimum floors at zero');
+    $r->assertSame(0, $e->maxDays(), 'and so does the maximum');
+    $wide = new \Twiza\Solidarity\Domain\Availability\PreparationEstimate(5, 2);
+    $r->assertSame(5, $wide->maxDays(), 'a max below the min is corrected upward, not inverted');
+});
 exit($r->summary());
