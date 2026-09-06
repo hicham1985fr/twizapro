@@ -6813,6 +6813,22 @@
         <source>Next</source>
         <target>التالية</target>
       </trans-unit>
+      <trans-unit id="25b7b06de0ebc32baba61239aed9cf0a40e49f22" resname="City name">
+        <source>City name</source>
+        <target>اسم المدينة</target>
+      </trans-unit>
+      <trans-unit id="719ea396ad92e01b4757ec2b93bb1e5f270f771d" resname="Clear">
+        <source>Clear</source>
+        <target>مسح</target>
+      </trans-unit>
+      <trans-unit id="2737824ca9ed00ed6a7661512e692d620e28dbfa" resname="No city matches this search.">
+        <source>No city matches this search.</source>
+        <target>لا توجد مدينة تطابق هذا البحث.</target>
+      </trans-unit>
+      <trans-unit id="6495474b5cc3de9dfe78506876c0e7b0e4442c3f" resname="Cities %first% to %last% of %total%">
+        <source>Cities %first% to %last% of %total%</source>
+        <target>المدن من %first% إلى %last% من أصل %total%</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
