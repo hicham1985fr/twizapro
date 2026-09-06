@@ -58,6 +58,18 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
         $this->defaultLangId = (int) Configuration::get('PS_LANG_DEFAULT');
     }
 
+    /** How many offers one page of the list holds. */
+    private const PAGE_SIZE = 50;
+
+    public function initPageHeaderToolbar()
+    {
+        /* `display = 'view'` titles the page after the ACTION — the heading
+           read "Afficher". The screen names itself instead. */
+        $this->page_header_toolbar_title = $this->module->t('Cooperative offers');
+
+        parent::initPageHeaderToolbar();
+    }
+
     public function initContent()
     {
         $this->show_toolbar = true;
@@ -611,7 +623,28 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'invalid_combination' => (int) Tools::getValue('ts_invalid_combination'),
         ];
 
-        $rows = $this->repository->search($idLang, $filters);
+        /* ┌────────────────────────────────────────────────────────────────┐
+           │  ONE PAGE, AND THE PAGE SAYS WHAT IT IS A PAGE OF.             │
+           │                                                                │
+           │  This screen rendered every matching offer in one table: nine  │
+           │  hundred and six rows, 55 341 px, with the "new offer" form    │
+           │  underneath all of them. The filters were already here; what   │
+           │  was missing was a floor under the list.                       │
+           └────────────────────────────────────────────────────────────────┘ */
+        $total = $this->repository->countMatching($idLang, $filters);
+        $pageCount = max(1, (int) ceil($total / self::PAGE_SIZE));
+
+        /* A page number out of range is corrected, not refused: a filter that
+           narrows the result while page 7 is in the URL must still show
+           something rather than an empty table that looks like "no match". */
+        $page = min($pageCount, max(1, (int) Tools::getValue('ts_page', 1)));
+
+        $rows = $this->repository->search(
+            $idLang,
+            $filters,
+            self::PAGE_SIZE,
+            ($page - 1) * self::PAGE_SIZE
+        );
 
         $edit = null;
         $editWarnings = [];
@@ -665,7 +698,22 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
 
         $this->context->smarty->assign([
             'ts_offers' => $rows,
-            'ts_count' => count($rows),
+            'ts_count' => $total,
+            'ts_shown' => count($rows),
+            'ts_page' => $page,
+            'ts_page_count' => $pageCount,
+            'ts_page_size' => self::PAGE_SIZE,
+            'ts_page_url' => $this->pageUrl($filters),
+
+            /* The table printed `draft`, `unchecked`, `consignment` — the
+               words the database stores. The same catalogues that already
+               fill the filter dropdowns can name them in the reader's
+               language, keyed by code so a row can look one up. */
+            'ts_status_labels' => $this->labelMap(OfferStatus::labels()),
+            'ts_eligibility_labels' => $this->labelMap(OfferEligibility::labels()),
+            'ts_supply_mode_labels' => $this->labelMap(SupplyMode::labels()),
+            'ts_capacity_period_labels' => $this->labelMap(CapacityPeriod::labels()),
+
             'ts_cooperatives' => $this->cooperatives->search($idLang, []),
             'ts_selected_product' => $selectedProduct,
             'ts_min_search_length' => ProductCatalogue::MIN_SEARCH_LENGTH,
@@ -729,6 +777,55 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
      *
      * @return array<int, array{value: string, label: string}>
      */
+    /**
+     * The same catalogue as `options()`, keyed by code instead of listed.
+     *
+     * A dropdown iterates; a table cell looks one value up. Both read the
+     * one catalogue, so a status cannot be named one thing in the filter and
+     * another in the row beneath it.
+     *
+     * @param array<string, string> $labels
+     *
+     * @return array<string, string>
+     */
+    private function labelMap(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $value => $label) {
+            $out[$value] = $this->module->t($label);
+        }
+
+        return $out;
+    }
+
+    /**
+     * The list URL with every active filter kept, ready for a page number.
+     *
+     * A pager that drops the filters sends the reader back to page 1 of
+     * everything, which is the one place they had just left.
+     *
+     * @param array<string, mixed> $filters
+     */
+    private function pageUrl(array $filters): string
+    {
+        $query = self::$currentIndex . '&token=' . $this->token;
+
+        foreach ($filters as $key => $value) {
+            /* Only absence is dropped. "0" is not absence here: on the
+               `active` filter it means "inactive offers only", and treating
+               it as empty would silently widen the reader's search on the
+               second page. */
+            if ($value === '' || $value === null || $value === false) {
+                continue;
+            }
+
+            $query .= '&ts_' . $key . '=' . urlencode((string) $value);
+        }
+
+        return $query;
+    }
+
     private function options(array $labels): array
     {
         $out = [];
@@ -743,6 +840,8 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
     public function setMedia($isNewTheme = false)
     {
         parent::setMedia($isNewTheme);
-        $this->addCSS($this->module->getPathUri() . 'views/css/admin.css');
+
+        /* Stamped with the file's mtime — see TwizaSolidarity::assetUri(). */
+        $this->addCSS($this->module->assetUri('views/css/admin.css'));
     }
 }

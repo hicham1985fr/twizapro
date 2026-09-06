@@ -7,6 +7,11 @@
  * @license Proprietary
  *}
 
+{* Every rule in admin.css is scoped to this wrapper. Without it the
+   thirty-four ts-* classes below matched nothing, and a status read as
+   bare grey text with no colour to separate draft from approved. *}
+<div class="ts-admin ts-offers">
+
 <div class="panel">
   <div class="panel-heading">
     <i class="icon-tags"></i> {l s='Cooperative offers' d='Modules.Twizasolidarity.Admin'}
@@ -73,6 +78,7 @@
     </button>
   </form>
 
+  <div class="ts-scroll">
   <table class="table ts-table">
     <thead>
       <tr>
@@ -98,7 +104,14 @@
 
       {foreach from=$ts_offers item=o}
         <tr>
-          <td><code>{$o.code|escape:'html':'UTF-8'}</code></td>
+          {* The row's own name opens it. Thirteen columns do not fit a
+             laptop, so the Edit button at the far end can be off-screen;
+             the code never is. *}
+          <td>
+            <a href="{$ts_link|escape:'html':'UTF-8'}&amp;edit={$o.id_ts_cooperative_product_offer|intval}">
+              <code>{$o.code|escape:'html':'UTF-8'}</code>
+            </a>
+          </td>
           <td>
             {if $o.cooperative_name}{$o.cooperative_name|escape:'html':'UTF-8'}
             {else}<span class="ts-badge ts-error">{l s='missing' d='Modules.Twizasolidarity.Admin'}</span>{/if}
@@ -120,21 +133,38 @@
               <span class="ts-badge ts-error">{l s='invalid combination' d='Modules.Twizasolidarity.Admin'}</span>
             {/if}
           </td>
-          <td>{$o.purchase_price|escape:'html':'UTF-8'} {$o.currency_iso|escape:'html':'UTF-8'}</td>
-          <td>{$o.default_supply_mode|escape:'html':'UTF-8'}</td>
+          {* 0.000000 MAD is what the column read. Zero here is not a price:
+             it is the marker the migration left where no price was ever
+             negotiated, and it deserves to say so. *}
+          <td class="ts-num">
+            {if $o.purchase_price + 0 == 0}
+              <span class="ts-muted">{l s='not negotiated' d='Modules.Twizasolidarity.Admin'}</span>
+            {else}
+              {$o.purchase_price|string_format:'%.2f'} {$o.currency_iso|escape:'html':'UTF-8'}
+            {/if}
+          </td>
+          <td>{if isset($ts_supply_mode_labels[$o.default_supply_mode])}{$ts_supply_mode_labels[$o.default_supply_mode]|escape:'html':'UTF-8'}{else}<code>{$o.default_supply_mode|escape:'html':'UTF-8'}</code>{/if}</td>
           <td>{if $o.preparation_days_min === null || $o.preparation_days_max === null}<span class="text-muted">{l s='not declared' d='Modules.Twizasolidarity.Admin'}</span>{elseif $o.preparation_days_min == 0 && $o.preparation_days_max == 0}{l s='same day' d='Modules.Twizasolidarity.Admin'}{else}{$o.preparation_days_min|intval}–{$o.preparation_days_max|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}{/if}</td>
           <td>
             {if $o.production_capacity_quantity}
-              {$o.production_capacity_quantity|intval} / {$o.production_capacity_period|escape:'html':'UTF-8'}
+              {$o.production_capacity_quantity|intval} / {if isset($ts_capacity_period_labels[$o.production_capacity_period])}{$ts_capacity_period_labels[$o.production_capacity_period]|escape:'html':'UTF-8'}{else}{$o.production_capacity_period|escape:'html':'UTF-8'}{/if}
             {else}—{/if}
           </td>
-          <td>{$o.status|escape:'html':'UTF-8'}</td>
-          <td>{$o.eligibility_status|escape:'html':'UTF-8'}</td>
+          <td>
+            <span class="ts-badge ts-status-{$o.status|escape:'html':'UTF-8'}">
+              {if isset($ts_status_labels[$o.status])}{$ts_status_labels[$o.status]|escape:'html':'UTF-8'}{else}{$o.status|escape:'html':'UTF-8'}{/if}
+            </span>
+          </td>
+          <td>
+            <span class="ts-badge ts-eligibility-{$o.eligibility_status|escape:'html':'UTF-8'}">
+              {if isset($ts_eligibility_labels[$o.eligibility_status])}{$ts_eligibility_labels[$o.eligibility_status]|escape:'html':'UTF-8'}{else}{$o.eligibility_status|escape:'html':'UTF-8'}{/if}
+            </span>
+          </td>
           <td>
             {if $o.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizasolidarity.Admin'}</span>
             {else}<span class="ts-badge ts-info">{l s='No' d='Modules.Twizasolidarity.Admin'}</span>{/if}
           </td>
-          <td>{$o.updated_at|escape:'html':'UTF-8'}</td>
+          <td class="ts-date"><span>{$o.updated_at|substr:0:10|escape:'html':'UTF-8'}</span> <small class="ts-muted">{$o.updated_at|substr:11:5|escape:'html':'UTF-8'}</small></td>
           <td>
             <a class="btn btn-default btn-xs" href="{$ts_link|escape:'html':'UTF-8'}&amp;edit={$o.id_ts_cooperative_product_offer|intval}">
               <i class="icon-edit"></i> {l s='Edit' d='Modules.Twizasolidarity.Admin'}
@@ -144,6 +174,46 @@
       {/foreach}
     </tbody>
   </table>
+  </div>
+
+  {* The pager states the window before it offers to move it: a reader who
+     filtered down to eleven offers needs to see that it is eleven, not to
+     count the rows. Every active filter travels in the links, so page two
+     is page two of the same search. *}
+  <div class="ts-pager">
+    {* Silent when there is nothing: the table already says so in the row
+       where the reader is looking, and saying it twice reads as two
+       different answers. *}
+    <span class="ts-pager-state">
+      {if $ts_count > 0}
+        {l s='Offers %first% to %last% of %total%' sprintf=['%first%' => ($ts_page - 1) * $ts_page_size + 1, '%last%' => ($ts_page - 1) * $ts_page_size + $ts_shown, '%total%' => $ts_count] d='Modules.Twizasolidarity.Admin'}
+      {/if}
+    </span>
+
+    {if $ts_page_count > 1}
+      <span class="ts-pager-nav">
+        {if $ts_page > 1}
+          <a class="btn btn-default btn-sm" href="{$ts_page_url|escape:'html':'UTF-8'}&amp;ts_page={$ts_page - 1}">
+            {l s='Previous' d='Modules.Twizasolidarity.Admin'}
+          </a>
+        {else}
+          <span class="btn btn-default btn-sm disabled">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</span>
+        {/if}
+
+        <span class="ts-pager-page">
+          {l s='Page %page% of %pages%' sprintf=['%page%' => $ts_page, '%pages%' => $ts_page_count] d='Modules.Twizasolidarity.Admin'}
+        </span>
+
+        {if $ts_page < $ts_page_count}
+          <a class="btn btn-default btn-sm" href="{$ts_page_url|escape:'html':'UTF-8'}&amp;ts_page={$ts_page + 1}">
+            {l s='Next' d='Modules.Twizasolidarity.Admin'}
+          </a>
+        {else}
+          <span class="btn btn-default btn-sm disabled">{l s='Next' d='Modules.Twizasolidarity.Admin'}</span>
+        {/if}
+      </span>
+    {/if}
+  </div>
 
   <p class="help-block">
     {l s='There is no delete action for an offer. Archiving keeps the record and its price history, which stock batches and settlements will depend on.' d='Modules.Twizasolidarity.Admin'}
@@ -980,3 +1050,5 @@
     {/if}
   </div>
 {/if}
+
+</div>
