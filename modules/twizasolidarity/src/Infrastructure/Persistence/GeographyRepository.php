@@ -251,18 +251,74 @@ class GeographyRepository
     /* ═══════════════════════════ Cities ═══════════════════════════ */
 
     /** @return array<int, array<string, mixed>> */
-    public function listCities(int $idLang, int $idRegion = 0, int $idProvince = 0, bool $onlyActive = false): array
+    /**
+     * The WHERE clauses a city filter set produces.
+     *
+     * Shared by the listing and by the count beneath its pager, so the two
+     * can never disagree about how many cities the reader is looking at.
+     *
+     * @return string[]
+     */
+    private function cityWhere(int $idRegion, int $idProvince, bool $onlyActive, string $search): array
     {
         $where = [];
+
         if ($idRegion > 0) {
             $where[] = 'c.`id_ts_geo_region` = ' . (int) $idRegion;
         }
+
         if ($idProvince > 0) {
             $where[] = 'c.`id_ts_geo_province` = ' . (int) $idProvince;
         }
+
         if ($onlyActive) {
             $where[] = 'c.`active` = 1';
         }
+
+        /* The name is searched in the language being read AND in every other
+           one: a Moroccan city is looked up by whichever of its names comes
+           to mind, and an operator reading the French back office still types
+           the Arabic name they were given on the phone. */
+        if ($search !== '') {
+            $term = pSQL($search);
+            $where[] = '(cl.`name` LIKE \'%' . $term . '%\''
+                . ' OR EXISTS (SELECT 1 FROM `' . $this->t(self::TABLE_CITY_LANG) . '` s'
+                . ' WHERE s.`id_ts_geo_city` = c.`id_ts_geo_city`'
+                . ' AND s.`name` LIKE \'%' . $term . '%\'))';
+        }
+
+        return $where;
+    }
+
+    /** How many cities match, without reading them. */
+    public function countCities(
+        int $idLang,
+        int $idRegion = 0,
+        int $idProvince = 0,
+        bool $onlyActive = false,
+        string $search = ''
+    ): int {
+        $where = $this->cityWhere($idRegion, $idProvince, $onlyActive, $search);
+
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*)
+             FROM `' . $this->t(self::TABLE_CITY) . '` c
+             LEFT JOIN `' . $this->t(self::TABLE_CITY_LANG) . '` cl
+                 ON cl.`id_ts_geo_city` = c.`id_ts_geo_city` AND cl.`id_lang` = ' . (int) $idLang
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+        );
+    }
+
+    public function listCities(
+        int $idLang,
+        int $idRegion = 0,
+        int $idProvince = 0,
+        bool $onlyActive = false,
+        string $search = '',
+        int $limit = 0,
+        int $offset = 0
+    ): array {
+        $where = $this->cityWhere($idRegion, $idProvince, $onlyActive, $search);
 
         $sql = 'SELECT c.*, cl.`name`, rl.`name` AS region_name, pl.`name` AS province_name
                 FROM `' . $this->t(self::TABLE_CITY) . '` c
@@ -273,7 +329,8 @@ class GeographyRepository
                 LEFT JOIN `' . $this->t(self::TABLE_PROVINCE_LANG) . '` pl
                     ON pl.`id_ts_geo_province` = c.`id_ts_geo_province` AND pl.`id_lang` = ' . (int) $idLang
             . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-            . ' ORDER BY c.`position` ASC, c.`id_ts_geo_city` ASC';
+            . ' ORDER BY c.`position` ASC, c.`id_ts_geo_city` ASC'
+            . ($limit > 0 ? ' LIMIT ' . (int) $limit . ' OFFSET ' . max(0, (int) $offset) : '');
 
         $rows = $this->db->executeS($sql);
 
