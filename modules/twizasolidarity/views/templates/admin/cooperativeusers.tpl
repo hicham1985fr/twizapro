@@ -125,10 +125,49 @@
   <div class="panel">
     <div class="panel-heading">
       <i class="icon-list"></i> {l s='Memberships' d='Modules.Twizasolidarity.Admin'}
-      <span class="badge">{$ts_total_count|intval}</span>
+      <span class="badge">{$ts_member_total|intval}</span>
     </div>
 
-    {if $ts_memberships|@count == 0}
+    <p class="ts-intro">
+      {l s='"Active, but does not resolve" means the membership itself is fine and the cooperative is not yet approved, verified and active. The account cannot open its space until the cooperative is.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+
+    {* Nothing narrowed this list and nothing stopped it, so handing one
+       cooperative its account meant scrolling past a hundred others. The
+       filter takes an exact customer id or a cooperative — never an email
+       and never a person's name, because granting must stay deliberate. *}
+    <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filters">
+      <input type="hidden" name="controller" value="AdminTsCooperativeUsers" />
+      <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+
+      <input type="text" class="form-control" name="filter_cooperative"
+             placeholder="{l s='Cooperative code or name' d='Modules.Twizasolidarity.Admin'}"
+             value="{$ts_member_filters.cooperative|escape:'html':'UTF-8'}" />
+
+      <input type="number" min="1" class="form-control" name="filter_customer"
+             placeholder="{l s='Customer ID' d='Modules.Twizasolidarity.Admin'}"
+             value="{if $ts_member_filters.id_customer}{$ts_member_filters.id_customer|intval}{/if}" />
+
+      <select class="form-control" name="filter_state">
+        <option value="">{l s='Any state' d='Modules.Twizasolidarity.Admin'}</option>
+        <option value="active"{if $ts_member_filters.state == 'active'} selected="selected"{/if}>{l s='Active' d='Modules.Twizasolidarity.Admin'}</option>
+        <option value="revoked"{if $ts_member_filters.state == 'revoked'} selected="selected"{/if}>{l s='Revoked' d='Modules.Twizasolidarity.Admin'}</option>
+      </select>
+
+      <button type="submit" class="btn btn-default">
+        <i class="icon-search"></i> {l s='Filter' d='Modules.Twizasolidarity.Admin'}
+      </button>
+
+      {if $ts_member_filters.cooperative || $ts_member_filters.id_customer || $ts_member_filters.state}
+        <a class="btn btn-default" href="{$ts_form_action|escape:'html':'UTF-8'}">{l s='Clear' d='Modules.Twizasolidarity.Admin'}</a>
+      {/if}
+    </form>
+
+    {* Two different silences. "Nothing has been granted yet" is the
+       expected state of a new install; "nothing matches" is a filter the
+       reader can clear. Telling the second as the first sends somebody
+       looking for a membership that is one click away. *}
+    {if $ts_member_total == 0 && !$ts_member_filters.cooperative && !$ts_member_filters.id_customer && !$ts_member_filters.state}
       <p class="ts-empty">
         {l s='No cooperative account exists yet. That is the expected state until somebody is deliberately given one.' d='Modules.Twizasolidarity.Admin'}
       </p>
@@ -147,7 +186,12 @@
         <tbody>
           {foreach from=$ts_memberships item=m}
             <tr>
-              <td>#{$m.id_customer|intval}</td>
+              <td class="ts-account">
+                <span class="ts-account-id">#{$m.id_customer|intval}</span>
+                {if $m.customer_name}<span class="ts-account-name">{$m.customer_name|escape:'html':'UTF-8'}</span>{/if}
+                {if !$m.customer_active}<span class="badge badge-warning">{l s='Account disabled' d='Modules.Twizasolidarity.Admin'}</span>{/if}
+                {if $m.customer_email}<div><code class="ts-origin">{$m.customer_email|escape:'html':'UTF-8'}</code></div>{/if}
+              </td>
               <td>
                 {$m.cooperative_code|escape:'html':'UTF-8'}
                 <small class="text-muted">{$m.cooperative_name|escape:'html':'UTF-8'}</small>
@@ -159,15 +203,20 @@
                   {if $m.revoked_at}<small>{$m.revoked_at|escape:'html':'UTF-8'}</small>{/if}
                   {if $m.revoke_reason}<small class="text-muted">{$m.revoke_reason|escape:'html':'UTF-8'}</small>{/if}
                 {elseif !$m.resolves}
-                  <span class="badge badge-warning">{l s='Active, but does not resolve' d='Modules.Twizasolidarity.Admin'}</span>
-                  <small class="text-muted">{l s='The cooperative is not approved, verified and active.' d='Modules.Twizasolidarity.Admin'}</small>
+                  {* The reason was printed in full on every one of these rows,
+                     and it is the same sentence each time. It is stated once,
+                     above the table. *}
+                  <span class="badge badge-warning">{l s='Does not resolve' d='Modules.Twizasolidarity.Admin'}</span>
                 {else}
                   <span class="badge badge-success">{l s='Active' d='Modules.Twizasolidarity.Admin'}</span>
                 {/if}
               </td>
               <td>
                 {$m.granted_at|escape:'html':'UTF-8'}
-                <small class="text-muted">{l s='by employee' d='Modules.Twizasolidarity.Admin'} #{$m.granted_by|intval}</small>
+                <small class="text-muted">
+                  {l s='by employee' d='Modules.Twizasolidarity.Admin'}
+                  {if $m.granted_by_name}{$m.granted_by_name|escape:'html':'UTF-8'}{else}#{$m.granted_by|intval}{/if}
+                </small>
               </td>
               {if $ts_can_edit}
                 <td class="text-right">
@@ -194,9 +243,39 @@
                 </td>
               {/if}
             </tr>
+          {foreachelse}
+            <tr><td colspan="6">{l s='No membership matches these filters.' d='Modules.Twizasolidarity.Admin'}</td></tr>
           {/foreach}
         </tbody>
       </table>
+
+      <div class="ts-pager">
+        <span class="ts-pager-state">
+          {if $ts_member_total > 0}
+            {l s='Memberships %first% to %last% of %total%' sprintf=['%first%' => ($ts_member_page - 1) * $ts_member_page_size + 1, '%last%' => ($ts_member_page - 1) * $ts_member_page_size + $ts_member_shown, '%total%' => $ts_member_total] d='Modules.Twizasolidarity.Admin'}
+          {/if}
+        </span>
+
+        {if $ts_member_pages > 1}
+          <span class="ts-pager-nav">
+            {if $ts_member_page > 1}
+              <a class="btn btn-default btn-sm" href="{$ts_member_page_url|escape:'html':'UTF-8'}&amp;member_page={$ts_member_page - 1}">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</a>
+            {else}
+              <span class="btn btn-default btn-sm disabled">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</span>
+            {/if}
+
+            <span class="ts-pager-page">
+              {l s='Page %page% of %pages%' sprintf=['%page%' => $ts_member_page, '%pages%' => $ts_member_pages] d='Modules.Twizasolidarity.Admin'}
+            </span>
+
+            {if $ts_member_page < $ts_member_pages}
+              <a class="btn btn-default btn-sm" href="{$ts_member_page_url|escape:'html':'UTF-8'}&amp;member_page={$ts_member_page + 1}">{l s='Next' d='Modules.Twizasolidarity.Admin'}</a>
+            {else}
+              <span class="btn btn-default btn-sm disabled">{l s='Next' d='Modules.Twizasolidarity.Admin'}</span>
+            {/if}
+          </span>
+        {/if}
+      </div>
     {/if}
   </div>
 
@@ -243,9 +322,39 @@
               </td>
               <td><small>{$e.reason|escape:'html':'UTF-8'}</small></td>
             </tr>
+          {foreachelse}
+            <tr><td colspan="6">{l s='No membership matches these filters.' d='Modules.Twizasolidarity.Admin'}</td></tr>
           {/foreach}
         </tbody>
       </table>
+
+      <div class="ts-pager">
+        <span class="ts-pager-state">
+          {if $ts_member_total > 0}
+            {l s='Memberships %first% to %last% of %total%' sprintf=['%first%' => ($ts_member_page - 1) * $ts_member_page_size + 1, '%last%' => ($ts_member_page - 1) * $ts_member_page_size + $ts_member_shown, '%total%' => $ts_member_total] d='Modules.Twizasolidarity.Admin'}
+          {/if}
+        </span>
+
+        {if $ts_member_pages > 1}
+          <span class="ts-pager-nav">
+            {if $ts_member_page > 1}
+              <a class="btn btn-default btn-sm" href="{$ts_member_page_url|escape:'html':'UTF-8'}&amp;member_page={$ts_member_page - 1}">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</a>
+            {else}
+              <span class="btn btn-default btn-sm disabled">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</span>
+            {/if}
+
+            <span class="ts-pager-page">
+              {l s='Page %page% of %pages%' sprintf=['%page%' => $ts_member_page, '%pages%' => $ts_member_pages] d='Modules.Twizasolidarity.Admin'}
+            </span>
+
+            {if $ts_member_page < $ts_member_pages}
+              <a class="btn btn-default btn-sm" href="{$ts_member_page_url|escape:'html':'UTF-8'}&amp;member_page={$ts_member_page + 1}">{l s='Next' d='Modules.Twizasolidarity.Admin'}</a>
+            {else}
+              <span class="btn btn-default btn-sm disabled">{l s='Next' d='Modules.Twizasolidarity.Admin'}</span>
+            {/if}
+          </span>
+        {/if}
+      </div>
     {/if}
   </div>
 

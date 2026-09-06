@@ -68,8 +68,15 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
         $this->meta_title = $this->module->t('Cooperative accounts');
     }
 
+    /** How many memberships one page of the list holds. */
+    private const PAGE_SIZE = 50;
+
     public function initPageHeaderToolbar()
     {
+        /* `display = 'view'` titles the page after the ACTION it performs —
+           the heading read "Afficher". The screen names itself. */
+        $this->page_header_toolbar_title = $this->module->t('Cooperative accounts');
+
         $this->page_header_toolbar_btn = [];
         parent::initPageHeaderToolbar();
     }
@@ -192,11 +199,48 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
         $this->confirmations[] = $this->module->t('Role changed.');
     }
 
+    /**
+     * The screen's URL with the membership filters kept, ready for a page.
+     *
+     * @param array<string, mixed> $filters
+     */
+    private function memberPageUrl(array $filters): string
+    {
+        $url = self::$currentIndex . '&token=' . $this->token;
+
+        foreach ($filters as $key => $value) {
+            if ($value === '' || $value === null || $value === false || $value === 0) {
+                continue;
+            }
+
+            $url .= '&filter_' . $key . '=' . urlencode((string) $value);
+        }
+
+        return $url;
+    }
+
     /* ═══════════════════════════ View ═══════════════════════════ */
 
     public function renderView()
     {
-        $memberships = $this->users->listForAdministration();
+        /* One hundred and ninety-six memberships arrived in one table, under
+           a hidden cap of two hundred that would have truncated silently on
+           the day a two-hundred-and-first was granted. */
+        $filters = [
+            'cooperative' => trim((string) Tools::getValue('filter_cooperative')),
+            'id_customer' => (int) Tools::getValue('filter_customer'),
+            'state' => (string) Tools::getValue('filter_state'),
+        ];
+
+        $total = $this->users->countForAdministration($filters);
+        $pageCount = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($pageCount, max(1, (int) Tools::getValue('member_page', 1)));
+
+        $memberships = $this->users->listForAdministration(
+            $filters,
+            self::PAGE_SIZE,
+            ($page - 1) * self::PAGE_SIZE
+        );
         $roleLabels = CooperativeRole::labels();
 
         $rows = [];
@@ -213,6 +257,14 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
                 'active' => (int) $row['active'] === 1 && $row['revoked_at'] === null,
                 'granted_at' => (string) $row['granted_at'],
                 'granted_by' => (int) $row['granted_by_employee'],
+                /* An employee number is not an answer to "who did this?". */
+                'granted_by_name' => trim(((string) ($row['employee_firstname'] ?? ''))
+                    . ' ' . ((string) ($row['employee_lastname'] ?? ''))),
+                /* The address IS the account this screen exists to hand over. */
+                'customer_email' => (string) ($row['customer_email'] ?? ''),
+                'customer_name' => trim(((string) ($row['customer_firstname'] ?? ''))
+                    . ' ' . ((string) ($row['customer_lastname'] ?? ''))),
+                'customer_active' => (int) ($row['customer_active'] ?? 0) === 1,
                 'revoked_at' => (string) ($row['revoked_at'] ?? ''),
                 'revoke_reason' => (string) ($row['revoke_reason'] ?? ''),
                 /* Why this membership would not resolve today, if it would not.
@@ -228,6 +280,13 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
 
         $this->context->smarty->assign([
             'ts_memberships' => $rows,
+            'ts_member_total' => $total,
+            'ts_member_shown' => count($rows),
+            'ts_member_page' => $page,
+            'ts_member_pages' => $pageCount,
+            'ts_member_page_size' => self::PAGE_SIZE,
+            'ts_member_filters' => $filters,
+            'ts_member_page_url' => $this->memberPageUrl($filters),
             'ts_cooperatives' => $this->cooperatives->search(
                 (int) Configuration::get('PS_LANG_DEFAULT'), ['status' => 'approved']),
             'ts_roles' => array_map(function (string $label): string {

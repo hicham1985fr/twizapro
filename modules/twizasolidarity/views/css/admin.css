@@ -352,3 +352,14 @@
     white-space: nowrap;
     font-size: 12px;
 }
+
+/* The account cell: an id, a name, and the address that IS the login. Kept
+   to two lines so a page of fifty stays a page rather than a scroll. */
+.ts-admin .ts-account-id { font-weight: 600; }
+
+.ts-admin .ts-account-name {
+    margin-inline-start: 6px;
+    color: #6c868e;
+}
+
+.ts-admin .ts-account code { font-size: 11px; }
