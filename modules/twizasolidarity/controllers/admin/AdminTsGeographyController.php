@@ -48,8 +48,15 @@ class AdminTsGeographyController extends ModuleAdminController
         $this->meta_title = $this->module->t('Geography');
     }
 
+    /** How many cities one page of the list holds. */
+    private const CITY_PAGE_SIZE = 50;
+
     public function initPageHeaderToolbar()
     {
+        /* `display = 'view'` titles the page after the ACTION it performs —
+           the heading read "Afficher". The screen names itself. */
+        $this->page_header_toolbar_title = $this->module->t('Geography');
+
         $this->page_header_toolbar_btn = [];
         parent::initPageHeaderToolbar();
     }
@@ -486,7 +493,33 @@ class AdminTsGeographyController extends ModuleAdminController
         }
         unset($province);
 
-        $cities = $this->repository->listCities($idLang, $filterRegion, $filterProvince);
+        /* ┌──────────────────────────────────────────────────────────────┐
+           │  ONE THOUSAND EIGHT HUNDRED CITIES WERE ARRIVING AT ONCE.     │
+           │                                                              │
+           │  Sixty thousand pixels of table, no way to search it, and     │
+           │  two usage COUNT queries per row — three thousand six hundred │
+           │  of them on every load. A page of fifty answers the same      │
+           │  questions and asks a hundred.                               │
+           └──────────────────────────────────────────────────────────────┘ */
+        $citySearch = trim((string) Tools::getValue('filter_city'));
+        $cityTotal = $this->repository->countCities(
+            $idLang, $filterRegion, $filterProvince, false, $citySearch);
+        $cityPages = max(1, (int) ceil($cityTotal / self::CITY_PAGE_SIZE));
+
+        /* Out of range is corrected, not refused: narrowing the filter while
+           page 12 sits in the URL must still show cities. */
+        $cityPage = min($cityPages, max(1, (int) Tools::getValue('city_page', 1)));
+
+        $cities = $this->repository->listCities(
+            $idLang,
+            $filterRegion,
+            $filterProvince,
+            false,
+            $citySearch,
+            self::CITY_PAGE_SIZE,
+            ($cityPage - 1) * self::CITY_PAGE_SIZE
+        );
+
         foreach ($cities as &$city) {
             $city['usage'] = $this->repository->cityUsage((int) $city['id_ts_geo_city']);
             $city['is_used'] = GeographyRepository::isUsed($city['usage']);
@@ -528,6 +561,13 @@ class AdminTsGeographyController extends ModuleAdminController
             'ts_regions' => $regions,
             'ts_provinces' => $provinces,
             'ts_cities' => $cities,
+            'ts_city_total' => $cityTotal,
+            'ts_city_shown' => count($cities),
+            'ts_city_page' => $cityPage,
+            'ts_city_pages' => $cityPages,
+            'ts_city_page_size' => self::CITY_PAGE_SIZE,
+            'ts_city_search' => $citySearch,
+            'ts_city_page_url' => $this->cityPageUrl($filterRegion, $filterProvince, $citySearch),
             'ts_area_types' => $areaTypes,
             'ts_filter_region' => $filterRegion,
             'ts_filter_province' => $filterProvince,
@@ -543,6 +583,31 @@ class AdminTsGeographyController extends ModuleAdminController
         return $this->context->smarty->fetch(
             _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/geography.tpl'
         );
+    }
+
+    /**
+     * The screen's URL with the city filters kept, ready for a page number.
+     *
+     * A pager that drops the filters returns the reader to page 1 of all
+     * 1 803 cities — the one place they had just escaped.
+     */
+    private function cityPageUrl(int $idRegion, int $idProvince, string $search): string
+    {
+        $url = self::$currentIndex . '&token=' . $this->token;
+
+        if ($idRegion > 0) {
+            $url .= '&filter_region=' . $idRegion;
+        }
+
+        if ($idProvince > 0) {
+            $url .= '&filter_province=' . $idProvince;
+        }
+
+        if ($search !== '') {
+            $url .= '&filter_city=' . urlencode($search);
+        }
+
+        return $url;
     }
 
     public function setMedia($isNewTheme = false)

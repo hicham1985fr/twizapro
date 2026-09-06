@@ -267,7 +267,31 @@
 
   {* ─────────────────────────── Cities ─────────────────────────── *}
   <div class="panel">
-    <div class="panel-heading"><i class="icon-building"></i> {l s='Cities' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_cities|@count}</span></div>
+    <div class="panel-heading"><i class="icon-building"></i> {l s='Cities' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_city_total|intval}</span></div>
+
+    {* Eighteen hundred cities used to arrive in one table. Nothing here
+       narrowed them and nothing stopped them, so finding one meant
+       scrolling sixty thousand pixels. *}
+    <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filters">
+      <input type="hidden" name="controller" value="AdminTsGeography" />
+      <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+      <input type="hidden" name="filter_region" value="{$ts_filter_region|intval}" />
+      <input type="hidden" name="filter_province" value="{$ts_filter_province|intval}" />
+
+      <input type="text" class="form-control" name="filter_city"
+             placeholder="{l s='City name' d='Modules.Twizasolidarity.Admin'}"
+             value="{$ts_city_search|escape:'html':'UTF-8'}" />
+
+      <button type="submit" class="btn btn-default">
+        <i class="icon-search"></i> {l s='Search' d='Modules.Twizasolidarity.Admin'}
+      </button>
+
+      {if $ts_city_search}
+        <a class="btn btn-default" href="{$ts_form_action|escape:'html':'UTF-8'}">
+          {l s='Clear' d='Modules.Twizasolidarity.Admin'}
+        </a>
+      {/if}
+    </form>
 
     <div class="table-responsive">
       <table class="table ts-table">
@@ -323,10 +347,44 @@
             </td>
           </tr>
         {foreachelse}
-          <tr><td colspan="7">{l s='No city yet. Add one below.' d='Modules.Twizasolidarity.Admin'}</td></tr>
+          <tr><td colspan="7">
+            {if $ts_city_search}
+              {l s='No city matches this search.' d='Modules.Twizasolidarity.Admin'}
+            {else}
+              {l s='No city yet. Add one below.' d='Modules.Twizasolidarity.Admin'}
+            {/if}
+          </td></tr>
         {/foreach}
         </tbody>
       </table>
+    </div>
+
+    <div class="ts-pager">
+      <span class="ts-pager-state">
+        {if $ts_city_total > 0}
+          {l s='Cities %first% to %last% of %total%' sprintf=['%first%' => ($ts_city_page - 1) * $ts_city_page_size + 1, '%last%' => ($ts_city_page - 1) * $ts_city_page_size + $ts_city_shown, '%total%' => $ts_city_total] d='Modules.Twizasolidarity.Admin'}
+        {/if}
+      </span>
+
+      {if $ts_city_pages > 1}
+        <span class="ts-pager-nav">
+          {if $ts_city_page > 1}
+            <a class="btn btn-default btn-sm" href="{$ts_city_page_url|escape:'html':'UTF-8'}&amp;city_page={$ts_city_page - 1}">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</a>
+          {else}
+            <span class="btn btn-default btn-sm disabled">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</span>
+          {/if}
+
+          <span class="ts-pager-page">
+            {l s='Page %page% of %pages%' sprintf=['%page%' => $ts_city_page, '%pages%' => $ts_city_pages] d='Modules.Twizasolidarity.Admin'}
+          </span>
+
+          {if $ts_city_page < $ts_city_pages}
+            <a class="btn btn-default btn-sm" href="{$ts_city_page_url|escape:'html':'UTF-8'}&amp;city_page={$ts_city_page + 1}">{l s='Next' d='Modules.Twizasolidarity.Admin'}</a>
+          {else}
+            <span class="btn btn-default btn-sm disabled">{l s='Next' d='Modules.Twizasolidarity.Admin'}</span>
+          {/if}
+        </span>
+      {/if}
     </div>
 
     {if $ts_can_edit}
