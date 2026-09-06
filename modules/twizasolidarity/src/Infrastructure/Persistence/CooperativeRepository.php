@@ -74,7 +74,9 @@ class CooperativeRepository
         if (!empty($filters['verification'])) {
             $where[] = 'c.`verification_status` = \'' . pSQL((string) $filters['verification']) . '\'';
         }
-        if (isset($filters['active']) && $filters['active'] !== '' && $filters['active'] !== null) {
+        if (isset($filters['active']) && $filters['active'] !== '' && $filters['active'] !== null
+            && $filters['active'] !== false
+        ) {
             $where[] = 'c.`active` = ' . ((int) $filters['active'] ? 1 : 0);
         }
 

@@ -95,7 +95,9 @@ class SalesPointRepository
         if (!empty($filters['status'])) {
             $where[] = 'sp.`status` = \'' . pSQL((string) $filters['status']) . '\'';
         }
-        if (isset($filters['active']) && $filters['active'] !== '' && $filters['active'] !== null) {
+        if (isset($filters['active']) && $filters['active'] !== '' && $filters['active'] !== null
+            && $filters['active'] !== false
+        ) {
             $where[] = 'sp.`active` = ' . ((int) $filters['active'] ? 1 : 0);
         }
         if (!empty($filters['capability']) && Capabilities::isValid((string) $filters['capability'])) {
