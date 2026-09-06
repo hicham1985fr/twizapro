@@ -6793,6 +6793,26 @@
         <source>A CLI command calls a repository method that does not exist</source>
         <target>Une commande CLI appelle une méthode de dépôt qui n'existe pas</target>
       </trans-unit>
+      <trans-unit id="fc01686bcafa21793ca06e76a8bb58bd359af0d9" resname="not negotiated">
+        <source>not negotiated</source>
+        <target>non négocié</target>
+      </trans-unit>
+      <trans-unit id="34e8ec884e33c064e0a498d3bd4d39bdf91ab8e4" resname="Offers %first% to %last% of %total%">
+        <source>Offers %first% to %last% of %total%</source>
+        <target>Offres %first% à %last% sur %total%</target>
+      </trans-unit>
+      <trans-unit id="40ed338db7fa9e66bfb2fa0c1d10ecc2f19a8487" resname="Page %page% of %pages%">
+        <source>Page %page% of %pages%</source>
+        <target>Page %page% sur %pages%</target>
+      </trans-unit>
+      <trans-unit id="50f94286ba30706a19070d3ec0a0c8d34d6cf6eb" resname="Previous">
+        <source>Previous</source>
+        <target>Précédente</target>
+      </trans-unit>
+      <trans-unit id="bc981983e7f547dc62e19a1e383acfe00782a6d5" resname="Next">
+        <source>Next</source>
+        <target>Suivante</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
