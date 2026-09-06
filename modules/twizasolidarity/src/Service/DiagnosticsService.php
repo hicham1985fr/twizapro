@@ -144,8 +144,11 @@ class DiagnosticsService
         );
         $rows[] = $this->row(
             $this->t('Retained tables'),
-            $retained['tables'] === [] ? $this->t('None') : implode(', ', $retained['tables']),
-            self::STATUS_INFO
+            $retained['tables'] === []
+                ? $this->t('None')
+                : sprintf($this->t('%d tables'), count($retained['tables'])),
+            self::STATUS_INFO,
+            $retained['tables']
         );
 
         $tabCounts = $this->installer->getTabInstaller()->countAllTabRows();
@@ -165,10 +168,21 @@ class DiagnosticsService
         foreach ($tabCounts as $class => $count) {
             $tabSummary[] = $class . ':' . (int) $count;
         }
+        /* Healthy is one row per tab, and saying so is the whole message. The
+           per-tab counts stay available underneath, for the case where it is
+           not healthy and the question becomes "which one?". */
+        $tabsHealthy = $duplicated === [] && $missing === [];
         $rows[] = $this->row(
             $this->t('Back Office tab rows'),
-            implode(' · ', $tabSummary),
-            ($duplicated === [] && $missing === []) ? self::STATUS_OK : self::STATUS_ERROR
+            $tabsHealthy
+                ? sprintf($this->t('%d tabs, one row each'), count($tabCounts))
+                : sprintf(
+                    $this->t('%d duplicated, %d missing'),
+                    count($duplicated),
+                    count($missing)
+                ),
+            $tabsHealthy ? self::STATUS_OK : self::STATUS_ERROR,
+            $tabSummary
         );
 
         /* Reference data — the 12 Moroccan regions. */
@@ -1511,8 +1525,18 @@ class DiagnosticsService
     /**
      * @return array{label:string, value:string, status:string}
      */
-    private function row(string $label, string $value, string $status): array
+    /**
+     * One line of a health panel.
+     *
+     * `$details` carries a list that answers "which ones?" — the table names
+     * behind a count, the tab rows behind an OK. It is deliberately separate
+     * from `$value`: a value that is itself a seventy-four-item list is not a
+     * value, and the page rendered one as a single 1 675-character badge.
+     *
+     * @param string[] $details
+     */
+    private function row(string $label, string $value, string $status, array $details = []): array
     {
-        return ['label' => $label, 'value' => $value, 'status' => $status];
+        return ['label' => $label, 'value' => $value, 'status' => $status, 'details' => $details];
     }
 }
