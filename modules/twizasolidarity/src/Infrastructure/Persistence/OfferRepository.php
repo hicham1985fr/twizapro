@@ -58,11 +58,17 @@ final class OfferRepository
     /* ═══════════════════════════ Reads ═══════════════════════════ */
 
     /**
+     * The WHERE clauses one filter set produces.
+     *
+     * Extracted so that counting the matches and reading a page of them ask
+     * the same question. A count built from a second, hand-kept copy of these
+     * conditions is a pager that lies on the day the two drift apart.
+     *
      * @param array<string, mixed> $filters
      *
-     * @return array<int, array<string, mixed>>
+     * @return string[]
      */
-    public function search(int $idLang, array $filters = []): array
+    private function whereClauses(array $filters): array
     {
         $where = ['1'];
 
@@ -93,7 +99,20 @@ final class OfferRepository
             $where[] = 'o.`eligibility_status` = \'' . pSQL((string) $filters['eligibility']) . '\'';
         }
 
-        if (isset($filters['active']) && $filters['active'] !== '') {
+        /* ┌──────────────────────────────────────────────────────────────┐
+           │  ABSENT IS NOT "INACTIVE".                                    │
+           │                                                              │
+           │  Tools::getValue() answers FALSE for a parameter that was    │
+           │  never sent, and false passes a `!== ''` test. So the first  │
+           │  load of the screen — no query string at all — was read as   │
+           │  "active = 0" and the list quietly showed inactive rows      │
+           │  only. On the offers screen that hid every active offer for  │
+           │  as long as the screen has existed: 906 of 909 were listed   │
+           │  and the count looked complete.                              │
+           └──────────────────────────────────────────────────────────────┘ */
+        if (isset($filters['active']) && $filters['active'] !== '' && $filters['active'] !== null
+            && $filters['active'] !== false
+        ) {
             $where[] = 'o.`active` = ' . ((int) $filters['active'] === 1 ? 1 : 0);
         }
 
@@ -107,6 +126,47 @@ final class OfferRepository
             $where[] = '(o.`id_product_attribute` > 0 AND (pa.`id_product_attribute` IS NULL'
                 . ' OR pa.`id_product` <> o.`id_product`))';
         }
+
+        return $where;
+    }
+
+    /**
+     * How many offers match, without reading them.
+     *
+     * The screen listed all nine hundred and six of them in one table because
+     * nothing here could answer "how many?" cheaply. It can now, so the list
+     * can be a page and still say what it is a page of.
+     *
+     * @param array<string, mixed> $filters
+     */
+    public function countMatching(int $idLang, array $filters = []): int
+    {
+        $where = $this->whereClauses($filters);
+
+        /* The joins are the search's, because the filters reach through them:
+           a term matches a product name, a flag matches a missing product. */
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*)
+             FROM `' . $this->t(self::TABLE) . '` o
+             LEFT JOIN `' . $this->t('ts_cooperative') . '` c
+                 ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+             LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
+             LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
+                 ON pl.`id_product` = o.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
+             LEFT JOIN `' . _DB_PREFIX_ . 'product_attribute` pa
+                 ON pa.`id_product_attribute` = o.`id_product_attribute`
+             WHERE ' . implode(' AND ', $where)
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function search(int $idLang, array $filters = [], int $limit = 0, int $offset = 0): array
+    {
+        $where = $this->whereClauses($filters);
 
         /* The SELECT below also aliases the factual row shape
            `OfferSupplyEligibility` requires, under exactly its names.
@@ -137,6 +197,7 @@ final class OfferRepository
                  ON pa.`id_product_attribute` = o.`id_product_attribute`
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY o.`updated_at` DESC, o.`id_ts_cooperative_product_offer` DESC'
+            . ($limit > 0 ? ' LIMIT ' . (int) $limit . ' OFFSET ' . max(0, (int) $offset) : '')
         );
 
         /* ADMINISTRATIVE VISIBILITY IS NOT OPERATIONAL ELIGIBILITY.
