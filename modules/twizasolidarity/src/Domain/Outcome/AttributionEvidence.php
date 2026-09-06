@@ -68,6 +68,24 @@ final class AttributionEvidence
         return [self::HIGH, self::MEDIUM, self::LOW, self::INSUFFICIENT];
     }
 
+    /**
+     * How strong the record is, said in words.
+     *
+     * "evidence: high" told a French-reading operator nothing they could act
+     * on; "preuve suffisante" does.
+     *
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::HIGH => 'Strong evidence',
+            self::MEDIUM => 'Some evidence',
+            self::LOW => 'Weak evidence',
+            self::INSUFFICIENT => 'Not enough to name anyone',
+        ];
+    }
+
     public static function isValid(?string $value): bool
     {
         return $value !== null && in_array($value, self::all(), true);

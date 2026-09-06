@@ -96,6 +96,35 @@ final class OutcomeFact
             self::RETURNED, self::REFUNDED, self::NOT_OBSERVABLE];
     }
 
+    /**
+     * What each fact is called, for a reader rather than for a comparison.
+     *
+     * The screen printed the stored word — `customer_confirmed` — in the
+     * column an operator reads first. The code stays visible beside it,
+     * because it is what the ledger holds and what a support question will
+     * quote back.
+     *
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::ORDER_PLACED => 'Order placed',
+            self::CUSTOMER_CONTACT_ATTEMPTED => 'Customer contact attempted',
+            self::CUSTOMER_CONFIRMED => 'Customer confirmed',
+            self::PREPARATION_STARTED => 'Preparation started',
+            self::GOODS_COLLECTED => 'Goods collected',
+            self::DISPATCHED => 'Dispatched',
+            self::DELIVERED => 'Delivered',
+            self::PAYMENT_COLLECTED => 'Payment collected',
+            self::ORDER_CLOSED => 'Order closed',
+            self::CANCELLED => 'Cancelled',
+            self::RETURNED => 'Returned',
+            self::REFUNDED => 'Refunded',
+            self::NOT_OBSERVABLE => 'Nothing observable',
+        ];
+    }
+
     public static function isValid(?string $value): bool
     {
         return $value !== null && in_array($value, self::all(), true);
