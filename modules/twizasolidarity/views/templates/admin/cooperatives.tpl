@@ -98,8 +98,16 @@
             </td>
             <td>{$c.region_name|escape:'html':'UTF-8'}</td>
             <td>{if $c.city_name}{$c.city_name|escape:'html':'UTF-8'}{else}<span class="ts-muted">—</span>{/if}</td>
-            <td><span class="ts-badge ts-status-{$c.status|escape:'html':'UTF-8'}">{$c.status|escape:'html':'UTF-8'}</span></td>
-            <td>{$c.verification_status|escape:'html':'UTF-8'}</td>
+            <td>
+              <span class="ts-badge ts-status-{$c.status|escape:'html':'UTF-8'}">
+                {if isset($ts_status_labels[$c.status])}{$ts_status_labels[$c.status]|escape:'html':'UTF-8'}{else}{$c.status|escape:'html':'UTF-8'}{/if}
+              </span>
+            </td>
+            <td>
+              <span class="ts-badge ts-verification-{$c.verification_status|escape:'html':'UTF-8'}">
+                {if isset($ts_verification_labels[$c.verification_status])}{$ts_verification_labels[$c.verification_status]|escape:'html':'UTF-8'}{else}{$c.verification_status|escape:'html':'UTF-8'}{/if}
+              </span>
+            </td>
             <td>{if $c.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizasolidarity.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
             <td>
               {if !$c.external_source}
@@ -107,10 +115,15 @@
               {elseif $c.external_broken}
                 <span class="ts-badge ts-warning">{l s='Broken' d='Modules.Twizasolidarity.Admin'} ({$c.external_source|escape:'html':'UTF-8'}#{$c.external_id|intval})</span>
               {else}
-                <span class="ts-badge ts-ok">{$c.external_source|escape:'html':'UTF-8'}#{$c.external_id|intval}</span>
+                {* Where this row came from, not a pointer to follow: the
+                   source module was retired on purpose once its 195
+                   cooperatives had been migrated here. A green pill read as
+                   "link healthy", which is a claim about a module that no
+                   longer exists. *}
+                <span class="ts-muted ts-origin">{$c.external_source|escape:'html':'UTF-8'}#{$c.external_id|intval}</span>
               {/if}
             </td>
-            <td>{$c.updated_at|escape:'html':'UTF-8'}</td>
+            <td class="ts-date"><span>{$c.updated_at|substr:0:10|escape:'html':'UTF-8'}</span> <small class="ts-muted">{$c.updated_at|substr:11:5|escape:'html':'UTF-8'}</small></td>
             <td class="text-right ts-row-actions">
               <a class="btn btn-default btn-xs" href="{$ts_form_action|escape:'html':'UTF-8'}&edit={$c.id_ts_cooperative|intval}"><i class="icon-pencil"></i></a>
               {if $ts_can_edit}
@@ -139,6 +152,39 @@
         </tbody>
       </table>
     </div>
+
+    {* The pager states the window before it offers to move it: a reader
+       who filtered down to three cooperatives needs to see that it is
+       three, not count the rows. Every active filter travels in the
+       links, so page two is page two of the same search. *}
+    <div class="ts-pager">
+      <span class="ts-pager-state">
+        {if $ts_count > 0}
+          {l s='Cooperatives %first% to %last% of %total%' sprintf=['%first%' => ($ts_page - 1) * $ts_page_size + 1, '%last%' => ($ts_page - 1) * $ts_page_size + $ts_shown, '%total%' => $ts_count] d='Modules.Twizasolidarity.Admin'}
+        {/if}
+      </span>
+
+      {if $ts_page_count > 1}
+        <span class="ts-pager-nav">
+          {if $ts_page > 1}
+            <a class="btn btn-default btn-sm" href="{$ts_page_url|escape:'html':'UTF-8'}&amp;coop_page={$ts_page - 1}">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</a>
+          {else}
+            <span class="btn btn-default btn-sm disabled">{l s='Previous' d='Modules.Twizasolidarity.Admin'}</span>
+          {/if}
+
+          <span class="ts-pager-page">
+            {l s='Page %page% of %pages%' sprintf=['%page%' => $ts_page, '%pages%' => $ts_page_count] d='Modules.Twizasolidarity.Admin'}
+          </span>
+
+          {if $ts_page < $ts_page_count}
+            <a class="btn btn-default btn-sm" href="{$ts_page_url|escape:'html':'UTF-8'}&amp;coop_page={$ts_page + 1}">{l s='Next' d='Modules.Twizasolidarity.Admin'}</a>
+          {else}
+            <span class="btn btn-default btn-sm disabled">{l s='Next' d='Modules.Twizasolidarity.Admin'}</span>
+          {/if}
+        </span>
+      {/if}
+    </div>
+
     <p class="ts-intro ts-delete-note">
       <i class="icon-info-circle"></i>
       {l s='There is no delete action. Archiving keeps the record and its history, which later phases will depend on.' d='Modules.Twizasolidarity.Admin'}

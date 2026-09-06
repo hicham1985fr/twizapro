@@ -339,3 +339,16 @@
    status columns off the right edge. It wraps inside a bound instead. */
 .ts-admin.ts-offers td:nth-child(3) { max-width: 260px; }
 .ts-admin.ts-offers th:nth-child(7) { min-width: 92px; }
+
+/* Verification state, beside the lifecycle status it is often confused with. */
+.ts-admin .ts-verification-unverified { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-admin .ts-verification-pending    { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-admin .ts-verification-verified   { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-admin .ts-verification-rejected   { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-admin .ts-verification-expired    { background: #ecebef; border-color: #c8c5d0; color: #55506a; }
+
+/* Provenance, not a live link: quiet, and on one line. */
+.ts-admin .ts-origin {
+    white-space: nowrap;
+    font-size: 12px;
+}

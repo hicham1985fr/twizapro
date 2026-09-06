@@ -56,9 +56,17 @@ class AdminTsCooperativesController extends ModuleAdminController
         $this->meta_title = $this->module->t('Cooperatives');
     }
 
+    /** How many cooperatives one page of the list holds. */
+    private const PAGE_SIZE = 50;
+
     public function initPageHeaderToolbar()
     {
         $this->page_header_toolbar_btn = [];
+
+        /* `display = 'view'` titles the page after the ACTION it performs —
+           the heading read "Afficher". The screen names itself. */
+        $this->page_header_toolbar_title = $this->module->t('Cooperatives');
+
         parent::initPageHeaderToolbar();
     }
 
@@ -353,7 +361,22 @@ class AdminTsCooperativesController extends ModuleAdminController
             'broken_link' => (bool) Tools::getValue('filter_broken_link'),
         ];
 
-        $rows = $this->repository->search($idLang, $filters);
+        /* One hundred and ninety-six rows arrived in a single table. The
+           filters above them were already here; what was missing was a
+           floor under the list. */
+        $total = $this->repository->countMatching($idLang, $filters);
+        $pageCount = max(1, (int) ceil($total / self::PAGE_SIZE));
+
+        /* Out of range is corrected, not refused: a filter that narrows the
+           result while page 4 sits in the URL must still show rows. */
+        $page = min($pageCount, max(1, (int) Tools::getValue('coop_page', 1)));
+
+        $rows = $this->repository->search(
+            $idLang,
+            $filters,
+            self::PAGE_SIZE,
+            ($page - 1) * self::PAGE_SIZE
+        );
 
         $languages = [];
         foreach (Language::getLanguages(false) as $language) {
@@ -402,7 +425,19 @@ class AdminTsCooperativesController extends ModuleAdminController
                capability per submission, and no bulk grant anywhere. */
             'ts_capabilities' => $this->capabilityPanel((int) Tools::getValue('id_ts_cooperative')),
             'ts_facts' => $this->factsPanel((int) Tools::getValue('id_ts_cooperative')),
-            'ts_count' => count($rows),
+            'ts_count' => $total,
+            'ts_shown' => count($rows),
+            'ts_page' => $page,
+            'ts_page_count' => $pageCount,
+            'ts_page_size' => self::PAGE_SIZE,
+            'ts_page_url' => $this->pageUrl($filters),
+
+            /* The table printed `draft` and `unverified` — the words the
+               database stores. The catalogues that already fill the filter
+               dropdowns can name them, keyed by code so a row can look one
+               up and the two can never disagree. */
+            'ts_status_labels' => $this->labelMap(CooperativeStatus::labels()),
+            'ts_verification_labels' => $this->labelMap(VerificationStatus::labels()),
             'ts_languages' => $languages,
             'ts_default_lang' => $this->defaultLangId,
             'ts_regions' => $this->geography->listRegions($idLang),
@@ -425,6 +460,47 @@ class AdminTsCooperativesController extends ModuleAdminController
         return $this->context->smarty->fetch(
             _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/cooperatives.tpl'
         );
+    }
+
+    /**
+     * A catalogue keyed by code, for a table cell that looks one value up.
+     *
+     * @param array<string, string> $labels
+     *
+     * @return array<string, string>
+     */
+    private function labelMap(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $value => $label) {
+            $out[$value] = $this->module->t($label);
+        }
+
+        return $out;
+    }
+
+    /**
+     * The list URL with every active filter kept, ready for a page number.
+     *
+     * @param array<string, mixed> $filters
+     */
+    private function pageUrl(array $filters): string
+    {
+        $url = self::$currentIndex . '&token=' . $this->token;
+
+        foreach ($filters as $key => $value) {
+            /* Only absence is dropped. "0" on the active filter means
+               "inactive only", and treating it as empty would silently
+               widen the reader's search on the second page. */
+            if ($value === '' || $value === null || $value === false) {
+                continue;
+            }
+
+            $url .= '&filter_' . $key . '=' . urlencode((string) $value);
+        }
+
+        return $url;
     }
 
     public function setMedia($isNewTheme = false)
