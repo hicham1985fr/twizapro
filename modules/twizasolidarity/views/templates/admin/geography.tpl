@@ -138,7 +138,13 @@
   <div class="panel">
     <div class="panel-heading"><i class="icon-sitemap"></i> {l s='Provinces and prefectures' d='Modules.Twizasolidarity.Admin'} <span class="badge">{$ts_provinces|@count}</span></div>
 
+    {* A GET form REPLACES the query string of its action, so the controller
+       and token carried by $ts_form_action vanished on submit and choosing
+       a region landed the operator on the dashboard. They travel as fields
+       now, which is how the offers screen has always done it. *}
     <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filter-form">
+      <input type="hidden" name="controller" value="AdminTsGeography" />
+      <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
       <label>{l s='Filter by region' d='Modules.Twizasolidarity.Admin'}</label>
       <select name="filter_region" class="form-control ts-inline-select" onchange="this.form.submit();">
         <option value="0">{l s='All regions' d='Modules.Twizasolidarity.Admin'}</option>
