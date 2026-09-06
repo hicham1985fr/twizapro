@@ -649,17 +649,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
     {
         parent::setMedia($isNewTheme);
 
-        /* ┌──────────────────────────────────────────────────────────────────┐
-           │  THE URL CARRIES THE VERSION, OR THE EDIT IS INVISIBLE.          │
-           │                                                                  │
-           │  The host answers this file with `max-age=604800` and caches a   │
-           │  separate compressed copy per Accept-Encoding. A browser asking  │
-           │  for br/zstd kept being handed a week-old body while curl, which │
-           │  asks for none of them, saw the new one — so a stylesheet change │
-           │  looked deployed and was not.                                    │
-           └──────────────────────────────────────────────────────────────────┘ */
-        $this->addCSS(
-            $this->module->getPathUri() . 'views/css/admin.css?v=' . TwizaSolidarity::MODULE_VERSION
-        );
+        /* Stamped with the file's mtime — see TwizaSolidarity::assetUri(). */
+        $this->addCSS($this->module->assetUri('views/css/admin.css'));
     }
 }

@@ -430,6 +430,6 @@ class AdminTsCooperativesController extends ModuleAdminController
     public function setMedia($isNewTheme = false)
     {
         parent::setMedia($isNewTheme);
-        $this->addCSS($this->module->getPathUri() . 'views/css/admin.css');
+        $this->addCSS($this->module->assetUri('views/css/admin.css'));
     }
 }

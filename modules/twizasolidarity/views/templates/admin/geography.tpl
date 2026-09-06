@@ -5,7 +5,7 @@
  * through the guarded path. Seeded regions are never deletable.
  *}
 
-<div class="ts-health ts-geo">
+<div class="ts-admin ts-geo">
 
   <div class="panel">
     <div class="panel-heading"><i class="icon-globe"></i> {l s='Geography' d='Modules.Twizasolidarity.Admin'}</div>

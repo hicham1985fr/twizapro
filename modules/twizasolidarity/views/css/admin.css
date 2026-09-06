@@ -1,37 +1,43 @@
 /*
- * TWIZA Solidarity — Back Office health page.
- * Direction-agnostic: uses logical padding so the Arabic (RTL) back office
+ * TWIZA Solidarity — Back Office screens.
+ *
+ * Every rule is scoped to .ts-admin, the wrapper each of this module's Back
+ * Office templates carries. It used to be .ts-health, named after the first
+ * screen that needed it, and the screens written later simply did not get it:
+ * the offers list used thirty-four of these classes and matched none of them.
+ *
+ * Direction-agnostic: uses logical properties so the Arabic (RTL) back office
  * renders correctly without a separate stylesheet.
  */
 
-.ts-health .panel { margin-bottom: 18px; }
+.ts-admin .panel { margin-bottom: 18px; }
 
-.ts-health .ts-intro {
+.ts-admin .ts-intro {
     color: #6c868e;
     margin: 0 0 12px;
     line-height: 1.6;
 }
 
-.ts-health .ts-inline-help {
+.ts-admin .ts-inline-help {
     display: inline-block;
     margin: 0 10px;
     vertical-align: middle;
     color: #6c868e;
 }
 
-.ts-health .ts-table { margin-bottom: 0; }
+.ts-admin .ts-table { margin-bottom: 0; }
 
-.ts-health .ts-table > tbody > tr > td { vertical-align: middle; }
+.ts-admin .ts-table > tbody > tr > td { vertical-align: middle; }
 
-.ts-health .ts-label {
+.ts-admin .ts-label {
     width: 45%;
     font-weight: 600;
     color: #363a41;
 }
 
-.ts-health .ts-value { width: 55%; }
+.ts-admin .ts-value { width: 55%; }
 
-.ts-health .ts-badge {
+.ts-admin .ts-badge {
     display: inline-block;
     padding: 2px 10px;
     border-radius: 3px;
@@ -43,29 +49,29 @@
     word-break: break-word;
 }
 
-.ts-health .ts-ok      { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
-.ts-health .ts-info    { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
-.ts-health .ts-warning { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
-.ts-health .ts-error   { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-admin .ts-ok      { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-admin .ts-info    { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-admin .ts-warning { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-admin .ts-error   { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
 
-.ts-health .ts-list {
+.ts-admin .ts-list {
     margin: 0 0 6px;
     /* Logical property keeps the bullet indent on the correct side in RTL. */
     padding-inline-start: 20px;
     line-height: 1.8;
 }
 
-.ts-health .ts-list li { margin-bottom: 4px; }
+.ts-admin .ts-list li { margin-bottom: 4px; }
 
-.ts-health .ts-purge-note { margin: 14px 0 0; }
+.ts-admin .ts-purge-note { margin: 14px 0 0; }
 
-.ts-health h4 {
+.ts-admin h4 {
     font-size: 14px;
     font-weight: 700;
     margin: 6px 0 10px;
 }
 
-.ts-health code {
+.ts-admin code {
     font-size: 12px;
     /* Codes and keys are always Latin: force LTR even inside an RTL page. */
     direction: ltr;
@@ -74,54 +80,54 @@
 }
 
 /* Tables must scroll inside their panel rather than widen the page. */
-.ts-health .panel > .table-responsive,
-.ts-health .panel { overflow-x: auto; }
+.ts-admin .panel > .table-responsive,
+.ts-admin .panel { overflow-x: auto; }
 
 /* ── P2: geography and cooperative admin screens ─────────────────────────── */
 
-.ts-health .ts-muted { color: #9aa9b1; }
+.ts-admin .ts-muted { color: #9aa9b1; }
 
-.ts-health .ts-required { color: #c9302c; font-weight: 700; }
+.ts-admin .ts-required { color: #c9302c; font-weight: 700; }
 
-.ts-health .ts-form {
+.ts-admin .ts-form {
     padding: 14px 16px 18px;
     border-top: 1px solid #e5eaee;
     background: #fbfcfd;
 }
 
-.ts-health .ts-form h4 {
+.ts-admin .ts-form h4 {
     margin-top: 14px;
     padding-bottom: 6px;
     border-bottom: 1px solid #e5eaee;
 }
 
-.ts-health .ts-form .row { margin-bottom: 10px; }
+.ts-admin .ts-form .row { margin-bottom: 10px; }
 
-.ts-health .ts-form label {
+.ts-admin .ts-form label {
     display: block;
     font-weight: 600;
     margin-bottom: 4px;
 }
 
-.ts-health .ts-lang-row { margin-bottom: 12px; }
+.ts-admin .ts-lang-row { margin-bottom: 12px; }
 
-.ts-health .ts-form-actions { margin-top: 16px; }
+.ts-admin .ts-form-actions { margin-top: 16px; }
 
-.ts-health .ts-filter-form {
+.ts-admin .ts-filter-form {
     padding: 12px 16px;
     background: #f6f8fa;
     border-bottom: 1px solid #e5eaee;
 }
 
-.ts-health .ts-filter-actions { padding-top: 22px; }
+.ts-admin .ts-filter-actions { padding-top: 22px; }
 
-.ts-health .ts-checkbox {
+.ts-admin .ts-checkbox {
     display: block;
     font-weight: 400;
     margin-bottom: 6px;
 }
 
-.ts-health .ts-inline-select {
+.ts-admin .ts-inline-select {
     display: inline-block;
     width: auto;
     min-width: 220px;
@@ -130,46 +136,46 @@
 }
 
 /* Inline action forms must sit on the row, not stack under it. */
-.ts-health .ts-inline-form {
+.ts-admin .ts-inline-form {
     display: inline-block;
     margin: 0;
     padding: 0;
 }
 
-.ts-health .ts-row-actions .btn { margin-bottom: 2px; }
+.ts-admin .ts-row-actions .btn { margin-bottom: 2px; }
 
-.ts-health .ts-delete-note {
+.ts-admin .ts-delete-note {
     padding: 10px 16px 14px;
     margin: 0;
 }
 
-.ts-health .ts-coord-note { padding-top: 22px; }
+.ts-admin .ts-coord-note { padding-top: 22px; }
 
 /* Status pills */
-.ts-health .ts-status-draft          { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
-.ts-health .ts-status-pending_review { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
-.ts-health .ts-status-approved       { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
-.ts-health .ts-status-suspended      { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
-.ts-health .ts-status-archived       { background: #ecebef; border-color: #c8c5d0; color: #55506a; }
+.ts-admin .ts-status-draft          { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-admin .ts-status-pending_review { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-admin .ts-status-approved       { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-admin .ts-status-suspended      { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-admin .ts-status-archived       { background: #ecebef; border-color: #c8c5d0; color: #55506a; }
 
 /* Wide admin tables scroll inside their panel instead of widening the page. */
-.ts-health .table-responsive { overflow-x: auto; }
+.ts-admin .table-responsive { overflow-x: auto; }
 
 /* ── P2.5: external-link state and guarded delete ─────────────────────────── */
 
-.ts-health .ts-link-note {
+.ts-admin .ts-link-note {
     margin: 0 0 10px;
     padding: 10px 12px;
     line-height: 1.6;
 }
 
-.ts-health .ts-link-state {
+.ts-admin .ts-link-state {
     margin: 0;
     line-height: 2;
 }
 
 /* A destructive action must not sit flush against a benign one. */
-.ts-health .ts-row-actions .btn-danger { margin-inline-start: 4px; }
+.ts-admin .ts-row-actions .btn-danger { margin-inline-start: 4px; }
 
 /* ── Disclosures ───────────────────────────────────────────────────────────
    A health page has to carry long, rarely-read lists: the tables it retains,
@@ -177,9 +183,9 @@
    so they sit inside <details>, which needs no script and stays keyboard-
    reachable. Direction-agnostic throughout, like the rest of this file. */
 
-.ts-health .ts-details { margin: 10px 0 0; }
+.ts-admin .ts-details { margin: 10px 0 0; }
 
-.ts-health .ts-details > summary {
+.ts-admin .ts-details > summary {
     cursor: pointer;
     display: inline-block;
     padding: 4px 10px;
@@ -193,12 +199,12 @@
     list-style: none;
 }
 
-.ts-health .ts-details > summary::-webkit-details-marker { display: none; }
+.ts-admin .ts-details > summary::-webkit-details-marker { display: none; }
 
 /* Drawn with borders rather than written with a character: the glyph for
    a triangle is missing from some system fonts, and a missing glyph renders
    as an empty box next to the label. */
-.ts-health .ts-details > summary::before {
+.ts-admin .ts-details > summary::before {
     content: '';
     display: inline-block;
     width: 0;
@@ -211,24 +217,126 @@
     transition: transform .12s ease;
 }
 
-.ts-health .ts-details[open] > summary::before { transform: rotate(90deg); }
+.ts-admin .ts-details[open] > summary::before { transform: rotate(90deg); }
 
-.ts-health .ts-details > summary:hover { background: #eef3f6; }
+.ts-admin .ts-details > summary:hover { background: #eef3f6; }
 
-.ts-health .ts-details > summary:focus-visible {
+.ts-admin .ts-details > summary:focus-visible {
     outline: 2px solid #25b9d7;
     outline-offset: 1px;
 }
 
-.ts-health .ts-details[open] > summary { margin-bottom: 8px; }
+.ts-admin .ts-details[open] > summary { margin-bottom: 8px; }
 
 /* Inside a table cell the disclosure must not stretch the row. */
-.ts-health .ts-details-inline { margin-top: 8px; }
+.ts-admin .ts-details-inline { margin-top: 8px; }
 
-.ts-health .ts-details-inline .ts-list {
+.ts-admin .ts-details-inline .ts-list {
     max-height: 260px;
     overflow-y: auto;
     margin-bottom: 0;
 }
 
-.ts-health .ts-integrity-clean { margin: 0 16px 16px; }
+.ts-admin .ts-integrity-clean { margin: 0 16px 16px; }
+
+/* ── Offer list ────────────────────────────────────────────────────────────
+   Nine hundred rows used to arrive at once; a page of fifty arrives now, and
+   the columns can afford to be readable. */
+
+.ts-admin .ts-eligibility-unchecked  { background: #eef3f6; border-color: #c3d3dc; color: #3c5866; }
+.ts-admin .ts-eligibility-eligible   { background: #e5f5e8; border-color: #a7d8b3; color: #1f7a3d; }
+.ts-admin .ts-eligibility-ineligible { background: #fbe9e9; border-color: #eeb3b3; color: #a12626; }
+.ts-admin .ts-eligibility-expired    { background: #fdf3e3; border-color: #f0cf95; color: #8a5d0d; }
+.ts-admin .ts-eligibility-blocked    { background: #ecebef; border-color: #c8c5d0; color: #55506a; }
+
+/* An amount is read by comparing digits down a column, so it is aligned to
+   the end of the cell and never hyphenated across lines. */
+.ts-admin .ts-num {
+    text-align: end;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The timestamp wrapped onto three lines in its column. The day and the
+   minute are two facts, and only the first is usually being looked for. */
+.ts-admin .ts-date { white-space: nowrap; }
+.ts-admin .ts-date small { margin-inline-start: 4px; }
+
+/* The filter row: fields that wrap into a grid instead of a ragged line. */
+.ts-admin .ts-filters {
+    padding: 12px 16px;
+    background: #f6f8fa;
+    border-top: 1px solid #e5eaee;
+    border-bottom: 1px solid #e5eaee;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.ts-admin .ts-filters .form-control { width: auto; min-width: 170px; }
+
+.ts-admin .ts-filters .ts-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+/* ── Pager ───────────────────────────────────────────────────────────────── */
+
+.ts-admin .ts-pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-top: 1px solid #e5eaee;
+}
+
+.ts-admin .ts-pager-state { color: #6c868e; }
+
+.ts-admin .ts-pager-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ts-admin .ts-pager-page { color: #6c868e; }
+
+/* A disabled step is shown, not removed: the control keeps its place so the
+   two live buttons do not move under the cursor between pages. */
+.ts-admin .ts-pager-nav .disabled { opacity: .45; cursor: default; }
+
+/* A state pill carries one short word. It was inheriting the health page's
+   "wrap long values" rule and came out one letter per line — "Ap pr ou vé e"
+   — inside the offer list's thirteen columns. Wrapping belongs to values
+   that are genuinely long, not to a status. */
+.ts-admin .ts-badge[class*="ts-status-"],
+.ts-admin .ts-badge[class*="ts-eligibility-"],
+.ts-admin.ts-offers .ts-badge,
+.ts-admin .ts-pill { white-space: nowrap; }
+
+/* Thirteen columns do not fit a laptop. Rather than squeeze every one of
+   them until its content breaks, the table keeps its natural widths and the
+   panel scrolls sideways — the first columns, which identify the row, stay
+   where the eye expects them. */
+.ts-admin .ts-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.ts-admin .ts-scroll > table { margin-bottom: 0; }
+
+.ts-admin.ts-offers td,
+.ts-admin.ts-offers th { vertical-align: middle; }
+
+.ts-admin.ts-offers td code { white-space: nowrap; }
+
+/* The product name is the one free-length column; left alone it pushed the
+   status columns off the right edge. It wraps inside a bound instead. */
+.ts-admin.ts-offers td:nth-child(3) { max-width: 260px; }
+.ts-admin.ts-offers th:nth-child(7) { min-width: 92px; }

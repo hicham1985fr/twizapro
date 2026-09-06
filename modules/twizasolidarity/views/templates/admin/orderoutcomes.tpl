@@ -5,7 +5,7 @@
  * mapping version in code, not as an edit made in a screen.
  *}
 
-<div class="ts-health ts-outcomes">
+<div class="ts-admin ts-outcomes">
 
   <div class="panel">
     <div class="panel-heading"><i class="icon-check-square-o"></i> {l s='Order outcomes' d='Modules.Twizasolidarity.Admin'}</div>

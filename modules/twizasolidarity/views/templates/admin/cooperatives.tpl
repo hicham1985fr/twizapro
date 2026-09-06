@@ -3,7 +3,7 @@
  * Listing, filters, create/edit, activate, archive. No hard delete.
  *}
 
-<div class="ts-health ts-coop">
+<div class="ts-admin ts-coop">
 
   <div class="panel">
     <div class="panel-heading">

@@ -10,7 +10,7 @@
  * resolver applies, and arrives here as a boolean.
  *}
 
-<div class="ts-health ts-coop-users">
+<div class="ts-admin ts-coop-users">
 
   <div class="panel">
     <div class="panel-heading">

@@ -81,6 +81,16 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
 
     /* ═══════════════════════════ Actions ═══════════════════════════ */
 
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+
+        /* This screen's template carries the module's ts-* classes and never
+           loaded the stylesheet that defines them, so its badges rendered as
+           plain grey text with nothing to separate one state from another. */
+        $this->addCSS($this->module->assetUri('views/css/admin.css'));
+    }
+
     public function postProcess()
     {
         $isWrite = Tools::isSubmit('submitTsMembershipGrant')

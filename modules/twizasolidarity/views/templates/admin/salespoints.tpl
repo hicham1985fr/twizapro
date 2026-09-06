@@ -4,7 +4,7 @@
  * default fulfilment configuration. No delete for a sales point — archive only.
  *}
 
-<div class="ts-health ts-sp">
+<div class="ts-admin ts-sp">
 
   {* ─────────────────── Default fulfilment configuration ─────────────────── *}
   <div class="panel">

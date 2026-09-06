@@ -3,7 +3,7 @@
  * Read-only. Offers exactly one action, and that action mutates nothing.
  *}
 
-<div class="ts-health">
+<div class="ts-admin">
 
   <div class="panel">
     <div class="panel-heading">
