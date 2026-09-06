@@ -36,7 +36,9 @@ final class FulfilmentModeIntegrityRepository
 {
     private const SEVERITY_ERROR = 'error';
     private const SAMPLE_LIMIT = 5;
-    private const TARGET = 'AdminTsOffers';
+    /* The screen this check sends the operator to. It named a class that
+       has no tab, so the row rendered a link that led nowhere. */
+    private const TARGET = 'AdminTsCooperativeOffers';
 
     /** ADR-165: a scanner that names its own needles reports itself. */
     private const SELF = 'FulfilmentModeIntegrityRepository.php';
