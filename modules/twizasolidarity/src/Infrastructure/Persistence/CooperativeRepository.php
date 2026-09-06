@@ -46,17 +46,46 @@ class CooperativeRepository
     }
 
     /**
-     * Listing with geography names resolved and the external-link state derived.
+     * SQL that is true of a pointer into a source that should still hold the
+     * row it names, and does not.
      *
-     * @param array<string, mixed> $filters search, region, status, verification, active, broken_link
+     * While cooperativemaker exists, that is a per-row question: the table is
+     * present, so a missing row means somebody deleted it.
      *
-     * @return array<int, array<string, mixed>>
+     * Once the module has been REMOVED the question changes. Every one of
+     * these pointers becomes unresolvable at the same instant, and not because
+     * anything went wrong — the source was retired deliberately after its 195
+     * cooperatives were migrated here. Reporting 195 broken links for a
+     * completed migration would bury the one row that might genuinely need
+     * attention, so an absent table means nothing is broken: `external_source`
+     * and `external_id` stay as the historical record of where each
+     * cooperative came from.
      */
-    public function search(int $idLang, array $filters = []): array
+    private function brokenLinkExpression(): string
     {
         $legacy = _DB_PREFIX_ . 'cooperative';
         $legacyExists = (bool) $this->db->executeS('SHOW TABLES LIKE \'' . pSQL($legacy) . '\'');
 
+        return $legacyExists
+            ? '(c.`external_source` = \'' . pSQL(ExternalLink::SOURCE_COOPERATIVEMAKER) . '\''
+                . ' AND c.`external_id` IS NOT NULL'
+                . ' AND NOT EXISTS (SELECT 1 FROM `' . $legacy . '` lc WHERE lc.`id_cooperative` = c.`external_id`))'
+            : '0';
+    }
+
+    /**
+     * The WHERE clauses one filter set produces.
+     *
+     * Shared by the listing and by the count beneath its pager: a count built
+     * from a second, hand-kept copy of these conditions is a pager that lies
+     * on the day the two drift apart.
+     *
+     * @param array<string, mixed> $filters
+     *
+     * @return string[]
+     */
+    private function searchWhere(array $filters): array
+    {
         $where = [];
 
         if (!empty($filters['search'])) {
@@ -65,42 +94,64 @@ class CooperativeRepository
                 . ' OR c.`legal_name` LIKE \'%' . $needle . '%\''
                 . ' OR cl.`display_name` LIKE \'%' . $needle . '%\')';
         }
+
         if (!empty($filters['region'])) {
             $where[] = 'c.`id_ts_geo_region` = ' . (int) $filters['region'];
         }
+
         if (!empty($filters['status'])) {
             $where[] = 'c.`status` = \'' . pSQL((string) $filters['status']) . '\'';
         }
+
         if (!empty($filters['verification'])) {
             $where[] = 'c.`verification_status` = \'' . pSQL((string) $filters['verification']) . '\'';
         }
+
+        /* ABSENT IS NOT "INACTIVE". Tools::getValue() answers FALSE for a
+           parameter that was never sent, and false passes a `!== ''` test, so
+           the first load of the screen was read as "active = 0". */
         if (isset($filters['active']) && $filters['active'] !== '' && $filters['active'] !== null
             && $filters['active'] !== false
         ) {
             $where[] = 'c.`active` = ' . ((int) $filters['active'] ? 1 : 0);
         }
 
-        /* A broken link = points at a row that should be there and is not.
-           While cooperativemaker exists, that is a per-row question: the table
-           is present, so a missing row means somebody deleted it.
-
-           Once the module has been REMOVED the question changes. Every one of
-           these pointers becomes unresolvable at the same instant, and not
-           because anything went wrong — the source was retired deliberately
-           after its 195 cooperatives were migrated here. Reporting 195 broken
-           links for a completed migration would bury the one row that might
-           genuinely need attention, so an absent table means nothing is
-           broken: `external_source` and `external_id` stay as the historical
-           record of where each cooperative came from. */
-        $brokenExpr = $legacyExists
-            ? '(c.`external_source` = \'' . pSQL(ExternalLink::SOURCE_COOPERATIVEMAKER) . '\''
-                . ' AND c.`external_id` IS NOT NULL'
-                . ' AND NOT EXISTS (SELECT 1 FROM `' . $legacy . '` lc WHERE lc.`id_cooperative` = c.`external_id`))'
-            : '0';
-
         if (!empty($filters['broken_link'])) {
-            $where[] = $brokenExpr;
+            $where[] = $this->brokenLinkExpression();
         }
+
+        return $where;
+    }
+
+    /**
+     * How many cooperatives match, without reading them.
+     *
+     * @param array<string, mixed> $filters
+     */
+    public function countMatching(int $idLang, array $filters = []): int
+    {
+        $where = $this->searchWhere($filters);
+
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*)
+             FROM `' . $this->t(self::TABLE) . '` c
+             LEFT JOIN `' . $this->t(self::TABLE_LANG) . '` cl
+                 ON cl.`id_ts_cooperative` = c.`id_ts_cooperative` AND cl.`id_lang` = ' . (int) $idLang
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+        );
+    }
+
+    /**
+     * Listing with geography names resolved and the external-link state derived.
+     *
+     * @param array<string, mixed> $filters search, region, status, verification, active, broken_link
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function search(int $idLang, array $filters = [], int $limit = 0, int $offset = 0): array
+    {
+        $where = $this->searchWhere($filters);
+        $brokenExpr = $this->brokenLinkExpression();
 
         $sql = 'SELECT c.*, cl.`display_name`,
                        rl.`name` AS region_name, pl.`name` AS province_name, ctl.`name` AS city_name,
@@ -115,7 +166,8 @@ class CooperativeRepository
                 LEFT JOIN `' . _DB_PREFIX_ . 'ts_geo_city_lang` ctl
                     ON ctl.`id_ts_geo_city` = c.`id_ts_geo_city` AND ctl.`id_lang` = ' . (int) $idLang
             . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-            . ' ORDER BY c.`updated_at` DESC, c.`id_ts_cooperative` DESC';
+            . ' ORDER BY c.`updated_at` DESC, c.`id_ts_cooperative` DESC'
+            . ($limit > 0 ? ' LIMIT ' . (int) $limit . ' OFFSET ' . max(0, (int) $offset) : '');
 
         $rows = $this->db->executeS($sql);
 
