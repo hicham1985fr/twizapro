@@ -363,3 +363,27 @@
 }
 
 .ts-admin .ts-account code { font-size: 11px; }
+
+/* ── Order outcomes ────────────────────────────────────────────────────────
+   The row a decision is still owed on. `ts-row-warn` was already written on
+   that row in the template and had never been defined, so the one line that
+   needed the reader's eye looked exactly like the thirty that did not. */
+.ts-admin .ts-row-warn > td { background: #fdf7ec; }
+
+.ts-admin .ts-note-warn {
+    margin: 0 16px 12px;
+    padding: 10px 12px;
+    border: 1px solid #f0cf95;
+    border-radius: 3px;
+    background: #fdf3e3;
+    color: #8a5d0d;
+    line-height: 1.6;
+}
+
+/* The "why" column holds a disclosure, not prose: it must not set the width
+   of the table on its own. */
+.ts-admin .ts-why { max-width: 320px; }
+
+.ts-admin .ts-why .ts-details { margin: 0; }
+
+.ts-admin .ts-why small { line-height: 1.6; display: inline-block; }

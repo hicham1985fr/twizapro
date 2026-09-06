@@ -33,7 +33,7 @@
           <strong>{$ts_analysis.orders_fully_settled|intval}</strong>
           {l s='orders whose every state is settled' d='Modules.Twizasolidarity.Admin'}
         </p>
-        <p class="ts-warn">
+        <p class="ts-note-warn">
           <strong>{$ts_analysis.orders_awaiting_owner|intval}</strong>
           {l s='orders touching a state you have still to settle' d='Modules.Twizasolidarity.Admin'}
         </p>
@@ -44,7 +44,7 @@
           {l s='facts recorded in the outcome log' d='Modules.Twizasolidarity.Admin'}
         </p>
         {if $ts_log_versions|@count > 1}
-          <p class="ts-warn">
+          <p class="ts-note-warn">
             {l s='The log carries more than one mapping version:' d='Modules.Twizasolidarity.Admin'}
             {foreach from=$ts_log_versions item=v}<code>{$v|escape:'html':'UTF-8'}</code> {/foreach}
           </p>
@@ -99,12 +99,20 @@
             <td>
               {$s.live_name|escape:'html':'UTF-8'}
               {if $s.drifted}
-                <br><span class="ts-badge ts-warn">{l s='renamed since mapping' d='Modules.Twizasolidarity.Admin'}</span>
+                <br><span class="ts-badge ts-warning">{l s='renamed since mapping' d='Modules.Twizasolidarity.Admin'}</span>
                 <br><small><code>{$s.mapped_name|escape:'html':'UTF-8'}</code></small>
               {/if}
             </td>
             <td>{$s.events|intval}</td>
-            <td><code>{$s.outcome|escape:'html':'UTF-8'}</code></td>
+            {* The stored word was the only thing in the column an operator
+               reads first. It stays — a support question quotes it — but
+               underneath the name. *}
+            <td>
+              {if isset($ts_outcome_labels[$s.outcome])}
+                {$ts_outcome_labels[$s.outcome]|escape:'html':'UTF-8'}<br>
+              {/if}
+              <small class="ts-muted"><code>{$s.outcome|escape:'html':'UTF-8'}</code></small>
+            </td>
             <td>
               {* Neutral by design. "Undetermined" must not read as "one of the
                  parties did it and we have not worked out which": for six of
@@ -117,18 +125,37 @@
               {else}
                 <code>{$s.attribution|escape:'html':'UTF-8'}</code>
               {/if}
-              <br><small class="ts-muted">{l s='evidence' d='Modules.Twizasolidarity.Admin'}: {$s.attribution_evidence|escape:'html':'UTF-8'}</small>
+              <br><small class="ts-muted">
+                {if isset($ts_evidence_labels[$s.attribution_evidence])}
+                  {$ts_evidence_labels[$s.attribution_evidence]|escape:'html':'UTF-8'}
+                {else}
+                  {l s='evidence' d='Modules.Twizasolidarity.Admin'}: {$s.attribution_evidence|escape:'html':'UTF-8'}
+                {/if}
+              </small>
             </td>
             <td>
               {if $s.confidence == 'safe'}
                 <span class="ts-badge ts-ok">{l s='settled' d='Modules.Twizasolidarity.Admin'}</span>
               {elseif $s.confidence == 'review_required'}
-                <span class="ts-badge ts-warn">{l s='needs your decision' d='Modules.Twizasolidarity.Admin'}</span>
+                <span class="ts-badge ts-warning">{l s='needs your decision' d='Modules.Twizasolidarity.Admin'}</span>
               {else}
                 <span class="ts-badge ts-info">{l s='no usable meaning' d='Modules.Twizasolidarity.Admin'}</span>
               {/if}
             </td>
-            <td><small>{$s.evidence|escape:'html':'UTF-8'}</small></td>
+            {* The reasoning behind each mapping, which is the evidence for a
+               decision and not a caption: thirty-one of them, some several
+               lines long, made every row of this table a paragraph. It is
+               kept in full, one click away. *}
+            <td class="ts-why">
+              {if $s.evidence}
+                <details class="ts-details">
+                  <summary>{l s='Why' d='Modules.Twizasolidarity.Admin'}</summary>
+                  <small>{$s.evidence|escape:'html':'UTF-8'}</small>
+                </details>
+              {else}
+                <span class="ts-muted">—</span>
+              {/if}
+            </td>
           </tr>
         {/foreach}
         </tbody>
@@ -144,7 +171,12 @@
       {l s='These states are certainly cancellations, refunds or payments, and the record does not say which party they belong to. Until you decide, every outcome derived from them is stored as undetermined — never guessed, and never counted against a seller.' d='Modules.Twizasolidarity.Admin'}
     </p>
     <p>
-      {foreach from=$ts_awaiting item=id}<code>{$id|intval}</code> {/foreach}
+      {foreach from=$ts_awaiting item=state}
+        <span class="ts-badge ts-warning">
+          {if $state.name}{$state.name|escape:'html':'UTF-8'}{else}{l s='state' d='Modules.Twizasolidarity.Admin'}{/if}
+          <small><code>#{$state.id|intval}</code></small>
+        </span>
+      {/foreach}
     </p>
   </div>
   {/if}

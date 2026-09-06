@@ -29,9 +29,11 @@
 use Twiza\Solidarity\Application\Assignment\AssignmentWriteRequest;
 use Twiza\Solidarity\Application\Outcome\CancellationDecisionService;
 use Twiza\Solidarity\Application\Outcome\OrderOutcomeObserver;
+use Twiza\Solidarity\Domain\Outcome\AttributionEvidence;
 use Twiza\Solidarity\Domain\Outcome\AttributionParty;
 use Twiza\Solidarity\Domain\Outcome\MappingConfidence;
 use Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap;
+use Twiza\Solidarity\Domain\Outcome\OutcomeFact;
 use Twiza\Solidarity\Infrastructure\Persistence\OrderOutcomeRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -55,6 +57,11 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
     public function initPageHeaderToolbar()
     {
         $this->page_header_toolbar_btn = [];
+
+        /* `display = 'view'` titles the page after the ACTION it performs —
+           the heading read "Afficher". The screen names itself. */
+        $this->page_header_toolbar_title = $this->module->t('Order outcomes');
+
         parent::initPageHeaderToolbar();
     }
 
@@ -70,6 +77,41 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
      * this method runs, permission-checked, and the employee taken from the
      * authenticated context. A GET can never reach the service.
      */
+    /**
+     * @param array<string, string> $labels
+     *
+     * @return array<string, string>
+     */
+    private function labelMap(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $value => $label) {
+            $out[$value] = $this->module->t($label);
+        }
+
+        return $out;
+    }
+
+    /**
+     * Pair each state id with the name the shop shows for it today.
+     *
+     * @param int[]                $ids
+     * @param array<int, string>   $names
+     *
+     * @return array<int, array{id:int, name:string}>
+     */
+    private function namedStates(array $ids, array $names): array
+    {
+        $out = [];
+
+        foreach ($ids as $id) {
+            $out[] = ['id' => (int) $id, 'name' => (string) ($names[(int) $id] ?? '')];
+        }
+
+        return $out;
+    }
+
     public function setMedia($isNewTheme = false)
     {
         parent::setMedia($isNewTheme);
@@ -203,7 +245,14 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
             'ts_observer_version' => OrderOutcomeObserver::VERSION,
             'ts_states' => $states,
             'ts_analysis' => $analysis,
-            'ts_awaiting' => OrderStateOutcomeMap::statesAwaitingOwner(),
+            /* A number is not an answer to "which state?". The panel listed
+               bare ids and left the reader to go and look them up. */
+            'ts_awaiting' => $this->namedStates(
+                OrderStateOutcomeMap::statesAwaitingOwner(),
+                $repository->orderStateNames((int) $this->context->language->id)
+            ),
+            'ts_outcome_labels' => $this->labelMap(OutcomeFact::labels()),
+            'ts_evidence_labels' => $this->labelMap(AttributionEvidence::labels()),
             'ts_logged_rows' => $repository->tableExists() ? $repository->count() : 0,
             'ts_log_versions' => $repository->tableExists() ? $repository->mapVersions() : [],
             'ts_by_outcome' => array_filter($analysis['by_outcome']),
