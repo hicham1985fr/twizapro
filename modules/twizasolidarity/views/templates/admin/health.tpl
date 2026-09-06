@@ -10,8 +10,12 @@
       <i class="icon-heartbeat"></i> {l s='TWIZA Solidarity — Health' d='Modules.Twizasolidarity.Admin'}
     </div>
 
+    {* The sentence that stood here described the module of its first week —
+       "technical infrastructure only, no behaviour implemented yet" — and was
+       left untouched through thirty-two schema versions. A page whose job is
+       to report the truth cannot open by contradicting it. *}
     <p class="ts-intro">
-      {l s='This module currently provides technical infrastructure only: lifecycle, schema versioning, this page and diagnostics. No cooperative, sales point, stock or order behaviour is implemented yet.' d='Modules.Twizasolidarity.Admin'}
+      {l s='What this module can see about itself: its version and schema, what it registered in the store, and read-only checks over its own data. Nothing on this page changes anything — the one button re-runs the checks.' d='Modules.Twizasolidarity.Admin'}
     </p>
 
     <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}">
@@ -33,7 +37,18 @@
           {foreach from=$ts_environment item=row}
             <tr>
               <td class="ts-label">{$row.label|escape:'html':'UTF-8'}</td>
-              <td class="ts-value"><span class="ts-badge ts-{$row.status|escape:'html':'UTF-8'}">{$row.value|escape:'html':'UTF-8'}</span></td>
+              <td class="ts-value">
+                <span class="ts-badge ts-{$row.status|escape:'html':'UTF-8'}">{$row.value|escape:'html':'UTF-8'}</span>
+                {* A list is not a value. When a row has one, it waits here. *}
+                {if isset($row.details) && $row.details}
+                  <details class="ts-details ts-details-inline">
+                    <summary>{l s='Which ones?' d='Modules.Twizasolidarity.Admin'}</summary>
+                    <ul class="ts-list">
+                      {foreach from=$row.details item=detail}<li><code>{$detail|escape:'html':'UTF-8'}</code></li>{/foreach}
+                    </ul>
+                  </details>
+                {/if}
+              </td>
             </tr>
           {/foreach}
           </tbody>
@@ -49,7 +64,18 @@
           {foreach from=$ts_installation item=row}
             <tr>
               <td class="ts-label">{$row.label|escape:'html':'UTF-8'}</td>
-              <td class="ts-value"><span class="ts-badge ts-{$row.status|escape:'html':'UTF-8'}">{$row.value|escape:'html':'UTF-8'}</span></td>
+              <td class="ts-value">
+                <span class="ts-badge ts-{$row.status|escape:'html':'UTF-8'}">{$row.value|escape:'html':'UTF-8'}</span>
+                {* A list is not a value. When a row has one, it waits here. *}
+                {if isset($row.details) && $row.details}
+                  <details class="ts-details ts-details-inline">
+                    <summary>{l s='Which ones?' d='Modules.Twizasolidarity.Admin'}</summary>
+                    <ul class="ts-list">
+                      {foreach from=$row.details item=detail}<li><code>{$detail|escape:'html':'UTF-8'}</code></li>{/foreach}
+                    </ul>
+                  </details>
+                {/if}
+              </td>
             </tr>
           {/foreach}
           </tbody>
@@ -65,7 +91,18 @@
       {foreach from=$ts_checks item=row}
         <tr>
           <td class="ts-label">{$row.label|escape:'html':'UTF-8'}</td>
-          <td class="ts-value"><span class="ts-badge ts-{$row.status|escape:'html':'UTF-8'}">{$row.value|escape:'html':'UTF-8'}</span></td>
+          <td class="ts-value">
+            <span class="ts-badge ts-{$row.status|escape:'html':'UTF-8'}">{$row.value|escape:'html':'UTF-8'}</span>
+            {* A list is not a value. When a row has one, it waits here. *}
+            {if isset($row.details) && $row.details}
+              <details class="ts-details ts-details-inline">
+                <summary>{l s='Which ones?' d='Modules.Twizasolidarity.Admin'}</summary>
+                <ul class="ts-list">
+                  {foreach from=$row.details item=detail}<li><code>{$detail|escape:'html':'UTF-8'}</code></li>{/foreach}
+                </ul>
+              </details>
+            {/if}
+          </td>
         </tr>
       {/foreach}
       </tbody>
@@ -82,7 +119,18 @@
       {foreach from=$ts_risks item=row}
         <tr>
           <td class="ts-label">{$row.label|escape:'html':'UTF-8'}</td>
-          <td class="ts-value"><span class="ts-badge ts-{$row.status|escape:'html':'UTF-8'}">{$row.value|escape:'html':'UTF-8'}</span></td>
+          <td class="ts-value">
+            <span class="ts-badge ts-{$row.status|escape:'html':'UTF-8'}">{$row.value|escape:'html':'UTF-8'}</span>
+            {* A list is not a value. When a row has one, it waits here. *}
+            {if isset($row.details) && $row.details}
+              <details class="ts-details ts-details-inline">
+                <summary>{l s='Which ones?' d='Modules.Twizasolidarity.Admin'}</summary>
+                <ul class="ts-list">
+                  {foreach from=$row.details item=detail}<li><code>{$detail|escape:'html':'UTF-8'}</code></li>{/foreach}
+                </ul>
+              </details>
+            {/if}
+          </td>
         </tr>
       {/foreach}
       </tbody>
@@ -101,34 +149,82 @@
     <p class="ts-intro">
       {l s='Read-only checks. Nothing here is repaired automatically — each row links to the screen where it can be corrected by hand.' d='Modules.Twizasolidarity.Admin'}
     </p>
-    <div class="table-responsive">
-      <table class="table ts-table">
-        <thead>
-          <tr>
-            <th>{l s='Check' d='Modules.Twizasolidarity.Admin'}</th>
-            <th>{l s='Count' d='Modules.Twizasolidarity.Admin'}</th>
-            <th>{l s='Examples' d='Modules.Twizasolidarity.Admin'}</th>
-            <th>{l s='Fix in' d='Modules.Twizasolidarity.Admin'}</th>
-          </tr>
-        </thead>
-        <tbody>
-        {foreach from=$ts_integrity item=check}
+
+    {*
+       Eight hundred and sixteen checks ran; eight hundred and seven of them
+       found nothing. Printing all of them cost twenty-seven thousand pixels
+       and buried the nine that matter. The findings are shown; the silence is
+       counted, and can still be opened and read.
+    *}
+    {function name='tsIntegrityRows' rows=[] only_problems=true}
+      {foreach from=$rows item=check}
+        {if ($only_problems && $check.count > 0) || (!$only_problems && $check.count == 0)}
           <tr>
             <td class="ts-label">{$check.label|escape:'html':'UTF-8'}</td>
             <td><span class="ts-badge ts-{$check.severity|escape:'html':'UTF-8'}">{$check.count|intval}</span></td>
             <td>{if $check.sample}<code>{$check.sample|escape:'html':'UTF-8'}</code>{else}<span class="ts-muted">—</span>{/if}</td>
             <td>
               {if $check.count > 0}
-                <a href="{$link->getAdminLink($check.target)|escape:'html':'UTF-8'}">{$check.target|escape:'html':'UTF-8'}</a>
+                {if isset($ts_targets[$check.target]) && $ts_targets[$check.target].exists}
+                  <a href="{$link->getAdminLink($check.target)|escape:'html':'UTF-8'}">{$ts_targets[$check.target].name|escape:'html':'UTF-8'}</a>
+                {else}
+                  {* A check whose screen does not exist. Saying so beats a
+                     link that lands on an empty page. *}
+                  <span class="ts-muted">{l s='No screen — code-level check' d='Modules.Twizasolidarity.Admin'}</span>
+                {/if}
               {else}
                 <span class="ts-muted">—</span>
               {/if}
             </td>
           </tr>
-        {/foreach}
-        </tbody>
-      </table>
-    </div>
+        {/if}
+      {/foreach}
+    {/function}
+
+    {if $ts_integrity_problems > 0}
+      <div class="table-responsive">
+        <table class="table ts-table">
+          <thead>
+            <tr>
+              <th>{l s='Check' d='Modules.Twizasolidarity.Admin'}</th>
+              <th>{l s='Count' d='Modules.Twizasolidarity.Admin'}</th>
+              <th>{l s='Examples' d='Modules.Twizasolidarity.Admin'}</th>
+              <th>{l s='Fix in' d='Modules.Twizasolidarity.Admin'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {call name='tsIntegrityRows' rows=$ts_integrity only_problems=true}
+          </tbody>
+        </table>
+      </div>
+    {else}
+      <div class="alert alert-success ts-integrity-clean">
+        {l s='Every check passed.' d='Modules.Twizasolidarity.Admin'}
+      </div>
+    {/if}
+
+    {if $ts_integrity_clean > 0}
+      <details class="ts-details">
+        <summary>
+          {l s='Show the %d checks that found nothing' sprintf=[$ts_integrity_clean] d='Modules.Twizasolidarity.Admin'}
+        </summary>
+        <div class="table-responsive">
+          <table class="table ts-table">
+            <thead>
+              <tr>
+                <th>{l s='Check' d='Modules.Twizasolidarity.Admin'}</th>
+                <th>{l s='Count' d='Modules.Twizasolidarity.Admin'}</th>
+                <th>{l s='Examples' d='Modules.Twizasolidarity.Admin'}</th>
+                <th>{l s='Fix in' d='Modules.Twizasolidarity.Admin'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {call name='tsIntegrityRows' rows=$ts_integrity only_problems=false}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    {/if}
   </div>
 
   <div class="panel">
@@ -650,7 +746,14 @@
   <div class="panel-heading">
     <i class="icon-eye"></i>
     {l s='Observed allocation opportunities' d='Modules.Twizasolidarity.Admin'}
-    <span class="badge">{$ts_opportunities.mode|escape:'html':'UTF-8'}</span>
+    {* The heading used to end with the raw mode value, so it read "Observed
+       allocation opportunities observe". The state is worth showing; its
+       internal spelling is not. *}
+    {if $ts_opportunities.mode == 'observe'}
+      <span class="ts-badge ts-ok">{l s='Recording' d='Modules.Twizasolidarity.Admin'}</span>
+    {else}
+      <span class="ts-badge ts-warning">{l s='Not recording' d='Modules.Twizasolidarity.Admin'}</span>
+    {/if}
   </div>
 
   <p class="help-block">

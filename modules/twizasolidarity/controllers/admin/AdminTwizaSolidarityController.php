@@ -57,6 +57,13 @@ class AdminTwizaSolidarityController extends ModuleAdminController
     {
         $this->page_header_toolbar_btn = [];
 
+        /* `display = 'view'` makes PrestaShop title the page after the ACTION
+           it is performing — the heading read "Afficher". That is right for a
+           record being viewed and wrong for a screen that is not viewing one.
+           The parent only fills this in when it is still empty, so naming the
+           screen here wins without touching the rest of its behaviour. */
+        $this->page_header_toolbar_title = $this->module->t('TWIZA Solidarity — Health');
+
         parent::initPageHeaderToolbar();
     }
 
@@ -528,6 +535,75 @@ class AdminTwizaSolidarityController extends ModuleAdminController
         ];
     }
 
+    /**
+     * How many checks found nothing.
+     *
+     * The count matters to the template, which hides those rows behind a
+     * disclosure: a number is the only honest way to say "and 807 more that
+     * are fine" without printing 807 rows to prove it.
+     *
+     * @param array<int,array<string,mixed>> $checks
+     */
+    private function cleanCheckCount(array $checks): int
+    {
+        $clean = 0;
+
+        foreach ($checks as $check) {
+            if ((int) $check['count'] === 0) {
+                ++$clean;
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Human names for the "Fix in" column.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  A CLASS NAME IS NOT AN ANSWER TO "WHERE DO I FIX THIS?"           │
+     * │                                                                    │
+     * │  The column printed `AdminTsCooperativeUsers`, which is the name   │
+     * │  of a file. An operator navigates by the menu label, so that is    │
+     * │  what is shown — and a check naming a screen that has no tab is    │
+     * │  reported as having none rather than linking nowhere.              │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<int,array<string,mixed>> $checks
+     *
+     * @return array<string,array{name:string,exists:bool}>
+     */
+    private function targetLabels(array $checks): array
+    {
+        $out = [];
+        $idLang = (int) $this->context->language->id;
+
+        foreach ($checks as $check) {
+            $class = (string) $check['target'];
+
+            if ($class === '' || isset($out[$class])) {
+                continue;
+            }
+
+            $idTab = (int) Tab::getIdFromClassName($class);
+
+            if ($idTab <= 0) {
+                $out[$class] = ['name' => $class, 'exists' => false];
+
+                continue;
+            }
+
+            $tab = new Tab($idTab);
+            $name = is_array($tab->name)
+                ? (string) ($tab->name[$idLang] ?? reset($tab->name))
+                : (string) $tab->name;
+
+            $out[$class] = ['name' => $name !== '' ? $name : $class, 'exists' => true];
+        }
+
+        return $out;
+    }
+
     public function renderView()
     {
         $diagnostics = $this->diagnostics();
@@ -539,6 +615,8 @@ class AdminTwizaSolidarityController extends ModuleAdminController
         $this->context->smarty->assign([
             'ts_integrity' => $integrity,
             'ts_integrity_problems' => $diagnostics->integrityProblemCount($integrity),
+            'ts_integrity_clean' => $this->cleanCheckCount($integrity),
+            'ts_targets' => $this->targetLabels($integrity),
             'link' => $this->context->link,
             'ts_environment' => $diagnostics->environment(),
             'ts_installation' => $diagnostics->installationState(),
@@ -571,6 +649,17 @@ class AdminTwizaSolidarityController extends ModuleAdminController
     {
         parent::setMedia($isNewTheme);
 
-        $this->addCSS($this->module->getPathUri() . 'views/css/admin.css');
+        /* ┌──────────────────────────────────────────────────────────────────┐
+           │  THE URL CARRIES THE VERSION, OR THE EDIT IS INVISIBLE.          │
+           │                                                                  │
+           │  The host answers this file with `max-age=604800` and caches a   │
+           │  separate compressed copy per Accept-Encoding. A browser asking  │
+           │  for br/zstd kept being handed a week-old body while curl, which │
+           │  asks for none of them, saw the new one — so a stylesheet change │
+           │  looked deployed and was not.                                    │
+           └──────────────────────────────────────────────────────────────────┘ */
+        $this->addCSS(
+            $this->module->getPathUri() . 'views/css/admin.css?v=' . TwizaSolidarity::MODULE_VERSION
+        );
     }
 }

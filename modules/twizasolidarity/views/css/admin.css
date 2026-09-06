@@ -170,3 +170,65 @@
 
 /* A destructive action must not sit flush against a benign one. */
 .ts-health .ts-row-actions .btn-danger { margin-inline-start: 4px; }
+
+/* ── Disclosures ───────────────────────────────────────────────────────────
+   A health page has to carry long, rarely-read lists: the tables it retains,
+   the checks that found nothing. They belong on the page and not in the way,
+   so they sit inside <details>, which needs no script and stays keyboard-
+   reachable. Direction-agnostic throughout, like the rest of this file. */
+
+.ts-health .ts-details { margin: 10px 0 0; }
+
+.ts-health .ts-details > summary {
+    cursor: pointer;
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid #c3d3dc;
+    border-radius: 3px;
+    background: #f6f8fa;
+    color: #3c5866;
+    font-size: 12px;
+    line-height: 1.7;
+    /* The default marker sits outside the box and breaks the pill. */
+    list-style: none;
+}
+
+.ts-health .ts-details > summary::-webkit-details-marker { display: none; }
+
+/* Drawn with borders rather than written with a character: the glyph for
+   a triangle is missing from some system fonts, and a missing glyph renders
+   as an empty box next to the label. */
+.ts-health .ts-details > summary::before {
+    content: '';
+    display: inline-block;
+    width: 0;
+    height: 0;
+    margin-inline-end: 7px;
+    vertical-align: 1px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-inline-start: 5px solid currentColor;
+    transition: transform .12s ease;
+}
+
+.ts-health .ts-details[open] > summary::before { transform: rotate(90deg); }
+
+.ts-health .ts-details > summary:hover { background: #eef3f6; }
+
+.ts-health .ts-details > summary:focus-visible {
+    outline: 2px solid #25b9d7;
+    outline-offset: 1px;
+}
+
+.ts-health .ts-details[open] > summary { margin-bottom: 8px; }
+
+/* Inside a table cell the disclosure must not stretch the row. */
+.ts-health .ts-details-inline { margin-top: 8px; }
+
+.ts-health .ts-details-inline .ts-list {
+    max-height: 260px;
+    overflow-y: auto;
+    margin-bottom: 0;
+}
+
+.ts-health .ts-integrity-clean { margin: 0 16px 16px; }
