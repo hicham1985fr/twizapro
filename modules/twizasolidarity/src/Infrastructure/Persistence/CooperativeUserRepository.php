@@ -182,17 +182,93 @@ final class CooperativeUserRepository
      *
      * @return array<int, array<string, mixed>>
      */
-    public function listForAdministration(int $limit = 200): array
+    /**
+     * The WHERE clauses one administration filter set produces.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THIS NARROWS A LIST. IT DOES NOT FIND PEOPLE.                    │
+     * │                                                                   │
+     * │  The header of the controller above forbids searching customers   │
+     * │  by email or name, because a membership created from a guessed    │
+     * │  match is indistinguishable from a breach. That rule is about     │
+     * │  GRANTING. This filters memberships that an employee has already  │
+     * │  granted deliberately, and it accepts an exact customer id or a   │
+     * │  cooperative — never an email, never a person's name.             │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<string, mixed> $filters
+     *
+     * @return string[]
+     */
+    private function administrationWhere(array $filters): array
     {
+        $where = [];
+
+        if (!empty($filters['cooperative'])) {
+            $needle = pSQL((string) $filters['cooperative']);
+            $where[] = '(c.`code` LIKE \'%' . $needle . '%\''
+                . ' OR c.`legal_name` LIKE \'%' . $needle . '%\')';
+        }
+
+        if (!empty($filters['id_customer'])) {
+            $where[] = 'u.`id_customer` = ' . (int) $filters['id_customer'];
+        }
+
+        if (($filters['state'] ?? '') === 'active') {
+            $where[] = 'u.`active` = 1 AND u.`revoked_at` IS NULL';
+        } elseif (($filters['state'] ?? '') === 'revoked') {
+            $where[] = '(u.`active` = 0 OR u.`revoked_at` IS NOT NULL)';
+        }
+
+        return $where;
+    }
+
+    /**
+     * How many memberships match, without reading them.
+     *
+     * @param array<string, mixed> $filters
+     */
+    public function countForAdministration(array $filters = []): int
+    {
+        $where = $this->administrationWhere($filters);
+
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*)
+             FROM `' . _DB_PREFIX_ . self::TABLE . '` u
+             LEFT JOIN `' . _DB_PREFIX_ . CooperativeRepository::TABLE . '` c
+                 ON c.`id_ts_cooperative` = u.`id_ts_cooperative`'
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function listForAdministration(array $filters = [], int $limit = 50, int $offset = 0): array
+    {
+        $where = $this->administrationWhere($filters);
+
+        /* The customer's own row travels with the membership. The screen's
+           whole purpose is handing an account to a cooperative, and the
+           address IS the account — reading it out of a second screen, one row
+           at a time, is how the wrong credentials get sent. */
         $rows = $this->db->executeS(
             'SELECT u.*, c.`code` AS `cooperative_code`, c.`legal_name` AS `cooperative_name`,
                     c.`status` AS `cooperative_status`, c.`verification_status` AS `cooperative_verification`,
-                    c.`active` AS `cooperative_active`
+                    c.`active` AS `cooperative_active`,
+                    cu.`email` AS `customer_email`, cu.`firstname` AS `customer_firstname`,
+                    cu.`lastname` AS `customer_lastname`, cu.`active` AS `customer_active`,
+                    e.`firstname` AS `employee_firstname`, e.`lastname` AS `employee_lastname`
              FROM `' . _DB_PREFIX_ . self::TABLE . '` u
              LEFT JOIN `' . _DB_PREFIX_ . CooperativeRepository::TABLE . '` c
                  ON c.`id_ts_cooperative` = u.`id_ts_cooperative`
-             ORDER BY u.`active` DESC, u.`granted_at` DESC
-             LIMIT ' . max(1, min(1000, $limit))
+             LEFT JOIN `' . _DB_PREFIX_ . 'customer` cu ON cu.`id_customer` = u.`id_customer`
+             LEFT JOIN `' . _DB_PREFIX_ . 'employee` e ON e.`id_employee` = u.`granted_by_employee`'
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY u.`active` DESC, u.`granted_at` DESC'
+            . ' LIMIT ' . max(1, min(1000, $limit)) . ' OFFSET ' . max(0, $offset)
         );
 
         return is_array($rows) ? $rows : [];
