@@ -6737,6 +6737,62 @@
         <source>A batch has left a location more times than it entered it</source>
         <target>دفعة غادرت موقعًا أكثر مما دخلته</target>
       </trans-unit>
+      <trans-unit id="48d874eebd6445a2edb4af7efd38155dceef96c8" resname="What this module can see about itself: its version and schema, what it registered in the store, and read-only checks over its own data. Nothing on this page changes anything — the one button re-runs the checks.">
+        <source>What this module can see about itself: its version and schema, what it registered in the store, and read-only checks over its own data. Nothing on this page changes anything — the one button re-runs the checks.</source>
+        <target>ما يراه هذا الموديل عن نفسه: نسخته ومخطّطه، وما سجّله في المتجر، وفحوص للقراءة فقط على بياناته. لا شيء في هذه الصفحة يغيّر شيئاً — الزر الوحيد يعيد تشغيل الفحوص.</target>
+      </trans-unit>
+      <trans-unit id="602c839f8cd62490563399d1c35ab97743c334f9" resname="No screen — code-level check">
+        <source>No screen — code-level check</source>
+        <target>لا توجد شاشة — فحص على مستوى الشيفرة</target>
+      </trans-unit>
+      <trans-unit id="4bdb3d7504588d4ae150ae4e073efcee603ad4c8" resname="Every check passed.">
+        <source>Every check passed.</source>
+        <target>كل الفحوص سليمة.</target>
+      </trans-unit>
+      <trans-unit id="80717c6f9773c5aa5ac618ceb0757f9806af9607" resname="Show the %d checks that found nothing">
+        <source>Show the %d checks that found nothing</source>
+        <target>إظهار %d فحصاً لم تجد شيئاً</target>
+      </trans-unit>
+      <trans-unit id="2700b72cd8349f6058891c7121cb9d7fe1322fb5" resname="Which ones?">
+        <source>Which ones?</source>
+        <target>أيّها؟</target>
+      </trans-unit>
+      <trans-unit id="9b98e1a0008e6dc21c64e9b98854c5b018cd0f46" resname="Recording">
+        <source>Recording</source>
+        <target>التسجيل جارٍ</target>
+      </trans-unit>
+      <trans-unit id="ccde022a5baa799b84c8309fef86656d7f01c699" resname="Not recording">
+        <source>Not recording</source>
+        <target>التسجيل متوقّف</target>
+      </trans-unit>
+      <trans-unit id="160166cfc31eb35734646dcf8f184a3a4f974f8d" resname="%d tables">
+        <source>%d tables</source>
+        <target>%d جدولاً</target>
+      </trans-unit>
+      <trans-unit id="e952bdd26805e01d3bab81c0233e7053c55556f4" resname="%d tabs, one row each">
+        <source>%d tabs, one row each</source>
+        <target>%d تبويباً، سطر واحد لكل منها</target>
+      </trans-unit>
+      <trans-unit id="b5e25b0d86d433eca8adfcd6712f202280b6318b" resname="%d duplicated, %d missing">
+        <source>%d duplicated, %d missing</source>
+        <target>%d مكرّراً، %d ناقصاً</target>
+      </trans-unit>
+      <trans-unit id="d8cab6f995b743b99491713f7c5903e79e6df0ec" resname="Rows where the shop publishes more than TWIZA can supply">
+        <source>Rows where the shop publishes more than TWIZA can supply</source>
+        <target>أسطر يعرض فيها المتجر أكثر مما تستطيع TWIZA توفيره</target>
+      </trans-unit>
+      <trans-unit id="5daade0bc5896c069cf1f9036196c0b3d1ffed32" resname="Active memberships to a cooperative that is not approved, verified and active">
+        <source>Active memberships to a cooperative that is not approved, verified and active</source>
+        <target>عضويات نشطة في تعاونية غير معتمدة أو غير موثّقة أو غير نشطة</target>
+      </trans-unit>
+      <trans-unit id="1aa98b95ff8e9dd63cf2e8fc4a7776f32acf59a7" resname="A cooperative can only be compared at region level">
+        <source>A cooperative can only be compared at region level</source>
+        <target>تعاونية لا يمكن مقارنتها إلا على مستوى الجهة</target>
+      </trans-unit>
+      <trans-unit id="bdc4b193ce3ac0c82449d7b6ab665023542cf52b" resname="A CLI command calls a repository method that does not exist">
+        <source>A CLI command calls a repository method that does not exist</source>
+        <target>أمر في سطر الأوامر يستدعي دالّة غير موجودة في المستودع</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
