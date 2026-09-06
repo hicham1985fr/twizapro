@@ -6829,6 +6829,14 @@
         <source>Cities %first% to %last% of %total%</source>
         <target>المدن من %first% إلى %last% من أصل %total%</target>
       </trans-unit>
+      <trans-unit id="27b4ae84c7e33037e88e6fb5df7011feda116024" resname="Cooperatives %first% to %last% of %total%">
+        <source>Cooperatives %first% to %last% of %total%</source>
+        <target>التعاونيات من %first% إلى %last% من أصل %total%</target>
+      </trans-unit>
+      <trans-unit id="eb27a190c0733b4991d4e1b2ba39a3a2c4d9e023" resname="Unverified">
+        <source>Unverified</source>
+        <target>غير موثّقة</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
