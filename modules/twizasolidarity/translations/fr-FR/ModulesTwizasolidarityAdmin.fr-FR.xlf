@@ -5815,7 +5815,7 @@
       </trans-unit>
       <trans-unit id="32e60a403c73f158e102614eb11e4fcb79099617" resname="Cooperative accounts">
         <source>Cooperative accounts</source>
-        <target>Comptes coopérative</target>
+        <target>Comptes coopératives</target>
       </trans-unit>
       <trans-unit id="6b8f8319abe5e27f9ae4b3688e7324fb6da25820" resname="A cooperative account is an existing store customer who is allowed to act for one cooperative. It is not a Back Office account, it carries no password of its own, and it grants nothing beyond that cooperative.">
         <source>A cooperative account is an existing store customer who is allowed to act for one cooperative. It is not a Back Office account, it carries no password of its own, and it grants nothing beyond that cooperative.</source>
@@ -6836,6 +6836,34 @@
       <trans-unit id="eb27a190c0733b4991d4e1b2ba39a3a2c4d9e023" resname="Unverified">
         <source>Unverified</source>
         <target>Non vérifiée</target>
+      </trans-unit>
+      <trans-unit id="5dc1264c066dced18676f25711a495fc5ed84465" resname="Cooperative code or name">
+        <source>Cooperative code or name</source>
+        <target>Code ou nom de coopérative</target>
+      </trans-unit>
+      <trans-unit id="c7274cb43067637368cb3c704ecbb7895c5ae845" resname="Any state">
+        <source>Any state</source>
+        <target>Tous les états</target>
+      </trans-unit>
+      <trans-unit id="387d4cea52db70275bad6ec5e77d347d7a5420ed" resname="Account disabled">
+        <source>Account disabled</source>
+        <target>Compte désactivé</target>
+      </trans-unit>
+      <trans-unit id="dcba0c490229dea64ff7de1f69163f1d609aed98" resname="No membership matches these filters.">
+        <source>No membership matches these filters.</source>
+        <target>Aucune adhésion ne correspond à ces filtres.</target>
+      </trans-unit>
+      <trans-unit id="68181af20be86ccbb931d68b2337f470a7db8901" resname="Memberships %first% to %last% of %total%">
+        <source>Memberships %first% to %last% of %total%</source>
+        <target>Adhésions %first% à %last% sur %total%</target>
+      </trans-unit>
+      <trans-unit id="23e8ff881d3362917974047aa0c3723ebf62bc73" resname="&quot;Active, but does not resolve&quot; means the membership itself is fine and the cooperative is not yet approved, verified and active. The account cannot open its space until the cooperative is.">
+        <source>"Active, but does not resolve" means the membership itself is fine and the cooperative is not yet approved, verified and active. The account cannot open its space until the cooperative is.</source>
+        <target>« Active, mais ne se résout pas » signifie que l'adhésion elle-même est saine et que la coopérative n'est pas encore approuvée, vérifiée et active. Le compte ne pourra pas ouvrir son espace tant qu'elle ne l'est pas.</target>
+      </trans-unit>
+      <trans-unit id="94f6db77d70f703ceb22562f736e7e8b684a2b58" resname="Does not resolve">
+        <source>Does not resolve</source>
+        <target>Ne se résout pas</target>
       </trans-unit>
     </body>
   </file>
