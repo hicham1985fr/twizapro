@@ -44,7 +44,15 @@
     font-size: 12px;
     line-height: 1.7;
     border: 1px solid transparent;
-    /* Long values must wrap rather than stretch the table on narrow screens. */
+    /* A pill carries one short word — a status, a yes, a count. Wrapping
+       one broke "Approuvée" into "Ap pr ou vé e" down a narrow column.
+       The health page's value badges opt back in below, because those
+       genuinely hold long text. */
+    white-space: nowrap;
+}
+
+/* The one place a badge holds a sentence rather than a state. */
+.ts-admin .ts-value > .ts-badge {
     white-space: normal;
     word-break: break-word;
 }
@@ -310,15 +318,6 @@
 /* A disabled step is shown, not removed: the control keeps its place so the
    two live buttons do not move under the cursor between pages. */
 .ts-admin .ts-pager-nav .disabled { opacity: .45; cursor: default; }
-
-/* A state pill carries one short word. It was inheriting the health page's
-   "wrap long values" rule and came out one letter per line — "Ap pr ou vé e"
-   — inside the offer list's thirteen columns. Wrapping belongs to values
-   that are genuinely long, not to a status. */
-.ts-admin .ts-badge[class*="ts-status-"],
-.ts-admin .ts-badge[class*="ts-eligibility-"],
-.ts-admin.ts-offers .ts-badge,
-.ts-admin .ts-pill { white-space: nowrap; }
 
 /* Thirteen columns do not fit a laptop. Rather than squeeze every one of
    them until its content breaks, the table keeps its natural widths and the
