@@ -6865,6 +6865,70 @@
         <source>Does not resolve</source>
         <target>Ne se résout pas</target>
       </trans-unit>
+      <trans-unit id="bb5d68da368f41f4c8d2b29a302d11a01398fea0" resname="Order placed">
+        <source>Order placed</source>
+        <target>Commande passée</target>
+      </trans-unit>
+      <trans-unit id="6a8fd39e2324d2f1c127b450765e7832732404ca" resname="Customer contact attempted">
+        <source>Customer contact attempted</source>
+        <target>Tentative de contact</target>
+      </trans-unit>
+      <trans-unit id="d7e5d771cfe750292a69560be8769f6bc626beba" resname="Customer confirmed">
+        <source>Customer confirmed</source>
+        <target>Confirmée par le client</target>
+      </trans-unit>
+      <trans-unit id="b77c81f8d5839f09362ee4d7d5787da41aeb9c86" resname="Preparation started">
+        <source>Preparation started</source>
+        <target>Préparation commencée</target>
+      </trans-unit>
+      <trans-unit id="ba1762ce46c66b1440a82a8da34ed003dba61643" resname="Goods collected">
+        <source>Goods collected</source>
+        <target>Marchandise ramassée</target>
+      </trans-unit>
+      <trans-unit id="ff07201ae2e7062adf26d8b9d30473be5a176d98" resname="Dispatched">
+        <source>Dispatched</source>
+        <target>Expédiée</target>
+      </trans-unit>
+      <trans-unit id="23eb25d9b6435d9fb7678e6cb8e21d8b3bd1ce11" resname="Payment collected">
+        <source>Payment collected</source>
+        <target>Paiement encaissé</target>
+      </trans-unit>
+      <trans-unit id="63361568558066e00f3fef416a7f4187458f5670" resname="Order closed">
+        <source>Order closed</source>
+        <target>Commande clôturée</target>
+      </trans-unit>
+      <trans-unit id="d6fbc7a82d1c9314c45a539bb4028c75af26f0ee" resname="Refunded">
+        <source>Refunded</source>
+        <target>Remboursée</target>
+      </trans-unit>
+      <trans-unit id="599700f2cf62298bb53eefabafb14866508f45f5" resname="Nothing observable">
+        <source>Nothing observable</source>
+        <target>Rien d'observable</target>
+      </trans-unit>
+      <trans-unit id="5d173b66226cab340c7776004e15d73ff0793dd8" resname="Strong evidence">
+        <source>Strong evidence</source>
+        <target>Preuve solide</target>
+      </trans-unit>
+      <trans-unit id="59ae7f2e7ac57250c6a240209d6b5b307a387d9d" resname="Some evidence">
+        <source>Some evidence</source>
+        <target>Preuve partielle</target>
+      </trans-unit>
+      <trans-unit id="40171d62aa8902d23edfb4d79c9464caffb4f55c" resname="Weak evidence">
+        <source>Weak evidence</source>
+        <target>Preuve faible</target>
+      </trans-unit>
+      <trans-unit id="fd7191e026db1f747afe9c3990c3ed1dab91f0de" resname="Not enough to name anyone">
+        <source>Not enough to name anyone</source>
+        <target>Pas de quoi désigner qui que ce soit</target>
+      </trans-unit>
+      <trans-unit id="aa4a5f8125f234182e2dea92805afdfb747a86be" resname="state">
+        <source>state</source>
+        <target>état</target>
+      </trans-unit>
+      <trans-unit id="eea956cde875f0a66e187118fc8a37c868699e7d" resname="Delivered">
+        <source>Delivered</source>
+        <target>Livrée</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
