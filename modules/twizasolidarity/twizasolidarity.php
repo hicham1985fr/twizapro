@@ -139,6 +139,35 @@ class TwizaSolidarity extends Module
     }
 
     /**
+     * A URL for one of this module's own asset files, stamped with its mtime.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE STAMP MUST CHANGE WHEN THE FILE DOES — NOT WHEN THE MODULE     │
+     * │  IS RELEASED.                                                       │
+     * │                                                                     │
+     * │  The host answers these files with `max-age=604800` and caches a    │
+     * │  separate compressed body per Accept-Encoding, so an edited         │
+     * │  stylesheet keeps being served for a week. Stamping the module      │
+     * │  version fixed nothing: two edits inside one release share it, and  │
+     * │  the second was invisible for as long as the first was cached.      │
+     * │  The file's own modification time changes exactly when it does.     │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @param string $relative path under the module directory, e.g. 'views/css/admin.css'
+     */
+    public function assetUri(string $relative): string
+    {
+        $uri = $this->getPathUri() . ltrim($relative, '/');
+        $file = _PS_MODULE_DIR_ . $this->name . '/' . ltrim($relative, '/');
+
+        /* A missing file is a bug elsewhere; returning the bare URL lets the
+           404 say so instead of hiding it behind a made-up stamp. */
+        $stamp = @filemtime($file);
+
+        return $stamp === false ? $uri : $uri . '?v=' . $stamp;
+    }
+
+    /**
      * Record an error raised by an upgrade script.
      *
      * `ModuleCore::$_errors` is **protected** in PrestaShop 8, so the common
