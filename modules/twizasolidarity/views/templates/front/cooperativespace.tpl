@@ -510,17 +510,98 @@
       </section>
     {/if}
 
+    {* ─────────── What TWIZA has asked for ───────────
+
+       A REQUEST TO SUPPLY, NOT A CUSTOMER'S ORDER.
+
+       Under `twiza_stock` the cooperative never ships to a buyer: goods go to
+       a TWIZA sales point and TWIZA fulfils from there. So this table says
+       what was asked of THEM and nothing about who is waiting for it — no
+       name, no address, no phone, and no order number. The reference is the
+       assignment's own fingerprint, which is not a sequence anyone can walk.
+
+       The price and the delay are the ones agreed WHEN the line was assigned,
+       not what the offer says today. *}
+    {if $ts_view.orders.available}
+      <section class="ts-space__panel">
+        <h2 class="ts-space__panel-title">{l s='What TWIZA has asked you to supply' d='Modules.Twizasolidarity.Shop'}</h2>
+
+        {if $ts_view.orders.lines|@count == 0}
+          <p class="ts-space__empty">
+            {l s='Nothing has been asked of you yet. A request appears here the moment TWIZA assigns one of its order lines to you.' d='Modules.Twizasolidarity.Shop'}
+          </p>
+        {else}
+          <table class="ts-space__table">
+            <thead>
+              <tr>
+                <th>{l s='Reference' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='Product' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='Quantity' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='Agreed price' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='Agreed delay' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='Asked on' d='Modules.Twizasolidarity.Shop'}</th>
+                <th>{l s='State' d='Modules.Twizasolidarity.Shop'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {foreach from=$ts_view.orders.lines item=line}
+                <tr>
+                  <td><code>{$line.reference|escape:'html':'UTF-8'}</code></td>
+                  <td>
+                    {$line.product|escape:'html':'UTF-8'}
+                    {if $line.offer_code}
+                      <br><small>{$line.offer_code|escape:'html':'UTF-8'}</small>
+                    {/if}
+                  </td>
+                  <td>{$line.quantity|intval}</td>
+                  <td>
+                    {if $line.price > 0}
+                      {$line.price|string_format:'%.2f'} {$line.currency|escape:'html':'UTF-8'}
+                    {else}
+                      —
+                    {/if}
+                  </td>
+                  <td>
+                    {if $line.lead_min === null || $line.lead_max === null}
+                      —
+                    {else}
+                      {l s='%min% to %max% days' sprintf=['%min%' => $line.lead_min, '%max%' => $line.lead_max] d='Modules.Twizasolidarity.Shop'}
+                    {/if}
+                  </td>
+                  <td>{$line.requested_at|substr:0:10|escape:'html':'UTF-8'}</td>
+                  <td>
+                    {if $line.is_open}
+                      <span class="ts-space__state ts-space__state--open">{l s='To supply' d='Modules.Twizasolidarity.Shop'}</span>
+                    {elseif $line.is_done}
+                      <span class="ts-space__state ts-space__state--done">{l s='Completed' d='Modules.Twizasolidarity.Shop'}</span>
+                    {else}
+                      <span class="ts-space__state">{l s='Closed' d='Modules.Twizasolidarity.Shop'}</span>
+                    {/if}
+                  </td>
+                </tr>
+              {/foreach}
+            </tbody>
+          </table>
+        {/if}
+
+        <p class="ts-space__footnote">
+          {l s='You send the goods to TWIZA, not to the customer. This page never shows who ordered — that stays with TWIZA.' d='Modules.Twizasolidarity.Shop'}
+        </p>
+      </section>
+    {/if}
     {* ─────────── What is not here yet ─────────── *}
     <section class="ts-space__panel ts-space__panel--muted">
       <h2 class="ts-space__panel-title">{l s='What you can do here' d='Modules.Twizasolidarity.Shop'}</h2>
+      {* Three of the four lines here announced as "not available yet"
+         things this page had since gained: editing an offer, proposing a
+         product, and seeing what has been asked of you. A page that tells
+         a cooperative it cannot do what it can do is worse than silent. *}
       <p>
-        {l s='This area is read-only for now. Everything below is arranged with your TWIZA contact.' d='Modules.Twizasolidarity.Shop'}
+        {l s='Everything else is arranged with your TWIZA contact.' d='Modules.Twizasolidarity.Shop'}
       </p>
       <ul class="ts-space__todo">
-        <li>{l s='Editing your offers and submitting them for review — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>
-        <li>{l s='Proposing a new product for the TWIZA catalogue — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>
-        <li>{l s='Seeing the orders assigned to you — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>
         <li>{l s='Seeing what you are owed — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>
+        <li>{l s='Accepting or declining a request yourself — not available yet.' d='Modules.Twizasolidarity.Shop'}</li>
       </ul>
     </section>
 

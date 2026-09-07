@@ -245,3 +245,32 @@
   font-size: .8rem;
   color: #6b7785;
 }
+
+/* ── The state of one supply request ──────────────────────────────────
+   Three states a cooperative can act on: it is theirs to make, it is
+   finished, or it is closed and no longer theirs. Direction-agnostic, like
+   the rest of this sheet, so the Arabic page needs no second rule. */
+
+.ts-space__state {
+  display: inline-block;
+  padding: .15rem .55rem;
+  border: 1px solid #d7dde3;
+  border-radius: 999px;
+  background: #f4f6f8;
+  color: #5b6772;
+  font-size: .8rem;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+
+.ts-space__state--open {
+  border-color: #f0cf95;
+  background: #fdf3e3;
+  color: #8a5d0d;
+}
+
+.ts-space__state--done {
+  border-color: #a7d8b3;
+  background: #e5f5e8;
+  color: #1f7a3d;
+}
