@@ -29,6 +29,7 @@ namespace Twiza\Solidarity\Application\Access;
 
 use Twiza\Solidarity\Domain\Offer\OfferLeadTime;
 use Twiza\Solidarity\Domain\Access\CooperativeAccessPolicy;
+use Twiza\Solidarity\Domain\Assignment\AssignmentStatus;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
 use Twiza\Solidarity\Domain\Access\OwnedResource;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
@@ -129,6 +130,7 @@ final class CooperativeSpaceReadModel
             'proposals' => $this->proposalView($context),
             'dispatches' => $this->dispatchView($context, $idLang),
             'inventory' => $this->inventoryView($context, $idLang),
+            'orders' => $this->orderView($context, $idLang),
             'capabilities' => self::capabilities(),
         ];
     }
@@ -525,6 +527,73 @@ final class CooperativeSpaceReadModel
         ];
     }
 
+    /**
+     * The supply requests TWIZA has placed with this cooperative.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  A REQUEST TO SUPPLY, NOT A CUSTOMER'S ORDER.                      │
+     * │                                                                    │
+     * │  Under `twiza_stock` the cooperative never ships to a buyer: the    │
+     * │  goods go to a TWIZA sales point and TWIZA fulfils from there. So   │
+     * │  what belongs on this page is what was asked of THEM — a product,  │
+     * │  a quantity, the terms agreed at the time — and nothing about who   │
+     * │  is waiting for it. The repository selects no buyer column and no   │
+     * │  order identifier (SSP2_PRIVACY.md §2 and §3).                     │
+     * │                                                                    │
+     * │  The terms shown are the snapshot taken when the line was assigned. │
+     * │  Showing today's offer instead would quietly restate what was       │
+     * │  agreed (P17-D2).                                                   │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<string, mixed>
+     */
+    private function orderView(CooperativeContext $context, int $idLang): array
+    {
+        $id = CooperativeAccessPolicy::scopeValue($context);
+
+        if ($id < 1) {
+            return ['available' => false, 'open' => 0, 'lines' => []];
+        }
+
+        $lines = [];
+
+        foreach ($this->repository->assignedOrderLines($id, $idLang) as $row) {
+            $status = (string) $row['assignment_status'];
+
+            $lines[] = [
+                'reference' => (string) $row['reference'],
+                'product' => (string) ($row['product_name'] ?? ''),
+                'offer_code' => (string) ($row['offer_code'] ?? ''),
+                'quantity' => (int) $row['assigned_quantity'],
+                'price' => (float) $row['purchase_price_snapshot'],
+                'currency' => (string) $row['currency_iso_snapshot'],
+                'lead_min' => $row['preparation_days_min_snapshot'] === null
+                    ? null : (int) $row['preparation_days_min_snapshot'],
+                'lead_max' => $row['preparation_days_max_snapshot'] === null
+                    ? null : (int) $row['preparation_days_max_snapshot'],
+                'status' => $status,
+                /* The two questions a cooperative actually asks of this list:
+                   is this one still mine to make, and is it finished. */
+                'is_open' => AssignmentStatus::isActive($status),
+                'is_done' => $status === AssignmentStatus::FULFILLED,
+                'requested_at' => (string) $row['created_at'],
+            ];
+        }
+
+        $open = 0;
+
+        foreach ($lines as $line) {
+            if ($line['is_open']) {
+                ++$open;
+            }
+        }
+
+        return [
+            'available' => true,
+            'open' => $open,
+            'lines' => $lines,
+        ];
+    }
     /** @return array<string, mixed> */
     private static function empty(): array
     {
@@ -537,6 +606,7 @@ final class CooperativeSpaceReadModel
             'stock' => ['units' => 0, 'batches' => 0, 'locations' => 0],
             'team' => ['total' => 0, 'owners' => 0, 'operators' => 0],
             'proposals' => ['total' => 0, 'open' => 0, 'lines' => [], 'may_create' => false],
+            'orders' => ['available' => false, 'open' => 0, 'lines' => []],
             'capabilities' => self::capabilities(),
         ];
     }

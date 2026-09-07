@@ -225,4 +225,72 @@ final class CooperativeSpaceRepository
             'operators' => (int) $rows[0]['operators'],
         ];
     }
+    /**
+     * What TWIZA has asked this cooperative to supply.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  NO CUSTOMER FIELD, AND NO ORDER IDENTIFIER.                       │
+     * │                                                                    │
+     * │  SSP2_PRIVACY.md §2 classes the buyer's name, address, phone and   │
+     * │  their ORDER as INTERNAL_TWIZA_ONLY, and §3 shows no numeric id at │
+     * │  all — "exactly the values somebody would try incrementing".       │
+     * │                                                                    │
+     * │  So this query never touches `orders`, `customer` or `address`.    │
+     * │  It reads the assignment row, which carries no buyer column, and   │
+     * │  joins only the catalogue for the product's name. The reference    │
+     * │  the cooperative quotes is the first eight characters of the       │
+     * │  assignment fingerprint: stable, already stored, and not a         │
+     * │  sequence anyone can walk.                                         │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * The terms returned are the SNAPSHOT taken when the line was assigned —
+     * what was agreed then, not what the offer says today (P17-D2).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function assignedOrderLines(int $idCooperative, int $idLang, int $limit = 50): array
+    {
+        if ($idCooperative < 1) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT a.`assignment_status`, a.`assigned_quantity`,
+                    a.`purchase_price_snapshot`, a.`currency_iso_snapshot`,
+                    a.`preparation_days_min_snapshot`, a.`preparation_days_max_snapshot`,
+                    a.`fulfilment_execution_mode_snapshot`,
+                    a.`created_at`, a.`superseded_at`,
+                    SUBSTRING(a.`fingerprint`, 1, 8) AS `reference`,
+                    o.`code` AS `offer_code`,
+                    pl.`name` AS `product_name`
+             FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment` a
+             LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+                 ON o.`id_ts_cooperative_product_offer` = a.`id_ts_cooperative_product_offer`
+             LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
+                 ON pl.`id_product` = a.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
+             WHERE a.`id_ts_cooperative` = ' . (int) $idCooperative . '
+             ORDER BY a.`created_at` DESC
+             LIMIT ' . max(1, min(200, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** How many supply requests this cooperative currently holds. */
+    public function assignedOrderLineCount(int $idCooperative, bool $activeOnly = true): int
+    {
+        if ($idCooperative < 1) {
+            return 0;
+        }
+
+        $active = $activeOnly
+            ? ' AND `assignment_status` IN ("assigned", "accepted")'
+            : '';
+
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*)
+             FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment`
+             WHERE `id_ts_cooperative` = ' . (int) $idCooperative . $active
+        );
+    }
 }
