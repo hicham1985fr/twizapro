@@ -22,6 +22,7 @@ so the template can only render what this document allows.
 | their own offers: product name, **their** purchase price, currency, lead time, capacity, supply mode, recorded status, eligibility, active flag | All of it is theirs, and they agreed the price |
 | **supply-ready** per offer | Whether that offer could serve a customer today — see §4 |
 | their own ledger balance: units, batches, storage-location count | What TWIZA is holding for them |
+| what TWIZA has asked them to supply: product name, offer code, quantity, the price and delay agreed **at the time**, the request's state and date | It is a request made **to them**, and they agreed those terms — see §7 |
 
 ---
 
@@ -99,3 +100,56 @@ request body. Topic 587 asserts the absence; ADR-109 is why.
 
 An anonymous visitor writes no event at all — otherwise the table would grow
 with traffic instead of with events.
+
+---
+
+## 7. Supply requests — added 2026-09-07, on the owner's instruction
+
+The owner asked that a cooperative be able to see the orders assigned to it,
+**without customer data**. §2 already classed the buyer's *order* as
+INTERNAL_TWIZA_ONLY, so this section records what changed and what did not.
+
+### What the cooperative now sees
+
+One row per order line assigned to it, carrying only:
+
+* the **product name** and the **offer code** — both already SAFE_FOR_COOPERATIVE;
+* the **quantity** asked of them;
+* the **price and delay agreed when the line was assigned** — the snapshot, not
+  today's offer. Showing the live offer would quietly restate what was agreed
+  (P17-D2);
+* the **state** of the request: to supply, completed, or closed;
+* the **date** it was asked.
+
+### What it still does not see
+
+No buyer name, e-mail, phone or address. **No order id and no order
+reference.** No cart, no carrier, no delivery address, no amount the customer
+paid. `CooperativeSpaceRepository::assignedOrderLines()` selects from
+`ts_order_line_assignment`, which carries no buyer column at all, and joins only
+`ts_cooperative_product_offer` and `product_lang`. It never touches `orders`,
+`order_detail`, `customer` or `address`.
+
+### The reference, and why it is not a number
+
+§3 refuses numeric identifiers because they are "exactly the values somebody
+would try incrementing" — and an order id would additionally leak how many
+orders the shop takes, which §2 forbids as a market-wide aggregate.
+
+The reference shown is the first eight characters of the assignment's stored
+`fingerprint`: a sha1 of the line, cooperative, offer, quantity and the
+assignment it supersedes. It is stable, it is already recorded beside the
+decision, and it walks no sequence.
+
+### Why this is a request and not an order
+
+Under `twiza_stock` the cooperative never ships to a buyer. Goods go to a TWIZA
+sales point; TWIZA fulfils from there. So the honest name for the row is what
+was asked of them, and the page says so under the table: *you send the goods to
+TWIZA, not to the customer.*
+
+### Still not available
+
+Accepting or declining a request from this page. `AssignmentStatus::ACCEPTED`
+and `DECLINED` exist in the vocabulary and no surface produces them; the page
+says as much rather than implying the row is actionable.
