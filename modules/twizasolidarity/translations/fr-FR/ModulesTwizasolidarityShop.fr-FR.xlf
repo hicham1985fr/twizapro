@@ -549,6 +549,58 @@
         <source>Counted, in transit and sellable are three different numbers and are never added together. Sellable is what is left after orders in progress, and after stock that is expired, closed or quarantined has been set aside.</source>
         <target>Compté, en transit et vendable sont trois nombres différents, jamais additionnés. Le vendable est ce qui reste après les commandes en cours, et après avoir écarté le stock périmé, clos ou en quarantaine.</target>
       </trans-unit>
+      <trans-unit id="89a67377ab0421128edaf410add0de75bacd9a03" resname="What TWIZA has asked you to supply">
+        <source>What TWIZA has asked you to supply</source>
+        <target>Ce que TWIZA vous a demandé de fournir</target>
+      </trans-unit>
+      <trans-unit id="913bd01d72a413e1da77d75caadcee5be015cce6" resname="Nothing has been asked of you yet. A request appears here the moment TWIZA assigns one of its order lines to you.">
+        <source>Nothing has been asked of you yet. A request appears here the moment TWIZA assigns one of its order lines to you.</source>
+        <target>Rien ne vous a encore été demandé. Une demande apparaît ici dès que TWIZA vous attribue une ligne de commande.</target>
+      </trans-unit>
+      <trans-unit id="44f6af6945544c0bab016a9160df6abb0cefcb60" resname="Quantity">
+        <source>Quantity</source>
+        <target>Quantité</target>
+      </trans-unit>
+      <trans-unit id="be98f55d795ded78a8d50a2401ad627bcdfc00aa" resname="Agreed price">
+        <source>Agreed price</source>
+        <target>Prix convenu</target>
+      </trans-unit>
+      <trans-unit id="a94529f273618372ebbc4f37c1bcb294fb6960c1" resname="Agreed delay">
+        <source>Agreed delay</source>
+        <target>Délai convenu</target>
+      </trans-unit>
+      <trans-unit id="a113e03a83d8b3d2b5bbf5ffc8b2792b5bdb9a6b" resname="Asked on">
+        <source>Asked on</source>
+        <target>Demandé le</target>
+      </trans-unit>
+      <trans-unit id="0fcf309eaa95652a6d167f1d254e230220b20a28" resname="%min% to %max% days">
+        <source>%min% to %max% days</source>
+        <target>de %min% à %max% jours</target>
+      </trans-unit>
+      <trans-unit id="5f9dc5d81db1b3ac212ea449230a5db4a8ca432d" resname="To supply">
+        <source>To supply</source>
+        <target>À fournir</target>
+      </trans-unit>
+      <trans-unit id="1798b3ba42ee08ea09d9720b2d9c0181abbfe3e4" resname="Completed">
+        <source>Completed</source>
+        <target>Terminée</target>
+      </trans-unit>
+      <trans-unit id="88d86b7721d587644e9c4cf33a084202cb3b0ff0" resname="Closed">
+        <source>Closed</source>
+        <target>Clôturée</target>
+      </trans-unit>
+      <trans-unit id="2ff782685fc8c5c9ad6291b39658ef0880df033d" resname="You send the goods to TWIZA, not to the customer. This page never shows who ordered — that stays with TWIZA.">
+        <source>You send the goods to TWIZA, not to the customer. This page never shows who ordered — that stays with TWIZA.</source>
+        <target>Vous envoyez la marchandise à TWIZA, pas au client. Cette page ne montre jamais qui a commandé : cela reste chez TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="fc195850f9e39320aed30fddd347397edfbf2105" resname="Everything else is arranged with your TWIZA contact.">
+        <source>Everything else is arranged with your TWIZA contact.</source>
+        <target>Tout le reste se règle avec votre interlocuteur TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="b8152f97f3b77f4f03b1b92e14bc2611665addc9" resname="Accepting or declining a request yourself — not available yet.">
+        <source>Accepting or declining a request yourself — not available yet.</source>
+        <target>Accepter ou refuser une demande vous-même — pas encore disponible.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
