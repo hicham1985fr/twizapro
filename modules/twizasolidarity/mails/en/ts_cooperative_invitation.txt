@@ -1,0 +1,10 @@
+Hello {firstname} {lastname},
+
+A cooperative space has been opened for {cooperative} on TWIZA. It shows your creations, your supply terms, and what TWIZA has asked you to supply.
+
+Choose my password :
+{link}
+
+This link is personal and expires after 24 hours. TWIZA will never ask you for your password.
+
+TWIZA — the solidarity marketplace for Moroccan craft.

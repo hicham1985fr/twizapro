@@ -34795,4 +34795,119 @@ function (TestRunner $r) {
         $r->assertSame(0, $empty, $language . ' leaves none of them with an empty target');
     }
 });
+$r->test('899. A membership is a tenant link; the invitation is what makes it an account',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  196 MEMBERSHIPS, TWO OF WHICH COULD BE SIGNED INTO.               │
+       │                                                                    │
+       │  `grant()` takes an EXISTING customer id, and nothing in the module │
+       │  ever created that customer, activated it, gave it a routable       │
+       │  address or told anybody it existed. So 194 memberships pointed at  │
+       │  a customer whose address ended in `.invalid` — the TLD reserved    │
+       │  so that nothing can ever resolve — with `active = 0`. Every screen │
+       │  counted 196 accounts. `membership.granted` had fired once, ever,   │
+       │  and no cooperative had signed in.                                 │
+       │                                                                    │
+       │  Everything downstream was waiting on that: 906 offers as empty     │
+       │  drafts, seven subsystems with no row in any of their 44 tables.    │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+
+    /* ── the reserved domains ── */
+    $repo = '\Twiza\Solidarity\Infrastructure\Persistence\CooperativeUserRepository';
+
+    foreach (['coop-1@cooperatives.twiza.invalid', 'a@b.test', 'a@b.example',
+              'a@b.localhost', '', 'no-at-sign', '   '] as $unroutable) {
+        $r->assert($repo::isUnroutable($unroutable),
+            '"' . $unroutable . '" is not an address an invitation can reach');
+    }
+
+    foreach (['contact@twiza.ma', 'coop@example.ma', 'a.b+c@sub.domain.co.uk'] as $routable) {
+        $r->assert(!$repo::isUnroutable($routable), '"' . $routable . '" is a real address');
+    }
+
+    /* Case must not be a way past it. */
+    $r->assert($repo::isUnroutable('COOP-1@COOPERATIVES.TWIZA.INVALID'),
+        'the reserved suffixes are matched whatever the case');
+
+    /* ── the action is in the vocabulary, and it is an employee's ── */
+    $action = '\Twiza\Solidarity\Domain\Access\SspAuditAction';
+
+    $r->assert($action::isValid($action::MEMBERSHIP_INVITED),
+        'membership.invited is a declared action');
+    $r->assertSame('membership.invited', $action::MEMBERSHIP_INVITED,
+        'and it reads as one of the membership family');
+    $r->assert(in_array($action::MEMBERSHIP_INVITED, $action::employeeActions(), true),
+        'an invitation is an employee act — the diagnostics require an employee on it');
+    $r->assert(isset($action::labels()[$action::MEMBERSHIP_INVITED]),
+        'and it has a label, so the audit screen does not print the raw key');
+
+    /* ── the service refuses before it writes ── */
+    $service = new \Twiza\Solidarity\Application\Access\CooperativeInvitationService(
+        null, null, null, null, static function () { return true; });
+
+    $noEmployee = $service->invite(1, 'a@b.ma', 'A', 'B', 0);
+    $r->assert(!$noEmployee['ok'], 'an invitation without an employee is refused');
+
+    $badAddress = $service->invite(1, 'not-an-address', 'A', 'B', 1);
+    $r->assert(!$badAddress['ok'], 'a malformed address is refused');
+
+    $unroutable = $service->invite(1, 'someone@nowhere.invalid', 'A', 'B', 1);
+    $r->assert(!$unroutable['ok'], 'a reserved-domain address is refused');
+
+    $noName = $service->invite(1, 'a@b.ma', '', '', 1);
+    $r->assert(!$noName['ok'], 'an invitation with nobody to address it to is refused');
+
+    /* ── no password is ever invented and then sent ──
+       The generated one exists only because Customer requires a value; it must
+       never reach the payload. Needles assembled per ADR-165. */
+    $source = (string) file_get_contents(
+        $base . 'src/Application/Access/CooperativeInvitationService.php');
+
+    $r->assert(strpos($source, 'stampReset' . 'PasswordToken') !== false,
+        'the credential half uses PrestaShop\'s own reset token');
+
+    $payload = substr($source, (int) strpos($source, '{firstname}'));
+    $payload = substr($payload, 0, (int) strpos($payload, ']'));
+
+    foreach (['passwd', 'password', 'passwdGen'] as $forbidden) {
+        $r->assert(stripos($payload, $forbidden) === false,
+            'the mail payload carries no ' . $forbidden);
+    }
+
+    /* ── and the audit event carries no address (SSP-2 §6) ── */
+    $r->assert(strpos($source, 'recordMembership(') !== false,
+        'the invitation is audited through the membership recorder');
+
+    $call = substr($source, (int) strpos($source, 'recordMembership('));
+    $call = substr($call, 0, (int) strpos($call, ');'));
+    $r->assert(strpos($call, '$email') === false,
+        'and the address is not one of the arguments');
+
+    /* ── the template exists in every language the shop serves ── */
+    foreach (['fr', 'ar', 'en'] as $lang) {
+        foreach (['html', 'txt'] as $ext) {
+            $path = $base . 'mails/' . $lang . '/ts_cooperative_invitation.' . $ext;
+            $r->assert(is_file($path), $lang . '/' . $ext . ' invitation template exists');
+
+            if (!is_file($path)) {
+                continue;
+            }
+
+            $body = (string) file_get_contents($path);
+
+            foreach (['{firstname}', '{lastname}', '{cooperative}', '{link}'] as $placeholder) {
+                $r->assert(strpos($body, $placeholder) !== false,
+                    $lang . '/' . $ext . ' keeps the ' . $placeholder . ' placeholder');
+            }
+        }
+    }
+
+    /* The Arabic template has to be marked rtl or it renders left to right in
+       every mail client, which no stylesheet in an email can rescue. */
+    $arabic = (string) file_get_contents($base . 'mails/ar/ts_cooperative_invitation.html');
+    $r->assert(strpos($arabic, 'dir="rtl"') !== false,
+        'the Arabic invitation declares its direction');
+});
 exit($r->summary());

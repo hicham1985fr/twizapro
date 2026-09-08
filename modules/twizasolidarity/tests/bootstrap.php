@@ -242,6 +242,30 @@ if (!class_exists('Configuration')) {
     }
 }
 
+/**
+ * PrestaShop's `Validate`, reduced to the one method this module asks of it.
+ *
+ * The real `isEmail` runs Symfony's loose-mode Email constraint AND
+ * egulias' RFC + SwiftMailer validators. Reimplementing that here would be
+ * a second, divergent definition of a valid address — the invitation would
+ * accept what `Customer` then refuses, or the reverse. `filter_var` is the
+ * closest single-expression stand-in, and it is only ever the stand-in:
+ * inside PrestaShop the real class exists and this block never defines one.
+ */
+if (!class_exists('Validate')) {
+    class Validate
+    {
+        public static function isEmail($email)
+        {
+            if (empty($email)) {
+                return false;
+            }
+
+            return (bool) filter_var($email, FILTER_VALIDATE_EMAIL);
+        }
+    }
+}
+
 if (!function_exists('pSQL')) {
     function pSQL($string, $htmlOK = false)
     {

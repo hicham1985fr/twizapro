@@ -29,6 +29,20 @@ final class SspAuditAction
     public const MEMBERSHIP_REVOKED = 'membership.revoked';
     public const MEMBERSHIP_RESTORED = 'membership.restored';
 
+    /**
+     * An employee invited a cooperative to sign in for the first time.
+     *
+     * Distinct from MEMBERSHIP_GRANTED, which says the tenant link exists.
+     * A link is not an account: 194 of the 196 memberships pointed at a
+     * customer whose address ended in `.invalid` and whose `active` flag was
+     * 0, so nobody could sign in and nobody could be written to. This action
+     * is the moment that stopped being true for one cooperative.
+     *
+     * Like every event in this table it carries NO email (SSP-2 §6) — the
+     * customer id is the identity, and the address lives on the customer.
+     */
+    public const MEMBERSHIP_INVITED = 'membership.invited';
+
     /* ── Context resolution. The security-relevant half. ──────────────── */
 
     /** A context was resolved successfully. */
@@ -114,6 +128,7 @@ final class SspAuditAction
             self::MEMBERSHIP_ROLE_CHANGED,
             self::MEMBERSHIP_REVOKED,
             self::MEMBERSHIP_RESTORED,
+            self::MEMBERSHIP_INVITED,
             self::CONTEXT_RESOLVED,
             self::CONTEXT_DENIED,
             self::ACCESS_DENIED,
@@ -170,6 +185,7 @@ final class SspAuditAction
             self::MEMBERSHIP_ROLE_CHANGED,
             self::MEMBERSHIP_REVOKED,
             self::MEMBERSHIP_RESTORED,
+            self::MEMBERSHIP_INVITED,
         ];
     }
 
@@ -181,6 +197,7 @@ final class SspAuditAction
             self::MEMBERSHIP_ROLE_CHANGED => 'Role changed',
             self::MEMBERSHIP_REVOKED => 'Membership revoked',
             self::MEMBERSHIP_RESTORED => 'Membership restored',
+            self::MEMBERSHIP_INVITED => 'Sign-in invitation sent',
             self::CONTEXT_RESOLVED => 'Context resolved',
             self::CONTEXT_DENIED => 'Context denied',
             self::ACCESS_DENIED => 'Access denied',

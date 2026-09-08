@@ -304,6 +304,101 @@ final class CooperativeUserRepository
              WHERE `id_customer` = ' . (int) $idCustomer . ' AND `deleted` = 0');
     }
 
+    /**
+     * Can this customer actually sign in?
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  A MEMBERSHIP IS A TENANT LINK. IT IS NOT AN ACCOUNT.              │
+     * │                                                                    │
+     * │  196 memberships existed and 194 of them pointed at a customer     │
+     * │  whose address ended in `.invalid` — the TLD reserved precisely so  │
+     * │  that nothing can ever route to it — and whose `active` flag was 0. │
+     * │  Every screen counted them as accounts. Not one could be signed     │
+     * │  into, and not one could be written to.                             │
+     * │                                                                    │
+     * │  Reachable means all three: the customer exists and is not deleted, │
+     * │  it is active, and its address is not one of the reserved           │
+     * │  unroutable ones. Any of the three failing makes the account a      │
+     * │  placeholder, which is a truthful word for it and "account" is not. │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    public function customerIsReachable(int $idCustomer): bool
+    {
+        if ($idCustomer < 1) {
+            return false;
+        }
+
+        $row = $this->db->getRow(
+            'SELECT `email`, `active` FROM `' . _DB_PREFIX_ . 'customer`
+              WHERE `id_customer` = ' . (int) $idCustomer . ' AND `deleted` = 0');
+
+        if (!$row || (int) $row['active'] !== 1) {
+            return false;
+        }
+
+        return !self::isUnroutable((string) $row['email']);
+    }
+
+    /**
+     * An address nothing can deliver to.
+     *
+     * RFC 2606 and RFC 6761 reserve `.invalid`, `.test`, `.example` and
+     * `.localhost` so that they can never resolve. A seeded placeholder uses
+     * one on purpose; treating it as a contact address would mean an
+     * invitation sent into a void with a green result line.
+     */
+    public static function isUnroutable(string $email): bool
+    {
+        $email = strtolower(trim($email));
+
+        if ($email === '' || strpos($email, '@') === false) {
+            return true;
+        }
+
+        foreach (['.invalid', '.test', '.example', '.localhost'] as $reserved) {
+            if (substr($email, -strlen($reserved)) === $reserved) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** How many memberships point at a customer that could actually sign in. */
+    public function countReachable(): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE . '` u
+               JOIN `' . _DB_PREFIX_ . 'customer` c ON c.`id_customer` = u.`id_customer`
+              WHERE u.`active` = 1 AND c.`active` = 1 AND c.`deleted` = 0
+                AND c.`email` NOT LIKE \'%.invalid\'
+                AND c.`email` NOT LIKE \'%.test\'
+                AND c.`email` NOT LIKE \'%.example\'
+                AND c.`email` NOT LIKE \'%.localhost\'');
+    }
+
+    /**
+     * Is this address already somebody else's?
+     *
+     * PrestaShop requires a unique customer email, so an invitation that would
+     * collide has to be refused at the form. Returns the colliding customer id,
+     * or 0 — the id, not the row, because the caller must not be handed a
+     * stranger's name to print (SSP-2 §2).
+     */
+    public function customerIdForEmail(string $email, int $exceptCustomer = 0): int
+    {
+        $email = trim($email);
+
+        if ($email === '') {
+            return 0;
+        }
+
+        return (int) $this->db->getValue(
+            'SELECT `id_customer` FROM `' . _DB_PREFIX_ . 'customer`
+              WHERE `email` = \'' . pSQL($email) . '\' AND `deleted` = 0
+                AND `id_customer` <> ' . (int) $exceptCustomer);
+    }
+
     /* ═══════════════════════ Writing ═══════════════════════ */
 
     /**

@@ -1,0 +1,10 @@
+Bonjour {firstname} {lastname},
+
+Un espace coopérative a été ouvert pour {cooperative} sur TWIZA. Vous y verrez vos créations, vos conditions d'approvisionnement et ce que TWIZA vous demande de fournir.
+
+Choisir mon mot de passe :
+{link}
+
+Ce lien est personnel et expire au bout de 24 heures. TWIZA ne vous demandera jamais votre mot de passe.
+
+TWIZA — la marketplace solidaire de l'artisanat marocain.
