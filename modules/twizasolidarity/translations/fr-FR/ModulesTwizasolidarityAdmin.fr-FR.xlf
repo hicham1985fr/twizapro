@@ -6981,6 +6981,1790 @@
         <source>TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.</source>
         <target>TWIZA n'exécute aucune opération bancaire et ne conserve aucun identifiant bancaire ; il s'agit seulement de consigner un virement effectué ailleurs.</target>
       </trans-unit>
+      <trans-unit id="0e267efd6c2247f24c0ff0c4a450cd6d0f52312b" resname="Code that would choose a seller automatically">
+        <source>Code that would choose a seller automatically</source>
+        <target>Code susceptible de choisir un vendeur automatiquement</target>
+      </trans-unit>
+      <trans-unit id="847b783301e7fdc8bc5f0a6720c7aaab57cf7391" resname="Observation or simulation code that can create assignments">
+        <source>Observation or simulation code that can create assignments</source>
+        <target>Code d&apos;observation ou de simulation capable de créer des affectations</target>
+      </trans-unit>
+      <trans-unit id="149820ee690162652c85f39af2656c66faef9756" resname="Code that rewrites or deletes recorded seller identity">
+        <source>Code that rewrites or deletes recorded seller identity</source>
+        <target>Code qui réécrit ou supprime l&apos;identité de vendeur enregistrée</target>
+      </trans-unit>
+      <trans-unit id="45b942fa16f992f54bb1d7ddd60c598ba5743e35" resname="A migration or script assigning historical orders">
+        <source>A migration or script assigning historical orders</source>
+        <target>Une migration ou un script affectant des commandes historiques</target>
+      </trans-unit>
+      <trans-unit id="cf3c1de0a322a988c3a29b28f5f008ecddbe8c99" resname="Code deriving seller responsibility from mere involvement">
+        <source>Code deriving seller responsibility from mere involvement</source>
+        <target>Code déduisant la responsabilité du vendeur d&apos;une simple implication</target>
+      </trans-unit>
+      <trans-unit id="eb5a8716ff9ba06537c647d241f8f882cc26c686" resname="Order lines holding more than one active assignment">
+        <source>Order lines holding more than one active assignment</source>
+        <target>Lignes de commande portant plus d&apos;une affectation active</target>
+      </trans-unit>
+      <trans-unit id="6cf5e79d1d33fdf62fddd681c519789fa84b9734" resname="Assignments citing an offer owned by another cooperative">
+        <source>Assignments citing an offer owned by another cooperative</source>
+        <target>Affectations citant une offre appartenant à une autre coopérative</target>
+      </trans-unit>
+      <trans-unit id="4f762461517510a3eeebe7439bcd32494ac090bf" resname="Assignments whose product differs from the order line">
+        <source>Assignments whose product differs from the order line</source>
+        <target>Affectations dont le produit diffère de la ligne de commande</target>
+      </trans-unit>
+      <trans-unit id="b2434abbaca97a418c58ae553927b0887ecd9327" resname="Order lines assigned beyond the quantity ordered">
+        <source>Order lines assigned beyond the quantity ordered</source>
+        <target>Lignes de commande affectées au-delà de la quantité commandée</target>
+      </trans-unit>
+      <trans-unit id="00e66653a31cf3748e659792a83313eb0abc00b8" resname="Assignments carrying no quantity">
+        <source>Assignments carrying no quantity</source>
+        <target>Affectations sans quantité</target>
+      </trans-unit>
+      <trans-unit id="c1437cff19194eeadf4ab471a5109932557e477a" resname="Assignments for order lines that no longer exist">
+        <source>Assignments for order lines that no longer exist</source>
+        <target>Affectations portant sur des lignes de commande qui n&apos;existent plus</target>
+      </trans-unit>
+      <trans-unit id="334d9cd75bbe4ccd0bec1401b8d5b30a6f972a7e" resname="Assignments naming a cooperative that no longer exists">
+        <source>Assignments naming a cooperative that no longer exists</source>
+        <target>Affectations nommant une coopérative qui n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="fdcbd04629b98e48872ef6634910541717f92137" resname="Assignments citing an offer that no longer exists">
+        <source>Assignments citing an offer that no longer exists</source>
+        <target>Affectations citant une offre qui n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="5458b86f50b84965d93d6079f954197eacda4fd6" resname="Assignments recorded without policy version or employee">
+        <source>Assignments recorded without policy version or employee</source>
+        <target>Affectations enregistrées sans version de politique ni employé</target>
+      </trans-unit>
+      <trans-unit id="d05b62813164a342217e494d945549492e374f1d" resname="Assigned cooperative differs from the one whose stock was consumed">
+        <source>Assigned cooperative differs from the one whose stock was consumed</source>
+        <target>La coopérative affectée diffère de celle dont le stock a été consommé</target>
+      </trans-unit>
+      <trans-unit id="d6adf44ce1d8535cbbcd689951b3b5ca59f4fb5c" resname="An allocation policy V1 invariant no longer holds">
+        <source>An allocation policy V1 invariant no longer holds</source>
+        <target>Un invariant de la politique d&apos;allocation V1 n&apos;est plus vérifié</target>
+      </trans-unit>
+      <trans-unit id="abdf0a30a6ce4546001bf4d2568d27efedd4ee87" resname="A registered allocation feature names a fact or source that does not exist">
+        <source>A registered allocation feature names a fact or source that does not exist</source>
+        <target>Une caractéristique d&apos;allocation enregistrée nomme un fait ou une source inexistants</target>
+      </trans-unit>
+      <trans-unit id="5f5c3e855bffd7956768b6b7995739ae79a81f5c" resname="An eligibility constraint rests on measured behaviour instead of structure">
+        <source>An eligibility constraint rests on measured behaviour instead of structure</source>
+        <target>Une contrainte d&apos;éligibilité repose sur un comportement mesuré plutôt que sur la structure</target>
+      </trans-unit>
+      <trans-unit id="c476c5c72b56bc39613d33fa1472b9d16dc3177a" resname="An eligibility decision could be made by an unknown value">
+        <source>An eligibility decision could be made by an unknown value</source>
+        <target>Une décision d&apos;éligibilité pourrait être prise sur une valeur inconnue</target>
+      </trans-unit>
+      <trans-unit id="e1b9d070d68ed8208653e7ca04792a4174f07e40" resname="Module code reads an allocation feature that has no evidence path">
+        <source>Module code reads an allocation feature that has no evidence path</source>
+        <target>Le code du module lit une caractéristique d&apos;allocation dépourvue de chemin de preuve</target>
+      </trans-unit>
+      <trans-unit id="501d3532489b8d776584158636e398b6d468a32e" resname="Allocation weights appeared before the owner decision that sets them">
+        <source>Allocation weights appeared before the owner decision that sets them</source>
+        <target>Des pondérations d&apos;allocation sont apparues avant la décision du propriétaire qui les fixe</target>
+      </trans-unit>
+      <trans-unit id="610b5276aaa7ef85305deb53c10b7ed2db46a1ea" resname="Allocation policy V1 reports itself operational">
+        <source>Allocation policy V1 reports itself operational</source>
+        <target>La politique d&apos;allocation V1 se déclare opérationnelle</target>
+      </trans-unit>
+      <trans-unit id="bbe5aff25d14415b6d4b36abab9621411211b74d" resname="A request-path controller references the offline allocation policy">
+        <source>A request-path controller references the offline allocation policy</source>
+        <target>Un contrôleur du chemin de requête référence la politique d&apos;allocation hors ligne</target>
+      </trans-unit>
+      <trans-unit id="e5345a529d84adea3340870c30156dd01f8ebe06" resname="The offline allocation policy can write to the database">
+        <source>The offline allocation policy can write to the database</source>
+        <target>La politique d&apos;allocation hors ligne peut écrire en base de données</target>
+      </trans-unit>
+      <trans-unit id="55eaf287cd901d7645e80a5ccb4004e04633bfe3" resname="The offline policy references stock, reservations or assignments">
+        <source>The offline policy references stock, reservations or assignments</source>
+        <target>La politique hors ligne référence le stock, les réservations ou les affectations</target>
+      </trans-unit>
+      <trans-unit id="7f3df0e93d92b45a62691e0efbf3dab9f60812fd" resname="The offline policy reads a feature that has no evidence path">
+        <source>The offline policy reads a feature that has no evidence path</source>
+        <target>La politique hors ligne lit une caractéristique dépourvue de chemin de preuve</target>
+      </trans-unit>
+      <trans-unit id="b7ffe253385a9ca9521b8280ad9209b20b1c1062" resname="A deciding class turns a missing measurement into a number">
+        <source>A deciding class turns a missing measurement into a number</source>
+        <target>Une classe décisionnelle transforme une mesure absente en nombre</target>
+      </trans-unit>
+      <trans-unit id="408184f4853171e20f9e912ce670a7f2b2f9b9d4" resname="The tie-break consults the clock or a random source">
+        <source>The tie-break consults the clock or a random source</source>
+        <target>Le départage consulte l&apos;horloge ou une source aléatoire</target>
+      </trans-unit>
+      <trans-unit id="248cf51b4557772adbde90cf144be29979cf61f9" resname="The tie-break returns whichever candidate came first">
+        <source>The tie-break returns whichever candidate came first</source>
+        <target>Le départage retourne le premier candidat venu</target>
+      </trans-unit>
+      <trans-unit id="2fd5c87496d70cdfa03131c061c380b0f7303dc0" resname="The policy version is absent or does not change with its parameters">
+        <source>The policy version is absent or does not change with its parameters</source>
+        <target>La version de politique est absente ou ne change pas avec ses paramètres</target>
+      </trans-unit>
+      <trans-unit id="f9e3591fa9597e8e2dc932d2c3d8bce257612abd" resname="A cooperative&apos;s offers are not collapsed to one fairness identity">
+        <source>A cooperative&apos;s offers are not collapsed to one fairness identity</source>
+        <target>Les offres d&apos;une coopérative ne sont pas ramenées à une seule identité d&apos;équité</target>
+      </trans-unit>
+      <trans-unit id="2ed4702dd449ba8d30a90e1b8882ab7960bef024" resname="A simulation-policy check is defined but never run">
+        <source>A simulation-policy check is defined but never run</source>
+        <target>Un contrôle de politique de simulation est défini mais jamais exécuté</target>
+      </trans-unit>
+      <trans-unit id="99b34cdf9687051b464d93c22fbbb522cf02de8d" resname="A production path reads a shadow result as authority">
+        <source>A production path reads a shadow result as authority</source>
+        <target>Un chemin de production lit un résultat d&apos;observation comme faisant autorité</target>
+      </trans-unit>
+      <trans-unit id="178431b3753320a29d681722bd3be548313b5f47" resname="The shadow layer can write an order-line assignment">
+        <source>The shadow layer can write an order-line assignment</source>
+        <target>La couche d&apos;observation peut écrire une affectation de ligne de commande</target>
+      </trans-unit>
+      <trans-unit id="31c74c27029a4687df62b40a5cb29252fd09bbca" resname="A shadow result cannot be traced to an approved policy">
+        <source>A shadow result cannot be traced to an approved policy</source>
+        <target>Un résultat d&apos;observation ne peut être rattaché à une politique approuvée</target>
+      </trans-unit>
+      <trans-unit id="b117e4972363d520271989a7baa4e87ab08d5bfb" resname="Shadow results are not protected against duplicate replay">
+        <source>Shadow results are not protected against duplicate replay</source>
+        <target>Les résultats d&apos;observation ne sont pas protégés contre le rejeu en double</target>
+      </trans-unit>
+      <trans-unit id="b4b5270a3e37d793975549a48d57eaac0acceae2" resname="An operational allocation mode has become reachable">
+        <source>An operational allocation mode has become reachable</source>
+        <target>Un mode d&apos;allocation opérationnel est devenu atteignable</target>
+      </trans-unit>
+      <trans-unit id="90a59c8a36032397266081ec9bcf0c3b1ccc0f2d" resname="A cooperative declares a city or province without the level above it">
+        <source>A cooperative declares a city or province without the level above it</source>
+        <target>Une coopérative déclare une ville ou une province sans le niveau supérieur</target>
+      </trans-unit>
+      <trans-unit id="f7eb56013d371d2adc36188705cd0364b50bb4b4" resname="The reason policy now proposes a seller">
+        <source>The reason policy now proposes a seller</source>
+        <target>La politique des motifs propose désormais un vendeur</target>
+      </trans-unit>
+      <trans-unit id="741927357033cc1cf499f3bb0a33dc1e215c8a5d" resname="Code that turns a cancellation reason into a responsible party">
+        <source>Code that turns a cancellation reason into a responsible party</source>
+        <target>Code transformant un motif d&apos;annulation en partie responsable</target>
+      </trans-unit>
+      <trans-unit id="a6b06a6c96502dc1088d3fb729bb534d5069733f" resname="Actor identity read from the request instead of the session">
+        <source>Actor identity read from the request instead of the session</source>
+        <target>Identité de l&apos;acteur lue depuis la requête au lieu de la session</target>
+      </trans-unit>
+      <trans-unit id="beb9fef88e7d37c8d600ef2648ffedb08c63ced1" resname="Cancellation reasons reachable from seller scoring or ranking">
+        <source>Cancellation reasons reachable from seller scoring or ranking</source>
+        <target>Motifs d&apos;annulation atteignables depuis la notation ou le classement des vendeurs</target>
+      </trans-unit>
+      <trans-unit id="a21bdafa8a92fc382939e8033be79086be65766d" resname="A migration or script classifying historical cancellations">
+        <source>A migration or script classifying historical cancellations</source>
+        <target>Une migration ou un script classant des annulations historiques</target>
+      </trans-unit>
+      <trans-unit id="6b29c598aef6de463a0c5ba699a6f23125103082" resname="Decisions using a reason code outside the taxonomy">
+        <source>Decisions using a reason code outside the taxonomy</source>
+        <target>Décisions utilisant un code de motif hors taxonomie</target>
+      </trans-unit>
+      <trans-unit id="7cc35a2c50df507301a700da9d89b47df4fe3c84" resname="Decisions recorded without a taxonomy or policy version">
+        <source>Decisions recorded without a taxonomy or policy version</source>
+        <target>Décisions enregistrées sans version de taxonomie ni de politique</target>
+      </trans-unit>
+      <trans-unit id="20383d326b4f970e2195bfaef216f424b6994e2f" resname="Decisions whose reason requires a note but carry none">
+        <source>Decisions whose reason requires a note but carry none</source>
+        <target>Décisions dont le motif exige une note mais qui n&apos;en portent aucune</target>
+      </trans-unit>
+      <trans-unit id="1db795e6b4fc4a85e07b10e81382ff0c39e9a4d7" resname="Decisions naming a party the governed policy would not produce">
+        <source>Decisions naming a party the governed policy would not produce</source>
+        <target>Décisions nommant une partie que la politique en vigueur ne produirait pas</target>
+      </trans-unit>
+      <trans-unit id="b253097a4087d042a657232ea765114c4fa7a092" resname="Decisions naming a party without evidence that licenses it">
+        <source>Decisions naming a party without evidence that licenses it</source>
+        <target>Décisions nommant une partie sans preuve qui l&apos;autorise</target>
+      </trans-unit>
+      <trans-unit id="ffadd3d758a37027b80a48b4f72670af4dad00b3" resname="Decisions attached to the wrong order-history event">
+        <source>Decisions attached to the wrong order-history event</source>
+        <target>Décisions rattachées au mauvais événement de l&apos;historique de commande</target>
+      </trans-unit>
+      <trans-unit id="7c74bfbf8ccd263eb763fac15d4340f3e08aef74" resname="The same cancellation decision recorded more than once">
+        <source>The same cancellation decision recorded more than once</source>
+        <target>La même décision d&apos;annulation enregistrée plusieurs fois</target>
+      </trans-unit>
+      <trans-unit id="e3411f80f34f93d0cbda78d874883c39bc11e628" resname="Employee decisions recorded without an identified employee">
+        <source>Employee decisions recorded without an identified employee</source>
+        <target>Décisions d&apos;employé enregistrées sans employé identifié</target>
+      </trans-unit>
+      <trans-unit id="fd11ae719f2fce5c4eef223c00bbfff1c04139a6" resname="The generic reason is being used often enough to suggest the taxonomy is wrong">
+        <source>The generic reason is being used often enough to suggest the taxonomy is wrong</source>
+        <target>Le motif générique est employé assez souvent pour suggérer que la taxonomie est fausse</target>
+      </trans-unit>
+      <trans-unit id="890278166dd4d23d1574038abc1cd94801437c03" resname="Approved offers whose catalogue product is currently inactive — kept, but not supplying">
+        <source>Approved offers whose catalogue product is currently inactive — kept, but not supplying</source>
+        <target>Offres approuvées dont le produit catalogue est actuellement inactif — conservées, mais n&apos;approvisionnant pas</target>
+      </trans-unit>
+      <trans-unit id="8d96ec973ec6ebf9fdb275bc082f94518f7d5256" resname="A second implementation of the supply-eligibility rule outside the canonical policy">
+        <source>A second implementation of the supply-eligibility rule outside the canonical policy</source>
+        <target>Une seconde implémentation de la règle d&apos;éligibilité à l&apos;approvisionnement hors de la politique canonique</target>
+      </trans-unit>
+      <trans-unit id="f976b7fa53490f2712343e91bdc7adea659f63bd" resname="The database is not enforcing one pending revision per offer">
+        <source>The database is not enforcing one pending revision per offer</source>
+        <target>La base de données n&apos;impose pas une seule révision en attente par offre</target>
+      </trans-unit>
+      <trans-unit id="c1d11d8a5cb8cc6e48802a50f5aa50b30d21e3aa" resname="Offers carrying more than one pending revision">
+        <source>Offers carrying more than one pending revision</source>
+        <target>Offres portant plus d&apos;une révision en attente</target>
+      </trans-unit>
+      <trans-unit id="3a42ec05056270f308b14a8ac942b0da60119fec" resname="Revisions whose base offer no longer exists">
+        <source>Revisions whose base offer no longer exists</source>
+        <target>Révisions dont l&apos;offre de base n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="1f8cd9a431a551dafbe8e8456fa0118ff243d951" resname="Revisions whose cooperative differs from their offer&apos;s">
+        <source>Revisions whose cooperative differs from their offer&apos;s</source>
+        <target>Révisions dont la coopérative diffère de celle de leur offre</target>
+      </trans-unit>
+      <trans-unit id="784e236f5577c13a1f481db71a5b1a5629671629" resname="Revisions with a missing or malformed base fingerprint">
+        <source>Revisions with a missing or malformed base fingerprint</source>
+        <target>Révisions dont l&apos;empreinte de base est absente ou mal formée</target>
+      </trans-unit>
+      <trans-unit id="2f51d766314eb53c4c57430629cd443d814f3925" resname="Pending revisions whose offer terms have changed since they were drafted">
+        <source>Pending revisions whose offer terms have changed since they were drafted</source>
+        <target>Révisions en attente dont les conditions de l&apos;offre ont changé depuis leur rédaction</target>
+      </trans-unit>
+      <trans-unit id="8133768f14b5ccf67eca4b12552a5f88ebf2f68d" resname="A customer-facing path can reach the broad offer writer">
+        <source>A customer-facing path can reach the broad offer writer</source>
+        <target>Un chemin exposé au client peut atteindre l&apos;écriture large des offres</target>
+      </trans-unit>
+      <trans-unit id="0f2aba53680f09fbb749d32a358af90c8facf393" resname="A supply-eligibility consumer reads the revision table">
+        <source>A supply-eligibility consumer reads the revision table</source>
+        <target>Un consommateur d&apos;éligibilité à l&apos;approvisionnement lit la table des révisions</target>
+      </trans-unit>
+      <trans-unit id="9161d884fcc7a738040becb397bf7eb02aa5a6ef" resname="The write surface takes a cooperative identifier from the request">
+        <source>The write surface takes a cooperative identifier from the request</source>
+        <target>La surface d&apos;écriture prend un identifiant de coopérative dans la requête</target>
+      </trans-unit>
+      <trans-unit id="b9f30090a56fc77943012a3fb29cf9902bf64399" resname="A role has been granted a revision action beyond the accepted matrix">
+        <source>A role has been granted a revision action beyond the accepted matrix</source>
+        <target>Un rôle a reçu une action de révision hors de la matrice acceptée</target>
+      </trans-unit>
+      <trans-unit id="066cf6fe97a44f9305697aae52922e4cd006678e" resname="Revisions carrying a decision with no employee behind it">
+        <source>Revisions carrying a decision with no employee behind it</source>
+        <target>Révisions portant une décision sans employé derrière elle</target>
+      </trans-unit>
+      <trans-unit id="47f79569d4fcc94a9a00581747d87ca7e18bcedc" resname="Revision test fixtures still present">
+        <source>Revision test fixtures still present</source>
+        <target>Jeux de test de révision encore présents</target>
+      </trans-unit>
+      <trans-unit id="c68fbeaf2093c6adb89dff91bcb3f3ff7d5aea34" resname="Production code referencing the P17-C allocation simulation">
+        <source>Production code referencing the P17-C allocation simulation</source>
+        <target>Code de production référençant la simulation d&apos;allocation P17-C</target>
+      </trans-unit>
+      <trans-unit id="5612f4248f0aabca682f6dadf12807bc568c04c1" resname="Allocation observation code that names a chosen seller">
+        <source>Allocation observation code that names a chosen seller</source>
+        <target>Code d&apos;observation d&apos;allocation nommant un vendeur choisi</target>
+      </trans-unit>
+      <trans-unit id="89fecd6490fae2016d25f74f92d3ff596ae3c023" resname="Capability overrides naming a capability the marketplace never declared">
+        <source>Capability overrides naming a capability the marketplace never declared</source>
+        <target>Dérogations de capacité nommant une capacité que la marketplace n&apos;a jamais déclarée</target>
+      </trans-unit>
+      <trans-unit id="0ee3800569ec50f29946a87a52e5b4309c0b0d7c" resname="Capability overrides granting an authority TWIZA never delegates">
+        <source>Capability overrides granting an authority TWIZA never delegates</source>
+        <target>Dérogations de capacité accordant une autorité que TWIZA ne délègue jamais</target>
+      </trans-unit>
+      <trans-unit id="2564c61f7737549d7ac0b406d6b3772376d435af" resname="Capability overrides with no employee behind them">
+        <source>Capability overrides with no employee behind them</source>
+        <target>Dérogations de capacité sans employé derrière elles</target>
+      </trans-unit>
+      <trans-unit id="46327877aeb3e85853d4792d9554b18d3f4f74c0" resname="Craft specialisations pointing at a missing category or cooperative">
+        <source>Craft specialisations pointing at a missing category or cooperative</source>
+        <target>Spécialisations artisanales pointant vers une catégorie ou une coopérative absente</target>
+      </trans-unit>
+      <trans-unit id="b7a3a08373d6ff6f8c5308f594ea83c6d49bfa1b" resname="A supply path reading craft specialisation as eligibility">
+        <source>A supply path reading craft specialisation as eligibility</source>
+        <target>Un chemin d&apos;approvisionnement lisant la spécialisation artisanale comme une éligibilité</target>
+      </trans-unit>
+      <trans-unit id="b1c2991dfd3f0b9ee7368c0211bdc2d90dd9a3bc" resname="Capability administration reachable from the front office">
+        <source>Capability administration reachable from the front office</source>
+        <target>Administration des capacités atteignable depuis la boutique</target>
+      </trans-unit>
+      <trans-unit id="5086eb7b515715d54c0e8825343d372b120f212b" resname="Profile change requests decided with no employee behind them">
+        <source>Profile change requests decided with no employee behind them</source>
+        <target>Demandes de modification de profil décidées sans employé derrière elles</target>
+      </trans-unit>
+      <trans-unit id="1021df642dbd6bda860c2a8397ef984003e1caad" resname="Candidates whose eligibility flag and reason disagree">
+        <source>Candidates whose eligibility flag and reason disagree</source>
+        <target>Candidats dont l&apos;indicateur d&apos;éligibilité et le motif se contredisent</target>
+      </trans-unit>
+      <trans-unit id="bef99666ee9b2a84679cc2d38689dbe1f47c9035" resname="Opportunities that cannot be traced back to an order line">
+        <source>Opportunities that cannot be traced back to an order line</source>
+        <target>Opportunités impossibles à rattacher à une ligne de commande</target>
+      </trans-unit>
+      <trans-unit id="89d4b82532db8717313883e550c60abc2ea6c1b7" resname="Opportunities recorded while observation was not in observe mode">
+        <source>Opportunities recorded while observation was not in observe mode</source>
+        <target>Opportunités enregistrées alors que l&apos;observation n&apos;était pas en mode observation</target>
+      </trans-unit>
+      <trans-unit id="651fd44ea5f50b3b3c9a02f40f9d764ecc07a96a" resname="Candidates pointing at a missing cooperative or opportunity">
+        <source>Candidates pointing at a missing cooperative or opportunity</source>
+        <target>Candidats pointant vers une coopérative ou une opportunité absente</target>
+      </trans-unit>
+      <trans-unit id="ac2c4073afde4db206f747ed0d66a70f28bd64a3" resname="Shadow recommendations carrying no policy version">
+        <source>Shadow recommendations carrying no policy version</source>
+        <target>Recommandations d&apos;observation sans version de politique</target>
+      </trans-unit>
+      <trans-unit id="51b8ffeb51e9d564b7f5c2bc4780302914d1d15c" resname="A file other than the writer touches PrestaShop stock_available">
+        <source>A file other than the writer touches PrestaShop stock_available</source>
+        <target>Un fichier autre que l&apos;écrivain touche à stock_available de PrestaShop</target>
+      </trans-unit>
+      <trans-unit id="9648c1557a5f5dd05dde44362702384eee06bbbd" resname="Sellable locations holding stock from a blocked batch">
+        <source>Sellable locations holding stock from a blocked batch</source>
+        <target>Emplacements vendables détenant du stock d&apos;un lot bloqué</target>
+      </trans-unit>
+      <trans-unit id="600af445631de37e865164fe4fd0b83021a5e38f" resname="Sellable locations holding expired stock">
+        <source>Sellable locations holding expired stock</source>
+        <target>Emplacements vendables détenant du stock périmé</target>
+      </trans-unit>
+      <trans-unit id="377e6b0315026170aac40d246c900ad6ae29512a" resname="Sellable locations holding stock from a closed or archived batch">
+        <source>Sellable locations holding stock from a closed or archived batch</source>
+        <target>Emplacements vendables détenant du stock d&apos;un lot clos ou archivé</target>
+      </trans-unit>
+      <trans-unit id="decb4f7fed60d3626538491ebdee43e228107511" resname="Stock sitting in an inactive storage location">
+        <source>Stock sitting in an inactive storage location</source>
+        <target>Stock immobilisé dans un emplacement de stockage inactif</target>
+      </trans-unit>
+      <trans-unit id="029cd150064f57a2090a1e0fa7acfe10810d2141" resname="Stock sitting under an inactive sales point">
+        <source>Stock sitting under an inactive sales point</source>
+        <target>Stock rattaché à un point de vente inactif</target>
+      </trans-unit>
+      <trans-unit id="bf1bb27d94b8106676d9438e724c9cdda6d83508" resname="Stock at a sales point that cannot store stock">
+        <source>Stock at a sales point that cannot store stock</source>
+        <target>Stock dans un point de vente qui ne peut pas stocker</target>
+      </trans-unit>
+      <trans-unit id="9b08b3aa2d529f51df854ad42505f7a2379a0620" resname="Stock whose product no longer exists in the catalogue">
+        <source>Stock whose product no longer exists in the catalogue</source>
+        <target>Stock dont le produit n&apos;existe plus au catalogue</target>
+      </trans-unit>
+      <trans-unit id="d8720a10b03bc6dbbeaf76e20bb20ca36fe5d5e4" resname="Stock whose combination no longer resolves">
+        <source>Stock whose combination no longer resolves</source>
+        <target>Stock dont la déclinaison ne se résout plus</target>
+      </trans-unit>
+      <trans-unit id="488db370968a6315fd792cc8dbb40ff64fda00cf" resname="Negative derived balance at a batch and location">
+        <source>Negative derived balance at a batch and location</source>
+        <target>Solde dérivé négatif pour un lot et un emplacement</target>
+      </trans-unit>
+      <trans-unit id="b11bfee4994fb98658223101a0f19bc0aaf2a201" resname="A quarantined batch sitting in a sellable location">
+        <source>A quarantined batch sitting in a sellable location</source>
+        <target>Un lot en quarantaine placé dans un emplacement vendable</target>
+      </trans-unit>
+      <trans-unit id="dc76d5f076cd2d8029b1d537024638c8e3cc8ef6" resname="An open batch sitting in a quarantine location">
+        <source>An open batch sitting in a quarantine location</source>
+        <target>Un lot ouvert placé dans un emplacement de quarantaine</target>
+      </trans-unit>
+      <trans-unit id="1d47cf9dde6ce4ac7fdce33e863eae9aac792db3" resname="Stock in general storage, excluded by availability policy V1">
+        <source>Stock in general storage, excluded by availability policy V1</source>
+        <target>Stock en stockage général, exclu par la politique de disponibilité V1</target>
+      </trans-unit>
+      <trans-unit id="059784b6a35f116c31b6ac11f60a5b1705f1924d" resname="Stock on display, excluded by availability policy V1">
+        <source>Stock on display, excluded by availability policy V1</source>
+        <target>Stock en exposition, exclu par la politique de disponibilité V1</target>
+      </trans-unit>
+      <trans-unit id="7aa983185905e305f08cd4281b72ff70777a15a6" resname="Offers whose preparation range cannot be quoted">
+        <source>Offers whose preparation range cannot be quoted</source>
+        <target>Offres dont le délai de préparation ne peut être annoncé</target>
+      </trans-unit>
+      <trans-unit id="b380f30f8728eaa7e53c643571f0a278af905c62" resname="Made-to-order offers claiming no preparation time">
+        <source>Made-to-order offers claiming no preparation time</source>
+        <target>Offres sur commande n&apos;annonçant aucun délai de préparation</target>
+      </trans-unit>
+      <trans-unit id="052e67b446f1d3629bfa96795007fcb638a6c271" resname="Active offers under an ineligible cooperative">
+        <source>Active offers under an ineligible cooperative</source>
+        <target>Offres actives sous une coopérative inéligible</target>
+      </trans-unit>
+      <trans-unit id="b03ec1257f5dcd8c3125e9cc9b2a072c98b4bc6b" resname="Availability answers containing a negative amount">
+        <source>Availability answers containing a negative amount</source>
+        <target>Réponses de disponibilité contenant un montant négatif</target>
+      </trans-unit>
+      <trans-unit id="676dbc697c5d88022518305bf63f7793aa9ae784" resname="Availability breakdowns that do not reconcile to the physical total">
+        <source>Availability breakdowns that do not reconcile to the physical total</source>
+        <target>Ventilations de disponibilité qui ne se réconcilient pas avec le total physique</target>
+      </trans-unit>
+      <trans-unit id="8ea2119ae553d9d47088efab5586f1c58b5d1663" resname="Availability answers where sellable exceeds physical">
+        <source>Availability answers where sellable exceeds physical</source>
+        <target>Réponses de disponibilité où le vendable dépasse le physique</target>
+      </trans-unit>
+      <trans-unit id="8afaa554c5e945afd10ce8bebd3af5050583ddff" resname="Availability answers citing an unknown exclusion reason">
+        <source>Availability answers citing an unknown exclusion reason</source>
+        <target>Réponses de disponibilité citant un motif d&apos;exclusion inconnu</target>
+      </trans-unit>
+      <trans-unit id="cb93f03802e4975c012eb7ff90c399c3a4bb16ed" resname="Availability answers with no policy version">
+        <source>Availability answers with no policy version</source>
+        <target>Réponses de disponibilité sans version de politique</target>
+      </trans-unit>
+      <trans-unit id="dab9f403489350d3f34e15daa78348f110f8da92" resname="Availability answers exceeding the query budget">
+        <source>Availability answers exceeding the query budget</source>
+        <target>Réponses de disponibilité dépassant le budget de requêtes</target>
+      </trans-unit>
+      <trans-unit id="2ce407090a5dd98674334ff6ab4d001935cdf493" resname="An availability file writes to stock_available">
+        <source>An availability file writes to stock_available</source>
+        <target>Un fichier de disponibilité écrit dans stock_available</target>
+      </trans-unit>
+      <trans-unit id="cf2c4935dc0d7f959b528beb15ce891375be3172" resname="An availability file registers a hook">
+        <source>An availability file registers a hook</source>
+        <target>Un fichier de disponibilité enregistre un hook</target>
+      </trans-unit>
+      <trans-unit id="5a52a05dfa2d4d92be68af8ee2b03d1a9fdb52df" resname="An availability file produces front-office output">
+        <source>An availability file produces front-office output</source>
+        <target>Un fichier de disponibilité produit une sortie côté boutique</target>
+      </trans-unit>
+      <trans-unit id="80fed032abd7be6543d49cc5cae084ad4996e4c3" resname="An availability file defines a reservation or allocation entity">
+        <source>An availability file defines a reservation or allocation entity</source>
+        <target>Un fichier de disponibilité définit une entité de réservation ou d&apos;allocation</target>
+      </trans-unit>
+      <trans-unit id="aa80a94382d4a3bcaf0c703b1bafd82351d86796" resname="Availability test fixtures still present">
+        <source>Availability test fixtures still present</source>
+        <target>Jeux de test de disponibilité encore présents</target>
+      </trans-unit>
+      <trans-unit id="98afde42333ffb073f5d396ba0bfc9667a2c3f65" resname="The availability service could not answer">
+        <source>The availability service could not answer</source>
+        <target>Le service de disponibilité n&apos;a pas pu répondre</target>
+      </trans-unit>
+      <trans-unit id="5e965ffa6ad8240cbb95be9377cce92047e115bf" resname="Cart contexts with no item plan">
+        <source>Cart contexts with no item plan</source>
+        <target>Contextes de panier sans plan d&apos;article</target>
+      </trans-unit>
+      <trans-unit id="a3fba7e7f7b5123d4a2cee48b30f82812284e3c9" resname="Cart contexts with more than one plan">
+        <source>Cart contexts with more than one plan</source>
+        <target>Contextes de panier avec plus d&apos;un plan</target>
+      </trans-unit>
+      <trans-unit id="67f380d6bef6ab74c5b2dc0e5463f7f43c80759b" resname="Item plans whose context is missing">
+        <source>Item plans whose context is missing</source>
+        <target>Plans d&apos;article dont le contexte est absent</target>
+      </trans-unit>
+      <trans-unit id="37e94971cc854aee6df7a698348cc72fa5b5b226" resname="Cart contexts sharing a token hash">
+        <source>Cart contexts sharing a token hash</source>
+        <target>Contextes de panier partageant une empreinte de jeton</target>
+      </trans-unit>
+      <trans-unit id="d26f9a74f4fadaf196114254346b80ea26c720d5" resname="Cart contexts with a malformed token hash">
+        <source>Cart contexts with a malformed token hash</source>
+        <target>Contextes de panier dont l&apos;empreinte de jeton est mal formée</target>
+      </trans-unit>
+      <trans-unit id="5a4282da8105faa510ec3bf9773a3abd63604a79" resname="Cart contexts past their expiry but still active">
+        <source>Cart contexts past their expiry but still active</source>
+        <target>Contextes de panier expirés mais toujours actifs</target>
+      </trans-unit>
+      <trans-unit id="bfe296759a3e2e5e79d4f82d364be392e60e635a" resname="Consumed contexts with no order attached">
+        <source>Consumed contexts with no order attached</source>
+        <target>Contextes consommés sans commande rattachée</target>
+      </trans-unit>
+      <trans-unit id="15e4440841b7125812d1fa4b2aba95c0f0616f99" resname="Attached orders whose context was never consumed">
+        <source>Attached orders whose context was never consumed</source>
+        <target>Commandes rattachées dont le contexte n&apos;a jamais été consommé</target>
+      </trans-unit>
+      <trans-unit id="89d26a84f344f5b0cd3efbc67cc51e5d0a6aa807" resname="Cart contexts attached to more than one order">
+        <source>Cart contexts attached to more than one order</source>
+        <target>Contextes de panier rattachés à plus d&apos;une commande</target>
+      </trans-unit>
+      <trans-unit id="7dadd754d1d9ef37a2e32ee86719e813a7f55b1d" resname="Orders attached to more than one context">
+        <source>Orders attached to more than one context</source>
+        <target>Commandes rattachées à plus d&apos;un contexte</target>
+      </trans-unit>
+      <trans-unit id="269f94ebb0de95fd40823c7894d836f077a6fc1a" resname="Order contexts referencing a missing order">
+        <source>Order contexts referencing a missing order</source>
+        <target>Contextes de commande référençant une commande absente</target>
+      </trans-unit>
+      <trans-unit id="cfb7c2b37ef246f904d1ff13dce637be80563e1d" resname="Order contexts referencing a missing cart">
+        <source>Order contexts referencing a missing cart</source>
+        <target>Contextes de commande référençant un panier absent</target>
+      </trans-unit>
+      <trans-unit id="f3a686157bcbdebc231c9c576c03538946013741" resname="Order contexts whose cart differs from the order cart">
+        <source>Order contexts whose cart differs from the order cart</source>
+        <target>Contextes de commande dont le panier diffère de celui de la commande</target>
+      </trans-unit>
+      <trans-unit id="49eb6201684ad0dbdf0a48b97d71d1c22b39cce1" resname="Order contexts with an unknown attachment status">
+        <source>Order contexts with an unknown attachment status</source>
+        <target>Contextes de commande avec un statut de rattachement inconnu</target>
+      </trans-unit>
+      <trans-unit id="94668cdb2442ed9dc75d91526f9c150ceb7c9e13" resname="Contexts submitted long ago and never attached">
+        <source>Contexts submitted long ago and never attached</source>
+        <target>Contextes soumis de longue date et jamais rattachés</target>
+      </trans-unit>
+      <trans-unit id="ec5b585f6b2977c72ace1748831ee10a9f2cd559" resname="Cart contexts with an unknown status">
+        <source>Cart contexts with an unknown status</source>
+        <target>Contextes de panier avec un statut inconnu</target>
+      </trans-unit>
+      <trans-unit id="bbd75b28102603b238ebc8fec63b8267544ea318" resname="Cart contexts with an unknown sales channel">
+        <source>Cart contexts with an unknown sales channel</source>
+        <target>Contextes de panier avec un canal de vente inconnu</target>
+      </trans-unit>
+      <trans-unit id="aab9c984406bcd207d28a065f5526952e3ec762b" resname="Cart contexts on a channel that is not operational">
+        <source>Cart contexts on a channel that is not operational</source>
+        <target>Contextes de panier sur un canal qui n&apos;est pas opérationnel</target>
+      </trans-unit>
+      <trans-unit id="71df35cae8b75b760314574d856966941ceae24e" resname="Cart contexts with an unknown fulfilment mode">
+        <source>Cart contexts with an unknown fulfilment mode</source>
+        <target>Contextes de panier avec un mode d&apos;exécution inconnu</target>
+      </trans-unit>
+      <trans-unit id="611a602154226c385c322dde12d60d58b57a8dd9" resname="Cart contexts with an unknown fulfilment policy">
+        <source>Cart contexts with an unknown fulfilment policy</source>
+        <target>Contextes de panier avec une politique d&apos;exécution inconnue</target>
+      </trans-unit>
+      <trans-unit id="7bee26c57b41c85373c28705da7b9e9fbb0edb11" resname="Cart contexts on a fulfilment policy that is not implemented">
+        <source>Cart contexts on a fulfilment policy that is not implemented</source>
+        <target>Contextes de panier sur une politique d&apos;exécution non implémentée</target>
+      </trans-unit>
+      <trans-unit id="c896a2306ed07dd60f6dd6fcbeb392e0011d0fc6" resname="Kiosk contexts that name no device">
+        <source>Kiosk contexts that name no device</source>
+        <target>Contextes kiosque ne nommant aucun appareil</target>
+      </trans-unit>
+      <trans-unit id="783952ca73d29a59a427c0895e7ec03817f14e61" resname="Cart contexts with no availability policy version">
+        <source>Cart contexts with no availability policy version</source>
+        <target>Contextes de panier sans version de politique de disponibilité</target>
+      </trans-unit>
+      <trans-unit id="c1e1fb897912b002ebbeef2f2168af286bdcb3dd" resname="Quotes marked as a delivery promise">
+        <source>Quotes marked as a delivery promise</source>
+        <target>Estimations présentées comme une promesse de livraison</target>
+      </trans-unit>
+      <trans-unit id="8084584027e8c3871de541eb70fc87723e3b015b" resname="Item plans with a non-positive quantity">
+        <source>Item plans with a non-positive quantity</source>
+        <target>Plans d&apos;article avec une quantité non positive</target>
+      </trans-unit>
+      <trans-unit id="3e9e0338af38a0f8fd3de5c71635a7388eb4049d" resname="Item plans with a malformed payload hash">
+        <source>Item plans with a malformed payload hash</source>
+        <target>Plans d&apos;article dont l&apos;empreinte de charge utile est mal formée</target>
+      </trans-unit>
+      <trans-unit id="a322c14c87d91a3ceb2eb54b1a0941042a30cd8f" resname="Attachment failures with an unknown code">
+        <source>Attachment failures with an unknown code</source>
+        <target>Échecs de rattachement avec un code inconnu</target>
+      </trans-unit>
+      <trans-unit id="3806ccf5dfa9eb0fd827d110fb7f08e0e986dc70" resname="Item plans with a NULL combination instead of the zero sentinel">
+        <source>Item plans with a NULL combination instead of the zero sentinel</source>
+        <target>Plans d&apos;article avec une déclinaison NULL au lieu de la sentinelle zéro</target>
+      </trans-unit>
+      <trans-unit id="b7b6965f37cba6d2f6769a3316ad2717893fe62f" resname="Cart contexts storing a zero-date sentinel">
+        <source>Cart contexts storing a zero-date sentinel</source>
+        <target>Contextes de panier stockant une date sentinelle nulle</target>
+      </trans-unit>
+      <trans-unit id="babbb208fdf184c65324b970885792bf713d18a5" resname="Attached orders whose product differs from the plan">
+        <source>Attached orders whose product differs from the plan</source>
+        <target>Commandes rattachées dont le produit diffère du plan</target>
+      </trans-unit>
+      <trans-unit id="73406ba5fb5e15f26b09b3639f3cdaa145a5856d" resname="Attached orders whose combination differs from the plan">
+        <source>Attached orders whose combination differs from the plan</source>
+        <target>Commandes rattachées dont la déclinaison diffère du plan</target>
+      </trans-unit>
+      <trans-unit id="45da33791475b6480d9506075f00af058c267c17" resname="Attached orders whose quantity differs from the plan">
+        <source>Attached orders whose quantity differs from the plan</source>
+        <target>Commandes rattachées dont la quantité diffère du plan</target>
+      </trans-unit>
+      <trans-unit id="db0079dbc706c25bb62b4efc52a1db41309b6f7a" resname="Attached orders with more than one product line">
+        <source>Attached orders with more than one product line</source>
+        <target>Commandes rattachées comportant plus d&apos;une ligne produit</target>
+      </trans-unit>
+      <trans-unit id="b074e1f0cb8999c22b2bc2b2bc84e119b2523308" resname="Item plans whose payload no longer matches its hash">
+        <source>Item plans whose payload no longer matches its hash</source>
+        <target>Plans d&apos;article dont la charge utile ne correspond plus à son empreinte</target>
+      </trans-unit>
+      <trans-unit id="fd41d418de129bdb218a752f19c0e3a261c36c2c" resname="Order contexts whose snapshot drifted from the context">
+        <source>Order contexts whose snapshot drifted from the context</source>
+        <target>Contextes de commande dont l&apos;instantané a dérivé du contexte</target>
+      </trans-unit>
+      <trans-unit id="77776afc1ce3abb4a6fd2cf769873ffa06661dc2" resname="Contexts whose token was presented repeatedly">
+        <source>Contexts whose token was presented repeatedly</source>
+        <target>Contextes dont le jeton a été présenté à répétition</target>
+      </trans-unit>
+      <trans-unit id="b3e684c73220fb39154d24a611a71000f3314aa6" resname="Attachment failures recorded">
+        <source>Attachment failures recorded</source>
+        <target>Échecs de rattachement enregistrés</target>
+      </trans-unit>
+      <trans-unit id="af59a4ac53eab96546cf8eb67ffd6c62a4b9343a" resname="Token material longer than a fingerprint should be">
+        <source>Token material longer than a fingerprint should be</source>
+        <target>Matériau de jeton plus long qu&apos;une empreinte ne devrait l&apos;être</target>
+      </trans-unit>
+      <trans-unit id="08c1851b91c0df304e11c469fd6b15c9f07e8e0d" resname="Context tables carrying a personal-data column">
+        <source>Context tables carrying a personal-data column</source>
+        <target>Tables de contexte portant une colonne de données personnelles</target>
+      </trans-unit>
+      <trans-unit id="2639fb4f50e71a50ad971dcafe14015a31b96f3f" resname="TEST cart contexts still present">
+        <source>TEST cart contexts still present</source>
+        <target>Contextes de panier de TEST encore présents</target>
+      </trans-unit>
+      <trans-unit id="c0bd011666cf4b7b929d4fc4c1e36f3f83d75cbc" resname="A cart-context file writes to stock_available">
+        <source>A cart-context file writes to stock_available</source>
+        <target>Un fichier de contexte de panier écrit dans stock_available</target>
+      </trans-unit>
+      <trans-unit id="639ba8cf015e249e4471d9ca8b7bd2dd5e71746c" resname="A cart-context file defines a reservation or allocation">
+        <source>A cart-context file defines a reservation or allocation</source>
+        <target>Un fichier de contexte de panier définit une réservation ou une allocation</target>
+      </trans-unit>
+      <trans-unit id="4fdbae637fb97ca5c5bfa752b6e82eddf7151abd" resname="A cart-context file touches the stock ledger">
+        <source>A cart-context file touches the stock ledger</source>
+        <target>Un fichier de contexte de panier touche au grand livre des stocks</target>
+      </trans-unit>
+      <trans-unit id="e877ca03fa7ef6444ebafc095ddefba4036423fc" resname="A cart-context file creates a sale_out">
+        <source>A cart-context file creates a sale_out</source>
+        <target>Un fichier de contexte de panier crée un sale_out</target>
+      </trans-unit>
+      <trans-unit id="eec08c1f84a8a2030b20cda8d2bef0e8f9eb8727" resname="A cart-context file produces front-office output">
+        <source>A cart-context file produces front-office output</source>
+        <target>Un fichier de contexte de panier produit une sortie côté boutique</target>
+      </trans-unit>
+      <trans-unit id="2a97e33f57f7c25ce71fb0ffe9daed268bc41038" resname="Orders attached through the deprecated cookie transport">
+        <source>Orders attached through the deprecated cookie transport</source>
+        <target>Commandes rattachées via le transport cookie déprécié</target>
+      </trans-unit>
+      <trans-unit id="c4cd57beebf05eae26d4f090bfc5643d533d7b04" resname="Order contexts with an unknown token transport">
+        <source>Order contexts with an unknown token transport</source>
+        <target>Contextes de commande avec un transport de jeton inconnu</target>
+      </trans-unit>
+      <trans-unit id="fb311418eb42190784f8c54814785a5a4517aa1a" resname="Order contexts with no token transport recorded">
+        <source>Order contexts with no token transport recorded</source>
+        <target>Contextes de commande sans transport de jeton enregistré</target>
+      </trans-unit>
+      <trans-unit id="1e6b5e0eaf3004e10f8e81c85aeef60c54e7a2aa" resname="Submissions where the POST and cookie tokens disagreed">
+        <source>Submissions where the POST and cookie tokens disagreed</source>
+        <target>Soumissions où les jetons POST et cookie divergeaient</target>
+      </trans-unit>
+      <trans-unit id="c84afc3111522336dcee874ffe404cfde2dc30bc" resname="Contract-required submissions that carried no token">
+        <source>Contract-required submissions that carried no token</source>
+        <target>Soumissions exigées par le contrat mais dépourvues de jeton</target>
+      </trans-unit>
+      <trans-unit id="87f112f513222d1ddcc02ac17e1e81e13454d661" resname="Quick Order does not expose its submission extension point">
+        <source>Quick Order does not expose its submission extension point</source>
+        <target>Quick Order n&apos;expose pas son point d&apos;extension de soumission</target>
+      </trans-unit>
+      <trans-unit id="369388c7479bdc5e6bbb46da4e92c60c903cdc28" resname="Quick Order is not the version this contract was agreed against">
+        <source>Quick Order is not the version this contract was agreed against</source>
+        <target>Quick Order n&apos;est pas la version sur laquelle ce contrat a été convenu</target>
+      </trans-unit>
+      <trans-unit id="f2316e844f98610788a0737703ab3c80a272c877" resname="The TWIZA contract block is missing">
+        <source>The TWIZA contract block is missing</source>
+        <target>Le bloc de contrat TWIZA est absent</target>
+      </trans-unit>
+      <trans-unit id="4f5ec7fdb6eaf159546376137de7ace5ec6efe56" resname="Verification runs left open by an interrupted harness">
+        <source>Verification runs left open by an interrupted harness</source>
+        <target>Exécutions de vérification laissées ouvertes par un harnais interrompu</target>
+      </trans-unit>
+      <trans-unit id="a46e0e5cfd73ff3c778318eb2cab9949be5e7814" resname="Verification orders still present in the shop">
+        <source>Verification orders still present in the shop</source>
+        <target>Commandes de vérification encore présentes dans la boutique</target>
+      </trans-unit>
+      <trans-unit id="fd3a57d721a6f57896b72140371c9d8625fdd25d" resname="The contract entry point is switched on">
+        <source>The contract entry point is switched on</source>
+        <target>Le point d&apos;entrée du contrat est activé</target>
+      </trans-unit>
+      <trans-unit id="17f037810108531015d34074648419507db8b508" resname="A plan is required while no page issues one">
+        <source>A plan is required while no page issues one</source>
+        <target>Un plan est exigé alors qu&apos;aucune page n&apos;en émet</target>
+      </trans-unit>
+      <trans-unit id="56011e0093e76b63a19b3cc5c7782a3d8e7fbacd" resname="Token-shaped material found in the failure log">
+        <source>Token-shaped material found in the failure log</source>
+        <target>Matériau ressemblant à un jeton trouvé dans le journal des échecs</target>
+      </trans-unit>
+      <trans-unit id="e17b61f06c03a0f96744364099f3cd1acd52e5ab" resname="The verification harness reaches for a generic purge">
+        <source>The verification harness reaches for a generic purge</source>
+        <target>Le harnais de vérification recourt à une purge générique</target>
+      </trans-unit>
+      <trans-unit id="893d4f32956e2fabe81bbeeaf2bf87364aae4dfb" resname="Several live contexts at once (normal multi-tab behaviour)">
+        <source>Several live contexts at once (normal multi-tab behaviour)</source>
+        <target>Plusieurs contextes vivants à la fois (comportement normal en multi-onglets)</target>
+      </trans-unit>
+      <trans-unit id="6ae5c39a28c9b860f5f613a09ee860ce6d42ea58" resname="Order contexts not bound through the POST transport">
+        <source>Order contexts not bound through the POST transport</source>
+        <target>Contextes de commande non liés via le transport POST</target>
+      </trans-unit>
+      <trans-unit id="d570784dc4af28356636577a611cff4a329eba84" resname="Quick Order exposes no pre-validation hook">
+        <source>Quick Order exposes no pre-validation hook</source>
+        <target>Quick Order n&apos;expose aucun hook de pré-validation</target>
+      </trans-unit>
+      <trans-unit id="6645cbe3225632d794eed4a830c1a460e60ac40e" resname="Front-office output beyond the contract block">
+        <source>Front-office output beyond the contract block</source>
+        <target>Sortie côté boutique au-delà du bloc de contrat</target>
+      </trans-unit>
+      <trans-unit id="dbc0c9fcb3c842f765f1578706f0a02b694a9f89" resname="Settlement periods whose start is not before their end">
+        <source>Settlement periods whose start is not before their end</source>
+        <target>Périodes de règlement dont le début ne précède pas la fin</target>
+      </trans-unit>
+      <trans-unit id="a1fa3f154b2f559fe4f549c96c70779c4b50ab1b" resname="Overlapping settlement periods that would settle the same movements twice">
+        <source>Overlapping settlement periods that would settle the same movements twice</source>
+        <target>Périodes de règlement qui se chevauchent et régleraient deux fois les mêmes mouvements</target>
+      </trans-unit>
+      <trans-unit id="713a39f504572e216d61b0e7f0d72e6380e419e2" resname="Settlement periods with an undeclared status">
+        <source>Settlement periods with an undeclared status</source>
+        <target>Périodes de règlement avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="e31ee8654c57d0f6fe2c91c827f2b01d5ba5e733" resname="Settlement periods with no opening employee">
+        <source>Settlement periods with no opening employee</source>
+        <target>Périodes de règlement sans employé d&apos;ouverture</target>
+      </trans-unit>
+      <trans-unit id="d8d4b855e5f7e472aa55311e6ce18fe51e5d2f9d" resname="Settlement periods written by an older policy version">
+        <source>Settlement periods written by an older policy version</source>
+        <target>Périodes de règlement écrites par une version de politique antérieure</target>
+      </trans-unit>
+      <trans-unit id="aae78f20f67afb1bec7acd6c49518f9d0cae0a2a" resname="Cancelled periods that still hold statements">
+        <source>Cancelled periods that still hold statements</source>
+        <target>Périodes annulées détenant encore des relevés</target>
+      </trans-unit>
+      <trans-unit id="2bc5b787efce1275f8a40eccdaf6105f790b0d6b" resname="Statements whose period is missing">
+        <source>Statements whose period is missing</source>
+        <target>Relevés dont la période est absente</target>
+      </trans-unit>
+      <trans-unit id="a0af4951adcf81a98ebcd811c1b42ca7a3029485" resname="Statements naming no cooperative">
+        <source>Statements naming no cooperative</source>
+        <target>Relevés ne nommant aucune coopérative</target>
+      </trans-unit>
+      <trans-unit id="b6e6af33ceab7a45c464dded82b617b55614a470" resname="More than one statement for the same cooperative, period and currency">
+        <source>More than one statement for the same cooperative, period and currency</source>
+        <target>Plus d&apos;un relevé pour la même coopérative, période et devise</target>
+      </trans-unit>
+      <trans-unit id="2ab1d0d7d58294a5946ba67dbf30ef1541c3b5e0" resname="Statements with no lines">
+        <source>Statements with no lines</source>
+        <target>Relevés sans aucune ligne</target>
+      </trans-unit>
+      <trans-unit id="86553cc3284d0480b1a9f59c05c3ed1cdf7f6667" resname="Statements with an undeclared status">
+        <source>Statements with an undeclared status</source>
+        <target>Relevés avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="4d3cab27cf1037383b8fc7eafa40d6dd2d639363" resname="Statements in a currency this version does not settle">
+        <source>Statements in a currency this version does not settle</source>
+        <target>Relevés dans une devise que cette version ne règle pas</target>
+      </trans-unit>
+      <trans-unit id="41285200357c13fc29539939d72ae42a079ef374" resname="Approved statements with no approving employee">
+        <source>Approved statements with no approving employee</source>
+        <target>Relevés approuvés sans employé approbateur</target>
+      </trans-unit>
+      <trans-unit id="96459b18e49a014b584b82b044e0b8d1277f0e88" resname="Approved statements with no approval time">
+        <source>Approved statements with no approval time</source>
+        <target>Relevés approuvés sans heure d&apos;approbation</target>
+      </trans-unit>
+      <trans-unit id="40cfdff4ae6f3999ba93326c1bd6353a8d0739a6" resname="Approved statements with no frozen fingerprint">
+        <source>Approved statements with no frozen fingerprint</source>
+        <target>Relevés approuvés sans empreinte figée</target>
+      </trans-unit>
+      <trans-unit id="ddeae6c357873d6ddc1eadfa96e7436f75b52527" resname="Unapproved statements carrying a fingerprint">
+        <source>Unapproved statements carrying a fingerprint</source>
+        <target>Relevés non approuvés portant une empreinte</target>
+      </trans-unit>
+      <trans-unit id="5d00ed6a1533764758cb66739502b634747824b7" resname="Statements calculated by an older policy version">
+        <source>Statements calculated by an older policy version</source>
+        <target>Relevés calculés par une version de politique antérieure</target>
+      </trans-unit>
+      <trans-unit id="134582a44f5e847930f465793c6a6fb040897aee" resname="Unpaid statements owed to an archived or missing cooperative">
+        <source>Unpaid statements owed to an archived or missing cooperative</source>
+        <target>Relevés impayés dus à une coopérative archivée ou absente</target>
+      </trans-unit>
+      <trans-unit id="e60dba13ae0df9be37868cc598d67f8c38e23af5" resname="Settlement lines whose statement is missing">
+        <source>Settlement lines whose statement is missing</source>
+        <target>Lignes de règlement dont le relevé est absent</target>
+      </trans-unit>
+      <trans-unit id="7b248d4e26fe7b4af4c2097064fe1c0277ab6b2c" resname="Settlement lines whose stock movement is missing">
+        <source>Settlement lines whose stock movement is missing</source>
+        <target>Lignes de règlement dont le mouvement de stock est absent</target>
+      </trans-unit>
+      <trans-unit id="7cc01a172c3010db31819efb1f5cb9330b9940f5" resname="Settlement lines priced against something that was not a sale">
+        <source>Settlement lines priced against something that was not a sale</source>
+        <target>Lignes de règlement valorisées sur autre chose qu&apos;une vente</target>
+      </trans-unit>
+      <trans-unit id="75177bff5e12069fe835588db245fb6347488388" resname="Settlement lines against a movement that added stock">
+        <source>Settlement lines against a movement that added stock</source>
+        <target>Lignes de règlement portant sur un mouvement qui a ajouté du stock</target>
+      </trans-unit>
+      <trans-unit id="c2c0afa71fc366782abc157fdd0f72f946f5c3c7" resname="Stock movements settled more than once">
+        <source>Stock movements settled more than once</source>
+        <target>Mouvements de stock réglés plus d&apos;une fois</target>
+      </trans-unit>
+      <trans-unit id="83fa85abdc3f1fce40f24091da8bfc3413ae666b" resname="Settlement lines whose quantity differs from the movement">
+        <source>Settlement lines whose quantity differs from the movement</source>
+        <target>Lignes de règlement dont la quantité diffère du mouvement</target>
+      </trans-unit>
+      <trans-unit id="f714c67fecf7530420d0a501c9696e989cf734e8" resname="Settlement lines naming a different batch than the movement">
+        <source>Settlement lines naming a different batch than the movement</source>
+        <target>Lignes de règlement nommant un lot différent de celui du mouvement</target>
+      </trans-unit>
+      <trans-unit id="ed2637712ff92890f66d8e208688c4e552227f6f" resname="Settlement lines priced from something other than the batch snapshot">
+        <source>Settlement lines priced from something other than the batch snapshot</source>
+        <target>Lignes de règlement valorisées à partir d&apos;autre chose que l&apos;instantané du lot</target>
+      </trans-unit>
+      <trans-unit id="c5187f090c6f4dfac58b55889e2ee8a8088a5f98" resname="Settlement lines naming a different cooperative than the batch">
+        <source>Settlement lines naming a different cooperative than the batch</source>
+        <target>Lignes de règlement nommant une coopérative différente de celle du lot</target>
+      </trans-unit>
+      <trans-unit id="a72942d5ec6f513ed1ce6f054ae1a26aadeaa99d" resname="Settlement lines in a currency this version does not settle">
+        <source>Settlement lines in a currency this version does not settle</source>
+        <target>Lignes de règlement dans une devise que cette version ne règle pas</target>
+      </trans-unit>
+      <trans-unit id="73510a14ca17928629df8322008ca76696a68fa6" resname="Settlement lines with a non-positive quantity">
+        <source>Settlement lines with a non-positive quantity</source>
+        <target>Lignes de règlement avec une quantité non positive</target>
+      </trans-unit>
+      <trans-unit id="1132e82426c36dea925799c74d586fa220150c3b" resname="Settlement lines for a supply mode that does not settle on sale">
+        <source>Settlement lines for a supply mode that does not settle on sale</source>
+        <target>Lignes de règlement pour un mode d&apos;approvisionnement qui ne se règle pas à la vente</target>
+      </trans-unit>
+      <trans-unit id="8062a56212c47685926c446fb012f16e7589e7c4" resname="Settlement lines whose amount is not quantity times unit price">
+        <source>Settlement lines whose amount is not quantity times unit price</source>
+        <target>Lignes de règlement dont le montant n&apos;est pas la quantité multipliée par le prix unitaire</target>
+      </trans-unit>
+      <trans-unit id="d084c419ca5b6aa626f9a448bca5df41aaed7bf9" resname="Statements whose gross differs from the sum of their lines">
+        <source>Statements whose gross differs from the sum of their lines</source>
+        <target>Relevés dont le brut diffère de la somme de leurs lignes</target>
+      </trans-unit>
+      <trans-unit id="dc07fbc7a54d1a1979c1b82e810bb38411f85e54" resname="Statements whose adjustment total differs from their adjustments">
+        <source>Statements whose adjustment total differs from their adjustments</source>
+        <target>Relevés dont le total des ajustements diffère de leurs ajustements</target>
+      </trans-unit>
+      <trans-unit id="439fe45355cf8f4fa7366e0a37c19fc6c4b44e98" resname="Statements whose net is not gross plus adjustments">
+        <source>Statements whose net is not gross plus adjustments</source>
+        <target>Relevés dont le net n&apos;est pas le brut plus les ajustements</target>
+      </trans-unit>
+      <trans-unit id="5e6bfa9c531f43083e49d207205a341693691947" resname="Statements whose quantity differs from the sum of their lines">
+        <source>Statements whose quantity differs from the sum of their lines</source>
+        <target>Relevés dont la quantité diffère de la somme de leurs lignes</target>
+      </trans-unit>
+      <trans-unit id="4f64f72b8a5797e8ad6741751b67b331e8797aa0" resname="Statements whose line count is wrong">
+        <source>Statements whose line count is wrong</source>
+        <target>Relevés dont le nombre de lignes est erroné</target>
+      </trans-unit>
+      <trans-unit id="588aa5325b36c20a78f46cecfcb46e2306a26344" resname="Adjustments with an undeclared type">
+        <source>Adjustments with an undeclared type</source>
+        <target>Ajustements d&apos;un type non déclaré</target>
+      </trans-unit>
+      <trans-unit id="df08e439ea63e2c46167fd1262131d51624bc27e" resname="Adjustments with a non-positive amount">
+        <source>Adjustments with a non-positive amount</source>
+        <target>Ajustements avec un montant non positif</target>
+      </trans-unit>
+      <trans-unit id="086fd7c56a9ac6ad816a1bb39c75eb4da93ae3cd" resname="Adjustments with no reason or no employee">
+        <source>Adjustments with no reason or no employee</source>
+        <target>Ajustements sans motif ou sans employé</target>
+      </trans-unit>
+      <trans-unit id="174c3343086ae50251bf5510d04d574e483d81cd" resname="Adjustments recorded after the statement was approved">
+        <source>Adjustments recorded after the statement was approved</source>
+        <target>Ajustements enregistrés après l&apos;approbation du relevé</target>
+      </trans-unit>
+      <trans-unit id="9f01d1eab9cad26640657c91e179df1f30831060" resname="Recorded payments whose statement is missing">
+        <source>Recorded payments whose statement is missing</source>
+        <target>Paiements enregistrés dont le relevé est absent</target>
+      </trans-unit>
+      <trans-unit id="0bd864650064aa345793d81fa4ff0296e6086f00" resname="Recorded payments with a non-positive amount or no employee">
+        <source>Recorded payments with a non-positive amount or no employee</source>
+        <target>Paiements enregistrés avec un montant non positif ou sans employé</target>
+      </trans-unit>
+      <trans-unit id="818995a995d82a253e02021a00e08d26ac9161a7" resname="Recorded payments in a currency this version does not settle">
+        <source>Recorded payments in a currency this version does not settle</source>
+        <target>Paiements enregistrés dans une devise que cette version ne règle pas</target>
+      </trans-unit>
+      <trans-unit id="b55f66e4b8b0415ce28e09e69929e0497304cd43" resname="Statements with more recorded than is owed">
+        <source>Statements with more recorded than is owed</source>
+        <target>Relevés où l&apos;enregistré dépasse le dû</target>
+      </trans-unit>
+      <trans-unit id="6a5c0ddc2eba88e0c393e720fa7a34dc7349e3b3" resname="Statements marked paid with a balance still outstanding">
+        <source>Statements marked paid with a balance still outstanding</source>
+        <target>Relevés marqués payés alors qu&apos;un solde reste dû</target>
+      </trans-unit>
+      <trans-unit id="975fc5d1e1cc7642cfa7b5a52e7882a25aea260c" resname="TWIZA code writing to PrestaShop stock_available">
+        <source>TWIZA code writing to PrestaShop stock_available</source>
+        <target>Code TWIZA écrivant dans stock_available de PrestaShop</target>
+      </trans-unit>
+      <trans-unit id="11a323ce7dea177a05b9b95752a392ac9047069c" resname="TWIZA code outside the writer calling the StockAvailable API">
+        <source>TWIZA code outside the writer calling the StockAvailable API</source>
+        <target>Code TWIZA hors de l&apos;écrivain appelant l&apos;API StockAvailable</target>
+      </trans-unit>
+      <trans-unit id="d77428fd20f2fc40c2d78a7108cd4d143c87b6cf" resname="A mode that writes stock without a person deciding has been implemented">
+        <source>A mode that writes stock without a person deciding has been implemented</source>
+        <target>Un mode écrivant le stock sans décision humaine a été implémenté</target>
+      </trans-unit>
+      <trans-unit id="ff3d255e5dc814ad719210177e35a7351a2a454b" resname="This installation has more than one shop, which TWIZA cannot publish to">
+        <source>This installation has more than one shop, which TWIZA cannot publish to</source>
+        <target>Cette installation comporte plus d&apos;une boutique, ce vers quoi TWIZA ne sait pas publier</target>
+      </trans-unit>
+      <trans-unit id="dc1ecaaa1f4ccb27f2138e6671571aa4d19540fc" resname="Products whose stock rows span more than one shop">
+        <source>Products whose stock rows span more than one shop</source>
+        <target>Produits dont les lignes de stock couvrent plus d&apos;une boutique</target>
+      </trans-unit>
+      <trans-unit id="a48843622474fa50e988d2bed9d4d70549a15deb" resname="The stored coexistence mode is not a declared one">
+        <source>The stored coexistence mode is not a declared one</source>
+        <target>Le mode de coexistence enregistré n&apos;est pas un mode déclaré</target>
+      </trans-unit>
+      <trans-unit id="89de9720850dccfd8d2dc523ebf4386d8a171619" resname="The stored coexistence mode is declared but not built">
+        <source>The stored coexistence mode is declared but not built</source>
+        <target>Le mode de coexistence enregistré est déclaré mais non construit</target>
+      </trans-unit>
+      <trans-unit id="5c7f51a5a22db810b60231e049846712540f2869" resname="A stock_available write is permitted in a mode that was never granted one">
+        <source>A stock_available write is permitted in a mode that was never granted one</source>
+        <target>Une écriture stock_available est permise dans un mode qui n&apos;y a jamais été autorisé</target>
+      </trans-unit>
+      <trans-unit id="2b3f0439df1febd758551de6f808e2a2074a0787" resname="A publication table is missing">
+        <source>A publication table is missing</source>
+        <target>Une table de publication est absente</target>
+      </trans-unit>
+      <trans-unit id="9389896bd2aa35063a9b6ad0c3757eb930625de3" resname="A publication unique key is missing">
+        <source>A publication unique key is missing</source>
+        <target>Une clé unique de publication est absente</target>
+      </trans-unit>
+      <trans-unit id="bb099c9a3cdc5f4ce260aa24532897e58fe45e88" resname="A publication was claimed and never finished">
+        <source>A publication was claimed and never finished</source>
+        <target>Une publication a été prise en charge et jamais terminée</target>
+      </trans-unit>
+      <trans-unit id="dc3e5ab01bae4784d909b3120c8047da1d6b2c2f" resname="A line is marked applied with no date">
+        <source>A line is marked applied with no date</source>
+        <target>Une ligne est marquée appliquée sans date</target>
+      </trans-unit>
+      <trans-unit id="7b1b8c6e920b3dfc675d0b6953410570aaa1d072" resname="A line is marked restored with no restored quantity">
+        <source>A line is marked restored with no restored quantity</source>
+        <target>Une ligne est marquée restaurée sans quantité restaurée</target>
+      </trans-unit>
+      <trans-unit id="45a7822e8e63e4e044a0b232a961feeb38f98551" resname="A publication wrote quantities and was never measured afterwards">
+        <source>A publication wrote quantities and was never measured afterwards</source>
+        <target>Une publication a écrit des quantités et n&apos;a jamais été mesurée ensuite</target>
+      </trans-unit>
+      <trans-unit id="e72c3ef8ef3f3a655755a30840a7f5c5096c673e" resname="A recovery attempt started and never finished">
+        <source>A recovery attempt started and never finished</source>
+        <target>Une tentative de reprise a commencé et n&apos;a jamais abouti</target>
+      </trans-unit>
+      <trans-unit id="f972cbd478ec33eb0214dd9f707409b518f5dc60" resname="A recovery attempt&apos;s counts do not add up to what was pending">
+        <source>A recovery attempt&apos;s counts do not add up to what was pending</source>
+        <target>Les décomptes d&apos;une tentative de reprise ne correspondent pas à ce qui était en attente</target>
+      </trans-unit>
+      <trans-unit id="913bef74544bf0fe4de6854dd1e28d8d9a740d88" resname="A recovery attempt names a publication that does not exist">
+        <source>A recovery attempt names a publication that does not exist</source>
+        <target>Une tentative de reprise nomme une publication inexistante</target>
+      </trans-unit>
+      <trans-unit id="5e27559566994b3a9427baa99e500e588bab189e" resname="One publication has two recovery attempts with the same number">
+        <source>One publication has two recovery attempts with the same number</source>
+        <target>Une publication porte deux tentatives de reprise du même numéro</target>
+      </trans-unit>
+      <trans-unit id="ceecc5d7626e1497caa164cc3f2b509e07280a00" resname="The parity snapshot table is missing">
+        <source>The parity snapshot table is missing</source>
+        <target>La table des instantanés de parité est absente</target>
+      </trans-unit>
+      <trans-unit id="fd3ab91805061f7629ee2acb9d45edbcaa719111" resname="The parity snapshot unique key is missing">
+        <source>The parity snapshot unique key is missing</source>
+        <target>La clé unique des instantanés de parité est absente</target>
+      </trans-unit>
+      <trans-unit id="9d939da9893590feb551177339d9acbdbd0f1692" resname="A parity snapshot with an undeclared classification">
+        <source>A parity snapshot with an undeclared classification</source>
+        <target>Un instantané de parité avec une classification non déclarée</target>
+      </trans-unit>
+      <trans-unit id="7422c2c2be0171a7d6ab4c1ea98289da17260c1c" resname="A parity snapshot with an undeclared risk">
+        <source>A parity snapshot with an undeclared risk</source>
+        <target>Un instantané de parité avec un risque non déclaré</target>
+      </trans-unit>
+      <trans-unit id="013e08837a1514f0999119d7deaf7b3970d3f94b" resname="A parity measurement with no employee behind it">
+        <source>A parity measurement with no employee behind it</source>
+        <target>Une mesure de parité sans employé derrière elle</target>
+      </trans-unit>
+      <trans-unit id="b10af6572057a890b10e75cf757adc20aefbdee6" resname="A parity snapshot with no policy version">
+        <source>A parity snapshot with no policy version</source>
+        <target>Un instantané de parité sans version de politique</target>
+      </trans-unit>
+      <trans-unit id="0b62c9d0020dfb47dbf72d1a6caa2713e61ae931" resname="A divergence whose magnitude is not the difference">
+        <source>A divergence whose magnitude is not the difference</source>
+        <target>Un écart dont l&apos;amplitude n&apos;est pas la différence</target>
+      </trans-unit>
+      <trans-unit id="20dd4fa650f81eda688db4619ed0897d2a99a6e6" resname="A magnitude recorded on a row that agrees">
+        <source>A magnitude recorded on a row that agrees</source>
+        <target>Une amplitude enregistrée sur une ligne qui concorde</target>
+      </trans-unit>
+      <trans-unit id="a1e10e8f9692f0e451378628704aa48fa542e327" resname="An untracked product counted as a divergence">
+        <source>An untracked product counted as a divergence</source>
+        <target>Un produit non suivi compté comme un écart</target>
+      </trans-unit>
+      <trans-unit id="e4936ef42e884da0ab6f7a5de4f6d23a6bdc30f6" resname="The same product measured twice in one run">
+        <source>The same product measured twice in one run</source>
+        <target>Le même produit mesuré deux fois dans une même exécution</target>
+      </trans-unit>
+      <trans-unit id="7c50d510d5926c205eefc4d516fea0167e6b981a" resname="PrestaShop publishing a negative quantity">
+        <source>PrestaShop publishing a negative quantity</source>
+        <target>PrestaShop publiant une quantité négative</target>
+      </trans-unit>
+      <trans-unit id="6bac3a737919e3f76f07792fa14bbfa91027fffa" resname="Cooperative memberships whose PrestaShop customer is gone">
+        <source>Cooperative memberships whose PrestaShop customer is gone</source>
+        <target>Adhésions de coopérative dont le client PrestaShop a disparu</target>
+      </trans-unit>
+      <trans-unit id="11bdb8da1480a69f6db8d20e863ec86ebe08541a" resname="Cooperative memberships whose cooperative no longer exists">
+        <source>Cooperative memberships whose cooperative no longer exists</source>
+        <target>Adhésions dont la coopérative n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="a75be29a71c33afa83b2bd646a4503b6674835b9" resname="Cooperative memberships carrying a role this version does not know">
+        <source>Cooperative memberships carrying a role this version does not know</source>
+        <target>Adhésions portant un rôle que cette version ne connaît pas</target>
+      </trans-unit>
+      <trans-unit id="38a1a662adc139a2dadd20942be48a2c158fae51" resname="Customers holding more than one active cooperative membership">
+        <source>Customers holding more than one active cooperative membership</source>
+        <target>Clients détenant plus d&apos;une adhésion active à une coopérative</target>
+      </trans-unit>
+      <trans-unit id="ef0369c274890debeb666525e1340e31f22fb192" resname="Memberships whose active flag and revocation date disagree">
+        <source>Memberships whose active flag and revocation date disagree</source>
+        <target>Adhésions dont l&apos;indicateur d&apos;activité et la date de révocation se contredisent</target>
+      </trans-unit>
+      <trans-unit id="c1bd4aed7cc5fd6a27a46d9d1c03df3e309663b2" resname="Cooperative memberships with no employee behind the grant">
+        <source>Cooperative memberships with no employee behind the grant</source>
+        <target>Adhésions de coopérative sans employé derrière l&apos;octroi</target>
+      </trans-unit>
+      <trans-unit id="640ed20f0b6964351c7b72b1a4f0aa111d5bf49c" resname="SSP audit events carrying an action this version does not know">
+        <source>SSP audit events carrying an action this version does not know</source>
+        <target>Événements d&apos;audit SSP portant une action que cette version ne connaît pas</target>
+      </trans-unit>
+      <trans-unit id="ae9dfdcd493a96e8fc628417efda51af1acae12e" resname="The database guard that allows one active cooperative membership per customer is missing">
+        <source>The database guard that allows one active cooperative membership per customer is missing</source>
+        <target>La garde en base qui n&apos;autorise qu&apos;une adhésion active par client est absente</target>
+      </trans-unit>
+      <trans-unit id="15db1f23afcd94b95dd9394638427e1f00a44a30" resname="SSP code reading a cooperative identifier from the request">
+        <source>SSP code reading a cooperative identifier from the request</source>
+        <target>Code SSP lisant un identifiant de coopérative dans la requête</target>
+      </trans-unit>
+      <trans-unit id="a196a40dae8a84ad04a4f257797d2f0a429f74b5" resname="A write control on the read-only cooperative area">
+        <source>A write control on the read-only cooperative area</source>
+        <target>Un contrôle d&apos;écriture dans l&apos;espace coopérative en lecture seule</target>
+      </trans-unit>
+      <trans-unit id="fb3ca5915e0e6ad999ae80da6cb205b00f578e62" resname="Rows where TWIZA holds sellable stock the shop is not offering">
+        <source>Rows where TWIZA holds sellable stock the shop is not offering</source>
+        <target>Lignes où TWIZA détient du stock vendable que la boutique n&apos;offre pas</target>
+      </trans-unit>
+      <trans-unit id="84aa600515fe69b046f5456a961c45b02e62c199" resname="Rows where the TWIZA ledger nets below zero">
+        <source>Rows where the TWIZA ledger nets below zero</source>
+        <target>Lignes où le grand livre TWIZA passe sous zéro</target>
+      </trans-unit>
+      <trans-unit id="4ac83a428c1f7b4b0921d98cc280bd259fe371a6" resname="Stock coexistence has never been measured">
+        <source>Stock coexistence has never been measured</source>
+        <target>La coexistence des stocks n&apos;a jamais été mesurée</target>
+      </trans-unit>
+      <trans-unit id="7b4d3e522a9b6342a17940d51288697fac7062aa" resname="Settlement code creating stock, a movement or a product change">
+        <source>Settlement code creating stock, a movement or a product change</source>
+        <target>Code de règlement créant du stock, un mouvement ou une modification de produit</target>
+      </trans-unit>
+      <trans-unit id="947af8efe46354c03515d54a192d0127dbb93ed6" resname="Settlement code executing a bank operation or storing credentials">
+        <source>Settlement code executing a bank operation or storing credentials</source>
+        <target>Code de règlement exécutant une opération bancaire ou stockant des identifiants</target>
+      </trans-unit>
+      <trans-unit id="f70cd388f04f234e70f2150ba5cc9f3c71e637f2" resname="Settlement code using float arithmetic on money">
+        <source>Settlement code using float arithmetic on money</source>
+        <target>Code de règlement faisant de l&apos;arithmétique flottante sur de l&apos;argent</target>
+      </trans-unit>
+      <trans-unit id="121f57abe3d27a26933b66bc685a913ca2d1b57e" resname="Settlement code storing customer personal data">
+        <source>Settlement code storing customer personal data</source>
+        <target>Code de règlement stockant des données personnelles de client</target>
+      </trans-unit>
+      <trans-unit id="9c0f2969d06279703579879fd6341b263cacb2c5" resname="Inbound age calculated from updated_at instead of an operational date">
+        <source>Inbound age calculated from updated_at instead of an operational date</source>
+        <target>Ancienneté des arrivages calculée depuis updated_at au lieu d&apos;une date opérationnelle</target>
+      </trans-unit>
+      <trans-unit id="afb739499ff11b0aabe4c1b15df3320910a7cb10" resname="A second staleness calculation outside the canonical policy">
+        <source>A second staleness calculation outside the canonical policy</source>
+        <target>Un second calcul d&apos;obsolescence hors de la politique canonique</target>
+      </trans-unit>
+      <trans-unit id="856365dc16f0a968083545773fdf3933fe100dcd" resname="Inbound age computed in SQL instead of the policy">
+        <source>Inbound age computed in SQL instead of the policy</source>
+        <target>Ancienneté des arrivages calculée en SQL au lieu de la politique</target>
+      </trans-unit>
+      <trans-unit id="0c6febe1c5d882544cd2033de1378a3a75523b7c" resname="The inbound age policy reading a database or a clock">
+        <source>The inbound age policy reading a database or a clock</source>
+        <target>La politique d&apos;ancienneté des arrivages lisant une base de données ou une horloge</target>
+      </trans-unit>
+      <trans-unit id="e5ae02978c5d9eba97d3c8544624e9598dcc33d0" resname="The canonical inbound age policy could not be loaded">
+        <source>The canonical inbound age policy could not be loaded</source>
+        <target>La politique canonique d&apos;ancienneté des arrivages n&apos;a pas pu être chargée</target>
+      </trans-unit>
+      <trans-unit id="34e8faa1c5ad2c04cd9fe160e9298c0986ec8f92" resname="Outstanding inbound not classified by the age policy">
+        <source>Outstanding inbound not classified by the age policy</source>
+        <target>Arrivages en attente non classés par la politique d&apos;ancienneté</target>
+      </trans-unit>
+      <trans-unit id="a8b060bbf4f26d1a5245bf3ac82c0cc2b39eb077" resname="Expected shipments with no expected, shipped or arrival date">
+        <source>Expected shipments with no expected, shipped or arrival date</source>
+        <target>Expéditions attendues sans date prévue, d&apos;expédition ni d&apos;arrivée</target>
+      </trans-unit>
+      <trans-unit id="f47c18e538d88967e6e1d6c813a498c3a20a90f9" resname="Arrived shipments with no arrival date recorded">
+        <source>Arrived shipments with no arrival date recorded</source>
+        <target>Expéditions arrivées sans date d&apos;arrivée enregistrée</target>
+      </trans-unit>
+      <trans-unit id="9d0f756b5e9a28f121f97664a187b994b7097e8c" resname="Shipments carrying a zero-date sentinel">
+        <source>Shipments carrying a zero-date sentinel</source>
+        <target>Expéditions portant une date sentinelle nulle</target>
+      </trans-unit>
+      <trans-unit id="d6771ad41161be6f62af92c8a726f7b8b3607451" resname="Shipments expected before they were created">
+        <source>Shipments expected before they were created</source>
+        <target>Expéditions attendues avant même d&apos;avoir été créées</target>
+      </trans-unit>
+      <trans-unit id="3a28ee1f483f23c9bc2c92be48a74e9b46978dd2" resname="Shipments arrived before they were shipped">
+        <source>Shipments arrived before they were shipped</source>
+        <target>Expéditions arrivées avant d&apos;avoir été expédiées</target>
+      </trans-unit>
+      <trans-unit id="29ab8501c1210662d7b7992fef58f5ae2850a23a" resname="Remainder closures larger than the shipment ever expected">
+        <source>Remainder closures larger than the shipment ever expected</source>
+        <target>Clôtures de reliquat supérieures à ce que l&apos;expédition a jamais attendu</target>
+      </trans-unit>
+      <trans-unit id="e03f9cae5f7004e0a4797007e6ede3ea0d85cec5" resname="Unresolved needs holding both stale and expected inbound">
+        <source>Unresolved needs holding both stale and expected inbound</source>
+        <target>Besoins non résolus retenant à la fois des arrivages obsolètes et attendus</target>
+      </trans-unit>
+      <trans-unit id="207f1bc512a1dc7a91b5769c8b6ae1674424b35e" resname="Shipment lines received beyond their expected quantity">
+        <source>Shipment lines received beyond their expected quantity</source>
+        <target>Lignes d&apos;expédition reçues au-delà de leur quantité attendue</target>
+      </trans-unit>
+      <trans-unit id="832235368c1a6e762cd8c9a1a8f882efaa12116a" resname="Operator-recorded acknowledgements with no employee">
+        <source>Operator-recorded acknowledgements with no employee</source>
+        <target>Accusés enregistrés par un opérateur sans employé</target>
+      </trans-unit>
+      <trans-unit id="11268ddcedc4f44c36cefa9f26980c7dfd7de5e5" resname="Needs stored without a policy version">
+        <source>Needs stored without a policy version</source>
+        <target>Besoins stockés sans version de politique</target>
+      </trans-unit>
+      <trans-unit id="1e99864722de436836716d1d08a9909e998d6e9b" resname="Inbound age code creating stock or a movement">
+        <source>Inbound age code creating stock or a movement</source>
+        <target>Code d&apos;ancienneté des arrivages créant du stock ou un mouvement</target>
+      </trans-unit>
+      <trans-unit id="892a805f601881f8dd15f1ca1295c8f81214eb05" resname="Inbound age code writing to stock_available">
+        <source>Inbound age code writing to stock_available</source>
+        <target>Code d&apos;ancienneté des arrivages écrivant dans stock_available</target>
+      </trans-unit>
+      <trans-unit id="463a8cb45b9c399b38e89744742f940b56cdd5f5" resname="Inbound age code modifying products">
+        <source>Inbound age code modifying products</source>
+        <target>Code d&apos;ancienneté des arrivages modifiant des produits</target>
+      </trans-unit>
+      <trans-unit id="35a397b9c4be4c33d16699187242ebc350f4b77c" resname="TEST shipment fixtures still present">
+        <source>TEST shipment fixtures still present</source>
+        <target>Jeux de test d&apos;expédition encore présents</target>
+      </trans-unit>
+      <trans-unit id="52e4634bb5150050a0cb5007f882131a59010533" resname="Replenishment policies whose product is missing">
+        <source>Replenishment policies whose product is missing</source>
+        <target>Politiques de réapprovisionnement dont le produit est absent</target>
+      </trans-unit>
+      <trans-unit id="7b45028d9a755040cdea8dcc46d1b8366bb5de3c" resname="Replenishment policies naming a combination that does not exist">
+        <source>Replenishment policies naming a combination that does not exist</source>
+        <target>Politiques de réapprovisionnement nommant une déclinaison inexistante</target>
+      </trans-unit>
+      <trans-unit id="c4806c16aaac981c29546e386b6d409dc47ed2fb" resname="Replenishment policies whose sales point is missing">
+        <source>Replenishment policies whose sales point is missing</source>
+        <target>Politiques de réapprovisionnement dont le point de vente est absent</target>
+      </trans-unit>
+      <trans-unit id="7d02f3fb7f5b4e5210d077b20829baac5c53406f" resname="More than one active policy for the same product and sales point">
+        <source>More than one active policy for the same product and sales point</source>
+        <target>Plus d&apos;une politique active pour le même produit et le même point de vente</target>
+      </trans-unit>
+      <trans-unit id="65af6e58c7f008f73a4041d14b001c14e25ec8b2" resname="Policies whose target is not above the reorder point">
+        <source>Policies whose target is not above the reorder point</source>
+        <target>Politiques dont la cible n&apos;est pas au-dessus du point de commande</target>
+      </trans-unit>
+      <trans-unit id="16a4dc1058b3b72ea4c09acd806c79b05b49ef6f" resname="Policies with an invalid minimum or maximum order quantity">
+        <source>Policies with an invalid minimum or maximum order quantity</source>
+        <target>Politiques avec une quantité de commande minimale ou maximale invalide</target>
+      </trans-unit>
+      <trans-unit id="d8bb3eb06ecd947125222df6279bbaa299f3c6f3" resname="Policies with an undeclared status">
+        <source>Policies with an undeclared status</source>
+        <target>Politiques avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="d7a1198138c566e89c3e9fdf2a7f538341281568" resname="Policies written by an older policy version">
+        <source>Policies written by an older policy version</source>
+        <target>Politiques écrites par une version de politique antérieure</target>
+      </trans-unit>
+      <trans-unit id="609a23fb81f4f6e3deee5f058e99b9403a357358" resname="Needs whose policy is missing">
+        <source>Needs whose policy is missing</source>
+        <target>Besoins dont la politique est absente</target>
+      </trans-unit>
+      <trans-unit id="4c5b28e4325c6e6282313151637efb3acd43539d" resname="Needs whose stored arithmetic does not add up">
+        <source>Needs whose stored arithmetic does not add up</source>
+        <target>Besoins dont l&apos;arithmétique enregistrée ne tombe pas juste</target>
+      </trans-unit>
+      <trans-unit id="cc3ec63854980b36901b272a1595fb4fee3120dd" resname="Needs suggesting a negative quantity">
+        <source>Needs suggesting a negative quantity</source>
+        <target>Besoins suggérant une quantité négative</target>
+      </trans-unit>
+      <trans-unit id="c17cfc983f5cda68113379fadc35dd8f923341d8" resname="Needs calculated by an older policy version">
+        <source>Needs calculated by an older policy version</source>
+        <target>Besoins calculés par une version de politique antérieure</target>
+      </trans-unit>
+      <trans-unit id="e08978770de854eb659fe1657e0b887a0e7d41c7" resname="Needs counting stale expected inbound as real supply">
+        <source>Needs counting stale expected inbound as real supply</source>
+        <target>Besoins comptant des arrivages attendus obsolètes comme un approvisionnement réel</target>
+      </trans-unit>
+      <trans-unit id="5281d109844adb66b7882068fb94e44def77254e" resname="Closures claiming more than the shipment ever expected">
+        <source>Closures claiming more than the shipment ever expected</source>
+        <target>Clôtures réclamant plus que ce que l&apos;expédition a jamais attendu</target>
+      </trans-unit>
+      <trans-unit id="12b9ffcaf239a0310ed85756698a0e47ab6b44db" resname="Remainder closures whose shipment line is missing">
+        <source>Remainder closures whose shipment line is missing</source>
+        <target>Clôtures de reliquat dont la ligne d&apos;expédition est absente</target>
+      </trans-unit>
+      <trans-unit id="c07c860039b53135542a5f150c5e3023b9ba0338" resname="Needs still unresolved after their request became a shipment">
+        <source>Needs still unresolved after their request became a shipment</source>
+        <target>Besoins encore non résolus alors que leur demande est devenue une expédition</target>
+      </trans-unit>
+      <trans-unit id="66a80e8126b4b1db3949aee39c9e7a75c94edd30" resname="Needs marked resolved without saying how">
+        <source>Needs marked resolved without saying how</source>
+        <target>Besoins marqués résolus sans dire comment</target>
+      </trans-unit>
+      <trans-unit id="e92e103c92f47f582dfd083d28c89d8340321b65" resname="Requests whose sales point is missing">
+        <source>Requests whose sales point is missing</source>
+        <target>Demandes dont le point de vente est absent</target>
+      </trans-unit>
+      <trans-unit id="fe48878a0bacc836a5f59bffb82df95d3ba01924" resname="Requests with no lines">
+        <source>Requests with no lines</source>
+        <target>Demandes sans aucune ligne</target>
+      </trans-unit>
+      <trans-unit id="b438745dc1569a3ec7b3cbdbf7867953644653eb" resname="Request lines whose request is missing">
+        <source>Request lines whose request is missing</source>
+        <target>Lignes de demande dont la demande est absente</target>
+      </trans-unit>
+      <trans-unit id="472257dee9365cf026dfa236cf3fe2f63fd7039f" resname="Request lines with a non-positive requested quantity">
+        <source>Request lines with a non-positive requested quantity</source>
+        <target>Lignes de demande avec une quantité demandée non positive</target>
+      </trans-unit>
+      <trans-unit id="625a04f76d590fa7ee0fbc374a2ae8ad918f6e77" resname="Request lines with a non-positive approved quantity">
+        <source>Request lines with a non-positive approved quantity</source>
+        <target>Lignes de demande avec une quantité approuvée non positive</target>
+      </trans-unit>
+      <trans-unit id="ab28ea0c6a4c772d2c14ad7dd9220111b6f83db4" resname="Approved request lines with no offer, and therefore no cooperative">
+        <source>Approved request lines with no offer, and therefore no cooperative</source>
+        <target>Lignes de demande approuvées sans offre, et donc sans coopérative</target>
+      </trans-unit>
+      <trans-unit id="4272b39a5e2e2aac5e05dff1b42bd315e9b44de7" resname="Requests with an undeclared status">
+        <source>Requests with an undeclared status</source>
+        <target>Demandes avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="1595a1b0e483facd62db8b4efa12deae254bc029" resname="Requests with an undeclared source">
+        <source>Requests with an undeclared source</source>
+        <target>Demandes avec une source non déclarée</target>
+      </trans-unit>
+      <trans-unit id="2ce5a3052b0eecc0ef2d51f9bd99aa4547e8a5b7" resname="Requests written with a source this phase never uses">
+        <source>Requests written with a source this phase never uses</source>
+        <target>Demandes écrites avec une source que cette phase n&apos;emploie jamais</target>
+      </trans-unit>
+      <trans-unit id="87b913d8448b20de80bfc8d063b51c4570bfb638" resname="Approved requests with no approving employee">
+        <source>Approved requests with no approving employee</source>
+        <target>Demandes approuvées sans employé approbateur</target>
+      </trans-unit>
+      <trans-unit id="3c1306ab9b0fa1f3529a28644786739d67cc5751" resname="Approved requests with no approval time">
+        <source>Approved requests with no approval time</source>
+        <target>Demandes approuvées sans heure d&apos;approbation</target>
+      </trans-unit>
+      <trans-unit id="8dc86a459c7650d116f34a476a47c2f447709a2a" resname="Cancelled requests with no reason or no employee">
+        <source>Cancelled requests with no reason or no employee</source>
+        <target>Demandes annulées sans motif ou sans employé</target>
+      </trans-unit>
+      <trans-unit id="ba17c2eddc1c1cdb02238578dcc0a6d764a81b01" resname="Requests with no requesting employee">
+        <source>Requests with no requesting employee</source>
+        <target>Demandes sans employé demandeur</target>
+      </trans-unit>
+      <trans-unit id="94a58c90e11562c6d693c8269e83c901ee839398" resname="Request lines whose offer no longer exists">
+        <source>Request lines whose offer no longer exists</source>
+        <target>Lignes de demande dont l&apos;offre n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="9ab1b569fca0cd00b98c81d70a814138790f680f" resname="Request lines whose offer is for a different product">
+        <source>Request lines whose offer is for a different product</source>
+        <target>Lignes de demande dont l&apos;offre porte sur un autre produit</target>
+      </trans-unit>
+      <trans-unit id="4b763076f2a59731ae59d7aaccc1cf97b79cf190" resname="Request lines whose offer is for a different combination">
+        <source>Request lines whose offer is for a different combination</source>
+        <target>Lignes de demande dont l&apos;offre porte sur une autre déclinaison</target>
+      </trans-unit>
+      <trans-unit id="98baf9c70b23a41da1d0114d4ec60363fd84f1e4" resname="Live request lines whose offer is no longer eligible">
+        <source>Live request lines whose offer is no longer eligible</source>
+        <target>Lignes de demande vivantes dont l&apos;offre n&apos;est plus éligible</target>
+      </trans-unit>
+      <trans-unit id="588f0d6d13c945ffa81962f7d07a03a2a4ecb0cf" resname="Live request lines whose cooperative is no longer eligible">
+        <source>Live request lines whose cooperative is no longer eligible</source>
+        <target>Lignes de demande vivantes dont la coopérative n&apos;est plus éligible</target>
+      </trans-unit>
+      <trans-unit id="0d3ad6bcbc829aae6990af608cb52ad2ee274949" resname="Request lines with a negative quoted price">
+        <source>Request lines with a negative quoted price</source>
+        <target>Lignes de demande avec un prix annoncé négatif</target>
+      </trans-unit>
+      <trans-unit id="d80801c07da4362c6aa9a49dfff6c21471fde6c7" resname="Request lines quoted in a currency other than MAD">
+        <source>Request lines quoted in a currency other than MAD</source>
+        <target>Lignes de demande annoncées dans une devise autre que le MAD</target>
+      </trans-unit>
+      <trans-unit id="e3635daa7bfaf1ee830653ed77c30a45fd0b29bf" resname="Request lines with an undeclared supply mode">
+        <source>Request lines with an undeclared supply mode</source>
+        <target>Lignes de demande avec un mode d&apos;approvisionnement non déclaré</target>
+      </trans-unit>
+      <trans-unit id="80703d6e6981e69a594fd256e18f6c20218883d2" resname="Request lines whose preparation range is inverted">
+        <source>Request lines whose preparation range is inverted</source>
+        <target>Lignes de demande dont le délai de préparation est inversé</target>
+      </trans-unit>
+      <trans-unit id="8daeaa6faa01f554023372db42a72511a135d406" resname="Requests marked converted with no shipment behind them">
+        <source>Requests marked converted with no shipment behind them</source>
+        <target>Demandes marquées converties sans expédition derrière elles</target>
+      </trans-unit>
+      <trans-unit id="a034b2df7077045ce9ec1f32cca19e3d9ff48a50" resname="Request lines converted into more than one shipment line">
+        <source>Request lines converted into more than one shipment line</source>
+        <target>Lignes de demande converties en plus d&apos;une ligne d&apos;expédition</target>
+      </trans-unit>
+      <trans-unit id="1815b0949d78f31e95c28b8c2fd96609850b64ea" resname="Shipment links whose request line is missing">
+        <source>Shipment links whose request line is missing</source>
+        <target>Liens d&apos;expédition dont la ligne de demande est absente</target>
+      </trans-unit>
+      <trans-unit id="bbd2fab566f034e36e2ed2082abd3cbea2c2ee42" resname="Shipment links whose shipment line is missing">
+        <source>Shipment links whose shipment line is missing</source>
+        <target>Liens d&apos;expédition dont la ligne d&apos;expédition est absente</target>
+      </trans-unit>
+      <trans-unit id="49be22d34f289f1959ee425313b28a20551e4337" resname="Shipments expecting a different quantity than was approved">
+        <source>Shipments expecting a different quantity than was approved</source>
+        <target>Expéditions attendant une quantité différente de celle approuvée</target>
+      </trans-unit>
+      <trans-unit id="0f32bc5ca47cae7a0058ec8132e93a5a21f17ab4" resname="Shipments sent to a different point than the request">
+        <source>Shipments sent to a different point than the request</source>
+        <target>Expéditions envoyées vers un point différent de celui de la demande</target>
+      </trans-unit>
+      <trans-unit id="e5ed0c28f711588ecf8061440a273bf815598a84" resname="Shipments raised against a different cooperative than the offer">
+        <source>Shipments raised against a different cooperative than the offer</source>
+        <target>Expéditions émises pour une coopérative différente de celle de l&apos;offre</target>
+      </trans-unit>
+      <trans-unit id="fb21cdf5d340a07b0adaf7dc2c0a186927f8ab77" resname="Replenishment code creating stock, a movement or a receipt">
+        <source>Replenishment code creating stock, a movement or a receipt</source>
+        <target>Code de réapprovisionnement créant du stock, un mouvement ou une réception</target>
+      </trans-unit>
+      <trans-unit id="b521ff94182b47d6e020648fd05a6a4e6cc473e9" resname="Replenishment code modifying products">
+        <source>Replenishment code modifying products</source>
+        <target>Code de réapprovisionnement modifiant des produits</target>
+      </trans-unit>
+      <trans-unit id="1bb7f58e7fcc07e654c8475ba697bff5774a3edc" resname="Replenishment code registering or handling a hook">
+        <source>Replenishment code registering or handling a hook</source>
+        <target>Code de réapprovisionnement enregistrant ou traitant un hook</target>
+      </trans-unit>
+      <trans-unit id="5fdf1168413d244e612a853a65c99aa894a7e1a6" resname="Replenishment code defining a settlement or payment entity">
+        <source>Replenishment code defining a settlement or payment entity</source>
+        <target>Code de réapprovisionnement définissant une entité de règlement ou de paiement</target>
+      </trans-unit>
+      <trans-unit id="125f3e6d92b483d92212d6e94ffd76d4c24c05ef" resname="Fulfillments whose order is missing">
+        <source>Fulfillments whose order is missing</source>
+        <target>Exécutions dont la commande est absente</target>
+      </trans-unit>
+      <trans-unit id="2df377ec675fbdb28357202fec1440c269a4a115" resname="Fulfillments whose order context is missing">
+        <source>Fulfillments whose order context is missing</source>
+        <target>Exécutions dont le contexte de commande est absent</target>
+      </trans-unit>
+      <trans-unit id="b22fb4fdb5c35ea81ba7c7bea4aa9e26d92024a5" resname="Fulfillments whose reservation is missing">
+        <source>Fulfillments whose reservation is missing</source>
+        <target>Exécutions dont la réservation est absente</target>
+      </trans-unit>
+      <trans-unit id="b1882141ab0c6bac3e371bac55cd9ea927acd7fc" resname="Fulfillments planned against an unconfirmed reservation">
+        <source>Fulfillments planned against an unconfirmed reservation</source>
+        <target>Exécutions planifiées sur une réservation non confirmée</target>
+      </trans-unit>
+      <trans-unit id="ce3ac8be597ce1cdb2184059f7b8ea00a33e678c" resname="Order contexts with more than one fulfillment">
+        <source>Order contexts with more than one fulfillment</source>
+        <target>Contextes de commande avec plus d&apos;une exécution</target>
+      </trans-unit>
+      <trans-unit id="f1403dc29def6553719fb34870e276ce61cf1cbe" resname="Fulfillments whose payload no longer matches the order context">
+        <source>Fulfillments whose payload no longer matches the order context</source>
+        <target>Exécutions dont la charge utile ne correspond plus au contexte de commande</target>
+      </trans-unit>
+      <trans-unit id="bb076d64327b5da38ee250f3fc5fcc9a18724ea3" resname="Fulfillments with no item">
+        <source>Fulfillments with no item</source>
+        <target>Exécutions sans aucun article</target>
+      </trans-unit>
+      <trans-unit id="8097f05b6b3504bfb25fa22731316b751adc3bb5" resname="Fulfillment items whose fulfillment is missing">
+        <source>Fulfillment items whose fulfillment is missing</source>
+        <target>Articles d&apos;exécution dont l&apos;exécution est absente</target>
+      </trans-unit>
+      <trans-unit id="bab03c77a188b458442219ccddea006f5d2736d7" resname="Fulfillment items whose order line is missing">
+        <source>Fulfillment items whose order line is missing</source>
+        <target>Articles d&apos;exécution dont la ligne de commande est absente</target>
+      </trans-unit>
+      <trans-unit id="4ab1149061cbc5ba6b82f6a11ab1422224ec0bfd" resname="Fulfillment items whose reservation item is missing">
+        <source>Fulfillment items whose reservation item is missing</source>
+        <target>Articles d&apos;exécution dont l&apos;article de réservation est absent</target>
+      </trans-unit>
+      <trans-unit id="5f6dd6a72faab5ae68c82310cebc13e775e9c834" resname="Fulfillment allocations with no item">
+        <source>Fulfillment allocations with no item</source>
+        <target>Allocations d&apos;exécution sans article</target>
+      </trans-unit>
+      <trans-unit id="62a7e2be8002f899c3966d59914f7b1536a29670" resname="Fulfillment allocations whose reservation allocation is missing">
+        <source>Fulfillment allocations whose reservation allocation is missing</source>
+        <target>Allocations d&apos;exécution dont l&apos;allocation de réservation est absente</target>
+      </trans-unit>
+      <trans-unit id="8dc23632738659f7a5523551f454a6138cae4262" resname="Fulfillments with an undeclared type">
+        <source>Fulfillments with an undeclared type</source>
+        <target>Exécutions d&apos;un type non déclaré</target>
+      </trans-unit>
+      <trans-unit id="d7f702648f0d0a477742fc9d695010dde72dbe40" resname="Fulfillments with an undeclared status">
+        <source>Fulfillments with an undeclared status</source>
+        <target>Exécutions avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="2623fbbf81e688b998381d7ba517849d9fad2f90" resname="Fulfillments with an undeclared delivery mode">
+        <source>Fulfillments with an undeclared delivery mode</source>
+        <target>Exécutions avec un mode de livraison non déclaré</target>
+      </trans-unit>
+      <trans-unit id="13831b1970471e14ee9c5470d34d6e36d3debb38" resname="Fulfillments whose type contradicts their delivery mode">
+        <source>Fulfillments whose type contradicts their delivery mode</source>
+        <target>Exécutions dont le type contredit le mode de livraison</target>
+      </trans-unit>
+      <trans-unit id="05f3ad9132c0ae4788e686b5d9ac90b218fb91da" resname="Fulfillments whose delivery mode differs from the order context">
+        <source>Fulfillments whose delivery mode differs from the order context</source>
+        <target>Exécutions dont le mode de livraison diffère du contexte de commande</target>
+      </trans-unit>
+      <trans-unit id="5625d97ff658f5b995ddffe57774a7e8099d645d" resname="Fulfillment items with an undeclared status">
+        <source>Fulfillment items with an undeclared status</source>
+        <target>Articles d&apos;exécution avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="50df2845125540d66cf3dfa5c35190dfa3d7b993" resname="Fulfillments written as partially completed, which P10 never does">
+        <source>Fulfillments written as partially completed, which P10 never does</source>
+        <target>Exécutions écrites comme partiellement achevées, ce que P10 ne fait jamais</target>
+      </trans-unit>
+      <trans-unit id="3b023ed1e1d9c61116fab800022493724e6b3af6" resname="Fulfillment items written as partially consumed, which P10 never does">
+        <source>Fulfillment items written as partially consumed, which P10 never does</source>
+        <target>Articles d&apos;exécution écrits comme partiellement consommés, ce que P10 ne fait jamais</target>
+      </trans-unit>
+      <trans-unit id="260c7d3663727dee4ab978be3a904b314440c847" resname="Fulfillments with an undeclared failure code">
+        <source>Fulfillments with an undeclared failure code</source>
+        <target>Exécutions avec un code d&apos;échec non déclaré</target>
+      </trans-unit>
+      <trans-unit id="04df13a0002d062eed908486aaea202f6d6e16b4" resname="Fulfillment allocations with no allocation reason">
+        <source>Fulfillment allocations with no allocation reason</source>
+        <target>Allocations d&apos;exécution sans motif d&apos;allocation</target>
+      </trans-unit>
+      <trans-unit id="8eb0668384e263eb1b02aa31af402cc3216fe920" resname="Fulfillment items whose product differs from the order line">
+        <source>Fulfillment items whose product differs from the order line</source>
+        <target>Articles d&apos;exécution dont le produit diffère de la ligne de commande</target>
+      </trans-unit>
+      <trans-unit id="754ff1f686449343fe1efff2b46b5cbf248d82ef" resname="Fulfillment items whose combination differs from the order line">
+        <source>Fulfillment items whose combination differs from the order line</source>
+        <target>Articles d&apos;exécution dont la déclinaison diffère de la ligne de commande</target>
+      </trans-unit>
+      <trans-unit id="81e802958ef2bbfbc582855262696607ec52ad9b" resname="Fulfillment items whose requested quantity differs from the order line">
+        <source>Fulfillment items whose requested quantity differs from the order line</source>
+        <target>Articles d&apos;exécution dont la quantité demandée diffère de la ligne de commande</target>
+      </trans-unit>
+      <trans-unit id="f832da1ffada0cec44c9c4dfa9f2655fb040a1e4" resname="Fulfillment items planned below the requested quantity">
+        <source>Fulfillment items planned below the requested quantity</source>
+        <target>Articles d&apos;exécution planifiés en deçà de la quantité demandée</target>
+      </trans-unit>
+      <trans-unit id="dfa6dffe62a9fd1f9e53d3afa3829b7a6fdcd45c" resname="Fulfillment items planning more than the reservation held">
+        <source>Fulfillment items planning more than the reservation held</source>
+        <target>Articles d&apos;exécution planifiant plus que ce que la réservation retenait</target>
+      </trans-unit>
+      <trans-unit id="4bce567c699590322ee3cb19216d5f75ae8ab0fc" resname="Fulfillment items whose allocations do not sum to the planned quantity">
+        <source>Fulfillment items whose allocations do not sum to the planned quantity</source>
+        <target>Articles d&apos;exécution dont les allocations ne totalisent pas la quantité planifiée</target>
+      </trans-unit>
+      <trans-unit id="9a40607bf77485dd134f3d477fb52516169abf4a" resname="Fulfillment allocations with a non-positive quantity">
+        <source>Fulfillment allocations with a non-positive quantity</source>
+        <target>Allocations d&apos;exécution avec une quantité non positive</target>
+      </trans-unit>
+      <trans-unit id="271ca89aaec2ca6b96483926e9c5264c4b6a8db9" resname="Fulfillment allocations that no longer match the reservation they were copied from">
+        <source>Fulfillment allocations that no longer match the reservation they were copied from</source>
+        <target>Allocations d&apos;exécution ne correspondant plus à la réservation dont elles ont été copiées</target>
+      </trans-unit>
+      <trans-unit id="17a75ae2a4a2820bbed6c93d1354c9f72b070cd5" resname="Fulfillment items that consumed more than they planned">
+        <source>Fulfillment items that consumed more than they planned</source>
+        <target>Articles d&apos;exécution ayant consommé plus qu&apos;ils n&apos;avaient planifié</target>
+      </trans-unit>
+      <trans-unit id="c32ffc24b89de031c09cad5eaaa439a5a5443518" resname="Fulfillments completed without consuming everything planned">
+        <source>Fulfillments completed without consuming everything planned</source>
+        <target>Exécutions achevées sans avoir consommé tout ce qui était planifié</target>
+      </trans-unit>
+      <trans-unit id="de4e0be919bc131d1ad70e3627393a1692824d4c" resname="Fulfillments completed with no sale movement behind them">
+        <source>Fulfillments completed with no sale movement behind them</source>
+        <target>Exécutions achevées sans mouvement de vente derrière elles</target>
+      </trans-unit>
+      <trans-unit id="e1956f3224942cbd1bca5f844eb77de533df63b0" resname="Sale movements that belong to no fulfillment">
+        <source>Sale movements that belong to no fulfillment</source>
+        <target>Mouvements de vente n&apos;appartenant à aucune exécution</target>
+      </trans-unit>
+      <trans-unit id="5f127511a77bd077f9525116697314ec2ba536d7" resname="Sale movements that add stock instead of removing it">
+        <source>Sale movements that add stock instead of removing it</source>
+        <target>Mouvements de vente qui ajoutent du stock au lieu d&apos;en retirer</target>
+      </trans-unit>
+      <trans-unit id="02d7787d73bc433d09c245042a1244a148de89b2" resname="Sale movements whose allocation line is missing">
+        <source>Sale movements whose allocation line is missing</source>
+        <target>Mouvements de vente dont la ligne d&apos;allocation est absente</target>
+      </trans-unit>
+      <trans-unit id="da3e1a5a81efd47fb81680522890a0d6d9a0d588" resname="Allocations that left the ledger more than once">
+        <source>Allocations that left the ledger more than once</source>
+        <target>Allocations sorties du grand livre plus d&apos;une fois</target>
+      </trans-unit>
+      <trans-unit id="18f8f4019c94e470e6628a7fcffad23049836771" resname="Sale movements whose quantity differs from the allocation">
+        <source>Sale movements whose quantity differs from the allocation</source>
+        <target>Mouvements de vente dont la quantité diffère de l&apos;allocation</target>
+      </trans-unit>
+      <trans-unit id="f96042eb85ab2f32e2f692d21ef4ade889f4c817" resname="Sale movements taken from a batch or location nobody planned">
+        <source>Sale movements taken from a batch or location nobody planned</source>
+        <target>Mouvements de vente pris sur un lot ou un emplacement que personne n&apos;avait planifié</target>
+      </trans-unit>
+      <trans-unit id="18196cf1abf565edc47554188db553bf147ae8b8" resname="Sale movements with no recognised handover, pickup or dispatch reason">
+        <source>Sale movements with no recognised handover, pickup or dispatch reason</source>
+        <target>Mouvements de vente sans motif reconnu de remise, de retrait ou d&apos;expédition</target>
+      </trans-unit>
+      <trans-unit id="752707c4c9e29cdfe9015ef3db8ba0f40f95e9ef" resname="Sale movements not recorded by an employee">
+        <source>Sale movements not recorded by an employee</source>
+        <target>Mouvements de vente non enregistrés par un employé</target>
+      </trans-unit>
+      <trans-unit id="149a978b58f47c925719901a41ca4a4ae93ec052" resname="Reservations marked consumed before their movements exist">
+        <source>Reservations marked consumed before their movements exist</source>
+        <target>Réservations marquées consommées avant l&apos;existence de leurs mouvements</target>
+      </trans-unit>
+      <trans-unit id="c6dfc3799fd8fcc6c88473c007a243bc585278bd" resname="Reservations still holding stock that has already left">
+        <source>Reservations still holding stock that has already left</source>
+        <target>Réservations retenant encore du stock déjà sorti</target>
+      </trans-unit>
+      <trans-unit id="5c536ed98c2139f4451b1d8f3f50f627e0f07f58" resname="Consumed reservations with no fulfillment behind them">
+        <source>Consumed reservations with no fulfillment behind them</source>
+        <target>Réservations consommées sans exécution derrière elles</target>
+      </trans-unit>
+      <trans-unit id="963ceefac4b3abe56c384f762bc0d2b52bf7df0f" resname="Confirmed reservations that were never planned">
+        <source>Confirmed reservations that were never planned</source>
+        <target>Réservations confirmées qui n&apos;ont jamais été planifiées</target>
+      </trans-unit>
+      <trans-unit id="76dc185d4849fee83dfa885a6213e79b81d3de09" resname="Failed fulfillments that nonetheless have sale movements">
+        <source>Failed fulfillments that nonetheless have sale movements</source>
+        <target>Exécutions échouées qui possèdent pourtant des mouvements de vente</target>
+      </trans-unit>
+      <trans-unit id="543e0c63d2cff12bed8cc5336bca08409e68fd8e" resname="P10 code writing to stock_available">
+        <source>P10 code writing to stock_available</source>
+        <target>Code P10 écrivant dans stock_available</target>
+      </trans-unit>
+      <trans-unit id="d3efd52b58a8ee2f6a43f1c36fb3b7c764f3ff96" resname="P10 code modifying products">
+        <source>P10 code modifying products</source>
+        <target>Code P10 modifiant des produits</target>
+      </trans-unit>
+      <trans-unit id="6caa477f7283de5ca064fe90b589c31da990ca79" resname="P10 code registering or handling a hook">
+        <source>P10 code registering or handling a hook</source>
+        <target>Code P10 enregistrant ou traitant un hook</target>
+      </trans-unit>
+      <trans-unit id="def3f7dcde3eea817efebba7fb043bf6f2cc8145" resname="P10 code defining a replenishment or settlement entity">
+        <source>P10 code defining a replenishment or settlement entity</source>
+        <target>Code P10 définissant une entité de réapprovisionnement ou de règlement</target>
+      </trans-unit>
+      <trans-unit id="e90d5b3428f3f4272d3b656666d4b29ea66ffd2d" resname="Reservations whose cart context is missing">
+        <source>Reservations whose cart context is missing</source>
+        <target>Réservations dont le contexte de panier est absent</target>
+      </trans-unit>
+      <trans-unit id="0779e14f5443ec51ddd7463453b59ebd6ec9e67e" resname="Reservations with no item line">
+        <source>Reservations with no item line</source>
+        <target>Réservations sans ligne d&apos;article</target>
+      </trans-unit>
+      <trans-unit id="efe7222cd1f72f04b637f00ea251040703e66872" resname="Reservations with more than one item line">
+        <source>Reservations with more than one item line</source>
+        <target>Réservations avec plus d&apos;une ligne d&apos;article</target>
+      </trans-unit>
+      <trans-unit id="8f6db2b4d1487e16ae728a8000b8668fbb56bb9b" resname="Item lines whose reservation is missing">
+        <source>Item lines whose reservation is missing</source>
+        <target>Lignes d&apos;article dont la réservation est absente</target>
+      </trans-unit>
+      <trans-unit id="cc7585c8f525f0cad2d61325a7f7f13c45385fc9" resname="Allocations with no item line">
+        <source>Allocations with no item line</source>
+        <target>Allocations sans ligne d&apos;article</target>
+      </trans-unit>
+      <trans-unit id="fa75073c46c817d0d275895d2e6273f13f25d5aa" resname="Allocations pointing at a missing batch">
+        <source>Allocations pointing at a missing batch</source>
+        <target>Allocations pointant vers un lot absent</target>
+      </trans-unit>
+      <trans-unit id="de57f5503b38c05d9adfe678123621ba95deb242" resname="Allocations pointing at a missing location">
+        <source>Allocations pointing at a missing location</source>
+        <target>Allocations pointant vers un emplacement absent</target>
+      </trans-unit>
+      <trans-unit id="a003ef8453cfadd99941963065a7a22fb158db5f" resname="Reservation lines whose product differs from the plan">
+        <source>Reservation lines whose product differs from the plan</source>
+        <target>Lignes de réservation dont le produit diffère du plan</target>
+      </trans-unit>
+      <trans-unit id="1f67e245ad65503f7921593dccb10054202c00da" resname="Reservation lines whose combination differs from the plan">
+        <source>Reservation lines whose combination differs from the plan</source>
+        <target>Lignes de réservation dont la déclinaison diffère du plan</target>
+      </trans-unit>
+      <trans-unit id="dcd8a09ada9ec2e36a1a0440ed1f2e85a43a8261" resname="Reservation lines whose quantity differs from the plan">
+        <source>Reservation lines whose quantity differs from the plan</source>
+        <target>Lignes de réservation dont la quantité diffère du plan</target>
+      </trans-unit>
+      <trans-unit id="410718c2d87e7ed1238d0cbd174e1304a65adf45" resname="Reservation lines where reserved plus unreserved is not requested">
+        <source>Reservation lines where reserved plus unreserved is not requested</source>
+        <target>Lignes de réservation où le réservé plus le non réservé ne fait pas le demandé</target>
+      </trans-unit>
+      <trans-unit id="7bf2e7dcd71de6cb93d2182d0559ad86d689a44f" resname="Allocations that do not add up to the reserved quantity">
+        <source>Allocations that do not add up to the reserved quantity</source>
+        <target>Allocations qui ne totalisent pas la quantité réservée</target>
+      </trans-unit>
+      <trans-unit id="fce4dac5f6e4677fa5ec588c4631ec5110666b3b" resname="Allocations of zero or fewer units">
+        <source>Allocations of zero or fewer units</source>
+        <target>Allocations de zéro unité ou moins</target>
+      </trans-unit>
+      <trans-unit id="c132004faf5aaa04cde7174a9f3c6435de3d3995" resname="Reservations sharing an idempotency key">
+        <source>Reservations sharing an idempotency key</source>
+        <target>Réservations partageant une clé d&apos;idempotence</target>
+      </trans-unit>
+      <trans-unit id="94113936fb6db03d1793ad8ffa7dde57de929b05" resname="Cart contexts holding more than one reservation">
+        <source>Cart contexts holding more than one reservation</source>
+        <target>Contextes de panier détenant plus d&apos;une réservation</target>
+      </trans-unit>
+      <trans-unit id="190bc100c99a2feb7f5b57070a159808824a3fe1" resname="Allocations whose reservation is gone">
+        <source>Allocations whose reservation is gone</source>
+        <target>Allocations dont la réservation a disparu</target>
+      </trans-unit>
+      <trans-unit id="f99a8bd8db9684185b17275dfe76f995ed8fc0f0" resname="Batches reserved beyond their ledger balance">
+        <source>Batches reserved beyond their ledger balance</source>
+        <target>Lots réservés au-delà de leur solde au grand livre</target>
+      </trans-unit>
+      <trans-unit id="94771715c37b3f6fcff4dd60a88ce8e0e7bdce18" resname="Ordered contexts with no reservation recorded">
+        <source>Ordered contexts with no reservation recorded</source>
+        <target>Contextes commandés sans réservation enregistrée</target>
+      </trans-unit>
+      <trans-unit id="b87a1b864271dca3af60c62fa6515e13e9b47d00" resname="Active reservations already past their expiry">
+        <source>Active reservations already past their expiry</source>
+        <target>Réservations actives déjà expirées</target>
+      </trans-unit>
+      <trans-unit id="465f3a001392824cceb0af727bc0d80414cb519e" resname="Released or expired reservations still counted as holding">
+        <source>Released or expired reservations still counted as holding</source>
+        <target>Réservations libérées ou expirées encore comptées comme retenant du stock</target>
+      </trans-unit>
+      <trans-unit id="e15dd08cd576ca68c189e0b96e04013e37edaed0" resname="Confirmed reservations with no order context">
+        <source>Confirmed reservations with no order context</source>
+        <target>Réservations confirmées sans contexte de commande</target>
+      </trans-unit>
+      <trans-unit id="9d594f133621cfed0113e07ddda20c0e69f82e75" resname="Reservations pointing at a missing order context">
+        <source>Reservations pointing at a missing order context</source>
+        <target>Réservations pointant vers un contexte de commande absent</target>
+      </trans-unit>
+      <trans-unit id="aad6c849fbebbe4db7e8436f2f480e677bb54e0b" resname="Live reservations under an already-consumed context">
+        <source>Live reservations under an already-consumed context</source>
+        <target>Réservations vivantes sous un contexte déjà consommé</target>
+      </trans-unit>
+      <trans-unit id="55f62057987c0d266db48f587f43f6eb97f32eb4" resname="Orders with no confirmed reservation">
+        <source>Orders with no confirmed reservation</source>
+        <target>Commandes sans réservation confirmée</target>
+      </trans-unit>
+      <trans-unit id="ffe23ac2f083c83d1e0d21cc0817a34ec73fab94" resname="Active reservations older than the threshold">
+        <source>Active reservations older than the threshold</source>
+        <target>Réservations actives plus anciennes que le seuil</target>
+      </trans-unit>
+      <trans-unit id="8777224b4900c74d8f94513d37cabd7c6073941c" resname="Confirmed reservations that were released">
+        <source>Confirmed reservations that were released</source>
+        <target>Réservations confirmées qui ont été libérées</target>
+      </trans-unit>
+      <trans-unit id="3fde7061d446efaa94fd8612d67de667afb1558f" resname="Reservations released for an unknown reason">
+        <source>Reservations released for an unknown reason</source>
+        <target>Réservations libérées pour un motif inconnu</target>
+      </trans-unit>
+      <trans-unit id="5b8e5a96db46f8f49bd9ad7ee6e91ec2f29362db" resname="Reservations released after a known order failure">
+        <source>Reservations released after a known order failure</source>
+        <target>Réservations libérées après un échec de commande connu</target>
+      </trans-unit>
+      <trans-unit id="b3fe063983ea17cb5b4e06cf4b40e028365cc1f8" resname="Reservations with an unknown status">
+        <source>Reservations with an unknown status</source>
+        <target>Réservations avec un statut inconnu</target>
+      </trans-unit>
+      <trans-unit id="fd2b7b5a0ccc06d8f9202972ebabeca726fa7511" resname="Reservations marked consumed before P10 exists">
+        <source>Reservations marked consumed before P10 exists</source>
+        <target>Réservations marquées consommées avant l&apos;existence de P10</target>
+      </trans-unit>
+      <trans-unit id="9f8aadbcfa807f601ad7f97e1d79d1f83551a0ee" resname="Reservations created by an unknown actor type">
+        <source>Reservations created by an unknown actor type</source>
+        <target>Réservations créées par un type d&apos;acteur inconnu</target>
+      </trans-unit>
+      <trans-unit id="97027611b2c0eeb90a0703077d5291be32c9e82c" resname="Reservations with a wrong or missing policy version">
+        <source>Reservations with a wrong or missing policy version</source>
+        <target>Réservations avec une version de politique erronée ou absente</target>
+      </trans-unit>
+      <trans-unit id="44ba08e3ad8bda6c92dd1835ed6a91dfcaf63caf" resname="Allocations sharing a rank within one reservation">
+        <source>Allocations sharing a rank within one reservation</source>
+        <target>Allocations partageant un rang au sein d&apos;une même réservation</target>
+      </trans-unit>
+      <trans-unit id="f7a2daf10e52407605431a4308a0622aa1620c4e" resname="Allocations with an unknown allocation reason">
+        <source>Allocations with an unknown allocation reason</source>
+        <target>Allocations avec un motif d&apos;allocation inconnu</target>
+      </trans-unit>
+      <trans-unit id="100055ebbc94edbf8d8ceb9a7d1d2a86f1f69e66" resname="Reservation lines with an unknown result">
+        <source>Reservation lines with an unknown result</source>
+        <target>Lignes de réservation avec un résultat inconnu</target>
+      </trans-unit>
+      <trans-unit id="56fb0b3a75f1ccb92ed632f2b45310b7f20b3738" resname="Live allocations against a batch that is no longer eligible">
+        <source>Live allocations against a batch that is no longer eligible</source>
+        <target>Allocations vivantes sur un lot qui n&apos;est plus éligible</target>
+      </trans-unit>
+      <trans-unit id="f77d2c9468dd49770d15216183ca4df48af53eac" resname="Live allocations in a location that is no longer sellable">
+        <source>Live allocations in a location that is no longer sellable</source>
+        <target>Allocations vivantes dans un emplacement qui n&apos;est plus vendable</target>
+      </trans-unit>
+      <trans-unit id="a7d1b01c0dbe923d6a0c3623804fa3f32a30a941" resname="Live allocations at a sales point that is no longer active">
+        <source>Live allocations at a sales point that is no longer active</source>
+        <target>Allocations vivantes dans un point de vente qui n&apos;est plus actif</target>
+      </trans-unit>
+      <trans-unit id="ac945571c5031e26148c3123dc3ba6e259ab1250" resname="Allocations outside the sales point the customer asked for">
+        <source>Allocations outside the sales point the customer asked for</source>
+        <target>Allocations hors du point de vente demandé par le client</target>
+      </trans-unit>
+      <trans-unit id="ebd399365a3903890221e31d456062ba068ce89b" resname="TEST reservations still present">
+        <source>TEST reservations still present</source>
+        <target>Réservations de TEST encore présentes</target>
+      </trans-unit>
+      <trans-unit id="c1d7f41ab10ae8d0b677c478a33137364e5f49da" resname="Reservation tables carrying a personal-data column">
+        <source>Reservation tables carrying a personal-data column</source>
+        <target>Tables de réservation portant une colonne de données personnelles</target>
+      </trans-unit>
+      <trans-unit id="1d529c2b47e1e3c9e75b3f276f3e95692af1b0ca" resname="Token-shaped material in a reservation row">
+        <source>Token-shaped material in a reservation row</source>
+        <target>Matériau ressemblant à un jeton dans une ligne de réservation</target>
+      </trans-unit>
+      <trans-unit id="9974d5e9d784d6a0e33478f99c30face6e3775cd" resname="A reservation file writes a stock movement">
+        <source>A reservation file writes a stock movement</source>
+        <target>Un fichier de réservation écrit un mouvement de stock</target>
+      </trans-unit>
+      <trans-unit id="8516bcea90bfd5349acaeaf0ea103ba663dfcccc" resname="A reservation file creates a sale_out">
+        <source>A reservation file creates a sale_out</source>
+        <target>Un fichier de réservation crée un sale_out</target>
+      </trans-unit>
+      <trans-unit id="59d2f639ca0817bdb3d19bcf7d169e9148cd797c" resname="A reservation file writes to stock_available">
+        <source>A reservation file writes to stock_available</source>
+        <target>Un fichier de réservation écrit dans stock_available</target>
+      </trans-unit>
+      <trans-unit id="fef52f327a7b75940b8f8afb43b76c120ce7d779" resname="A reservation file registers a hook">
+        <source>A reservation file registers a hook</source>
+        <target>Un fichier de réservation enregistre un hook</target>
+      </trans-unit>
+      <trans-unit id="662ecbfd118e470082dc6d1af2e36a87839e2f4c" resname="A reservation file produces front-office output">
+        <source>A reservation file produces front-office output</source>
+        <target>Un fichier de réservation produit une sortie côté boutique</target>
+      </trans-unit>
+      <trans-unit id="1deeb255471247452fd4f0ac28edc1f165d154b8" resname="A reservation file defines a fulfilment or shipment entity">
+        <source>A reservation file defines a fulfilment or shipment entity</source>
+        <target>Un fichier de réservation définit une entité d&apos;exécution ou d&apos;expédition</target>
+      </trans-unit>
+      <trans-unit id="d56bc8d7927114d503418c2b207b969aa86e6d10" resname="Quick Order is not the accepted baseline version">
+        <source>Quick Order is not the accepted baseline version</source>
+        <target>Quick Order n&apos;est pas la version de référence acceptée</target>
+      </trans-unit>
+      <trans-unit id="c09490eb40ca100a3b683575b85411ea4e07e977" resname="The reservation service could not be loaded">
+        <source>The reservation service could not be loaded</source>
+        <target>Le service de réservation n&apos;a pas pu être chargé</target>
+      </trans-unit>
+      <trans-unit id="70a0801c9444adfa096f2c6b1e4297a2ca22d2eb" resname="The module is reported installed but has no module row">
+        <source>The module is reported installed but has no module row</source>
+        <target>Le module est signalé installé mais ne possède aucune ligne de module</target>
+      </trans-unit>
+      <trans-unit id="2e7062abcb7f8d9114766e01718a396ac1e44887" resname="The module row holds an invalid version string">
+        <source>The module row holds an invalid version string</source>
+        <target>La ligne de module contient une chaîne de version invalide</target>
+      </trans-unit>
+      <trans-unit id="6b717708edf02a4e1ba0fd9555a05de00fde3c64" resname="The declared module version differs from the installed module row">
+        <source>The declared module version differs from the installed module row</source>
+        <target>La version de module déclarée diffère de la ligne de module installée</target>
+      </trans-unit>
+      <trans-unit id="23a42f8e9554546d62636c33dbe17b6c892a091f" resname="The declared module version differs from TS_MODULE_VERSION">
+        <source>The declared module version differs from TS_MODULE_VERSION</source>
+        <target>La version de module déclarée diffère de TS_MODULE_VERSION</target>
+      </trans-unit>
+      <trans-unit id="65e156d083bbd722590b00579fb57a30c2c9c331" resname="TS_SCHEMA_VERSION differs from the schema registry">
+        <source>TS_SCHEMA_VERSION differs from the schema registry</source>
+        <target>TS_SCHEMA_VERSION diffère du registre de schéma</target>
+      </trans-unit>
+      <trans-unit id="8c5058fdc4f0eb7acf0e4fc3a7d3f7424233cc02" resname="The schema history records a module version newer than the code">
+        <source>The schema history records a module version newer than the code</source>
+        <target>L&apos;historique du schéma enregistre une version de module plus récente que le code</target>
+      </trans-unit>
+      <trans-unit id="9e9b1e814fc02b3cc825f5bab04aa780534e1785" resname="The module row is behind the code while the schema is already current">
+        <source>The module row is behind the code while the schema is already current</source>
+        <target>La ligne de module est en retard sur le code alors que le schéma est déjà à jour</target>
+      </trans-unit>
+      <trans-unit id="6daa5a927ea49f734fa5255e624ef58c5610d240" resname="An upgrade file is missing for an expected transition">
+        <source>An upgrade file is missing for an expected transition</source>
+        <target>Un fichier de mise à niveau manque pour une transition attendue</target>
+      </trans-unit>
+      <trans-unit id="1b233d01907d20b980c6b135e3604d55cd1fbca3" resname="An upgrade file exists above the declared module version">
+        <source>An upgrade file exists above the declared module version</source>
+        <target>Un fichier de mise à niveau existe au-delà de la version de module déclarée</target>
+      </trans-unit>
+      <trans-unit id="1e8ed496aa2baa0c9181225cd38ec2e8ea2c10aa" resname="A file other than ModuleSourceIndex walks the module source tree">
+        <source>A file other than ModuleSourceIndex walks the module source tree</source>
+        <target>Un fichier autre que ModuleSourceIndex parcourt l&apos;arborescence source du module</target>
+      </trans-unit>
+      <trans-unit id="30f3f151e5d9c823ee03571831d5a05d4191023a" resname="A module source file was opened more than once in one run">
+        <source>A module source file was opened more than once in one run</source>
+        <target>Un fichier source du module a été ouvert plus d&apos;une fois en une exécution</target>
+      </trans-unit>
+      <trans-unit id="74294906ef903324388f4cc47c5bbdebb7443ad2" resname="A schema version is recorded more than once">
+        <source>A schema version is recorded more than once</source>
+        <target>Une version de schéma est enregistrée plus d&apos;une fois</target>
+      </trans-unit>
+      <trans-unit id="441a08fdee0e81afa9cf6b9282ac7478e57129da" resname="Statements marked unpaid with payments recorded against them">
+        <source>Statements marked unpaid with payments recorded against them</source>
+        <target>Relevés marqués impayés alors que des paiements y sont enregistrés</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

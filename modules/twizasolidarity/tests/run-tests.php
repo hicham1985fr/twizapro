@@ -34511,4 +34511,100 @@ function (TestRunner $r) {
         }
     }
 });
+$r->test('896. Every integrity label ships with its French and its Arabic',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  A LABEL WITH NO CATALOGUE ENTRY IS NOT A MISSING TRANSLATION —    │
+       │  IT IS ENGLISH ON THE SCREEN.                                      │
+       │                                                                    │
+       │  The health page names every check through DiagnosticsService's    │
+       │  $labels map, and passes each one through the module's t(), which  │
+       │  is trans() against Modules.Twizasolidarity.Admin. A source with   │
+       │  no trans-unit does not fail: trans() returns the source, so the   │
+       │  row simply reads in English.                                      │
+       │                                                                    │
+       │  446 of the 734 labels were in that state — the P17 series and     │
+       │  everything after it. FRENCH TOO, not only Arabic: the two         │
+       │  catalogues were missing exactly the same 446 sources, so the      │
+       │  screen read English for every employee in both languages while    │
+       │  1,744 units in each file said the module was fully translated.    │
+       │                                                                    │
+       │  This asserts on the CATALOGUE FILES rather than on trans(), so it │
+       │  runs without a PrestaShop request context and cannot be satisfied │
+       │  by a warm cache.                                                  │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+
+    /* The label strings, read out of the map itself. */
+    $code = (string) file_get_contents($base . 'src/Service/DiagnosticsService.php');
+    $at = strpos($code, '$labels = [');
+    $r->assert($at !== false, 'the integrity label map is where it is expected');
+    $map = substr($code, $at);
+    $map = substr($map, 0, (int) strpos($map, "\n        ];"));
+
+    $found = preg_match_all("/=>\s*'((?:[^'\\\\]|\\\\.)*)'/", $map, $m);
+    $r->assert($found >= 700, 'the map still holds its labels (' . $found . ')');
+
+    $labels = [];
+    foreach ($m[1] as $raw) {
+        $labels[] = str_replace(["\\'", '\\\\'], ["'", '\\'], $raw);
+    }
+
+    $catalogues = [
+        'French' => $base . 'translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
+        'Arabic' => $base . 'translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf',
+    ];
+
+    foreach ($catalogues as $language => $path) {
+        $r->assert(is_file($path), $language . ' admin catalogue exists');
+
+        $xml = simplexml_load_string((string) file_get_contents($path));
+        $r->assert($xml !== false, $language . ' catalogue is valid XML');
+
+        if ($xml === false) {
+            continue;
+        }
+
+        $targets = [];
+        foreach ($xml->file->body->{'trans-unit'} as $unit) {
+            $targets[(string) $unit->source] = (string) $unit->target;
+        }
+
+        $absent = $echoed = 0;
+        $firstAbsent = '';
+        foreach ($labels as $label) {
+            if (!array_key_exists($label, $targets)) {
+                ++$absent;
+                if ($firstAbsent === '') {
+                    $firstAbsent = $label;
+                }
+            } elseif ($targets[$label] === '' || $targets[$label] === $label) {
+                /* A target equal to its source is the same English on screen,
+                   just harder to notice than a missing unit. */
+                ++$echoed;
+            }
+        }
+
+        $r->assertSame(0, $absent, $language . ' has a unit for every integrity label'
+            . ($firstAbsent !== '' ? ' (first missing: "' . $firstAbsent . '")' : ''));
+        $r->assertSame(0, $echoed, $language . ' translates them rather than echoing the source');
+    }
+
+    /* The id PrestaShop looks a unit up by. A hand-written id is a unit that
+       exists in the file and is never found. */
+    foreach ($catalogues as $language => $path) {
+        $xml = simplexml_load_string((string) file_get_contents($path));
+        if ($xml === false) {
+            continue;
+        }
+        $wrong = 0;
+        foreach ($xml->file->body->{'trans-unit'} as $unit) {
+            if ((string) $unit['id'] !== sha1((string) $unit->source)) {
+                ++$wrong;
+            }
+        }
+        $r->assertSame(0, $wrong, $language . ' identifies every unit by sha1 of its source');
+    }
+});
 exit($r->summary());
