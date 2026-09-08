@@ -5,6 +5,16 @@ if (!defined('_PS_VERSION_')) {
 
 class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontController
 {
+    /** Google truncates a description near this length; cutting here is kinder than being cut. */
+    private const META_DESCRIPTION_MAX = 155;
+
+    /**
+     * The cooperative this page is about, kept so the meta can name it.
+     *
+     * @var array<string, mixed>|null
+     */
+    private $cooperative;
+
     public $php_self = 'cooperativemaker-detail';
 
     /** How many other cooperatives the page suggests at its foot. */
@@ -21,22 +31,54 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
         return;
     }
 
-    public function initContent()
+    /**
+     * The cooperative this page is about, read once.
+     *
+     * `getTemplateVarPage()` is called from inside `parent::initContent()`,
+     * so anything the body of initContent() sets afterwards does not exist
+     * yet when the page meta is built. Both callers come through here.
+     *
+     * Read from twizasolidarity. The ObjectModel is bound to the retired
+     * `cooperative` table, and loading a twizasolidarity id through it would
+     * silently find nothing and 404 every page.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function cooperative(): ?array
     {
-        parent::initContent();
+        if ($this->cooperative !== null) {
+            return $this->cooperative;
+        }
 
-        $idCooperative = (int) Tools::getValue('id_cooperative');
-        /* Read from twizasolidarity. The ObjectModel is bound to the retired
-           `cooperative` table, and loading a twizasolidarity id through it
-           would silently find nothing and 404 every page. */
         $directory = new \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService();
-        $row = $directory->one($idCooperative, (int) $this->context->language->id);
+        $row = $directory->one(
+            (int) Tools::getValue('id_cooperative'),
+            (int) $this->context->language->id
+        );
 
         if ($row === null) {
-            Tools::redirect('index.php?controller=404');
+            return null;
         }
 
         $prepared = $directory->prepareCooperatives([$row]);
+        $this->cooperative = $prepared[0];
+
+        return $this->cooperative;
+    }
+
+    public function initContent()
+    {
+        /* Asked before the parent runs: a page that has no cooperative must
+           not render a shell first and 404 afterwards. */
+        if ($this->cooperative() === null) {
+            Tools::redirect('index.php?controller=404');
+        }
+
+        parent::initContent();
+
+        $idCooperative = (int) Tools::getValue('id_cooperative');
+        $directory = new \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService();
+        $prepared = [$this->cooperative()];
 
         $products = $this->getPresentedProducts(
             $directory->productIds($idCooperative));
@@ -45,7 +87,11 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
             'cooperative' => $prepared[0],
             'products' => $products,
             'products_count' => count($products),
-            'related_coops' => $this->getRelatedCooperatives((int) $cooperative->id),
+            /* $cooperative never existed in this scope. PHP 8 warns and hands
+               back null, so the exclusion was `!= 0` and the page could list
+               itself among its own related cooperatives. It has not, only
+               because Soufiane Bronze is not in the top four by offer count. */
+            'related_coops' => $this->getRelatedCooperatives($idCooperative),
             'list_url' => $directory->getListUrl(),
         ]);
 
@@ -143,6 +189,59 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
         return $directory->prepareCooperatives($rows);
     }
 
+    /**
+     * This cooperative's own name, description and canonical URL.
+     *
+     * All 196 of these pages were titled "Twiza" — the shop name — because a
+     * module front controller has no row in the `meta` table for PrestaShop to
+     * read. Every browser tab, every link shared on WhatsApp and every search
+     * result was therefore indistinguishable from every other.
+     *
+     * The description is the cooperative's own text, stripped and cut on a
+     * word boundary; when it has none, a sentence built from what is known.
+     * Nothing is invented about a cooperative that did not write it.
+     */
+    public function getTemplateVarPage()
+    {
+        $page = parent::getTemplateVarPage();
+
+        $coop = $this->cooperative();
+
+        if ($coop === null) {
+            return $page;
+        }
+
+        $name = trim((string) ($coop['name'] ?? ''));
+
+        if ($name === '') {
+            return $page;
+        }
+
+        $page['meta']['title'] = $name;
+
+        $text = trim(preg_replace('/\s+/u', ' ',
+            (string) strip_tags((string) ($coop['description'] ?? ''))));
+
+        if ($text === '') {
+            $count = (int) ($coop['products_count'] ?? 0);
+            $text = $count > 0
+                ? sprintf($this->module->l('%1$s : %2$d créations en vente sur TWIZA.'), $name, $count)
+                : sprintf($this->module->l('%s, coopérative partenaire de TWIZA.'), $name);
+        } elseif (mb_strlen($text) > self::META_DESCRIPTION_MAX) {
+            /* Cut on a space so the sentence does not end mid-word. */
+            $cut = mb_substr($text, 0, self::META_DESCRIPTION_MAX);
+            $space = mb_strrpos($cut, ' ');
+            $text = ($space === false ? $cut : mb_substr($cut, 0, $space)) . '…';
+        }
+
+        $page['meta']['description'] = $text;
+
+        if (!empty($coop['url'])) {
+            $page['canonical'] = (string) $coop['url'];
+        }
+
+        return $page;
+    }
     public function getBreadcrumbLinks()
     {
         $breadcrumb = parent::getBreadcrumbLinks();
