@@ -89,6 +89,49 @@ class TwizasolidarityCooperativesModuleFrontController extends ModuleFrontContro
         return $this->context->link->getModuleLink($this->module->name, 'cooperatives', $params) . '#coop-createurs';
     }
 
+    /**
+     * The page's own name, description and canonical URL.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  EVERY PAGE THIS MODULE SERVES WAS TITLED "Twiza".                 │
+     * │                                                                    │
+     * │  PrestaShop fills `page.meta` from the `meta` table, keyed by       │
+     * │  controller; a module front controller has no row there, so the     │
+     * │  shop name was all that reached the browser tab, the share card     │
+     * │  and the search result — on this page and on all 196 cooperative    │
+     * │  pages alike.                                                       │
+     * │                                                                    │
+     * │  The title comes from the landing content, which is editable per    │
+     * │  language in the Back Office, so it stays in the owner's hands      │
+     * │  rather than being frozen in code.                                 │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    public function getTemplateVarPage()
+    {
+        $page = parent::getTemplateVarPage();
+
+        $directory = new \Twiza\Solidarity\Application\Directory\CooperativeDirectoryService();
+        $idLang = (int) $this->context->language->id;
+        $landing = $directory->getLandingContent($idLang);
+
+        $title = trim(strip_tags((string) ($landing['h_eyebrow'] ?? '')));
+
+        if ($title === '') {
+            $title = $this->module->l('Artisans & coopératives');
+        }
+
+        $page['meta']['title'] = $title;
+
+        $count = count($directory->all($idLang));
+        $page['meta']['description'] = sprintf(
+            $this->module->l('Les %d coopératives et artisans partenaires de TWIZA, leur savoir-faire et leurs créations.'),
+            $count
+        );
+
+        $page['canonical'] = $directory->getListUrl();
+
+        return $page;
+    }
     public function getBreadcrumbLinks()
     {
         // Standalone "Artisans & Coopératives" landing — no breadcrumb (visible

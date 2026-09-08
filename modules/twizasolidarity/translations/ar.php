@@ -55,3 +55,10 @@ $_MODULE['<{twizasolidarity}prestashop>home_cooperatives_b73fd0dfbaeabce583bb492
 
 // views/templates/hook/product_badge.tpl
 $_MODULE['<{twizasolidarity}prestashop>product_badge_2f5c306f07b27094bb22b5d38eec6c63'] = 'من إنتاج تعاونية';
+
+/* Les metadonnees des pages publiques (titre, description) — ajoutees
+   2026-09-08, quand ces pages ont cesse de s'appeler toutes « Twiza ». */
+$_MODULE['<{twizasolidarity}prestashop>twizasolidarity_d6ac69d202918717c88388b63cc3184b'] = 'الحرفيون والتعاونيات';
+$_MODULE['<{twizasolidarity}prestashop>twizasolidarity_1a9d2e66a278bc6cd1232d45e27c23e9'] = '%d تعاونية وحرفياً شركاء TWIZA، مهاراتهم وإبداعاتهم.';
+$_MODULE['<{twizasolidarity}prestashop>twizasolidarity_3acccfe08dd85dff24d4ad006bc3af19'] = '%1$s: %2$d إبداعاً معروضاً للبيع على TWIZA.';
+$_MODULE['<{twizasolidarity}prestashop>twizasolidarity_e24169f217a08505bc56cf3b33f0b6d6'] = '%s، تعاونية شريكة لـTWIZA.';
