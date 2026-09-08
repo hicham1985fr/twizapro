@@ -63,6 +63,11 @@ class AdminTsSalesPointsController extends ModuleAdminController
     public function initPageHeaderToolbar()
     {
         $this->page_header_toolbar_btn = [];
+
+        /* `display = 'view'` titles the page after the ACTION it performs —
+           the heading read "Afficher". The screen names itself. */
+        $this->page_header_toolbar_title = $this->module->t('Sales points');
+
         parent::initPageHeaderToolbar();
     }
 

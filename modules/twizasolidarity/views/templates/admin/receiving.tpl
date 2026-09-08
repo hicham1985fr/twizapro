@@ -10,6 +10,11 @@
  * @license Proprietary
  *}
 
+{* Every rule in admin.css is scoped to this wrapper. Without it the
+   ts-* classes below matched nothing, and the badges, filter bar and
+   form on this screen rendered as unstyled text. *}
+<div class="ts-admin ts-receiving">
+
 <div class="panel">
   <div class="panel-heading">
     <i class="icon-truck"></i> {l s='Shipments' d='Modules.Twizasolidarity.Admin'}
@@ -511,3 +516,5 @@
   {/if}
 </div>
 {/if}
+
+</div>

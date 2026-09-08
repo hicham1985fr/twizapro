@@ -87,6 +87,17 @@ class AdminTsStockLedgerController extends ModuleAdminController
         $this->reservations = new ReservationRepository();
     }
 
+    public function initPageHeaderToolbar()
+    {
+        $this->page_header_toolbar_btn = [];
+
+        /* `display = 'view'` titles the page after the ACTION it performs —
+           the heading read "Afficher". The screen names itself. */
+        $this->page_header_toolbar_title = $this->module->t('Stock ledger');
+
+        parent::initPageHeaderToolbar();
+    }
+
     public function initContent()
     {
         $this->show_toolbar = true;

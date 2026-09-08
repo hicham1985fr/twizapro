@@ -73,6 +73,52 @@ class AdminTsReceivingController extends ModuleAdminController
         $this->points = new SalesPointRepository();
     }
 
+    public function initPageHeaderToolbar()
+    {
+        $this->page_header_toolbar_btn = [];
+
+        /* `display = 'view'` titles the page after the ACTION it performs —
+           the heading read "Afficher". The screen names itself. */
+        /* Named by the menu entry it sits under, not by a second string:
+           `t('Receiving')` renders "Réception" while the tab reads
+           "Réceptions", and a heading that disagrees with the menu item
+           above it is a small lie about where the reader is. */
+        $this->page_header_toolbar_title = $this->tabName($this->module->t('Receiving'));
+
+        parent::initPageHeaderToolbar();
+    }
+
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+
+        /* This screen carries the module's ts-* classes and never loaded the
+           stylesheet that defines them. */
+        $this->addCSS($this->module->assetUri('views/css/admin.css'));
+    }
+
+    /**
+     * The name this screen carries in the Back Office menu.
+     *
+     * One source of truth for both, so renaming the tab renames the page.
+     * Falls back to the given string when the tab is missing — during an
+     * install, or on a shop where it was deleted by hand.
+     */
+    private function tabName(string $fallback): string
+    {
+        $idTab = (int) Tab::getIdFromClassName('AdminTsReceiving');
+
+        if ($idTab <= 0) {
+            return $fallback;
+        }
+
+        $tab = new Tab($idTab);
+        $idLang = (int) $this->context->language->id;
+        $name = is_array($tab->name) ? (string) ($tab->name[$idLang] ?? '') : (string) $tab->name;
+
+        return $name !== '' ? $name : $fallback;
+    }
+
     public function initContent()
     {
         $this->show_toolbar = true;

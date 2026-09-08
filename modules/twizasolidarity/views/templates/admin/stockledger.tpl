@@ -7,6 +7,11 @@
  * @license Proprietary
  *}
 
+{* Every rule in admin.css is scoped to this wrapper. Without it the
+   ts-* classes below matched nothing, and the badges, filter bar and
+   form on this screen rendered as unstyled text. *}
+<div class="ts-admin ts-ledger">
+
 <div class="panel">
   <div class="panel-heading">
     <i class="icon-archive"></i> {l s='Stock batches' d='Modules.Twizasolidarity.Admin'}
@@ -684,4 +689,6 @@
   <p class="help-block">
     {l s='Read-only. Expiry runs from the command line and release requires an explicit reason, because a reservation moved by accident is stock promised to the wrong customer.' d='Modules.Twizasolidarity.Admin'}
   </p>
+</div>
+
 </div>
