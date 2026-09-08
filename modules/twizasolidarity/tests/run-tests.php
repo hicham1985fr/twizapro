@@ -34910,4 +34910,105 @@ function (TestRunner $r) {
     $r->assert(strpos($arabic, 'dir="rtl"') !== false,
         'the Arabic invitation declares its direction');
 });
+$r->test('900. The invitation is reachable from the screen, and the screen stops lying about 196',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE HEADER SAID 196 AND MEANT 2.                                  │
+       │                                                                    │
+       │  `countActive()` counts memberships, which is a truthful count of  │
+       │  a tenant link and a false count of accounts. The screen printed it │
+       │  under the word "accounts" beside a table where every row said      │
+       │  "Active", because every membership DID resolve — the address was   │
+       │  the part nobody was looking at.                                    │
+       │                                                                    │
+       │  So this guards two things at once: that the invitation can be     │
+       │  reached at all, and that the count beside it is qualified.        │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $controller = (string) file_get_contents(
+        $base . 'controllers/admin/AdminTsCooperativeUsersController.php');
+    $template = (string) file_get_contents(
+        $base . 'views/templates/admin/cooperativeusers.tpl');
+
+    /* ── the button reaches a handler, and the handler reaches the service ── */
+    $r->assert(strpos($template, 'submitTsMembershipInvite') !== false,
+        'the screen has a button that submits an invitation');
+    $r->assert(strpos($controller, "isSubmit('submitTsMembershipInvite')") !== false,
+        'and the controller dispatches on it');
+    $r->assert(substr_count($controller, "isSubmit('submitTsMembershipInvite')") >= 2,
+        'in the write list as well as the dispatch — a write it does not guard is a write anybody can make');
+    $r->assert(strpos($controller, 'new CooperativeInvitationService()') !== false,
+        'and it calls the invitation service');
+
+    /* ── the write guards. Same three as every other write here ── */
+    $write = substr($controller, (int) strpos($controller, 'public function postProcess()'));
+    $write = substr($write, 0, (int) strpos($write, 'private function processTsMembershipInvite'));
+
+    $r->assert(strpos($write, "access('edit')") !== false,
+        'the invitation asks for the edit right');
+    $r->assert(strpos($write, "REQUEST_METHOD'] !== 'POST'") !== false,
+        'and refuses anything that is not a POST');
+    $r->assert(strpos($write, 'employeeId() < 1') !== false,
+        'and refuses when no employee is signed in');
+
+    /* The employee is the CONTEXT's, never the form's — a request-supplied
+       employee id would make the attribution forgeable. */
+    $handler = substr($controller, (int) strpos($controller, 'private function processTsMembershipInvite'));
+    $handler = substr($handler, 0, (int) strpos($handler, 'private function processTsMembershipGrant'));
+
+    $r->assert(strpos($handler, '$this->employeeId()') !== false,
+        'the invitation takes the employee from the admin context');
+    $r->assert(strpos($handler, "getValue('id_employee") === false,
+        'and never from the request');
+
+    /* ── the count is qualified ── */
+    $r->assert(strpos($controller, "'ts_reachable_count' => \$this->users->countReachable()") !== false,
+        'the controller measures how many memberships can actually be signed in to');
+    $r->assert(strpos($template, '$ts_reachable_count') !== false,
+        'and the screen shows it beside the total');
+    $r->assert(strpos($template, '$m.reachable') !== false,
+        'each row says which of the two it is');
+    $r->assert(strpos($controller, "'reachable' =>") !== false,
+        'and the controller computes that per row');
+
+    /* ── every string it added is in both catalogues ──
+       Topic 898 sweeps the whole screen; this asserts the specific sentences,
+       so a half-translated invitation fails HERE, next to the feature. */
+    $catalogues = [
+        'French' => $base . 'translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
+        'Arabic' => $base . 'translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf',
+    ];
+
+    $sentences = [
+        'Invite a cooperative to sign in',
+        'Send the invitation',
+        'Placeholder — cannot sign in',
+        'Email address',
+        'Invitation sent. The cooperative chooses its own password from the link.',
+        'Your TWIZA cooperative space',
+    ];
+
+    foreach ($catalogues as $language => $path) {
+        $xml = simplexml_load_string((string) file_get_contents($path));
+
+        if ($xml === false) {
+            $r->assert(false, $language . ' catalogue parses');
+
+            continue;
+        }
+
+        $targets = [];
+        foreach ($xml->file->body->{'trans-unit'} as $unit) {
+            $targets[(string) $unit->source] = (string) $unit->target;
+        }
+
+        foreach ($sentences as $sentence) {
+            $r->assert(
+                isset($targets[$sentence]) && $targets[$sentence] !== ''
+                    && $targets[$sentence] !== $sentence,
+                $language . ' translates "' . mb_substr($sentence, 0, 34) . '"');
+        }
+    }
+});
 exit($r->summary());

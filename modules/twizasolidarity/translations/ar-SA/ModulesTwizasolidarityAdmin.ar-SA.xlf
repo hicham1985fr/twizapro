@@ -9261,6 +9261,102 @@
         <source>Enregistrer</source>
         <target>حفظ</target>
       </trans-unit>
+      <trans-unit id="5dbf25fac5461d2efc1dd926bf3246c58fa55415" resname="%1$d of these %2$d memberships can actually be signed in to. The rest point at a placeholder address nothing can deliver to. Invite them below.">
+        <source>%1$d of these %2$d memberships can actually be signed in to. The rest point at a placeholder address nothing can deliver to. Invite them below.</source>
+        <target>%1$d من هذه العضويات الـ%2$d يمكن الدخول إليها فعلاً. أمّا الباقي فيشير إلى عنوان نائب لا يمكن إيصال شيء إليه. ادعُها أدناه.</target>
+      </trans-unit>
+      <trans-unit id="f4e0154c4adb8968ff6f8c898bca9c852abc5aee" resname="Invite a cooperative to sign in">
+        <source>Invite a cooperative to sign in</source>
+        <target>دعوة تعاونية إلى الدخول</target>
+      </trans-unit>
+      <trans-unit id="76612aac0bf4c348ecab2000a31f30797655bd2b" resname="This is the step that turns a membership into an account somebody can use. The cooperative receives a link and chooses its own password — TWIZA never sets one, never sees one and never sends one.">
+        <source>This is the step that turns a membership into an account somebody can use. The cooperative receives a link and chooses its own password — TWIZA never sets one, never sees one and never sends one.</source>
+        <target>هذه هي الخطوة التي تحوّل العضوية إلى حساب قابل للاستعمال. تتلقّى التعاونية رابطاً وتختار كلمة مرورها بنفسها — لا تضع تويزا كلمة مرور، ولا تراها، ولا ترسلها.</target>
+      </trans-unit>
+      <trans-unit id="318951bba6bd8f569e8580d32b190759a3c22666" resname="The address is typed here because the module does not know it: no cooperative record carries one. Nothing is matched or guessed — you are naming the person who may act for this cooperative.">
+        <source>The address is typed here because the module does not know it: no cooperative record carries one. Nothing is matched or guessed — you are naming the person who may act for this cooperative.</source>
+        <target>يُكتب العنوان هنا لأن الموديل لا يعرفه: لا سجلّ تعاونية يحمل عنواناً. لا شيء يُطابَق ولا يُخمَّن — أنت تسمّي الشخص المخوَّل بالتصرّف باسم هذه التعاونية.</target>
+      </trans-unit>
+      <trans-unit id="c94d3175a6560565410511df2cebab9cda96027e" resname="Email address">
+        <source>Email address</source>
+        <target>عنوان البريد الإلكتروني</target>
+      </trans-unit>
+      <trans-unit id="7e568a90221d853052b3466e581eb5f7c030b901" resname="First name">
+        <source>First name</source>
+        <target>الاسم الشخصي</target>
+      </trans-unit>
+      <trans-unit id="adec36a821f81a6990b1e65d9e4ac5fb8ee2a205" resname="Last name">
+        <source>Last name</source>
+        <target>الاسم العائلي</target>
+      </trans-unit>
+      <trans-unit id="5cd7898766e9c584218184abc70d08a060364efd" resname="Send the invitation">
+        <source>Send the invitation</source>
+        <target>إرسال الدعوة</target>
+      </trans-unit>
+      <trans-unit id="d91e98767dbae09e69b0040d25cc547b2c6e2bd5" resname="The link expires after 24 hours. A cooperative that already has a working account is refused here — reset its password from the customer screen instead.">
+        <source>The link expires after 24 hours. A cooperative that already has a working account is refused here — reset its password from the customer screen instead.</source>
+        <target>تنتهي صلاحية الرابط بعد 24 ساعة. أمّا التعاونية التي لديها حساب عامل سلفاً فتُرفَض هنا — أعِد ضبط كلمة مرورها من صفحة الزبون بدل ذلك.</target>
+      </trans-unit>
+      <trans-unit id="57568aea4671a553d41152cb8c2f5c58ea443d7b" resname="Placeholder — cannot sign in">
+        <source>Placeholder — cannot sign in</source>
+        <target>نائب — يتعذّر الدخول</target>
+      </trans-unit>
+      <trans-unit id="19169322a1d86dcd656db1dbc9cf5cb7fcbdf338" resname="Invitation sent. The cooperative chooses its own password from the link.">
+        <source>Invitation sent. The cooperative chooses its own password from the link.</source>
+        <target>أُرسلت الدعوة. تختار التعاونية كلمة مرورها بنفسها من الرابط.</target>
+      </trans-unit>
+      <trans-unit id="0678533d95dc19c3ecae9178efa44cab8ae96529" resname="Your TWIZA cooperative space">
+        <source>Your TWIZA cooperative space</source>
+        <target>فضاء تعاونيتك على تويزا</target>
+      </trans-unit>
+      <trans-unit id="fdd2a30b92da79d8c46812c592e5af3410c5e57b" resname="An invitation can only be sent by a signed-in employee.">
+        <source>An invitation can only be sent by a signed-in employee.</source>
+        <target>لا يمكن إرسال دعوة إلا من موظّف مسجَّل الدخول.</target>
+      </trans-unit>
+      <trans-unit id="594c78ac11a3a3032cfb5f59f2ba128bfd18701b" resname="That is not a valid email address.">
+        <source>That is not a valid email address.</source>
+        <target>هذا ليس عنوان بريد إلكتروني صالحاً.</target>
+      </trans-unit>
+      <trans-unit id="e8d2726361856748f7f4ec46127188855f998cad" resname="That address is on a reserved domain that can never receive mail.">
+        <source>That address is on a reserved domain that can never receive mail.</source>
+        <target>هذا العنوان على نطاق محجوز لا يمكنه استقبال البريد أبداً.</target>
+      </trans-unit>
+      <trans-unit id="4fabdd1e7bf719fee1158fa18e8eaa14d4512aec" resname="A first and last name are required — the invitation is addressed to a person.">
+        <source>A first and last name are required — the invitation is addressed to a person.</source>
+        <target>الاسم الشخصي والعائلي مطلوبان — فالدعوة موجَّهة إلى شخص.</target>
+      </trans-unit>
+      <trans-unit id="22b6808e8594be762114168f567f5f835fddf0d0" resname="That cooperative does not exist.">
+        <source>That cooperative does not exist.</source>
+        <target>هذه التعاونية غير موجودة.</target>
+      </trans-unit>
+      <trans-unit id="20157b0f09cacd3f5007fec2d98d1b8a41e79f38" resname="This cooperative already has an account that can sign in. Revoke it first, or reset its password from the customer screen.">
+        <source>This cooperative already has an account that can sign in. Revoke it first, or reset its password from the customer screen.</source>
+        <target>لهذه التعاونية حساب يمكن الدخول إليه سلفاً. ألغِه أولاً، أو أعِد ضبط كلمة مروره من صفحة الزبون.</target>
+      </trans-unit>
+      <trans-unit id="ea7e930217d7966a14a90d7ca38df6d764500d45" resname="Another customer account already uses that address.">
+        <source>Another customer account already uses that address.</source>
+        <target>حساب زبون آخر يستعمل هذا العنوان سلفاً.</target>
+      </trans-unit>
+      <trans-unit id="9bf945108dc119c1be1220d532717d00c97486f1" resname="The membership points at a customer that no longer exists.">
+        <source>The membership points at a customer that no longer exists.</source>
+        <target>العضوية تشير إلى زبون لم يعد موجوداً.</target>
+      </trans-unit>
+      <trans-unit id="d81288e45b450d68b86010d797b8d35d8b8583d8" resname="PrestaShop refused to update that customer.">
+        <source>PrestaShop refused to update that customer.</source>
+        <target>رفض PrestaShop تحديث هذا الزبون.</target>
+      </trans-unit>
+      <trans-unit id="c3fe977394bb660e622ae115662ef9c8d3d9d4f4" resname="PrestaShop refused to create that customer.">
+        <source>PrestaShop refused to create that customer.</source>
+        <target>رفض PrestaShop إنشاء هذا الزبون.</target>
+      </trans-unit>
+      <trans-unit id="8f5c71ef6ab18727cf9985b30734e1cc959fa456" resname="The account is ready but the invitation mail could not be sent. Use the customer screen to send a password reset.">
+        <source>The account is ready but the invitation mail could not be sent. Use the customer screen to send a password reset.</source>
+        <target>الحساب جاهز لكن تعذّر إرسال الدعوة. استعمل صفحة الزبون لإرسال إعادة ضبط كلمة المرور.</target>
+      </trans-unit>
+      <trans-unit id="d034b037b9f6621fae0ec84bf6b5aff55e2d841e" resname="Sign-in invitation sent">
+        <source>Sign-in invitation sent</source>
+        <target>أُرسلت دعوة الدخول</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

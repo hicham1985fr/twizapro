@@ -30,6 +30,7 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Application\Access\CooperativeInvitationService;
 use Twiza\Solidarity\Application\Access\CooperativeMembershipService;
 use Twiza\Solidarity\Domain\Access\CooperativeRole;
 use Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository;
@@ -102,7 +103,8 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
     {
         $isWrite = Tools::isSubmit('submitTsMembershipGrant')
             || Tools::isSubmit('submitTsMembershipRevoke')
-            || Tools::isSubmit('submitTsMembershipRole');
+            || Tools::isSubmit('submitTsMembershipRole')
+            || Tools::isSubmit('submitTsMembershipInvite');
 
         if ($isWrite) {
             if (!$this->viewAccess() || !$this->access('edit')) {
@@ -133,9 +135,40 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
             $this->processTsMembershipRevoke();
         } elseif (Tools::isSubmit('submitTsMembershipRole')) {
             $this->processTsMembershipRole();
+        } elseif (Tools::isSubmit('submitTsMembershipInvite')) {
+            $this->processTsMembershipInvite();
         }
 
         return parent::postProcess();
+    }
+
+    /**
+     * Send one cooperative its first sign-in.
+     *
+     * The employee id comes from the admin context, never the form — same
+     * reason as every other write on this screen. The address does come from
+     * the form, because nothing in the module knows it: all 196 cooperative
+     * records carry an empty `email` column.
+     */
+    private function processTsMembershipInvite(): void
+    {
+        $service = new CooperativeInvitationService();
+
+        $result = $service->invite(
+            (int) Tools::getValue('invite_id_ts_cooperative'),
+            (string) Tools::getValue('invite_email', ''),
+            (string) Tools::getValue('invite_firstname', ''),
+            (string) Tools::getValue('invite_lastname', ''),
+            $this->employeeId()
+        );
+
+        if (!$result['ok']) {
+            $this->errors[] = $this->module->t($result['message']);
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Invitation sent. The cooperative chooses its own password from the link.');
     }
 
     private function processTsMembershipGrant(): void
@@ -267,6 +300,12 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
                 'customer_active' => (int) ($row['customer_active'] ?? 0) === 1,
                 'revoked_at' => (string) ($row['revoked_at'] ?? ''),
                 'revoke_reason' => (string) ($row['revoke_reason'] ?? ''),
+                /* Reachable is not the same question as resolves. A membership
+                   can resolve perfectly and still point at an address nothing
+                   can deliver to — which is what 194 of the 196 rows on this
+                   screen did while the header called them accounts. */
+                'reachable' => (int) ($row['customer_active'] ?? 0) === 1
+                    && !CooperativeUserRepository::isUnroutable((string) ($row['customer_email'] ?? '')),
                 /* Why this membership would not resolve today, if it would not.
                    The support question is always "they say they cannot get in",
                    and the answer is nearly always one of these three. */
@@ -298,6 +337,8 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
             'ts_audit_denied' => $this->audit->countDenied(),
             'ts_active_count' => $this->users->countActive(),
             'ts_total_count' => $this->users->countAll(),
+            /* The number the header used to imply and never showed. */
+            'ts_reachable_count' => $this->users->countReachable(),
             'ts_lookup' => $this->lookup(),
             'ts_can_edit' => (bool) $this->access('edit'),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,

@@ -17,6 +17,14 @@
       <i class="icon-user"></i> {l s='Cooperative accounts' d='Modules.Twizasolidarity.Admin'}
       <span class="badge">{$ts_active_count|intval}</span>
     </div>
+    {* A membership is a tenant link. Whether anybody can SIGN IN to it is a
+       second question this screen never asked: 194 of 196 pointed at an
+       address on a reserved domain, with the customer switched off. *}
+    {if $ts_reachable_count < $ts_active_count}
+      <p class="ts-note-warn">
+        {l s='%1$d of these %2$d memberships can actually be signed in to. The rest point at a placeholder address nothing can deliver to. Invite them below.' sprintf=[$ts_reachable_count, $ts_active_count] d='Modules.Twizasolidarity.Admin'}
+      </p>
+    {/if}
     <p class="ts-intro">
       {l s='A cooperative account is an existing store customer who is allowed to act for one cooperative. It is not a Back Office account, it carries no password of its own, and it grants nothing beyond that cooperative.' d='Modules.Twizasolidarity.Admin'}
     </p>
@@ -24,6 +32,55 @@
       {l s='Mapping is explicit. Nothing here is inferred from a matching email address, name or phone number, and no membership is ever created by an upgrade.' d='Modules.Twizasolidarity.Admin'}
     </p>
   </div>
+
+  {* ─────────────── Invite a cooperative to sign in ─────────────── *}
+  {if $ts_can_edit}
+  <div class="panel">
+    <div class="panel-heading">
+      <i class="icon-envelope"></i> {l s='Invite a cooperative to sign in' d='Modules.Twizasolidarity.Admin'}
+    </div>
+    <p class="ts-intro">
+      {l s='This is the step that turns a membership into an account somebody can use. The cooperative receives a link and chooses its own password — TWIZA never sets one, never sees one and never sends one.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+    <p class="ts-intro">
+      {l s='The address is typed here because the module does not know it: no cooperative record carries one. Nothing is matched or guessed — you are naming the person who may act for this cooperative.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}">
+      <div class="row">
+        <div class="col-lg-4">
+          <label>{l s='Cooperative' d='Modules.Twizasolidarity.Admin'}</label>
+          <select class="form-control" name="invite_id_ts_cooperative" required="required">
+            <option value="">{l s='Choose…' d='Modules.Twizasolidarity.Admin'}</option>
+            {foreach from=$ts_cooperatives item=c}
+              <option value="{$c.id_ts_cooperative|intval}">{$c.code|escape:'html':'UTF-8'} — {$c.legal_name|escape:'html':'UTF-8'}</option>
+            {/foreach}
+          </select>
+        </div>
+        <div class="col-lg-4">
+          <label>{l s='Email address' d='Modules.Twizasolidarity.Admin'}</label>
+          <input type="email" class="form-control" name="invite_email" required="required"
+                 placeholder="contact@cooperative.ma" />
+        </div>
+        <div class="col-lg-2">
+          <label>{l s='First name' d='Modules.Twizasolidarity.Admin'}</label>
+          <input type="text" class="form-control" name="invite_firstname" required="required" />
+        </div>
+        <div class="col-lg-2">
+          <label>{l s='Last name' d='Modules.Twizasolidarity.Admin'}</label>
+          <input type="text" class="form-control" name="invite_lastname" required="required" />
+        </div>
+      </div>
+      <div class="ts-actions">
+        <button type="submit" name="submitTsMembershipInvite" value="1" class="btn btn-primary">
+          <i class="icon-envelope"></i> {l s='Send the invitation' d='Modules.Twizasolidarity.Admin'}
+        </button>
+      </div>
+      <p class="ts-note">
+        {l s='The link expires after 24 hours. A cooperative that already has a working account is refused here — reset its password from the customer screen instead.' d='Modules.Twizasolidarity.Admin'}
+      </p>
+    </form>
+  </div>
+  {/if}
 
   {* ─────────────── Look up a customer before granting ─────────────── *}
   {if $ts_can_edit}
@@ -207,6 +264,9 @@
                      and it is the same sentence each time. It is stated once,
                      above the table. *}
                   <span class="badge badge-warning">{l s='Does not resolve' d='Modules.Twizasolidarity.Admin'}</span>
+                {elseif !$m.reachable}
+                  {* Resolves perfectly and still cannot be signed in to. *}
+                  <span class="badge badge-warning">{l s='Placeholder — cannot sign in' d='Modules.Twizasolidarity.Admin'}</span>
                 {else}
                   <span class="badge badge-success">{l s='Active' d='Modules.Twizasolidarity.Admin'}</span>
                 {/if}
