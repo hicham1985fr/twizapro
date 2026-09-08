@@ -6929,6 +6929,22 @@
         <source>Delivered</source>
         <target>سُلّمت</target>
       </trans-unit>
+      <trans-unit id="cb9e185bcde6954b1fc49cbc3d17d04590ac9004" resname="Execution mode">
+        <source>Execution mode</source>
+        <target>نمط التنفيذ</target>
+      </trans-unit>
+      <trans-unit id="c5d7de528c025a5f4ac7c695a6c967b1180fb3dc" resname="Not declared">
+        <source>Not declared</source>
+        <target>غير معلن</target>
+      </trans-unit>
+      <trans-unit id="e7acbd33e90a23ecc53d93c23d5e78e2e18a10cc" resname="Execution not declared">
+        <source>Execution not declared</source>
+        <target>التنفيذ غير معلن</target>
+      </trans-unit>
+      <trans-unit id="64ffa96a4d448ce0a29373b7ebae61ffe9854716" resname="Who ships to the customer. The allocator will not choose an offer that has not declared this.">
+        <source>Who ships to the customer. The allocator will not choose an offer that has not declared this.</source>
+        <target>من يشحن إلى الزبون. المُوزِّع لن يختار عرضاً لم يُعلن هذا.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
