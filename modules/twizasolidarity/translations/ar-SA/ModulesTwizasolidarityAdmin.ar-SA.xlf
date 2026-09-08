@@ -8765,6 +8765,130 @@
         <source>Statements marked unpaid with payments recorded against them</source>
         <target>كشوف مؤشَّرة كغير مدفوعة ومسجَّل عليها مدفوعات</target>
       </trans-unit>
+      <trans-unit id="2d8ca7bdf78b345f609cdff4d0ff0d23ae5e1b6e" resname="First unanswered call. An attempt, not an ending: 132 of its 203 events are followed by something else, and 32 lead straight to confirmation.">
+        <source>First unanswered call. An attempt, not an ending: 132 of its 203 events are followed by something else, and 32 lead straight to confirmation.</source>
+        <target>أول اتصال بلا ردّ. محاولة، لا نهاية: 132 من أصل 203 من أحداثه يتبعها شيء آخر، و32 منها تقود مباشرة إلى التأكيد.</target>
+      </trans-unit>
+      <trans-unit id="6498913d389025a397f974c172866a03b3ff1f36" resname="Telephone confirmation. 214 of its events go on to preparation. Its paid=1 flag is disregarded — this is a COD shop and confirmation collects no money.">
+        <source>Telephone confirmation. 214 of its events go on to preparation. Its paid=1 flag is disregarded — this is a COD shop and confirmation collects no money.</source>
+        <target>تأكيد هاتفي. 214 من أحداثه تنتقل إلى التحضير. رايته paid=1 مُهمَلة — هذا متجر بالدفع عند الاستلام، والتأكيد لا يحصّل أيّ مال.</target>
+      </trans-unit>
+      <trans-unit id="23a3d6ef13c89d994b49f468e64adbaa4b4a351a" resname="Preparation. 221 of 221 events are followed by collection — the most regular step in the whole graph.">
+        <source>Preparation. 221 of 221 events are followed by collection — the most regular step in the whole graph.</source>
+        <target>التحضير. 221 حدثاً من أصل 221 يتبعها الجمع — أكثر خطوة انتظاماً في المخطط كلّه.</target>
+      </trans-unit>
+      <trans-unit id="fd67f52c7c961820e5ecf62787fd3a06a6782c28" resname="Out for delivery; 126 events reach Livré. Name, position and the shipped flag all agree.">
+        <source>Out for delivery; 126 events reach Livré. Name, position and the shipped flag all agree.</source>
+        <target>قيد التوصيل؛ 126 حدثاً تبلغ Livré. الاسم والموضع وراية الشحن كلّها متّفقة.</target>
+      </trans-unit>
+      <trans-unit id="f28f4a7b9562f76df265f3b11618e923e990a3e4" resname="Delivered. Not treated as terminal: 60 of its 145 events continue to payment and closure.">
+        <source>Delivered. Not treated as terminal: 60 of its 145 events continue to payment and closure.</source>
+        <target>تمّ التسليم. لا يُعامَل كحالة نهائية: 60 من أصل 145 من أحداثه تتابع نحو الدفع والإغلاق.</target>
+      </trans-unit>
+      <trans-unit id="b6195ba70f35a9054a783f4f88b2c3bc20ddb614" resname="PrestaShop&apos;s generic cancellation (PS_OS_CANCELED, template order_canceled), carrying no reason at all. Operators reach for it and are refused: 22 denied attempts from intake. 2 orders got through. Approved P17-B.1A: the outcome is certain, the party is recorded nowhere.">
+        <source>PrestaShop&apos;s generic cancellation (PS_OS_CANCELED, template order_canceled), carrying no reason at all. Operators reach for it and are refused: 22 denied attempts from intake. 2 orders got through. Approved P17-B.1A: the outcome is certain, the party is recorded nowhere.</source>
+        <target>الإلغاء العامّ في PrestaShop (PS_OS_CANCELED، القالب order_canceled)، ولا يحمل أيّ سبب. يلجأ إليه المشغّلون فيُرفضون: 22 محاولة مرفوضة من الاستقبال. مرّت طلبيتان. معتمَد وفق P17-B.1A: النتيجة مؤكّدة، والطرف غير مسجَّل في أيّ مكان.</target>
+      </trans-unit>
+      <trans-unit id="0a7e9ec160f62c7fdc9ee97d18b48f2eba1b887f" resname="PrestaShop&apos;s refund state (PS_OS_REFUND, template refund). Never used here and no credit slip exists. Approved P17-B.1A on the strength of the constant and the template, not of observed behaviour, which is why its attribution evidence is INSUFFICIENT.">
+        <source>PrestaShop&apos;s refund state (PS_OS_REFUND, template refund). Never used here and no credit slip exists. Approved P17-B.1A on the strength of the constant and the template, not of observed behaviour, which is why its attribution evidence is INSUFFICIENT.</source>
+        <target>حالة الاسترجاع في PrestaShop (PS_OS_REFUND، القالب refund). لم تُستعمل هنا قطّ ولا وجود لأيّ إشعار دائن. معتمَدة وفق P17-B.1A استناداً إلى الثابت والقالب، لا إلى سلوك مرصود، ولذلك فدليل الإسناد INSUFFICIENT.</target>
+      </trans-unit>
+      <trans-unit id="e237c0c3e3b0efdbb9fd5ea179210c09d4bf677c" resname="Cancelled on an unusable telephone number — in FRENCH. The Arabic label reads &quot;خطأ في الدفع&quot; (payment error) and the state is PS_OS_ERROR. No module sets it automatically; all 11 uses were manual. The outcome is CANCELLED either way, which is why the label defect does not block activation. Diagnosed separately.">
+        <source>Cancelled on an unusable telephone number — in FRENCH. The Arabic label reads &quot;خطأ في الدفع&quot; (payment error) and the state is PS_OS_ERROR. No module sets it automatically; all 11 uses were manual. The outcome is CANCELLED either way, which is why the label defect does not block activation. Diagnosed separately.</source>
+        <target>أُلغيت بسبب رقم هاتف غير صالح — هكذا في التسمية الفرنسية. أمّا التسمية العربية فتقول «خطأ في الدفع» والحالة هي PS_OS_ERROR. لا يضعها أيّ موديل آلياً؛ الاستعمالات الإحدى عشرة كلّها يدوية. النتيجة CANCELLED في القراءتين معاً، ولهذا لا يمنع عيبُ التسمية التفعيلَ. شُخِّص على حدة.</target>
+      </trans-unit>
+      <trans-unit id="26d58f678afad129bf49fc1e096016b05cc18bd4" resname="Goods collected. 221 of its events arrive from &quot;en cours de ramassage&quot; and 176 continue to delivery.">
+        <source>Goods collected. 221 of its events arrive from &quot;en cours de ramassage&quot; and 176 continue to delivery.</source>
+        <target>جُمعت البضاعة. 221 من أحداثها ترد من «en cours de ramassage» و176 منها تتابع نحو التوصيل.</target>
+      </trans-unit>
+      <trans-unit id="8a7ae24e3e0648b4542c8332f8d89366fb63c89e" resname="PrestaShop&apos;s stock await-bank-transfer state. Never used here. Awaiting payment is unambiguously &quot;placed, nothing attempted&quot;.">
+        <source>PrestaShop&apos;s stock await-bank-transfer state. Never used here. Awaiting payment is unambiguously &quot;placed, nothing attempted&quot;.</source>
+        <target>حالة انتظار التحويل البنكي القياسية في PrestaShop. لم تُستعمل هنا قطّ. انتظار الدفع يعني بلا لبس «طلبية مُسجَّلة، ولم يُحاوَل شيء».</target>
+      </trans-unit>
+      <trans-unit id="ffe451c79e63137f5c0c8bb7722b781f64e7c7c2" resname="To be called back. 6 of its 15 events return to the first call state; none is terminal.">
+        <source>To be called back. 6 of its 15 events return to the first call state; none is terminal.</source>
+        <target>للمعاودة الهاتفية. 6 من أصل 15 من أحداثها تعود إلى حالة الاتصال الأول؛ ولا واحد منها نهائي.</target>
+      </trans-unit>
+      <trans-unit id="007eb6cba851af658e3d00f7bffff0cc2a3f2d88" resname="Confirmed with a scheduled delivery date. A confirmation that carries a date is still a confirmation.">
+        <source>Confirmed with a scheduled delivery date. A confirmation that carries a date is still a confirmation.</source>
+        <target>مؤكَّدة بتاريخ تسليم مبرمَج. التأكيد الذي يحمل تاريخاً يبقى تأكيداً.</target>
+      </trans-unit>
+      <trans-unit id="da21b6a35c5a41816e50c35b6f9d869ee30057a0" resname="Intake. Every one of the 602 orders begins here, without exception — the single entry point of the whole graph. Renamed 2026-08-16 from &quot;0-Nouvelle commande&quot;: the customer read the sorting prefix in their order list and in the RGPD export. Only the French label changed; the state, its id and its behaviour did not, which is why the entry is re-baselined here rather than left to report drift.">
+        <source>Intake. Every one of the 602 orders begins here, without exception — the single entry point of the whole graph. Renamed 2026-08-16 from &quot;0-Nouvelle commande&quot;: the customer read the sorting prefix in their order list and in the RGPD export. Only the French label changed; the state, its id and its behaviour did not, which is why the entry is re-baselined here rather than left to report drift.</source>
+        <target>الاستقبال. كلّ طلبية من الطلبيات الـ602 تبدأ هنا بلا استثناء — نقطة الدخول الوحيدة للمخطط كلّه. أُعيدت تسميتها في 2026-08-16 من «0-Nouvelle commande»: كان الزبون يقرأ بادئة الترتيب في لائحة طلبياته وفي تصدير RGPD. لم تتغيّر سوى التسمية الفرنسية؛ أمّا الحالة ومعرّفها وسلوكها فلا — ولذلك أُعيد ضبط مرجع المدخل هنا بدل تركه يبلّغ عن انحراف.</target>
+      </trans-unit>
+      <trans-unit id="ef758eb774cd8b04bf0a19ed29a37f77c3f5bbc3" resname="Second unanswered call. 69 of its 85 events continue; the attempt is not itself an outcome.">
+        <source>Second unanswered call. 69 of its 85 events continue; the attempt is not itself an outcome.</source>
+        <target>الاتصال الثاني بلا ردّ. 69 من أصل 85 من أحداثه تتابع؛ والمحاولة ليست بذاتها نتيجة.</target>
+      </trans-unit>
+      <trans-unit id="4262b84e2fabd1beb175accf91a126f354c1d158" resname="Cancelled because the shop refuses this customer. Blacklisting is a decision only the platform can take, so the party is not in doubt. Always terminal, 5 orders.">
+        <source>Cancelled because the shop refuses this customer. Blacklisting is a decision only the platform can take, so the party is not in doubt. Always terminal, 5 orders.</source>
+        <target>أُلغيت لأن المتجر يرفض هذا الزبون. الإدراج في القائمة السوداء قرار لا تتّخذه إلا المنصّة، فالطرف إذن غير موضع شكّ. نهائية دائماً، 5 طلبيات.</target>
+      </trans-unit>
+      <trans-unit id="1bcdb2dcd90a47dc3fc2282dfef6613d29e97a89" resname="Cancelled as a duplicate: 23 of 28 within hours of intake, before any contact. Approved P17-B.1A as NOT_APPLICABLE — a duplicate is a void order, not a failure by anyone. MEDIUM evidence: strong enough to say nobody is answerable, never strong enough to charge the customer with having ordered twice.">
+        <source>Cancelled as a duplicate: 23 of 28 within hours of intake, before any contact. Approved P17-B.1A as NOT_APPLICABLE — a duplicate is a void order, not a failure by anyone. MEDIUM evidence: strong enough to say nobody is answerable, never strong enough to charge the customer with having ordered twice.</source>
+        <target>أُلغيت لأنها مكرَّرة: 23 من أصل 28 خلال ساعات من الاستقبال، قبل أيّ اتصال. معتمَدة وفق P17-B.1A بوصفها NOT_APPLICABLE — المكرَّر طلبية لاغية، لا إخفاق من أحد. الدليل MEDIUM: قويّ بما يكفي للقول إن لا أحد مسؤول، ولا يكفي أبداً لاتّهام الزبون بأنه طلب مرّتين.</target>
+      </trans-unit>
+      <trans-unit id="707c401dc933d9f144ba8dcee69bf93a03dab672" resname="The largest terminal bucket: 98 orders, 97 ending here. 0 of the 98 ever reached preparation, so no seller could have been involved even in principle. 92 of 98 were cancelled with no recorded customer conversation — which argues against the plain reading as much as for it. Outcome approved P17-B.1A; party INSUFFICIENT.">
+        <source>The largest terminal bucket: 98 orders, 97 ending here. 0 of the 98 ever reached preparation, so no seller could have been involved even in principle. 92 of 98 were cancelled with no recorded customer conversation — which argues against the plain reading as much as for it. Outcome approved P17-B.1A; party INSUFFICIENT.</source>
+        <target>أكبر مجموعة نهائية: 98 طلبية، تنتهي 97 منها هنا. لم تبلغ أيّ واحدة من الـ98 مرحلة التحضير، فلم يكن بوسع أيّ بائع أن يكون طرفاً فيها ولو من حيث المبدأ. 92 من أصل 98 أُلغيت دون أيّ محادثة مسجَّلة مع الزبون — وهذا يناهض القراءة الظاهرة بقدر ما يسندها. النتيجة معتمَدة وفق P17-B.1A؛ والطرف INSUFFICIENT.</target>
+      </trans-unit>
+      <trans-unit id="64a3a4aa4543cffc843912f672247416ae8e1cf4" resname="Collection under way — preparation, not yet collected. 221 of its 227 events proceed to &quot;Ramassé&quot;.">
+        <source>Collection under way — preparation, not yet collected. 221 of its 227 events proceed to &quot;Ramassé&quot;.</source>
+        <target>الجمع جارٍ — تحضير، ولم يُجمَع بعد. 221 من أصل 227 من أحداثها تنتقل إلى «Ramassé».</target>
+      </trans-unit>
+      <trans-unit id="abeaacd149c582c9a0a9aea3c0fcac9e824fb251" resname="Chasing the customer during the delivery leg. A contact attempt like the others, at a later stage.">
+        <source>Chasing the customer during the delivery leg. A contact attempt like the others, at a later stage.</source>
+        <target>معاودة الاتصال بالزبون أثناء مرحلة التوصيل. محاولة اتصال كسائرها، في طور متأخّر.</target>
+      </trans-unit>
+      <trans-unit id="53f310ab69f2f61d14ff007c01fd78474c096f1d" resname="Out for delivery after chasing. 11 of its events reach Livré, 17 end in &quot;pas de réponse&quot;.">
+        <source>Out for delivery after chasing. 11 of its events reach Livré, 17 end in &quot;pas de réponse&quot;.</source>
+        <target>قيد التوصيل بعد المعاودة. 11 من أحداثها تبلغ Livré، و17 تنتهي إلى «pas de réponse».</target>
+      </trans-unit>
+      <trans-unit id="18a59efc62ccec59a60d2dd50f89c027e9138d8b" resname="Cancelled because the customer could not be reached. The name states the party plainly. Always terminal, 43 orders.">
+        <source>Cancelled because the customer could not be reached. The name states the party plainly. Always terminal, 43 orders.</source>
+        <target>أُلغيت لتعذّر الوصول إلى الزبون. الاسم يذكر الطرف صراحةً. نهائية دائماً، 43 طلبية.</target>
+      </trans-unit>
+      <trans-unit id="f42bb5eb13fb278fe91d2fd9900cddb9815f83c0" resname="The same concept as state 17, one phase later: 44 orders, 43 terminal, 7 of them after goods had moved. Approved P17-B.1A for outcome only. &quot;Raison valable&quot; names no party, and the reason is stored nowhere.">
+        <source>The same concept as state 17, one phase later: 44 orders, 43 terminal, 7 of them after goods had moved. Approved P17-B.1A for outcome only. &quot;Raison valable&quot; names no party, and the reason is stored nowhere.</source>
+        <target>المفهوم نفسه الذي في الحالة 17، لكن بعد طور واحد: 44 طلبية، 43 منها نهائية، و7 منها بعد أن تحرّكت البضاعة. معتمَدة وفق P17-B.1A للنتيجة وحدها. «Raison valable» لا تسمّي أيّ طرف، والسبب غير مخزَّن في أيّ مكان.</target>
+      </trans-unit>
+      <trans-unit id="c8e907323ac4616662f4739e1e4a99c93564a43e" resname="Cancelled for a reason judged invalid — by whom and against whom is unrecorded. 12 orders, and operators replaced 3 of them with a different cancellation afterwards, so the state is used provisionally. Outcome approved P17-B.1A; party INSUFFICIENT.">
+        <source>Cancelled for a reason judged invalid — by whom and against whom is unrecorded. 12 orders, and operators replaced 3 of them with a different cancellation afterwards, so the state is used provisionally. Outcome approved P17-B.1A; party INSUFFICIENT.</source>
+        <target>أُلغيت لسبب اعتُبر غير صالح — ومَن حكم بذلك وعلى مَن، غير مسجَّل. 12 طلبية، وقد استبدل المشغّلون 3 منها لاحقاً بإلغاء مختلف، فالحالة إذن تُستعمل مؤقّتاً. النتيجة معتمَدة وفق P17-B.1A؛ والطرف INSUFFICIENT.</target>
+      </trans-unit>
+      <trans-unit id="39ebf24ec94f93abcdca2e81779aa7e71f82ec0d" resname="Deleted state, never used. One of four near-identical Quick Order placeholders left behind by repeated module installs.">
+        <source>Deleted state, never used. One of four near-identical Quick Order placeholders left behind by repeated module installs.</source>
+        <target>حالة محذوفة، لم تُستعمل قطّ. واحدة من أربعة عناصر نائبة شبه متطابقة لـQuick Order خلّفتها عمليات تنصيب متكرّرة للموديل.</target>
+      </trans-unit>
+      <trans-unit id="89d309cc6edcfff3699bb12d1a2e7981e14592df" resname="Deleted state, never used. Shares its exact name with states 26 and 27.">
+        <source>Deleted state, never used. Shares its exact name with states 26 and 27.</source>
+        <target>حالة محذوفة، لم تُستعمل قطّ. تحمل الاسم نفسه تماماً كالحالتين 26 و27.</target>
+      </trans-unit>
+      <trans-unit id="c6761ac2b9bf4682633ceeb7cde7c56cfa49e3d7" resname="Deleted state, never used. Indistinguishable by name from 25 and 27 — which is why this map keys on id and never on name.">
+        <source>Deleted state, never used. Indistinguishable by name from 25 and 27 — which is why this map keys on id and never on name.</source>
+        <target>حالة محذوفة، لم تُستعمل قطّ. لا تُميَّز بالاسم عن 25 و27 — ولذلك تُفهرِس هذه الخريطة بالمعرّف لا بالاسم أبداً.</target>
+      </trans-unit>
+      <trans-unit id="a51c44f83233adc6e8357bffee5368329977a17e" resname="Deleted state, never used. Third of the three identically named placeholders.">
+        <source>Deleted state, never used. Third of the three identically named placeholders.</source>
+        <target>حالة محذوفة، لم تُستعمل قطّ. ثالثة العناصر النائبة الثلاثة المتطابقة الاسم.</target>
+      </trans-unit>
+      <trans-unit id="9f9186a5ec02fac2b3f32b2b454d93b1e771c315" resname="Deleted duplicate of state 13, differing only by an underscore. Never used. Not merged with 13: an unused deleted state has no observed behaviour to inherit.">
+        <source>Deleted duplicate of state 13, differing only by an underscore. Never used. Not merged with 13: an unused deleted state has no observed behaviour to inherit.</source>
+        <target>نسخة محذوفة مكرَّرة من الحالة 13، لا تختلف عنها إلا بشرطة سفلية. لم تُستعمل قطّ. ولم تُدمَج مع 13: حالة محذوفة غير مستعمَلة لا سلوك مرصود لها كي يُورَّث.</target>
+      </trans-unit>
+      <trans-unit id="179ae23369bb41505db97e537861da81e5f7c2ed" resname="Deleted state sharing its exact name with the live state 31. Never used.">
+        <source>Deleted state sharing its exact name with the live state 31. Never used.</source>
+        <target>حالة محذوفة تحمل الاسم نفسه تماماً كالحالة الحيّة 31. لم تُستعمل قطّ.</target>
+      </trans-unit>
+      <trans-unit id="76c633605219410524c93fe7b442868d252d71e6" resname="REFUSED at P17-B.1A, and its outcome WITHDRAWN. Named &quot;paid&quot; while flagged paid=0. All 58 uses fell in nine hours of 2026-05-21 by one employee, 43 minutes after that role gained Cloture permission, and it was never used again while deliveries continued for two more months. All 58 already held money beforehand, and 190 money-carrying orders never reached it. It is a discontinued one-off administrative sweep, not a payment fact, so it maps to NOT_OBSERVABLE rather than to a payment it cannot evidence.">
+        <source>REFUSED at P17-B.1A, and its outcome WITHDRAWN. Named &quot;paid&quot; while flagged paid=0. All 58 uses fell in nine hours of 2026-05-21 by one employee, 43 minutes after that role gained Cloture permission, and it was never used again while deliveries continued for two more months. All 58 already held money beforehand, and 190 money-carrying orders never reached it. It is a discontinued one-off administrative sweep, not a payment fact, so it maps to NOT_OBSERVABLE rather than to a payment it cannot evidence.</source>
+        <target>مرفوضة في P17-B.1A، ونتيجتها مسحوبة. سُمّيت «مدفوعة» وهي مؤشَّرة paid=0. وقعت استعمالاتها الـ58 كلّها في تسع ساعات من 2026-05-21 على يد موظّف واحد، بعد 43 دقيقة من حصول ذلك الدور على صلاحية Cloture، ولم تُستعمل بعدها أبداً بينما استمرّت عمليات التسليم شهرين آخرين. كانت الـ58 كلّها تحمل مالاً قبل ذلك، و190 طلبية حاملة للمال لم تبلغها قطّ. إنها مسحٌ إداري ظرفي متوقّف، لا واقعةَ دفع، ولذلك تُربَط بـNOT_OBSERVABLE بدل دفعٍ لا تستطيع إثباته.</target>
+      </trans-unit>
+      <trans-unit id="e36858b587b0cc01606a60b8bcf970c02b371abf" resname="Closure. 59 events, 59 of them terminal, always arriving from &quot;Payée&quot; — the only state in the store that is never followed by anything.">
+        <source>Closure. 59 events, 59 of them terminal, always arriving from &quot;Payée&quot; — the only state in the store that is never followed by anything.</source>
+        <target>الإغلاق. 59 حدثاً، كلّها نهائية، وترد دائماً من «Payée» — الحالة الوحيدة في المتجر التي لا يتبعها شيء أبداً.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

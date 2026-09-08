@@ -34607,4 +34607,77 @@ function (TestRunner $r) {
         $r->assertSame(0, $wrong, $language . ' identifies every unit by sha1 of its source');
     }
 });
+$r->test('897. The outcome map\'s reasoning is translated, and the state names are not',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THIRTY-ONE PARAGRAPHS OF EVIDENCE, IN ENGLISH, BEHIND "WHY".      │
+       │                                                                    │
+       │  Each governed order state carries the reasoning that licenses its │
+       │  mapping — counts, dates, the P17-B.1A decision. 5,193 characters  │
+       │  of it, and it is what an operator reads before accepting or       │
+       │  challenging a mapping. It reached the screen straight out of a    │
+       │  private const, so it was English for everyone.                    │
+       │                                                                    │
+       │  Two halves, and they pull in opposite directions:                 │
+       │                                                                    │
+       │  · the REASONING is interface — translate it;                      │
+       │  · the state NAMES ("Livré", "1 Appel 1 NA") are the shop's own    │
+       │    order-state labels — DATA. Translating those would show an      │
+       │    operator a name that exists nowhere in PrestaShop, so they are  │
+       │    asserted to stay out of the catalogues.                         │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+
+    /* The seam. Without this call the catalogues below are dead weight. */
+    $controller = (string) file_get_contents(
+        $base . 'controllers/admin/AdminTsOrderOutcomesController.php'
+    );
+    $r->assert(strpos($controller, "'evidence' => \$this->module->t(\$entry['evidence'])") !== false,
+        'the outcomes screen passes the reasoning through the translator');
+
+    $map = new \ReflectionClass('\Twiza\Solidarity\Domain\Outcome\OrderStateOutcomeMap');
+    $entries = (array) $map->getConstant('ENTRIES');
+    $r->assert(count($entries) >= 31, 'the outcome map still holds its states (' . count($entries) . ')');
+
+    $catalogues = [
+        'French' => $base . 'translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
+        'Arabic' => $base . 'translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf',
+    ];
+
+    foreach ($catalogues as $language => $path) {
+        $xml = simplexml_load_string((string) file_get_contents($path));
+        $r->assert($xml !== false, $language . ' catalogue is valid XML');
+
+        if ($xml === false) {
+            continue;
+        }
+
+        $targets = [];
+        foreach ($xml->file->body->{'trans-unit'} as $unit) {
+            $targets[(string) $unit->source] = (string) $unit->target;
+        }
+
+        $missing = $echoed = $namesTranslated = 0;
+        foreach ($entries as $entry) {
+            $name = (string) $entry[0];
+            $evidence = (string) $entry[5];
+
+            if (!array_key_exists($evidence, $targets)) {
+                ++$missing;
+            } elseif ($targets[$evidence] === '' || $targets[$evidence] === $evidence) {
+                ++$echoed;
+            }
+
+            if (array_key_exists($name, $targets)) {
+                ++$namesTranslated;
+            }
+        }
+
+        $r->assertSame(0, $missing, $language . ' has a unit for every governance note');
+        $r->assertSame(0, $echoed, $language . ' translates the notes rather than echoing them');
+        $r->assertSame(0, $namesTranslated,
+            $language . ' leaves the order-state names alone — they are the shop\'s data');
+    }
+});
 exit($r->summary());

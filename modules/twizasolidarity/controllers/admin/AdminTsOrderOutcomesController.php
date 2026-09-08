@@ -294,7 +294,13 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
                 'outcome' => $entry['outcome'],
                 'attribution' => $entry['attribution'],
                 'confidence' => $entry['confidence'],
-                'evidence' => $entry['evidence'],
+                /* The reasoning is evidence for a decision, so it is read by
+                   the person taking the decision — in their own language. The
+                   state NAMES either side of it are deliberately NOT passed
+                   through t(): those are the shop's own order-state labels,
+                   data rather than interface, and translating them would show
+                   an operator a name they cannot find in PrestaShop. */
+                'evidence' => $this->module->t($entry['evidence']),
                 'events' => (int) ($usage[$idState] ?? 0),
                 'awaits_owner' => MappingConfidence::awaitsOwner($entry['confidence']),
                 'names_a_party' => AttributionParty::namesAParty($entry['attribution']),
