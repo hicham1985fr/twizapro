@@ -6945,6 +6945,30 @@
         <source>Who ships to the customer. The allocator will not choose an offer that has not declared this.</source>
         <target>من يشحن إلى الزبون. المُوزِّع لن يختار عرضاً لم يُعلن هذا.</target>
       </trans-unit>
+      <trans-unit id="e24e824b68118fff14de0778b82b4c9dbfb94b46" resname="Assigned">
+        <source>Assigned</source>
+        <target>مُسنَدة</target>
+      </trans-unit>
+      <trans-unit id="b30bc1cd92253c77e5dff27e991d853d9fcbfd75" resname="Accepted by the cooperative">
+        <source>Accepted by the cooperative</source>
+        <target>قبلتها التعاونية</target>
+      </trans-unit>
+      <trans-unit id="30713e4bb1c002e3c10267df634c31a2919ff96f" resname="Declined by the cooperative">
+        <source>Declined by the cooperative</source>
+        <target>رفضتها التعاونية</target>
+      </trans-unit>
+      <trans-unit id="6e150e7f17804df05b0b14e1ac6cbf4c839c39de" resname="Withdrawn by TWIZA">
+        <source>Withdrawn by TWIZA</source>
+        <target>سحبتها TWIZA</target>
+      </trans-unit>
+      <trans-unit id="f1c74cd16378f4fc8a73386f5f0c8b595c21fe3a" resname="Replaced by a later assignment">
+        <source>Replaced by a later assignment</source>
+        <target>استبدلها إسناد لاحق</target>
+      </trans-unit>
+      <trans-unit id="263ea20e17c53b8ad45b6ffabf60b7cd6df793c8" resname="Fulfilled">
+        <source>Fulfilled</source>
+        <target>مُنفَّذة</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
