@@ -614,6 +614,27 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
      *
      * @return array<string, mixed>
      */
+    /**
+     * The page's own name in the browser tab.
+     *
+     * It read "Twiza", the shop name, because a module front controller has no
+     * row in the `meta` table for PrestaShop to read — the same gap the public
+     * directory pages had.
+     *
+     * The cooperative's own name is deliberately NOT in the title. Getting it
+     * would mean resolving the access context a second time, and that
+     * resolution writes an audit event: the trail would gain a duplicate entry
+     * for every page view, which is a worse fault than a generic tab.
+     */
+    public function getTemplateVarPage()
+    {
+        $page = parent::getTemplateVarPage();
+
+        $page['meta']['title'] = $this->trans(
+            'Cooperative area', [], 'Modules.Twizasolidarity.Shop');
+
+        return $page;
+    }
     public function getBreadcrumbLinks()
     {
         $breadcrumb = parent::getBreadcrumbLinks();
