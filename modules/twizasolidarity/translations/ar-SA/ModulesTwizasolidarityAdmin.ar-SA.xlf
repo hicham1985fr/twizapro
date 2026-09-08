@@ -6969,6 +6969,18 @@
         <source>Fulfilled</source>
         <target>مُنفَّذة</target>
       </trans-unit>
+      <trans-unit id="8a0c5a84b035d3cd6cbc1293e4e75a6a20b1de09" resname="Page « Artisans &amp; Coopératives »">
+        <source>Page « Artisans &amp; Coopératives »</source>
+        <target>صفحة « الحرفيون والتعاونيات »</target>
+      </trans-unit>
+      <trans-unit id="43c1be7770858dd4f8fc59002827fd46eac34e87" resname="The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.">
+        <source>The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.</source>
+        <target>البيع وسطر التسوية والكشف المعتمد تبقى كما هي تماماً؛ وما يلي يشرح ما جرى بعدها.</target>
+      </trans-unit>
+      <trans-unit id="bd9eaf64b4f3ac0086e8cd00d54efc4a5e4f61ae" resname="TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.">
+        <source>TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.</source>
+        <target>لا تُنفّذ TWIZA أي عملية بنكية ولا تحتفظ بأي بيانات بنكية؛ هذا مجرّد تدوين لتحويل تمّ في مكان آخر.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

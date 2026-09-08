@@ -6969,6 +6969,18 @@
         <source>Fulfilled</source>
         <target>Exécutée</target>
       </trans-unit>
+      <trans-unit id="8a0c5a84b035d3cd6cbc1293e4e75a6a20b1de09" resname="Page « Artisans &amp; Coopératives »">
+        <source>Page « Artisans &amp; Coopératives »</source>
+        <target>Page « Artisans &amp; Coopératives »</target>
+      </trans-unit>
+      <trans-unit id="43c1be7770858dd4f8fc59002827fd46eac34e87" resname="The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.">
+        <source>The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.</source>
+        <target>La vente, la ligne de règlement et le relevé approuvé restent exactement tels quels ; ce qui suit explique ce qui s'est passé ensuite.</target>
+      </trans-unit>
+      <trans-unit id="bd9eaf64b4f3ac0086e8cd00d54efc4a5e4f61ae" resname="TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.">
+        <source>TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.</source>
+        <target>TWIZA n'exécute aucune opération bancaire et ne conserve aucun identifiant bancaire ; il s'agit seulement de consigner un virement effectué ailleurs.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
