@@ -143,7 +143,19 @@
               {$o.purchase_price|string_format:'%.2f'} {$o.currency_iso|escape:'html':'UTF-8'}
             {/if}
           </td>
-          <td>{if isset($ts_supply_mode_labels[$o.default_supply_mode])}{$ts_supply_mode_labels[$o.default_supply_mode]|escape:'html':'UTF-8'}{else}<code>{$o.default_supply_mode|escape:'html':'UTF-8'}</code>{/if}</td>
+          {* The two modes answer different questions and are read together:
+             how TWIZA gets the goods, and who ships them out. A missing
+             execution mode is why the allocator will pass an offer over,
+             so the column says so rather than showing a blank. *}
+          <td>
+            {if isset($ts_supply_mode_labels[$o.default_supply_mode])}{$ts_supply_mode_labels[$o.default_supply_mode]|escape:'html':'UTF-8'}{else}<code>{$o.default_supply_mode|escape:'html':'UTF-8'}</code>{/if}
+            <br>
+            {if $o.fulfilment_execution_mode}
+              <small class="ts-muted">{if isset($ts_execution_mode_labels[$o.fulfilment_execution_mode])}{$ts_execution_mode_labels[$o.fulfilment_execution_mode]|escape:'html':'UTF-8'}{else}{$o.fulfilment_execution_mode|escape:'html':'UTF-8'}{/if}</small>
+            {else}
+              <small class="ts-badge ts-warning">{l s='Execution not declared' d='Modules.Twizasolidarity.Admin'}</small>
+            {/if}
+          </td>
           <td>{if $o.preparation_days_min === null || $o.preparation_days_max === null}<span class="text-muted">{l s='not declared' d='Modules.Twizasolidarity.Admin'}</span>{elseif $o.preparation_days_min == 0 && $o.preparation_days_max == 0}{l s='same day' d='Modules.Twizasolidarity.Admin'}{else}{$o.preparation_days_min|intval}–{$o.preparation_days_max|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}{/if}</td>
           <td>
             {if $o.production_capacity_quantity}
@@ -375,6 +387,29 @@
           {/foreach}
         </select>
         <p class="help-block">{l s='The proposed arrangement. It creates no stock, and a stock batch will freeze its own copy.' d='Modules.Twizasolidarity.Admin'}</p>
+      </div>
+      <div class="col-lg-3">
+        {* P17-D6.1 — A DIFFERENT QUESTION FROM THE SUPPLY MODE, AND WITH
+           NO DEFAULT.
+
+           The supply mode above says how TWIZA obtains the goods; this says
+           who ships them to the customer. `hasDefault()` is false on
+           purpose, so the blank option is first and preselected on a new
+           offer: choosing must be deliberate, and an offer that never chose
+           must be able to say so.
+
+           Until this field existed, nothing in the module could set the
+           column — and the allocator refuses an offer that has not. *}
+        <label>{l s='Execution mode' d='Modules.Twizasolidarity.Admin'}</label>
+        <select class="form-control" name="fulfilment_execution_mode">
+          <option value=""{if !$ts_edit || !$ts_edit.fulfilment_execution_mode} selected="selected"{/if}>
+            {l s='Not declared' d='Modules.Twizasolidarity.Admin'}
+          </option>
+          {foreach from=$ts_execution_modes item=m}
+            <option value="{$m.value|escape:'html':'UTF-8'}"{if $ts_edit && $ts_edit.fulfilment_execution_mode == $m.value} selected="selected"{/if}>{$m.label|escape:'html':'UTF-8'}</option>
+          {/foreach}
+        </select>
+        <p class="help-block">{l s='Who ships to the customer. The allocator will not choose an offer that has not declared this.' d='Modules.Twizasolidarity.Admin'}</p>
       </div>
     </div>
 

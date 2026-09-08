@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 use Twiza\Solidarity\Application\Offer\CooperativeStateCascade;
+use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode;
 use Twiza\Solidarity\Domain\Offer\CapacityPeriod;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
@@ -227,7 +228,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
         }
 
         if ($isWrite) {
-            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+            if (!$this->viewAccess() || !$this->access('edit')) {
                 $this->errors[] = $this->module->t('You do not have permission to edit this.');
 
                 return parent::postProcess();
@@ -287,6 +288,11 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'production_capacity_quantity' => Tools::getValue('production_capacity_quantity'),
             'production_capacity_period' => Tools::getValue('production_capacity_period'),
             'default_supply_mode' => (string) Tools::getValue('default_supply_mode'),
+            /* P17-D6.1 — who ships to the customer. A different question from
+               the supply mode above, and the one the allocator refuses an
+               offer for when it is undeclared. The repository has always
+               known how to write it; nothing ever sent it. */
+            'fulfilment_execution_mode' => Tools::getValue('fulfilment_execution_mode'),
             'status' => (string) Tools::getValue('status'),
             'eligibility_status' => (string) Tools::getValue('eligibility_status'),
             'active' => (bool) Tools::getValue('active'),
@@ -463,7 +469,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
      *
      * PrestaShop has already required an authenticated employee and a valid
      * admin token before `postProcess()` runs, and `postProcess()` has already
-     * required `tabAccess['edit']` and a POST for this action.
+     * required the edit right and a POST for this action.
      */
     private function processRevisionDecision(bool $approve): void
     {
@@ -712,6 +718,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'ts_status_labels' => $this->labelMap(OfferStatus::labels()),
             'ts_eligibility_labels' => $this->labelMap(OfferEligibility::labels()),
             'ts_supply_mode_labels' => $this->labelMap(SupplyMode::labels()),
+            'ts_execution_mode_labels' => $this->labelMap(FulfilmentExecutionMode::labels()),
             'ts_capacity_period_labels' => $this->labelMap(CapacityPeriod::labels()),
 
             'ts_cooperatives' => $this->cooperatives->search($idLang, []),
@@ -719,6 +726,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'ts_min_search_length' => ProductCatalogue::MIN_SEARCH_LENGTH,
             'ts_search_url' => $this->context->link->getAdminLink('AdminTsCooperativeOffers'),
             'ts_supply_modes' => $this->options(SupplyMode::labels()),
+            'ts_execution_modes' => $this->options(FulfilmentExecutionMode::labels()),
             'ts_statuses' => $this->options(OfferStatus::labels()),
             'ts_eligibilities' => $this->options(OfferEligibility::labels()),
             'ts_capacity_periods' => $this->options(CapacityPeriod::labels()),
