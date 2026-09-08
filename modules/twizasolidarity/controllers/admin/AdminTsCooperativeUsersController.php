@@ -105,7 +105,7 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
             || Tools::isSubmit('submitTsMembershipRole');
 
         if ($isWrite) {
-            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+            if (!$this->viewAccess() || !$this->access('edit')) {
                 $this->errors[] = $this->module->t('You do not have permission to edit this.');
 
                 return parent::postProcess();
@@ -299,7 +299,7 @@ class AdminTsCooperativeUsersController extends ModuleAdminController
             'ts_active_count' => $this->users->countActive(),
             'ts_total_count' => $this->users->countAll(),
             'ts_lookup' => $this->lookup(),
-            'ts_can_edit' => (bool) $this->tabAccess['edit'],
+            'ts_can_edit' => (bool) $this->access('edit'),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
         ]);
 

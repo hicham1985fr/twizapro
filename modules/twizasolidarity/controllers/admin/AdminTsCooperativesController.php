@@ -85,7 +85,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             || Tools::isSubmit('submitTsCapability');
 
         if ($isWrite) {
-            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+            if (!$this->viewAccess() || !$this->access('edit')) {
                 $this->errors[] = $this->module->t('You do not have permission to edit this.');
 
                 return parent::postProcess();
@@ -451,7 +451,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             'ts_edit_translations' => $editTranslations,
             'ts_edit_link' => $editLink,
             'ts_show_form' => $edit !== null || Tools::getValue('add') !== false,
-            'ts_can_edit' => (bool) $this->tabAccess['edit'],
+            'ts_can_edit' => (bool) $this->access('edit'),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
             'ts_default_status' => CooperativeStatus::default(),
             'ts_default_verification' => VerificationStatus::default(),

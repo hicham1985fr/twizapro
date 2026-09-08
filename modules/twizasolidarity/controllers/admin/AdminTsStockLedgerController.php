@@ -117,7 +117,7 @@ class AdminTsStockLedgerController extends ModuleAdminController
                permission, a POST, and a valid admin token — the last is
                enforced by AdminController before this method runs. Hiding the
                button is not a control. */
-            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+            if (!$this->viewAccess() || !$this->access('edit')) {
                 $this->errors[] = $this->module->t('You do not have permission to edit this.');
 
                 return parent::postProcess();

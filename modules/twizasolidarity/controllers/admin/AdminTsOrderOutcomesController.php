@@ -141,7 +141,7 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
             return false;
         }
 
-        if (!$this->viewAccess() || empty($this->tabAccess['edit'])) {
+        if (!$this->viewAccess() || !$this->access('edit')) {
             $this->errors[] = $this->module->t('You do not have permission to record evidence.');
 
             return false;
@@ -202,7 +202,7 @@ class AdminTsOrderOutcomesController extends ModuleAdminController
                 : AssignmentWriteRequest::ACTION_ASSIGN,
             isset($_SERVER['REQUEST_METHOD']) ? (string) $_SERVER['REQUEST_METHOD'] : null,
             isset($this->context->employee->id) ? (int) $this->context->employee->id : 0,
-            $this->viewAccess() && !empty($this->tabAccess['edit']),
+            $this->viewAccess() && $this->access('edit'),
             [
                 'id_order_detail' => (int) Tools::getValue('id_order_detail'),
                 'id_offer' => (int) Tools::getValue('ts_offer'),

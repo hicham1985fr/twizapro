@@ -82,7 +82,7 @@ class AdminTsGeographyController extends ModuleAdminController
         $isDelete = Tools::isSubmit('submitTsDelete');
 
         if ($isWrite || $isDelete) {
-            if (!$this->viewAccess() || !$this->tabAccess['edit']) {
+            if (!$this->viewAccess() || !$this->access('edit')) {
                 $this->errors[] = $this->module->t('You do not have permission to edit this.');
 
                 return parent::postProcess();
@@ -98,7 +98,7 @@ class AdminTsGeographyController extends ModuleAdminController
         /* Deletion additionally requires the delete permission and an explicit
            typed confirmation, not merely the edit right. */
         if ($isDelete) {
-            if (empty($this->tabAccess['delete'])) {
+            if (!$this->access('delete')) {
                 $this->errors[] = $this->module->t('You do not have permission to delete this.');
 
                 return parent::postProcess();
@@ -574,8 +574,8 @@ class AdminTsGeographyController extends ModuleAdminController
             'ts_edit_region' => $editRegion,
             'ts_edit_province' => $editProvince,
             'ts_edit_city' => $editCity,
-            'ts_can_edit' => (bool) $this->tabAccess['edit'],
-            'ts_can_delete' => !empty($this->tabAccess['delete']),
+            'ts_can_edit' => (bool) $this->access('edit'),
+            'ts_can_delete' => !!$this->access('delete'),
             'ts_protected_region_codes' => RegionSeeder::protectedCodes(),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
         ]);
