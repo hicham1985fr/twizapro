@@ -294,7 +294,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
                 continue;
             }
 
-            $row['classification_label'] = $this->l(
+            $row['classification_label'] = $this->module->t(
                 ParityClassification::labels()[(string) $row['classification']]
                     ?? (string) $row['classification']);
             $divergent[] = $row;
@@ -313,7 +313,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
         foreach (ParityClassification::all() as $classification) {
             $counts[] = [
                 'code' => $classification,
-                'label' => $this->l(ParityClassification::labels()[$classification]),
+                'label' => $this->module->t(ParityClassification::labels()[$classification]),
                 'count' => (int) ($comparison['summary'][$classification] ?? 0),
                 'is_divergence' => ParityClassification::isDivergent($classification),
             ];
@@ -321,7 +321,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
 
         return [
             'mode' => $mode,
-            'mode_label' => $this->l(CoexistenceMode::labels()[$mode] ?? $mode),
+            'mode_label' => $this->module->t(CoexistenceMode::labels()[$mode] ?? $mode),
             'modes' => $this->translatedModes(),
             'implemented' => CoexistenceMode::implemented(),
             'write_allowed' => (bool) $permit['allowed'],
@@ -363,11 +363,11 @@ class AdminTwizaSolidarityController extends ModuleAdminController
                    `.tpl` cannot be scanned for translatable strings the way a
                    controller can, and P10 lost a whole catalogue to that
                    (ADR-168). */
-                $line['reason_label'] = $this->l(
+                $line['reason_label'] = $this->module->t(
                     StockPublicationPolicy::reasonLabels()[(string) $line['reason']]
                         ?? (string) $line['reason']);
                 $line['decision_label'] = $line['decision'] === StockPublicationPolicy::DECISION_APPLY
-                    ? $this->l('Publish') : $this->l('Leave alone');
+                    ? $this->module->t('Publish') : $this->module->t('Leave alone');
                 $lines[] = $line;
             }
         }
@@ -375,7 +375,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
         $history = [];
 
         foreach ($repository->recent(10) as $row) {
-            $row['status_label'] = $this->l(
+            $row['status_label'] = $this->module->t(
                 StockPublicationStatus::labels()[(string) $row['status']] ?? (string) $row['status']);
             $row['has_written'] = StockPublicationStatus::hasWritten((string) $row['status']);
             $row['is_revertible'] = StockPublicationStatus::isRevertible((string) $row['status']);
@@ -400,14 +400,14 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             $attempts = [];
 
             foreach ($repository->recoveries((int) $row['id_ts_stock_publication']) as $attempt) {
-                $attempt['outcome_label'] = $this->l(
+                $attempt['outcome_label'] = $this->module->t(
                     PublicationRecoveryPolicy::outcomeLabels()[(string) $attempt['outcome']]
                         ?? (string) $attempt['outcome']);
                 $attempts[] = $attempt;
             }
 
             $stuck[] = array_merge($row, [
-                'status_label' => $this->l(
+                'status_label' => $this->module->t(
                     StockPublicationStatus::labels()[(string) $row['status']] ?? (string) $row['status']),
                 'may_recover' => (bool) $timing['ok'],
                 'wait_seconds' => (int) $timing['wait'],
@@ -426,7 +426,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
             'open' => $open,
             'open_code' => $openCode,
             'open_status' => $open === null ? '' : (string) $open['status'],
-            'open_status_label' => $open === null ? '' : $this->l(
+            'open_status_label' => $open === null ? '' : $this->module->t(
                 StockPublicationStatus::labels()[(string) $open['status']] ?? (string) $open['status']),
             'can_approve' => $open !== null
                 && StockPublicationStatus::allowedFrom((string) $open['status'],
@@ -460,7 +460,7 @@ class AdminTwizaSolidarityController extends ModuleAdminController
         foreach (CoexistenceMode::labels() as $code => $label) {
             $out[] = [
                 'code' => $code,
-                'label' => $this->l($label),
+                'label' => $this->module->t($label),
                 'implemented' => CoexistenceMode::isImplemented($code),
                 'would_write' => CoexistenceMode::wouldWriteStockAvailable($code),
             ];

@@ -123,7 +123,7 @@ class AdminTsFulfillmentsController extends ModuleAdminController
                 (string) $row['fulfillment_type']);
             $row['failure_label'] = $row['failure_code'] === null
                 ? ''
-                : ($this->l(FulfillmentFailure::labels()[(string) $row['failure_code']] ?? (string) $row['failure_code']));
+                : ($this->module->t(FulfillmentFailure::labels()[(string) $row['failure_code']] ?? (string) $row['failure_code']));
 
             $view[] = $row;
         }
@@ -164,7 +164,7 @@ class AdminTsFulfillmentsController extends ModuleAdminController
         }
 
         if (!$this->access('edit')) {
-            $this->errors[] = $this->l('You do not have permission to change a fulfillment.');
+            $this->errors[] = $this->module->t('You do not have permission to change a fulfillment.');
 
             return;
         }
@@ -202,7 +202,7 @@ class AdminTsFulfillmentsController extends ModuleAdminController
                 break;
 
             default:
-                $this->errors[] = $this->l('That action is not available.');
+                $this->errors[] = $this->module->t('That action is not available.');
 
                 return;
         }
@@ -213,7 +213,7 @@ class AdminTsFulfillmentsController extends ModuleAdminController
             /* Said out loud on the screen, because an operator who cancels a
                fulfillment reasonably assumes the stock came back. It did not. */
             if (!empty($result['reservation_still_confirmed'])) {
-                $this->warnings[] = $this->l('The reservation is still confirmed and still holds the stock. Releasing it needs an order cancellation workflow, which does not exist yet.');
+                $this->warnings[] = $this->module->t('The reservation is still confirmed and still holds the stock. Releasing it needs an order cancellation workflow, which does not exist yet.');
             }
 
             return;

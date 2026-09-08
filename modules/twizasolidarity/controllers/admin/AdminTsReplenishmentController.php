@@ -161,7 +161,7 @@ class AdminTsReplenishmentController extends ModuleAdminController
         }
 
         if (!$this->access('edit')) {
-            $this->errors[] = $this->l('You do not have permission to change replenishment planning.');
+            $this->errors[] = $this->module->t('You do not have permission to change replenishment planning.');
 
             return;
         }
@@ -207,23 +207,23 @@ class AdminTsReplenishmentController extends ModuleAdminController
             case 'toggle_policy':
                 $policy = $this->repository->findPolicy($id);
                 $result = $policy === null
-                    ? ['ok' => false, 'message' => $this->l('No such policy.')]
+                    ? ['ok' => false, 'message' => $this->module->t('No such policy.')]
                     : ['ok' => $this->repository->updatePolicy($id, [
                         'active' => (int) $policy['active'] === 1 ? 0 : 1,
                         'policy_status' => (int) $policy['active'] === 1
                             ? ReplenishmentPolicy::STATUS_SUSPENDED : ReplenishmentPolicy::STATUS_ACTIVE,
                         'updated_at' => date('Y-m-d H:i:s'),
-                    ]), 'message' => $this->l('Policy updated.')];
+                    ]), 'message' => $this->module->t('Policy updated.')];
                 break;
 
             default:
-                $this->errors[] = $this->l('That action is not available.');
+                $this->errors[] = $this->module->t('That action is not available.');
 
                 return;
         }
 
         if (!empty($result['ok'])) {
-            $this->confirmations[] = (string) ($result['message'] ?? $this->l('Done.'));
+            $this->confirmations[] = (string) ($result['message'] ?? $this->module->t('Done.'));
 
             if (!empty($result['warnings'])) {
                 foreach ((array) $result['warnings'] as $warning) {
@@ -234,13 +234,13 @@ class AdminTsReplenishmentController extends ModuleAdminController
             return;
         }
 
-        $this->errors[] = (string) ($result['message'] ?? $this->l('That action could not be completed.'));
+        $this->errors[] = (string) ($result['message'] ?? $this->module->t('That action could not be completed.'));
 
         /* An override is offered EXPLICITLY rather than applied silently: the
            refusal says the shelf is already covered, and overriding it is a
            decision somebody has to make and give a reason for. */
         if (!empty($result['override_available'])) {
-            $this->warnings[] = $this->l('You can override this, but the override needs a written reason.');
+            $this->warnings[] = $this->module->t('You can override this, but the override needs a written reason.');
         }
     }
 
@@ -258,13 +258,13 @@ class AdminTsReplenishmentController extends ModuleAdminController
         $need = $this->repository->findNeed($idNeed);
 
         if ($need === null) {
-            return ['ok' => false, 'message' => $this->l('No such need.')];
+            return ['ok' => false, 'message' => $this->module->t('No such need.')];
         }
 
         $policy = $this->repository->findPolicy((int) $need['id_ts_replenishment_policy']);
 
         if ($policy === null) {
-            return ['ok' => false, 'message' => $this->l('That need has no policy.')];
+            return ['ok' => false, 'message' => $this->module->t('That need has no policy.')];
         }
 
         return $this->requests->createDraft(

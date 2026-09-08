@@ -402,7 +402,7 @@ class TwizaSolidarity extends Module
             'tw_groups' => $groups,
             'tw_values' => $perLang,
             'tw_page_url' => $directory->getListUrl(),
-            'tw_panel_title' => $this->l('Page « Artisans & Coopératives »'),
+            'tw_panel_title' => $this->t('Page « Artisans & Coopératives »'),
             'tw_submit_name' => 'submitCoopLanding',
         ]);
 

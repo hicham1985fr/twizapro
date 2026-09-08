@@ -147,8 +147,8 @@ class AdminTsSettlementsController extends ModuleAdminController
             'ts_policy_describe' => SettlementPolicy::describe(),
             'ts_currency' => SettlementPolicy::CURRENCY,
             /* Shown as a banner, not a tooltip. */
-            'ts_recording_notice' => $this->l('Recording a payment does not transfer any money. TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.'),
-            'ts_immutability_notice' => $this->l('Prices and quantities are never editable here. A settlement line is priced from the batch snapshot; corrections are made as adjustments, which are signed and attributed.'),
+            'ts_recording_notice' => $this->module->t('TWIZA executes no bank operation and stores no bank credentials; this only writes down a transfer that happened elsewhere.'),
+            'ts_immutability_notice' => $this->module->t('Prices and quantities are never editable here. A settlement line is priced from the batch snapshot; corrections are made as adjustments, which are signed and attributed.'),
             'ts_reconciliation' => $this->reconciliation->analyse(50),
             'ts_counts' => [
                 'periods' => $this->repository->countPeriods(),
@@ -182,7 +182,7 @@ class AdminTsSettlementsController extends ModuleAdminController
         $out = [];
 
         foreach ($labels as $code => $label) {
-            $out[$code] = $this->l($label);
+            $out[$code] = $this->module->t($label);
         }
 
         return $out;
@@ -309,7 +309,7 @@ class AdminTsSettlementsController extends ModuleAdminController
         }
 
         if (!$this->access('edit')) {
-            $this->errors[] = $this->l('You do not have permission to change settlements.');
+            $this->errors[] = $this->module->t('You do not have permission to change settlements.');
 
             return;
         }
@@ -405,19 +405,19 @@ class AdminTsSettlementsController extends ModuleAdminController
             default:
                 /* Everything not listed above is refused, including anything
                    that would look like editing a price or deleting a line. */
-                $this->errors[] = $this->l('That action is not available.');
+                $this->errors[] = $this->module->t('That action is not available.');
 
                 return;
         }
 
         if (!empty($result['ok'])) {
-            $this->confirmations[] = (string) ($result['message'] ?? $this->l('Done.'));
+            $this->confirmations[] = (string) ($result['message'] ?? $this->module->t('Done.'));
 
             /* Said again after the fact, because a green confirmation reading
                "Payment recorded" is exactly where somebody would assume a
                transfer had left the bank. */
             if ($action === 'record_payment') {
-                $this->warnings[] = $this->l('No money was transferred. TWIZA executed no bank operation.');
+                $this->warnings[] = $this->module->t('No money was transferred. TWIZA executed no bank operation.');
             }
 
             foreach ((array) ($result['warnings'] ?? []) as $warning) {
@@ -427,6 +427,6 @@ class AdminTsSettlementsController extends ModuleAdminController
             return;
         }
 
-        $this->errors[] = (string) ($result['message'] ?? $this->l('That action could not be completed.'));
+        $this->errors[] = (string) ($result['message'] ?? $this->module->t('That action could not be completed.'));
     }
 }

@@ -145,9 +145,9 @@ class AdminTsReturnsController extends ModuleAdminController
             'ts_policy_describe' => ReversalPolicy::describe(),
             'ts_currency' => SettlementPolicy::CURRENCY,
             /* Banners, not tooltips. */
-            'ts_immutability_notice' => $this->l('A reversal never erases the original event. The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.'),
-            'ts_refund_notice' => $this->l('TWIZA executes no refund. There is no gateway, no bank operation and no card here; a credit is a record of what is owed back, not a payment.'),
-            'ts_inspection_notice' => $this->l('Returned goods are never sellable because they arrived. They are sellable because somebody looked at them and said so, with their name attached.'),
+            'ts_immutability_notice' => $this->module->t('The sale, the settlement line and the approved statement all stay exactly as they were; what you see below explains what happened afterwards.'),
+            'ts_refund_notice' => $this->module->t('TWIZA executes no refund. There is no gateway, no bank operation and no card here; a credit is a record of what is owed back, not a payment.'),
+            'ts_inspection_notice' => $this->module->t('Returned goods are never sellable because they arrived. They are sellable because somebody looked at them and said so, with their name attached.'),
             'ts_reconciliation' => $this->reconciliation->analyse(50),
             'ts_counts' => [
                 'cases' => $this->repository->countCases(),
@@ -177,7 +177,7 @@ class AdminTsReturnsController extends ModuleAdminController
         $out = [];
 
         foreach ($labels as $code => $label) {
-            $out[$code] = $this->l($label);
+            $out[$code] = $this->module->t($label);
         }
 
         return $out;
@@ -206,11 +206,11 @@ class AdminTsReturnsController extends ModuleAdminController
         $row['payload_short'] = $row['has_payload'] ? substr((string) $row['payload_hash'], 0, 12) : '';
         /* What this case can and cannot do to the world, stated on the row. */
         $row['physical_effect'] = CancellationType::mayCreateMovement($type)
-            ? $this->l('Stock may come back, through a return')
-            : $this->l('No stock movement');
+            ? $this->module->t('Stock may come back, through a return')
+            : $this->module->t('No stock movement');
         $row['financial_effect'] = CancellationType::isPostConsumption($type)
-            ? $this->l('A credit is possible once goods are physically back')
-            : $this->l('No settlement line exists to credit');
+            ? $this->module->t('A credit is possible once goods are physically back')
+            : $this->module->t('No settlement line exists to credit');
 
         return $row;
     }
@@ -324,7 +324,7 @@ class AdminTsReturnsController extends ModuleAdminController
         }
 
         if (!$this->access('edit')) {
-            $this->errors[] = $this->l('You do not have permission to change cancellations and returns.');
+            $this->errors[] = $this->module->t('You do not have permission to change cancellations and returns.');
 
             return;
         }
@@ -446,27 +446,27 @@ class AdminTsReturnsController extends ModuleAdminController
             default:
                 /* Everything not listed is refused. There is deliberately no
                    case that edits a sale, a line, a price or a quantity. */
-                $this->errors[] = $this->l('That action is not available.');
+                $this->errors[] = $this->module->t('That action is not available.');
 
                 return;
         }
 
         if (!empty($result['ok'])) {
-            $this->confirmations[] = (string) ($result['message'] ?? $this->l('Done.'));
+            $this->confirmations[] = (string) ($result['message'] ?? $this->module->t('Done.'));
 
             /* Said again after the fact. A green "Credit approved" is exactly
                where somebody would assume money had gone back. */
             if ($action === 'create_reversal' || $action === 'approve_reversal') {
-                $this->warnings[] = $this->l('No refund was executed. TWIZA moved no money and performed no bank operation.');
+                $this->warnings[] = $this->module->t('No refund was executed. TWIZA moved no money and performed no bank operation.');
             }
 
             if ($action === 'commit_return') {
-                $this->warnings[] = $this->l('The original sale was not changed. These are units arriving, recorded beside the sale that released them.');
+                $this->warnings[] = $this->module->t('The original sale was not changed. These are units arriving, recorded beside the sale that released them.');
             }
 
             return;
         }
 
-        $this->errors[] = (string) ($result['message'] ?? $this->l('That action could not be completed.'));
+        $this->errors[] = (string) ($result['message'] ?? $this->module->t('That action could not be completed.'));
     }
 }
