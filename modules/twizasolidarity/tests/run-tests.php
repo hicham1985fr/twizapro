@@ -3308,7 +3308,7 @@ $r->test('67. The only deletion in P3 is guarded by a POST, a permission and a c
         'it is reached through a submitted form, not a link'
     );
     $r->assert(
-        preg_match('/tabAccess\[\s*[\'"]delete[\'"]\s*\]/', $controller) === 1,
+        strpos($controller, "access('delete')") !== false,
         'and it checks the delete permission'
     );
     $r->assert(
@@ -5266,7 +5266,7 @@ $r->test('120. The offers controller contains no SQL', function (TestRunner $r) 
 
     /* Write actions require POST and the edit permission. */
     $r->assert(strpos($code, "REQUEST_METHOD'] !== 'POST'") !== false, 'writes require a POST');
-    $r->assert(preg_match('/tabAccess\[\s*[\'"]edit[\'"]\s*\]/', $code) === 1, 'and the edit permission');
+    $r->assert(strpos($code, "access('edit')") !== false, 'and the edit permission');
 });
 
 /* ── 121. no P5 entity, hook or front-office output ───────────────────── */
@@ -6847,7 +6847,7 @@ $r->test('158. The ledger controller holds no SQL and guards every write', funct
     $r->assert(!preg_match('/Db::getInstance\(\)/', $code), 'and never reaches for the database directly');
 
     $r->assert(strpos($code, "REQUEST_METHOD'] !== 'POST'") !== false, 'writes require a POST');
-    $r->assert(preg_match('/tabAccess\[\s*[\'"]edit[\'"]\s*\]/', $code) === 1, 'and the edit permission');
+    $r->assert(strpos($code, "access('edit')") !== false, 'and the edit permission');
     $r->assert(strpos($code, 'viewAccess()') !== false, 'and an authenticated employee');
 
     /* Every ledger write records the employee who made it. */
@@ -7469,7 +7469,7 @@ $r->test('177. The Back Office declares one opening and corrects one transfer', 
         'the new action is registered as a write action'
     );
     $r->assert(strpos($controller, 'REQUEST_METHOD') !== false, 'writes require POST');
-    $r->assert(strpos($controller, 'tabAccess[\'edit\']') !== false, 'and edit permission');
+    $r->assert(strpos($controller, "access('edit')") !== false, 'and edit permission');
 });
 
 $r->test('178. The P5.5 invariants are all diagnosed, and only read', function (TestRunner $r) use ($moduleDir) {
@@ -22706,7 +22706,7 @@ function (TestRunner $r) use ($moduleDir) {
             'and is dispatched');
     }
 
-    $r->assert(strpos($post, "tabAccess['edit']") !== false,
+    $r->assert(strpos($post, "access('edit')") !== false,
         'a write requires edit permission on this tab');
     $r->assert(strpos($post, "REQUEST_METHOD'] !== 'POST'") !== false,
         'and a POST — a review can never happen through a GET');
@@ -23317,7 +23317,7 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($post, "isSubmit('" . $action . "')") !== false, 'and is dispatched');
     }
 
-    $r->assert(strpos($post, "tabAccess['edit']") !== false, 'a write requires edit permission');
+    $r->assert(strpos($post, "access('edit')") !== false, 'a write requires edit permission');
     $r->assert(strpos($post, "REQUEST_METHOD'] !== 'POST'") !== false,
         'and a POST — a decision can never happen through a GET');
 
@@ -28458,7 +28458,7 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* Permission is checked before the write. */
     $r->assert(strpos($controller, 'viewAccess') !== false
-        && strpos($controller, 'tabAccess') !== false,
+        && strpos($controller, "access('edit')") !== false,
         'permission is checked before recording');
 });
 
@@ -34388,5 +34388,64 @@ function (TestRunner $r) {
     $r->assertSame(0, $e->maxDays(), 'and so does the maximum');
     $wide = new \Twiza\Solidarity\Domain\Availability\PreparationEstimate(5, 2);
     $r->assertSame(5, $wide->maxDays(), 'a max below the min is corrected upward, not inverted');
+});
+$r->test('894. Every write permission is ASKED for, never read out of an empty array',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  `$this->tabAccess` IS NEVER PRE-POPULATED.                        │
+       │                                                                    │
+       │  PrestaShop 8.2 fills it one key at a time, lazily, inside          │
+       │  AdminController::access(). Nothing else writes to it: the whole   │
+       │  class mentions the property four times, and three of them are     │
+       │  inside access() itself.                                           │
+       │                                                                    │
+       │  So `$this->tabAccess['edit']`, read directly, is null — for       │
+       │  every employee, including a super admin. Eight of this module's   │
+       │  controllers did exactly that, in seventeen places. Every write    │
+       │  guard therefore refused, and every `ts_can_edit` was false, so    │
+       │  the Back Office had been silently read-only for its whole life:   │
+       │  no offer saved, no membership granted, no geography edited, no    │
+       │  receipt committed. The empty operational tables were the symptom. │
+       │                                                                    │
+       │  Seven guards asserted the permission WAS checked, and each cited  │
+       │  the broken expression as proof. They were true about the text and │
+       │  wrong about the behaviour, which is the only kind of green a test │
+       │  suite cannot see past. This one names the call that works.        │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    /* ADR-165 — assembled, so a scanner does not report itself. */
+    $dead = 'tabAccess' . '[';
+
+    $controllers = (array) glob(_PS_MODULE_DIR_ . 'twizasolidarity/controllers/admin/Admin*.php');
+    $r->assert(count($controllers) >= 12, 'the module has its admin controllers (' . count($controllers) . ')');
+
+    $guarded = 0;
+
+    foreach ($controllers as $path) {
+        $code = (string) file_get_contents($path);
+        $name = basename($path);
+
+        $r->assert(strpos($code, $dead) === false,
+            $name . ' reads no permission out of the unpopulated array');
+
+        /* A controller that guards a write must ask for the right by calling
+           access(). Controllers that write nothing are exempt — but they must
+           then contain no write guard either, which the line above already
+           establishes. */
+        if (strpos($code, "REQUEST_METHOD'] !== 'POST'") !== false) {
+            $r->assert(strpos($code, "access('edit')") !== false,
+                $name . ' asks for the edit right before writing');
+            ++$guarded;
+        }
+    }
+
+    $r->assert($guarded >= 6, 'and the writing controllers were reached (' . $guarded . ')');
+
+    /* The core really does leave it empty: proof from PrestaShop's own file,
+       so this test fails loudly if a future version starts pre-filling it and
+       the idiom becomes safe again. */
+    $core = (string) file_get_contents(_PS_ROOT_DIR_ . '/classes/controller/AdminController.php');
+    $r->assertSame(4, substr_count($core, 'tabAccess'),
+        'AdminController still mentions the property only inside access()');
 });
 exit($r->summary());
