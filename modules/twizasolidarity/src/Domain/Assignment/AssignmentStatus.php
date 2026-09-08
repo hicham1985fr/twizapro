@@ -67,6 +67,28 @@ final class AssignmentStatus
             self::SUPERSEDED, self::FULFILLED];
     }
 
+    /**
+     * What each state is called, for the person reading the order.
+     *
+     * The assignment panel printed the stored word — `assigned` — in the
+     * column an operator reads first. Two of these states are declared and
+     * produced by nothing yet; they are named anyway, so the day a surface
+     * produces one it is not the only word on the screen in English.
+     *
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::ASSIGNED => 'Assigned',
+            self::ACCEPTED => 'Accepted by the cooperative',
+            self::DECLINED => 'Declined by the cooperative',
+            self::CANCELLED => 'Withdrawn by TWIZA',
+            self::SUPERSEDED => 'Replaced by a later assignment',
+            self::FULFILLED => 'Fulfilled',
+        ];
+    }
+
     public static function isValid(?string $value): bool
     {
         return $value !== null && in_array($value, self::all(), true);

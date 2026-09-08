@@ -914,6 +914,10 @@ class TwizaSolidarity extends Module
 
         $this->context->smarty->assign([
             'ts_assign_rows' => $rows,
+            /* The vocabulary, named. Printing the stored word in the column
+               an operator reads first is how `assigned` ends up on a French
+               order page. */
+            'ts_assign_status_labels' => $this->assignmentStatusLabels(),
             'ts_assign_action' => $this->context->link->getAdminLink('AdminTsOrderOutcomes'),
         ]);
 
@@ -959,6 +963,22 @@ class TwizaSolidarity extends Module
             'lead_min' => $min,
             'lead_max' => $max,
         ];
+    }
+
+    /**
+     * The assignment vocabulary, named for the reader.
+     *
+     * @return array<string, string>
+     */
+    private function assignmentStatusLabels(): array
+    {
+        $out = [];
+
+        foreach (\Twiza\Solidarity\Domain\Assignment\AssignmentStatus::labels() as $value => $label) {
+            $out[$value] = $this->t($label);
+        }
+
+        return $out;
     }
 
     private function cooperativeNames(): array

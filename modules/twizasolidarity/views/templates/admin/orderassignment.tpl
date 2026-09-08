@@ -49,7 +49,14 @@
           </tr>
           <tr>
             <th>{l s='State' d='Modules.Twizasolidarity.Admin'}</th>
-            <td><code>{$row.active.assignment_status|escape:'html':'UTF-8'}</code></td>
+            {* The stored word was the whole cell. It stays, small, under
+               the name — a support question quotes the code. *}
+            <td>
+              {if isset($ts_assign_status_labels[$row.active.assignment_status])}
+                {$ts_assign_status_labels[$row.active.assignment_status]|escape:'html':'UTF-8'}<br>
+              {/if}
+              <small class="text-muted"><code>{$row.active.assignment_status|escape:'html':'UTF-8'}</code></small>
+            </td>
           </tr>
           <tr>
             <th>{l s='Recorded at' d='Modules.Twizasolidarity.Admin'}</th>
