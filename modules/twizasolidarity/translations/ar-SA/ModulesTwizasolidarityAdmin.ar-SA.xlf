@@ -9233,6 +9233,34 @@
         <source>The capture screen offers the responsible party as a choice</source>
         <target>شاشة التسجيل تعرض الطرف المسؤول كخيار</target>
       </trans-unit>
+      <trans-unit id="18f6bed9f37a5627346805c83b25f7278c7b9568" resname="contenu de la page">
+        <source>contenu de la page</source>
+        <target>محتوى الصفحة</target>
+      </trans-unit>
+      <trans-unit id="ea29ae5c4fa212c0dd81e39207e553b7dda3b67d" resname="Modifiez les textes et les photos de la page, puis enregistrez. Les champs vides reprennent le texte par défaut.">
+        <source>Modifiez les textes et les photos de la page, puis enregistrez. Les champs vides reprennent le texte par défaut.</source>
+        <target>عدّل نصوص الصفحة وصورها ثم احفظ. الحقول الفارغة تستعيد النصّ الافتراضي.</target>
+      </trans-unit>
+      <trans-unit id="825613483be15b27c21eaee5c6c098fb716243c8" resname="Voir la page">
+        <source>Voir la page</source>
+        <target>عرض الصفحة</target>
+      </trans-unit>
+      <trans-unit id="e882817c7954191fb7e7c6ad5075e2e8fbe6d219" resname="Réinitialiser (photo par défaut)">
+        <source>Réinitialiser (photo par défaut)</source>
+        <target>إعادة التعيين (الصورة الافتراضية)</target>
+      </trans-unit>
+      <trans-unit id="601ffe86c2d6d3702b2cb960e62add970fa52895" resname="Variante par langue (image avec du texte dedans)">
+        <source>Variante par langue (image avec du texte dedans)</source>
+        <target>نسخة لكل لغة (صورة تتضمّن نصّاً)</target>
+      </trans-unit>
+      <trans-unit id="8e57e1ada44abcb1aaa82caa45753a9c7bbf4d6e" resname="Retirer cette variante">
+        <source>Retirer cette variante</source>
+        <target>إزالة هذه النسخة</target>
+      </trans-unit>
+      <trans-unit id="f7c8bcd8b213a6cc4a0cfd3462bd1379e4ef9689" resname="Enregistrer">
+        <source>Enregistrer</source>
+        <target>حفظ</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

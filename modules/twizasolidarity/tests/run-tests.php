@@ -34716,4 +34716,83 @@ function (TestRunner $r) {
             $language . ' leaves the order-state names alone — they are the shop\'s data');
     }
 });
+$r->test('898. Every string an admin template asks for is in both catalogues',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE SWEEP THAT COVERS THE SCREENS THE LABEL MAP DOES NOT.         │
+       │                                                                    │
+       │  Topics 896 and 897 guard two vocabularies that reach the page     │
+       │  through PHP. This one guards the other 968: the literals the      │
+       │  sixteen admin templates hand to {l s='…'}.                        │
+       │                                                                    │
+       │  It found seven, all on the page-content screen, and all of them   │
+       │  written in FRENCH — « Enregistrer », « Voir la page ». Absent     │
+       │  from both files, so an Arabic-speaking employee read French there │
+       │  while every Arabic-script assertion in the suite passed: those    │
+       │  check the units that EXIST.                                       │
+       │                                                                    │
+       │  A French source keeps a French target equal to itself. That is    │
+       │  correct and deliberate, so this asserts presence, and leaves the  │
+       │  Arabic-script assertions in topic 456 to judge the targets.       │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+
+    $templates = (array) glob($base . 'views/templates/admin/*.tpl');
+    $r->assert(count($templates) >= 15, 'the admin templates are where they are expected ('
+        . count($templates) . ')');
+
+    /* Both quotings, and an escaped quote inside the literal must not end it —
+       three of this module's longest sentences carry an apostrophe, and a
+       lazier pattern reports them as missing when they are present. */
+    $sources = [];
+    foreach ($templates as $path) {
+        $body = (string) file_get_contents($path);
+
+        preg_match_all("/\{l\s+s='((?:[^'\\\\]|\\\\.)*)'/", $body, $single);
+        foreach ($single[1] as $raw) {
+            $sources[str_replace(["\\'", '\\\\'], ["'", '\\'], $raw)] = basename($path);
+        }
+
+        preg_match_all('/\{l\s+s="((?:[^"\\\\]|\\\\.)*)"/', $body, $double);
+        foreach ($double[1] as $raw) {
+            $sources[str_replace(['\\"', '\\\\'], ['"', '\\'], $raw)] = basename($path);
+        }
+    }
+
+    $r->assert(count($sources) >= 900, 'and they ask for their strings (' . count($sources) . ')');
+
+    $catalogues = [
+        'French' => $base . 'translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
+        'Arabic' => $base . 'translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf',
+    ];
+
+    foreach ($catalogues as $language => $path) {
+        $xml = simplexml_load_string((string) file_get_contents($path));
+        $r->assert($xml !== false, $language . ' catalogue parses');
+
+        if ($xml === false) {
+            continue;
+        }
+
+        $have = [];
+        foreach ($xml->file->body->{'trans-unit'} as $unit) {
+            $have[(string) $unit->source] = (string) $unit->target;
+        }
+
+        $absent = [];
+        $empty = 0;
+        foreach ($sources as $source => $template) {
+            if (!array_key_exists($source, $have)) {
+                $absent[] = $template . ': ' . mb_substr($source, 0, 40);
+            } elseif ($have[$source] === '') {
+                ++$empty;
+            }
+        }
+
+        $r->assertSame(0, count($absent), $language . ' has a unit for every template string'
+            . ($absent ? ' (' . implode(' | ', array_slice($absent, 0, 2)) . '…)' : ''));
+        $r->assertSame(0, $empty, $language . ' leaves none of them with an empty target');
+    }
+});
 exit($r->summary());
