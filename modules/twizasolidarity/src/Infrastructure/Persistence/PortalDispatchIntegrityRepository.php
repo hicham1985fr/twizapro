@@ -166,9 +166,23 @@ final class PortalDispatchIntegrityRepository
             return $this->result('portal_dispatch_exposes_customer', self::SEVERITY_ERROR, 0, '');
         }
 
-        /* Scoped to the dispatch panel: the page has other sections, and the
-           privacy classification of those belongs to SSP-2. */
-        if (preg_match('/Dispatches toward TWIZA(.*?)What is not here yet/s', $template, $m) !== 1) {
+        /* ┌────────────────────────────────────────────────────────────────┐
+           │  THE WINDOW ENDS WHERE THE PANEL ENDS.                          │
+           │                                                                │
+           │  This scan is about the dispatch panel; the privacy of the     │
+           │  other sections belongs to SSP-2. It used to reach from the    │
+           │  dispatch heading all the way to "What is not here yet", which  │
+           │  was the same thing only while dispatch was the last panel on  │
+           │  the page. The moment a section was added between the two, its │
+           │  prose was scanned as if it were dispatch markup — and the     │
+           │  supply-request table, whose whole point is that it shows no    │
+           │  customer, was reported for saying so.                         │
+           │                                                                │
+           │  Every section here opens with the same banner, so the panel    │
+           │  ends at the next one. Adding a section can no longer widen     │
+           │  this window.                                                  │
+           └────────────────────────────────────────────────────────────────┘ */
+        if (preg_match('/Dispatches toward TWIZA(.*?)\{\*\s*\x{2500}/su', $template, $m) !== 1) {
             return $this->result('portal_dispatch_exposes_customer', self::SEVERITY_ERROR, 0, '');
         }
 
