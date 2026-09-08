@@ -34551,6 +34551,42 @@ function (TestRunner $r) {
         $labels[] = str_replace(["\\'", '\\\\'], ["'", '\\'], $raw);
     }
 
+    /* ── AND EVERY CHECK THAT RUNS HAS AN ENTRY ──
+       Translating the map is not the same as translating the page. The lookup
+       is `$labels[$check['key']] ?? $check['key']`, so a check with no entry
+       does not fail either: the row prints its own key. 86 of the 816 checks
+       that run were doing exactly that — the reader saw
+       "revision_offer_missing" where a sentence belongs, in both languages,
+       and every catalogue assertion below was green while it happened.
+
+       The keys are read from the repositories rather than by running the
+       diagnostics, so this needs no database. */
+    preg_match_all("/'([a-z0-9_]+)'\s*=>/", $map, $keyMatch);
+    $mapped = array_flip($keyMatch[1]);
+
+    $repositories = (array) glob(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/*IntegrityRepository.php');
+    $r->assert(count($repositories) >= 15,
+        'the integrity repositories are where they are expected (' . count($repositories) . ')');
+
+    $unlabelled = [];
+    foreach ($repositories as $path) {
+        $body = (string) file_get_contents($path);
+
+        /* Both idioms these repositories use to name a check. */
+        preg_match_all("/(?:staticResult|result)\(\s*'([a-z0-9_]+)'/", $body, $emitted);
+
+        foreach ($emitted[1] as $key) {
+            if (!isset($mapped[$key])) {
+                $unlabelled[$key] = basename($path);
+            }
+        }
+    }
+
+    $r->assertSame(0, count($unlabelled),
+        'every check that runs has a label rather than printing its key'
+        . ($unlabelled ? ' (' . implode(', ', array_slice(array_keys($unlabelled), 0, 3)) . '…)' : ''));
+
     $catalogues = [
         'French' => $base . 'translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
         'Arabic' => $base . 'translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf',

@@ -8889,6 +8889,350 @@
         <source>Closure. 59 events, 59 of them terminal, always arriving from &quot;Payée&quot; — the only state in the store that is never followed by anything.</source>
         <target>Clôture. 59 événements, tous terminaux, arrivant toujours de « Payée » — le seul état de la boutique qui n&apos;est jamais suivi de quoi que ce soit.</target>
       </trans-unit>
+      <trans-unit id="849a70475ceca1dbfbcf34e43fae04874b523e74" resname="Revisions whose offer has been deleted">
+        <source>Revisions whose offer has been deleted</source>
+        <target>Révisions dont l&apos;offre a été supprimée</target>
+      </trans-unit>
+      <trans-unit id="50c1cee7061b784a6fbb2e9f20e0846a868f4979" resname="Revisions whose base fingerprint cannot be compared">
+        <source>Revisions whose base fingerprint cannot be compared</source>
+        <target>Révisions dont l&apos;empreinte de base ne peut être comparée</target>
+      </trans-unit>
+      <trans-unit id="28ffff430997de778a6c681560f8e4e374472fb2" resname="A revision write path that reaches the broad offer writer">
+        <source>A revision write path that reaches the broad offer writer</source>
+        <target>Un chemin d&apos;écriture de révision qui atteint l&apos;écriture large des offres</target>
+      </trans-unit>
+      <trans-unit id="35e09c2b7a7dcab36179dafe4db1bd707ca29b90" resname="Revision fixtures left behind by a verification harness">
+        <source>Revision fixtures left behind by a verification harness</source>
+        <target>Jeux de test de révision laissés par un harnais de vérification</target>
+      </trans-unit>
+      <trans-unit id="751cbd6036b50908e80f95cb758d177d768b6910" resname="Approved revisions whose terms never reached the offer">
+        <source>Approved revisions whose terms never reached the offer</source>
+        <target>Révisions approuvées dont les conditions n&apos;ont jamais atteint l&apos;offre</target>
+      </trans-unit>
+      <trans-unit id="dbd8d2aeaf4e1b4c1a72b2b8fd1b8cb063c6fbda" resname="Revision decisions with no employee or no moment attached">
+        <source>Revision decisions with no employee or no moment attached</source>
+        <target>Décisions de révision sans employé ou sans horodatage</target>
+      </trans-unit>
+      <trans-unit id="c388794b22b1e8dad1abdd18eee69d15ff887c06" resname="Revisions still open for review that already carry a decision">
+        <source>Revisions still open for review that already carry a decision</source>
+        <target>Révisions encore ouvertes à l&apos;examen et portant déjà une décision</target>
+      </trans-unit>
+      <trans-unit id="97d2ad092fc52e75c84c0c04ca0e5216d6b2f535" resname="Approved price changes with no journal row behind them">
+        <source>Approved price changes with no journal row behind them</source>
+        <target>Changements de prix approuvés sans ligne de journal derrière eux</target>
+      </trans-unit>
+      <trans-unit id="747452642604608790b5484bf12b6ff71cf81113" resname="Price rows whose provenance points at another offer&apos;s revision">
+        <source>Price rows whose provenance points at another offer&apos;s revision</source>
+        <target>Lignes de prix dont la provenance pointe vers la révision d&apos;une autre offre</target>
+      </trans-unit>
+      <trans-unit id="d523b11e59c347ce2f6aada41f581cbafdc24041" resname="Approval promotes the terms without first comparing the fingerprint">
+        <source>Approval promotes the terms without first comparing the fingerprint</source>
+        <target>L&apos;approbation promeut les conditions sans comparer d&apos;abord l&apos;empreinte</target>
+      </trans-unit>
+      <trans-unit id="6028c83254cc3d4c974c564df41fdd095cce5b75" resname="Promotion writes a column outside the eight it may touch">
+        <source>Promotion writes a column outside the eight it may touch</source>
+        <target>La promotion écrit une colonne hors des huit qu&apos;elle peut toucher</target>
+      </trans-unit>
+      <trans-unit id="9209466710b65f364e1390a47ce6e4b1d0d86454" resname="A review action reachable without its permission check">
+        <source>A review action reachable without its permission check</source>
+        <target>Une action d&apos;examen atteignable sans son contrôle de permission</target>
+      </trans-unit>
+      <trans-unit id="7bf5ea547e73beb52d2fb9c4b57c5d5b6f53fdd7" resname="A customer-facing path can reach revision promotion">
+        <source>A customer-facing path can reach revision promotion</source>
+        <target>Un chemin exposé au client peut atteindre la promotion des révisions</target>
+      </trans-unit>
+      <trans-unit id="9830962c45ccda6572a0ab2edcb4b831602d0594" resname="Materialised proposals with no product or no seeded offer">
+        <source>Materialised proposals with no product or no seeded offer</source>
+        <target>Propositions matérialisées sans produit ou sans offre amorcée</target>
+      </trans-unit>
+      <trans-unit id="2e8d795a57c8d9afb4d619c201ca36cd06e5f313" resname="Proposals pointing at a catalogue product that no longer exists">
+        <source>Proposals pointing at a catalogue product that no longer exists</source>
+        <target>Propositions pointant vers un produit catalogue qui n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="8dfe45ee0cd04d2e88c63437f305ae5ef7460db1" resname="Proposals whose resulting offer belongs to another cooperative">
+        <source>Proposals whose resulting offer belongs to another cooperative</source>
+        <target>Propositions dont l&apos;offre résultante appartient à une autre coopérative</target>
+      </trans-unit>
+      <trans-unit id="7eaa8393ccb9ce291fc0ba65b6efe1eb55b03de7" resname="Proposal decisions with no employee behind them">
+        <source>Proposal decisions with no employee behind them</source>
+        <target>Décisions de proposition sans employé derrière elles</target>
+      </trans-unit>
+      <trans-unit id="5ef0b8c202bf73b482286af55e0d9520cdd5f744" resname="Proposals carrying a catalogue product before materialisation">
+        <source>Proposals carrying a catalogue product before materialisation</source>
+        <target>Propositions portant un produit catalogue avant matérialisation</target>
+      </trans-unit>
+      <trans-unit id="5adfd4d38927a51ca812901311cf261518a63a0b" resname="Seeded offers that arrived approved, skipping their own review">
+        <source>Seeded offers that arrived approved, skipping their own review</source>
+        <target>Offres amorcées arrivées approuvées, sautant leur propre examen</target>
+      </trans-unit>
+      <trans-unit id="9b96648efb1c0bf601be136f07202ee645b795b6" resname="Proposal code writing to the PrestaShop catalogue">
+        <source>Proposal code writing to the PrestaShop catalogue</source>
+        <target>Code de proposition écrivant dans le catalogue PrestaShop</target>
+      </trans-unit>
+      <trans-unit id="13f53159b09123403a29175c4e28f4dfeed349f1" resname="The proposal surface takes a cooperative identifier from the request">
+        <source>The proposal surface takes a cooperative identifier from the request</source>
+        <target>La surface des propositions prend un identifiant de coopérative dans la requête</target>
+      </trans-unit>
+      <trans-unit id="41891b1ada136fc6a897eae3acb6f89e0d35c5c7" resname="Submitted proposals TWIZA cannot actually decide on">
+        <source>Submitted proposals TWIZA cannot actually decide on</source>
+        <target>Propositions soumises sur lesquelles TWIZA ne peut réellement statuer</target>
+      </trans-unit>
+      <trans-unit id="2cbff45f8985274cefb6299d711d66a606aab0e5" resname="Proposal fixtures left behind by a verification run">
+        <source>Proposal fixtures left behind by a verification run</source>
+        <target>Jeux de test de proposition laissés par une exécution de vérification</target>
+      </trans-unit>
+      <trans-unit id="ce69d500bb8c3825e6183b29f38ead2f5345aece" resname="A reversal table is missing">
+        <source>A reversal table is missing</source>
+        <target>Une table de contre-passation est absente</target>
+      </trans-unit>
+      <trans-unit id="15193d6ac3c403730257c9562cdbc3d52d1e6244" resname="A reversal unique key is missing">
+        <source>A reversal unique key is missing</source>
+        <target>Une clé unique de contre-passation est absente</target>
+      </trans-unit>
+      <trans-unit id="b5699e8ce36ab20dc5579392015d40a2517f3de4" resname="A reversal money column is not stored as a decimal">
+        <source>A reversal money column is not stored as a decimal</source>
+        <target>Une colonne monétaire de contre-passation n&apos;est pas stockée en décimal</target>
+      </trans-unit>
+      <trans-unit id="e7bac2e5d56995e9aab2e72f39b8772888f87c69" resname="Cancellation cases with an undeclared type">
+        <source>Cancellation cases with an undeclared type</source>
+        <target>Dossiers d&apos;annulation d&apos;un type non déclaré</target>
+      </trans-unit>
+      <trans-unit id="f65c9154d5ac2491f508c7d40788ed842b5465de" resname="Cancellation cases with an undeclared status">
+        <source>Cancellation cases with an undeclared status</source>
+        <target>Dossiers d&apos;annulation avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="a85cc95c49a92fa211239c2dc15ff8e75dd0f5de" resname="Approved cancellation cases with no approving employee">
+        <source>Approved cancellation cases with no approving employee</source>
+        <target>Dossiers d&apos;annulation approuvés sans employé approbateur</target>
+      </trans-unit>
+      <trans-unit id="c836c17d211d1ff8aa9125f42be7e5283b04c386" resname="Approved cancellation cases with no frozen fingerprint">
+        <source>Approved cancellation cases with no frozen fingerprint</source>
+        <target>Dossiers d&apos;annulation approuvés sans empreinte figée</target>
+      </trans-unit>
+      <trans-unit id="96063a0109bff802673f960f45210c46875b8c08" resname="Unapproved cancellation cases carrying a fingerprint">
+        <source>Unapproved cancellation cases carrying a fingerprint</source>
+        <target>Dossiers d&apos;annulation non approuvés portant une empreinte</target>
+      </trans-unit>
+      <trans-unit id="10a30626daf3550d9ef9866348f56d6ef686a783" resname="Cancellation cases whose order is missing">
+        <source>Cancellation cases whose order is missing</source>
+        <target>Dossiers d&apos;annulation dont la commande est absente</target>
+      </trans-unit>
+      <trans-unit id="8ca909092a41bc4de238ae6faa361fc4ef7e23fb" resname="More than one active cancellation case over the same scope">
+        <source>More than one active cancellation case over the same scope</source>
+        <target>Plus d&apos;un dossier d&apos;annulation actif sur le même périmètre</target>
+      </trans-unit>
+      <trans-unit id="36770ea3a93c2eacd44f940feebaae92467d1f50" resname="Cancellation cases whose order context is missing">
+        <source>Cancellation cases whose order context is missing</source>
+        <target>Dossiers d&apos;annulation dont le contexte de commande est absent</target>
+      </trans-unit>
+      <trans-unit id="0a81a8998076587a03113715ecb0694f7849c0e7" resname="Cancellation cases whose fulfillment is missing">
+        <source>Cancellation cases whose fulfillment is missing</source>
+        <target>Dossiers d&apos;annulation dont l&apos;exécution est absente</target>
+      </trans-unit>
+      <trans-unit id="2e1b46b3b572ac6408aa6194b1691dd51e75c07d" resname="Cancellation cases whose reservation is missing">
+        <source>Cancellation cases whose reservation is missing</source>
+        <target>Dossiers d&apos;annulation dont la réservation est absente</target>
+      </trans-unit>
+      <trans-unit id="4459b05ed51313e5e72bf894c636adf48f5aaf62" resname="Return authorisations with an undeclared status">
+        <source>Return authorisations with an undeclared status</source>
+        <target>Autorisations de retour avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="47ca7bbb1caedbccad68f82be8d21d2461dbcb19" resname="Return authorisations whose cancellation case is missing">
+        <source>Return authorisations whose cancellation case is missing</source>
+        <target>Autorisations de retour dont le dossier d&apos;annulation est absent</target>
+      </trans-unit>
+      <trans-unit id="80b8bd6bb193dde6284042aef767be73705853a7" resname="Return authorisations issued on an unapproved case">
+        <source>Return authorisations issued on an unapproved case</source>
+        <target>Autorisations de retour émises sur un dossier non approuvé</target>
+      </trans-unit>
+      <trans-unit id="9e9b7db8910d7a6d0e8f851dd7ba2b018ec70abb" resname="Return authorisations whose fulfillment item is missing">
+        <source>Return authorisations whose fulfillment item is missing</source>
+        <target>Autorisations de retour dont l&apos;article d&apos;exécution est absent</target>
+      </trans-unit>
+      <trans-unit id="ac778acce5a0f9dc2b90c2d4c23be9480d877d6e" resname="Return authorisations with a non-positive quantity">
+        <source>Return authorisations with a non-positive quantity</source>
+        <target>Autorisations de retour avec une quantité non positive</target>
+      </trans-unit>
+      <trans-unit id="b2a5e72661dc6df746f791d634a3b6ee8877f5ea" resname="Return authorisations for more than was ever delivered">
+        <source>Return authorisations for more than was ever delivered</source>
+        <target>Autorisations de retour portant sur plus que ce qui a été livré</target>
+      </trans-unit>
+      <trans-unit id="b8a8b7085340ad8c3bed0e0676b4593dcd41772a" resname="Return authorisations for a reversal type that expects no goods back">
+        <source>Return authorisations for a reversal type that expects no goods back</source>
+        <target>Autorisations de retour pour un type de contre-passation qui n&apos;attend aucune marchandise</target>
+      </trans-unit>
+      <trans-unit id="78fa0408df484acf5e972345df5c4496d062258b" resname="Customer returns with an undeclared status">
+        <source>Customer returns with an undeclared status</source>
+        <target>Retours client avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="c0bc671dcd4cd14ddd4f328f1250692f9c78ba81" resname="Customer returns whose authorisation is missing">
+        <source>Customer returns whose authorisation is missing</source>
+        <target>Retours client dont l&apos;autorisation est absente</target>
+      </trans-unit>
+      <trans-unit id="c6b30e17f19236d245e94444c0841e3ea57cff35" resname="Customer returns naming no sales point">
+        <source>Customer returns naming no sales point</source>
+        <target>Retours client ne nommant aucun point de vente</target>
+      </trans-unit>
+      <trans-unit id="01c20931fe7e6219b2789c434c4592298dc4b83f" resname="Committed customer returns with no stock movement behind them">
+        <source>Committed customer returns with no stock movement behind them</source>
+        <target>Retours client validés sans mouvement de stock derrière eux</target>
+      </trans-unit>
+      <trans-unit id="03b29340f2702187764bc722ef404004e0bb44e1" resname="Customer returns received with no employee recorded">
+        <source>Customer returns received with no employee recorded</source>
+        <target>Retours client réceptionnés sans employé enregistré</target>
+      </trans-unit>
+      <trans-unit id="87363d8a2ba96db85d81b5ab70b803b2bd13757c" resname="Return items whose return is missing">
+        <source>Return items whose return is missing</source>
+        <target>Articles de retour dont le retour est absent</target>
+      </trans-unit>
+      <trans-unit id="b7dc46dcdb3a0840ba80031b13b1ea3405993c93" resname="Return items whose fulfillment allocation is missing">
+        <source>Return items whose fulfillment allocation is missing</source>
+        <target>Articles de retour dont l&apos;allocation d&apos;exécution est absente</target>
+      </trans-unit>
+      <trans-unit id="da4e9d280c46e51637bf16ad5e23af54d55b3f2d" resname="Return items with a non-positive quantity">
+        <source>Return items with a non-positive quantity</source>
+        <target>Articles de retour avec une quantité non positive</target>
+      </trans-unit>
+      <trans-unit id="609dd6724da88b8818f576c2bfebd056fa553a4e" resname="Returned units that are not all accounted for by a disposition">
+        <source>Returned units that are not all accounted for by a disposition</source>
+        <target>Unités retournées qui ne sont pas toutes affectées à une destination</target>
+      </trans-unit>
+      <trans-unit id="c1ab3d090f96b8dba69d7a0b13bef55d3c26cfba" resname="Return items for more than was ever delivered">
+        <source>Return items for more than was ever delivered</source>
+        <target>Articles de retour portant sur plus que ce qui a été livré</target>
+      </trans-unit>
+      <trans-unit id="b6beeec1a45281ae1173593699fbb80175fab191" resname="Accepted return items with no location to put them in">
+        <source>Accepted return items with no location to put them in</source>
+        <target>Articles de retour acceptés sans emplacement où les ranger</target>
+      </trans-unit>
+      <trans-unit id="4323ae098df41690b19cceeba32b07bff1430914" resname="Quarantined return items sent to a location that is not quarantine">
+        <source>Quarantined return items sent to a location that is not quarantine</source>
+        <target>Articles de retour mis en quarantaine envoyés vers un emplacement qui n&apos;en est pas un</target>
+      </trans-unit>
+      <trans-unit id="d7587dfdf87e1a1e0cc1dd9327ea06e9ab4c073c" resname="Damaged return items sent to a location that is not for damage">
+        <source>Damaged return items sent to a location that is not for damage</source>
+        <target>Articles de retour endommagés envoyés vers un emplacement qui ne leur est pas destiné</target>
+      </trans-unit>
+      <trans-unit id="d810ef44f9344795f8d4449dc4cd693e3d861407" resname="Return items made sellable again with no completed inspection">
+        <source>Return items made sellable again with no completed inspection</source>
+        <target>Articles de retour redevenus vendables sans inspection achevée</target>
+      </trans-unit>
+      <trans-unit id="c59b78d70408e042c654b0f9947f9782e9001cba" resname="Return items made sellable again despite a critical finding">
+        <source>Return items made sellable again despite a critical finding</source>
+        <target>Articles de retour redevenus vendables malgré un constat critique</target>
+      </trans-unit>
+      <trans-unit id="b4798ca723d38482b0dc9bacf3c7ec862262694e" resname="Return inspections with an undeclared status">
+        <source>Return inspections with an undeclared status</source>
+        <target>Inspections de retour avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="0babd852c66c316df9c5bc631aeb0855e68d659c" resname="Return inspections with an undeclared decision">
+        <source>Return inspections with an undeclared decision</source>
+        <target>Inspections de retour avec une décision non déclarée</target>
+      </trans-unit>
+      <trans-unit id="b84f55e572ac5148835c58f5f6306f46ff437c7e" resname="Completed return inspections with no employee behind them">
+        <source>Completed return inspections with no employee behind them</source>
+        <target>Inspections de retour achevées sans employé derrière elles</target>
+      </trans-unit>
+      <trans-unit id="166333d57781300151d3db0d7ad1d25065b1c13d" resname="Return inspections whose return item is missing">
+        <source>Return inspections whose return item is missing</source>
+        <target>Inspections de retour dont l&apos;article de retour est absent</target>
+      </trans-unit>
+      <trans-unit id="35280a21016db71309b9f4fa9d28722196a194d6" resname="Inspection findings with a code outside the taxonomy">
+        <source>Inspection findings with a code outside the taxonomy</source>
+        <target>Constats d&apos;inspection avec un code hors taxonomie</target>
+      </trans-unit>
+      <trans-unit id="7785f1ea826335927d59f1a10d39b3e84d910846" resname="Return movements that do not add stock back">
+        <source>Return movements that do not add stock back</source>
+        <target>Mouvements de retour qui ne remettent pas de stock</target>
+      </trans-unit>
+      <trans-unit id="ac7f5b4d85bdcbd5caa2bb23cb103f8b05af7bca" resname="Return movements whose return item is missing">
+        <source>Return movements whose return item is missing</source>
+        <target>Mouvements de retour dont l&apos;article de retour est absent</target>
+      </trans-unit>
+      <trans-unit id="bd0d4d231a050c2d0fe2e98b7fadccff49cc07be" resname="Return movements not referenced as a customer return">
+        <source>Return movements not referenced as a customer return</source>
+        <target>Mouvements de retour non référencés comme retour client</target>
+      </trans-unit>
+      <trans-unit id="c6d95ab6540a313196cb3a13636b751181a20cc6" resname="Duplicate return movements for one item and disposition">
+        <source>Duplicate return movements for one item and disposition</source>
+        <target>Mouvements de retour en double pour un même article et une même destination</target>
+      </trans-unit>
+      <trans-unit id="69bb0c283d92144af150a99be7650f05fb0a56b1" resname="A sale movement that was reversed or deleted instead of offset">
+        <source>A sale movement that was reversed or deleted instead of offset</source>
+        <target>Un mouvement de vente contre-passé ou supprimé au lieu d&apos;être compensé</target>
+      </trans-unit>
+      <trans-unit id="c8c272c7f7403ec7d1c6d74f45f95403634427a4" resname="Settlement reversals with an undeclared type">
+        <source>Settlement reversals with an undeclared type</source>
+        <target>Contre-passations de règlement d&apos;un type non déclaré</target>
+      </trans-unit>
+      <trans-unit id="e1f783b481d2efd6f5cab84eda7a8ad485515e3a" resname="Settlement reversals with an undeclared status">
+        <source>Settlement reversals with an undeclared status</source>
+        <target>Contre-passations de règlement avec un statut non déclaré</target>
+      </trans-unit>
+      <trans-unit id="33f665f73302813425257bd3346f92c0ecf0e5a8" resname="Settlement reversals whose original settlement line is missing">
+        <source>Settlement reversals whose original settlement line is missing</source>
+        <target>Contre-passations de règlement dont la ligne de règlement d&apos;origine est absente</target>
+      </trans-unit>
+      <trans-unit id="a1772bd3adfda32e16ed24b0b91a6dc52b5c5d7b" resname="Settlement reversals whose amount is not quantity times unit price">
+        <source>Settlement reversals whose amount is not quantity times unit price</source>
+        <target>Contre-passations de règlement dont le montant n&apos;est pas la quantité multipliée par le prix unitaire</target>
+      </trans-unit>
+      <trans-unit id="33d3fb5e03a423d0a60904c5b4cce0371191fffd" resname="Settlement reversals priced at anything but the original line">
+        <source>Settlement reversals priced at anything but the original line</source>
+        <target>Contre-passations de règlement valorisées autrement que sur la ligne d&apos;origine</target>
+      </trans-unit>
+      <trans-unit id="796a3e482719f117d1c0950f34f05da2724a370b" resname="Settlement reversals for more than the line ever settled">
+        <source>Settlement reversals for more than the line ever settled</source>
+        <target>Contre-passations de règlement portant sur plus que ce que la ligne a jamais réglé</target>
+      </trans-unit>
+      <trans-unit id="7e032431430256c4e1b6e41e580b7db6cbbf8ec3" resname="More than one settlement reversal against the same return movement">
+        <source>More than one settlement reversal against the same return movement</source>
+        <target>Plus d&apos;une contre-passation de règlement sur le même mouvement de retour</target>
+      </trans-unit>
+      <trans-unit id="9355328db3252f3f87417c1bb7f4e468b63a6a8a" resname="Settlement reversals of a type that requires goods back, with none">
+        <source>Settlement reversals of a type that requires goods back, with none</source>
+        <target>Contre-passations de règlement d&apos;un type exigeant le retour de la marchandise, sans aucune</target>
+      </trans-unit>
+      <trans-unit id="f8ba5c2631e56897d45108a4619e5fce0f9928a4" resname="Approved settlement reversals with no approving employee">
+        <source>Approved settlement reversals with no approving employee</source>
+        <target>Contre-passations de règlement approuvées sans employé approbateur</target>
+      </trans-unit>
+      <trans-unit id="2d0e4d6cc310a5dda659570db4db71e6e7372c24" resname="A credit settled on the very statement it reverses">
+        <source>A credit settled on the very statement it reverses</source>
+        <target>Un avoir réglé sur le relevé même qu&apos;il contre-passe</target>
+      </trans-unit>
+      <trans-unit id="7843b87811e96ebc4c68f28b9e9514a525c31ce3" resname="Reversal code that edits or deletes the event it reverses">
+        <source>Reversal code that edits or deletes the event it reverses</source>
+        <target>Code de contre-passation qui modifie ou supprime l&apos;événement qu&apos;il contre-passe</target>
+      </trans-unit>
+      <trans-unit id="869d8e26a4d70daa8221c579383ac061c451fda9" resname="A path that would refund without a person deciding">
+        <source>A path that would refund without a person deciding</source>
+        <target>Un chemin qui rembourserait sans décision humaine</target>
+      </trans-unit>
+      <trans-unit id="247a43c6bd4fe3d46048b9af745c0230644b9f87" resname="Reversal code using float arithmetic on money">
+        <source>Reversal code using float arithmetic on money</source>
+        <target>Code de contre-passation faisant de l&apos;arithmétique flottante sur de l&apos;argent</target>
+      </trans-unit>
+      <trans-unit id="9204523b0e238ce1ad1f2a17c0858edeb1180e3c" resname="Reversal code storing customer personal data">
+        <source>Reversal code storing customer personal data</source>
+        <target>Code de contre-passation stockant des données personnelles de client</target>
+      </trans-unit>
+      <trans-unit id="587b6967f42b2ed36318727767dc3c71aaaf59aa" resname="A reversal triggered by an order status rather than by a decision">
+        <source>A reversal triggered by an order status rather than by a decision</source>
+        <target>Une contre-passation déclenchée par un statut de commande plutôt que par une décision</target>
+      </trans-unit>
+      <trans-unit id="d20795cb73ed36b4dd3a4b313e9356b533cb802f" resname="Cancellations can still be recorded outside the decision service">
+        <source>Cancellations can still be recorded outside the decision service</source>
+        <target>Des annulations peuvent encore être enregistrées hors du service de décision</target>
+      </trans-unit>
+      <trans-unit id="e333fec6f7597678837e980a87c6cb2d0c211274" resname="A seller selector inside the cancellation capture path">
+        <source>A seller selector inside the cancellation capture path</source>
+        <target>Un sélecteur de vendeur dans le chemin de saisie de l&apos;annulation</target>
+      </trans-unit>
+      <trans-unit id="32028cb9a1ec9c014d93cb9337a82fade1b4f673" resname="The capture screen offers the responsible party as a choice">
+        <source>The capture screen offers the responsible party as a choice</source>
+        <target>L&apos;écran de saisie propose la partie responsable comme un choix</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
