@@ -285,12 +285,16 @@ body.lang-rtl .cooperativemaker-card:hover .cooperativemaker-card__more .cl-arr 
    .twiza-home design system; everything below is scoped under .coop-landing.
    ===================================================================== */
 
-/* neutralise the default PS content "card" frame so full-bleed sections are clean */
-#module-cooperativemaker-list #content.page-content{
+/* neutralise the default PS content "card" frame so full-bleed sections are clean.
+   The body id is the CONTROLLER's, so it moved when these two pages left the
+   cooperativemaker module: `#module-cooperativemaker-list` matched nothing any
+   more and the panel came back — a 21px white rounded sliver above the hero on
+   all 197 pages, a 20px gutter each side, 33px of white at the foot. */
+#module-twizasolidarity-cooperatives #content.page-content{
   padding:0; margin:0; border:0; border-radius:0; box-shadow:none; background:transparent; overflow:visible;
 }
-#module-cooperativemaker-list #main{ margin:0; }
-#module-cooperativemaker-list #wrapper{ padding-top:0; }
+#module-twizasolidarity-cooperatives #main{ margin:0; }
+#module-twizasolidarity-cooperatives #wrapper{ padding-top:0; }
 
 .coop-landing{ margin:0; }
 .coop-landing .cl-ic{ width:100%; height:100%; display:block; }
@@ -577,14 +581,14 @@ body.lang-rtl .coop-landing .cl-repfoot__col:last-child .cl-mini{ flex-direction
 
 /* Classic wraps page_content in `#content.page-content.card`, a bordered white
    panel — the full-bleed bands inside it drew a box within a box. Same
-   neutralisation the list page needs. */
-#module-cooperativemaker-detail #content.page-content{
+   neutralisation the list page needs, and the same body-id move. */
+#module-twizasolidarity-cooperative #content.page-content{
   padding:0; margin:0; border:0; border-radius:0; box-shadow:none; background:transparent; overflow:visible;
 }
-#module-cooperativemaker-detail #main{ margin:0; }
-#module-cooperativemaker-detail #wrapper{ padding-top:0; }
+#module-twizasolidarity-cooperative #main{ margin:0; }
+#module-twizasolidarity-cooperative #wrapper{ padding-top:0; }
 /* the layout still emits the (now empty) footer element */
-#module-cooperativemaker-detail .page-footer{ margin:0; }
+#module-twizasolidarity-cooperative .page-footer{ margin:0; }
 
 .coop-detail .cd-ic{ width:100%; height:100%; display:block; }
 .coop-detail .cd-arr{ width:18px; height:18px; flex:none; }

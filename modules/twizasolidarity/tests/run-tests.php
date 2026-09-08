@@ -34448,4 +34448,67 @@ function (TestRunner $r) {
     $r->assertSame(4, substr_count($core, 'tabAccess'),
         'AdminController still mentions the property only inside access()');
 });
+$r->test('895. Every body-id in the front stylesheet names a controller that exists',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  A BODY ID IS THE CONTROLLER'S ADDRESS, AND IT MOVES WITH IT.      │
+       │                                                                    │
+       │  PrestaShop writes `module-<module>-<controller>` into <body id>.  │
+       │  The directory pages were born in a module called cooperativemaker │
+       │  and their stylesheet still asked for `#module-cooperativemaker-   │
+       │  list` and `#module-cooperativemaker-detail`. When the pages moved │
+       │  here the ids became `#module-twizasolidarity-cooperatives` and    │
+       │  `-cooperative`, so both blocks matched nothing.                   │
+       │                                                                    │
+       │  What those blocks did was cancel classic's `#content.page-content │
+       │  .card` panel. Without them the panel came back under the module's │
+       │  full-bleed bands: a 21px white rounded sliver between the header  │
+       │  and the hero, a 20px gutter down each side, 33px of white at the  │
+       │  foot — on all 197 public pages, in both languages. Nothing threw. │
+       │  A dead selector is silent by construction, which is why the check │
+       │  has to be here rather than in a rendered assertion.               │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $css = (string) file_get_contents(_PS_MODULE_DIR_ . 'twizasolidarity/views/css/directory.css');
+    $r->assert($css !== '', 'the directory stylesheet is readable');
+
+    /* ADR-165 in its other form: the comment above the fixed block names the
+       dead id, because that is what makes the block understandable. Scan the
+       declarations, not the prose. */
+    $rules = (string) preg_replace('#/\*.*?\*/#s', '', $css);
+
+    $found = preg_match_all('/#module-([a-z0-9]+)-([a-z0-9]+)\b/', $rules, $m, PREG_SET_ORDER);
+    $r->assert($found > 0, 'it targets pages by body id (' . $found . ' selectors)');
+
+    $seen = [];
+    foreach ($m as $hit) {
+        $id = '#module-' . $hit[1] . '-' . $hit[2];
+        if (isset($seen[$id])) {
+            continue;
+        }
+        $seen[$id] = true;
+
+        $r->assertSame('twizasolidarity', $hit[1],
+            $id . ' names this module, not one the pages have left');
+
+        $r->assert(is_file(_PS_MODULE_DIR_ . 'twizasolidarity/controllers/front/' . $hit[2] . '.php'),
+            $id . ' names a front controller that exists');
+    }
+
+    /* And the two full-bleed pages still cancel the panel. A page whose first
+       child is a band running edge to edge cannot sit inside a bordered card. */
+    foreach (['cooperatives', 'cooperative'] as $ctrl) {
+        $needle = '#module-twizasolidarity-' . $ctrl . ' #content.page-content{';
+        $at = strpos($rules, $needle);
+        $r->assert($at !== false, $ctrl . ' cancels classic\'s content panel');
+
+        if ($at !== false) {
+            $block = substr($rules, $at, (int) strpos($rules, '}', $at) - $at);
+            foreach (['padding:0', 'border:0', 'border-radius:0', 'background:transparent'] as $decl) {
+                $r->assert(strpos($block, $decl) !== false,
+                    $ctrl . ' cancels the panel\'s ' . $decl);
+            }
+        }
+    }
+});
 exit($r->summary());
