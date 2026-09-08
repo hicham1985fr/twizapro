@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Domain\Offer;
 
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
+use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 
 final class OfferValidator
@@ -179,6 +180,29 @@ final class OfferValidator
         $supplyMode = isset($data['default_supply_mode']) ? (string) $data['default_supply_mode'] : '';
         if (!SupplyMode::isValid($supplyMode)) {
             $errors[] = 'Unknown supply mode.';
+        }
+
+        /* ── fulfilment execution mode ──────────────────────────────────
+           A DIFFERENT QUESTION FROM THE SUPPLY MODE, AND WITH NO DEFAULT.
+
+           The supply mode says how TWIZA obtains the goods; this says who
+           ships them to the customer. `FulfilmentExecutionMode::hasDefault()`
+           is false on purpose: a blank must stay blank rather than enrol a
+           cooperative in an operational obligation nobody discussed.
+
+           So an absent or empty value is accepted here — it records that
+           nothing was declared — and only a value that is present and wrong
+           is an error. What refuses an undeclared offer is the allocator,
+           at the moment it would act on it, and it says so by name. */
+        if (array_key_exists('fulfilment_execution_mode', $data)) {
+            $executionMode = $data['fulfilment_execution_mode'];
+
+            if ($executionMode !== null && $executionMode !== ''
+                && !FulfilmentExecutionMode::isCoherentWithSupplyMode(
+                    (string) $executionMode, $supplyMode)
+            ) {
+                $errors[] = 'Unknown fulfilment execution mode.';
+            }
         }
 
         /* ── status and eligibility ── */
