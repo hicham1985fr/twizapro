@@ -34587,6 +34587,45 @@ function (TestRunner $r) {
         'every check that runs has a label rather than printing its key'
         . ($unlabelled ? ' (' . implode(', ', array_slice(array_keys($unlabelled), 0, 3)) . '…)' : ''));
 
+    /* ── AND EVERY CHECK THAT IS DEFINED IS ACTUALLY RUN ──
+       The other direction, and it is silent in the opposite way: a method
+       that builds a check and is never called from runAll() costs nothing,
+       breaks nothing, and reports nothing. The count on the health page just
+       goes down by one. This module already learned that once — there is a
+       check named for it in the simulation-policy family — so the lesson is
+       generalised here rather than left to the next family to relearn.
+
+       Every private method that emits a key must be referenced somewhere in
+       its own file, which is what runAll() does with it. */
+    $orphans = [];
+    foreach ($repositories as $path) {
+        $body = (string) file_get_contents($path);
+        $name = basename($path);
+
+        if (!preg_match_all('/private function ([a-zA-Z0-9_]+)\\(/', $body, $methods)) {
+            continue;
+        }
+
+        foreach ($methods[1] as $method) {
+            $at = strpos($body, 'private function ' . $method . '(');
+            $next = strpos($body, '    private function ', $at + 10);
+            $block = $next === false ? substr($body, $at) : substr($body, $at, $next - $at);
+
+            /* Only methods that name a check. A helper is not a check. */
+            if (!preg_match('/(?:static)?[Rr]esult\\(\\s*\x27[a-z0-9_]+\x27/', $block)) {
+                continue;
+            }
+
+            if (substr_count($body, '$this->' . $method . '(') === 0) {
+                $orphans[] = $name . '::' . $method . '()';
+            }
+        }
+    }
+
+    $r->assertSame(0, count($orphans),
+        'every check that is defined is also run'
+        . ($orphans ? ' (' . implode(', ', array_slice($orphans, 0, 3)) . '…)' : ''));
+
     $catalogues = [
         'French' => $base . 'translations/fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
         'Arabic' => $base . 'translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf',

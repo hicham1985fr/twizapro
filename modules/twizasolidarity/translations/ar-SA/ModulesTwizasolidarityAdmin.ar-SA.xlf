@@ -9357,6 +9357,10 @@
         <source>Sign-in invitation sent</source>
         <target>أُرسلت دعوة الدخول</target>
       </trans-unit>
+      <trans-unit id="ab0889048c65e398bfdb4703660f2196f71ddcbf" resname="Memberships nobody can sign in to — a placeholder address or a switched-off customer">
+        <source>Memberships nobody can sign in to — a placeholder address or a switched-off customer</source>
+        <target>عضويات لا يستطيع أحد الدخول إليها — عنوان نائب أو زبون معطَّل</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

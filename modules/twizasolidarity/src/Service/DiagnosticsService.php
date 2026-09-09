@@ -910,6 +910,7 @@ class DiagnosticsService
             'parity_snapshot_negative_shop_quantity' => 'PrestaShop publishing a negative quantity',
             /* SSP-1 — cooperative identity and tenant authorization. */
             'access_customer_missing' => 'Cooperative memberships whose PrestaShop customer is gone',
+            'access_membership_not_reachable' => 'Memberships nobody can sign in to — a placeholder address or a switched-off customer',
             'access_cooperative_missing' => 'Cooperative memberships whose cooperative no longer exists',
             'access_invalid_role' => 'Cooperative memberships carrying a role this version does not know',
             'access_customer_multiple_active_memberships' => 'Customers holding more than one active cooperative membership',

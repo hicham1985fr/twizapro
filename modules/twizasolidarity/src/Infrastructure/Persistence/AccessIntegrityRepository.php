@@ -63,6 +63,7 @@ final class AccessIntegrityRepository
             $this->activeMembershipToIneligibleCooperative(),
             $this->revokedButStillActive(),
             $this->grantWithoutEmployee(),
+            $this->membershipNotReachable(),
             $this->auditEventsWithUnknownAction(),
             /* ── SSP-2 ── */
             $this->cardinalityGuardMissing(),
@@ -360,6 +361,43 @@ final class AccessIntegrityRepository
     }
 
     /* ═══════════════════════ The checks ═══════════════════════ */
+
+    /**
+     * A membership nobody can sign in to.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  A TENANT LINK IS NOT AN ACCOUNT, AND THIS IS THE DIFFERENCE.    │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * 194 of the 196 memberships pointed at a customer whose address ended
+     * in `.invalid` — the TLD reserved so that nothing can ever resolve —
+     * with `active = 0`. Every other check on this screen passed on those
+     * rows, because the row itself was perfect: the customer existed, the
+     * cooperative existed, the role was valid, an employee had granted it.
+     *
+     * A WARNING and not an error. Nothing is corrupt — this is work that
+     * has not been done yet, and it goes down by one every time somebody
+     * is invited.
+     */
+    private function membershipNotReachable(): array
+    {
+        $from = 'FROM `' . _DB_PREFIX_ . CooperativeUserRepository::TABLE . '` u
+                 INNER JOIN `' . _DB_PREFIX_ . 'customer` c ON c.`id_customer` = u.`id_customer`
+                 WHERE u.`active` = 1 AND u.`revoked_at` IS NULL
+                   AND c.`deleted` = 0
+                   AND (c.`active` = 0
+                        OR c.`email` LIKE \'%.invalid\'
+                        OR c.`email` LIKE \'%.test\'
+                        OR c.`email` LIKE \'%.example\'
+                        OR c.`email` LIKE \'%.localhost\')';
+
+        return $this->result(
+            'access_membership_not_reachable', self::SEVERITY_WARNING,
+            'SELECT COUNT(*) ' . $from,
+            /* The membership id, never the address (SSP-2 §2). */
+            'SELECT u.`id_ts_cooperative_user` ' . $from . ' ORDER BY u.`id_ts_cooperative_user`'
+        );
+    }
 
     /** A membership pointing at a customer PrestaShop no longer has. */
     private function customerMissing(): array
