@@ -497,6 +497,15 @@ class SchemaInstaller
         '32' => [
             'ts_allocation_decision',
         ],
+        /* Schema 33 — partner kind. THE FIRST SCHEMA VERSION THAT OWNS NO
+           TABLE: it adds one column to ts_cooperative, because 196 public
+           pages were calling every partner a cooperative and 76 of them had
+           never said they were one. The empty list is the honest entry — the
+           registry maps versions to the tables they introduce, and this one
+           introduces none. Leaving 33 out entirely would make the map stop at
+           32 while SCHEMA_VERSION says 33, which is the drift the map exists
+           to catch. */
+        '33' => [],
     ];
 
     /** @var \Db */
