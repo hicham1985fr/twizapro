@@ -163,6 +163,7 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
            cooperative with something to show rather than the next id along. */
         $rows = Db::getInstance()->executeS(
             'SELECT c.`id_ts_cooperative` AS id_cooperative, 0 AS id_territoire,
+                    c.`partner_kind`,
                     COALESCE(NULLIF(TRIM(cl.`display_name`), \'\'), c.`legal_name`) AS name,
                     cl.`short_description` AS description,
                     COUNT(o.`id_ts_cooperative_product_offer`) AS n

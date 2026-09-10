@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Directory;
 
+use Twiza\Solidarity\Domain\Cooperative\PartnerKind;
+
 class CooperativeDirectoryService
 {
     const CONFIG_LANDING = 'TS_DIRECTORY_LANDING';
@@ -65,6 +67,7 @@ class CooperativeDirectoryService
     {
         $rows = \Db::getInstance()->executeS(
             'SELECT c.`id_ts_cooperative` AS id_cooperative, 0 AS id_territoire, c.`active`,
+                    c.`partner_kind`,
                     COALESCE(NULLIF(TRIM(cl.`display_name`), \'\'), c.`legal_name`) AS name,
                     cl.`short_description` AS description
                FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
@@ -506,6 +509,16 @@ class CooperativeDirectoryService
             $row['territoire_name'] = self::HIDE_TERRITOIRE_BADGE
                 ? ''
                 : self::getTerritoireName((int) $row['id_territoire']);
+            /* What this partner IS, and the eyebrow its page prints.
+               196 pages said « Coopérative partenaire » from a literal in the
+               template; 76 of those partners never declared that anywhere.
+               An unknown or absent kind resolves to the neutral label rather
+               than to the flattering one. */
+            $row['partner_kind'] = PartnerKind::isValid($row['partner_kind'] ?? null)
+                ? (string) $row['partner_kind']
+                : PartnerKind::UNSPECIFIED;
+            $row['partner_label'] = $this->t(PartnerKind::label($row['partner_kind']));
+            $row['partner_makes_it'] = PartnerKind::makesWhatItSells($row['partner_kind']);
             $row['url'] = $this->getCooperativeUrl($row);
         }
         unset($row);

@@ -62,3 +62,11 @@ $_MODULE['<{twizasolidarity}prestashop>twizasolidarity_d6ac69d202918717c88388b63
 $_MODULE['<{twizasolidarity}prestashop>twizasolidarity_1a9d2e66a278bc6cd1232d45e27c23e9'] = '%d تعاونية وحرفياً شركاء TWIZA، مهاراتهم وإبداعاتهم.';
 $_MODULE['<{twizasolidarity}prestashop>twizasolidarity_3acccfe08dd85dff24d4ad006bc3af19'] = '%1$s: %2$d إبداعاً معروضاً للبيع على TWIZA.';
 $_MODULE['<{twizasolidarity}prestashop>twizasolidarity_e24169f217a08505bc56cf3b33f0b6d6'] = '%s، تعاونية شريكة لـTWIZA.';
+
+/* Partner kind — the eyebrow on a partner page. Five labels rather than the
+   one literal that used to be printed on all 196, whatever the partner was. */
+$_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_6a89873ad25c0c05e61b10f19b53a682'] = 'شريك تويزا';  // unspecified
+$_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_d81f2accbd7c8e550f8c2011a0e4858c'] = 'تعاونية شريكة';  // production_unit
+$_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_6e484e22dd3667dce638751c75aabf59'] = 'حرفي شريك';  // artisan
+$_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_428a8de9b6eedad7d08fe3769588f0fa'] = 'جمعية شريكة';  // association
+$_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_cf51872e4590fbd4d4b66d80600d4529'] = 'شريك موزِّع';  // reseller

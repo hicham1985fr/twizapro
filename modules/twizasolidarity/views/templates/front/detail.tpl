@@ -60,7 +60,10 @@
         </aside>
 
         <div class="cd-id__text">
-          <span class="eyebrow cd-diamond">{l s='Coopérative partenaire' mod='twizasolidarity'}</span>
+          {* The eyebrow used to be this literal, on all 196 pages. 76 of those
+             partners never declared they were a cooperative — the label now
+             follows what the record says, and says nothing when nobody has. *}
+          <span class="eyebrow cd-diamond">{$cooperative.partner_label|escape:'html':'UTF-8'}</span>
           <h1>{$cooperative.name|escape:'html':'UTF-8'}</h1>
 
           {if !empty($cooperative.territoire_name)}
