@@ -318,6 +318,17 @@
           </select>
         </div>
         <div class="col-lg-3">
+          {* What this partner IS. 76 of the 196 have never said, and their
+             page says nothing rather than calling them a cooperative. *}
+          <label>{l s='Kind of partner' d='Modules.Twizasolidarity.Admin'}</label>
+          <select class="form-control" name="partner_kind">
+            {foreach from=$ts_kinds item=k}
+              <option value="{$k.value|escape:'html':'UTF-8'}"{if ($ts_edit && $ts_edit.partner_kind == $k.value) || (!$ts_edit && $ts_default_kind == $k.value)} selected="selected"{/if}>{$k.label|escape:'html':'UTF-8'}</option>
+            {/foreach}
+          </select>
+          <p class="help-block">{l s='Shown above the name on the public page. Leave « Partenaire TWIZA » until you know.' d='Modules.Twizasolidarity.Admin'}</p>
+        </div>
+        <div class="col-lg-3">
           <label>{l s='Verification' d='Modules.Twizasolidarity.Admin'}</label>
           <select class="form-control" name="verification_status">
             {foreach from=$ts_verifications item=v}

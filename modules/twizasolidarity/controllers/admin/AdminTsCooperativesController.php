@@ -15,6 +15,7 @@
  */
 
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
+use Twiza\Solidarity\Domain\Cooperative\PartnerKind;
 use Twiza\Solidarity\Domain\Cooperative\CooperativeValidator;
 use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
@@ -217,6 +218,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             'longitude' => Tools::getValue('longitude'),
             'status' => (string) Tools::getValue('status'),
             'verification_status' => (string) Tools::getValue('verification_status'),
+            'partner_kind' => (string) Tools::getValue('partner_kind', PartnerKind::UNSPECIFIED),
             'active' => (bool) Tools::getValue('active'),
             'external_source' => Tools::getValue('external_source'),
             'external_id' => Tools::getValue('external_id'),
@@ -414,6 +416,14 @@ class AdminTsCooperativesController extends ModuleAdminController
             $verifications[] = ['value' => $value, 'label' => $this->module->t($label)];
         }
 
+        /* The kind is a DECLARATION, so the list opens on the value that says
+           nobody has made one — a partner nobody classified must not silently
+           acquire a legal form from a dropdown's first entry. */
+        $kinds = [];
+        foreach (PartnerKind::labels() as $value => $label) {
+            $kinds[] = ['value' => $value, 'label' => $this->module->t($label)];
+        }
+
         $sources = [];
         foreach (ExternalLink::knownSources() as $source) {
             $sources[] = ['value' => $source, 'label' => $source];
@@ -445,6 +455,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             'ts_cities' => $this->geography->listCities($idLang),
             'ts_statuses' => $statuses,
             'ts_verifications' => $verifications,
+            'ts_kinds' => $kinds,
             'ts_sources' => $sources,
             'ts_filters' => $filters,
             'ts_edit' => $edit,
@@ -455,6 +466,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
             'ts_default_status' => CooperativeStatus::default(),
             'ts_default_verification' => VerificationStatus::default(),
+            'ts_default_kind' => PartnerKind::UNSPECIFIED,
         ]);
 
         return $this->context->smarty->fetch(

@@ -35050,4 +35050,110 @@ function (TestRunner $r) {
         }
     }
 });
+$r->test('901. A partner page says what the partner is, and nothing when nobody has said',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  196 PAGES CALLED EVERY PARTNER A COOPERATIVE.                     │
+       │                                                                    │
+       │  The eyebrow was a literal in detail.tpl. 76 of those partners      │
+       │  never say « coopérative » anywhere in the name they registered    │
+       │  under — Soufiane Bronze, Dar Fonoun, YEMMA CRAFT, KILIM MAROCAIN. │
+       │  On a marketplace whose whole proposition is authenticity, that is │
+       │  the one cheap lie the brand cannot afford, and TWIZA's own        │
+       │  partner contract forbids it in the reseller clause.               │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $kind = '\Twiza\Solidarity\Domain\Cooperative\PartnerKind';
+
+    /* ── the vocabulary ── */
+    $r->assertSame('unspecified', $kind::UNSPECIFIED, 'the honest starting value is named');
+    $r->assert($kind::isValid($kind::UNSPECIFIED), 'and it is a declared value');
+    $r->assertSame(5, count($kind::all()), 'five kinds — not one per business role');
+
+    /* Vocabulary for a role the module refuses to operate would be a value
+       that can be stored and never honoured. §3 of SSP_BOUNDARIES excludes
+       commission; SSP-2 forbids facing the buyer. */
+    foreach (['referrer', 'aggregator', 'exhibitor', 'operator_partner'] as $absent) {
+        $r->assert(!$kind::isValid($absent),
+            'no vocabulary for the commission role "' . $absent . '"');
+    }
+
+    /* ── the neutral label is the fallback for everything unknown ── */
+    $r->assertSame('Partenaire TWIZA', $kind::label($kind::UNSPECIFIED),
+        'an undeclared partner is a partner, not a cooperative');
+    $r->assertSame('Partenaire TWIZA', $kind::label('something_else'),
+        'and so is one carrying a value this version does not know');
+    $r->assertSame('Partenaire TWIZA', $kind::label(null), 'and one carrying nothing');
+    $r->assertSame('Coopérative partenaire', $kind::label($kind::PRODUCTION_UNIT),
+        'a declared cooperative still reads as one');
+
+    /* ── a reseller does not make what it sells ── */
+    $r->assert(!$kind::makesWhatItSells($kind::RESELLER),
+        'a reseller is never presented as the maker');
+    $r->assert(!$kind::makesWhatItSells($kind::UNSPECIFIED),
+        'and neither is a partner nobody has classified');
+    foreach ($kind::producing() as $maker) {
+        $r->assert($kind::makesWhatItSells($maker), $maker . ' does make what it sells');
+    }
+
+    /* ── reading a legal form out of a legal name is quoting, not guessing ── */
+    $r->assertSame($kind::PRODUCTION_UNIT, $kind::declaredByLegalName('Coopérative Al Qods'),
+        'a name that declares « coopérative » is that partner saying so');
+    $r->assertSame($kind::PRODUCTION_UNIT, $kind::declaredByLegalName('COOPERATIVE TIFAOUINE'),
+        'whatever the case or the accent');
+    $r->assertSame($kind::PRODUCTION_UNIT, $kind::declaredByLegalName('تعاونية النور'),
+        'and in Arabic, which is this shop\'s default language');
+    $r->assertSame($kind::ASSOCIATION, $kind::declaredByLegalName('Association Dar Al Ma allama'),
+        'an association declares itself too');
+
+    /* And it refuses to guess, which is the whole point. */
+    foreach (['Soufiane Bronze', 'Dar Fonoun', 'KILIM MAROCAIN', 'Tazrart Tapis', ''] as $silent) {
+        $r->assert($kind::declaredByLegalName($silent) === null,
+            '"' . $silent . '" declares nothing, so nothing is claimed for it');
+    }
+
+    /* ── the template no longer asserts it ── */
+    $template = (string) file_get_contents($base . 'views/templates/front/detail.tpl');
+
+    $r->assert(strpos($template, '$cooperative.partner_label') !== false,
+        'the eyebrow reads the record');
+    $r->assert(strpos($template, "s='Coop" . "érative partenaire'") === false,
+        'and the literal that was printed on all 196 pages is gone');
+
+    /* ── the label is computed once, where every other view field is ── */
+    $service = (string) file_get_contents(
+        $base . 'src/Application/Directory/CooperativeDirectoryService.php');
+
+    $r->assert(strpos($service, "\$row['partner_label']") !== false,
+        'the directory service builds the label');
+    $r->assert(strpos($service, 'PartnerKind::isValid') !== false,
+        'and normalises an unknown stored value before using it');
+    $r->assert(strpos($service, 'c.`partner_kind`') !== false,
+        'and the column is actually selected — a missing one would read as unspecified for all 196');
+
+    /* ── absent is not invalid ── */
+    $validator = (string) file_get_contents($base . 'src/Domain/Cooperative/CooperativeValidator.php');
+    $r->assert(strpos($validator, 'PartnerKind::isValid') !== false,
+        'an unknown kind is refused at the form');
+    $r->assert(strpos($validator, 'PartnerKind::UNSPECIFIED') !== false,
+        'while an absent one falls back rather than failing');
+
+    /* ── the schema knows about it, in both places a fresh install reads ── */
+    $sql = (string) file_get_contents($base . 'sql/install.sql');
+    $r->assert(strpos($sql, '`partner_kind` VARCHAR(24) NOT NULL') !== false,
+        'a fresh install creates the column');
+    $r->assert(strpos($sql, "DEFAULT 'unspecified'") !== false,
+        'defaulting to the value that claims nothing');
+
+    $upgrade = $base . 'upgrade/upgrade-1.23.0.php';
+    $r->assert(is_file($upgrade), 'and an existing install has a migration to it');
+
+    /* The migration must not be the thing that invents a legal form. */
+    $migration = (string) file_get_contents($upgrade);
+    $r->assert(strpos($migration, 'declaredByLegalName') !== false,
+        'the seed reads the declaration');
+    $r->assert(strpos($migration, 'PartnerKind::ARTISAN') === false,
+        'and never assigns a kind nobody declared');
+});
 exit($r->summary());

@@ -9361,6 +9361,38 @@
         <source>Memberships nobody can sign in to — a placeholder address or a switched-off customer</source>
         <target>عضويات لا يستطيع أحد الدخول إليها — عنوان نائب أو زبون معطَّل</target>
       </trans-unit>
+      <trans-unit id="bacc941311935149063e738e08046742d8eba726" resname="Kind of partner">
+        <source>Kind of partner</source>
+        <target>نوع الشريك</target>
+      </trans-unit>
+      <trans-unit id="0c09512ea682d3c326e6b46ac0d450991706dd36" resname="Shown above the name on the public page. Leave « Partenaire TWIZA » until you know.">
+        <source>Shown above the name on the public page. Leave « Partenaire TWIZA » until you know.</source>
+        <target>يُعرض فوق الاسم في الصفحة العمومية. اترك «شريك تويزا» ما دمت لا تعرف.</target>
+      </trans-unit>
+      <trans-unit id="d793789403ee675dd4961cc29c9f2736f5912431" resname="Unknown partner kind.">
+        <source>Unknown partner kind.</source>
+        <target>نوع شريك مجهول.</target>
+      </trans-unit>
+      <trans-unit id="c257cb34144cf2bdee9604a80a513587cc8c3b25" resname="Partenaire TWIZA">
+        <source>Partenaire TWIZA</source>
+        <target>شريك تويزا</target>
+      </trans-unit>
+      <trans-unit id="0c0374e037cc176b12d6d9c6206514e6fa37c936" resname="Coopérative partenaire">
+        <source>Coopérative partenaire</source>
+        <target>تعاونية شريكة</target>
+      </trans-unit>
+      <trans-unit id="17ef642f9fd5d09ca01b82675d9bdafeb2bd42ce" resname="Artisan partenaire">
+        <source>Artisan partenaire</source>
+        <target>حرفي شريك</target>
+      </trans-unit>
+      <trans-unit id="e8c64a17648bf290e0ff1ea1dd65015e13e4f03e" resname="Association partenaire">
+        <source>Association partenaire</source>
+        <target>جمعية شريكة</target>
+      </trans-unit>
+      <trans-unit id="eba30adb29b514fa7657453206397a058c340a73" resname="Partenaire distributeur">
+        <source>Partenaire distributeur</source>
+        <target>شريك موزِّع</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

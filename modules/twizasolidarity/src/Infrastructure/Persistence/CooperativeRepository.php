@@ -15,6 +15,8 @@
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Cooperative\PartnerKind;
+
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
 use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
 
@@ -321,6 +323,7 @@ class CooperativeRepository
             'id_ts_geo_region' => (int) $data['id_ts_geo_region'],
             'status' => pSQL((string) $data['status']),
             'verification_status' => pSQL((string) $data['verification_status']),
+            'partner_kind' => pSQL((string) ($data['partner_kind'] ?? PartnerKind::UNSPECIFIED)),
             'active' => !empty($data['active']) ? 1 : 0,
             'external_source' => $external['source'] === null ? null : pSQL($external['source']),
             'external_id' => $external['id'],

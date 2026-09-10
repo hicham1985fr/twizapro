@@ -106,6 +106,18 @@ class CooperativeValidator
             $errors[] = 'Unknown verification status.';
         }
 
+        /* A kind the code does not know would be stored and then resolve to
+           the neutral label forever, silently. Refuse it at the form. */
+        /* ABSENT IS NOT INVALID. A caller that says nothing about the kind is
+           saying nobody has declared one, which is exactly UNSPECIFIED. Only a
+           value the vocabulary does not know is refused. */
+        $kind = isset($data['partner_kind']) && $data['partner_kind'] !== ''
+            ? (string) $data['partner_kind']
+            : PartnerKind::UNSPECIFIED;
+        if (!PartnerKind::isValid($kind)) {
+            $errors[] = 'Unknown partner kind.';
+        }
+
         /* ── active only in an activatable status ── */
         $active = !empty($data['active']);
         if ($active && CooperativeStatus::isValid($status) && !CooperativeStatus::canBeActive($status)) {
