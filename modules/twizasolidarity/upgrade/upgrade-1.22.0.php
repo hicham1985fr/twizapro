@@ -46,6 +46,7 @@ function upgrade_module_1_22_0($module): bool
     $moduleVersion = '1.22.0';
 
     $db = Db::getInstance();
+    $logger = new Logger();
     $prefix = _DB_PREFIX_;
     $engine = defined('_MYSQL_ENGINE_') ? _MYSQL_ENGINE_ : 'InnoDB';
 
@@ -81,7 +82,7 @@ function upgrade_module_1_22_0($module): bool
     ) ENGINE=' . $engine . ' DEFAULT CHARSET=utf8mb4;';
 
     if (!$db->execute($sql)) {
-        Logger::error('twizasolidarity 1.22.0: ts_allocation_decision could not be created.');
+        $logger->error('twizasolidarity 1.22.0: ts_allocation_decision could not be created.');
 
         return false;
     }
@@ -102,7 +103,7 @@ function upgrade_module_1_22_0($module): bool
     if (!$versions->hasVersion($targetSchema)
         && !$versions->record($targetSchema, $moduleVersion,
             'P17-E4 — the operational allocation decision record')) {
-        Logger::error('twizasolidarity 1.22.0: the schema version could not be recorded.');
+        $logger->error('twizasolidarity 1.22.0: the schema version could not be recorded.');
 
         return false;
     }
