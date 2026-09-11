@@ -9593,6 +9593,18 @@
         <source>Partially completed</source>
         <target>مكتمل جزئيًّا</target>
       </trans-unit>
+      <trans-unit id="0684ef11f2140f4f81264ffa1c0feea379757b58" resname="Baskets holding the same article twice">
+        <source>Baskets holding the same article twice</source>
+        <target>سلّات تحتوي السلعة نفسها مرتين</target>
+      </trans-unit>
+      <trans-unit id="b9df51a78be2baea1da84d40f5d8b9bf83cffd46" resname="Baskets with more lines than a basket may hold">
+        <source>Baskets with more lines than a basket may hold</source>
+        <target>سلّات أسطرها أكثر مما تسمح به السلّة</target>
+      </trans-unit>
+      <trans-unit id="60d466584304e33d3bc75511dc9f7dfcfd21ef39" resname="Reservations holding the same article twice">
+        <source>Reservations holding the same article twice</source>
+        <target>حجوزات تحتوي السلعة نفسها مرتين</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

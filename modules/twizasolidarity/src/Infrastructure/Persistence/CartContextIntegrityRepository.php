@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Application\Cart\CartPlanService;
 use Twiza\Solidarity\Domain\Cart\AttachmentFailure;
 use Twiza\Solidarity\Domain\Cart\AttachmentStatus;
 use Twiza\Solidarity\Domain\Cart\CartContextStatus;
@@ -95,12 +96,31 @@ final class CartContextIntegrityRepository
                  LEFT JOIN `' . $p . '` pl ON pl.`id_ts_cart_context` = ctx.`id_ts_cart_context`
                  WHERE pl.`id_ts_cart_item_plan` IS NULL', 'ctx.`id_ts_cart_context`'),
 
-            /* 2 — the quick-order limitation, enforced. One context, one line. */
-            /* 2 */ $this->staticResult('cart_context_with_multiple_plans', self::SEVERITY_ERROR,
+            /* 2 — was « one context, one line », the quick-order limitation.
+                   A context may now hold a basket, so the error is no longer
+                   « more than one line » but « the same ARTICLE twice »:
+                   each line is allocated from the same candidate rows, so
+                   both would be satisfiable alone and together would hand
+                   out the same units twice — a shortfall the arithmetic
+                   never reports. */
+            /* 2 */ $this->staticResult('cart_context_with_duplicate_line', self::SEVERITY_ERROR,
                 ...$this->countAndSample(
                     'SELECT `id_ts_cart_context` AS `v`, COUNT(*) AS `n`
                      FROM `' . $p . '`
-                     GROUP BY `id_ts_cart_context` HAVING COUNT(*) > 1')),
+                     GROUP BY `id_ts_cart_context`, `id_product`, `id_product_attribute`
+                     HAVING COUNT(*) > 1')),
+
+            /* 2b — and a basket nobody could have built through `addLine()`,
+                    which caps it. A row count past the cap means something
+                    wrote plans directly. Reported, not blocking: the
+                    reservation would still be correct, just slow and holding
+                    a large lock set. */
+            /* 2b */ $this->staticResult('cart_context_over_basket_cap', self::SEVERITY_WARNING,
+                ...$this->countAndSample(
+                    'SELECT `id_ts_cart_context` AS `v`, COUNT(*) AS `n`
+                     FROM `' . $p . '`
+                     GROUP BY `id_ts_cart_context`
+                     HAVING COUNT(*) > ' . (int) CartPlanService::MAX_BASKET_LINES)),
 
             /* 3 */ $this->result('cart_item_plan_without_context', self::SEVERITY_ERROR,
                 'FROM `' . $p . '` pl

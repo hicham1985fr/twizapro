@@ -15,7 +15,8 @@ returns empty rather than forty-five errors about missing tables.
 | # | Key | Fails when |
 |---|---|---|
 | 1 | `cart_context_without_plan` | a context has no item plan |
-| 2 | `cart_context_with_multiple_plans` | a context grew a second plan while single-line mode is in force |
+| 2 | `cart_context_with_duplicate_line` | a basket holds the same article twice — both lines would allocate the same units |
+| 2b | `cart_context_over_basket_cap` | more lines than `CartPlanService::MAX_BASKET_LINES`, so something wrote plans directly (warning) |
 | 3 | `cart_item_plan_without_context` | a plan's context is gone |
 | 4 | `cart_context_duplicate_token_hash` | two contexts share a token hash |
 | 5 | `cart_context_token_hash_malformed` | a hash is not 64 hex characters |

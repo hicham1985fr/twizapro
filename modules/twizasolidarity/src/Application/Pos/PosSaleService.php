@@ -63,11 +63,14 @@
  *
  * ONE LINE PER SALE
  *
- * Also the owner's decision, and the schema agrees: a cart context holding
- * more than one item plan is a SEVERITY_ERROR
- * (`cart_context_with_multiple_plans`). Serving three articles would mean
- * three contexts and a basket concept that does not exist yet. One line first;
- * widen it when a real counter says where it hurts.
+ * The owner's decision when this was written, and the schema agreed: a cart
+ * context holding more than one item plan was a SEVERITY_ERROR.
+ *
+ * THAT HAS SINCE CHANGED. A context may now hold a basket — `addLine()` puts
+ * a second article into an open one and `ReservationService` holds every line
+ * or none. This service still sells ONE line, because a counter sale of three
+ * articles is a screen question, not a domain one, and nothing is gained by
+ * widening the service before the screen that would use it.
  *
  * @license Proprietary
  */

@@ -104,7 +104,35 @@ final class ReservationService
             return self::outcome(ReservationOutcome::PLAN_MISSING, 'That context has no item plan.');
         }
 
-        $plan = $plans[0];
+        /* ┌────────────────────────────────────────────────────────────────┐
+           │  THIS USED TO READ `$plan = $plans[0];`.                       │
+           │                                                                │
+           │  Everything around it was already plural — the reservation     │
+           │  ITEM table, the fulfilment ITEM table, the planner's          │
+           │  `matchLines()` that pairs items against order lines. One      │
+           │  assignment held the whole module to a single article, and a   │
+           │  basket with a second line would have had it silently          │
+           │  ignored: reserved one, sold two.                              │
+           └────────────────────────────────────────────────────────────────┘
+
+           ONE LINE PER ARTICLE, ENFORCED HERE TOO. `addLine()` refuses a
+           duplicate, but a reservation must not depend on the writer of the
+           row it reads. Two lines for the same article draw from the same
+           candidate rows, so each would be satisfiable alone and both
+           together would allocate the same units twice — a shortfall the
+           arithmetic never reports. */
+        $seen = [];
+
+        foreach ($plans as $candidatePlan) {
+            $pair = (int) $candidatePlan['id_product'] . ':' . (int) $candidatePlan['id_product_attribute'];
+
+            if (isset($seen[$pair])) {
+                return self::outcome(ReservationOutcome::BASKET_MALFORMED,
+                    'That basket holds product ' . (int) $candidatePlan['id_product'] . ' twice.');
+            }
+
+            $seen[$pair] = true;
+        }
 
         /* `immediate_only` is the only policy P9 implements. The others need
            backorders, promise dates or split shipments — machinery that does
@@ -123,8 +151,8 @@ final class ReservationService
         /* The key is DERIVED, never taken from a caller: it must be stable for
            the same context and plan and different for anything else, and a
            caller-supplied key could be neither (the P5 discipline). */
-        $key = $idempotencyKey ?? self::derivedKey($idCartContext, $plan);
-        $payloadHash = self::payloadHash($idCartContext, $context, $plan);
+        $key = $idempotencyKey ?? self::derivedKeyForBasket($idCartContext, $plans);
+        $payloadHash = self::basketPayloadHash($idCartContext, $context, $plans);
 
         /* ── Idempotency, before any locking ────────────────────────────── */
 
@@ -144,9 +172,6 @@ final class ReservationService
                 (int) $existing['id_ts_stock_reservation']);
         }
 
-        $required = (int) $plan['requested_quantity'];
-        $idProduct = (int) $plan['id_product'];
-        $idAttribute = (int) $plan['id_product_attribute'];
         $idSalesPoint = (int) ($context['pickup_sales_point_id'] ?? 0);
 
         /* ══════════════ Everything below is under one transaction ═══════ */
@@ -169,64 +194,113 @@ final class ReservationService
                     (int) $live['id_ts_stock_reservation']);
             }
 
-            /* 3. Read the candidates ONCE, unlocked, only to learn WHICH rows
-                  to lock. Nothing is decided from this read. */
-            $preview = $this->reservations->candidates($idProduct, $idAttribute, $now, $idSalesPoint);
+            /* 3. Read the candidates for EVERY line ONCE, unlocked, only to
+                  learn which rows to lock. Nothing is decided from this read.
 
-            /* 4. Lock, in a deterministic order: batches then locations, both
-                  ascending. Two requests taking the same rows in the same
-                  order queue; two taking them in opposite orders deadlock
-                  (ADR-120). */
-            $this->reservations->lockRows(
-                array_column($preview, 'id_ts_stock_batch'),
-                array_column($preview, 'id_ts_storage_location')
-            );
+                  The previews are gathered for all lines before anything is
+                  locked, because the lock has to be taken in ONE global
+                  ascending order. Locking line by line — line A takes batch
+                  7, then line B takes batch 3, while a second basket takes
+                  them the other way round — is the textbook deadlock, and it
+                  would appear only under two simultaneous baskets, which is
+                  to say in a busy showroom and never in a test (ADR-120). */
+            $previewBatches = [];
+            $previewLocations = [];
+
+            foreach ($plans as $line) {
+                $preview = $this->reservations->candidates(
+                    (int) $line['id_product'], (int) $line['id_product_attribute'], $now, $idSalesPoint);
+
+                foreach ($preview as $row) {
+                    $previewBatches[(int) $row['id_ts_stock_batch']] = true;
+                    $previewLocations[(int) $row['id_ts_storage_location']] = true;
+                }
+            }
+
+            $batchIds = array_keys($previewBatches);
+            $locationIds = array_keys($previewLocations);
+            sort($batchIds);
+            sort($locationIds);
+
+            /* 4. Lock, in that one deterministic order: batches then
+                  locations, both ascending. */
+            $this->reservations->lockRows($batchIds, $locationIds);
 
             /* 5. And lock every reservation already holding those batches, so
                   a concurrent release cannot change the arithmetic between
                   our count and our insert. */
-            $this->reservations->lockAffectedReservations(array_column($preview, 'id_ts_stock_batch'), $now);
+            $this->reservations->lockAffectedReservations($batchIds, $now);
 
-            /* 6. NOW recompute. This is the read that decides. */
-            $candidates = $this->reservations->candidates($idProduct, $idAttribute, $now, $idSalesPoint);
-            $ranked = AllocationPolicy::rank($candidates);
-            $result = AllocationPolicy::allocate($ranked, $required);
+            /* 6. NOW recompute, line by line. This is the read that decides.
 
+                  Each line is allocated independently and that is sound
+                  because no two lines can draw from the same rows: a batch
+                  carries one product AND one combination, `candidates()`
+                  filters on both exactly, and a basket holding the same
+                  article twice was refused above. */
+            $allocated = [];
             $currentSellable = 0;
             $currentReserved = 0;
             $currentFree = 0;
 
-            foreach ($candidates as $row) {
-                $currentSellable += (int) $row['balance'];
-                $currentReserved += (int) $row['reserved'];
-                $currentFree += max(0, (int) $row['free']);
-            }
+            foreach ($plans as $line) {
+                $required = (int) $line['requested_quantity'];
+                $candidates = $this->reservations->candidates(
+                    (int) $line['id_product'], (int) $line['id_product_attribute'], $now, $idSalesPoint);
+                $result = AllocationPolicy::allocate(AllocationPolicy::rank($candidates), $required);
 
-            /* 7. Under `immediate_only` a shortfall refuses the WHOLE
-                  reservation. Silently reserving four of six would leave the
-                  customer expecting six (ADR-120). */
-            if ($result['shortfall'] > 0) {
-                $this->db->execute('ROLLBACK');
+                $lineSellable = 0;
+                $lineReserved = 0;
+                $lineFree = 0;
 
-                $quoted = (int) $plan['quoted_sellable_candidate'];
+                foreach ($candidates as $row) {
+                    $lineSellable += (int) $row['balance'];
+                    $lineReserved += (int) $row['reserved'];
+                    $lineFree += max(0, (int) $row['free']);
+                }
 
-                /* Two different refusals, and the difference matters: stock
-                   held by others is a queue, stock that stopped being
-                   sellable is an availability change (ADR-127). */
-                $code = ($currentSellable < $quoted && $currentReserved === 0)
-                    ? ReservationOutcome::AVAILABILITY_CHANGED
-                    : ReservationOutcome::INSUFFICIENT_FREE_STOCK;
+                $currentSellable += $lineSellable;
+                $currentReserved += $lineReserved;
+                $currentFree += $lineFree;
 
-                return self::outcome($code,
-                    sprintf('Asked for %d; %d free.', $required, $currentFree),
-                    0,
-                    [
-                        'quote_sellable' => $quoted,
-                        'current_sellable' => $currentSellable,
-                        'current_reserved' => $currentReserved,
-                        'current_free' => $currentFree,
-                        'shortfall' => $result['shortfall'],
-                    ]);
+                /* 7. Under `immediate_only` a shortfall refuses the WHOLE
+                      basket, not the line. Reserving two of three articles
+                      and telling the customer at the counter which one they
+                      cannot have is a partial order, and a partial order is
+                      what `immediate_and_backorder` is for — a policy this
+                      phase still does not implement (ADR-108, ADR-120). */
+                if ($result['shortfall'] > 0) {
+                    $this->db->execute('ROLLBACK');
+
+                    $quoted = (int) $line['quoted_sellable_candidate'];
+
+                    /* Two different refusals, and the difference matters:
+                       stock held by others is a queue, stock that stopped
+                       being sellable is an availability change (ADR-127). */
+                    $code = ($lineSellable < $quoted && $lineReserved === 0)
+                        ? ReservationOutcome::AVAILABILITY_CHANGED
+                        : ReservationOutcome::INSUFFICIENT_FREE_STOCK;
+
+                    return self::outcome($code,
+                        sprintf('Asked for %d; %d free.', $required, $lineFree),
+                        0,
+                        [
+                            /* The figures are the FAILING LINE's, not the
+                               basket's. « 12 free » summed over three
+                               articles would be true and useless: the
+                               question is which article stopped the sale. */
+                            'id_ts_cart_item_plan' => (int) $line['id_ts_cart_item_plan'],
+                            'id_product' => (int) $line['id_product'],
+                            'id_product_attribute' => (int) $line['id_product_attribute'],
+                            'quote_sellable' => $quoted,
+                            'current_sellable' => $lineSellable,
+                            'current_reserved' => $lineReserved,
+                            'current_free' => $lineFree,
+                            'shortfall' => $result['shortfall'],
+                        ]);
+                }
+
+                $allocated[] = ['plan' => $line, 'result' => $result];
             }
 
             /* ── 8. Write it ────────────────────────────────────────────── */
@@ -265,44 +339,69 @@ final class ReservationService
                         (int) $raced['id_ts_stock_reservation']);
             }
 
-            $idItem = $this->reservations->createItem([
-                'id_ts_stock_reservation' => $idReservation,
-                'id_ts_cart_item_plan' => (int) $plan['id_ts_cart_item_plan'],
-                'id_product' => $idProduct,
-                'id_product_attribute' => $idAttribute,
-                'requested_quantity' => $required,
-                'reserved_quantity' => $result['allocated'],
-                'unreserved_quantity' => $result['shortfall'],
-                'reservation_result' => ReservationOutcome::RESERVED,
-                'created_at' => $now,
-            ]);
+            /* One reservation, one ITEM per line, and that item's own
+               allocations under it. The tables were always shaped this way;
+               only the writer assumed there would be one of them. */
+            $reservedTotal = 0;
+            $allocationCount = 0;
 
-            if ($idItem <= 0) {
-                $this->db->execute('ROLLBACK');
+            foreach ($allocated as $entry) {
+                $line = $entry['plan'];
+                $result = $entry['result'];
 
-                return self::outcome(ReservationOutcome::UNEXPECTED_ERROR, 'The reservation line could not be stored.');
-            }
-
-            foreach ($result['allocations'] as $allocation) {
-                $written = $this->reservations->createAllocation(array_merge($allocation, [
+                $idItem = $this->reservations->createItem([
                     'id_ts_stock_reservation' => $idReservation,
-                    'id_ts_stock_reservation_item' => $idItem,
+                    'id_ts_cart_item_plan' => (int) $line['id_ts_cart_item_plan'],
+                    'id_product' => (int) $line['id_product'],
+                    'id_product_attribute' => (int) $line['id_product_attribute'],
+                    'requested_quantity' => (int) $line['requested_quantity'],
+                    'reserved_quantity' => $result['allocated'],
+                    /* Always 0 here: a shortfall on any line refused the whole
+                       basket several steps ago. The column is written from the
+                       arithmetic rather than hard-coded, so if that ever stops
+                       being true the row says so instead of lying. */
+                    'unreserved_quantity' => $result['shortfall'],
+                    'reservation_result' => ReservationOutcome::RESERVED,
                     'created_at' => $now,
-                ]));
+                ]);
 
-                if ($written <= 0) {
+                if ($idItem <= 0) {
                     $this->db->execute('ROLLBACK');
 
-                    return self::outcome(ReservationOutcome::UNEXPECTED_ERROR, 'An allocation could not be stored.');
+                    return self::outcome(ReservationOutcome::UNEXPECTED_ERROR,
+                        'The reservation line could not be stored.');
                 }
+
+                foreach ($result['allocations'] as $allocation) {
+                    $written = $this->reservations->createAllocation(array_merge($allocation, [
+                        'id_ts_stock_reservation' => $idReservation,
+                        'id_ts_stock_reservation_item' => $idItem,
+                        'created_at' => $now,
+                    ]));
+
+                    if ($written <= 0) {
+                        $this->db->execute('ROLLBACK');
+
+                        return self::outcome(ReservationOutcome::UNEXPECTED_ERROR,
+                            'An allocation could not be stored.');
+                    }
+
+                    ++$allocationCount;
+                }
+
+                $reservedTotal += (int) $result['allocated'];
             }
 
             $this->db->execute('COMMIT');
 
             return self::outcome(ReservationOutcome::RESERVED, 'Reserved.', $idReservation, [
-                'reserved_quantity' => $result['allocated'],
-                'allocations' => count($result['allocations']),
-                'quote_sellable' => (int) $plan['quoted_sellable_candidate'],
+                'reserved_quantity' => $reservedTotal,
+                'allocations' => $allocationCount,
+                /* New, and the reason the rest of these numbers are sums. */
+                'lines' => count($allocated),
+                'quote_sellable' => array_sum(array_map(static function (array $entry): int {
+                    return (int) $entry['plan']['quoted_sellable_candidate'];
+                }, $allocated)),
                 'current_sellable' => $currentSellable,
                 'current_reserved' => $currentReserved,
                 'current_free' => $currentFree,
@@ -340,6 +439,78 @@ final class ReservationService
     }
 
     /**
+     * A key for a whole basket, and the SAME key as before for a single line.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  FOUR RESERVATIONS ALREADY EXIST ON THIS SHOP.                     │
+     * │                                                                    │
+     * │  Their `idempotency_key` was derived from one plan. If this        │
+     * │  function returned something else for a one-line context, a retry  │
+     * │  of any of them would compute a key nothing answers to and make a  │
+     * │  SECOND reservation holding the same stock — the precise failure   │
+     * │  an idempotency key exists to prevent, introduced by the change    │
+     * │  that was meant to make baskets possible.                          │
+     * │                                                                    │
+     * │  So one line delegates, byte for byte, and a test pins it.         │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * For a basket the lines are sorted before hashing: the same basket read
+     * back in a different row order must key the same, and `plansFor()` makes
+     * no ordering promise this function may rely on.
+     *
+     * @param array<int, array<string, mixed>> $plans
+     */
+    public static function derivedKeyForBasket(int $idCartContext, array $plans): string
+    {
+        if (count($plans) === 1) {
+            return self::derivedKey($idCartContext, $plans[array_key_first($plans)]);
+        }
+
+        $parts = [];
+
+        foreach ($plans as $plan) {
+            $parts[] = implode('|', [
+                (string) $plan['id_ts_cart_item_plan'],
+                (string) $plan['id_product'],
+                (string) $plan['id_product_attribute'],
+                (string) $plan['requested_quantity'],
+            ]);
+        }
+
+        sort($parts);
+
+        return 'RSV-' . $idCartContext . '-' . substr(hash('sha256',
+            (string) $idCartContext . '|' . implode('||', $parts)), 0, 32);
+    }
+
+    /**
+     * What a whole basket is FOR, hashed — and unchanged for a single line.
+     *
+     * Same reasoning as `derivedKeyForBasket()`: a stored `payload_hash` that
+     * stopped matching would turn every retry of an existing reservation into
+     * an `idempotency_conflict`, which reads as « somebody is attacking this »
+     * and would in fact be « we changed the hash ».
+     *
+     * @param array<string, mixed>            $context
+     * @param array<int, array<string, mixed>> $plans
+     */
+    public static function basketPayloadHash(int $idCartContext, array $context, array $plans): string
+    {
+        if (count($plans) === 1) {
+            return self::payloadHash($idCartContext, $context, $plans[array_key_first($plans)]);
+        }
+
+        $hashes = [];
+
+        foreach ($plans as $plan) {
+            $hashes[] = self::payloadHash($idCartContext, $context, $plan);
+        }
+
+        sort($hashes);
+
+        return hash('sha256', implode('|', $hashes));
+    }
+    /**
      * What this reservation is FOR, hashed.
      *
      * Compared on a repeated key so that the same key describing a different
@@ -359,12 +530,25 @@ final class ReservationService
             'sales_channel' => (string) $context['sales_channel'],
             'origin_sales_point_id' => self::nullableId($context['origin_sales_point_id'] ?? null),
             'pickup_sales_point_id' => self::nullableId($context['pickup_sales_point_id'] ?? null),
-            'kiosk_device_id' => null,
+            /* ── THE DEVICE, WHICH THIS USED TO HARD-CODE TO NULL ──
+               Harmless while kiosks were a vocabulary and nothing else: no
+               context on this shop names a device, so nothing stored moves.
+               It stops being harmless the moment two machines stand in the
+               same showroom, because two baskets with identical contents on
+               different kiosks would hash identically and a repeated key
+               would be read as a replay of the other machine's request. */
+            'kiosk_device_id' => self::nullableString($context['kiosk_device_id'] ?? null),
             'fulfillment_mode' => (string) $context['fulfillment_mode'],
             'fulfillment_policy' => (string) $context['fulfillment_policy'],
             'origin_region_id' => self::nullableId($context['origin_region_id'] ?? null),
-            'availability_policy_version' => (string) $context['availability_policy_version'],
-            'availability_calculated_at' => PlanPayload::normaliseTimestamp((string) $context['availability_calculated_at']),
+            /* The LINE's own instant, for the same reason as
+               `CartPlanService::buildPayload()`: a basket is quoted line by
+               line. Measured before changing: 0 of the 10 plans on this shop
+               differ from their context, so no stored hash moves. */
+            'availability_policy_version' => (string) ($plan['availability_policy_version']
+                ?? $context['availability_policy_version']),
+            'availability_calculated_at' => PlanPayload::normaliseTimestamp(
+                (string) ($plan['availability_calculated_at'] ?? $context['availability_calculated_at'])),
             'quoted_status' => (string) $plan['quoted_status'],
             'quoted_physical_quantity' => (int) $plan['quoted_physical_quantity'],
             'quoted_sellable_candidate' => (int) $plan['quoted_sellable_candidate'],
@@ -396,6 +580,14 @@ final class ReservationService
         ], $extra);
     }
 
+    private static function nullableString($value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        return (string) $value;
+    }
     private static function nullableId($value): ?int
     {
         if ($value === null || $value === '' || (int) $value <= 0) {

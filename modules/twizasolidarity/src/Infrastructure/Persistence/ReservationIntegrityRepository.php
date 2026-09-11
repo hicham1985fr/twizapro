@@ -95,11 +95,18 @@ final class ReservationIntegrityRepository
                  LEFT JOIN `' . $i . '` it ON it.`id_ts_stock_reservation` = rs.`id_ts_stock_reservation`
                  WHERE it.`id_ts_stock_reservation_item` IS NULL', 'rs.`code`'),
 
-            /* 3 — one line per reservation, while quickorder posts one product. */
-            /* 3 */ $this->staticResult('reservation_with_multiple_items', self::SEVERITY_ERROR,
+            /* 3 — was « one line per reservation, while quickorder posts one
+                   product ». A reservation now holds a BASKET, so the error
+                   is no longer a second item but the same ARTICLE twice:
+                   both items draw from the same candidate rows, so each is
+                   satisfiable alone and together they hold the same units
+                   twice — a double-count the arithmetic never reports. */
+            /* 3 */ $this->staticResult('reservation_with_duplicate_item', self::SEVERITY_ERROR,
                 ...$this->countAndSample(
                     'SELECT `id_ts_stock_reservation` AS `v`, COUNT(*) AS `n`
-                     FROM `' . $i . '` GROUP BY `id_ts_stock_reservation` HAVING COUNT(*) > 1')),
+                     FROM `' . $i . '`
+                     GROUP BY `id_ts_stock_reservation`, `id_product`, `id_product_attribute`
+                     HAVING COUNT(*) > 1')),
 
             /* 4 */ $this->result('reservation_item_without_reservation', self::SEVERITY_ERROR,
                 'FROM `' . $i . '` it
@@ -345,11 +352,17 @@ final class ReservationIntegrityRepository
                  WHERE `availability_policy_version` <> \'' . pSQL(AvailabilityPolicy::VERSION) . '\'
                     OR `allocation_policy_version` <> \'' . pSQL(AllocationPolicy::VERSION) . '\'', '`code`'),
 
+            /* 37 — the rank is unique within an ITEM, not within a
+                    reservation. `AllocationPolicy` ranks each line's
+                    candidates from 1, so a two-line basket legitimately has
+                    two allocations at rank 1 — and grouping by the
+                    reservation reported the module's own correct output as a
+                    duplicate the first time a basket was reserved. */
             /* 37 */ $this->staticResult('allocation_duplicate_rank', self::SEVERITY_ERROR,
                 ...$this->countAndSample(
-                    'SELECT CONCAT(`id_ts_stock_reservation`, \'/\', `allocation_rank`) AS `v`, COUNT(*) AS `n`
+                    'SELECT CONCAT(`id_ts_stock_reservation_item`, \'/\', `allocation_rank`) AS `v`, COUNT(*) AS `n`
                      FROM `' . $a . '`
-                     GROUP BY `id_ts_stock_reservation`, `allocation_rank` HAVING COUNT(*) > 1')),
+                     GROUP BY `id_ts_stock_reservation_item`, `allocation_rank` HAVING COUNT(*) > 1')),
 
             /* 38 */ $this->result('allocation_invalid_reason', self::SEVERITY_ERROR,
                 'FROM `' . $a . '`

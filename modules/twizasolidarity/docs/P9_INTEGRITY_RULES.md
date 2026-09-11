@@ -11,7 +11,7 @@ before schema 9 exists.
 ## 1. Structure (16)
 
 `reservation_without_cart_context` · `reservation_without_item` ·
-`reservation_with_multiple_items` · `reservation_item_without_reservation` ·
+`reservation_with_duplicate_item` · `reservation_item_without_reservation` ·
 `allocation_without_item` · `allocation_without_batch` ·
 `allocation_without_location` · `reservation_item_product_mismatch` ·
 `reservation_item_combination_mismatch` · `reservation_item_quantity_mismatch` ·

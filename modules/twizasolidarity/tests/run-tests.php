@@ -11562,8 +11562,22 @@ $r->test('290. A quote and its order agree on one instant', function (TestRunner
        readings a few milliseconds apart (ADR-100). */
     $r->assert(strpos($source, 'new AvailabilityService(null, $this->clock)') !== false,
         'the quote hands its own clock to availability');
-    $r->assert(substr_count($source, '$this->clock->now()') === 1,
-        'and reads the instant exactly once');
+    /* ONE READ PER QUOTE, not one per file. `addLine()` quotes a second
+       article into an open basket and must read the clock again — the second
+       line IS asked about later, and pretending otherwise would freeze it
+       against the first line's instant. So the invariant is checked on each
+       entry point separately: the file is split where `addLine()` begins, and
+       each half must read the clock exactly once. */
+    $splitAt = strpos($source, 'public function addLine(');
+    $r->assert($splitAt !== false, 'the basket entry point exists to be checked');
+
+    $quoteHalf = substr($source, 0, (int) $splitAt);
+    $addLineHalf = substr($source, (int) $splitAt);
+
+    $r->assert(substr_count($quoteHalf, '$this->clock->now()') === 1,
+        'a quote reads the instant exactly once');
+    $r->assert(substr_count($addLineHalf, '$this->clock->now()') === 1,
+        'and so does adding a line');
     $r->assert(preg_match('/\bdate\s*\(\s*[\'"][^\'"]*[\'"]\s*\)/', $source) !== 1,
         'the quote never reads the calendar directly');
 
@@ -11665,13 +11679,13 @@ $r->test('294. The panel says what a context is and is not', function (TestRunne
     }
 });
 
-$r->test('295. Forty-five context checks exist, are labelled, and are read-only', function (TestRunner $r) use ($moduleDir) {
+$r->test('295. Every context check exists, is labelled, and is read-only', function (TestRunner $r) use ($moduleDir) {
     $repo = (string) file_get_contents(
         $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
     $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
 
     $keys = [
-        'cart_context_without_plan', 'cart_context_with_multiple_plans',
+        'cart_context_without_plan', 'cart_context_with_duplicate_line', 'cart_context_over_basket_cap',
         'cart_item_plan_without_context', 'cart_context_duplicate_token_hash',
         'cart_context_token_hash_malformed', 'cart_context_expired_but_active',
         'cart_context_consumed_without_order_context', 'order_context_without_consumed_context',
@@ -11696,7 +11710,7 @@ $r->test('295. Forty-five context checks exist, are labelled, and are read-only'
         'cart_context_front_office_output',
     ];
 
-    $r->assertSame(45, count($keys), 'forty-five checks are claimed');
+    $r->assertSame(46, count($keys), 'every claimed check is listed');
 
     foreach ($keys as $key) {
         $r->assert(strpos($repo, "'" . $key . "'") !== false, $key . ' is checked');
@@ -11824,8 +11838,13 @@ $r->test('300. The one-plan rule is a quickorder limitation, not a domain rule',
 
     $repo = (string) file_get_contents(
         $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
-    $r->assert(strpos($repo, 'cart_context_with_multiple_plans') !== false,
-        'and a diagnostic reports a context that grew a second plan');
+    /* The diagnostic that used to forbid a second plan now forbids a second
+       plan FOR THE SAME ARTICLE — the thing that is actually wrong once a
+       context is allowed to be a basket. */
+    $r->assert(strpos($repo, 'cart_context_with_duplicate_line') !== false,
+        'and a diagnostic reports a basket holding the same article twice');
+    $r->assert(strpos($repo, 'cart_context_with_multiple_plans') === false,
+        'while the rule that forbade any second line is gone, not merely unused');
 });
 
 $r->test('301. P8 does not fix quickorder\'s own double-submission gap', function (TestRunner $r) use ($moduleDir) {
@@ -12767,7 +12786,7 @@ $r->test('337. Fifty reservation checks exist, are labelled and are read-only', 
 
     $keys = [
         'reservation_without_cart_context', 'reservation_without_item',
-        'reservation_with_multiple_items', 'reservation_item_without_reservation',
+        'reservation_with_duplicate_item', 'reservation_item_without_reservation',
         'allocation_without_item', 'allocation_without_batch', 'allocation_without_location',
         'reservation_item_product_mismatch', 'reservation_item_combination_mismatch',
         'reservation_item_quantity_mismatch', 'reservation_item_quantities_do_not_add_up',
@@ -35505,4 +35524,161 @@ function (TestRunner $r) {
             substr($catalogue, 0, 5) . ' carries every counter string ('
                 . count($missing) . ' missing)');
     }
+});$r->test('905. A basket holds more than one article, and reserves all of it or none',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  ONE ASSIGNMENT HELD THE WHOLE MODULE TO A SINGLE ARTICLE.         │
+       │                                                                    │
+       │  `ReservationService` read `$plan = $plans[0];` while everything   │
+       │  around it was already plural: the reservation ITEM table, the     │
+       │  fulfilment ITEM table, `matchLines()` pairing items against order │
+       │  lines, and an attachment that already compared line COUNTS. A     │
+       │  basket with a second line would have had it silently dropped —    │
+       │  reserved one, sold two.                                           │
+       │                                                                    │
+       │  Verified live before this topic was written: a two-line basket    │
+       │  reserved as one reservation with two items, one allocation each,  │
+       │  no shortfall, and six ledger movements before and after.          │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $service = '\Twiza\Solidarity\Application\Reservation\ReservationService';
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Reservation/ReservationService.php'));
+
+    $r->assert(strpos($source, '$plans[0]') === false,
+        'the reservation no longer takes only the first line');
+
+    /* ── THE KEY MUST NOT MOVE FOR A CONTEXT THAT ALREADY HAS ONE ──
+       Four reservations exist on this shop with keys derived from one plan.
+       A key that changed would make every retry of them a SECOND reservation
+       holding the same stock — the exact failure an idempotency key prevents,
+       introduced by the change meant to make baskets possible. */
+    $onePlan = [[
+        'id_ts_cart_item_plan' => 77,
+        'id_product' => 1242,
+        'id_product_attribute' => 0,
+        'requested_quantity' => 3,
+        'quoted_sellable_candidate' => 9,
+    ]];
+
+    $r->assertSame(
+        $service::derivedKey(556, $onePlan[0]),
+        $service::derivedKeyForBasket(556, $onePlan),
+        'a one-line basket keys exactly as it always did');
+
+    $context = [
+        'plan_version' => 'PLAN_V1',
+        'sales_channel' => 'pos_counter',
+        'origin_sales_point_id' => 272,
+        'pickup_sales_point_id' => 272,
+        'kiosk_device_id' => null,
+        'fulfillment_mode' => 'immediate_in_store',
+        'fulfillment_policy' => 'immediate_only',
+        'origin_region_id' => null,
+        'availability_policy_version' => 'AVAILABILITY_POLICY_V1',
+        'availability_calculated_at' => '2026-09-11 12:00:00',
+        'expires_at' => '2026-09-11 12:10:00',
+    ];
+    $fullPlan = array_merge($onePlan[0], [
+        'quoted_status' => 'in_stock',
+        'quoted_physical_quantity' => 9,
+    ]);
+
+    $r->assertSame(
+        $service::payloadHash(556, $context, $fullPlan),
+        $service::basketPayloadHash(556, $context, [$fullPlan]),
+        'and hashes exactly as it always did');
+
+    /* ── A BASKET KEYS THE SAME WHATEVER ORDER ITS LINES COME BACK IN ──
+       `plansFor()` makes no ordering promise, and a key that depended on one
+       would make a retry of the same basket a new reservation. */
+    $lineA = array_merge($fullPlan, ['id_ts_cart_item_plan' => 77, 'id_product' => 1242]);
+    $lineB = array_merge($fullPlan, ['id_ts_cart_item_plan' => 78, 'id_product' => 1253]);
+
+    $r->assertSame(
+        $service::derivedKeyForBasket(556, [$lineA, $lineB]),
+        $service::derivedKeyForBasket(556, [$lineB, $lineA]),
+        'a basket keys the same read in either order');
+    $r->assertSame(
+        $service::basketPayloadHash(556, $context, [$lineA, $lineB]),
+        $service::basketPayloadHash(556, $context, [$lineB, $lineA]),
+        'and hashes the same');
+
+    $r->assert(
+        $service::derivedKeyForBasket(556, [$lineA, $lineB])
+            !== $service::derivedKeyForBasket(556, [$lineA]),
+        'but a two-line basket is not the same request as a one-line one');
+
+    /* ── THE LOCK IS TAKEN ONCE, SORTED, BEFORE ANY ALLOCATION ──
+       Line by line, two baskets taking the same batches in opposite orders
+       deadlock — and only ever under concurrency, which is to say in a busy
+       showroom and never in a test (ADR-120). */
+    $lockAt = strpos($source, '$this->reservations->lockRows(');
+    $allocateAt = strpos($source, 'AllocationPolicy::allocate(');
+    $r->assert($lockAt !== false && $allocateAt !== false, 'the lock and the allocation are both there');
+    $r->assert($lockAt < $allocateAt, 'nothing is allocated before the rows are locked');
+    $r->assert(substr_count($source, '$this->reservations->lockRows(') === 1,
+        'and the lock is taken once for the whole basket, not once per line');
+    $r->assert(strpos($source, 'sort($batchIds)') !== false,
+        'over a sorted union of every line\'s rows');
+
+    /* ── ALL OR NOTHING ──
+       Reserving two of three articles and telling the customer at the counter
+       which one they cannot have is a partial order, which is what
+       `immediate_and_backorder` is for — still unimplemented. */
+    $r->assert(strpos($source, "ROLLBACK") !== false, 'a shortfall rolls the whole basket back');
+    $r->assert(strpos($source, "'id_ts_cart_item_plan' => (int) \$line['id_ts_cart_item_plan'],") !== false,
+        'and the refusal names the line that stopped it');
+
+    /* ── THE SAME ARTICLE TWICE IS REFUSED, IN BOTH PLACES ──
+       Both lines draw from the same candidate rows: each is satisfiable alone
+       and together they allocate the same units twice, a shortfall the
+       arithmetic never reports. */
+    $outcome = '\Twiza\Solidarity\Domain\Reservation\ReservationOutcome';
+    $r->assert($outcome::isValid($outcome::BASKET_MALFORMED), 'the outcome is declared');
+    $r->assert(!$outcome::isGranted($outcome::BASKET_MALFORMED), 'and it is a refusal');
+    $r->assert(isset($outcome::labels()[$outcome::BASKET_MALFORMED]), 'and it is labelled');
+    $r->assert(strpos($source, 'BASKET_MALFORMED') !== false,
+        'the reservation refuses a basket holding one article twice');
+
+    $plans = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/CartPlanService.php'));
+    $r->assert(strpos($plans, 'line_already_in_basket') !== false,
+        'and so does the writer that would have created it');
+
+    /* ── WHAT A SECOND LINE MAY NOT REDEFINE ──
+       Channel, mode, policy and sales point are facts about the BASKET. A
+       line that could change them would produce a basket half collected at a
+       counter and half delivered — a different feature, arrived at by
+       accident. */
+    $addLine = substr($plans, (int) strpos($plans, 'public function addLine('));
+    $addLine = substr($addLine, 0, (int) strpos($addLine, 'public static function buildPayload('));
+
+    foreach (['sales_channel', 'fulfillment_mode', 'fulfillment_policy'] as $fixed) {
+        $r->assert(strpos($addLine, "\$request['" . $fixed . "']") === false,
+            'a line cannot redefine the basket\'s ' . $fixed);
+    }
+    $r->assert(strpos($addLine, "\$context['pickup_sales_point_id']") !== false,
+        'and the shelf it asks about is the basket\'s, not the request\'s');
+
+    /* ── IT IS ADDRESSED BY TOKEN, NOT BY ID ──
+       A bare context id is a number a kiosk visitor can increment, and adding
+       a line to somebody else's basket changes what they are about to buy. */
+    $r->assert(strpos($addLine, 'PlanToken::hash($token)') !== false,
+        'a basket is found by its token');
+    $r->assert(strpos($addLine, 'CartContextStatus::QUOTED') !== false,
+        'and only while it is still open');
+    $r->assert(strpos($addLine, 'PlanToken::hasExpired(') !== false,
+        'and only before it expires');
+    $r->assert(strpos($addLine, 'MAX_BASKET_LINES') !== false,
+        'and only up to the cap the reservation\'s lock set can carry');
+
+    /* ── THE CAP IS A NUMBER, AND THE DIAGNOSTIC USES THE SAME ONE ── */
+    $cap = \Twiza\Solidarity\Application\Cart\CartPlanService::MAX_BASKET_LINES;
+    $r->assert($cap >= 2 && $cap <= 100, 'the basket cap is a plausible number');
+
+    $integrity = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
+    $r->assert(strpos($integrity, 'CartPlanService::MAX_BASKET_LINES') !== false,
+        'and the diagnostic reads it rather than repeating it');
 });exit($r->summary());

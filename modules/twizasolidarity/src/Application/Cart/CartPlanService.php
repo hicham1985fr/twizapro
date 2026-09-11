@@ -37,6 +37,15 @@ use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
 
 final class CartPlanService
 {
+    /**
+     * The most different articles one basket may hold.
+     *
+     * See `addLine()`: every line's candidate rows are locked inside one
+     * reservation transaction, so an unbounded basket is an unbounded lock
+     * set. Twenty is a number a counter will not reach and a script will.
+     */
+    public const MAX_BASKET_LINES = 20;
+
     /** @var CartContextRepository */
     private $contexts;
 
@@ -253,6 +262,204 @@ final class CartPlanService
     }
 
     /**
+     * Quote a second article into a basket that is already open.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE SCHEMA WAS ALWAYS A BASKET. NOTHING USED IT.                  │
+     * │                                                                    │
+     * │  `ts_cart_context` holds the facts a basket shares — channel,      │
+     * │  mode, policy, sales point, device, token, expiry — and            │
+     * │  `ts_cart_item_plan` holds one row per LINE, each with its own     │
+     * │  quote and its own payload hash. `ts_stock_reservation_item` and   │
+     * │  `ts_fulfillment_item` are plural for the same reason.             │
+     * │                                                                    │
+     * │  What was missing was a way to make the second row, and a          │
+     * │  reservation that looked past the first.                           │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * WHY A TOKEN AND NOT AN ID
+     *
+     * The plaintext token is the caller's proof that this basket is theirs. A
+     * bare context id is a number a kiosk visitor could increment, and adding
+     * a line to somebody else's basket is a way to change what they are about
+     * to buy. Every other reader of a context works this way.
+     *
+     * WHAT THE LINE MAY NOT CHANGE
+     *
+     * Channel, fulfilment mode, policy, sales point, device and region come
+     * from the CONTEXT and are not read from the request. They are facts about
+     * the basket, not the article: a basket half collected at a counter and
+     * half delivered is a different feature, and silently letting a second
+     * line redefine them would produce one.
+     *
+     * WHAT IT DOES NOT EXTEND
+     *
+     * The expiry. A token's lifetime is a security property — 600 seconds at a
+     * kiosk, which stands in a public place — and a basket that pushed it back
+     * with every added line would never expire while somebody kept shopping.
+     * A basket is finished inside the window its first line opened.
+     *
+     * @param array<string, mixed> $request
+     *
+     * @return array<string, mixed>
+     */
+    public function addLine(string $token, array $request): array
+    {
+        $idProduct = (int) ($request['id_product'] ?? 0);
+        $idAttribute = (int) ($request['id_product_attribute'] ?? 0);
+        $quantity = (int) ($request['quantity'] ?? 0);
+
+        if (!PlanToken::isWellFormed($token)) {
+            return self::refusal('token_malformed', 'That is not a basket token.');
+        }
+
+        if ($quantity <= 0) {
+            return self::refusal('quantity_not_positive', 'A line needs a quantity of at least one.');
+        }
+
+        if ($idProduct <= 0) {
+            return self::refusal('product_required', 'A line needs a product.');
+        }
+
+        $context = $this->contexts->findByTokenHash(PlanToken::hash($token));
+
+        if ($context === null) {
+            return self::refusal('context_not_found', 'No basket answers to that token.');
+        }
+
+        $now = $this->clock->now();
+        $idContext = (int) $context['id_ts_cart_context'];
+
+        /* ── The basket must still be open ──
+           QUOTED only, and not the wider « presentable » set a reservation
+           accepts: once a context is SUBMITTED the customer has pressed the
+           button, and once it is ATTACHED_TO_CART a PrestaShop cart is
+           already mirroring it. Adding a line after either would change what
+           somebody is in the middle of buying. */
+        if ((string) $context['context_status'] !== CartContextStatus::QUOTED) {
+            return self::refusal('context_not_open',
+                'That basket is ' . (string) $context['context_status'] . ' and no longer takes lines.');
+        }
+
+        if (PlanToken::hasExpired((string) $context['expires_at'], $now)) {
+            return self::refusal('context_expired', 'That basket has expired.');
+        }
+
+        $existing = $this->contexts->plansFor($idContext);
+
+        /* ── One line per article ──
+           A second line for the same product is not a bigger order, it is two
+           claims on the same shelf: the reservation allocates each line from
+           the same free stock and would hand out the same units twice. The
+           caller re-quotes with the total instead. */
+        foreach ($existing as $line) {
+            if ((int) $line['id_product'] === $idProduct
+                && (int) $line['id_product_attribute'] === $idAttribute
+            ) {
+                return self::refusal('line_already_in_basket',
+                    'That article is already in this basket; change its quantity instead.');
+            }
+        }
+
+        /* ── A ceiling, because the reservation locks every line's rows in
+              one transaction ──
+           An unbounded basket is an unbounded lock set held for as long as it
+           takes to allocate it, which is how one shopper stops a shop. Twenty
+           is not a law of nature; it is a number a showroom counter will not
+           reach and a script will. */
+        if (count($existing) >= self::MAX_BASKET_LINES) {
+            return self::refusal('basket_full',
+                'A basket holds at most ' . self::MAX_BASKET_LINES . ' different articles.');
+        }
+
+        /* ── Ask availability, against the context's own sales point ──
+           Same third-argument trap as `quote()`: the point the goods would be
+           TAKEN FROM, and the quantity is the seventh parameter. */
+        $query = new AvailabilityQuery(
+            $idProduct,
+            $idAttribute,
+            (int) (self::nullableId($context['pickup_sales_point_id'] ?? null) ?? 0),
+            0,
+            (int) (self::nullableId($context['origin_region_id'] ?? null) ?? 0),
+            0,
+            $quantity
+        );
+
+        if (!$query->isValid()) {
+            return self::refusal('product_required', 'That product reference is not usable.');
+        }
+
+        $answer = $this->availability->answer($query);
+
+        if ($answer->status() === \Twiza\Solidarity\Domain\Availability\AvailabilityStatus::INVALID_CATALOGUE_REFERENCE) {
+            return self::refusal('catalogue_reference_invalid',
+                'That product or combination does not resolve in the catalogue.');
+        }
+
+        $preparation = $answer->preparation();
+        $futureSupply = null;
+
+        foreach ($answer->supplyOptions() as $option) {
+            if (!$option->isPresentStock()) {
+                $futureSupply = $option->type();
+                break;
+            }
+        }
+
+        $line = [
+            'id_product' => $idProduct,
+            'id_product_attribute' => $idAttribute,
+            'requested_quantity' => $quantity,
+            'quoted_status' => $answer->status(),
+            'quoted_physical_quantity' => $answer->physicalOnHand(),
+            'quoted_sellable_candidate' => $answer->sellableCandidate(),
+            'quoted_future_supply_type' => $futureSupply,
+            'quoted_preparation_days_min' => $preparation === null ? null : $preparation->minDays(),
+            'quoted_preparation_days_max' => $preparation === null ? null : $preparation->maxDays(),
+            /* This line's own instant, which is later than the first line's
+               and is what its hash must freeze. */
+            'availability_policy_version' => $answer->policyVersion(),
+            'availability_calculated_at' => $answer->computedAt(),
+        ];
+
+        $planHash = PlanPayload::hash(self::buildPayload($idContext, $context, $line));
+
+        $idPlan = $this->contexts->createPlan(array_merge($line, [
+            'id_ts_cart_context' => $idContext,
+            /* Always 0. A preparation range is not a delivery promise. */
+            'quoted_is_delivery_promise' => 0,
+            'plan_payload_hash' => $planHash,
+            'created_at' => $now,
+        ]));
+
+        if ($idPlan <= 0) {
+            /* The CONTEXT is not failed here, unlike `quote()`. There, a plan
+               that will not store leaves a context with no line — an orphan.
+               Here the basket already holds lines the customer chose, and
+               throwing them away because the fourth would not store would be
+               a worse answer than « that one did not go in ». */
+            return self::refusal('plan_not_persisted', 'That line could not be added to the basket.');
+        }
+
+        return [
+            'accepted' => true,
+            /* No token. The caller already holds it; reissuing it on every
+               line would put it in one more log for no gain. */
+            'id_ts_cart_context' => $idContext,
+            'id_ts_cart_item_plan' => $idPlan,
+            'plan_payload_hash' => $planHash,
+            'lines' => count($existing) + 1,
+            'expires_at' => (string) $context['expires_at'],
+            'availability_policy_version' => $answer->policyVersion(),
+            'availability_calculated_at' => $answer->computedAt(),
+            'quoted_status' => $answer->status(),
+            'quoted_sellable_candidate' => $answer->sellableCandidate(),
+            'quoted_physical_quantity' => $answer->physicalOnHand(),
+            'reservation_state' => 'not_reserved',
+            'is_delivery_promise' => false,
+        ];
+    }
+    /**
      * Rebuild the canonical payload for a stored context and plan.
      *
      * Used at quote time and again at attachment time — the SAME function, so
@@ -279,8 +486,21 @@ final class CartPlanService
             'fulfillment_mode' => (string) $context['fulfillment_mode'],
             'fulfillment_policy' => (string) $context['fulfillment_policy'],
             'origin_region_id' => self::nullableId($context['origin_region_id'] ?? null),
-            'availability_policy_version' => (string) $context['availability_policy_version'],
-            'availability_calculated_at' => PlanPayload::normaliseTimestamp((string) $context['availability_calculated_at']),
+            /* ── THE LINE'S OWN INSTANT, NOT THE CONTEXT'S ──
+               A context with one line was quoted once and the two agree. A
+               BASKET is quoted line by line: the second article is asked
+               about later, against a shelf that may have moved, and a payload
+               claiming it was priced at the first line's instant would be
+               false about the one fact this hash exists to freeze.
+
+               Measured before changing it: of the 10 plans on this shop, 0
+               differ from their context on either column, so no stored hash
+               moves. The fallback keeps a row written before the plan columns
+               existed verifiable. */
+            'availability_policy_version' => (string) ($plan['availability_policy_version']
+                ?? $context['availability_policy_version']),
+            'availability_calculated_at' => PlanPayload::normaliseTimestamp(
+                (string) ($plan['availability_calculated_at'] ?? $context['availability_calculated_at'])),
             'quoted_status' => (string) $plan['quoted_status'],
             'quoted_physical_quantity' => (int) $plan['quoted_physical_quantity'],
             'quoted_sellable_candidate' => (int) $plan['quoted_sellable_candidate'],

@@ -45,6 +45,16 @@ final class ReservationOutcome
     public const PLAN_MISSING = 'plan_missing';
     public const PLAN_MISMATCH = 'plan_mismatch';
 
+    /**
+     * The basket contradicts itself.
+     *
+     * Today that means two lines for the same article. Each line is allocated
+     * from the same candidate rows, so honouring both would hand out the same
+     * units twice — a shortfall that the arithmetic would never report,
+     * because each line on its own is satisfiable.
+     */
+    public const BASKET_MALFORMED = 'basket_malformed';
+
     /** A policy P9 does not implement — backorder, split, wait. */
     public const POLICY_NOT_SUPPORTED = 'policy_not_supported';
 
@@ -59,7 +69,7 @@ final class ReservationOutcome
             self::INSUFFICIENT_FREE_STOCK, self::AVAILABILITY_CHANGED,
             self::IDEMPOTENCY_CONFLICT, self::DUPLICATE_ACTIVE_RESERVATION,
             self::CONTEXT_NOT_FOUND, self::CONTEXT_NOT_RESERVABLE,
-            self::PLAN_MISSING, self::PLAN_MISMATCH,
+            self::PLAN_MISSING, self::PLAN_MISMATCH, self::BASKET_MALFORMED,
             self::POLICY_NOT_SUPPORTED, self::UNEXPECTED_ERROR,
         ];
     }
@@ -88,6 +98,7 @@ final class ReservationOutcome
             self::CONTEXT_NOT_RESERVABLE => 'The cart context cannot be reserved against',
             self::PLAN_MISSING => 'The context has no item plan',
             self::PLAN_MISMATCH => 'The request does not match the plan',
+            self::BASKET_MALFORMED => 'The basket holds the same article twice',
             self::POLICY_NOT_SUPPORTED => 'That fulfilment policy is not implemented',
             self::UNEXPECTED_ERROR => 'An unexpected error occurred',
         ];

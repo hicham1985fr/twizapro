@@ -767,7 +767,8 @@ class DiagnosticsService
             'availability_service_unavailable' => 'The availability service could not answer',
             /* P8 — cart and order contexts. */
             'cart_context_without_plan' => 'Cart contexts with no item plan',
-            'cart_context_with_multiple_plans' => 'Cart contexts with more than one plan',
+            'cart_context_with_duplicate_line' => 'Baskets holding the same article twice',
+            'cart_context_over_basket_cap' => 'Baskets with more lines than a basket may hold',
             'cart_item_plan_without_context' => 'Item plans whose context is missing',
             'cart_context_duplicate_token_hash' => 'Cart contexts sharing a token hash',
             'cart_context_token_hash_malformed' => 'Cart contexts with a malformed token hash',
@@ -1055,7 +1056,7 @@ class DiagnosticsService
             'p10_out_of_scope_entity' => 'P10 code defining a replenishment or settlement entity',
             'reservation_without_cart_context' => 'Reservations whose cart context is missing',
             'reservation_without_item' => 'Reservations with no item line',
-            'reservation_with_multiple_items' => 'Reservations with more than one item line',
+            'reservation_with_duplicate_item' => 'Reservations holding the same article twice',
             'reservation_item_without_reservation' => 'Item lines whose reservation is missing',
             'allocation_without_item' => 'Allocations with no item line',
             'allocation_without_batch' => 'Allocations pointing at a missing batch',
