@@ -38,6 +38,7 @@ use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
 use Twiza\Solidarity\Domain\Cart\PlanPayload;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Domain\Cart\TokenTransport;
+use Twiza\Solidarity\Domain\Kiosk\KioskDeviceStatus;
 
 final class CartContextIntegrityRepository
 {
@@ -259,6 +260,60 @@ final class CartContextIntegrityRepository
                                            \'' . pSQL(SalesChannel::ASSISTED_KIOSK) . '\')
                    AND (`kiosk_device_id` IS NULL OR `kiosk_device_id` = \'\')',
                 '`id_ts_cart_context`'),
+
+            /* 22b — a context naming a machine nobody registered.
+                     This is the price of storing the KEY rather than an id,
+                     paid deliberately: a context must still name the machine
+                     that served it after that machine is retired and its row
+                     is gone. So the reference cannot break — it can only
+                     become unresolvable, which is a fact to report rather
+                     than a join to fix. A WARNING, not an error: the context
+                     is not wrong, the registry is incomplete. */
+            /* 22b */ $this->result('kiosk_context_device_not_registered', self::SEVERITY_WARNING,
+                'FROM `' . $c . '` ctx
+                 LEFT JOIN `' . _DB_PREFIX_ . 'ts_kiosk_device` kd
+                     ON kd.`device_key` = ctx.`kiosk_device_id`
+                 WHERE ctx.`kiosk_device_id` IS NOT NULL AND ctx.`kiosk_device_id` <> \'\'
+                   AND kd.`id_ts_kiosk_device` IS NULL',
+                'ctx.`id_ts_cart_context`'),
+
+            /* 22c — the machine is registered, but at a DIFFERENT showroom
+                     from the one the basket was to be served from. That is
+                     stock promised in a town the customer is not standing in.
+                     `quote()` refuses it; a row that exists anyway was written
+                     by something else. */
+            /* 22c */ $this->result('kiosk_context_device_at_other_point', self::SEVERITY_ERROR,
+                'FROM `' . $c . '` ctx
+                 INNER JOIN `' . _DB_PREFIX_ . 'ts_kiosk_device` kd
+                     ON kd.`device_key` = ctx.`kiosk_device_id`
+                 WHERE ctx.`pickup_sales_point_id` IS NOT NULL
+                   AND kd.`id_ts_sales_point` <> ctx.`pickup_sales_point_id`',
+                'ctx.`id_ts_cart_context`'),
+
+            /* 22d — a device row whose status and active flag disagree.
+                     Only `active` may carry active = 1; anything else is two
+                     answers to one question, and every reader picks a
+                     different one. */
+            /* 22d */ $this->result('kiosk_device_active_without_status', self::SEVERITY_ERROR,
+                'FROM `' . _DB_PREFIX_ . 'ts_kiosk_device`
+                 WHERE `active` = 1 AND `device_status` <> \''
+                     . pSQL(KioskDeviceStatus::ACTIVE) . '\'',
+                '`device_key`'),
+
+            /* 22e — a machine standing in a showroom that no longer exists,
+                     or never did. Reported rather than repaired: moving it is
+                     a decision about a place. */
+            /* 22e */ $this->result('kiosk_device_without_sales_point', self::SEVERITY_ERROR,
+                'FROM `' . _DB_PREFIX_ . 'ts_kiosk_device` kd
+                 LEFT JOIN `' . _DB_PREFIX_ . 'ts_sales_point` sp
+                     ON sp.`id_ts_sales_point` = kd.`id_ts_sales_point`
+                 WHERE sp.`id_ts_sales_point` IS NULL',
+                'kd.`device_key`'),
+
+            /* 22f */ $this->result('kiosk_device_invalid_status', self::SEVERITY_ERROR,
+                'FROM `' . _DB_PREFIX_ . 'ts_kiosk_device`
+                 WHERE `device_status` NOT IN (' . self::quoteList(KioskDeviceStatus::all()) . ')',
+                '`device_key`'),
 
             /* 23 */ $this->result('cart_context_missing_policy_version', self::SEVERITY_ERROR,
                 'FROM `' . $c . '`

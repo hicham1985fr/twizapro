@@ -3183,3 +3183,57 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_allocation_decision` (
   KEY `idx_ts_decision_cooperative` (`selected_id_ts_cooperative`, `outcome`),
   KEY `idx_ts_decision_policy` (`policy_id`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v35 — the kiosk device registry (P18) ───────────────────────────────── */
+
+/*
+ * A MACHINE STANDING IN A SHOWROOM.
+ *
+ * `ts_cart_context.kiosk_device_id` has existed since P8 and an integrity
+ * check has refused a kiosk context without one since the same phase. Nothing
+ * ever said which devices EXIST: the column held a free string, so a kiosk
+ * estate could not answer « which machine sold that? » with anything better
+ * than the string somebody typed. The entry that would have counted devices
+ * against a sales point sat commented out in SalesPointRepository through
+ * fifteen phases.
+ *
+ * WHY CONTEXTS KEEP REFERRING BY KEY, NOT BY ID
+ *
+ * `device_key` is what a context stores, exactly as it did before. A context
+ * is a historical record: it must still name the machine that served it after
+ * the machine is retired and its row is gone. An id would make that reference
+ * break; a key makes it merely unresolvable, which a diagnostic can report.
+ *
+ * NO FOREIGN KEY to ts_sales_point, consistent with every other table here:
+ * this module constrains nothing at the database level (ADR-041).
+ */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_kiosk_device` (
+  `id_ts_kiosk_device` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* The showroom the machine physically stands in. */
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+
+  /* What a context stores. Unique across the whole estate, not per point: a
+     machine moved between showrooms keeps its identity, and two points must
+     never both claim to own the key that appears on a historical context. */
+  `device_key` VARCHAR(64) NOT NULL,
+
+  /* For a person: « Kiosque entrée », « Borne fond de salle ». */
+  `label` VARCHAR(128) NOT NULL,
+
+  `device_status` VARCHAR(24) NOT NULL DEFAULT 'draft',
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
+  /* Written by the kiosk itself when it quotes. A showroom manager's first
+     question about a dark screen is « when did it last do anything? », and
+     without this the answer is a guess. NULL means « never seen ». */
+  `last_seen_at` DATETIME NULL DEFAULT NULL,
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_kiosk_device`),
+  UNIQUE KEY `uq_ts_kiosk_device_key` (`device_key`),
+  KEY `idx_ts_kiosk_device_point` (`id_ts_sales_point`),
+  KEY `idx_ts_kiosk_device_status` (`device_status`, `active`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

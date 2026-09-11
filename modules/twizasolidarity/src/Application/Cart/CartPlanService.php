@@ -34,6 +34,7 @@ use Twiza\Solidarity\Domain\Cart\PlanPayload;
 use Twiza\Solidarity\Domain\Cart\PlanToken;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\KioskDeviceRepository;
 
 final class CartPlanService
 {
@@ -46,6 +47,23 @@ final class CartPlanService
      */
     public const MAX_BASKET_LINES = 20;
 
+    /**
+     * What each kiosk refusal means, in the words of the job it implies.
+     *
+     * Keyed by `KioskDeviceRepository`'s own constants so the two cannot drift
+     * into saying different things about the same state.
+     */
+    public const KIOSK_REFUSAL_MESSAGES = [
+        KioskDeviceRepository::REFUSAL_UNKNOWN =>
+            'No kiosk is registered under that key.',
+        KioskDeviceRepository::REFUSAL_NOT_IN_SERVICE =>
+            'That kiosk is registered but not in service.',
+        KioskDeviceRepository::REFUSAL_OTHER_POINT =>
+            'That kiosk belongs to a different sales point.',
+        KioskDeviceRepository::REFUSAL_NO_POINT =>
+            'A kiosk quote must say which sales point it is standing in.',
+    ];
+
     /** @var CartContextRepository */
     private $contexts;
 
@@ -54,6 +72,9 @@ final class CartPlanService
 
     /** @var Clock */
     private $clock;
+
+    /** @var KioskDeviceRepository|null */
+    private $devices;
 
     public function __construct(
         ?CartContextRepository $contexts = null,
@@ -68,6 +89,22 @@ final class CartPlanService
         $this->availability = $availability ?: new AvailabilityService(null, $this->clock);
     }
 
+    /**
+     * The device registry, made only when a kiosk actually asks.
+     *
+     * Lazy and not a constructor argument, deliberately: every existing
+     * caller builds this service with three arguments, and a fourth required
+     * one would be a change to every one of them for a dependency that only
+     * two of the five sales channels ever reach.
+     */
+    private function deviceRegistry(): KioskDeviceRepository
+    {
+        if ($this->devices === null) {
+            $this->devices = new KioskDeviceRepository();
+        }
+
+        return $this->devices;
+    }
     public function clock(): Clock
     {
         return $this->clock;
@@ -119,11 +156,37 @@ final class CartPlanService
                 'Only "' . FulfillmentPolicy::IMMEDIATE_ONLY . '" is implemented; the others need reservation.');
         }
 
-        if (SalesChannel::requiresDevice($channel) && (string) ($request['kiosk_device_id'] ?? '') === '') {
+        if (SalesChannel::requiresDevice($channel)) {
+            $deviceKey = (string) ($request['kiosk_device_id'] ?? '');
+
             /* A kiosk order with no device is untraceable back to a machine,
                and a kiosk estate that cannot say which machine sold what is
                not one anybody can run. */
-            return self::refusal('kiosk_device_required', 'A kiosk quote must name its device.');
+            if ($deviceKey === '') {
+                return self::refusal('kiosk_device_required', 'A kiosk quote must name its device.');
+            }
+
+            /* ── AND THE MACHINE MUST BE ONE THAT EXISTS ──
+               Naming a device was all P8 could ask for, because no registry
+               said which devices there were: the column took whatever string
+               arrived. `ts_kiosk_device` (schema 35) is that statement, so the
+               question can now be the real one — is this a commissioned
+               machine, and is it standing in the showroom whose shelf this
+               basket is about to promise?
+
+               A machine in one showroom quoting against another's stock
+               promises goods in a town the customer is not standing in. */
+            $refusal = $this->deviceRegistry()->refusalFor($deviceKey,
+                (int) (self::nullableId($request['pickup_sales_point_id'] ?? null) ?? 0));
+
+            if ($refusal !== '') {
+                /* FOUR CODES, NOT ONE. « Register this machine », « put it in
+                   service », « it belongs to another showroom » and « it has
+                   no showroom » are four different jobs for whoever is
+                   standing in front of the dark screen. */
+                return self::refusal($refusal, self::KIOSK_REFUSAL_MESSAGES[$refusal]
+                    ?? 'That kiosk may not take an order here.');
+            }
         }
 
         /* ── Ask availability. ONE instant for the whole request ────────── */
@@ -237,6 +300,19 @@ final class CartPlanService
             $this->contexts->markFailed($idContext, $now);
 
             return self::refusal('plan_not_persisted', 'The quote line could not be stored.');
+        }
+
+        /* ── THE MACHINE SAYS IT IS ALIVE ──
+           Written here and not when somebody opens its settings page: a
+           showroom manager looking at a dark screen asks « when did it last
+           do anything? », and a timestamp that moved because an employee
+           edited a label answers a different question.
+
+           After the plan is stored, so a device that quoted is a device that
+           produced something; and its failure costs nothing — a heartbeat is
+           not worth refusing a sale over. */
+        if (SalesChannel::requiresDevice($channel)) {
+            $this->deviceRegistry()->touch((string) ($request['kiosk_device_id'] ?? ''));
         }
 
         return [

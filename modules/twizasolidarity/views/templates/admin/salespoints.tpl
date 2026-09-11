@@ -561,6 +561,112 @@
     {/if}
   </div>
 
+  {* ── The machines standing in this showroom (P18) ──
+     A kiosk belongs to a place, so it is registered on that place's page —
+     not on a national list nobody opens to do anything. *}
+  <div class="panel">
+    <div class="panel-heading">
+      <i class="icon-desktop"></i> {l s='Kiosks in this sales point' d='Modules.Twizasolidarity.Admin'}
+      <span class="badge">{$ts_edit_devices|@count}</span>
+    </div>
+
+    <p class="ts-intro">
+      {l s='A kiosk is a machine a visitor uses to browse this showroom and build their own order. Its key is what every order it takes will name, so the key is generated here and never changed afterwards: renaming it would detach every order that machine ever served from the record that explains it.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+
+    {if $ts_edit_devices|@count == 0}
+      <p class="ts-intro">
+        <span class="ts-badge">{l s='No kiosk is registered here yet.' d='Modules.Twizasolidarity.Admin'}</span>
+      </p>
+    {else}
+      <div class="table-responsive">
+        <table class="table ts-table">
+          <thead><tr>
+            <th>{l s='Key' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Name' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Last seen' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Actions' d='Modules.Twizasolidarity.Admin'}</th>
+          </tr></thead>
+          <tbody>
+            {foreach from=$ts_edit_devices item=device}
+              <tr>
+                <td><code>{$device.device_key|escape:'html':'UTF-8'}</code></td>
+                <td>{$device.label|escape:'html':'UTF-8'}</td>
+                <td>
+                  {if $device.device_status == 'active' && $device.active}
+                    <span class="ts-badge ts-ok">{l s='In service' d='Modules.Twizasolidarity.Admin'}</span>
+                  {else}
+                    <span class="ts-badge ts-warning">{$ts_device_status_labels[$device.device_status]|default:$device.device_status|escape:'html':'UTF-8'}</span>
+                  {/if}
+                </td>
+                <td>
+                  {if $device.last_seen_at}
+                    {$device.last_seen_at|escape:'html':'UTF-8'}
+                  {else}
+                    <span class="text-muted">{l s='never' d='Modules.Twizasolidarity.Admin'}</span>
+                  {/if}
+                </td>
+                <td>
+                  {if $ts_can_edit}
+                    <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+                      <input type="hidden" name="id_ts_sales_point" value="{$ts_edit.id_ts_sales_point|intval}" />
+                      <input type="hidden" name="id_ts_kiosk_device" value="{$device.id_ts_kiosk_device|intval}" />
+                      <select class="form-control" name="device_status">
+                        {foreach from=$ts_device_statuses item=st}
+                          <option value="{$st.value|escape:'html':'UTF-8'}"{if $device.device_status == $st.value} selected="selected"{/if}>{$st.label|escape:'html':'UTF-8'}</option>
+                        {/foreach}
+                      </select>
+                      <button type="submit" name="submitTsKioskDeviceStatus" class="btn btn-default">
+                        {l s='Change status' d='Modules.Twizasolidarity.Admin'}
+                      </button>
+                    </form>
+                  {else}
+                    <span class="text-muted">—</span>
+                  {/if}
+                </td>
+              </tr>
+            {/foreach}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+
+    {if $ts_can_edit}
+      <form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}">
+        <input type="hidden" name="id_ts_sales_point" value="{$ts_edit.id_ts_sales_point|intval}" />
+        <input type="hidden" name="device_id_ts_sales_point" value="{$ts_edit.id_ts_sales_point|intval}" />
+        <input type="hidden" name="id_ts_kiosk_device" value="0" />
+        <div class="row">
+          <div class="col-lg-5">
+            <label>{l s='Name' d='Modules.Twizasolidarity.Admin'} <sup class="ts-required">*</sup></label>
+            <input type="text" class="form-control" name="device_label" required
+                   placeholder="{l s='Kiosk by the entrance' d='Modules.Twizasolidarity.Admin'}" />
+          </div>
+          <div class="col-lg-3">
+            <label>{l s='Status' d='Modules.Twizasolidarity.Admin'}</label>
+            <select class="form-control" name="device_status">
+              {foreach from=$ts_device_statuses item=st}
+                <option value="{$st.value|escape:'html':'UTF-8'}"{if $ts_device_default_status == $st.value} selected="selected"{/if}>{$st.label|escape:'html':'UTF-8'}</option>
+              {/foreach}
+            </select>
+            <p class="help-block">{l s='A new kiosk starts registered but not in service. Put it in service when it is actually standing on the floor.' d='Modules.Twizasolidarity.Admin'}</p>
+          </div>
+          <div class="col-lg-2">
+            <label>{l s='In service' d='Modules.Twizasolidarity.Admin'}</label>
+            <select class="form-control" name="device_active">
+              <option value="0" selected="selected">{l s='No' d='Modules.Twizasolidarity.Admin'}</option>
+              <option value="1">{l s='Yes' d='Modules.Twizasolidarity.Admin'}</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" name="submitTsKioskDevice" class="btn btn-primary">
+          <i class="icon-save"></i> {l s='Register kiosk' d='Modules.Twizasolidarity.Admin'}
+        </button>
+      </form>
+    {/if}
+  </div>
+
   {/if}
 
 </div>

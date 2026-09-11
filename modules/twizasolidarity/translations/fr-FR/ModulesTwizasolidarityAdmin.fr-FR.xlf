@@ -9605,6 +9605,130 @@
         <source>Reservations holding the same article twice</source>
         <target>Réservations contenant deux fois le même article</target>
       </trans-unit>
+      <trans-unit id="b6955a26aad1d8acabdbac90db031aef8d041486" resname="Kiosk contexts naming a machine nobody registered">
+        <source>Kiosk contexts naming a machine nobody registered</source>
+        <target>Contextes kiosque nommant une machine non enregistrée</target>
+      </trans-unit>
+      <trans-unit id="3139a6afa6ad04dcd0e7ef069e2aaeebe5a2f182" resname="Kiosk contexts served by a machine in another showroom">
+        <source>Kiosk contexts served by a machine in another showroom</source>
+        <target>Contextes kiosque servis par une machine d&apos;un autre showroom</target>
+      </trans-unit>
+      <trans-unit id="8886f4bfe8e98f535950e0110b5bea05d295f7e3" resname="Kiosk machines marked active without the active status">
+        <source>Kiosk machines marked active without the active status</source>
+        <target>Machines kiosque marquées actives sans le statut actif</target>
+      </trans-unit>
+      <trans-unit id="cf33f075a4854e27fcd1690c6725e3e8669c7f20" resname="Kiosk machines standing in no sales point">
+        <source>Kiosk machines standing in no sales point</source>
+        <target>Machines kiosque rattachées à aucun point de vente</target>
+      </trans-unit>
+      <trans-unit id="041b0c1d835655a8e592984f93d9cb784416a4c6" resname="Kiosk machines with a status outside the vocabulary">
+        <source>Kiosk machines with a status outside the vocabulary</source>
+        <target>Machines kiosque dont le statut sort du vocabulaire</target>
+      </trans-unit>
+      <trans-unit id="c9b2da9207c4622f3ddce63319a71485d2cee1e7" resname="A kiosk must stand in a sales point.">
+        <source>A kiosk must stand in a sales point.</source>
+        <target>Un kiosque doit se tenir dans un point de vente.</target>
+      </trans-unit>
+      <trans-unit id="c7840ad253bd0d42d81cde8da54e4782ec70e5ac" resname="A kiosk needs a name somebody can say out loud.">
+        <source>A kiosk needs a name somebody can say out loud.</source>
+        <target>Un kiosque a besoin d&apos;un nom qu&apos;on puisse prononcer.</target>
+      </trans-unit>
+      <trans-unit id="21dae82c340f422ccbb2875f4b13703c40d1146d" resname="The kiosk could not be saved.">
+        <source>The kiosk could not be saved.</source>
+        <target>Le kiosque n&apos;a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="4f7f80df814ff185c281146005b991dc23cd77a8" resname="Kiosk registered. Its key is %1$s — set it on the machine itself.">
+        <source>Kiosk registered. Its key is %1$s — set it on the machine itself.</source>
+        <target>Kiosque enregistré. Sa clé est %1$s — renseignez-la sur la machine elle-même.</target>
+      </trans-unit>
+      <trans-unit id="ad2f1065e9084ef351c27f03e21d799709ccf2c1" resname="Kiosk updated.">
+        <source>Kiosk updated.</source>
+        <target>Kiosque mis à jour.</target>
+      </trans-unit>
+      <trans-unit id="5136ac1d684c01f48760e9b9f84e46396877a182" resname="That kiosk status does not exist.">
+        <source>That kiosk status does not exist.</source>
+        <target>Ce statut de kiosque n&apos;existe pas.</target>
+      </trans-unit>
+      <trans-unit id="901dfcce780da82bdaa04c77719cc658cb07d808" resname="No such kiosk.">
+        <source>No such kiosk.</source>
+        <target>Aucun kiosque de ce genre.</target>
+      </trans-unit>
+      <trans-unit id="ca67f4e962c31a2362499f71f4bab5ef78d5cf83" resname="The kiosk status could not be changed.">
+        <source>The kiosk status could not be changed.</source>
+        <target>Le statut du kiosque n&apos;a pas pu être changé.</target>
+      </trans-unit>
+      <trans-unit id="bdd147ac8e6745765ed68918f20f151ecf3515d8" resname="Kiosk status changed.">
+        <source>Kiosk status changed.</source>
+        <target>Statut du kiosque changé.</target>
+      </trans-unit>
+      <trans-unit id="673e9b657533ad687a3c0957c89074abfd1261ec" resname="Kiosks in this sales point">
+        <source>Kiosks in this sales point</source>
+        <target>Kiosques de ce point de vente</target>
+      </trans-unit>
+      <trans-unit id="4001f672939a0ca5dac42d97e46123338847d172" resname="A kiosk is a machine a visitor uses to browse this showroom and build their own order. Its key is what every order it takes will name, so the key is generated here and never changed afterwards: renaming it would detach every order that machine ever served from the record that explains it.">
+        <source>A kiosk is a machine a visitor uses to browse this showroom and build their own order. Its key is what every order it takes will name, so the key is generated here and never changed afterwards: renaming it would detach every order that machine ever served from the record that explains it.</source>
+        <target>Un kiosque est une machine par laquelle un visiteur parcourt ce showroom et compose lui-même sa commande. Sa clé est ce que nommera chaque commande qu&apos;il prend : elle est donc générée ici et jamais modifiée ensuite — la renommer détacherait toute commande servie par cette machine de la fiche qui l&apos;explique.</target>
+      </trans-unit>
+      <trans-unit id="c760dbeca70e6b483ca81d0f2d284a220ea7873d" resname="No kiosk is registered here yet.">
+        <source>No kiosk is registered here yet.</source>
+        <target>Aucun kiosque n&apos;est encore enregistré ici.</target>
+      </trans-unit>
+      <trans-unit id="56462f81b82a2d76b46ff441b40d364b6505f1d8" resname="Last seen">
+        <source>Last seen</source>
+        <target>Vu pour la dernière fois</target>
+      </trans-unit>
+      <trans-unit id="dbe369316bba9af9d3679bfa8c07b340313d2655" resname="In service">
+        <source>In service</source>
+        <target>En service</target>
+      </trans-unit>
+      <trans-unit id="85777c03b72554cd08e721b6148dc27d2a50a7a6" resname="never">
+        <source>never</source>
+        <target>jamais</target>
+      </trans-unit>
+      <trans-unit id="42dfb9609f7ad92bd6d7500880abcbef5bb06094" resname="Kiosk by the entrance">
+        <source>Kiosk by the entrance</source>
+        <target>Kiosque de l&apos;entrée</target>
+      </trans-unit>
+      <trans-unit id="1518cf876ef209982b5a21a4d45cf7bff6e4ee93" resname="A new kiosk starts registered but not in service. Put it in service when it is actually standing on the floor.">
+        <source>A new kiosk starts registered but not in service. Put it in service when it is actually standing on the floor.</source>
+        <target>Un nouveau kiosque est enregistré mais pas en service. Mettez-le en service quand il est réellement installé.</target>
+      </trans-unit>
+      <trans-unit id="f02002b4e3bc79819fd81550ac7ae895bf76f6e7" resname="Register kiosk">
+        <source>Register kiosk</source>
+        <target>Enregistrer le kiosque</target>
+      </trans-unit>
+      <trans-unit id="386a756805161c31e7fe281601fe075e0858c4f5" resname="Registered, not yet in service">
+        <source>Registered, not yet in service</source>
+        <target>Enregistré, pas encore en service</target>
+      </trans-unit>
+      <trans-unit id="8af59fcdf92cb1ca416acf8cd2c9e0cc6cbdb4a6" resname="Out of service">
+        <source>Out of service</source>
+        <target>Hors service</target>
+      </trans-unit>
+      <trans-unit id="37d1213e53ce4a23e245fef9c9481e57d4bf2890" resname="Retired">
+        <source>Retired</source>
+        <target>Retiré</target>
+      </trans-unit>
+      <trans-unit id="77adec48dd31e53fb1b056bab2765c6ee7152c71" resname="That kiosk is not a machine in service at this sales point.">
+        <source>That kiosk is not a machine in service at this sales point.</source>
+        <target>Ce kiosque n&apos;est pas une machine en service dans ce point de vente.</target>
+      </trans-unit>
+      <trans-unit id="50be957af4c93af16cb472edb7a71edd7f6f9ec8" resname="No kiosk is registered under that key.">
+        <source>No kiosk is registered under that key.</source>
+        <target>Aucun kiosque n&apos;est enregistré sous cette clé.</target>
+      </trans-unit>
+      <trans-unit id="b1edfb3789b3ca46568ac1c4ffecc7b1e089362e" resname="That kiosk is registered but not in service.">
+        <source>That kiosk is registered but not in service.</source>
+        <target>Ce kiosque est enregistré mais pas en service.</target>
+      </trans-unit>
+      <trans-unit id="8c62b283f3292f6192ad01b52c564639dc462665" resname="That kiosk belongs to a different sales point.">
+        <source>That kiosk belongs to a different sales point.</source>
+        <target>Ce kiosque appartient à un autre point de vente.</target>
+      </trans-unit>
+      <trans-unit id="55080a36db4c232f5e46a7682187eb5f65a765ab" resname="A kiosk quote must say which sales point it is standing in.">
+        <source>A kiosk quote must say which sales point it is standing in.</source>
+        <target>Un devis kiosque doit dire dans quel point de vente il se trouve.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

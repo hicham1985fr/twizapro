@@ -657,7 +657,11 @@ class SalesPointRepository
                what came back names where it came back to (ADR-176). */
             'customer_returns' => ['ts_customer_return', 'id_ts_sales_point'],
             // 'stock_batches' => ['ts_stock_batch',      'id_ts_sales_point'],
-            // 'kiosk_devices' => ['ts_kiosk_device',     'id_ts_sales_point'],
+            /* P18 — a machine standing in this showroom. The entry sat
+               COMMENTED OUT from P3 until schema 35 created the table it
+               named: fifteen phases in which archiving a sales point would
+               have left its kiosks pointing at nothing, had kiosks existed. */
+            'kiosk_devices' => ['ts_kiosk_device', 'id_ts_sales_point'],
         ];
 
         foreach ($references as $label => [$table, $column]) {

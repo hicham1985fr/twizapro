@@ -35681,4 +35681,143 @@ function (TestRunner $r) use ($moduleDir) {
         $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
     $r->assert(strpos($integrity, 'CartPlanService::MAX_BASKET_LINES') !== false,
         'and the diagnostic reads it rather than repeating it');
+});$r->test('906. The kiosk column came fifteen phases before the registry',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  `ts_cart_context.kiosk_device_id` HAS EXISTED SINCE P8.           │
+       │                                                                    │
+       │  A diagnostic has called a kiosk context without one an ERROR for  │
+       │  just as long. Nothing ever said which devices EXIST, so the       │
+       │  column held whatever string the caller typed and « which machine  │
+       │  sold that? » had no answer better than that string.               │
+       │                                                                    │
+       │  `SalesPointRepository::salesPointUsage()` named this table in a   │
+       │  COMMENTED-OUT line from P3 onwards. Fifteen phases.               │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $status = '\Twiza\Solidarity\Domain\Kiosk\KioskDeviceStatus';
+    $devices = '\Twiza\Solidarity\Infrastructure\Persistence\KioskDeviceRepository';
+
+    /* ── the vocabulary ── */
+    $r->assertSame(['draft', 'active', 'suspended', 'retired'], $status::all(),
+        'four states, in lifecycle order');
+    $r->assertSame('draft', $status::default(),
+        'a newly registered machine is not on the floor yet');
+
+    foreach ($status::all() as $value) {
+        $r->assert(isset($status::labels()[$value]), $value . ' is labelled');
+    }
+
+    /* RETIRED IS NOT DELETED. A context stores the KEY so that it still names
+       the machine that served it after that machine is gone; retiring keeps
+       the key resolvable, deleting the row makes every context it served
+       unexplainable. */
+    $r->assert($status::isValid($status::RETIRED), 'retiring is a state, not a deletion');
+
+    /* ── only `active` may sell, and only `active` may carry active = 1 ── */
+    $r->assert($status::maySell($status::ACTIVE, true), 'a commissioned machine sells');
+    $r->assert(!$status::maySell($status::ACTIVE, false), 'and only while it is switched on');
+
+    foreach ([$status::DRAFT, $status::SUSPENDED, $status::RETIRED] as $shut) {
+        $r->assert(!$status::maySell($shut, true), $shut . ' does not sell even when flagged active');
+        $r->assert(!$status::canBeActive($shut), 'and may not carry active = 1 at all (' . $shut . ')');
+    }
+
+    /* ── FOUR REFUSALS, NOT ONE ──
+       « Register this machine », « put it in service », « it belongs to
+       another showroom » and « it has no showroom » are four different jobs
+       for whoever is standing in front of the dark screen. The first version
+       of the gate returned one code for all four. */
+    $codes = [
+        $devices::REFUSAL_UNKNOWN,
+        $devices::REFUSAL_NOT_IN_SERVICE,
+        $devices::REFUSAL_OTHER_POINT,
+        $devices::REFUSAL_NO_POINT,
+    ];
+    $r->assertSame(4, count(array_unique($codes)), 'the four refusals are four different codes');
+
+    $messages = \Twiza\Solidarity\Application\Cart\CartPlanService::KIOSK_REFUSAL_MESSAGES;
+
+    foreach ($codes as $code) {
+        $r->assert(isset($messages[$code]) && trim($messages[$code]) !== '',
+            $code . ' says what to do about it');
+    }
+
+    /* ── the quote asks the registry, and the registry checks the showroom ──
+       A machine in one showroom quoting against another's shelf promises
+       goods in a town the customer is not standing in. */
+    $plans = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/CartPlanService.php'));
+    $r->assert(strpos($plans, 'refusalFor($deviceKey') !== false,
+        'a kiosk quote asks the registry why, not merely whether');
+    $r->assert(strpos($plans, "pickup_sales_point_id") !== false,
+        'and hands it the showroom the goods would come from');
+
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/KioskDeviceRepository.php'));
+    $r->assert(strpos($repository, "\$row['id_ts_sales_point'] !== \$idSalesPoint") !== false,
+        'the registry refuses a machine standing somewhere else');
+
+    /* The key is written on insert and never on update: a context stores it,
+       so a rename would look like a tidy-up and behave like a deletion. */
+    $r->assert(strpos($repository, "\$fields['device_key']") !== false, 'the key is written');
+
+    /* Asserted by POSITION, because `save()` handles both paths in one method:
+       the key is assigned only after the update branch has already returned,
+       which puts it on the insert path and nowhere else. Slicing the update
+       branch out by its braces is what the first version of this assertion
+       tried, and it sliced wrong. */
+    $keyAt = strpos($repository, "\$fields['device_key']");
+    $updateReturnsAt = strpos($repository, 'return $this->db->update(');
+    $r->assert($updateReturnsAt !== false, 'an existing machine is updated');
+    $r->assert($keyAt > $updateReturnsAt,
+        'and the key is assigned only after that branch has returned — never rewritten');
+
+    /* ── the heartbeat is written by quoting, not by editing ──
+       « When did it last do anything? » is the first question about a dark
+       screen, and a timestamp that moved because somebody opened a settings
+       page answers a different one. */
+    $r->assert(strpos($plans, '->touch(') !== false, 'a quote marks the machine alive');
+    $r->assert(strpos($repository, '`last_seen_at` = ') !== false, 'in last_seen_at');
+
+    /* ── schema 35 is declared everywhere the schema is described ── */
+    $installer = '\Twiza\Solidarity\Infrastructure\Installation\SchemaInstaller';
+    $r->assert(in_array('ts_kiosk_device', $installer::OWNED_TABLES, true),
+        'the table is owned');
+    $r->assert(in_array('ts_kiosk_device', $installer::BUSINESS_TABLES, true),
+        'and is business data an uninstall must not drop');
+    $r->assertSame(['ts_kiosk_device'], $installer::TABLES_BY_SCHEMA_VERSION['35'] ?? [],
+        'and schema 35 introduces exactly it');
+    $r->assert(in_array('35',
+        \Twiza\Solidarity\Infrastructure\Installation\ModuleVersionReconciler::EXPECTED_SCHEMA_VERSIONS, true),
+        'and the reconciler expects a history row for it');
+
+    /* ── the entry that waited fifteen phases ── */
+    $points = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/SalesPointRepository.php'));
+    $r->assert(strpos($points, "'kiosk_devices' => ['ts_kiosk_device'") !== false,
+        'archiving a sales point now counts the machines standing in it');
+
+    /* ── the diagnostics ── */
+    $integrity = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
+    $service = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    foreach ([
+        'kiosk_context_device_not_registered',
+        'kiosk_context_device_at_other_point',
+        'kiosk_device_active_without_status',
+        'kiosk_device_without_sales_point',
+        'kiosk_device_invalid_status',
+    ] as $check) {
+        $r->assert(strpos($integrity, "'" . $check . "'") !== false, $check . ' is checked');
+        $r->assert(strpos($service, "'" . $check . "' =>") !== false, $check . ' is labelled');
+    }
+
+    /* An unregistered key is a WARNING, not an error: the context is not
+       wrong, the registry is incomplete — which is the cost of referring by
+       key rather than by id, and the cost is paid on purpose. */
+    $r->assert(preg_match(
+        "/'kiosk_context_device_not_registered',\s*self::SEVERITY_WARNING/", $integrity) === 1,
+        'and an unregistered key is reported, not treated as corruption');
 });exit($r->summary());

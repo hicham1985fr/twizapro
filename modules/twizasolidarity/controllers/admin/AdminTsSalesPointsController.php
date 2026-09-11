@@ -16,6 +16,7 @@
 
 use Twiza\Solidarity\Application\SalesPoint\DefaultFulfilmentService;
 use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
+use Twiza\Solidarity\Domain\Kiosk\KioskDeviceStatus;
 use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
 use Twiza\Solidarity\Domain\SalesPoint\LocationType;
 use Twiza\Solidarity\Domain\SalesPoint\OpeningHours;
@@ -24,6 +25,7 @@ use Twiza\Solidarity\Domain\SalesPoint\SalesPointStatus;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointValidator;
 use Twiza\Solidarity\Domain\SalesPoint\SellableEligibility;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
+use Twiza\Solidarity\Infrastructure\Persistence\KioskDeviceRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -89,6 +91,8 @@ class AdminTsSalesPointsController extends ModuleAdminController
             'submitTsLocation',
             'submitTsLocationToggle',
             'submitTsDefaultFulfilment',
+            'submitTsKioskDevice',
+            'submitTsKioskDeviceStatus',
         ];
 
         $isWrite = false;
@@ -147,6 +151,10 @@ class AdminTsSalesPointsController extends ModuleAdminController
             $this->processLocationDelete();
         } elseif (Tools::isSubmit('submitTsDefaultFulfilment')) {
             $this->processDefaultFulfilment();
+        } elseif (Tools::isSubmit('submitTsKioskDevice')) {
+            $this->processKioskDevice();
+        } elseif (Tools::isSubmit('submitTsKioskDeviceStatus')) {
+            $this->processKioskDeviceStatus();
         }
 
         return parent::postProcess();
@@ -379,6 +387,118 @@ class AdminTsSalesPointsController extends ModuleAdminController
         $this->confirmations[] = $this->module->t('Opening hours saved.');
     }
 
+    /**
+     * Register a machine, or correct one already registered.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE KEY IS WRITTEN ONCE AND NEVER REWRITTEN.                      │
+     * │                                                                    │
+     * │  A cart context stores the device KEY. Renaming it would silently  │
+     * │  detach every context that machine ever served from the row that   │
+     * │  explains it — the edit would look like a tidy-up and behave like  │
+     * │  a deletion. So an existing device's key is not read from the      │
+     * │  form at all; the field is shown disabled and ignored if posted.   │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    private function processKioskDevice(): void
+    {
+        $id = (int) Tools::getValue('id_ts_kiosk_device');
+        $idSalesPoint = (int) Tools::getValue('device_id_ts_sales_point');
+        $label = trim((string) Tools::getValue('device_label'));
+
+        if ($idSalesPoint < 1) {
+            $this->errors[] = $this->module->t('A kiosk must stand in a sales point.');
+
+            return;
+        }
+
+        if ($label === '') {
+            $this->errors[] = $this->module->t('A kiosk needs a name somebody can say out loud.');
+
+            return;
+        }
+
+        $data = [
+            'id_ts_sales_point' => $idSalesPoint,
+            'label' => $label,
+            'device_status' => (string) Tools::getValue('device_status', KioskDeviceStatus::default()),
+            'active' => (int) Tools::getValue('device_active', 0),
+        ];
+
+        if ($id < 1) {
+            /* ── THE KEY IS GENERATED, NOT TYPED ──
+               A human-chosen key becomes « kiosk1 » in two showrooms, and the
+               second one silently fails the unique index — or worse, succeeds
+               somewhere the check is missing and two machines share an
+               identity on the contexts they served. */
+            $key = 'KD-' . strtoupper(bin2hex(random_bytes(8)));
+            $data['device_key'] = $key;
+        }
+
+        $devices = new KioskDeviceRepository();
+        $saved = $devices->save($id, $data);
+
+        if ($saved < 1) {
+            $this->errors[] = $this->module->t('The kiosk could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $id < 1
+            ? sprintf($this->module->t('Kiosk registered. Its key is %1$s — set it on the machine itself.'),
+                (string) $data['device_key'])
+            : $this->module->t('Kiosk updated.');
+    }
+
+    /**
+     * Put a machine into service, take it out, or retire it.
+     *
+     * Separate from the save, because it is a different act: editing a label
+     * is housekeeping and changing a status stops or starts a machine selling.
+     * A screen that did both behind one button would make the second happen by
+     * accident.
+     *
+     * RETIRING IS NOT DELETING. The row stays so that every context the
+     * machine ever served keeps resolving to something that explains it.
+     */
+    private function processKioskDeviceStatus(): void
+    {
+        $id = (int) Tools::getValue('id_ts_kiosk_device');
+        $status = (string) Tools::getValue('device_status');
+
+        if (!KioskDeviceStatus::isValid($status)) {
+            $this->errors[] = $this->module->t('That kiosk status does not exist.');
+
+            return;
+        }
+
+        $devices = new KioskDeviceRepository();
+        $device = $devices->findById($id);
+
+        if ($device === null) {
+            $this->errors[] = $this->module->t('No such kiosk.');
+
+            return;
+        }
+
+        $saved = $devices->save($id, [
+            'id_ts_sales_point' => (int) $device['id_ts_sales_point'],
+            'label' => (string) $device['label'],
+            'device_status' => $status,
+            /* Only `active` may carry active = 1, and the repository enforces
+               it again: a suspended machine that stayed flagged active is two
+               answers to one question. */
+            'active' => KioskDeviceStatus::canBeActive($status) ? 1 : 0,
+        ]);
+
+        if ($saved < 1) {
+            $this->errors[] = $this->module->t('The kiosk status could not be changed.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Kiosk status changed.');
+    }
     private function processLocation(): void
     {
         $id = (int) Tools::getValue('id_ts_storage_location');
@@ -651,6 +771,21 @@ class AdminTsSalesPointsController extends ModuleAdminController
             'ts_edit_translations' => $editTranslations,
             'ts_edit_hours' => $editHours,
             'ts_edit_locations' => $editLocations,
+            /* P18 — the machines standing in the point being edited. Only
+               when one IS being edited: a kiosk belongs to a showroom, and
+               a flat list of every device in the country is a page nobody
+               opens to do anything. */
+            'ts_edit_devices' => $edit === null ? [] : (new KioskDeviceRepository())
+                ->search((int) $edit['id_ts_sales_point']),
+            'ts_device_statuses' => $this->options(KioskDeviceStatus::labels()),
+            /* A flat map as well as the option list: the table prints one
+               status and a list of {value,label} pairs cannot be indexed
+               by value in Smarty, which is how the badge shipped reading
+               `retired` in an Arabic page. */
+            'ts_device_status_labels' => array_map(function (string $label): string {
+                return $this->module->t($label);
+            }, KioskDeviceStatus::labels()),
+            'ts_device_default_status' => KioskDeviceStatus::default(),
             'ts_edit_location' => $editLocation,
             'ts_show_form' => $edit !== null || Tools::getValue('add') !== false,
             'ts_default_id' => $defaultId,

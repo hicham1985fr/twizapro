@@ -161,6 +161,10 @@ class SchemaInstaller
            provenance for authoritative decisions; an uninstall must not
            destroy the record that the fairness policy chose. */
         'ts_allocation_decision',
+        /* schema 35 — a machine standing in a showroom. Retiring one keeps
+           its key resolvable for every context it ever served; deleting
+           the row would make those contexts unexplainable. */
+        'ts_kiosk_device',
     ];
 
     /**
@@ -295,6 +299,10 @@ class SchemaInstaller
            was NOT: the refusals are the evidence that the safety
            machinery ran at all (P17-E4). */
         'ts_allocation_decision',
+        /* schema 35 — a machine standing in a showroom. Retiring one keeps
+           its key resolvable for every context it ever served; deleting
+           the row would make those contexts unexplainable. */
+        'ts_kiosk_device',
     ];
 
     /**
@@ -511,6 +519,16 @@ class SchemaInstaller
            once with a default, read by nobody, and named after a decision it
            never held. */
         '34' => [],
+        /* Schema 35 — the kiosk device registry (P18). The first table this
+           module has added since schema 32, and the one entry in
+           `SalesPointRepository::salesPointUsage()` that sat COMMENTED OUT
+           through fifteen phases waiting for it. `ts_cart_context` has held
+           a `kiosk_device_id` since P8 and a diagnostic has refused a kiosk
+           context without one for just as long; what was missing was any
+           statement of which devices exist. */
+        '35' => [
+            'ts_kiosk_device',
+        ],
     ];
 
     /** @var \Db */
