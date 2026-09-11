@@ -387,3 +387,42 @@
 .ts-admin .ts-why .ts-details { margin: 0; }
 
 .ts-admin .ts-why small { line-height: 1.6; display: inline-block; }
+
+/* ── The counter (P18) ─────────────────────────────────────────────────────
+   THIS SCREEN WAS UNSTYLED FOR A WEEK. `pos.tpl` shipped without the
+   `ts-admin` wrapper every other template carries, so the stylesheet was
+   loaded and could match nothing in it. The quantity box was left to the
+   core's `.fixed-width-xs` — 48px, against a theme that puts 16px of padding
+   on each side of a number input. Sixteen pixels of content, minus the
+   browser's spinner arrows: a field a cashier could not type into, which is
+   exactly what was reported.
+
+   A counter is used standing up, at arm's length, sometimes on a touch
+   screen. The quantity is the one thing on this page a person changes. */
+.ts-admin .ts-pos-qty {
+    width: 92px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    height: 39px;
+}
+
+/* The group heading is a row of the table, not a row of data — it has to read
+   as a heading or the eye slides past it into the articles. */
+.ts-admin .ts-pos-group > th {
+    background: #f4f7f8;
+    border-top: 2px solid #d6e0e3;
+    font-size: 14px;
+    color: #363a41;
+}
+
+.ts-admin .ts-pos-group small { font-weight: 400; margin-inline-start: 8px; }
+
+/* Who made it, under the article's own name. Quiet, because the cashier is
+   looking for the article; present, because the visitor is asking about the
+   cooperative. */
+.ts-admin .ts-pos-supplier { color: #6c868e; }
+
+/* A sell row is a form: its cells must line up with the button, not with the
+   top of a two-line article name. */
+.ts-admin .ts-pos-shelf > tbody > tr > td { vertical-align: middle; }

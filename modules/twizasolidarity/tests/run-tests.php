@@ -35926,4 +35926,94 @@ function (TestRunner $r) use ($moduleDir) {
         'the counter repository still computes no price');
     $r->assert(strpos($controller, 'getPriceStatic') === false,
         'and neither does the controller');
+});$r->test('908. A styled class is only written where the stylesheet can reach it',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  `pos.tpl` SHIPPED WITHOUT THE `ts-admin` WRAPPER.                 │
+       │                                                                    │
+       │  Every rule in `views/css/admin.css` is written `.ts-admin <x>`,   │
+       │  and every other admin template opens with that wrapper. The       │
+       │  counter did not, so the stylesheet was loaded on the page and     │
+       │  could match nothing in it.                                        │
+       │                                                                    │
+       │  What that cost: the quantity box fell back to the core's          │
+       │  `.fixed-width-xs` — 48px, against a theme that puts 16px of       │
+       │  padding on each side of a number input. Sixteen pixels of         │
+       │  content, minus the browser's spinner arrows. A cashier could not  │
+       │  type a quantity, and that is how it was reported.                 │
+       │                                                                    │
+       │  A missing wrapper is invisible to every static check that reads   │
+       │  PHP, and to a suite that never renders. It is visible here.       │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $css = (string) file_get_contents($moduleDir . '/views/css/admin.css');
+
+    /* Every class the stylesheet actually STYLES under the wrapper. A class
+       written in a template but defined nowhere is a marker, not styling, and
+       is none of this test's business — `ts-assignment` and `ts-capture` are
+       exactly that. */
+    preg_match_all('/\.ts-admin\s+\.([a-z0-9-]+)/', $css, $matches);
+    $styled = array_unique($matches[1]);
+
+    $r->assert(count($styled) > 10, 'the stylesheet styles classes under the wrapper',
+        count($styled) . ' classes');
+
+    $offenders = [];
+
+    foreach ((array) glob($moduleDir . '/views/templates/admin/*.tpl') as $path) {
+        $template = (string) file_get_contents($path);
+
+        /* The wrapper as a CLASS, not as the string anywhere in the file.
+           The first version of this guard looked for the substring and was
+           satisfied by the comment that explains the rule — a check that
+           passes on its own documentation. */
+        if (preg_match('/class="[^"]*\\bts-admin\\b/', $template) === 1) {
+            continue;
+        }
+
+        preg_match_all('/class="[^"]*"/', $template, $classAttributes);
+        $used = [];
+
+        foreach ($classAttributes[0] as $attribute) {
+            foreach (preg_split('/\s+/', $attribute) as $token) {
+                $token = trim($token, 'clas="');
+
+                if (in_array($token, $styled, true)) {
+                    $used[$token] = true;
+                }
+            }
+        }
+
+        if ($used !== []) {
+            $offenders[] = basename($path) . ' uses ' . implode(', ', array_keys($used))
+                . ' outside the ts-admin wrapper';
+        }
+    }
+
+    $r->assertSame([], $offenders,
+        'no template writes a styled class the stylesheet cannot reach');
+
+    /* ── AND THE FIELD THAT WAS REPORTED ──
+       48px with 32px of padding is a field nobody can type into. The counter
+       is used standing up, at arm's length, sometimes on a touch screen. */
+    $pos = (string) file_get_contents($moduleDir . '/views/templates/admin/pos.tpl');
+
+    $r->assert(strpos($pos, 'ts-admin ts-pos') !== false,
+        'the counter is inside the wrapper');
+    $r->assert(strpos($pos, 'ts-pos-qty') !== false,
+        'and the quantity has a class of its own');
+    $r->assert(strpos($pos, 'fixed-width-xs') === false,
+        'not the 48px core class that made it unusable');
+    $r->assert(strpos($css, '.ts-admin .ts-pos-qty') !== false,
+        'which the stylesheet defines');
+
+    /* The quantity still cannot exceed what is on the shelf, and still cannot
+       be empty: widening a field must not loosen what it accepts. */
+    $r->assert(strpos($pos, 'max="{$line.sellable|intval}"') !== false,
+        'a cashier still cannot ask for more than there is');
+    $r->assert(strpos($pos, 'min="1"') !== false, 'nor for none');
+    $r->assert(strpos($pos, 'required') !== false, 'nor leave it blank');
+
+    /* Named for a screen reader, in the language the page is in. */
+    $r->assert(strpos($pos, 'aria-label') !== false, 'and the field says what it is');
 });exit($r->summary());

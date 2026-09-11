@@ -9,6 +9,11 @@
  * handover, and a screen that implied it recorded money would be worse than
  * one that does less.
  *}
+{* Wrapped, at last. Every other admin template in this module carries
+   `ts-admin`; this one shipped without it, so `views/css/admin.css` was
+   loaded on the page and could match nothing in it. *}
+<div class="ts-admin ts-pos">
+
 <div class="panel">
 	<div class="panel-heading">
 		<i class="icon-shopping-cart"></i> {l s='Counter' d='Modules.Twizasolidarity.Admin'}
@@ -118,9 +123,9 @@
 			</p>
 		{else}
 			{foreach from=$ts_pos_groups item=group}
-			<table class="table">
+			<table class="table ts-pos-shelf">
 				<thead>
-					<tr>
+					<tr class="ts-pos-group">
 						<th colspan="3">
 							<i class="icon-folder-open"></i>
 							{$group.name|escape:'html':'UTF-8'}
@@ -151,7 +156,7 @@
 								   stock the same article. *}
 								{if $line.suppliers}
 									<br>
-									<small>
+									<small class="ts-pos-supplier">
 										{foreach from=$line.suppliers item=supplier name=sup}
 											{if !$smarty.foreach.sup.first} · {/if}{$supplier|escape:'html':'UTF-8'}
 										{/foreach}
@@ -179,7 +184,9 @@
 										<input type="hidden" name="pos_id_product" value="{$line.id_product|intval}">
 										<input type="hidden" name="pos_id_product_attribute" value="{$line.id_product_attribute|intval}">
 										<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
-										<input type="number" name="pos_quantity" value="1" min="1" max="{$line.sellable|intval}" class="fixed-width-xs" required>
+										<input type="number" name="pos_quantity" value="1" min="1" max="{$line.sellable|intval}"
+									       class="form-control ts-pos-qty" inputmode="numeric"
+									       aria-label="{l s='Quantity' d='Modules.Twizasolidarity.Admin'}" required>
 										<button type="submit" name="submitTsPosSale" class="btn btn-primary">
 											<i class="icon-check"></i> {l s='Sell' d='Modules.Twizasolidarity.Admin'}
 										</button>
@@ -261,3 +268,5 @@
 		{/if}
 	</div>
 {/if}
+
+</div>
