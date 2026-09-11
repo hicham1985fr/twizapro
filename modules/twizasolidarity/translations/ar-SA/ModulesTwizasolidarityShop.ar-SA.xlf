@@ -547,7 +547,7 @@
       </trans-unit>
       <trans-unit id="30ff18ae8f8f77c19b1aa8e7d067c6a8b1e8bc56" resname="Counted, in transit and sellable are three different numbers and are never added together. Sellable is what is left after orders in progress, and after stock that is expired, closed or quarantined has been set aside.">
         <source>Counted, in transit and sellable are three different numbers and are never added together. Sellable is what is left after orders in progress, and after stock that is expired, closed or quarantined has been set aside.</source>
-        <target>المعدود، وما في الطريق، والقابل للبيع ثلاثة أرقام مختلفة لا تُجمع أبدًا. القابل للبيع هو ما يتبقى بعد الطلبات الجارية، وبعد استبعاد المخزون المنتهي أو المغلق أو الموضوع في الحجر.</target>
+        <target>المعدود، وما في الطريق، والقابل للبيع ثلاثة أرقام مختلفة لا تُجمع أبدًا. القابل للبيع هو ما يتبقى بعد الطلبات الجارية، وبعد استبعاد المخزون المنتهي أو المغلق أو الموقوف.</target>
       </trans-unit>
       <trans-unit id="89a67377ab0421128edaf410add0de75bacd9a03" resname="What TWIZA has asked you to supply">
         <source>What TWIZA has asked you to supply</source>

@@ -1103,7 +1103,7 @@
       </trans-unit>
       <trans-unit id="7f983c163b8d6973ad2a1aa6de868dad5be7f8e2" resname="Quarantine">
         <source>Quarantine</source>
-        <target>الحجر</target>
+        <target>الإيقاف</target>
       </trans-unit>
       <trans-unit id="9c41d66ae352ef07aec03267e316de144e499261" resname="Damaged goods">
         <source>Damaged goods</source>
@@ -1559,7 +1559,7 @@
       </trans-unit>
       <trans-unit id="c1cfa83ad6aa49e79423ea1a35c76880546be21c" resname="Only &quot;Sellable stock&quot; contributes to availability. Display, quarantine, damaged and returns never do.">
         <source>Only "Sellable stock" contributes to availability. Display, quarantine, damaged and returns never do.</source>
-        <target>وحده «المخزون القابل للبيع» يساهم في التوفر. أما العرض والحجر والبضاعة التالفة والمرتجعات فلا تساهم أبداً.</target>
+        <target>وحده «المخزون القابل للبيع» يساهم في التوفر. أما العرض والإيقاف والبضاعة التالفة والمرتجعات فلا تساهم أبداً.</target>
       </trans-unit>
       <trans-unit id="34061458a3d5a580f855b6ac20857d3b7554adeb" resname="You do not have permission to delete this.">
         <source>You do not have permission to delete this.</source>
@@ -3023,7 +3023,7 @@
       </trans-unit>
       <trans-unit id="15f4df9f567adc325f4909e089907ae34c122058" resname="Quarantined">
         <source>Quarantined</source>
-        <target>محجوز</target>
+        <target>موقوفة</target>
       </trans-unit>
       <trans-unit id="27eeb7a291bfc566447d9cd928e98caf90f70ee6" resname="Rejected">
         <source>Rejected</source>
@@ -3043,7 +3043,7 @@
       </trans-unit>
       <trans-unit id="3725dada45da751be4abd4efff1de8bbf36371c1" resname="Quarantine location">
         <source>Quarantine location</source>
-        <target>موقع الحجر</target>
+        <target>موقع الإيقاف</target>
       </trans-unit>
       <trans-unit id="7e42af40b40b7f0be86b064aa7031fd500c019eb" resname="Lot received">
         <source>Lot received</source>
@@ -3383,7 +3383,7 @@
       </trans-unit>
       <trans-unit id="8bd5b613245aba2c19c08ded07e02029d5c2c93d" resname="Quarantined quantities with no quarantine location">
         <source>Quarantined quantities with no quarantine location</source>
-        <target>كميات محجوزة بلا موقع حجر</target>
+        <target>كميات موقوفة بلا موقع إيقاف</target>
       </trans-unit>
       <trans-unit id="6de6090aeb5e46265a2c5c74832fd347594bcba6" resname="Accepted quantities sent to a location of the wrong type">
         <source>Accepted quantities sent to a location of the wrong type</source>
@@ -3391,7 +3391,7 @@
       </trans-unit>
       <trans-unit id="e145e2c5aea8a53c17d567995aba5506f9747281" resname="Quarantined quantities sent to a location that is not quarantine">
         <source>Quarantined quantities sent to a location that is not quarantine</source>
-        <target>كميات محجوزة أُرسلت إلى موقع ليس للحجر</target>
+        <target>كميات موقوفة أُرسلت إلى موقع ليس للإيقاف</target>
       </trans-unit>
       <trans-unit id="57fb2a324e33710e9752bc3aa9ca5948fd8e4372" resname="Receiving lines using a location of another sales point">
         <source>Receiving lines using a location of another sales point</source>
@@ -3439,7 +3439,7 @@
       </trans-unit>
       <trans-unit id="03b2b7184e3b013b983be2dd573a30f33a6507ea" resname="Accepted and quarantined quantities merged into one batch">
         <source>Accepted and quarantined quantities merged into one batch</source>
-        <target>كميات مقبولة ومحجوزة دُمجت في دفعة واحدة</target>
+        <target>كميات مقبولة وموقوفة دُمجت في دفعة واحدة</target>
       </trans-unit>
       <trans-unit id="91c3e06da22e2964c2cd6cdaf9bcc6dd438615e1" resname="Rejected quantities that produced a batch or a movement">
         <source>Rejected quantities that produced a batch or a movement</source>
@@ -4527,7 +4527,7 @@
       </trans-unit>
       <trans-unit id="1cc439346259294c7a711e405c64bd256446ecd3">
         <source>Accepted plus quarantined plus damaged plus refused must equal what came back. A critical finding blocks putting units back on sale.</source>
-        <target>المقبول زائد الحجر زائد التالف زائد المرفوض يجب أن يساوي ما عاد. وأي ملاحظة حرجة تمنع إعادة العرض للبيع.</target>
+        <target>المقبول زائد الموقوف زائد التالف زائد المرفوض يجب أن يساوي ما عاد. وأي ملاحظة حرجة تمنع إعادة العرض للبيع.</target>
       </trans-unit>
       <trans-unit id="f53490a5b0baa98a00406020fc40701364a3f2e3">
         <source>Administrative correction</source>
@@ -4775,7 +4775,7 @@
       </trans-unit>
       <trans-unit id="1c7ba81c7065b4668e9b0a5dee8bc18c5325ac49">
         <source>Quarantine location id</source>
-        <target>معرّف موقع الحجر</target>
+        <target>معرّف موقع الإيقاف</target>
       </trans-unit>
       <trans-unit id="95db022a4527d528a3399bf1284701ad6d4741a5">
         <source>Read-only. The original allocation, batch and price below are what the goods left on. Nothing here changes them.</source>
@@ -7343,11 +7343,11 @@
       </trans-unit>
       <trans-unit id="b11bfee4994fb98658223101a0f19bc0aaf2a201" resname="A quarantined batch sitting in a sellable location">
         <source>A quarantined batch sitting in a sellable location</source>
-        <target>دفعة في الحجر موضوعة في موقع قابل للبيع</target>
+        <target>دفعة موقوفة موضوعة في موقع قابل للبيع</target>
       </trans-unit>
       <trans-unit id="dc76d5f076cd2d8029b1d537024638c8e3cc8ef6" resname="An open batch sitting in a quarantine location">
         <source>An open batch sitting in a quarantine location</source>
-        <target>دفعة مفتوحة موضوعة في موقع حجر</target>
+        <target>دفعة مفتوحة موضوعة في موقع إيقاف</target>
       </trans-unit>
       <trans-unit id="1d47cf9dde6ce4ac7fdce33e863eae9aac792db3" resname="Stock in general storage, excluded by availability policy V1">
         <source>Stock in general storage, excluded by availability policy V1</source>
@@ -9107,7 +9107,7 @@
       </trans-unit>
       <trans-unit id="4323ae098df41690b19cceeba32b07bff1430914" resname="Quarantined return items sent to a location that is not quarantine">
         <source>Quarantined return items sent to a location that is not quarantine</source>
-        <target>عناصر إرجاع محجورة أُرسلت إلى موقع ليس موقع حجر</target>
+        <target>عناصر إرجاع موقوفة أُرسلت إلى موقع ليس موقع إيقاف</target>
       </trans-unit>
       <trans-unit id="d7587dfdf87e1a1e0cc1dd9327ea06e9ab4c073c" resname="Damaged return items sent to a location that is not for damage">
         <source>Damaged return items sent to a location that is not for damage</source>
