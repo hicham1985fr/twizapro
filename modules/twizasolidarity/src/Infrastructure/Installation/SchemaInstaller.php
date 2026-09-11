@@ -506,6 +506,11 @@ class SchemaInstaller
            32 while SCHEMA_VERSION says 33, which is the drift the map exists
            to catch. */
         '33' => [],
+        /* Schema 34 — the second version that owns no table, and the first
+           that REMOVES something: ts_receiving_line.decision_status, written
+           once with a default, read by nobody, and named after a decision it
+           never held. */
+        '34' => [],
     ];
 
     /** @var \Db */

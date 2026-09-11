@@ -116,7 +116,7 @@ The discovery found the dispatch and reception domain far richer than expected:
 | `ts_stock_shipment_item` | offer, `expected_quantity`, lot reference, production/expiry dates |
 | `ShipmentStatus` | DRAFT → EXPECTED → IN_TRANSIT → ARRIVED → RECEIVING → PARTIALLY_RECEIVED / COMPLETED, plus CANCELLED / ARCHIVED, with a transition table |
 | `ts_receiving_session` | shipment, sales point, `started_by_employee`, `completed_by_employee`, **UNIQUE `idempotency_key`** |
-| `ts_receiving_line` | received / accepted / quarantined / rejected / **shortage** / **excess** quantities, accepted and quarantine locations, lot snapshots, `decision_status` |
+| `ts_receiving_line` | received / accepted / quarantined / rejected / **shortage** / **excess** quantities, accepted and quarantine locations, lot snapshots |
 
 So §14's critical invariant (**DISPATCHED ≠ RECEIVED**) already holds; §20's
 short-receipt semantics and §21's MATCH/SHORT/OVER facts are already modelled;

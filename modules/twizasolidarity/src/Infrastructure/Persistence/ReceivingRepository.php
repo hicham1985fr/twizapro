@@ -357,7 +357,6 @@ final class ReceivingRepository
             'supplier_lot_reference_snapshot' => self::nullable($data['supplier_lot_reference_snapshot'] ?? null),
             'production_date_snapshot' => ReceivingValidator::dateOrNull($data['production_date_snapshot'] ?? null),
             'expiry_date_snapshot' => ReceivingValidator::dateOrNull($data['expiry_date_snapshot'] ?? null),
-            'decision_status' => pSQL((string) ($data['decision_status'] ?? InspectionStatus::PENDING)),
             'notes_internal' => self::nullable($data['notes_internal'] ?? null),
             'updated_at' => $now,
         ];

@@ -40,7 +40,7 @@ that employee for `OPERATION_RECEIVE_COMPLETE` at the point read from the
 | `ts_stock_shipment_item` | offer, `expected_quantity`, lot ref, production/expiry dates — **multi-line capable** |
 | `ShipmentStatus` | DRAFT → EXPECTED → IN_TRANSIT → ARRIVED → RECEIVING → PARTIALLY_RECEIVED / COMPLETED, + CANCELLED / ARCHIVED, with a transition table |
 | `ts_receiving_session` | shipment, point, start/complete employee, **UNIQUE `idempotency_key`** |
-| `ts_receiving_line` | received / accepted / quarantined / rejected / **shortage** / **excess**, accepted + quarantine locations, lot snapshots, `decision_status` |
+| `ts_receiving_line` | received / accepted / quarantined / rejected / **shortage** / **excess**, accepted + quarantine locations, lot snapshots |
 | `ReceivingCommitService` | one transaction, `RECEIPT_IN` keyed off the session key, `createBatch` carrying `id_ts_cooperative_snapshot` from the **offer** |
 | `ts_ssp_audit_event` | customer, cooperative, role, resource, outcome, operation key |
 

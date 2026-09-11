@@ -578,7 +578,6 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_receiving_line` (
   `supplier_lot_reference_snapshot` VARCHAR(64) NULL DEFAULT NULL,
   `production_date_snapshot` DATE NULL DEFAULT NULL,
   `expiry_date_snapshot` DATE NULL DEFAULT NULL,
-  `decision_status` VARCHAR(32) NOT NULL DEFAULT 'pending',
   `notes_internal` TEXT NULL DEFAULT NULL,
   `created_at` DATETIME NOT NULL,
   `updated_at` DATETIME NOT NULL,
