@@ -30,7 +30,7 @@ final class SalesChannel
     /** A kiosk operated on the customer's behalf by staff. */
     public const ASSISTED_KIOSK = 'assisted_kiosk';
 
-    /** Reserved. Named so the vocabulary is stable, not because it works. */
+    /** Operational since PosSaleService gave it a submission path. */
     public const POS_COUNTER = 'pos_counter';
     public const PHONE_ORDER = 'phone_order';
 
@@ -49,15 +49,25 @@ final class SalesChannel
     /**
      * The channels P8 will actually accept a plan for.
      *
-     * `pos_counter` and `phone_order` have no submission path that reaches
-     * this contract, so accepting a plan for one would produce a context that
-     * could never be consumed — an orphan by construction.
+     * The rule has never been « which channels do we like ». It is: does a
+     * plan made for this channel have a path that CONSUMES it? Accepting one
+     * without that path produces a context nothing can finish — an orphan by
+     * construction.
+     *
+     * `pos_counter` was excluded for exactly that reason and is now included
+     * for exactly that reason: `PosSaleService` is the submission path, and it
+     * runs the context through reservation, planning and handover to a
+     * `sale_out` in the same call. Nothing it creates is left unconsumed.
+     *
+     * `phone_order` stays out. It still has no path, and naming it here
+     * because it sits beside one that now works is how a vocabulary starts
+     * promising things nobody built.
      *
      * @return string[]
      */
     public static function supported(): array
     {
-        return [self::ONLINE_WEB, self::KIOSK, self::ASSISTED_KIOSK];
+        return [self::ONLINE_WEB, self::KIOSK, self::ASSISTED_KIOSK, self::POS_COUNTER];
     }
 
     public static function isValid(?string $value): bool
@@ -83,7 +93,7 @@ final class SalesChannel
             self::ONLINE_WEB => 'Online storefront',
             self::KIOSK => 'Kiosk (self-service)',
             self::ASSISTED_KIOSK => 'Kiosk (assisted)',
-            self::POS_COUNTER => 'Point-of-sale counter (reserved)',
+            self::POS_COUNTER => 'Point-of-sale counter',
             self::PHONE_ORDER => 'Telephone order (reserved)',
         ];
     }

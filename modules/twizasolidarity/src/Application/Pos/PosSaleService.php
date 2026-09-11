@@ -1,0 +1,316 @@
+<?php
+/**
+ * TWIZA Solidarity — a counter sale, from the shelf to the ledger.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  THIS BUILDS NO NEW MACHINERY. IT IS THE MISSING INPUT TO MACHINERY    │
+ * │  THAT HAS NEVER TURNED.                                                │
+ * │                                                                        │
+ * │  Six services already exist and had, between them, processed zero      │
+ * │  rows: the cart plan, the order attachment, the reservation, the       │
+ * │  fulfilment plan, its lifecycle and its consumption. Every one was     │
+ * │  built, tested and documented against a submission path that was       │
+ * │  never written.                                                        │
+ * │                                                                        │
+ * │  `SalesChannel` says so in as many words: pos_counter is « reserved.   │
+ * │  Named so the vocabulary is stable, not because it works », and        │
+ * │  `supported()` refuses it because there is « no submission path that   │
+ * │  reaches this contract ».                                              │
+ * │                                                                        │
+ * │  This is that path.                                                    │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * THE SEQUENCE, AND WHY IT IS THAT ORDER
+ *
+ *   1  quote      the shelf is asked whether it can serve this, now
+ *   2  order      PrestaShop learns a sale happened
+ *   3  reserve    the units stop being available to anybody else
+ *   4  attach     quote and order become one another's context — and the
+ *                 cart context is CONSUMED here
+ *   5  confirm    the reservation is bound to the order context
+ *   6  plan       an immediate_store fulfilment, which has nothing to assemble
+ *   7  consume    handover — and only here does `sale_out` reach the ledger
+ *
+ * Steps 3 and 4 are in that order because `attach()` consumes the context and
+ * `reserve()` refuses a consumed one. Written the other way round — which is
+ * how this was written first — the sale completes its paperwork and holds no
+ * stock. The model is right: stock is held when the customer commits, not
+ * after the record-keeping.
+ *
+ * Step 5 can only sit where it does: before the order exists there is nothing
+ * to bind a reservation to, and `plan()` looks for a reservation bound to the
+ * ORDER context while `reserve()` holds against the CART one.
+ *
+ * Nothing before step 7 moves stock. A counter sale looks instantaneous to the
+ * customer and is six recorded facts underneath, which is what makes it
+ * reconcilable afterwards.
+ *
+ * WHY immediate_store AND NOT store_pickup
+ *
+ * `FulfillmentType::IMMEDIATE_STORE` is the only type that may complete
+ * directly, without `preparing` and `ready` — it has nothing to assemble
+ * (P10 §2). A pickup that skipped those would mean stock left the shelf
+ * without anybody having put the order together. At a counter there is no
+ * assembly: the customer is holding it.
+ *
+ * PAYMENT IS DELIBERATELY OUTSIDE
+ *
+ * On the owner's instruction, this records a HANDOVER, never a payment. The
+ * module has no cash model, no drawer and no till reconciliation, and
+ * inventing one to make a screen feel complete would put a money claim in the
+ * ledger that nothing could verify. The order carries the shop's ordinary
+ * payment method name and the sale is closed operationally, not financially.
+ *
+ * ONE LINE PER SALE
+ *
+ * Also the owner's decision, and the schema agrees: a cart context holding
+ * more than one item plan is a SEVERITY_ERROR
+ * (`cart_context_with_multiple_plans`). Serving three articles would mean
+ * three contexts and a basket concept that does not exist yet. One line first;
+ * widen it when a real counter says where it hurts.
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Application\Pos;
+
+use Twiza\Solidarity\Application\Cart\CartPlanService;
+use Twiza\Solidarity\Application\Cart\OrderAttachmentService;
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentConsumptionService;
+use Twiza\Solidarity\Application\Fulfillment\FulfillmentPlanningService;
+use Twiza\Solidarity\Application\Reservation\ReservationLifecycleService;
+use Twiza\Solidarity\Application\Reservation\ReservationService;
+use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
+use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
+use Twiza\Solidarity\Domain\Cart\SalesChannel;
+use Twiza\Solidarity\Domain\Fulfillment\ConsumptionTransition;
+
+final class PosSaleService
+{
+    /** The step that failed, so a refusal says where rather than merely that. */
+    public const STEP_QUOTE = 'quote';
+    public const STEP_CUSTOMER = 'customer';
+    public const STEP_ORDER = 'order';
+    public const STEP_ATTACH = 'attach';
+    public const STEP_RESERVE = 'reserve';
+    public const STEP_PLAN = 'plan';
+    public const STEP_HANDOVER = 'handover';
+
+    /** @var CartPlanService */
+    private $plans;
+
+    /** @var OrderAttachmentService */
+    private $attachments;
+
+    /** @var ReservationService */
+    private $reservations;
+
+    /** @var FulfillmentPlanningService */
+    private $planning;
+
+    /** @var ReservationLifecycleService */
+    private $lifecycle;
+
+    /** @var FulfillmentConsumptionService */
+    private $consumption;
+
+    /** @var CounterCustomer */
+    private $counterCustomer;
+
+    /** @var string[] */
+    private $errors = [];
+
+    public function __construct(
+        ?CartPlanService $plans = null,
+        ?OrderAttachmentService $attachments = null,
+        ?ReservationService $reservations = null,
+        ?FulfillmentPlanningService $planning = null,
+        ?FulfillmentConsumptionService $consumption = null,
+        ?ReservationLifecycleService $lifecycle = null,
+        ?CounterCustomer $counterCustomer = null
+    ) {
+        $this->plans = $plans ?: new CartPlanService();
+        $this->attachments = $attachments ?: new OrderAttachmentService();
+        $this->reservations = $reservations ?: new ReservationService();
+        $this->planning = $planning ?: new FulfillmentPlanningService();
+        $this->consumption = $consumption ?: new FulfillmentConsumptionService();
+        $this->lifecycle = $lifecycle ?: new ReservationLifecycleService();
+        $this->counterCustomer = $counterCustomer ?: new CounterCustomer();
+    }
+
+    /** @return string[] */
+    public function getErrors(): array
+    {
+        return $this->errors;
+    }
+
+    /**
+     * Sell one line over the counter.
+     *
+     * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
+     */
+    public function sell(
+        int $idSalesPoint,
+        int $idProduct,
+        int $idProductAttribute,
+        int $quantity,
+        int $idEmployee
+    ): array {
+        $this->errors = [];
+        $trace = [];
+
+        /* An employee, or nothing. `consume()` refuses a `system` actor on its
+           own — "a person asserting a physical fact" — and refusing here as
+           well means the sale never starts rather than failing at step six
+           with five rows already written. */
+        if ($idEmployee < 1) {
+            return self::refuse(self::STEP_HANDOVER,
+                'A counter sale must be recorded by a signed-in employee.', $trace);
+        }
+
+        if ($quantity < 1) {
+            return self::refuse(self::STEP_QUOTE, 'A sale needs a quantity of at least one.', $trace);
+        }
+
+        if ($idSalesPoint < 1) {
+            return self::refuse(self::STEP_QUOTE, 'A counter sale must name its sales point.', $trace);
+        }
+
+        /* ── 1 · the shelf is asked ── */
+        $quote = $this->plans->quote([
+            'id_product' => $idProduct,
+            'id_product_attribute' => $idProductAttribute,
+            'quantity' => $quantity,
+            'sales_channel' => SalesChannel::POS_COUNTER,
+            'fulfillment_mode' => FulfillmentMode::IMMEDIATE_IN_STORE,
+            'fulfillment_policy' => FulfillmentPolicy::IMMEDIATE_ONLY,
+            /* BOTH, and they are not the same question (ADR-093).
+               `pickup_sales_point_id` is the third argument of AvailabilityQuery
+               — the point the goods would be TAKEN FROM — and it is what keeps
+               this sale from being served out of another counter's shelf.
+               `origin_sales_point_id` records where the sale happened. At a
+               counter they coincide; naming only one would still work today
+               and break the day a second point exists. The key I first wrote,
+               `id_ts_sales_point`, is read by nothing. */
+            'pickup_sales_point_id' => $idSalesPoint,
+            'origin_sales_point_id' => $idSalesPoint,
+        ]);
+
+        $trace['quote'] = $quote;
+
+        if (empty($quote['token']) || empty($quote['id_ts_cart_context'])) {
+            return self::refuse(self::STEP_QUOTE,
+                (string) ($quote['message'] ?? 'The shelf cannot serve this now.'), $trace);
+        }
+
+        $token = (string) $quote['token'];
+        $idContext = (int) $quote['id_ts_cart_context'];
+
+        /* ── 2 · PrestaShop learns a sale happened ── */
+        $order = $this->counterCustomer->createOrder(
+            $idProduct, $idProductAttribute, $quantity, $idSalesPoint, $idEmployee);
+        $trace['order'] = $order;
+
+        if (empty($order['id_order'])) {
+            return self::refuse(self::STEP_ORDER,
+                (string) ($order['message'] ?? 'The order could not be created.'), $trace);
+        }
+
+        /* ── 3 · the units stop being available to anybody else ──
+           BEFORE the attachment, not after. `attach()` marks the context
+           CONSUMED, and `reserve()` only accepts one that is still
+           presentable — quoted, submitted or attached_to_cart. Reserving
+           afterwards refuses with « the context is consumed », which is what
+           the first working run did: order created, context attached, and no
+           stock held for it. The model is right and the order I wrote was
+           wrong: stock is held when the customer commits, not after the
+           paperwork. */
+        $reserved = $this->reservations->reserve($idContext, 'pos:' . $order['id_order']);
+        $trace['reserve'] = $reserved;
+
+        if (empty($reserved['id_ts_stock_reservation'])) {
+            return self::refuse(self::STEP_RESERVE,
+                (string) ($reserved['message'] ?? 'The stock could not be reserved.'), $trace);
+        }
+
+        /* ── 4 · quote and order become one another's context, and the
+               context is consumed ── */
+        $attached = $this->attachments->attach(
+            $token,
+            (int) $order['id_order'],
+            (int) $order['id_cart'],
+            SalesChannel::POS_COUNTER
+        );
+
+        $trace['attach'] = $attached;
+
+        if (empty($attached['id_ts_order_context'])) {
+            return self::refuse(self::STEP_ATTACH,
+                (string) ($attached['message'] ?? 'The sale could not be attached to its quote.'), $trace);
+        }
+
+        /* ── 5 · the reservation is bound to the order it holds stock for ──
+           `reserve()` holds stock against the CART context; `plan()` looks for a
+           reservation bound to the ORDER context. `confirm()` is the hinge, and
+           it is the only step that can be: before the order exists there is
+           nothing to bind to, and after the attachment the two contexts finally
+           both exist. Leaving it out produced a held reservation and a planning
+           step that could not see it — « no reservation is bound to that order
+           context » — which is the integrity check
+           `reservation_confirmed_without_order_context` reading from the other
+           side. */
+        $confirmed = $this->lifecycle->confirm($idContext, (int) $attached['id_ts_order_context']);
+        $trace['confirm'] = $confirmed;
+
+        if (empty($confirmed['ok'])) {
+            return self::refuse(self::STEP_RESERVE,
+                (string) ($confirmed['message'] ?? 'The reservation could not be bound to the order.'), $trace);
+        }
+
+        /* ── 6 · an immediate_store fulfilment ── */
+        $planned = $this->planning->plan(
+            (int) $attached['id_ts_order_context'], 'employee', $idEmployee);
+
+        $trace['plan'] = $planned;
+
+        if (empty($planned['id_ts_order_fulfillment'])) {
+            return self::refuse(self::STEP_PLAN,
+                (string) ($planned['message'] ?? 'The sale could not be planned.'), $trace);
+        }
+
+        /* ── 7 · handover — the only step that moves stock ── */
+        $consumed = $this->consumption->consume(
+            (int) $planned['id_ts_order_fulfillment'],
+            ConsumptionTransition::HANDOVER,
+            'employee',
+            $idEmployee,
+            'Counter sale at sales point ' . $idSalesPoint . '.'
+        );
+
+        $trace['handover'] = $consumed;
+
+        if (empty($consumed['ok'])) {
+            return self::refuse(self::STEP_HANDOVER,
+                (string) ($consumed['message'] ?? 'The handover could not be recorded.'), $trace);
+        }
+
+        return [
+            'ok' => true,
+            'step' => self::STEP_HANDOVER,
+            'message' => 'Sold and handed over.',
+            'trace' => $trace,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $trace
+     *
+     * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
+     */
+    private static function refuse(string $step, string $message, array $trace): array
+    {
+        return ['ok' => false, 'step' => $step, 'message' => $message, 'trace' => $trace];
+    }
+}

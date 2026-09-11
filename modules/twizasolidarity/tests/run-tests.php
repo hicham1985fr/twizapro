@@ -11031,8 +11031,15 @@ $r->test('272. Sales channels: declared is not supported', function (TestRunner 
     }
 
     /* Reserved, and refused. A context on a channel with no submission path
-       could never be consumed — an orphan by construction. */
-    foreach ([SalesChannel::POS_COUNTER, SalesChannel::PHONE_ORDER] as $reserved) {
+       could never be consumed — an orphan by construction.
+
+       pos_counter used to be in this list and has left it, which is the only
+       honest way out: `PosSaleService` gave it a submission path, so the
+       sentence « declared but not supported » stopped being true of it. The
+       guard was not loosened to let new code through — the list shrank to what
+       is still reserved. phone_order stays, and will until something can
+       consume a plan taken over the telephone. */
+    foreach ([SalesChannel::PHONE_ORDER] as $reserved) {
         $r->assert(SalesChannel::isValid($reserved), $reserved . ' is declared');
         $r->assert(!SalesChannel::isSupported($reserved), $reserved . ' is NOT claimed to work');
     }
@@ -11127,7 +11134,7 @@ $r->test('277. A quote validates its inputs before doing any work', function (Te
         [['id_product' => 0, 'quantity' => 1], 'product_required', 'no product'],
         [['id_product' => 5, 'quantity' => 1, 'sales_channel' => 'invented'],
             'channel_not_supported', 'an invented channel'],
-        [['id_product' => 5, 'quantity' => 1, 'sales_channel' => SalesChannel::POS_COUNTER],
+        [['id_product' => 5, 'quantity' => 1, 'sales_channel' => SalesChannel::PHONE_ORDER],
             'channel_not_supported', 'a reserved channel'],
         [['id_product' => 5, 'quantity' => 1, 'fulfillment_mode' => 'teleport'],
             'fulfillment_mode_invalid', 'an invented mode'],
@@ -35216,5 +35223,98 @@ function (TestRunner $r) {
           COALESCE exists to handle ── */
     $r->assert(stripos($block, 'LEFT JOIN') !== false,
         'the movement join is LEFT — an INNER join would drop the batches it must judge');
+});
+$r->test('903. A counter sale is the submission path pos_counter was waiting for',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  SEVEN SERVICES, ZERO ROWS BETWEEN THEM.                           │
+       │                                                                    │
+       │  The cart plan, the reservation and its lifecycle, the order       │
+       │  attachment, the fulfilment plan and its consumption were all      │
+       │  built, tested and documented against a submission path nobody     │
+       │  had written. `SalesChannel` said so: pos_counter was « reserved.  │
+       │  Named so the vocabulary is stable, not because it works ».        │
+       │                                                                    │
+       │  The first counter sale put a row in six tables that had never     │
+       │  held one, and a `sale_out` in the ledger.                         │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $channel = '\Twiza\Solidarity\Domain\Cart\SalesChannel';
+
+    /* ── the channel is open, and only because its consumption path exists ── */
+    $r->assert($channel::isSupported($channel::POS_COUNTER),
+        'pos_counter may now carry a plan');
+    $r->assert(!$channel::isSupported($channel::PHONE_ORDER),
+        'phone_order stays shut — it still has no path, and sitting beside one that works is not a reason');
+
+    /* ── the sequence, asserted on the source, because getting it wrong
+          produces a sale that keeps no stock and still looks successful ── */
+    $source = (string) file_get_contents($base . 'src/Application/Pos/PosSaleService.php');
+
+    $order = [];
+    foreach (['quote(', 'createOrder(', '->reserve(', '->attach(', '->confirm(', '->plan(', '->consume('] as $call) {
+        $at = strpos($source, $call);
+        $r->assert($at !== false, 'the sale calls ' . rtrim($call, '('));
+        $order[rtrim($call, '(')] = $at === false ? PHP_INT_MAX : $at;
+    }
+
+    /* RESERVE BEFORE ATTACH. `attach()` consumes the cart context and
+       `reserve()` refuses a consumed one, so the other order completes the
+       paperwork and holds nothing. */
+    $r->assert($order['->reserve'] < $order['->attach'],
+        'stock is reserved BEFORE the context is consumed by the attachment');
+
+    /* CONFIRM BETWEEN THEM. `plan()` looks for a reservation bound to the
+       ORDER context; `reserve()` holds against the CART one. */
+    $r->assert($order['->attach'] < $order['->confirm'],
+        'the reservation is bound only once the order context exists');
+    $r->assert($order['->confirm'] < $order['->plan'],
+        'and before planning, which is what looks for the binding');
+    $r->assert($order['->plan'] < $order['->consume'],
+        'nothing is handed over before it is planned');
+
+    /* ── the handover is the only step that moves stock ── */
+    $r->assert(strpos($source, 'ConsumptionTransition::HANDOVER') !== false,
+        'the counter sale completes by handover, not pickup or dispatch');
+    $r->assert(strpos($source, 'FulfillmentMode::IMMEDIATE_IN_STORE') !== false,
+        'and asks for the mode that maps to immediate_store');
+
+    /* ── an employee, refused early ──
+       `consume()` refuses a `system` actor on its own. Refusing here too means
+       the sale never starts rather than failing at the last step with six rows
+       already written. */
+    $service = new \Twiza\Solidarity\Application\Pos\PosSaleService();
+    $noEmployee = $service->sell(272, 1242, 0, 1, 0);
+    $r->assert(!$noEmployee['ok'], 'a sale with no cashier is refused');
+    $r->assert($noEmployee['trace'] === [], 'and refused before anything is written');
+
+    $noQuantity = $service->sell(272, 1242, 0, 0, 1);
+    $r->assert(!$noQuantity['ok'], 'a sale of nothing is refused');
+    $r->assert($noQuantity['trace'] === [], 'also before anything is written');
+
+    $noPoint = $service->sell(0, 1242, 0, 1, 1);
+    $r->assert(!$noPoint['ok'], 'a sale with no counter is refused');
+
+    /* ── the availability question is asked of the right shelf ──
+       `pickup_sales_point_id` is the third argument of AvailabilityQuery — the
+       point the goods are TAKEN FROM. Naming only origin would serve this sale
+       out of another counter's stock. */
+    $r->assert(strpos($source, "'pickup_sales_point_id' => \$idSalesPoint") !== false,
+        'the sale is quoted against the counter it is sold at');
+    $r->assert(strpos($source, "'origin_sales_point_id' => \$idSalesPoint") !== false,
+        'and records where it happened');
+
+    /* ── payment stays outside, on the owner's instruction ── */
+    $counter = (string) file_get_contents($base . 'src/Application/Pos/CounterCustomer.php');
+    foreach (['addPayment', 'OrderPayment', 'setPayment'] as $money) {
+        $r->assert(strpos($counter, $money) === false,
+            'the counter records a handover, not a payment (' . $money . ')');
+    }
+
+    /* The generic buyer is not a person and cannot become one: `.invalid` is
+       reserved, and the invitation service refuses such an address outright. */
+    $r->assert(strpos($counter, '@twiza.invalid') !== false,
+        'the counter customer is on a domain nothing can route to');
 });
 exit($r->summary());

@@ -1,0 +1,255 @@
+<?php
+/**
+ * TWIZA Solidarity — the one customer record every counter sale is booked to.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  A WALK-IN BUYER HAS NO ACCOUNT, AND INVENTING ONE PER SALE WOULD BE   │
+ * │  WORSE THAN HAVING NONE.                                               │
+ * │                                                                        │
+ * │  Three options were weighed. A fresh anonymous customer per sale is    │
+ * │  tidy in theory and produces hundreds of empty identity records that   │
+ * │  look like people and are not. No PrestaShop order at all leaves the   │
+ * │  cooperative's settlement with nothing to attach to and the sale       │
+ * │  invisible to the accounts. One named generic record keeps the sale    │
+ * │  visible where every other sale is, and claims no identity it does     │
+ * │  not have.                                                             │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * WHY THE ADDRESS IS THE SHOP'S, NOT A BUYER'S
+ *
+ * PrestaShop wants a delivery and an invoice address on an order. A counter
+ * sale is delivered by handing it over, so the truthful address is the point
+ * of sale itself — the place the goods actually left. Writing a plausible
+ * customer address there would be fabricating a destination.
+ *
+ * WHAT THIS DOES NOT RECORD
+ *
+ * No payment. On the owner's instruction the module records a handover, not a
+ * transaction. The order carries the shop's ordinary payment label so it is
+ * not silently special, and nothing here claims money changed hands — because
+ * nothing here can verify that it did.
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Application\Pos;
+
+final class CounterCustomer
+{
+    /** Recognisable at a glance in a list of real customers. */
+    public const EMAIL = 'comptoir@twiza.invalid';
+    public const FIRSTNAME = 'Vente';
+    public const LASTNAME = 'au comptoir';
+
+    /**
+     * The generic record, created once and found thereafter.
+     *
+     * The address is `.invalid` on purpose: it is reserved so that nothing can
+     * ever route to it, which is the truth about a counter buyer — there is
+     * nobody to write to. It also means this record can never be mistaken for
+     * a reachable customer, and the invitation service already refuses such an
+     * address outright.
+     */
+    public function id(): int
+    {
+        $existing = (int) \Db::getInstance()->getValue(
+            'SELECT `id_customer` FROM `' . _DB_PREFIX_ . 'customer`
+              WHERE `email` = \'' . pSQL(self::EMAIL) . '\' AND `deleted` = 0'
+        );
+
+        if ($existing > 0) {
+            return $existing;
+        }
+
+        $customer = new \Customer();
+        $customer->email = self::EMAIL;
+        $customer->firstname = self::FIRSTNAME;
+        $customer->lastname = self::LASTNAME;
+        $customer->active = 1;
+        $customer->passwd = \Tools::hash(\Tools::passwdGen(32, 'BOTH'));
+        $customer->note = 'Generic record for over-the-counter sales. Not a person.';
+
+        return $customer->add() ? (int) $customer->id : 0;
+    }
+
+    /**
+     * The address of a sales point, as this customer's.
+     *
+     * One per point, so an order shows where the sale physically happened
+     * rather than a single head-office line that would be the same for every
+     * counter in the country.
+     */
+    public function addressId(int $idSalesPoint): int
+    {
+        $idCustomer = $this->id();
+
+        if ($idCustomer <= 0) {
+            return 0;
+        }
+
+        $alias = 'POS-' . $idSalesPoint;
+
+        $existing = (int) \Db::getInstance()->getValue(
+            'SELECT `id_address` FROM `' . _DB_PREFIX_ . 'address`
+              WHERE `id_customer` = ' . $idCustomer . '
+                AND `alias` = \'' . pSQL($alias) . '\' AND `deleted` = 0'
+        );
+
+        if ($existing > 0) {
+            return $existing;
+        }
+
+        $point = \Db::getInstance()->getRow(
+            'SELECT `legal_name`, `address_line1`, `postal_code`, `id_ts_geo_city`
+               FROM `' . _DB_PREFIX_ . 'ts_sales_point`
+              WHERE `id_ts_sales_point` = ' . (int) $idSalesPoint
+        );
+
+        if (!$point) {
+            return 0;
+        }
+
+        $address = new \Address();
+        $address->id_customer = $idCustomer;
+        $address->id_country = (int) \Configuration::get('PS_COUNTRY_DEFAULT');
+        $address->alias = $alias;
+        $address->firstname = self::FIRSTNAME;
+        $address->lastname = self::LASTNAME;
+        $address->address1 = (string) ($point['address_line1'] ?: $point['legal_name']);
+        $address->postcode = (string) $point['postal_code'];
+        $address->city = (string) ($point['legal_name'] ?: 'Point de vente');
+
+        return $address->add() ? (int) $address->id : 0;
+    }
+
+    /**
+     * Turn one line into a PrestaShop order.
+     *
+     * Goes through Cart + validateOrder rather than writing order rows
+     * directly: every consumer of an order — invoices, the order list, the
+     * carrier, the module's own reconciliation — expects what validateOrder
+     * produces, and a hand-built order is a shape that works until the first
+     * thing reads a column nobody filled.
+     *
+     * THE COST OF DOING IT PROPERLY, STATED PLAINLY: validateOrder fires
+     * `actionValidateOrder`. On this shop that hook reaches the WhatsApp
+     * notifier. Its last successful send was 2026-05-18 and the 25 attempts
+     * since have all failed, so nothing is expected to leave — but a row will
+     * be written to `whatsapp_conversation` either way, and the caller should
+     * read that table before and after the first real sale rather than trust
+     * this paragraph.
+     *
+     * @return array{id_order?:int, id_cart?:int, message?:string}
+     */
+    public function createOrder(
+        int $idProduct,
+        int $idProductAttribute,
+        int $quantity,
+        int $idSalesPoint,
+        int $idEmployee
+    ): array {
+        $idCustomer = $this->id();
+
+        if ($idCustomer <= 0) {
+            return ['message' => 'The counter customer record could not be created.'];
+        }
+
+        $idAddress = $this->addressId($idSalesPoint);
+
+        if ($idAddress <= 0) {
+            return ['message' => 'The sales point has no usable address.'];
+        }
+
+        $context = \Context::getContext();
+
+        /* ── THE CONTEXT IS BUILT BEFORE THE CART, NOT AFTER ──
+           `Cart::updateQty()` fires `actionCartUpdateQuantityBefore`, and the
+           modules on it reach `Context::getComputingPrecision()`, which needs a
+           currency. Setting the context afterwards — which is what this method
+           did first — throws before the product is ever added. It happened to
+           surface on the command line; inside an admin request the context is
+           already populated and the same code would have worked by accident,
+           which is the worse of the two outcomes. */
+        $context->customer = new \Customer($idCustomer);
+        $context->currency = new \Currency((int) \Configuration::get('PS_CURRENCY_DEFAULT'));
+        $context->language = new \Language((int) \Configuration::get('PS_LANG_DEFAULT'));
+
+        /* PrestaShop's own stock movement, written inside validateOrder, has a
+           NOT NULL `id_employee`. Without this the INSERT fails after the order
+           row already exists, which is how the first two attempts left orders
+           in state 0 — rows that are not orders. The employee is the cashier,
+           passed in, never invented here. */
+        if ($idEmployee > 0) {
+            $context->employee = new \Employee($idEmployee);
+        }
+
+        $cart = new \Cart();
+        $cart->id_customer = $idCustomer;
+        $cart->id_address_delivery = $idAddress;
+        $cart->id_address_invoice = $idAddress;
+        $cart->id_lang = (int) \Configuration::get('PS_LANG_DEFAULT');
+        $cart->id_currency = (int) \Configuration::get('PS_CURRENCY_DEFAULT');
+        $cart->id_shop = (int) $context->shop->id;
+        $cart->id_carrier = (int) \Configuration::get('PS_CARRIER_DEFAULT');
+        $cart->recyclable = 0;
+        $cart->gift = 0;
+
+        if (!$cart->add()) {
+            return ['message' => 'The counter cart could not be created.'];
+        }
+
+        if (!$cart->updateQty($quantity, $idProduct, $idProductAttribute > 0 ? $idProductAttribute : null)) {
+            return ['message' => 'That product could not be added to the counter cart.'];
+        }
+
+        /* validateOrder reads the cart off the context, not the argument. */
+        $context->cart = $cart;
+
+        /* ── WHICH MODULE THE ORDER IS BOOKED AGAINST ──
+           `validateOrder` refuses an inactive module outright, and this shop
+           sells cash on delivery: ps_cashondelivery carries 71 of its orders
+           and quickorder the other 1,565. ps_checkpayment is installed and
+           switched off, which is why the first attempt here failed with
+           « Payment module is not active ».
+
+           Cash on delivery is also the honest label for a counter sale: the
+           goods and the money change hands at the same moment. It records no
+           payment in this module — the order simply is not special. */
+        $payment = \Module::getInstanceByName('ps_cashondelivery');
+
+        if (!$payment || !$payment->active) {
+            return ['message' => 'The cash-on-delivery module is not available to book the order against.'];
+        }
+
+        try {
+            $payment->validateOrder(
+                (int) $cart->id,
+                /* Delivered, not « in preparation ». A counter sale is handed
+                   over in the same instant it is created; there is nothing to
+                   prepare, and booking it as preparing would put an order in a
+                   queue that nobody is going to work. It also avoids a second
+                   state change, and therefore a second notifier hook. */
+                (int) \Configuration::get('PS_OS_DELIVERED'),
+                (float) $cart->getOrderTotal(true, \Cart::BOTH),
+                'Vente au comptoir',
+                null,
+                [],
+                (int) $cart->id_currency,
+                false,
+                $context->customer->secure_key
+            );
+        } catch (\Throwable $e) {
+            return ['message' => 'PrestaShop refused the counter order: ' . $e->getMessage()];
+        }
+
+        $idOrder = (int) \Order::getIdByCartId((int) $cart->id);
+
+        if ($idOrder <= 0) {
+            return ['message' => 'The order was not created from the counter cart.'];
+        }
+
+        return ['id_order' => $idOrder, 'id_cart' => (int) $cart->id];
+    }
+}
