@@ -187,6 +187,19 @@ class AdminTsPosController extends ModuleAdminController
             $selected = 0;
         }
 
+        /* ── THE SHELF IS READ ONCE ──
+           The search is applied to what came back, never to the availability
+           query: what is sellable must not depend on what somebody typed.
+
+           And `shelf()` is called ONCE. The first version called it a second
+           time to count what the filter had hidden — a second full
+           availability pass per page load, against a second instant, so the
+           « 3 of 15 » could contradict the table under it. Both numbers now
+           come from one read. */
+        $search = trim((string) Tools::getValue('pos_q', ''));
+        $whole = $selected > 0 ? $this->shelf($selected, $idLang) : [];
+        $shelf = $this->filter($whole, $search);
+
         $this->context->smarty->assign([
             'ts_pos_points' => $points,
             'ts_pos_blocked_points' => $points === [] ? $this->pos->nonCounterPoints($idLang) : [],
@@ -198,7 +211,12 @@ class AdminTsPosController extends ModuleAdminController
                 return $this->module->t($label);
             }, PointType::labels()),
             'ts_pos_point' => $selected,
-            'ts_pos_shelf' => $selected > 0 ? $this->shelf($selected, $idLang) : [],
+            'ts_pos_shelf' => $shelf,
+            /* Grouped for a person scanning, flat for everything that counts.
+               Both, because a heading is a reading aid and a total is a fact. */
+            'ts_pos_groups' => $this->group($shelf),
+            'ts_pos_search' => $search,
+            'ts_pos_shelf_total' => count($whole),
             'ts_pos_today' => $selected > 0 ? $this->pos->todayAt($selected) : ['count' => 0, 'total' => 0.0],
             'ts_pos_recent' => $selected > 0 ? $this->sales($selected) : [],
             'ts_pos_statuses' => array_map(function (string $label): string {
@@ -218,6 +236,115 @@ class AdminTsPosController extends ModuleAdminController
             _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/pos.tpl');
     }
 
+    /**
+     * The shelf, cut down to what the cashier typed.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  FILTERING IS NOT AVAILABILITY.                                    │
+     * │                                                                    │
+     * │  This runs over the shelf the availability service already         │
+     * │  produced. Pushing the term into the availability query would make │
+     * │  « what may be sold » depend on what somebody typed, and the two   │
+     * │  questions must never become one.                                  │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * Matches the name, the reference, the combination, the supplying
+     * cooperative and the bare id — a counter is a place where somebody says
+     * « the blue one », reads a barcode, or asks for « the Soufiane bracelet »,
+     * and all three are the same search.
+     *
+     * @param array<int, array<string, mixed>> $shelf
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function filter(array $shelf, string $search): array
+    {
+        if ($search === '') {
+            return $shelf;
+        }
+
+        $needle = $this->fold($search);
+
+        return array_values(array_filter($shelf, function (array $line) use ($needle): bool {
+            $haystack = $this->fold(implode(' ', [
+                (string) $line['name'],
+                (string) $line['reference'],
+                (string) $line['combination'],
+                (string) $line['group_name'],
+                implode(' ', (array) $line['suppliers']),
+                '#' . $line['id_product'],
+            ]));
+
+            return strpos($haystack, $needle) !== false;
+        }));
+    }
+
+    /**
+     * Lower-cased and stripped of the accents a cashier will not type.
+     *
+     * « Élégance » typed as « elegance » must match, and on an Arabic keyboard
+     * the same is true of the diacritics nobody types either. `iconv` is asked
+     * first and its failure is not an error: a string it cannot transliterate
+     * is simply compared as it stands.
+     */
+    private function fold(string $value): string
+    {
+        $folded = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+
+        if (is_string($folded) && $folded !== '') {
+            $value = $folded;
+        }
+
+        return function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
+    }
+
+    /**
+     * The shelf, arranged under the headings the catalogue itself gives.
+     *
+     * Grouping is a reading aid and nothing else: every line keeps its own
+     * numbers, and a line that belongs to no category is not hidden — it gets
+     * a heading that says so. A cashier who cannot find an article because the
+     * catalogue forgot to file it would be worse served than one who sees it
+     * sitting under « Uncategorised ».
+     *
+     * @param array<int, array<string, mixed>> $shelf
+     *
+     * @return array<int, array{name:string, id:int, lines:array<int, array<string, mixed>>, units:int}>
+     */
+    private function group(array $shelf): array
+    {
+        $groups = [];
+
+        foreach ($shelf as $line) {
+            $key = (int) $line['group_id'];
+
+            if (!isset($groups[$key])) {
+                $groups[$key] = [
+                    'id' => $key,
+                    'name' => (string) $line['group_name'],
+                    'lines' => [],
+                    'units' => 0,
+                ];
+            }
+
+            $groups[$key]['lines'][] = $line;
+            $groups[$key]['units'] += (int) $line['sellable'];
+        }
+
+        /* Largest group first: a counter screen is scanned from the top, and
+           the heading somebody will need most often should be there. The
+           unfiled line stays last whatever its size — it is a defect to fix,
+           not a department. */
+        uasort($groups, static function (array $a, array $b): int {
+            if (($a['id'] === 0) !== ($b['id'] === 0)) {
+                return $a['id'] === 0 ? 1 : -1;
+            }
+
+            return count($b['lines']) <=> count($a['lines']);
+        });
+
+        return array_values($groups);
+    }
     /**
      * The sales already made here, each with a link to its order.
      *
@@ -296,12 +423,20 @@ class AdminTsPosController extends ModuleAdminController
         }
 
         $labels = $this->pos->labels($pairs, $idLang);
+        $groups = $this->pos->groupsFor(array_column($pairs, 'id_product'), $idLang);
+        $suppliers = $this->pos->suppliersFor($idSalesPoint);
+        $unfiled = $this->module->t('Uncategorised');
         $shelf = [];
 
         foreach ($pairs as $pair) {
             $key = $pair['id_product'] . ':' . $pair['id_product_attribute'];
             $label = $labels[$key] ?? null;
             $total = $totals[$key];
+            /* A product the catalogue never filed gets a heading that SAYS so
+               rather than none at all. An article a cashier cannot find is
+               worse served by being invisible than by sitting under a name
+               that admits the gap. */
+            $group = $groups[$pair['id_product']] ?? ['id' => 0, 'name' => $unfiled];
 
             $shelf[] = [
                 'id_product' => $pair['id_product'],
@@ -309,6 +444,12 @@ class AdminTsPosController extends ModuleAdminController
                 'name' => $label === null ? ('#' . $pair['id_product']) : $label['name'],
                 'reference' => $label === null ? '' : $label['reference'],
                 'combination' => $label === null ? '' : $label['combination'],
+                'group_id' => (int) $group['id'],
+                'group_name' => trim((string) $group['name']) === '' ? $unfiled : (string) $group['name'],
+                /* « Who made this? » is the question a showroom visitor asks
+                   first, and the ledger has always known: every batch carries
+                   the cooperative it came from. Two can supply one article. */
+                'suppliers' => $suppliers[$key] ?? [],
                 /* A product switched off in the catalogue still has stock on a
                    shelf. The cart refuses it, so say so here rather than let a
                    cashier press a button that cannot work. */

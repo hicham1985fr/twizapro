@@ -111,6 +111,122 @@ final class PosRepository
         return $out;
     }
 
+    /**
+     * The group each product belongs to, as the catalogue itself says.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE DEEPEST CATEGORY, NOT THE DEFAULT ONE.                        │
+     * │                                                                    │
+     * │  `id_category_default` on this shop points four of the fifteen     │
+     * │  showroom products at « السوق » — the root, which is to say « no   │
+     * │  category at all ». The deepest real category is what a person     │
+     * │  would call the group: فن المعادن for the copper, فن المغرب for    │
+     * │  the rest.                                                         │
+     * │                                                                    │
+     * │  THE RESULT IS THIN, AND THE SCREEN SHOWS IT THIN. Ten of the      │
+     * │  fifteen land in one group that mixes jellabas with cosmetics.     │
+     * │  That is the catalogue's own state; inventing a better taxonomy    │
+     * │  here would hide it from the person best placed to fix it.         │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * The root and the home category are excluded by depth, not by id: a shop
+     * that renumbered them would otherwise start grouping everything under
+     * « the shop ».
+     *
+     * @param array<int, int> $productIds
+     *
+     * @return array<int, array{id:int, name:string}>
+     */
+    public function groupsFor(array $productIds, int $idLang): array
+    {
+        $productIds = array_values(array_unique(array_map('intval', $productIds)));
+
+        if ($productIds === []) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT cp.`id_product`, c.`id_category`, c.`level_depth`, cl.`name`
+               FROM `' . _DB_PREFIX_ . 'category_product` cp
+               INNER JOIN `' . _DB_PREFIX_ . 'category` c ON c.`id_category` = cp.`id_category`
+               LEFT JOIN `' . _DB_PREFIX_ . 'category_lang` cl
+                 ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . (int) $idLang . '
+              WHERE cp.`id_product` IN (' . implode(',', $productIds) . ')
+                AND c.`level_depth` >= 2
+              ORDER BY cp.`id_product`, c.`level_depth` DESC, c.`id_category`'
+        );
+
+        $out = [];
+
+        foreach ((array) $rows as $row) {
+            $idProduct = (int) $row['id_product'];
+
+            /* The first row per product wins: the ORDER BY has already put the
+               deepest first, and a tie is broken by the lower id so the same
+               shelf groups the same way every time it is opened. */
+            if (isset($out[$idProduct])) {
+                continue;
+            }
+
+            $out[$idProduct] = [
+                'id' => (int) $row['id_category'],
+                'name' => (string) ($row['name'] ?? ''),
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Which cooperatives' goods are on this shelf, per article.
+     *
+     * A showroom visitor's first question is « who made this? », and the
+     * ledger has always known: every batch carries `id_ts_cooperative_snapshot`.
+     * Two cooperatives can supply the same article — product 1253 on this shop
+     * is stocked by both the pilot cooperative and Soufiane Bronze — so the
+     * answer is a list, not a name.
+     *
+     * Only batches with units left are counted. A cooperative whose stock has
+     * all been sold is not standing behind what is on the shelf now.
+     *
+     * @return array<string, array<int, string>> "product:combination" => names
+     */
+    public function suppliersFor(int $idSalesPoint): array
+    {
+        $rows = $this->db->executeS(
+            'SELECT b.`id_product_snapshot`, b.`id_product_attribute_snapshot`,
+                    c.`legal_name`, c.`partner_kind`,
+                    COALESCE(SUM(m.`quantity_delta`), 0) AS `balance`
+               FROM `' . _DB_PREFIX_ . 'ts_stock_batch` b
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_stock_movement` m
+                 ON m.`id_ts_stock_batch` = b.`id_ts_stock_batch`
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_storage_location` sl
+                 ON sl.`id_ts_storage_location` = m.`id_ts_storage_location`
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                 ON c.`id_ts_cooperative` = b.`id_ts_cooperative_snapshot`
+              WHERE sl.`id_ts_sales_point` = ' . (int) $idSalesPoint . '
+              GROUP BY b.`id_ts_stock_batch`, b.`id_product_snapshot`,
+                       b.`id_product_attribute_snapshot`, c.`legal_name`, c.`partner_kind`
+             HAVING `balance` > 0'
+        );
+
+        $out = [];
+
+        foreach ((array) $rows as $row) {
+            $key = (int) $row['id_product_snapshot'] . ':' . (int) $row['id_product_attribute_snapshot'];
+            $name = trim((string) ($row['legal_name'] ?? ''));
+
+            if ($name === '') {
+                continue;
+            }
+
+            if (!isset($out[$key]) || !in_array($name, $out[$key], true)) {
+                $out[$key][] = $name;
+            }
+        }
+
+        return $out;
+    }
     /** The attribute names of one combination, joined for display. */
     private function combinationName(int $idProductAttribute, int $idLang): string
     {

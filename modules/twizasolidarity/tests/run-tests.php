@@ -35820,4 +35820,110 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(preg_match(
         "/'kiosk_context_device_not_registered',\s*self::SEVERITY_WARNING/", $integrity) === 1,
         'and an unregistered key is reported, not treated as corruption');
+});$r->test('907. The counter shelf is grouped and searchable, and neither touches availability',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  A HEADING IS A READING AID. A TOTAL IS A FACT.                    │
+       │                                                                    │
+       │  Grouping and searching change what the cashier LOOKS at, never    │
+       │  what may be sold. The moment a search term reaches the            │
+       │  availability query, « sellable » starts depending on what         │
+       │  somebody typed, and two people at two counters get two answers.   │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $controller = strip_php_comments((string) file_get_contents(
+        $base . 'controllers/admin/AdminTsPosController.php'));
+    $repository = strip_php_comments((string) file_get_contents(
+        $base . 'src/Infrastructure/Persistence/PosRepository.php'));
+    $template = (string) file_get_contents($base . 'views/templates/admin/pos.tpl');
+
+    /* ── THE SEARCH RUNS OVER THE SHELF, NOT INTO THE QUERY ──
+       Asserted by call order: the shelf is built, and only then filtered. */
+    $r->assert(strpos($controller, '$this->filter($whole, $search)') !== false,
+        'the filter runs over the shelf that came back');
+
+    /* ONCE. Calling it twice — the first version counted the unfiltered
+       shelf by building it again — is a second full availability pass
+       against a second instant, so « 3 of 15 » could contradict the
+       table under it. */
+    $r->assertSame(1, substr_count($controller, '$this->shelf('),
+        'and the shelf is read exactly once per page');
+    $r->assert(strpos($repository, 'pos_q') === false,
+        'and the search term never reaches the repository at all');
+
+    /* ── GROUPING COMES FROM THE CATALOGUE, NOT FROM THIS SCREEN ──
+       `id_category_default` points four of this shop's fifteen showroom
+       products at the ROOT, which is to say at no category. The deepest real
+       category is what a person would call the group. */
+    $r->assert(strpos($repository, '`level_depth` >= 2') !== false,
+        'the root and the home category are excluded by depth');
+    $r->assert(strpos($repository, 'id_category_default') === false,
+        'and the default category is not what groups the shelf');
+    $r->assert(strpos($repository, '`level_depth` DESC') !== false,
+        'the deepest category wins');
+
+    /* A tie must break the same way every time, or the same shelf groups
+       differently between two openings of the same page. */
+    $r->assert(strpos($repository, 'c.`id_category`') !== false,
+        'and a tie is broken deterministically');
+
+    /* ── AN UNFILED ARTICLE IS SHOWN, NOT HIDDEN ──
+       A cashier who cannot find an article because the catalogue forgot to
+       file it is worse served than one who sees it under a heading that
+       admits the gap. */
+    $r->assert(strpos($controller, "'Uncategorised'") !== false,
+        'a product in no category still gets a heading');
+    $r->assert(strpos($controller, "\$a['id'] === 0") !== false,
+        'and that heading is sorted last — it is a defect, not a department');
+
+    /* ── WHO MADE THIS ──
+       The first question a showroom visitor asks, and the ledger has always
+       known: every batch carries `id_ts_cooperative_snapshot`. */
+    $r->assert(strpos($repository, 'id_ts_cooperative_snapshot') !== false,
+        'the supplier comes from the batch that is actually on the shelf');
+    $r->assert(strpos($repository, 'HAVING `balance` > 0') !== false,
+        'and only while that batch still has units — a sold-out cooperative is not standing behind it');
+    $r->assert(strpos($template, '$line.suppliers') !== false,
+        'and the screen shows it');
+
+    /* Two cooperatives can supply one article — product 1253 on this shop is
+       stocked by both the pilot cooperative and Soufiane Bronze — so the
+       answer is a list, and the template iterates rather than printing one. */
+    $r->assert(strpos($template, 'foreach from=$line.suppliers') !== false,
+        'more than one cooperative can stand behind the same article');
+
+    /* ── THE SEARCH A COUNTER ACTUALLY NEEDS ──
+       Somebody says « the blue one », reads a barcode, or asks for « the
+       Soufiane bracelet ». All three are the same search. */
+    foreach (['name', 'reference', 'combination', 'group_name', 'suppliers'] as $field) {
+        $r->assert(strpos($controller, "\$line['" . $field . "']") !== false,
+            'the search covers the ' . $field);
+    }
+
+    /* « Élégance » typed as « elegance » must match. */
+    $r->assert(strpos($controller, 'ASCII//TRANSLIT') !== false,
+        'accents are folded, because nobody types them at a counter');
+    $r->assert(strpos($controller, '@iconv(') !== false,
+        'and a string iconv cannot transliterate is compared as it stands, not dropped');
+
+    /* ── THE GROUPED AND THE FLAT SHELF ARE THE SAME LINES ──
+       A heading that could contain a different set from the table below it
+       is a screen that disagrees with itself. */
+    $r->assert(strpos($controller, "'ts_pos_groups' => \$this->group(\$shelf)") !== false,
+        'the groups are built from the very shelf that is assigned');
+
+    /* ── AND THE COUNT SAYS HOW MUCH IS HIDDEN ──
+       A filtered shelf showing « 3 articles » with no hint that there are 15
+       is how a cashier concludes the stock is gone. */
+    $r->assert(strpos($template, 'ts_pos_shelf_total') !== false,
+        'a filtered shelf says how many it is hiding');
+
+    /* ── STILL NO PRICE ──
+       The boundary that has now caught this module nine times: it computes no
+       customer price and reads no catalogue price. */
+    $r->assert(strpos($repository, 'getPriceStatic') === false,
+        'the counter repository still computes no price');
+    $r->assert(strpos($controller, 'getPriceStatic') === false,
+        'and neither does the controller');
 });exit($r->summary());

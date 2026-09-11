@@ -9729,6 +9729,30 @@
         <source>A kiosk quote must say which sales point it is standing in.</source>
         <target>يجب أن يذكر عرضُ الكشك نقطةَ البيع التي يقوم فيها.</target>
       </trans-unit>
+      <trans-unit id="10c3734271ab373bcd6f4661f8313d62d9897c86" resname="Uncategorised">
+        <source>Uncategorised</source>
+        <target>غير مصنَّف</target>
+      </trans-unit>
+      <trans-unit id="df251b06eefdaa932e97b54fbe9a74d3e606fa61" resname="Find">
+        <source>Find</source>
+        <target>ابحث</target>
+      </trans-unit>
+      <trans-unit id="9ea70ca3521daa076d88fb4b96e6db5030ff5c02" resname="name, reference, cooperative…">
+        <source>name, reference, cooperative…</source>
+        <target>الاسم أو المرجع أو التعاونية…</target>
+      </trans-unit>
+      <trans-unit id="50103863b5134cc05f809361ec3c02971b929756" resname="%1$d of %2$d articles match.">
+        <source>%1$d of %2$d articles match.</source>
+        <target>%1$d سلعة من %2$d تطابق البحث.</target>
+      </trans-unit>
+      <trans-unit id="d68bd3463183cabccb92abd2cc4b931bef1ef032" resname="Nothing on this shelf matches that.">
+        <source>Nothing on this shelf matches that.</source>
+        <target>لا شيء على هذا الرف يطابق ذلك.</target>
+      </trans-unit>
+      <trans-unit id="e25809b6333d6c4a3e3126d70c2fc08b1402aec5" resname="%1$d available">
+        <source>%1$d available</source>
+        <target>%1$d متاحة</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

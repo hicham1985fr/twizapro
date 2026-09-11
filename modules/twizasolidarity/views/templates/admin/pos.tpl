@@ -87,19 +87,56 @@
 			<p class="alert alert-warning">{l s='You may look at this counter but not sell from it.' d='Modules.Twizasolidarity.Admin'}</p>
 		{/if}
 
+		{* The search runs over the shelf, never over the availability query:
+		   what may be sold must not depend on what somebody typed. *}
+		<form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+			<input type="hidden" name="controller" value="AdminTsPos">
+			<input type="hidden" name="token" value="{$ts_pos_token|escape:'html':'UTF-8'}">
+			<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+			<label for="pos_q">{l s='Find' d='Modules.Twizasolidarity.Admin'}</label>
+			<input type="search" id="pos_q" name="pos_q" class="form-control fixed-width-xl"
+			       value="{$ts_pos_search|escape:'html':'UTF-8'}"
+			       placeholder="{l s='name, reference, cooperative…' d='Modules.Twizasolidarity.Admin'}">
+			<button type="submit" class="btn btn-default"><i class="icon-search"></i></button>
+			{if $ts_pos_search}
+				<a class="btn btn-default" href="{$ts_form_action|escape:'html':'UTF-8'}&amp;pos_point={$ts_pos_point|intval}">
+					{l s='Clear' d='Modules.Twizasolidarity.Admin'}
+				</a>
+				<span class="help-block">
+					{l s='%1$d of %2$d articles match.' sprintf=[$ts_pos_shelf|@count, $ts_pos_shelf_total] d='Modules.Twizasolidarity.Admin'}
+				</span>
+			{/if}
+		</form>
+
 		{if $ts_pos_shelf|@count == 0}
 			<p class="alert alert-info">
-				{l s='Nothing at this counter can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered here.' d='Modules.Twizasolidarity.Admin'}
+				{if $ts_pos_search}
+					{l s='Nothing on this shelf matches that.' d='Modules.Twizasolidarity.Admin'}
+				{else}
+					{l s='Nothing at this counter can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered here.' d='Modules.Twizasolidarity.Admin'}
+				{/if}
 			</p>
 		{else}
+			{foreach from=$ts_pos_groups item=group}
 			<table class="table">
-				<thead><tr>
+				<thead>
+					<tr>
+						<th colspan="3">
+							<i class="icon-folder-open"></i>
+							{$group.name|escape:'html':'UTF-8'}
+							<span class="badge">{$group.lines|@count}</span>
+							<small class="text-muted">
+								{l s='%1$d available' sprintf=[$group.units] d='Modules.Twizasolidarity.Admin'}
+							</small>
+						</th>
+					</tr>
+					<tr>
 					<th>{l s='Article' d='Modules.Twizasolidarity.Admin'}</th>
 					<th>{l s='Available' d='Modules.Twizasolidarity.Admin'}</th>
 					<th>{l s='Sell' d='Modules.Twizasolidarity.Admin'}</th>
 				</tr></thead>
 				<tbody>
-					{foreach from=$ts_pos_shelf item=line}
+					{foreach from=$group.lines item=line}
 						<tr>
 							<td>
 								<strong>{$line.name|escape:'html':'UTF-8'}</strong>
@@ -109,6 +146,17 @@
 									#{$line.id_product|intval}{if $line.id_product_attribute > 0}/{$line.id_product_attribute|intval}{/if}
 									{if $line.reference} · <code>{$line.reference|escape:'html':'UTF-8'}</code>{/if}
 								</small>
+								{* A showroom visitor asks « who made this? » before anything
+								   else, and the ledger has always known. Two cooperatives can
+								   stock the same article. *}
+								{if $line.suppliers}
+									<br>
+									<small>
+										{foreach from=$line.suppliers item=supplier name=sup}
+											{if !$smarty.foreach.sup.first} · {/if}{$supplier|escape:'html':'UTF-8'}
+										{/foreach}
+									</small>
+								{/if}
 								{if !$line.sellable_in_catalogue}
 									<br><span class="badge badge-warning">{l s='switched off in the catalogue — the cart will refuse it' d='Modules.Twizasolidarity.Admin'}</span>
 								{/if}
@@ -144,6 +192,7 @@
 					{/foreach}
 				</tbody>
 			</table>
+			{/foreach}
 			<p class="help-block">
 				{l s='No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.' d='Modules.Twizasolidarity.Admin'}
 			</p>
