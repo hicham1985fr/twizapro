@@ -86,6 +86,7 @@ use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
 use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Domain\Fulfillment\ConsumptionTransition;
+use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
 
 final class PosSaleService
 {
@@ -176,6 +177,22 @@ final class PosSaleService
 
         if ($idSalesPoint < 1) {
             return self::refuse(self::STEP_QUOTE, 'A counter sale must name its sales point.', $trace);
+        }
+
+        /* ── THE POINT MUST BE ALLOWED TO SELL OVER A COUNTER ──
+           `can_sell_in_store` is a column every sales point already carries and
+           that nothing in the module had ever read. The first counter sale in
+           this shop's history was served from PILOT-SP-001, a point whose
+           `point_type` is `warehouse` and whose `can_sell_in_store` is 0 — a
+           stockroom, selling to a walk-in customer, because no code asked.
+
+           It is checked HERE and not only in the screen that lists points,
+           because a list is a convenience and a gate is a rule: the id arrives
+           in a request, and a filtered dropdown stops nobody who posts a
+           different one. */
+        if (!$this->pointMaySellInStore($idSalesPoint)) {
+            return self::refuse(self::STEP_QUOTE,
+                'That sales point is not allowed to sell over a counter.', $trace);
         }
 
         /* ── 1 · the shelf is asked ── */
@@ -302,6 +319,34 @@ final class PosSaleService
             'message' => 'Sold and handed over.',
             'trace' => $trace,
         ];
+    }
+
+    /**
+     * May this point hand goods to somebody standing in front of it?
+     *
+     * Three conditions, all already recorded, none of them inferred: the point
+     * is active, its governance status is `active`, and it declares
+     * `can_sell_in_store`. A point that fails any of them is not a counter —
+     * it is a warehouse, a closed shop, or a plan.
+     *
+     * Read straight from the row rather than through `SalesPointRepository`,
+     * which loads translations and geography this decision does not need.
+     */
+    private function pointMaySellInStore(int $idSalesPoint): bool
+    {
+        $row = \Db::getInstance()->getRow(
+            'SELECT `active`, `status`, `' . bqSQL(Capabilities::CAN_SELL_IN_STORE) . '` AS `may_sell`
+               FROM `' . _DB_PREFIX_ . 'ts_sales_point`
+              WHERE `id_ts_sales_point` = ' . (int) $idSalesPoint
+        );
+
+        if (!$row) {
+            return false;
+        }
+
+        return (int) $row['active'] === 1
+            && (string) $row['status'] === 'active'
+            && (int) $row['may_sell'] === 1;
     }
 
     /**
