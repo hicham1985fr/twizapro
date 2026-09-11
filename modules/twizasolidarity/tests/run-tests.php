@@ -35156,4 +35156,65 @@ function (TestRunner $r) {
     $r->assert(strpos($migration, 'PartnerKind::ARTISAN') === false,
         'and never assigns a kind nobody declared');
 });
+$r->test('902. The duplicate-lot check counts receipts, not rows',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  IT FIRED ON ITS OWN SYSTEM'S CORRECT OUTPUT.                      │
+       │                                                                    │
+       │  A receipt that accepts some units and quarantines the rest creates │
+       │  TWO batches from ONE supplier lot — ReceivingCommitService names   │
+       │  them `-A-` and `-Q-` for exactly that reason. The check counted    │
+       │  batches, so every split receipt tripped it. The first one in this  │
+       │  module's history did, an hour after it was committed.              │
+       │                                                                    │
+       │  A check that fires on correct behaviour teaches operators to       │
+       │  ignore checks, which costs more than the thing it was watching.    │
+       │                                                                    │
+       │  What it means to catch is the same reference typed for two         │
+       │  DIFFERENT arrivals. That is now what it counts.                    │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $source = (string) file_get_contents(_PS_MODULE_DIR_
+        . 'twizasolidarity/src/Infrastructure/Persistence/StockIntegrityRepository.php');
+
+    $at = strpos($source, "'stock_batch_duplicate_supplier_lot'");
+    $r->assert($at !== false, 'the check is still declared');
+
+    $block = substr($source, $at, 2600);
+    $block = substr($block, 0, (int) strpos($block, "'d.`code`'"));
+
+    /* ── it groups by distinct ORIGIN, not by row ── */
+    $r->assert(strpos($block, 'COUNT(DISTINCT') !== false,
+        'it counts distinct origins rather than rows');
+    $r->assert(strpos($block, 'COUNT(*) > 1') === false,
+        'and no longer counts batches — that is what made a split look like a duplicate');
+
+    /* ── the origin is the receipt, read off the movement ── */
+    $r->assert(strpos($block, 'reference_type') !== false,
+        'the origin comes from the movement reference');
+    $r->assert(strpos($block, 'ReferenceType::RECEIVING') !== false,
+        'and names the receiving reference through the vocabulary, not a literal');
+    $r->assert(strpos($block, 'reference_id') !== false,
+        'the receipt is the reference id');
+
+    /* ── a batch with no receipt is its own origin ──
+       COALESCE onto NULL would collapse two unrelated batches into one group
+       and hide a real duplicate. The negated batch id keeps them apart. */
+    $r->assert(strpos($block, 'COALESCE') !== false,
+        'a batch with no receiving movement still gets an origin');
+    $r->assert(strpos($block, '-b.`id_ts_stock_batch`') !== false,
+        'and that origin is unique to it, so two such batches are still two origins');
+
+    /* ── still a warning: a duplicate reference is a traceability problem,
+          not corruption, and nothing downstream refuses to run because of it ── */
+    /* The severity follows the key on the same argument list, not before it. */
+    $r->assert(strpos(substr($source, $at, 90), 'SEVERITY_WARNING') !== false,
+        'and it stays a warning');
+
+    /* ── the join is a LEFT join: an INNER one would silently drop every
+          batch that has no receiving movement, which is the shape the
+          COALESCE exists to handle ── */
+    $r->assert(stripos($block, 'LEFT JOIN') !== false,
+        'the movement join is LEFT — an INNER join would drop the batches it must judge');
+});
 exit($r->summary());

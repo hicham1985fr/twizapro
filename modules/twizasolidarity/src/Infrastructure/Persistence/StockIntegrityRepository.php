@@ -134,10 +134,37 @@ final class StockIntegrityRepository
                 'FROM (SELECT `code` FROM `' . $b . '` GROUP BY `code` HAVING COUNT(*) > 1) d', 'd.`code`'),
 
             /* 40 */ $this->result('stock_batch_duplicate_supplier_lot', self::SEVERITY_WARNING,
-                'FROM (SELECT `supplier_lot_reference` AS `code` FROM `' . $b . '`
-                       WHERE `supplier_lot_reference` IS NOT NULL AND TRIM(`supplier_lot_reference`) <> \'\'
-                       GROUP BY `id_ts_cooperative_product_offer`, `supplier_lot_reference`
-                       HAVING COUNT(*) > 1) d', 'd.`code`'),
+                /* ┌──────────────────────────────────────────────────────────┐
+                   │  ONE RECEIPT SPLIT IN TWO IS NOT A DUPLICATE.            │
+                   └──────────────────────────────────────────────────────────┘
+
+                   This counted BATCHES, so it fired on its own system's correct
+                   output: a receipt that accepts some units and quarantines the
+                   rest creates two batches from one supplier lot, and
+                   ReceivingCommitService names them `-A-` and `-Q-` for exactly
+                   that reason. Every split receipt tripped it, and a check that
+                   fires on correct behaviour teaches people to ignore checks.
+
+                   What it means to catch is the same lot reference typed for two
+                   DIFFERENT arrivals, which breaks traceability. So it counts
+                   distinct receipts, not rows. The provenance needs no new
+                   column: the movement already carries `reference_type` =
+                   receiving and `reference_id` = the session.
+
+                   COALESCE onto the negated batch id, not NULL: a batch with no
+                   receiving movement is an origin of its own, and NULL would
+                   collapse two such batches into one group and hide a real
+                   duplicate. */
+                'FROM (SELECT b.`supplier_lot_reference` AS `code`
+                         FROM `' . $b . '` b
+                         LEFT JOIN `' . $this->movements() . '` m
+                                ON m.`id_ts_stock_batch` = b.`id_ts_stock_batch`
+                               AND m.`reference_type` = \'' . pSQL(ReferenceType::RECEIVING) . '\'
+                        WHERE b.`supplier_lot_reference` IS NOT NULL
+                          AND TRIM(b.`supplier_lot_reference`) <> \'\'
+                        GROUP BY b.`id_ts_cooperative_product_offer`, b.`supplier_lot_reference`
+                       HAVING COUNT(DISTINCT COALESCE(m.`reference_id`, -b.`id_ts_stock_batch`)) > 1) d',
+                'd.`code`'),
 
             /* 29 */ $this->result('stock_batch_test_fixture', self::SEVERITY_WARNING,
                 'FROM `' . $b . '` bt WHERE bt.`code` LIKE \'' . pSQL(self::FIXTURE_PREFIX) . '%\''),
