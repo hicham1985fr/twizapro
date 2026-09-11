@@ -157,6 +157,15 @@ if (!class_exists('Db')) {
             return false;
         }
 
+        /* Added when the counter gate asked the row behind a sales point.
+           `false` is the right answer for a stub that holds no data: the gate
+           reads it as "no such point", which is what a suite with no database
+           must say. */
+        public function getRow($sql, $useCache = true)
+        {
+            return false;
+        }
+
         public function insert($table, $data, $nullValues = false, $useCache = true, $type = 0)
         {
             return true;

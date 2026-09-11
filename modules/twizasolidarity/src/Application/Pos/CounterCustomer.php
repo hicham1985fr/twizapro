@@ -141,7 +141,7 @@ final class CounterCustomer
      * read that table before and after the first real sale rather than trust
      * this paragraph.
      *
-     * @return array{id_order?:int, id_cart?:int, message?:string}
+     * @return array{id_order?:int, id_cart?:int, message?:string, detail?:string}
      */
     public function createOrder(
         int $idProduct,
@@ -241,7 +241,16 @@ final class CounterCustomer
                 $context->customer->secure_key
             );
         } catch (\Throwable $e) {
-            return ['message' => 'PrestaShop refused the counter order: ' . $e->getMessage()];
+            /* The sentence and the exception text are two fields, not one
+               concatenation: a message built by gluing an English fragment to
+               a PHP exception can never match a translation unit, and the
+               screen would print that one line in English on an Arabic page.
+               The detail still reaches the employee — it is the only thing
+               that says WHY PrestaShop refused. */
+            return [
+                'message' => 'PrestaShop refused the counter order.',
+                'detail' => $e->getMessage(),
+            ];
         }
 
         $idOrder = (int) \Order::getIdByCartId((int) $cart->id);

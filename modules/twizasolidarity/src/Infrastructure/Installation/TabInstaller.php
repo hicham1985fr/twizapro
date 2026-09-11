@@ -41,6 +41,12 @@ class TabInstaller
        decision this phase deliberately does not take on anybody's behalf. */
     public const ORDER_OUTCOMES_TAB_CLASS = 'AdminTsOrderOutcomes';
 
+    /* P18. The counter. It is a WRITE surface — the only tab in this module
+       an employee uses to move stock in real time rather than to record
+       something that already happened — so it carries its own permission row
+       and is granted separately from the rest. */
+    public const POS_TAB_CLASS = 'AdminTsPos';
+
     /** @var string */
     private $moduleName;
 
@@ -79,6 +85,7 @@ class TabInstaller
             ['class' => self::RETURNS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'assignment_return'],
             ['class' => self::COOPERATIVE_USERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'badge'],
             ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'fact_check'],
+            ['class' => self::POS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'point_of_sale'],
         ];
     }
 
@@ -166,6 +173,11 @@ class TabInstaller
                 'fr' => 'Résultats de commande',
                 'ar' => 'نتائج الطلبات',
                 'en' => 'Order outcomes',
+            ],
+            self::POS_TAB_CLASS => [
+                'fr' => 'Comptoir',
+                'ar' => 'البيع بالمحل',
+                'en' => 'Counter',
             ],
         ];
     }

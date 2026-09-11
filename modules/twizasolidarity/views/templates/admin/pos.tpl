@@ -1,0 +1,214 @@
+{*
+ * TWIZA Solidarity — Back Office: the counter.
+ *
+ * Built for somebody standing up. The shelf is a grid of cards, each card is
+ * one POST, the quantity defaults to 1 and there is no second confirmation
+ * step: a counter sale is already confirmed by the customer standing there.
+ *
+ * It shows no total to collect and no payment button. The module records a
+ * handover, and a screen that implied it recorded money would be worse than
+ * one that does less.
+ *}
+<div class="panel">
+	<div class="panel-heading">
+		<i class="icon-shopping-cart"></i> {l s='Counter' d='Modules.Twizasolidarity.Admin'}
+	</div>
+	<div class="alert alert-info">
+		{l s='Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.' d='Modules.Twizasolidarity.Admin'}
+	</div>
+
+	{if $ts_pos_points|@count == 0}
+		<p class="alert alert-warning">
+			{l s='No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares "can sell in store".' d='Modules.Twizasolidarity.Admin'}
+		</p>
+		{if $ts_pos_blocked_points|@count > 0}
+			<table class="table">
+				<thead><tr>
+					<th>{l s='Code' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Name' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Type' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Why not' d='Modules.Twizasolidarity.Admin'}</th>
+				</tr></thead>
+				<tbody>
+					{foreach from=$ts_pos_blocked_points item=point}
+						<tr>
+							<td><code>{$point.code|escape:'html':'UTF-8'}</code></td>
+							<td>{if $point.name}{$point.name|escape:'html':'UTF-8'}{else}{$point.legal_name|escape:'html':'UTF-8'}{/if}</td>
+							<td>{if isset($ts_pos_point_types[$point.point_type])}{$ts_pos_point_types[$point.point_type]|escape:'html':'UTF-8'}{else}<code>{$point.point_type|escape:'html':'UTF-8'}</code>{/if}</td>
+							<td>
+								{if $point.can_sell_in_store|intval != 1}
+									<span class="badge badge-warning">{l s='does not sell in store' d='Modules.Twizasolidarity.Admin'}</span>
+								{/if}
+								{if $point.active|intval != 1}
+									<span class="badge badge-warning">{l s='inactive' d='Modules.Twizasolidarity.Admin'}</span>
+								{/if}
+								{if $point.status != 'active'}
+									<span class="badge badge-warning">{$point.status|escape:'html':'UTF-8'}</span>
+								{/if}
+							</td>
+						</tr>
+					{/foreach}
+				</tbody>
+			</table>
+			<p class="help-block">
+				{l s='These points hold stock but are not shops. Granting "can sell in store" is a decision about the place, taken on its own page, not here.' d='Modules.Twizasolidarity.Admin'}
+			</p>
+		{/if}
+	{else}
+		{* A GET form. The browser throws away the action's query string and
+		   sends the fields instead, so `controller` and `token` travel as
+		   hidden inputs — and the token is the controller's, because the
+		   request's own is empty the first time this page is opened. *}
+		<form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+			<input type="hidden" name="controller" value="AdminTsPos">
+			<input type="hidden" name="token" value="{$ts_pos_token|escape:'html':'UTF-8'}">
+			<label for="pos_point">{l s='Which counter' d='Modules.Twizasolidarity.Admin'}</label>
+			<select name="pos_point" id="pos_point" class="fixed-width-xl" onchange="this.form.submit();">
+				<option value="0">{l s='— choose a counter —' d='Modules.Twizasolidarity.Admin'}</option>
+				{foreach from=$ts_pos_points item=point}
+					<option value="{$point.id_ts_sales_point|intval}"{if $ts_pos_point == $point.id_ts_sales_point} selected="selected"{/if}>
+						{$point.code|escape:'html':'UTF-8'}{if $point.name} — {$point.name|escape:'html':'UTF-8'}{elseif $point.legal_name} — {$point.legal_name|escape:'html':'UTF-8'}{/if}
+					</option>
+				{/foreach}
+			</select>
+			<noscript><button type="submit" class="btn btn-default">{l s='Show this counter' d='Modules.Twizasolidarity.Admin'}</button></noscript>
+		</form>
+	{/if}
+</div>
+
+{if $ts_pos_point > 0}
+	<div class="panel">
+		<div class="panel-heading">
+			<i class="icon-inbox"></i> {l s='On the shelf' d='Modules.Twizasolidarity.Admin'}
+			<span class="badge">{$ts_pos_shelf|@count}</span>
+		</div>
+
+		{if !$ts_pos_can_edit}
+			<p class="alert alert-warning">{l s='You may look at this counter but not sell from it.' d='Modules.Twizasolidarity.Admin'}</p>
+		{/if}
+
+		{if $ts_pos_shelf|@count == 0}
+			<p class="alert alert-info">
+				{l s='Nothing at this counter can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered here.' d='Modules.Twizasolidarity.Admin'}
+			</p>
+		{else}
+			<table class="table">
+				<thead><tr>
+					<th>{l s='Article' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Available' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Sell' d='Modules.Twizasolidarity.Admin'}</th>
+				</tr></thead>
+				<tbody>
+					{foreach from=$ts_pos_shelf item=line}
+						<tr>
+							<td>
+								<strong>{$line.name|escape:'html':'UTF-8'}</strong>
+								{if $line.combination} <span class="badge">{$line.combination|escape:'html':'UTF-8'}</span>{/if}
+								<br>
+								<small class="text-muted">
+									#{$line.id_product|intval}{if $line.id_product_attribute > 0}/{$line.id_product_attribute|intval}{/if}
+									{if $line.reference} · <code>{$line.reference|escape:'html':'UTF-8'}</code>{/if}
+								</small>
+								{if !$line.sellable_in_catalogue}
+									<br><span class="badge badge-warning">{l s='switched off in the catalogue — the cart will refuse it' d='Modules.Twizasolidarity.Admin'}</span>
+								{/if}
+							</td>
+							<td>
+								<span class="badge badge-success">{$line.sellable|intval}</span>
+								{if $line.excluded > 0}
+									{* One sentence, one string: split into « of » + « on hand » + « not
+									   sellable » it cannot be put into Arabic, where the word order is
+									   not the English one. *}
+									<br><small class="text-muted">
+										{l s='of %1$d on hand; %2$d not sellable' sprintf=[$line.physical, $line.excluded] d='Modules.Twizasolidarity.Admin'}
+									</small>
+								{/if}
+							</td>
+							<td>
+								{if $ts_pos_can_edit && $line.sellable_in_catalogue}
+									<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+										<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
+										<input type="hidden" name="pos_id_product" value="{$line.id_product|intval}">
+										<input type="hidden" name="pos_id_product_attribute" value="{$line.id_product_attribute|intval}">
+										<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+										<input type="number" name="pos_quantity" value="1" min="1" max="{$line.sellable|intval}" class="fixed-width-xs" required>
+										<button type="submit" name="submitTsPosSale" class="btn btn-primary">
+											<i class="icon-check"></i> {l s='Sell' d='Modules.Twizasolidarity.Admin'}
+										</button>
+									</form>
+								{else}
+									<span class="text-muted">—</span>
+								{/if}
+							</td>
+						</tr>
+					{/foreach}
+				</tbody>
+			</table>
+			<p class="help-block">
+				{l s='No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.' d='Modules.Twizasolidarity.Admin'}
+			</p>
+			<p class="help-block">
+				{l s='"Available" is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.' d='Modules.Twizasolidarity.Admin'}
+			</p>
+		{/if}
+	</div>
+
+	<div class="panel">
+		<div class="panel-heading">
+			<i class="icon-list"></i> {l s='Sold at this counter' d='Modules.Twizasolidarity.Admin'}
+			<span class="badge">{$ts_pos_today.count|intval}</span> {l s='sold today' d='Modules.Twizasolidarity.Admin'}
+		</div>
+
+		{if $ts_pos_recent|@count == 0}
+			<p class="alert alert-info">{l s='No counter sale has been recorded at this point yet.' d='Modules.Twizasolidarity.Admin'}</p>
+		{else}
+			<table class="table">
+				<thead><tr>
+					<th>{l s='Fulfilment' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Order' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Value' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Handed over' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='By' d='Modules.Twizasolidarity.Admin'}</th>
+				</tr></thead>
+				<tbody>
+					{foreach from=$ts_pos_recent item=sale}
+						<tr>
+							<td><code>{$sale.code|escape:'html':'UTF-8'}</code></td>
+							<td>
+								{if $sale.id_order|intval > 0}
+									{assign var=ts_ref value=$sale.order_reference|default:"#`$sale.id_order`"}
+									{if $sale.order_url}
+										<a href="{$sale.order_url|escape:'html':'UTF-8'}">{$ts_ref|escape:'html':'UTF-8'}</a>
+									{else}
+										{$ts_ref|escape:'html':'UTF-8'}
+									{/if}
+								{else}—{/if}
+							</td>
+							<td>{displayPrice price=$sale.order_total currency=$ts_pos_currency->id}</td>
+							<td>
+								{assign var=ts_status value=$ts_pos_statuses[$sale.fulfillment_status]|default:$sale.fulfillment_status}
+								{if $sale.fulfillment_status == 'completed'}
+									<span class="badge badge-success">{$ts_status|escape:'html':'UTF-8'}</span>
+								{else}
+									<span class="badge">{$ts_status|escape:'html':'UTF-8'}</span>
+								{/if}
+							</td>
+							<td>{if $sale.completed_at}{$sale.completed_at|escape:'html':'UTF-8'}{else}—{/if}</td>
+							<td>
+								{if $sale.employee_firstname || $sale.employee_lastname}
+									{$sale.employee_firstname|escape:'html':'UTF-8'} {$sale.employee_lastname|escape:'html':'UTF-8'}
+								{else}
+									{l s='employee #%1$d' sprintf=[$sale.created_by_actor_id] d='Modules.Twizasolidarity.Admin'}
+								{/if}
+							</td>
+						</tr>
+					{/foreach}
+				</tbody>
+			</table>
+			<p class="help-block">
+				{l s='"Value" is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.' d='Modules.Twizasolidarity.Admin'}
+			</p>
+		{/if}
+	</div>
+{/if}

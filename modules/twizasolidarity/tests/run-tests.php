@@ -266,9 +266,9 @@ $r->test('3. Module and schema versions are explicit and distinct', function (Te
        number never caught either. */
     $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION,
         'MODULE_VERSION matches the newest shipped migration');
-    $r->assertSame(schema_declared_by_upgrade($moduleDir, $newest),
+    $r->assertSame(newest_declared_schema($moduleDir),
         TwizaSolidarity::SCHEMA_VERSION,
-        'SCHEMA_VERSION matches the schema that migration records');
+        'SCHEMA_VERSION matches the last migration that moved the schema');
     $module = new TwizaSolidarity();
     $r->assertSame(TwizaSolidarity::MODULE_VERSION, $module->version, '$this->version mirrors MODULE_VERSION');
     $r->assert(
@@ -318,10 +318,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(13, count(TabInstaller::tabs()), 'thirteen tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns + cooperative users + order outcomes');
+    $r->assertSame(14, count(TabInstaller::tabs()), 'fourteen tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns + cooperative users + order outcomes + counter');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers', 'AdminTsOrderOutcomes'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers', 'AdminTsOrderOutcomes', 'AdminTsPos'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -2293,6 +2293,46 @@ function schema_declared_by_upgrade(string $moduleDir, string $version): string
     return preg_match('/\$targetSchema\s*=\s*\'(\d+)\'/', $code, $m) === 1 ? $m[1] : '';
 }
 
+/**
+ * The schema recorded by the newest migration that records one.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  A RELEASE IS ALLOWED TO CHANGE NO TABLE.                              │
+ * │                                                                        │
+ * │  1.25.0 added the counter — a controller, a template, a tab — and no   │
+ * │  column anywhere, because a counter sale is an order, a reservation,   │
+ * │  a fulfilment and a movement, and all four already existed. Its        │
+ * │  migration therefore declares no `$targetSchema`, and the guard that   │
+ * │  read the NEWEST migration's schema started comparing '34' with ''.    │
+ * │                                                                        │
+ * │  The invariant was never « every release migrates ». It is « the       │
+ * │  constant equals what the last migration to touch the schema wrote »,  │
+ * │  and a code-only release must not be able to hide a forgotten bump:    │
+ * │  walking back finds the real answer instead of excusing the mismatch.  │
+ * └────────────────────────────────────────────────────────────────────────┘
+ */
+function newest_declared_schema(string $moduleDir): string
+{
+    $versions = [];
+
+    foreach ((array) glob($moduleDir . '/upgrade/upgrade-*.php') as $path) {
+        if (preg_match('/upgrade-(\d+\.\d+\.\d+)\.php$/', (string) $path, $m) === 1) {
+            $versions[] = $m[1];
+        }
+    }
+
+    usort($versions, 'version_compare');
+
+    foreach (array_reverse($versions) as $version) {
+        $declared = schema_declared_by_upgrade($moduleDir, $version);
+
+        if ($declared !== '') {
+            return $declared;
+        }
+    }
+
+    return '';
+}
 /** Every schema version the registry maps, as ints, ascending. */
 function mapped_schema_versions(): array
 {
@@ -5397,7 +5437,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(13, count(TabInstaller::tabs()), 'thirteen tabs after P17-B.1');
+    $r->assertSame(14, count(TabInstaller::tabs()), 'fourteen tabs after P18');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -6979,7 +7019,7 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(13, count(TabInstaller::tabs()), 'thirteen tabs after P17-B.1');
+    $r->assertSame(14, count(TabInstaller::tabs()), 'fourteen tabs after P18');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -14856,8 +14896,8 @@ $r->test('393. The 1.2.0 migration adds schema 12 without touching what 11 left'
     $r->assert(preg_match('/\bDELETE\s+FROM\b/i', $sql) !== 1, 'it deletes no row');
     $r->assert(preg_match('/\bDROP\s+COLUMN\b/i', $sql) !== 1, 'it drops no column');
     $r->assert(strpos($sql, 'stock_available') === false, 'and never mentions stock_available');
-    $r->assertSame(schema_declared_by_upgrade(dirname(__DIR__), newest_upgrade_version(dirname(__DIR__))),
-        TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is what the newest migration records');
+    $r->assertSame(newest_declared_schema(dirname(__DIR__)),
+        TwizaSolidarity::SCHEMA_VERSION, 'the declared schema is what the last schema-moving migration records');
 });
 
 /* ── 394. Fresh-install parity ───────────────────────────────────────────── */
@@ -17797,9 +17837,10 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
 
     $r->assertSame(12, count(MovementType::all()), 'no movement type was added');
     /* P15 still adds no tab of its own — its panel lives on the health screen.
-       The count moved to 13 because P17-B.1 added the order outcomes screen,
-       which is a different phase adding a different surface. */
-    $r->assertSame(13, count(TabInstaller::tabs()), 'P15 adds no tab; the thirteenth belongs to P17-B.1');
+       The count moved to 13 when P17-B.1 added the order outcomes screen and to
+       14 when P18 added the counter: different phases, different surfaces, and
+       the point of this assertion is that neither of them is P15's. */
+    $r->assertSame(14, count(TabInstaller::tabs()), 'P15 adds no tab; the last two belong to P17-B.1 and P18');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -22018,9 +22059,9 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION,
         'the module version is the newest migration on disk');
-    $r->assertSame(schema_declared_by_upgrade($moduleDir, $newest),
+    $r->assertSame(newest_declared_schema($moduleDir),
         TwizaSolidarity::SCHEMA_VERSION,
-        'and the schema constant is what that migration records');
+        'and the schema constant is what the last schema-moving migration records');
 
     /* SSP-3B's own contribution, stated as the history it is: the revision
        table arrived at schema 19, whatever the current schema has since become. */
@@ -22789,9 +22830,9 @@ function (TestRunner $r) use ($moduleDir) {
     $newest = newest_upgrade_version($moduleDir);
     $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION,
         'the module version is the newest migration on disk');
-    $r->assertSame(schema_declared_by_upgrade($moduleDir, $newest),
+    $r->assertSame(newest_declared_schema($moduleDir),
         TwizaSolidarity::SCHEMA_VERSION,
-        'and the schema constant is what that migration records');
+        'and the schema constant is what the last schema-moving migration records');
     $r->assertSame('20', schema_declared_by_upgrade($moduleDir, '1.10.0'),
         'the 1.10.0 migration still records schema 20');
     $r->assert((int) TwizaSolidarity::SCHEMA_VERSION >= 20,
@@ -23365,8 +23406,8 @@ function (TestRunner $r) use ($moduleDir) {
     $newest = newest_upgrade_version($moduleDir);
     $r->assertSame($newest, TwizaSolidarity::MODULE_VERSION,
         'the module version is the newest migration on disk');
-    $r->assertSame(schema_declared_by_upgrade($moduleDir, $newest), TwizaSolidarity::SCHEMA_VERSION,
-        'and the schema constant is what that migration records');
+    $r->assertSame(newest_declared_schema($moduleDir), TwizaSolidarity::SCHEMA_VERSION,
+        'and the schema constant is what the last schema-moving migration records');
 
     $upgrade = strip_php_comments((string) file_get_contents(
         $moduleDir . '/upgrade/upgrade-1.11.0.php'));
@@ -35317,4 +35358,151 @@ function (TestRunner $r) {
     $r->assert(strpos($counter, '@twiza.invalid') !== false,
         'the counter customer is on a domain nothing can route to');
 });
-exit($r->summary());
+$r->test('904. The counter is a screen, and a warehouse is not a shop',
+function (TestRunner $r) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE FIRST COUNTER SALE IN THIS SHOP'S HISTORY WAS SERVED FROM A   │
+       │  STOCKROOM.                                                        │
+       │                                                                    │
+       │  PILOT-SP-001 is the only sales point on twiza.pro. Its            │
+       │  `point_type` is `warehouse` and its `can_sell_in_store` is 0 —    │
+       │  a column every point has carried since P3 and that nothing in     │
+       │  the module had ever read. `PosSaleService` sold from it anyway,   │
+       │  because no code asked.                                            │
+       │                                                                    │
+       │  The gate is in the SERVICE, not only in the screen that lists     │
+       │  points: a filtered dropdown stops nobody who posts another id.    │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $service = new \Twiza\Solidarity\Application\Pos\PosSaleService();
+
+    /* ── a point that does not exist cannot sell ──
+       Asserted against an id no row can hold rather than against a real
+       point: a test that depended on PILOT-SP-001 staying ineligible would
+       start creating live orders the day somebody made it a shop. */
+    $unknown = $service->sell(999999999, 1242, 0, 1, 1);
+    $r->assert(!$unknown['ok'], 'a sale from a sales point that does not exist is refused');
+    $r->assert($unknown['trace'] === [], 'and refused before anything is written');
+
+    $source = (string) file_get_contents($base . 'src/Application/Pos/PosSaleService.php');
+
+    /* THE GATE COMES BEFORE THE QUOTE. After it, the refusal would arrive
+       with a cart context already open and nothing to consume it. */
+    $gate = strpos($source, 'pointMaySellInStore(');
+    $quote = strpos($source, '$this->plans->quote(');
+    $r->assert($gate !== false, 'the service asks whether the point may sell in store');
+    $r->assert($gate < $quote, 'and asks before opening a cart context, not after');
+
+    /* All three conditions, not just the capability: an inactive point and a
+       suspended one are equally not counters. */
+    $r->assert(strpos($source, 'Capabilities::CAN_SELL_IN_STORE') !== false,
+        'the capability is named from the domain class, not spelled into SQL');
+    $r->assert(strpos($source, "(string) \$row['status'] === 'active'") !== false,
+        'a suspended point is not a counter either');
+    $r->assert(strpos($source, "(int) \$row['active'] === 1") !== false,
+        'nor is a deactivated one');
+
+    /* ── the screen offers exactly what the service accepts ── */
+    $repository = (string) file_get_contents($base . 'src/Infrastructure/Persistence/PosRepository.php');
+    $r->assert(strpos($repository, 'can_sell_in_store` = 1') !== false,
+        'the counter list asks for the same capability the service enforces');
+    $r->assert(strpos($repository, 'sp.`active` = 1 AND sp.`status` = \\\'active\\\'') !== false,
+        'and the same two states');
+
+    /* ── the repository does not re-decide what « sellable » means ──
+       `AvailabilityService::sellableTotals()` answers that, through the
+       eligibility policy, against one evaluation instant. A second SQL
+       definition is how two pages print two numbers for one word. */
+    /* The CODE, not the prose: the file's header explains at length that it
+       does not classify quarantined stock, and a scanner that reads comments
+       reports the explanation as the breach — the same mistake ADR-165 keeps
+       catching elsewhere in this suite. */
+    $repositoryCode = strip_php_comments($repository);
+
+    foreach (['quarantine', 'expiry_date', 'EligibilityPolicy', 'blocked'] as $decision) {
+        $r->assert(stripos($repositoryCode, $decision) === false,
+            'the counter repository does not classify stock itself (' . $decision . ')');
+    }
+
+    $controller = (string) file_get_contents($base . 'controllers/admin/AdminTsPosController.php');
+    $r->assert(strpos($controller, 'sellableTotals(') !== false,
+        'the shelf comes from the availability service');
+
+    /* ── the cashier is the signed-in employee, never the form ──
+       This is the attribution the ledger records for a physical handover. */
+    $r->assert(strpos($controller, "\$this->context->employee->id") !== false,
+        'the cashier is read from the admin context');
+    $r->assert(strpos($controller, "Tools::getValue('pos_employee") === false,
+        'and never from the request');
+
+    /* ── a write surface behaves like one ── */
+    $r->assert(strpos($controller, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false,
+        'selling requires a POST');
+    $r->assert(strpos($controller, "\$this->access('edit')") !== false,
+        'and the edit permission');
+
+    /* ── the screen promises no payment ──
+       A POS showing a total and a « paid » button while recording nothing
+       would be the most misleading page in the module. */
+    $template = (string) file_get_contents($base . 'views/templates/admin/pos.tpl');
+    foreach (['Paid', 'Cash received', 'Change due', 'Total to pay'] as $money) {
+        $r->assert(stripos($template, $money) === false,
+            'the counter screen claims no payment (' . $money . ')');
+    }
+    $r->assert(strpos($template, 'is not recorded here') !== false,
+        'and says so where the cashier reads it');
+
+    /* ── two defects that only rendering found ──
+       The template's first version called `$link->getAdminLink()`. `{$link}`
+       is not assigned in this controller's Smarty context, so it threw « Call
+       to a member function on null » — at render time, on the screen, with
+       every static check green. The URL is built in the controller now. */
+    $r->assert(strpos($template, '$link->') === false,
+        'the screen builds no admin link of its own');
+    $r->assert(strpos($controller, 'getAdminLink(') !== false,
+        'the controller does, where a missing router can be caught');
+
+    /* A GET form's action query string is discarded by the browser, so the
+       token has to travel as a field — and `$smarty.get.token` is empty the
+       first time the page is opened, which produced a selector that logged
+       the employee out when used. */
+    $r->assert(strpos($template, '$smarty.get.token') === false,
+        'the counter selector does not read its token back out of the request');
+    $r->assert(strpos($template, 'name="token" value="{$ts_pos_token') !== false,
+        'it carries the controller\'s own token');
+
+    /* ── the tab exists, in both languages the shop actually serves ── */
+    $tabs = '\Twiza\Solidarity\Infrastructure\Installation\TabInstaller';
+    $r->assert(in_array($tabs::POS_TAB_CLASS, $tabs::tabClasses(), true),
+        'the counter tab is installed with the others');
+
+    $labels = $tabs::labelsByTab()[$tabs::POS_TAB_CLASS] ?? [];
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(isset($labels[$iso]) && trim($labels[$iso]) !== '',
+            'the counter tab is named in ' . $iso);
+    }
+
+    /* ── every string the screen shows exists in French and Arabic ──
+       The module's rule: a string ships in the same phase as its
+       translations, or it ships in English onto an Arabic page. */
+    preg_match_all("/\{l s='((?:[^'\\\\]|\\\\.)*)'/", $template, $found);
+    $strings = array_map('stripslashes', $found[1]);
+    $r->assert(count($strings) > 20, 'the counter screen is translated throughout');
+
+    foreach (['fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
+              'ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf'] as $catalogue) {
+        $xliff = (string) file_get_contents($base . 'translations/' . $catalogue);
+        $missing = [];
+
+        foreach ($strings as $string) {
+            if (strpos($xliff, 'id="' . sha1($string) . '"') === false) {
+                $missing[] = $string;
+            }
+        }
+
+        $r->assert($missing === [],
+            substr($catalogue, 0, 5) . ' carries every counter string ('
+                . count($missing) . ' missing)');
+    }
+});exit($r->summary());

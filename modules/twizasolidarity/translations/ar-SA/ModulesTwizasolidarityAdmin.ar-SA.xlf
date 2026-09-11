@@ -9393,6 +9393,206 @@
         <source>Partenaire distributeur</source>
         <target>شريك موزِّع</target>
       </trans-unit>
+      <trans-unit id="f4018045cfb458b2734d2b09cf762c2567878c41" resname="Counter">
+        <source>Counter</source>
+        <target>البيع بالمحل</target>
+      </trans-unit>
+      <trans-unit id="f35843d8c4292dc736a100ee0e069a57d8dbe0dd" resname="Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.">
+        <source>Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.</source>
+        <target>بِع سطرًا واحدًا لزبون واقف أمامك. تُسلَّم البضاعة فورًا ويخرج المخزون من الرف لحظة الضغط على «بِع». يُؤدَّى الثمن في المحل ولا يُسجَّل هنا.</target>
+      </trans-unit>
+      <trans-unit id="a1aad82dff700284149ac0f693dbb46ee42ee845" resname="No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.">
+        <source>No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.</source>
+        <target>لا يمكن لأي نقطة بيع أن تفتح محلًّا. لا تبيع النقطة في عين المكان إلا إذا كانت مفعَّلة وحالتها «مفعَّلة» وتُصرِّح بأنها «تبيع في المحل».</target>
+      </trans-unit>
+      <trans-unit id="feb43c690d0fa1ef1b3588bde6e41c8c9b2608e5" resname="Why not">
+        <source>Why not</source>
+        <target>سبب المنع</target>
+      </trans-unit>
+      <trans-unit id="41dbb310b22ffc5d1908685061bc375beb28f0cb" resname="does not sell in store">
+        <source>does not sell in store</source>
+        <target>لا تبيع في المحل</target>
+      </trans-unit>
+      <trans-unit id="d436a3f40e3ecce896010be99dcf00a577b909aa" resname="inactive">
+        <source>inactive</source>
+        <target>غير مفعَّلة</target>
+      </trans-unit>
+      <trans-unit id="4b264d6036431070420cacbcec8e137895d5665b" resname="These points hold stock but are not shops. Granting &quot;can sell in store&quot; is a decision about the place, taken on its own page, not here.">
+        <source>These points hold stock but are not shops. Granting &quot;can sell in store&quot; is a decision about the place, taken on its own page, not here.</source>
+        <target>هذه النقاط تحتفظ بالمخزون لكنها ليست محلّات. منح صفة «تبيع في المحل» قرار يخصّ المكان، يُتَّخذ في صفحته الخاصة لا هنا.</target>
+      </trans-unit>
+      <trans-unit id="1a007b2f89b5d4835d3e456e4d535159e37af348" resname="— choose a counter —">
+        <source>— choose a counter —</source>
+        <target>— اختر محلًّا —</target>
+      </trans-unit>
+      <trans-unit id="14531e721c8e384e22c77cce4e242eec863ef47e" resname="On the shelf">
+        <source>On the shelf</source>
+        <target>على الرف</target>
+      </trans-unit>
+      <trans-unit id="8d6fd828c8e31393f1a5df82cce4847a247b0ca4" resname="You may look at this counter but not sell from it.">
+        <source>You may look at this counter but not sell from it.</source>
+        <target>يمكنك الاطّلاع على هذا المحل دون البيع منه.</target>
+      </trans-unit>
+      <trans-unit id="0f635e54aaf26c3d02b2aa73d6331f3374485ea1" resname="Nothing at this counter can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered here.">
+        <source>Nothing at this counter can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered here.</source>
+        <target>لا شيء قابل للبيع في هذا المحل الآن. المخزون المعزول أو الموقوف أو المنتهي الصلاحية لا يُعرض هنا عن قصد.</target>
+      </trans-unit>
+      <trans-unit id="4360c2dcd4af965377499b10a52640af435c9258" resname="Article">
+        <source>Article</source>
+        <target>السلعة</target>
+      </trans-unit>
+      <trans-unit id="3e8248e32edfca0c629622b5b669c2d9ce4d0917" resname="Price">
+        <source>Price</source>
+        <target>الثمن</target>
+      </trans-unit>
+      <trans-unit id="fa3cf2ad51e0789557b0b392dc3badd9f238f0a5" resname="Sell">
+        <source>Sell</source>
+        <target>بِع</target>
+      </trans-unit>
+      <trans-unit id="f6c10ce664a27d613f1c6039a8f8fb2a2c4c23dc" resname="switched off in the catalogue — the cart will refuse it">
+        <source>switched off in the catalogue — the cart will refuse it</source>
+        <target>موقوف في فهرس المنتجات — ستَرفضه السلّة</target>
+      </trans-unit>
+      <trans-unit id="89d52ac574a0c825264c05ea5714d1c84bb8d1e2" resname="of %1$d on hand; %2$d not sellable">
+        <source>of %1$d on hand; %2$d not sellable</source>
+        <target>من أصل %1$d موجودة؛ %2$d غير قابلة للبيع</target>
+      </trans-unit>
+      <trans-unit id="97e8fb9da43cb6be7ad3c1fdbf01e6ee32c4f2f8" resname="&quot;Available&quot; is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.">
+        <source>&quot;Available&quot; is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.</source>
+        <target>«المتاح» هو ما تسمح سياسة التوفّر ببيعه اليوم، لا ما هو موجود فعلًا في المكان. والفرق هو المخزون المعزول أو الموقوف أو المنتهي الصلاحية.</target>
+      </trans-unit>
+      <trans-unit id="cde0120a7106d009b82fb4f1b2e77ebf8aa1f720" resname="Sold at this counter">
+        <source>Sold at this counter</source>
+        <target>مبيعات هذا المحل</target>
+      </trans-unit>
+      <trans-unit id="68d9e09eec2d11a19c58542cd2829bf331c903f5" resname="sold today">
+        <source>sold today</source>
+        <target>مبيعة اليوم</target>
+      </trans-unit>
+      <trans-unit id="c4f9c92355e680f238958f4251523dca68808d97" resname="No counter sale has been recorded at this point yet.">
+        <source>No counter sale has been recorded at this point yet.</source>
+        <target>لم تُسجَّل بعدُ أي عملية بيع بالمحل في هذه النقطة.</target>
+      </trans-unit>
+      <trans-unit id="435cd69cfce322ac9b619703eb97d5986d4fbde2" resname="Handed over">
+        <source>Handed over</source>
+        <target>سُلِّمت</target>
+      </trans-unit>
+      <trans-unit id="54cb995170305117306bccf56c6764b4e70cc5b1" resname="employee #%1$d">
+        <source>employee #%1$d</source>
+        <target>الموظف رقم %1$d</target>
+      </trans-unit>
+      <trans-unit id="f480d23f5dc354696a3e925e1e994e5ad4d8dc30" resname="&quot;Value&quot; is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.">
+        <source>&quot;Value&quot; is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.</source>
+        <target>«القيمة» هي مجموع الطلب. ليست وصلًا ولا تسجيلًا للأداء ولا صندوقًا: لا يملك الموديل نموذجًا للنقد.</target>
+      </trans-unit>
+      <trans-unit id="48f151dd6f8b617f825adc439e455e7e2477825c" resname="No signed-in employee. Sign in again.">
+        <source>No signed-in employee. Sign in again.</source>
+        <target>لا يوجد موظف مسجَّل الدخول. أعد تسجيل الدخول.</target>
+      </trans-unit>
+      <trans-unit id="73f6dadf5f2b8f9ff367ec606ba91781e8136e3d" resname="The sale was not completed at step &quot;%1$s&quot;: %2$s">
+        <source>The sale was not completed at step &quot;%1$s&quot;: %2$s</source>
+        <target>لم تكتمل عملية البيع في مرحلة «%1$s»: %2$s</target>
+      </trans-unit>
+      <trans-unit id="11192ecafac9fe885a5bf82f7bc10837267acb21" resname="Sold and handed over. Order %1$d.">
+        <source>Sold and handed over. Order %1$d.</source>
+        <target>بيعت وسُلِّمت. الطلب %1$d.</target>
+      </trans-unit>
+      <trans-unit id="9bc4283c7071a7069d10367114ae829217dcb248" resname="Sold and handed over.">
+        <source>Sold and handed over.</source>
+        <target>بيعت وسُلِّمت.</target>
+      </trans-unit>
+      <trans-unit id="dcaca59ab59d98028198855c47c4118fb2b10b10" resname="A counter sale must be recorded by a signed-in employee.">
+        <source>A counter sale must be recorded by a signed-in employee.</source>
+        <target>يجب أن يسجّل البيعَ بالمحل موظفٌ مسجَّل الدخول.</target>
+      </trans-unit>
+      <trans-unit id="18e4e8bfb16eb171113c0c8f87b14152cf86152a" resname="A sale needs a quantity of at least one.">
+        <source>A sale needs a quantity of at least one.</source>
+        <target>يلزم البيعَ مقدارٌ لا يقلّ عن واحد.</target>
+      </trans-unit>
+      <trans-unit id="fff243afb581bd9fb226e7f81395a023f199bca4" resname="A counter sale must name its sales point.">
+        <source>A counter sale must name its sales point.</source>
+        <target>يجب أن يحدّد البيعُ بالمحل نقطةَ بيعه.</target>
+      </trans-unit>
+      <trans-unit id="555bf72f7c177d9d6afbf098154dbb7038bfe92f" resname="That sales point is not allowed to sell over a counter.">
+        <source>That sales point is not allowed to sell over a counter.</source>
+        <target>هذه النقطة غير مأذون لها بالبيع في المحل.</target>
+      </trans-unit>
+      <trans-unit id="4076e5f77f5d25c3106462fff237999ba4de7b6d" resname="The shelf cannot serve this now.">
+        <source>The shelf cannot serve this now.</source>
+        <target>لا يستطيع الرف تلبية هذا الآن.</target>
+      </trans-unit>
+      <trans-unit id="795e37aaaa008ddfd8f2785e6b1aff3150c2a8e1" resname="The order could not be created.">
+        <source>The order could not be created.</source>
+        <target>تعذّر إنشاء الطلب.</target>
+      </trans-unit>
+      <trans-unit id="063829b7964383d210ed1ce6ec4c86ab468ffbdc" resname="The stock could not be reserved.">
+        <source>The stock could not be reserved.</source>
+        <target>تعذّر حجز المخزون.</target>
+      </trans-unit>
+      <trans-unit id="c646d4374414032a94865a7a307274d7974bd3c5" resname="The sale could not be attached to its quote.">
+        <source>The sale could not be attached to its quote.</source>
+        <target>تعذّر ربط البيع بعرضه.</target>
+      </trans-unit>
+      <trans-unit id="f31bbfc38f994352213144b1db3150f20636f634" resname="The reservation could not be bound to the order.">
+        <source>The reservation could not be bound to the order.</source>
+        <target>تعذّر ربط الحجز بالطلب.</target>
+      </trans-unit>
+      <trans-unit id="c2202e09c8fb0b0c4998a42747be1a2c9604aca5" resname="The sale could not be planned.">
+        <source>The sale could not be planned.</source>
+        <target>تعذّرت برمجة تنفيذ البيع.</target>
+      </trans-unit>
+      <trans-unit id="763e35985db34c6c75607ef203ecc01d968d6261" resname="The handover could not be recorded.">
+        <source>The handover could not be recorded.</source>
+        <target>تعذّر تسجيل التسليم.</target>
+      </trans-unit>
+      <trans-unit id="4b9a971e1d4edf87f4bb845c04f02eb8db251b9e" resname="The counter customer record could not be created.">
+        <source>The counter customer record could not be created.</source>
+        <target>تعذّر إنشاء بطاقة زبون المحل.</target>
+      </trans-unit>
+      <trans-unit id="db9b2160f97ef4e3388d87d3dda8cafeb4491790" resname="The sales point has no usable address.">
+        <source>The sales point has no usable address.</source>
+        <target>لا تملك نقطة البيع عنوانًا صالحًا للاستعمال.</target>
+      </trans-unit>
+      <trans-unit id="734de91b8d122788fc24249df146d660815017a8" resname="The counter cart could not be created.">
+        <source>The counter cart could not be created.</source>
+        <target>تعذّر إنشاء سلّة المحل.</target>
+      </trans-unit>
+      <trans-unit id="6f9c9fbb549f89cc30f8d6cda78393bc1168bc95" resname="That product could not be added to the counter cart.">
+        <source>That product could not be added to the counter cart.</source>
+        <target>تعذّرت إضافة هذا المنتج إلى سلّة المحل.</target>
+      </trans-unit>
+      <trans-unit id="200a9490016910ef6ac1422d2adf96018eb6ab24" resname="The cash-on-delivery module is not available to book the order against.">
+        <source>The cash-on-delivery module is not available to book the order against.</source>
+        <target>وحدة الأداء عند التسليم غير متاحة لتسجيل الطلب عليها.</target>
+      </trans-unit>
+      <trans-unit id="1958cbec4df450c2fdac771f46c01fd32bf1bbbe" resname="PrestaShop refused the counter order.">
+        <source>PrestaShop refused the counter order.</source>
+        <target>رفض بريستاشوب طلبَ المحل.</target>
+      </trans-unit>
+      <trans-unit id="816703331d98327d60cbdf4f20c4e3dff2a8ef50" resname="The order was not created from the counter cart.">
+        <source>The order was not created from the counter cart.</source>
+        <target>لم يُنشأ الطلب انطلاقًا من سلّة المحل.</target>
+      </trans-unit>
+      <trans-unit id="7cfd0e2fd38eb6799abac7fca97d45d61eaccf80" resname="No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.">
+        <source>No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.</source>
+        <target>لا يُعرض هنا أي ثمن. بريستاشوب هو من يسعّر السلّة والطلب يحمل المبلغ — هذا الموديل لا يحسب ثمنًا ولا ضريبة.</target>
+      </trans-unit>
+      <trans-unit id="f3091c79a6a99a0944a5b43af7bf87e085132cd9" resname="Which counter">
+        <source>Which counter</source>
+        <target>أيّ محل</target>
+      </trans-unit>
+      <trans-unit id="43ba51b26595fef371b9187d7246acbe8c7427cb" resname="Show this counter">
+        <source>Show this counter</source>
+        <target>اعرض هذا المحل</target>
+      </trans-unit>
+      <trans-unit id="1798b3ba42ee08ea09d9720b2d9c0181abbfe3e4" resname="Completed">
+        <source>Completed</source>
+        <target>مكتمل</target>
+      </trans-unit>
+      <trans-unit id="760bc5e60ae60aa8ef074c89305dfe84b654b233" resname="Partially completed">
+        <source>Partially completed</source>
+        <target>مكتمل جزئيًّا</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

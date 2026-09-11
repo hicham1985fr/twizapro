@@ -9393,6 +9393,206 @@
         <source>Partenaire distributeur</source>
         <target>Partenaire distributeur</target>
       </trans-unit>
+      <trans-unit id="f4018045cfb458b2734d2b09cf762c2567878c41" resname="Counter">
+        <source>Counter</source>
+        <target>Comptoir</target>
+      </trans-unit>
+      <trans-unit id="f35843d8c4292dc736a100ee0e069a57d8dbe0dd" resname="Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.">
+        <source>Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.</source>
+        <target>Vendez une ligne à un client présent au comptoir. La marchandise est remise immédiatement et le stock quitte le rayon dès que vous appuyez sur Vendre. Le paiement se fait au comptoir et n&apos;est pas enregistré ici.</target>
+      </trans-unit>
+      <trans-unit id="a1aad82dff700284149ac0f693dbb46ee42ee845" resname="No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.">
+        <source>No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.</source>
+        <target>Aucun point de vente ne peut ouvrir un comptoir. Un point ne vend sur place que s&apos;il est actif, si son statut est « actif » et s&apos;il déclare « peut vendre en magasin ».</target>
+      </trans-unit>
+      <trans-unit id="feb43c690d0fa1ef1b3588bde6e41c8c9b2608e5" resname="Why not">
+        <source>Why not</source>
+        <target>Pourquoi non</target>
+      </trans-unit>
+      <trans-unit id="41dbb310b22ffc5d1908685061bc375beb28f0cb" resname="does not sell in store">
+        <source>does not sell in store</source>
+        <target>ne vend pas en magasin</target>
+      </trans-unit>
+      <trans-unit id="d436a3f40e3ecce896010be99dcf00a577b909aa" resname="inactive">
+        <source>inactive</source>
+        <target>inactif</target>
+      </trans-unit>
+      <trans-unit id="4b264d6036431070420cacbcec8e137895d5665b" resname="These points hold stock but are not shops. Granting &quot;can sell in store&quot; is a decision about the place, taken on its own page, not here.">
+        <source>These points hold stock but are not shops. Granting &quot;can sell in store&quot; is a decision about the place, taken on its own page, not here.</source>
+        <target>Ces points détiennent du stock mais ne sont pas des magasins. Accorder « peut vendre en magasin » est une décision sur le lieu, prise sur sa propre page, pas ici.</target>
+      </trans-unit>
+      <trans-unit id="1a007b2f89b5d4835d3e456e4d535159e37af348" resname="— choose a counter —">
+        <source>— choose a counter —</source>
+        <target>— choisir un comptoir —</target>
+      </trans-unit>
+      <trans-unit id="14531e721c8e384e22c77cce4e242eec863ef47e" resname="On the shelf">
+        <source>On the shelf</source>
+        <target>Sur le rayon</target>
+      </trans-unit>
+      <trans-unit id="8d6fd828c8e31393f1a5df82cce4847a247b0ca4" resname="You may look at this counter but not sell from it.">
+        <source>You may look at this counter but not sell from it.</source>
+        <target>Vous pouvez consulter ce comptoir mais pas y vendre.</target>
+      </trans-unit>
+      <trans-unit id="0f635e54aaf26c3d02b2aa73d6331f3374485ea1" resname="Nothing at this counter can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered here.">
+        <source>Nothing at this counter can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered here.</source>
+        <target>Rien ne peut être vendu à ce comptoir pour l&apos;instant. Le stock en réserve, bloqué ou périmé n&apos;est volontairement pas proposé ici.</target>
+      </trans-unit>
+      <trans-unit id="4360c2dcd4af965377499b10a52640af435c9258" resname="Article">
+        <source>Article</source>
+        <target>Article</target>
+      </trans-unit>
+      <trans-unit id="3e8248e32edfca0c629622b5b669c2d9ce4d0917" resname="Price">
+        <source>Price</source>
+        <target>Prix</target>
+      </trans-unit>
+      <trans-unit id="fa3cf2ad51e0789557b0b392dc3badd9f238f0a5" resname="Sell">
+        <source>Sell</source>
+        <target>Vendre</target>
+      </trans-unit>
+      <trans-unit id="f6c10ce664a27d613f1c6039a8f8fb2a2c4c23dc" resname="switched off in the catalogue — the cart will refuse it">
+        <source>switched off in the catalogue — the cart will refuse it</source>
+        <target>désactivé dans le catalogue — le panier le refusera</target>
+      </trans-unit>
+      <trans-unit id="89d52ac574a0c825264c05ea5714d1c84bb8d1e2" resname="of %1$d on hand; %2$d not sellable">
+        <source>of %1$d on hand; %2$d not sellable</source>
+        <target>sur %1$d en main ; %2$d non vendables</target>
+      </trans-unit>
+      <trans-unit id="97e8fb9da43cb6be7ad3c1fdbf01e6ee32c4f2f8" resname="&quot;Available&quot; is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.">
+        <source>&quot;Available&quot; is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.</source>
+        <target>« Disponible » est ce que la politique de disponibilité autorise à vendre aujourd&apos;hui, pas ce qui se trouve physiquement dans la pièce. La différence, c&apos;est le stock en réserve, bloqué ou périmé.</target>
+      </trans-unit>
+      <trans-unit id="cde0120a7106d009b82fb4f1b2e77ebf8aa1f720" resname="Sold at this counter">
+        <source>Sold at this counter</source>
+        <target>Vendu à ce comptoir</target>
+      </trans-unit>
+      <trans-unit id="68d9e09eec2d11a19c58542cd2829bf331c903f5" resname="sold today">
+        <source>sold today</source>
+        <target>vendus aujourd&apos;hui</target>
+      </trans-unit>
+      <trans-unit id="c4f9c92355e680f238958f4251523dca68808d97" resname="No counter sale has been recorded at this point yet.">
+        <source>No counter sale has been recorded at this point yet.</source>
+        <target>Aucune vente au comptoir n&apos;a encore été enregistrée à ce point.</target>
+      </trans-unit>
+      <trans-unit id="435cd69cfce322ac9b619703eb97d5986d4fbde2" resname="Handed over">
+        <source>Handed over</source>
+        <target>Remis</target>
+      </trans-unit>
+      <trans-unit id="54cb995170305117306bccf56c6764b4e70cc5b1" resname="employee #%1$d">
+        <source>employee #%1$d</source>
+        <target>employé n° %1$d</target>
+      </trans-unit>
+      <trans-unit id="f480d23f5dc354696a3e925e1e994e5ad4d8dc30" resname="&quot;Value&quot; is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.">
+        <source>&quot;Value&quot; is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.</source>
+        <target>« Valeur » est le total de la commande. Ce n&apos;est ni un reçu, ni un enregistrement de paiement, ni une caisse : le module n&apos;a pas de modèle de trésorerie.</target>
+      </trans-unit>
+      <trans-unit id="48f151dd6f8b617f825adc439e455e7e2477825c" resname="No signed-in employee. Sign in again.">
+        <source>No signed-in employee. Sign in again.</source>
+        <target>Aucun employé connecté. Reconnectez-vous.</target>
+      </trans-unit>
+      <trans-unit id="73f6dadf5f2b8f9ff367ec606ba91781e8136e3d" resname="The sale was not completed at step &quot;%1$s&quot;: %2$s">
+        <source>The sale was not completed at step &quot;%1$s&quot;: %2$s</source>
+        <target>La vente n&apos;a pas abouti à l&apos;étape « %1$s » : %2$s</target>
+      </trans-unit>
+      <trans-unit id="11192ecafac9fe885a5bf82f7bc10837267acb21" resname="Sold and handed over. Order %1$d.">
+        <source>Sold and handed over. Order %1$d.</source>
+        <target>Vendu et remis. Commande %1$d.</target>
+      </trans-unit>
+      <trans-unit id="9bc4283c7071a7069d10367114ae829217dcb248" resname="Sold and handed over.">
+        <source>Sold and handed over.</source>
+        <target>Vendu et remis.</target>
+      </trans-unit>
+      <trans-unit id="dcaca59ab59d98028198855c47c4118fb2b10b10" resname="A counter sale must be recorded by a signed-in employee.">
+        <source>A counter sale must be recorded by a signed-in employee.</source>
+        <target>Une vente au comptoir doit être enregistrée par un employé connecté.</target>
+      </trans-unit>
+      <trans-unit id="18e4e8bfb16eb171113c0c8f87b14152cf86152a" resname="A sale needs a quantity of at least one.">
+        <source>A sale needs a quantity of at least one.</source>
+        <target>Une vente exige une quantité d&apos;au moins un.</target>
+      </trans-unit>
+      <trans-unit id="fff243afb581bd9fb226e7f81395a023f199bca4" resname="A counter sale must name its sales point.">
+        <source>A counter sale must name its sales point.</source>
+        <target>Une vente au comptoir doit nommer son point de vente.</target>
+      </trans-unit>
+      <trans-unit id="555bf72f7c177d9d6afbf098154dbb7038bfe92f" resname="That sales point is not allowed to sell over a counter.">
+        <source>That sales point is not allowed to sell over a counter.</source>
+        <target>Ce point de vente n&apos;est pas autorisé à vendre au comptoir.</target>
+      </trans-unit>
+      <trans-unit id="4076e5f77f5d25c3106462fff237999ba4de7b6d" resname="The shelf cannot serve this now.">
+        <source>The shelf cannot serve this now.</source>
+        <target>Le rayon ne peut pas servir cela maintenant.</target>
+      </trans-unit>
+      <trans-unit id="795e37aaaa008ddfd8f2785e6b1aff3150c2a8e1" resname="The order could not be created.">
+        <source>The order could not be created.</source>
+        <target>La commande n&apos;a pas pu être créée.</target>
+      </trans-unit>
+      <trans-unit id="063829b7964383d210ed1ce6ec4c86ab468ffbdc" resname="The stock could not be reserved.">
+        <source>The stock could not be reserved.</source>
+        <target>Le stock n&apos;a pas pu être réservé.</target>
+      </trans-unit>
+      <trans-unit id="c646d4374414032a94865a7a307274d7974bd3c5" resname="The sale could not be attached to its quote.">
+        <source>The sale could not be attached to its quote.</source>
+        <target>La vente n&apos;a pas pu être rattachée à son devis.</target>
+      </trans-unit>
+      <trans-unit id="f31bbfc38f994352213144b1db3150f20636f634" resname="The reservation could not be bound to the order.">
+        <source>The reservation could not be bound to the order.</source>
+        <target>La réservation n&apos;a pas pu être liée à la commande.</target>
+      </trans-unit>
+      <trans-unit id="c2202e09c8fb0b0c4998a42747be1a2c9604aca5" resname="The sale could not be planned.">
+        <source>The sale could not be planned.</source>
+        <target>La vente n&apos;a pas pu être planifiée.</target>
+      </trans-unit>
+      <trans-unit id="763e35985db34c6c75607ef203ecc01d968d6261" resname="The handover could not be recorded.">
+        <source>The handover could not be recorded.</source>
+        <target>La remise n&apos;a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="4b9a971e1d4edf87f4bb845c04f02eb8db251b9e" resname="The counter customer record could not be created.">
+        <source>The counter customer record could not be created.</source>
+        <target>La fiche client du comptoir n&apos;a pas pu être créée.</target>
+      </trans-unit>
+      <trans-unit id="db9b2160f97ef4e3388d87d3dda8cafeb4491790" resname="The sales point has no usable address.">
+        <source>The sales point has no usable address.</source>
+        <target>Le point de vente n&apos;a pas d&apos;adresse utilisable.</target>
+      </trans-unit>
+      <trans-unit id="734de91b8d122788fc24249df146d660815017a8" resname="The counter cart could not be created.">
+        <source>The counter cart could not be created.</source>
+        <target>Le panier du comptoir n&apos;a pas pu être créé.</target>
+      </trans-unit>
+      <trans-unit id="6f9c9fbb549f89cc30f8d6cda78393bc1168bc95" resname="That product could not be added to the counter cart.">
+        <source>That product could not be added to the counter cart.</source>
+        <target>Ce produit n&apos;a pas pu être ajouté au panier du comptoir.</target>
+      </trans-unit>
+      <trans-unit id="200a9490016910ef6ac1422d2adf96018eb6ab24" resname="The cash-on-delivery module is not available to book the order against.">
+        <source>The cash-on-delivery module is not available to book the order against.</source>
+        <target>Le module de paiement à la livraison n&apos;est pas disponible pour enregistrer la commande.</target>
+      </trans-unit>
+      <trans-unit id="1958cbec4df450c2fdac771f46c01fd32bf1bbbe" resname="PrestaShop refused the counter order.">
+        <source>PrestaShop refused the counter order.</source>
+        <target>PrestaShop a refusé la commande du comptoir.</target>
+      </trans-unit>
+      <trans-unit id="816703331d98327d60cbdf4f20c4e3dff2a8ef50" resname="The order was not created from the counter cart.">
+        <source>The order was not created from the counter cart.</source>
+        <target>La commande n&apos;a pas été créée à partir du panier du comptoir.</target>
+      </trans-unit>
+      <trans-unit id="7cfd0e2fd38eb6799abac7fca97d45d61eaccf80" resname="No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.">
+        <source>No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.</source>
+        <target>Aucun prix n&apos;est affiché ici. PrestaShop valorise le panier et la commande porte le montant — ce module ne calcule ni prix ni taxe.</target>
+      </trans-unit>
+      <trans-unit id="f3091c79a6a99a0944a5b43af7bf87e085132cd9" resname="Which counter">
+        <source>Which counter</source>
+        <target>Quel comptoir</target>
+      </trans-unit>
+      <trans-unit id="43ba51b26595fef371b9187d7246acbe8c7427cb" resname="Show this counter">
+        <source>Show this counter</source>
+        <target>Afficher ce comptoir</target>
+      </trans-unit>
+      <trans-unit id="1798b3ba42ee08ea09d9720b2d9c0181abbfe3e4" resname="Completed">
+        <source>Completed</source>
+        <target>Terminé</target>
+      </trans-unit>
+      <trans-unit id="760bc5e60ae60aa8ef074c89305dfe84b654b233" resname="Partially completed">
+        <source>Partially completed</source>
+        <target>Partiellement terminé</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

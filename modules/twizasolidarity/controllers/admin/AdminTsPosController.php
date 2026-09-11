@@ -1,0 +1,342 @@
+<?php
+/**
+ * TWIZA Solidarity — the counter. One line, one customer, one handover.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  A SCREEN FOR SOMEBODY STANDING UP, WITH A CUSTOMER WAITING.           │
+ * │                                                                        │
+ * │  Every other tab in this module is for an employee sitting down with   │
+ * │  time to read. This one is not: the shelf is a list of big buttons,    │
+ * │  the quantity defaults to one, and the confirmation is a single line.  │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * WHAT THE SHELF SHOWS, AND WHY IT IS NOT THE CATALOGUE
+ *
+ * A counter can only sell what is physically at that counter. So the list is
+ * the sales point's own sellable stock — `AvailabilityService::sellableTotals()`
+ * for that point — and not a product search. Product 1242 has 19 units in the
+ * shop and 15 of them sellable; the four in quarantine do not appear, because
+ * a cashier offered 19 would sell the fourth of them and find out afterwards.
+ *
+ * NO PAYMENT, STATED ON THE SCREEN
+ *
+ * The owner's instruction is that payment stays outside the module for now.
+ * A POS that showed a total and a « paid » button while recording no payment
+ * would be the most misleading screen in the module, so the screen says what
+ * it does: goods handed over, money taken at the counter and recorded nowhere
+ * here. The amount is shown as the order's value, labelled as such.
+ *
+ * `$this->table` IS A LITERAL, AND ASSIGNED BEFORE THE PARENT — same reason as
+ * every other view controller in this module (ADR-204).
+ *
+ * @license Proprietary
+ */
+
+use Twiza\Solidarity\Application\Availability\AvailabilityService;
+use Twiza\Solidarity\Application\Pos\PosSaleService;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentStatus;
+use Twiza\Solidarity\Domain\SalesPoint\PointType;
+use Twiza\Solidarity\Infrastructure\Persistence\PosRepository;
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class AdminTsPosController extends ModuleAdminController
+{
+    /** @var PosRepository|null */
+    private $pos;
+
+    /** @var AvailabilityService|null */
+    private $availability;
+
+    /** How many completed sales the screen looks back over. */
+    private const HISTORY_SIZE = 20;
+
+    public function __construct()
+    {
+        $this->bootstrap = true;
+        $this->display = 'view';
+
+        /* See the header. A literal, before the parent, deliberately. */
+        $this->table = 'configuration';
+        $this->lang = false;
+
+        parent::__construct();
+
+        $this->pos = new PosRepository();
+        $this->availability = new AvailabilityService();
+        $this->meta_title = $this->module->t('Counter');
+    }
+
+    public function initPageHeaderToolbar()
+    {
+        /* `display = 'view'` would otherwise title the page « Afficher ». */
+        $this->page_header_toolbar_title = $this->module->t('Counter');
+        $this->page_header_toolbar_btn = [];
+        parent::initPageHeaderToolbar();
+    }
+
+    public function initToolbar()
+    {
+        $this->toolbar_btn = [];
+    }
+
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+        $this->addCSS($this->module->assetUri('views/css/admin.css'));
+    }
+
+    /* ═══════════════════════════ Actions ═══════════════════════════ */
+
+    public function postProcess()
+    {
+        if (!Tools::isSubmit('submitTsPosSale')) {
+            return parent::postProcess();
+        }
+
+        if (!$this->viewAccess() || !$this->access('edit')) {
+            $this->errors[] = $this->module->t('You do not have permission to edit this.');
+
+            return parent::postProcess();
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->errors[] = $this->module->t('This action requires a POST request.');
+
+            return parent::postProcess();
+        }
+
+        /* The cashier, from the admin context. Never from the form: this is
+           the person the ledger will name as having handed the goods over, and
+           a request-supplied employee id would make that attribution
+           forgeable. */
+        if ($this->employeeId() < 1) {
+            $this->errors[] = $this->module->t('No signed-in employee. Sign in again.');
+
+            return parent::postProcess();
+        }
+
+        $this->processTsPosSale();
+
+        return parent::postProcess();
+    }
+
+    private function processTsPosSale(): void
+    {
+        $service = new PosSaleService();
+
+        $result = $service->sell(
+            (int) Tools::getValue('pos_id_sales_point'),
+            (int) Tools::getValue('pos_id_product'),
+            (int) Tools::getValue('pos_id_product_attribute'),
+            (int) Tools::getValue('pos_quantity', 1),
+            $this->employeeId()
+        );
+
+        if (empty($result['ok'])) {
+            /* The step is named, because « the sale failed » sends a cashier
+               to a manager and « the stock could not be reserved » sends them
+               to the shelf. */
+            $message = $this->module->t((string) $result['message']);
+
+            /* The untranslated half, kept whole and kept last. It is a
+               PrestaShop exception text, and paraphrasing it would lose the
+               only sentence that says what actually went wrong. */
+            $detail = (string) ($result['trace']['order']['detail'] ?? '');
+
+            $this->errors[] = sprintf(
+                $this->module->t('The sale was not completed at step "%1$s": %2$s'),
+                (string) $result['step'],
+                $detail === '' ? $message : $message . ' (' . $detail . ')'
+            );
+
+            return;
+        }
+
+        $idOrder = (int) ($result['trace']['order']['id_order'] ?? 0);
+
+        $this->confirmations[] = $idOrder > 0
+            ? sprintf($this->module->t('Sold and handed over. Order %1$d.'), $idOrder)
+            : $this->module->t('Sold and handed over.');
+    }
+
+    /* ═══════════════════════════ View ═══════════════════════════ */
+
+    public function renderView()
+    {
+        $idLang = (int) $this->context->language->id;
+        $points = $this->pos->counterPoints($idLang);
+
+        /* Pre-selected when there is exactly one, because asking a cashier to
+           choose between one option is a question with no information in it. */
+        $selected = (int) Tools::getValue('pos_point', 0);
+
+        if ($selected < 1 && count($points) === 1) {
+            $selected = (int) $points[0]['id_ts_sales_point'];
+        }
+
+        $known = [];
+
+        foreach ($points as $point) {
+            $known[(int) $point['id_ts_sales_point']] = true;
+        }
+
+        if ($selected > 0 && !isset($known[$selected])) {
+            $selected = 0;
+        }
+
+        $this->context->smarty->assign([
+            'ts_pos_points' => $points,
+            'ts_pos_blocked_points' => $points === [] ? $this->pos->nonCounterPoints($idLang) : [],
+            /* The vocabulary's own labels, translated. The raw column
+               printed `warehouse` — which is not even one of the four
+               values `PointType` declares, so the fallback is the stored
+               string rather than a blank cell that would hide it. */
+            'ts_pos_point_types' => array_map(function (string $label): string {
+                return $this->module->t($label);
+            }, PointType::labels()),
+            'ts_pos_point' => $selected,
+            'ts_pos_shelf' => $selected > 0 ? $this->shelf($selected, $idLang) : [],
+            'ts_pos_today' => $selected > 0 ? $this->pos->todayAt($selected) : ['count' => 0, 'total' => 0.0],
+            'ts_pos_recent' => $selected > 0 ? $this->sales($selected) : [],
+            'ts_pos_statuses' => array_map(function (string $label): string {
+                return $this->module->t($label);
+            }, FulfillmentStatus::labels()),
+            'ts_pos_can_edit' => (bool) $this->access('edit'),
+            /* The token comes from the controller, not `$smarty.get`:
+               a GET form's action query string is discarded by the
+               browser, so the token has to travel as a field — and the
+               request's own token is empty on the first render. */
+            'ts_pos_token' => $this->token,
+            'ts_pos_currency' => $this->context->currency,
+            'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
+        ]);
+
+        return $this->context->smarty->fetch(
+            _PS_MODULE_DIR_ . 'twizasolidarity/views/templates/admin/pos.tpl');
+    }
+
+    /**
+     * The sales already made here, each with a link to its order.
+     *
+     * The link is built HERE and not in the template. `{$link}` is not assigned
+     * in this controller's Smarty context — a template that calls
+     * `$link->getAdminLink()` throws « Call to a member function on null », and
+     * it throws at render time, which is to say on the screen, not in any
+     * static check. Found by rendering the page rather than reading it.
+     *
+     * A missing link is not worth an error page either: `orderUrl()` returns an
+     * empty string rather than letting the router's absence take the whole
+     * screen down, and the template prints the reference unlinked.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function sales(int $idSalesPoint): array
+    {
+        $rows = $this->pos->recentSales($idSalesPoint, self::HISTORY_SIZE);
+        $out = [];
+
+        foreach ($rows as $row) {
+            $idOrder = (int) $row['id_order'];
+            $row['order_url'] = $idOrder > 0 ? $this->orderUrl($idOrder) : '';
+            $out[] = $row;
+        }
+
+        return $out;
+    }
+    /**
+     * A link to one order in the back office, or nothing.
+     *
+     * `getAdminLink()` reaches the Symfony router, which is not available in
+     * every context this controller can be rendered from — a probe that boots
+     * the kernel outside a request gets « Kernel Container is not available ».
+     * A convenience link is not worth an exception on a screen whose job is to
+     * keep serving a customer, so a failure here costs the hyperlink and
+     * nothing else.
+     */
+    private function orderUrl(int $idOrder): string
+    {
+        try {
+            return (string) $this->context->link->getAdminLink(
+                'AdminOrders', true, [], ['id_order' => $idOrder, 'vieworder' => 1]);
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+    /**
+     * What this counter can sell right now.
+     *
+     * The sellable figure is the availability service's, unchanged. This adds
+     * names and prices to it and drops the lines with nothing left — a row
+     * reading « 0 available » is not an offer, it is noise on a screen whose
+     * whole job is to be scanned in two seconds.
+     *
+     * The EXCLUDED count is kept and shown, because a cashier who can see the
+     * item on the shelf and reads « 15 » needs the screen to account for the
+     * other four rather than appear wrong.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function shelf(int $idSalesPoint, int $idLang): array
+    {
+        $totals = $this->availability->sellableTotals($idSalesPoint);
+        $pairs = [];
+
+        foreach ($totals as $row) {
+            if ((int) $row['sellable'] < 1) {
+                continue;
+            }
+
+            $pairs[] = [
+                'id_product' => (int) $row['id_product'],
+                'id_product_attribute' => (int) $row['id_product_attribute'],
+            ];
+        }
+
+        $labels = $this->pos->labels($pairs, $idLang);
+        $shelf = [];
+
+        foreach ($pairs as $pair) {
+            $key = $pair['id_product'] . ':' . $pair['id_product_attribute'];
+            $label = $labels[$key] ?? null;
+            $total = $totals[$key];
+
+            $shelf[] = [
+                'id_product' => $pair['id_product'],
+                'id_product_attribute' => $pair['id_product_attribute'],
+                'name' => $label === null ? ('#' . $pair['id_product']) : $label['name'],
+                'reference' => $label === null ? '' : $label['reference'],
+                'combination' => $label === null ? '' : $label['combination'],
+                /* A product switched off in the catalogue still has stock on a
+                   shelf. The cart refuses it, so say so here rather than let a
+                   cashier press a button that cannot work. */
+                'sellable_in_catalogue' => $label !== null && (int) $label['active'] === 1,
+                'sellable' => (int) $total['sellable'],
+                'physical' => (int) $total['physical'],
+                'excluded' => (int) $total['excluded'],
+            ];
+        }
+
+        usort($shelf, static function (array $a, array $b): int {
+            return strcasecmp((string) $a['name'], (string) $b['name']);
+        });
+
+        return $shelf;
+    }
+
+    /**
+     * The signed-in employee.
+     *
+     * From the admin context and nowhere else.
+     */
+    private function employeeId(): int
+    {
+        if (!isset($this->context->employee) || !is_object($this->context->employee)) {
+            return 0;
+        }
+
+        return (int) ($this->context->employee->id ?? 0);
+    }
+}
