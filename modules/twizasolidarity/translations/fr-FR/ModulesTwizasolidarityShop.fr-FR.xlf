@@ -601,6 +601,122 @@
         <source>Accepting or declining a request yourself — not available yet.</source>
         <target>Accepter ou refuser une demande vous-même — pas encore disponible.</target>
       </trans-unit>
+      <trans-unit id="8aa88a0e8be0966ea94f3e87367ccea281253c16" resname="This kiosk is not ready">
+        <source>This kiosk is not ready</source>
+        <target>Ce kiosque n&apos;est pas prêt</target>
+      </trans-unit>
+      <trans-unit id="c6f7491469a8c9cdff2f1fe86f789acac43bb0d8" resname="A member of staff can register or re-activate this machine on the sales point page in the back office.">
+        <source>A member of staff can register or re-activate this machine on the sales point page in the back office.</source>
+        <target>Un membre du personnel peut enregistrer ou réactiver cette machine sur la page du point de vente, dans le back-office.</target>
+      </trans-unit>
+      <trans-unit id="1a1ea0051b725da70ecc64261a13e614fd713b9a" resname="Choose what you like. Take the code to the counter to pay and collect.">
+        <source>Choose what you like. Take the code to the counter to pay and collect.</source>
+        <target>Choisissez ce qui vous plaît. Présentez le code au comptoir pour payer et récupérer.</target>
+      </trans-unit>
+      <trans-unit id="9f3e1e88d776b02d24eca783f438ee8b8f265b46" resname="Your list is ready">
+        <source>Your list is ready</source>
+        <target>Votre liste est prête</target>
+      </trans-unit>
+      <trans-unit id="7771f33936b60d8469fe18c93c55471c9cdf34a3" resname="Show this code at the counter. Nothing has been set aside — the articles are still on the shelf for other visitors until you pay.">
+        <source>Show this code at the counter. Nothing has been set aside — the articles are still on the shelf for other visitors until you pay.</source>
+        <target>Présentez ce code au comptoir. Rien n&apos;a été mis de côté : les articles restent en rayon pour les autres visiteurs jusqu&apos;au paiement.</target>
+      </trans-unit>
+      <trans-unit id="f1b4d5f8c64de05e8113e64bb2dca2de8d78c662" resname="Start a new list">
+        <source>Start a new list</source>
+        <target>Commencer une nouvelle liste</target>
+      </trans-unit>
+      <trans-unit id="07bcbd853045f3d235c64ae6c78acae5027d6b77" resname="Your list">
+        <source>Your list</source>
+        <target>Votre liste</target>
+      </trans-unit>
+      <trans-unit id="e3f3c506ac6d76d86e13a02648407c3e27782cd9" resname="This is a list, not a reservation. The articles stay on the shelf until you pay at the counter.">
+        <source>This is a list, not a reservation. The articles stay on the shelf until you pay at the counter.</source>
+        <target>Ceci est une liste, pas une réservation. Les articles restent en rayon jusqu&apos;au paiement au comptoir.</target>
+      </trans-unit>
+      <trans-unit id="df392a928ae6c674eca1284bc174bb1329956608" resname="Finish and get my code">
+        <source>Finish and get my code</source>
+        <target>Terminer et obtenir mon code</target>
+      </trans-unit>
+      <trans-unit id="4bd48d9ff77ed0096f7f3cdcae580eb11ba8b2be" resname="Empty the list">
+        <source>Empty the list</source>
+        <target>Vider la liste</target>
+      </trans-unit>
+      <trans-unit id="b3bed761b7f33f7bfd72adfa54d1bea158775221" resname="Search the showroom">
+        <source>Search the showroom</source>
+        <target>Chercher dans le showroom</target>
+      </trans-unit>
+      <trans-unit id="bce06414177f72ab70e6387b6af9f8ceef0d6049" resname="Search">
+        <source>Search</source>
+        <target>Chercher</target>
+      </trans-unit>
+      <trans-unit id="ab2d96c48c9c031768df7068caaa4767c0a88a0f" resname="Show everything">
+        <source>Show everything</source>
+        <target>Tout afficher</target>
+      </trans-unit>
+      <trans-unit id="6f00f4239cd204cf462d8dccf0a86498dcd5e8bd" resname="%1$d of %2$d">
+        <source>%1$d of %2$d</source>
+        <target>%1$d sur %2$d</target>
+      </trans-unit>
+      <trans-unit id="882080053b28d21c8fc8c8e99ef5cecd9792b234" resname="Nothing here matches that.">
+        <source>Nothing here matches that.</source>
+        <target>Rien ici ne correspond.</target>
+      </trans-unit>
+      <trans-unit id="721b6e3de678383179c57a171ab2a204354bbe6b" resname="This showroom has nothing on its shelves today.">
+        <source>This showroom has nothing on its shelves today.</source>
+        <target>Ce showroom n&apos;a rien en rayon aujourd&apos;hui.</target>
+      </trans-unit>
+      <trans-unit id="503ce86651fc27a22819028f135c7291cae0434b" resname="How many">
+        <source>How many</source>
+        <target>Combien</target>
+      </trans-unit>
+      <trans-unit id="61cc55aa0453184734c3fa0b621eda6fa874bd83" resname="Add">
+        <source>Add</source>
+        <target>Ajouter</target>
+      </trans-unit>
+      <trans-unit id="6e6a6f2086bb5fe5dbfd17d8d5f502d48759834b" resname="Other">
+        <source>Other</source>
+        <target>Autres</target>
+      </trans-unit>
+      <trans-unit id="0b5bb183c7838bcc60b232bfe04a54314487e99a" resname="This screen is not configured. Point it at a kiosk address that names its device.">
+        <source>This screen is not configured. Point it at a kiosk address that names its device.</source>
+        <target>Cet écran n&apos;est pas configuré. Pointez-le vers une adresse de kiosque qui nomme son appareil.</target>
+      </trans-unit>
+      <trans-unit id="50be957af4c93af16cb472edb7a71edd7f6f9ec8" resname="No kiosk is registered under that key.">
+        <source>No kiosk is registered under that key.</source>
+        <target>Aucun kiosque n&apos;est enregistré sous cette clé.</target>
+      </trans-unit>
+      <trans-unit id="b1edfb3789b3ca46568ac1c4ffecc7b1e089362e" resname="That kiosk is registered but not in service.">
+        <source>That kiosk is registered but not in service.</source>
+        <target>Ce kiosque est enregistré mais pas en service.</target>
+      </trans-unit>
+      <trans-unit id="a2d37781495f6d2f88f41889dd01bff178de2972" resname="That could not be added.">
+        <source>That could not be added.</source>
+        <target>Cet article n&apos;a pas pu être ajouté.</target>
+      </trans-unit>
+      <trans-unit id="7c936f834a08078630ea0a8c7d9a22e8bfdbd102" resname="Added to your list.">
+        <source>Added to your list.</source>
+        <target>Ajouté à votre liste.</target>
+      </trans-unit>
+      <trans-unit id="3bcc71300cdd0f374d1222925e5f54ea7e8dc12d" resname="Your list is empty.">
+        <source>Your list is empty.</source>
+        <target>Votre liste est vide.</target>
+      </trans-unit>
+      <trans-unit id="a2ea2f621726481756cd67a43add527f12ad5606" resname="Your list could not be finished. Ask at the counter.">
+        <source>Your list could not be finished. Ask at the counter.</source>
+        <target>Votre liste n&apos;a pas pu être finalisée. Adressez-vous au comptoir.</target>
+      </trans-unit>
+      <trans-unit id="0614ccbe7d18e85af2262db0641ec0cba2717e2a" resname="That article is already in this basket; change its quantity instead.">
+        <source>That article is already in this basket; change its quantity instead.</source>
+        <target>Cet article est déjà dans le panier ; modifiez plutôt sa quantité.</target>
+      </trans-unit>
+      <trans-unit id="8c7cd04057b2a10537142709707d97f570e744e9" resname="A basket holds at most 20 different articles.">
+        <source>A basket holds at most 20 different articles.</source>
+        <target>Un panier contient au plus 20 articles différents.</target>
+      </trans-unit>
+      <trans-unit id="e2399967fba4f1a4dea7bf7e1cdf34a39b838a67" resname="That basket has expired.">
+        <source>That basket has expired.</source>
+        <target>Ce panier a expiré.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

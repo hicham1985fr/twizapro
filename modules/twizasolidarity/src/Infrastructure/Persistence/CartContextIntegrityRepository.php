@@ -741,9 +741,14 @@ final class CartContextIntegrityRepository
            supplier badge. Four more names, each written down. The check is
            still a list and not a pattern — a template nobody named is a
            storefront page nobody reviewed. */
+        /* P18 adds the kiosk. It is the first storefront page in this
+           module a VISITOR stands in front of rather than reads — a
+           machine bound to one showroom, showing that showroom's shelf
+           and nothing else. It is named here for the same reason as the
+           seven above it: the list widens, the check does not weaken. */
         $allowed = ['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl',
             '_revision-form.tpl', 'list.tpl', 'detail.tpl',
-            'home_cooperatives.tpl', 'product_badge.tpl'];
+            'home_cooperatives.tpl', 'product_badge.tpl', 'kiosk.tpl'];
         $unexpected = [];
 
         foreach ([_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/front',

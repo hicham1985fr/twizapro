@@ -2046,8 +2046,15 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
        `cooperatives` and `cooperative` are the public artisan directory,
        moved here when cooperativemaker was retired: read-only, listing only
        cooperatives marked active, and carrying no supply or pricing data.
-       Adding a fourth means editing this line and saying why. */
-    if ($controllers !== ['cooperative.php', 'cooperatives.php', 'cooperativespace.php']) {
+       Adding a fourth means editing this line and saying why.
+
+       P18 adds the fourth and here is why: `kiosk` is a machine standing in a
+       showroom, bound by its device key to ONE sales point, showing that
+       point's own sellable stock and nothing else. It takes no account, holds
+       no stock, books no order and touches no catalogue row — it ends by
+       handing the visitor a code to carry to the counter. Topic 909 asserts
+       each of those separately, which is the price of the fourth door. */
+    if ($controllers !== ['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php']) {
         return false;
     }
 
@@ -2060,7 +2067,12 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
        `detail.tpl` came with the artisan directory when it moved here from
        cooperativemaker — kept under their own names so the diff against the
        page they replaced stays readable. */
-    $pages = ['cooperativespace.tpl', 'list.tpl', 'detail.tpl'];
+    /* `kiosk.tpl` is P18's, and it is named in the module's own storefront
+       contract as well — `CartContextIntegrityRepository` keeps the same list
+       and reports a template nobody named. Two places say it because they
+       answer to different readers: this one to whoever changes the tests, that
+       one to whoever opens the health screen. */
+    $pages = ['cooperativespace.tpl', 'list.tpl', 'detail.tpl', 'kiosk.tpl'];
 
     foreach ($templates as $template) {
         if (in_array($template, $pages, true)) {
@@ -5614,8 +5626,12 @@ $r->test('127. The selector endpoints are Back Office actions, not an API', func
             $offenders[] = basename($path);
         }
     }
-    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php'], $offenders,
-        'and the only ModuleFrontController is SSP-2\'s cooperative space');
+    /* P18 adds the kiosk. What this assertion is really guarding — that the
+       P4.5 SELECTOR endpoints stayed in the back office — is untouched: the
+       kiosk exposes no selector, no allocation and no availability figure
+       beyond the count on a card. */
+    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php'], $offenders,
+        'and no front controller exposes a selector endpoint');
 
     $space = strip_php_comments((string) file_get_contents(
         $moduleDir . '/controllers/front/cooperativespace.php'));
@@ -7619,7 +7635,7 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
        still a boundary crossing. */
     $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
-            'list.tpl', 'product_badge.tpl'],
+            'kiosk.tpl', 'list.tpl', 'product_badge.tpl'],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -8089,7 +8105,7 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
     $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
-            'list.tpl', 'product_badge.tpl'],
+            'kiosk.tpl', 'list.tpl', 'product_badge.tpl'],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -20273,12 +20289,17 @@ function (TestRunner $r) use ($moduleDir) {
         }
     }
 
-    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php'], $real,
-        'the only SSP front controller is SSP-2\'s cooperative space');
+    /* P18's kiosk is the fourth, and it is not SSP's: it is a machine in a
+       showroom, named in `front_office_surface_is_ssp2_only()` with its
+       reasons. This assertion keeps its own wording because it answers a
+       different question — what SSP-1 shipped — and the answer is still
+       « nothing ». */
+    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php'], $real,
+        'SSP ships no front controller of its own beyond the cooperative space');
 
     /* No cooperative-facing template either. */
     $templates = (array) glob($moduleDir . '/views/templates/front/*');
-    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'list.tpl'], array_values(array_map('basename',
+    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'kiosk.tpl', 'list.tpl'], array_values(array_map('basename',
         array_filter($templates, static function (string $p): bool {
             return basename($p) !== 'index.php';
         }))), 'the cooperative space is the page plus its own form partial, and nothing else');
@@ -36016,4 +36037,128 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* Named for a screen reader, in the language the page is in. */
     $r->assert(strpos($pos, 'aria-label') !== false, 'and the field says what it is');
+});$r->test('909. The kiosk shows one showroom, and promises nothing it cannot keep',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE FIRST SURFACE IN THIS MODULE A CUSTOMER STANDS IN FRONT OF.   │
+       │                                                                    │
+       │  Everything else on the storefront is read. This one is touched,   │
+       │  by somebody who is in the room with the goods — so the one thing  │
+       │  it must never do is imply that what they picked is being held     │
+       │  for them. It is a LIST. It reserves nothing, and says so twice.   │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $controller = strip_php_comments((string) file_get_contents($base . 'controllers/front/kiosk.php'));
+    $template = (string) file_get_contents($base . 'views/templates/front/kiosk.tpl');
+
+    /* ── NO ACCOUNT ──
+       A visitor in a shop does not sign in to look at a shelf. */
+    $r->assert(strpos($controller, 'public $auth = false') !== false,
+        'the kiosk asks nobody to sign in');
+
+    /* ── ONE SHOWROOM, AND THE REGISTRY DECIDES WHICH ──
+       The same three conditions `CartPlanService` enforces before quoting:
+       registered, in service, at the point it names. Asked here too so the
+       page refuses rather than showing a shelf it cannot sell from. */
+    $r->assert(strpos($controller, '$this->devices->maySell(') !== false,
+        'the page refuses a machine the registry would refuse');
+    $r->assert(strpos($controller, "\$device['id_ts_sales_point']") !== false,
+        'and binds the shelf to that machine\'s own showroom');
+
+    /* A bad key is not remembered, or a machine pointed at a retired device
+       would keep failing after somebody fixed the key. */
+    $r->assert(strpos($controller, "cookie->__unset('ts_kiosk_device')") !== false,
+        'a key that does not work is forgotten rather than cached');
+
+    /* ── IT RESERVES NOTHING ──
+       Reserving on a machine a visitor can walk away from would hold stock
+       for fifteen minutes on every abandoned list — and would be a promise
+       nothing at the counter can yet honour. */
+    foreach (['ReservationService', 'reserve(', 'PosSaleService', 'validateOrder'] as $forbidden) {
+        $r->assert(strpos($controller, $forbidden) === false,
+            'the kiosk holds no stock and books no order (' . $forbidden . ')');
+    }
+
+    /* AND IT SAYS SO, where the visitor is deciding and again where they
+       finish — the one thing here that could reasonably be misunderstood. */
+    $r->assert(substr_count($template, 'not a reservation') >= 1,
+        'the screen says the list is not a reservation');
+    $r->assert(strpos($template, 'still on the shelf') !== false,
+        'and says what that means for the visitor');
+
+    /* ── THE SAME SHELF THE COUNTER SEES ──
+       A visitor and a cashier standing a metre apart must never read two
+       different numbers. */
+    $r->assert(strpos($controller, 'sellableTotals(') !== false,
+        'the shelf comes from the availability service, not from a query of its own');
+    $r->assert(strpos($controller, '$this->pos->suppliersFor(') !== false,
+        'and the makers from the same batches the counter reads');
+
+    /* A product switched off in the catalogue is not offered here at all —
+       unlike the counter, which greys it so a cashier understands why they
+       cannot sell it. A visitor has no such question to answer. */
+    $r->assert(strpos($controller, "(int) \$label['active'] !== 1") !== false,
+        'a product the catalogue switched off is not shown to a visitor');
+
+    /* ── THE CODE ──
+       Short enough to read out loud across a counter, and it IS the row the
+       cashier will open. */
+    $r->assert(strpos($controller, 'CartContextStatus::SUBMITTED') !== false,
+        'finishing moves the context to submitted');
+    $r->assert(strpos($controller, "'K-' . str_pad(") !== false,
+        'and the visitor is handed the context\'s own number');
+
+    /* ── THE STOREFRONT CONTRACT NAMES IT ──
+       « A template nobody named is a storefront page nobody reviewed. » The
+       list widens; the check does not weaken. */
+    $integrity = (string) file_get_contents(
+        $base . 'src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
+    $r->assert(strpos($integrity, "'kiosk.tpl'") !== false,
+        'the kiosk is named in the front-office contract');
+
+    /* ── IT WRITES NOTHING TO THE CATALOGUE ──
+       `new Product()` is the handle you would write a catalogue row through.
+       The boundary check reported this line the first time the kiosk ran. */
+    $r->assert(strpos($controller, 'new Product(') === false,
+        'the kiosk instantiates no catalogue object');
+
+    /* ── ITS WORDS ARE IN THE SHOP CATALOGUE, NOT THE ADMIN ONE ──
+       `t()` resolves against `Modules.Twizasolidarity.Admin`, which was right
+       for every screen this module had until a customer stood in front of one.
+       A visitor message looked up there falls back to English on an Arabic
+       page — silently. */
+    $r->assert(strpos($controller, '$this->module->t(') === false,
+        'no visitor message is resolved against the admin catalogue');
+    $r->assert(strpos($controller, '$this->module->tShop(') !== false,
+        'they use the shop catalogue');
+    $r->assert(method_exists('TwizaSolidarity', 'tShop'), 'which the module provides');
+
+    /* ── EVERY WORD A VISITOR READS EXISTS IN BOTH LANGUAGES ── */
+    preg_match_all("/\{l s='((?:[^'\\\\]|\\\\.)*)'/", $template, $found);
+    $strings = array_map('stripslashes', $found[1]);
+    $r->assert(count($strings) > 15, 'the kiosk is translated throughout');
+
+    foreach (['fr-FR/ModulesTwizasolidarityShop.fr-FR.xlf',
+              'ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf'] as $catalogue) {
+        $xliff = (string) file_get_contents($base . 'translations/' . $catalogue);
+        $missing = [];
+
+        foreach ($strings as $string) {
+            if (strpos($xliff, 'id="' . sha1($string) . '"') === false) {
+                $missing[] = $string;
+            }
+        }
+
+        $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries every kiosk string');
+    }
+
+    /* ── A SCREEN FOR A FINGER ──
+       48px is the smallest target a finger hits reliably, and a kiosk has no
+       hover: a design that hides an affordance behind one hides it from
+       everybody. */
+    $css = (string) file_get_contents($base . 'views/css/kiosk.css');
+    $r->assert(strpos($css, 'min-height: 48px') !== false, 'every target is at least 48px');
+    $r->assert(strpos($css, 'margin-inline') !== false,
+        'and the layout is written in logical properties, because the shop is RTL');
 });exit($r->summary());

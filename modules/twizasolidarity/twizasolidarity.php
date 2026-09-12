@@ -139,6 +139,19 @@ class TwizaSolidarity extends Module
     }
 
     /**
+     * The same, for a string a VISITOR reads.
+     *
+     * `t()` looks in the Admin catalogue, which is right for every screen
+     * this module had until the kiosk — the first surface a customer stands
+     * in front of. A visitor-facing message resolved against the admin
+     * catalogue silently falls back to English on an Arabic page.
+     */
+    public function tShop(string $id, array $parameters = []): string
+    {
+        return $this->trans($id, $parameters, 'Modules.Twizasolidarity.Shop');
+    }
+
+    /**
      * A URL for one of this module's own asset files, stamped with its mtime.
      *
      * ┌────────────────────────────────────────────────────────────────────┐

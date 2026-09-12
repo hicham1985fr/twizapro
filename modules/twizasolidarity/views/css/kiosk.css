@@ -1,0 +1,273 @@
+/*
+ * TWIZA Solidarity — the kiosk, front office.
+ *
+ * A SCREEN A PERSON TOUCHES, STANDING UP.
+ *
+ * Everything here follows from that: targets no smaller than 48px, type large
+ * enough to read at arm's length, and no hover state — a finger has no hover,
+ * and a design that hides an affordance behind one hides it from everybody.
+ *
+ * Logical properties throughout (`margin-inline`, `inset-inline`) rather than
+ * left/right: this shop's default language is Arabic and the page is RTL. The
+ * theme's own grid was never mirrored, which is why nothing here uses it.
+ */
+
+.ts-kiosk {
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: 24px 16px 64px;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+/* ── The head ──────────────────────────────────────────────────────────── */
+
+.ts-kiosk-head { text-align: center; margin-bottom: 28px; }
+
+.ts-kiosk-head h1 {
+    font-size: 30px;
+    margin: 0 0 6px;
+}
+
+.ts-kiosk-head p { color: #6c868e; margin: 0; }
+
+/* ── A machine nobody configured ───────────────────────────────────────── */
+
+.ts-kiosk-problem {
+    max-width: 640px;
+    margin: 64px auto;
+    padding: 32px;
+    border: 2px solid #e3b7b7;
+    border-radius: 8px;
+    background: #fdf4f4;
+    text-align: center;
+}
+
+.ts-kiosk-problem h1 { font-size: 24px; margin-top: 0; }
+
+.ts-kiosk-hint { color: #6c868e; font-size: 15px; }
+
+/* ── The code the visitor carries to the counter ───────────────────────── */
+
+.ts-kiosk-done {
+    margin-bottom: 28px;
+    padding: 24px;
+    border: 2px solid #9ac48a;
+    border-radius: 8px;
+    background: #f3f9f0;
+    text-align: center;
+}
+
+.ts-kiosk-done h2 { margin-top: 0; }
+
+/* The one thing on the page read out loud across a counter. */
+.ts-kiosk-code {
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    margin: 12px 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ── The list ──────────────────────────────────────────────────────────── */
+
+.ts-kiosk-list {
+    margin-bottom: 28px;
+    padding: 20px 24px;
+    border: 1px solid #d6e0e3;
+    border-radius: 8px;
+    background: #fbfdfd;
+}
+
+.ts-kiosk-list h2 { margin-top: 0; font-size: 21px; }
+
+.ts-kiosk-count {
+    display: inline-block;
+    min-width: 32px;
+    padding: 2px 10px;
+    margin-inline-start: 8px;
+    border-radius: 16px;
+    background: #2f6f4f;
+    color: #fff;
+    font-size: 16px;
+    text-align: center;
+}
+
+.ts-kiosk-list ul { list-style: none; padding: 0; margin: 0 0 12px; }
+
+.ts-kiosk-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid #e8eef0;
+}
+
+.ts-kiosk-list li:last-child { border-bottom: 0; }
+
+.ts-kiosk-qty {
+    display: inline-block;
+    min-width: 44px;
+    font-weight: 700;
+}
+
+.ts-kiosk-list small { color: #6c868e; margin-inline-start: 8px; }
+
+/* Said where the decision is made, not in a footnote. */
+.ts-kiosk-warning {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border-inline-start: 4px solid #e0b64e;
+    background: #fdf7e8;
+    color: #6b5210;
+    font-size: 15px;
+}
+
+.ts-kiosk-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ── Search ────────────────────────────────────────────────────────────── */
+
+.ts-kiosk-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.ts-kiosk-search input[type="search"] {
+    flex: 1 1 240px;
+    min-height: 52px;
+    padding: 0 16px;
+    font-size: 18px;
+    border: 1px solid #bbcdd2;
+    border-radius: 6px;
+}
+
+.ts-kiosk-matches { color: #6c868e; }
+
+/* ── The shelf ─────────────────────────────────────────────────────────── */
+
+.ts-kiosk-group { margin-bottom: 36px; }
+
+.ts-kiosk-group > h2 {
+    font-size: 22px;
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #d6e0e3;
+}
+
+.ts-kiosk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 18px;
+}
+
+.ts-kiosk-card {
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    border: 1px solid #d6e0e3;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.ts-kiosk-card img,
+.ts-kiosk-noimage {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #eef3f4;
+    margin-bottom: 10px;
+}
+
+.ts-kiosk-card h3 {
+    font-size: 17px;
+    margin: 0 0 4px;
+    line-height: 1.4;
+}
+
+.ts-kiosk-combination { color: #6c868e; margin: 0 0 4px; font-size: 15px; }
+
+/* Who made it. On a kiosk this is not a footnote — it is most of the reason
+   somebody is standing in a TWIZA showroom at all. */
+.ts-kiosk-maker {
+    color: #2f6f4f;
+    margin: 0 0 10px;
+    font-size: 15px;
+}
+
+/* Pushes the action to the bottom so every card's button sits on one line
+   however long the names above them are. */
+.ts-kiosk-card form {
+    margin-top: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: flex-end;
+}
+
+.ts-kiosk-qty-label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    color: #6c868e;
+}
+
+.ts-kiosk-qty-label select {
+    min-height: 48px;
+    min-width: 74px;
+    padding: 0 10px;
+    font-size: 17px;
+    border: 1px solid #bbcdd2;
+    border-radius: 6px;
+    background: #fff;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+
+/* 48px is the smallest target a finger hits reliably. Nothing here is smaller,
+   including the quiet ones — « quiet » is about weight, never about size. */
+.ts-kiosk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 6px;
+    background: #2f6f4f;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.ts-kiosk-btn:hover,
+.ts-kiosk-btn:focus { color: #fff; text-decoration: none; }
+
+.ts-kiosk-btn-quiet {
+    background: #fff;
+    color: #37484d;
+    border: 1px solid #bbcdd2;
+}
+
+.ts-kiosk-btn-quiet:hover,
+.ts-kiosk-btn-quiet:focus { color: #37484d; }
+
+.ts-kiosk-empty {
+    padding: 40px;
+    text-align: center;
+    color: #6c868e;
+    font-size: 18px;
+}
+
+/* ── Small screens ─────────────────────────────────────────────────────── */
+
+@media (max-width: 540px) {
+    .ts-kiosk { font-size: 16px; }
+    .ts-kiosk-head h1 { font-size: 24px; }
+    .ts-kiosk-code { font-size: 34px; letter-spacing: 2px; }
+    .ts-kiosk-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .ts-kiosk-card img, .ts-kiosk-noimage { height: 130px; }
+}
