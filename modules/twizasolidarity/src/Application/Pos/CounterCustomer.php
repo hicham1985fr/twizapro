@@ -125,7 +125,7 @@ final class CounterCustomer
     }
 
     /**
-     * Turn one line into a PrestaShop order.
+     * Turn a basket into a PrestaShop order.
      *
      * Goes through Cart + validateOrder rather than writing order rows
      * directly: every consumer of an order — invoices, the order list, the
@@ -143,13 +143,18 @@ final class CounterCustomer
      *
      * @return array{id_order?:int, id_cart?:int, message?:string, detail?:string}
      */
+    /**
+     * @param array<int, array{id_product:int, id_product_attribute:int, quantity:int}> $lines
+     */
     public function createOrder(
-        int $idProduct,
-        int $idProductAttribute,
-        int $quantity,
+        array $lines,
         int $idSalesPoint,
         int $idEmployee
     ): array {
+        if ($lines === []) {
+            return ['message' => 'A counter order needs at least one line.'];
+        }
+
         $idCustomer = $this->id();
 
         if ($idCustomer <= 0) {
@@ -200,8 +205,20 @@ final class CounterCustomer
             return ['message' => 'The counter cart could not be created.'];
         }
 
-        if (!$cart->updateQty($quantity, $idProduct, $idProductAttribute > 0 ? $idProductAttribute : null)) {
-            return ['message' => 'That product could not be added to the counter cart.'];
+        /* ── EVERY LINE, NOT THE FIRST ──
+           This took one product and one quantity until a kiosk list arrived
+           with three. The reservation, the fulfilment and their item tables
+           were already plural; the CART was the last single-line thing in the
+           chain, and a basket sold here would have become an order with one
+           line while the ledger took out three. */
+        foreach ($lines as $line) {
+            $idProduct = (int) $line['id_product'];
+            $idAttribute = (int) $line['id_product_attribute'];
+            $quantity = (int) $line['quantity'];
+
+            if (!$cart->updateQty($quantity, $idProduct, $idAttribute > 0 ? $idAttribute : null)) {
+                return ['message' => 'That product could not be added to the counter cart.'];
+            }
         }
 
         /* validateOrder reads the cart off the context, not the argument. */

@@ -48,13 +48,40 @@ final class CartContextStatus
     /** Abandoned deliberately. */
     public const CANCELLED = 'cancelled';
 
+    /**
+     * Served, but by a different context.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  A KIOSK LIST IS NOT SOLD BY THE CONTEXT THE KIOSK MADE.           │
+     * │                                                                    │
+     * │  `OrderAttachmentService::attach()` wants the PLAINTEXT token, and │
+     * │  the plaintext exists once, in the visitor's hand, and is never    │
+     * │  stored — which is the whole point of it. The cashier has a code,  │
+     * │  not a token, so the counter re-quotes the list's lines against    │
+     * │  TODAY's shelf and sells those.                                    │
+     * │                                                                    │
+     * │  The kiosk's own context then has to end somewhere, and none of    │
+     * │  the nine states said what happened to it. `consumed` is false —   │
+     * │  an integrity check requires an order context and there is none.   │
+     * │  `cancelled` means « abandoned deliberately », and this list was   │
+     * │  the opposite: it was served.                                      │
+     * │                                                                    │
+     * │  So the vocabulary grew a word rather than one of the nine being   │
+     * │  stretched to cover a tenth meaning.                               │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * Terminal, and reached only from `submitted`: a list can only be
+     * superseded after the visitor has finished it.
+     */
+    public const SUPERSEDED = 'superseded';
+
     /** @return string[] */
     public static function all(): array
     {
         return [
             self::DRAFT, self::QUOTED, self::SUBMITTED, self::ATTACHED_TO_CART,
             self::ORDER_CREATED, self::CONSUMED, self::EXPIRED, self::FAILED,
-            self::CANCELLED,
+            self::CANCELLED, self::SUPERSEDED,
         ];
     }
 
@@ -70,7 +97,7 @@ final class CartContextStatus
      */
     public static function terminal(): array
     {
-        return [self::CONSUMED, self::EXPIRED, self::FAILED, self::CANCELLED];
+        return [self::CONSUMED, self::EXPIRED, self::FAILED, self::CANCELLED, self::SUPERSEDED];
     }
 
     public static function isTerminal(?string $value): bool
@@ -112,15 +139,18 @@ final class CartContextStatus
             self::DRAFT => [self::QUOTED, self::EXPIRED, self::FAILED, self::CANCELLED],
             self::QUOTED => [self::SUBMITTED, self::ATTACHED_TO_CART, self::ORDER_CREATED,
                 self::EXPIRED, self::FAILED, self::CANCELLED],
+            /* `superseded` only from here: a kiosk list is superseded after
+               the visitor finished it and a cashier sold those lines. */
             self::SUBMITTED => [self::ATTACHED_TO_CART, self::ORDER_CREATED,
-                self::EXPIRED, self::FAILED, self::CANCELLED],
+                self::EXPIRED, self::FAILED, self::CANCELLED, self::SUPERSEDED],
             self::ATTACHED_TO_CART => [self::ORDER_CREATED, self::EXPIRED, self::FAILED, self::CANCELLED],
             self::ORDER_CREATED => [self::CONSUMED, self::FAILED],
-            /* Terminal. All four deliberately empty. */
+            /* Terminal. All five deliberately empty. */
             self::CONSUMED => [],
             self::EXPIRED => [],
             self::FAILED => [],
             self::CANCELLED => [],
+            self::SUPERSEDED => [],
         ];
 
         return $map[$status] ?? [];
@@ -144,6 +174,7 @@ final class CartContextStatus
             self::EXPIRED => 'Expired',
             self::FAILED => 'Failed',
             self::CANCELLED => 'Cancelled',
+            self::SUPERSEDED => 'Served by another context',
         ];
     }
 }

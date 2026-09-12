@@ -56,7 +56,7 @@ reservation still counted as holding would make the free-stock sum wrong.
 
 ## 4. Vocabulary and policy (14)
 
-`reservation_invalid_status` · **`reservation_consumed_before_p10`** ·
+`reservation_invalid_status` · **`reservation_consumed_without_fulfillment`** ·
 `reservation_invalid_actor` · `reservation_missing_policy_version` ·
 `allocation_duplicate_rank` · `allocation_invalid_reason` ·
 `reservation_item_invalid_result` · `allocation_batch_ineligible` ·
@@ -64,7 +64,10 @@ reservation still counted as holding would make the free-stock sum wrong.
 `allocation_outside_requested_sales_point` · `test_reservation_present` ·
 `reservation_stores_personal_data` · `reservation_plaintext_token`
 
-`reservation_consumed_before_p10` fails if anything ever writes `consumed`.
+`reservation_consumed_without_fulfillment` fails if a reservation is marked
+`consumed` with no completed fulfilment behind it. It said « if anything ever
+writes `consumed` » until P10 made consumption the ordinary end of a
+reservation, at which point it reported every successful counter sale.
 That word means stock has left the ledger (ADR-118).
 
 The three eligibility checks are **warnings by design**. A batch blocked after

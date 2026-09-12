@@ -85,11 +85,13 @@ use Twiza\Solidarity\Application\Fulfillment\FulfillmentConsumptionService;
 use Twiza\Solidarity\Application\Fulfillment\FulfillmentPlanningService;
 use Twiza\Solidarity\Application\Reservation\ReservationLifecycleService;
 use Twiza\Solidarity\Application\Reservation\ReservationService;
+use Twiza\Solidarity\Domain\Cart\CartContextStatus;
 use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
 use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Domain\Fulfillment\ConsumptionTransition;
 use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
+use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
 
 final class PosSaleService
 {
@@ -123,6 +125,9 @@ final class PosSaleService
     /** @var CounterCustomer */
     private $counterCustomer;
 
+    /** @var CartContextRepository */
+    private $contexts;
+
     /** @var string[] */
     private $errors = [];
 
@@ -142,6 +147,7 @@ final class PosSaleService
         $this->consumption = $consumption ?: new FulfillmentConsumptionService();
         $this->lifecycle = $lifecycle ?: new ReservationLifecycleService();
         $this->counterCustomer = $counterCustomer ?: new CounterCustomer();
+        $this->contexts = new CartContextRepository();
     }
 
     /** @return string[] */
@@ -225,12 +231,221 @@ final class PosSaleService
                 (string) ($quote['message'] ?? 'The shelf cannot serve this now.'), $trace);
         }
 
-        $token = (string) $quote['token'];
-        $idContext = (int) $quote['id_ts_cart_context'];
+        return $this->complete(
+            (string) $quote['token'],
+            (int) $quote['id_ts_cart_context'],
+            [['id_product' => $idProduct, 'id_product_attribute' => $idProductAttribute,
+                'quantity' => $quantity]],
+            $idSalesPoint,
+            $idEmployee,
+            $trace
+        );
+    }
 
+    /**
+     * Serve a list a visitor built on a kiosk.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE LINES ARE RE-QUOTED. THE KIOSK'S QUOTE IS NOT REUSED.         │
+     * │                                                                    │
+     * │  Two reasons, and the second is the one that decided it.           │
+     * │                                                                    │
+     * │  The kiosk reserved nothing and told the visitor so, in as many    │
+     * │  words. Minutes passed; somebody else may have bought the last     │
+     * │  one. Availability at the moment of SALE is the only figure that   │
+     * │  means anything, and re-quoting is how you get it.                 │
+     * │                                                                    │
+     * │  And `attach()` wants the PLAINTEXT token, which exists once, in   │
+     * │  the visitor's browser, and is never stored — that is the whole    │
+     * │  point of it. The cashier has a code, not a token. Storing the     │
+     * │  plaintext so the counter could reuse the context would trade the  │
+     * │  one security property this chain has for a saving of nothing.     │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * THE CODE IS SINGLE-USE, and that is enforced by moving the kiosk's own
+     * context to `superseded` BEFORE the sale runs. A cashier serving the same
+     * list twice is the failure that matters here — the visitor is standing
+     * there, and the second person with the same code is not.
+     *
+     * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
+     */
+    public function sellList(int $idSalesPoint, string $code, int $idEmployee): array
+    {
+        $this->errors = [];
+        $trace = [];
+
+        if ($idEmployee < 1) {
+            return self::refuse(self::STEP_HANDOVER,
+                'A counter sale must be recorded by a signed-in employee.', $trace);
+        }
+
+        if (!$this->pointMaySellInStore($idSalesPoint)) {
+            return self::refuse(self::STEP_QUOTE,
+                'That sales point is not allowed to sell over a counter.', $trace);
+        }
+
+        $list = $this->findList($code, $idSalesPoint);
+        $trace['list'] = $list;
+
+        if (empty($list['ok'])) {
+            return self::refuse(self::STEP_QUOTE, (string) $list['message'], $trace);
+        }
+
+        $lines = $list['lines'];
+
+        /* ── THE CODE IS SPENT FIRST ──
+           Before anything is quoted, ordered or moved. If the sale then fails,
+           the visitor's list is gone and they have to pick again — which is
+           annoying. Spending it afterwards means that a sale which failed
+           halfway leaves a code that still works, and a second cashier can
+           serve it while the first is still reading the error. Of the two, only
+           one hands out the same goods twice. */
+        if (!$this->contexts->transition(
+            (int) $list['id_ts_cart_context'],
+            CartContextStatus::SUBMITTED,
+            CartContextStatus::SUPERSEDED
+        )) {
+            return self::refuse(self::STEP_QUOTE,
+                'That list could not be claimed. It may already have been served.', $trace);
+        }
+
+        /* ── RE-QUOTED, AGAINST TODAY'S SHELF ──
+           The first line opens the context; the rest join it. `addLine()`
+           refuses a duplicate article, which the kiosk already refused — both,
+           because a reservation must not depend on the writer of the row it
+           reads. */
+        $first = array_shift($lines);
+        $quote = $this->plans->quote([
+            'id_product' => (int) $first['id_product'],
+            'id_product_attribute' => (int) $first['id_product_attribute'],
+            'quantity' => (int) $first['quantity'],
+            'sales_channel' => SalesChannel::POS_COUNTER,
+            'fulfillment_mode' => FulfillmentMode::IMMEDIATE_IN_STORE,
+            'fulfillment_policy' => FulfillmentPolicy::IMMEDIATE_ONLY,
+            'pickup_sales_point_id' => $idSalesPoint,
+            'origin_sales_point_id' => $idSalesPoint,
+        ]);
+
+        $trace['quote'] = $quote;
+
+        if (empty($quote['token']) || empty($quote['id_ts_cart_context'])) {
+            return self::refuse(self::STEP_QUOTE,
+                (string) ($quote['message'] ?? 'The shelf cannot serve this now.'), $trace);
+        }
+
+        $token = (string) $quote['token'];
+
+        foreach ($lines as $line) {
+            $added = $this->plans->addLine($token, [
+                'id_product' => (int) $line['id_product'],
+                'id_product_attribute' => (int) $line['id_product_attribute'],
+                'quantity' => (int) $line['quantity'],
+            ]);
+
+            $trace['line_' . (int) $line['id_product']] = $added;
+
+            if (empty($added['accepted'])) {
+                return self::refuse(self::STEP_QUOTE,
+                    (string) ($added['message'] ?? 'A line of that list cannot be served now.'), $trace);
+            }
+        }
+
+        return $this->complete(
+            $token,
+            (int) $quote['id_ts_cart_context'],
+            $list['lines'],
+            $idSalesPoint,
+            $idEmployee,
+            $trace
+        );
+    }
+
+    /**
+     * The kiosk list behind a code, if this counter may serve it.
+     *
+     * The code is the context's own id, so there is nothing to look up twice
+     * and nothing that can drift out of step with it.
+     *
+     * @return array<string, mixed>
+     */
+    public function findList(string $code, int $idSalesPoint): array
+    {
+        $id = (int) preg_replace('/[^0-9]/', '', $code);
+
+        if ($id < 1) {
+            return ['ok' => false, 'message' => 'That is not a kiosk code.'];
+        }
+
+        $context = $this->contexts->findContext($id);
+
+        if ($context === null || (string) $context['sales_channel'] !== SalesChannel::KIOSK) {
+            return ['ok' => false, 'message' => 'No kiosk list answers to that code.'];
+        }
+
+        /* ── THE LIST BELONGS TO THIS SHOWROOM ──
+           A code read out over the telephone must not let one counter sell
+           another showroom's shelf — which is the same reason the kiosk itself
+           is bound to one sales point. */
+        if ((int) ($context['pickup_sales_point_id'] ?? 0) !== $idSalesPoint) {
+            return ['ok' => false, 'message' => 'That list belongs to a different sales point.'];
+        }
+
+        if ((string) $context['context_status'] === CartContextStatus::SUPERSEDED) {
+            return ['ok' => false, 'message' => 'That list has already been served.'];
+        }
+
+        if ((string) $context['context_status'] !== CartContextStatus::SUBMITTED) {
+            return ['ok' => false,
+                'message' => 'That list is ' . (string) $context['context_status'] . ' and cannot be served.'];
+        }
+
+        $lines = [];
+
+        foreach ($this->contexts->plansFor($id) as $plan) {
+            $lines[] = [
+                'id_product' => (int) $plan['id_product'],
+                'id_product_attribute' => (int) $plan['id_product_attribute'],
+                'quantity' => (int) $plan['requested_quantity'],
+            ];
+        }
+
+        if ($lines === []) {
+            return ['ok' => false, 'message' => 'That list is empty.'];
+        }
+
+        return [
+            'ok' => true,
+            'message' => '',
+            'id_ts_cart_context' => $id,
+            'code' => 'K-' . str_pad((string) $id, 5, '0', STR_PAD_LEFT),
+            'kiosk_device_id' => (string) ($context['kiosk_device_id'] ?? ''),
+            'created_at' => (string) ($context['created_at'] ?? ''),
+            'lines' => $lines,
+        ];
+    }
+    /**
+     * Steps 2 to 7, for a context that has already been quoted.
+     *
+     * Factored out when the counter learned to pick up a kiosk code: that path
+     * quotes differently — several lines, against today's shelf rather than the
+     * visitor's — and then needs exactly this, unchanged. A second copy of an
+     * order this delicate is a second place to get it wrong.
+     *
+     * @param array<int, array{id_product:int, id_product_attribute:int, quantity:int}> $lines
+     * @param array<string, mixed>                                                      $trace
+     *
+     * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
+     */
+    private function complete(
+        string $token,
+        int $idContext,
+        array $lines,
+        int $idSalesPoint,
+        int $idEmployee,
+        array $trace
+    ): array {
         /* ── 2 · PrestaShop learns a sale happened ── */
-        $order = $this->counterCustomer->createOrder(
-            $idProduct, $idProductAttribute, $quantity, $idSalesPoint, $idEmployee);
+        $order = $this->counterCustomer->createOrder($lines, $idSalesPoint, $idEmployee);
         $trace['order'] = $order;
 
         if (empty($order['id_order'])) {

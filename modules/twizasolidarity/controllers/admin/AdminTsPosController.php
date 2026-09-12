@@ -92,7 +92,7 @@ class AdminTsPosController extends ModuleAdminController
 
     public function postProcess()
     {
-        if (!Tools::isSubmit('submitTsPosSale')) {
+        if (!Tools::isSubmit('submitTsPosSale') && !Tools::isSubmit('submitTsPosList')) {
             return parent::postProcess();
         }
 
@@ -118,7 +118,11 @@ class AdminTsPosController extends ModuleAdminController
             return parent::postProcess();
         }
 
-        $this->processTsPosSale();
+        if (Tools::isSubmit('submitTsPosList')) {
+            $this->processTsPosList();
+        } else {
+            $this->processTsPosSale();
+        }
 
         return parent::postProcess();
     }
@@ -162,6 +166,40 @@ class AdminTsPosController extends ModuleAdminController
             : $this->module->t('Sold and handed over.');
     }
 
+    /**
+     * Serve a list a visitor built on a kiosk.
+     *
+     * The lines are re-quoted against today's shelf — the kiosk reserved
+     * nothing and said so — so this can refuse where the kiosk accepted. When
+     * it does, it names the article rather than the step, because the cashier
+     * has a person in front of them who needs to hear which one.
+     */
+    private function processTsPosList(): void
+    {
+        $service = new PosSaleService();
+
+        $result = $service->sellList(
+            (int) Tools::getValue('pos_id_sales_point'),
+            (string) Tools::getValue('pos_code', ''),
+            $this->employeeId()
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = sprintf(
+                $this->module->t('That kiosk list was not served: %1$s'),
+                $this->module->t((string) $result['message'])
+            );
+
+            return;
+        }
+
+        $idOrder = (int) ($result['trace']['order']['id_order'] ?? 0);
+
+        $this->confirmations[] = $idOrder > 0
+            ? sprintf($this->module->t('Kiosk list served. Order %1$d.'), $idOrder)
+            : $this->module->t('Kiosk list served.');
+    }
+
     /* ═══════════════════════════ View ═══════════════════════════ */
 
     public function renderView()
@@ -197,6 +235,13 @@ class AdminTsPosController extends ModuleAdminController
            « 3 of 15 » could contradict the table under it. Both numbers now
            come from one read. */
         $search = trim((string) Tools::getValue('pos_q', ''));
+
+        /* Looked up on a GET, which writes nothing: the preview is a reading,
+           and the sale is a separate POST the cashier has to press. */
+        $code = trim((string) Tools::getValue('pos_code', ''));
+        $list = ($code !== '' && $selected > 0)
+            ? $this->describeList($code, $selected)
+            : null;
         $whole = $selected > 0 ? $this->shelf($selected, $idLang) : [];
         $shelf = $this->filter($whole, $search);
 
@@ -222,6 +267,11 @@ class AdminTsPosController extends ModuleAdminController
             'ts_pos_statuses' => array_map(function (string $label): string {
                 return $this->module->t($label);
             }, FulfillmentStatus::labels()),
+            /* A cashier types a code and sees WHAT IS IN IT before selling it.
+               Pressing a button whose effect you cannot see is how the wrong
+               list gets served to the right person. */
+            'ts_pos_code' => $code,
+            'ts_pos_list' => $list,
             'ts_pos_can_edit' => (bool) $this->access('edit'),
             /* The token comes from the controller, not `$smarty.get`:
                a GET form's action query string is discarded by the
@@ -345,6 +395,42 @@ class AdminTsPosController extends ModuleAdminController
 
         return array_values($groups);
     }
+    /**
+     * What a kiosk code contains, in words a cashier can read out.
+     *
+     * Read-only and side-effect free. `PosSaleService::findList()` is the same
+     * function the sale itself calls, so the preview cannot show one thing and
+     * the sale serve another.
+     *
+     * @return array<string, mixed>
+     */
+    private function describeList(string $code, int $idSalesPoint): array
+    {
+        $list = (new PosSaleService())->findList($code, $idSalesPoint);
+
+        if (empty($list['ok'])) {
+            $list['message'] = $this->module->t((string) $list['message']);
+
+            return $list;
+        }
+
+        $labels = $this->pos->labels($list['lines'], (int) $this->context->language->id);
+        $described = [];
+
+        foreach ($list['lines'] as $line) {
+            $key = $line['id_product'] . ':' . $line['id_product_attribute'];
+            $described[] = [
+                'name' => $labels[$key]['name'] ?? ('#' . $line['id_product']),
+                'combination' => $labels[$key]['combination'] ?? '',
+                'quantity' => $line['quantity'],
+            ];
+        }
+
+        $list['described'] = $described;
+
+        return $list;
+    }
+
     /**
      * The sales already made here, each with a link to its order.
      *

@@ -439,7 +439,8 @@ brief's checks at once — over-reserved, negative free-to-reserve, and two
 reservations exceeding the balance are the same condition from three angles,
 and reporting it once beats three checks that always fire together.
 
-`reservation_consumed_before_p10` fails if anything ever writes `consumed`.
+`reservation_consumed_without_fulfillment` fails if a reservation is marked
+`consumed` with no completed fulfilment behind it.
 That word means stock has left the ledger, and nothing in P9 may say so.
 
 The eligibility checks (`allocation_batch_ineligible`,

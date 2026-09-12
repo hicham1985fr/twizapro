@@ -92,6 +92,66 @@
 			<p class="alert alert-warning">{l s='You may look at this counter but not sell from it.' d='Modules.Twizasolidarity.Admin'}</p>
 		{/if}
 
+		{* ── A code from the kiosk ──
+		   The cashier types it, sees what is in it, and only then sells it.
+		   Two steps on purpose: pressing a button whose effect you cannot see
+		   is how the wrong list gets served to the right person. *}
+		<form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline ts-pos-code-form">
+			<input type="hidden" name="controller" value="AdminTsPos">
+			<input type="hidden" name="token" value="{$ts_pos_token|escape:'html':'UTF-8'}">
+			<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+			<label for="pos_code">{l s='Kiosk code' d='Modules.Twizasolidarity.Admin'}</label>
+			<input type="text" id="pos_code" name="pos_code" class="form-control ts-pos-code"
+			       value="{$ts_pos_code|escape:'html':'UTF-8'}" placeholder="K-00000"
+			       autocomplete="off" spellcheck="false">
+			<button type="submit" class="btn btn-default">
+				{l s='Look it up' d='Modules.Twizasolidarity.Admin'}
+			</button>
+		</form>
+
+		{if $ts_pos_list}
+			{if !$ts_pos_list.ok}
+				<p class="alert alert-warning">{$ts_pos_list.message|escape:'html':'UTF-8'}</p>
+			{else}
+				<div class="panel ts-pos-list">
+					<div class="panel-heading">
+						<i class="icon-list-alt"></i> {$ts_pos_list.code|escape:'html':'UTF-8'}
+						<span class="badge">{$ts_pos_list.described|@count}</span>
+					</div>
+					<table class="table">
+						<thead><tr>
+							<th>{l s='Article' d='Modules.Twizasolidarity.Admin'}</th>
+							<th>{l s='Quantity' d='Modules.Twizasolidarity.Admin'}</th>
+						</tr></thead>
+						<tbody>
+							{foreach from=$ts_pos_list.described item=line}
+								<tr>
+									<td>
+										{$line.name|escape:'html':'UTF-8'}
+										{if $line.combination}<span class="badge">{$line.combination|escape:'html':'UTF-8'}</span>{/if}
+									</td>
+									<td><strong>{$line.quantity|intval}</strong></td>
+								</tr>
+							{/foreach}
+						</tbody>
+					</table>
+					<p class="help-block">
+						{l s='The visitor chose this at the kiosk. Nothing was held for them, so the shelf is checked again now — a line that has since sold out will refuse here.' d='Modules.Twizasolidarity.Admin'}
+					</p>
+					{if $ts_pos_can_edit}
+						<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}">
+							<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
+							<input type="hidden" name="pos_code" value="{$ts_pos_list.code|escape:'html':'UTF-8'}">
+							<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+							<button type="submit" name="submitTsPosList" class="btn btn-primary">
+								<i class="icon-check"></i> {l s='Serve this list' d='Modules.Twizasolidarity.Admin'}
+							</button>
+						</form>
+					{/if}
+				</div>
+			{/if}
+		{/if}
+
 		{* The search runs over the shelf, never over the availability query:
 		   what may be sold must not depend on what somebody typed. *}
 		<form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">

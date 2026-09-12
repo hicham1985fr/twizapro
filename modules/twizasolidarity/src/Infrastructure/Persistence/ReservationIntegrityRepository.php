@@ -337,10 +337,32 @@ final class ReservationIntegrityRepository
                  WHERE `reservation_status` NOT IN (' . self::quoteList(ReservationStatus::all()) . ')',
                 '`code`'),
 
-            /* P9 must never write `consumed` — that is P10's word (ADR-118). */
-            $this->result('reservation_consumed_before_p10', self::SEVERITY_ERROR,
-                'FROM `' . $r . '`
-                 WHERE `reservation_status` = \'' . pSQL(ReservationStatus::CONSUMED) . '\'', '`code`'),
+            /* ┌────────────────────────────────────────────────────────────┐
+               │  THIS SAID « NO RESERVATION MAY BE CONSUMED ».             │
+               │                                                            │
+               │  Written when P9 shipped and P10 did not exist: `consumed` │
+               │  was a word nothing was allowed to write yet, so the rule  │
+               │  could be « none of them, ever » (ADR-118).                │
+               │                                                            │
+               │  P10 exists. Consumption is now the ORDINARY end of a      │
+               │  reservation, and this rule has been reporting every        │
+               │  successful counter sale as an error since the first one.  │
+               │  I read it three times and called it pre-existing debris   │
+               │  twice before tracing it.                                  │
+               │                                                            │
+               │  The intent survives, stated properly: the word may be     │
+               │  written, but only by something that actually consumed the │
+               │  stock. A reservation marked consumed with no completed    │
+               │  fulfilment behind it is the defect the old rule was       │
+               │  reaching for.                                             │
+               └────────────────────────────────────────────────────────────┘ */
+            $this->result('reservation_consumed_without_fulfillment', self::SEVERITY_ERROR,
+                'FROM `' . $r . '` rs
+                 WHERE rs.`reservation_status` = \'' . pSQL(ReservationStatus::CONSUMED) . '\'
+                   AND NOT EXISTS (
+                       SELECT 1 FROM `' . _DB_PREFIX_ . 'ts_order_fulfillment` f
+                        WHERE f.`id_ts_stock_reservation` = rs.`id_ts_stock_reservation`
+                          AND f.`fulfillment_status` = \'completed\')', 'rs.`code`'),
 
             /* 35b */ $this->result('reservation_invalid_actor', self::SEVERITY_ERROR,
                 'FROM `' . $r . '`

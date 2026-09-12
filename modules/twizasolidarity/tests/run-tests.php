@@ -12814,7 +12814,7 @@ $r->test('337. Fifty reservation checks exist, are labelled and are read-only', 
         'holding_reservation_under_consumed_context', 'order_context_without_confirmed_reservation',
         'active_reservation_older_than_threshold', 'confirmed_reservation_released',
         'invalid_release_reason', 'released_on_known_order_failure', 'reservation_invalid_status',
-        'reservation_consumed_before_p10', 'reservation_invalid_actor',
+        'reservation_consumed_without_fulfillment', 'reservation_invalid_actor',
         'reservation_missing_policy_version', 'allocation_duplicate_rank',
         'allocation_invalid_reason', 'reservation_item_invalid_result',
         'allocation_batch_ineligible', 'allocation_location_inactive',
@@ -36161,4 +36161,123 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($css, 'min-height: 48px') !== false, 'every target is at least 48px');
     $r->assert(strpos($css, 'margin-inline') !== false,
         'and the layout is written in logical properties, because the shop is RTL');
+});$r->test('910. The counter serves a kiosk code, and the code is spent once',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE LINES ARE RE-QUOTED. THE KIOSK'S QUOTE IS NOT REUSED.         │
+       │                                                                    │
+       │  `attach()` wants the PLAINTEXT token, which exists once, in the   │
+       │  visitor's browser, and is never stored — that is the whole point  │
+       │  of it. The cashier has a code, not a token.                       │
+       │                                                                    │
+       │  And the kiosk reserved nothing and said so. Minutes passed.       │
+       │  Availability at the moment of SALE is the only figure that means  │
+       │  anything, and re-quoting is how you get it.                       │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $service = strip_php_comments((string) file_get_contents($base . 'src/Application/Pos/PosSaleService.php'));
+    $status = '\Twiza\Solidarity\Domain\Cart\CartContextStatus';
+
+    /* ── THE VOCABULARY GREW A WORD RATHER THAN STRETCHING ONE ──
+       `consumed` is false — an integrity check requires an order context and a
+       kiosk list has none. `cancelled` means « abandoned deliberately », and
+       this list was the opposite: it was served. */
+    $r->assert($status::isValid($status::SUPERSEDED), 'superseded is a status');
+    $r->assert($status::isTerminal($status::SUPERSEDED), 'and a terminal one');
+    $r->assertSame([], $status::allowedFrom($status::SUPERSEDED),
+        'nothing follows it');
+    $r->assert($status::canTransition($status::SUBMITTED, $status::SUPERSEDED),
+        'a finished list may be superseded');
+    $r->assert(!$status::canTransition($status::QUOTED, $status::SUPERSEDED),
+        'but not one the visitor never finished');
+    $r->assert(!$status::isPresentable($status::SUPERSEDED),
+        'and no token may be presented from it');
+    $r->assert(isset($status::labels()[$status::SUPERSEDED]), 'it is labelled');
+
+    /* ── THE CODE IS SPENT BEFORE THE SALE RUNS ──
+       Spending it afterwards means a sale that failed halfway leaves a code
+       that still works, and a second cashier can serve it while the first is
+       still reading the error. Of the two orders, only one hands out the same
+       goods twice. */
+    $spendAt = strpos($service, 'CartContextStatus::SUPERSEDED');
+    $quoteAt = strpos($service, '$this->plans->quote([', (int) strpos($service, 'public function sellList'));
+    $r->assert($spendAt !== false && $quoteAt !== false, 'the code is spent and the lines are quoted');
+    $r->assert($spendAt < $quoteAt, 'the code is spent before anything is quoted');
+
+    /* ── THE LIST BELONGS TO THIS SHOWROOM ──
+       A code read out over the telephone must not let one counter sell
+       another showroom's shelf. */
+    $r->assert(strpos($service, "\$context['pickup_sales_point_id'] ?? 0) !== \$idSalesPoint") !== false,
+        'a list may only be served at the point it was made for');
+    $r->assert(strpos($service, 'SalesChannel::KIOSK') !== false,
+        'and only a kiosk list is servable this way');
+
+    /* ── RE-QUOTED ON THE COUNTER'S OWN CHANNEL ──
+       The sale is a counter sale. Reusing the kiosk channel would put a
+       machine's name on a sale a person made. */
+    $sellList = substr($service, (int) strpos($service, 'public function sellList'));
+    $sellList = substr($sellList, 0, (int) strpos($sellList, 'public function findList'));
+    $r->assert(strpos($sellList, 'SalesChannel::POS_COUNTER') !== false,
+        'the re-quote is a counter sale');
+
+    /* ── ONE IMPLEMENTATION OF THE SEVEN STEPS ──
+       A second copy of an order this delicate is a second place to get it
+       wrong. Both entry points hand over to the same tail. */
+    $r->assert(substr_count($service, 'private function complete(') === 1,
+        'steps two to seven exist once');
+    $r->assert(substr_count($service, '$this->complete(') === 2,
+        'and both the single sale and the kiosk list use them');
+
+    /* ── THE CART CARRIES EVERY LINE ──
+       The reservation, the fulfilment and their item tables were already
+       plural. The CART was the last single-line thing in the chain, and a
+       basket sold through it would have become an order with one line while
+       the ledger took out three. */
+    $counter = strip_php_comments((string) file_get_contents($base . 'src/Application/Pos/CounterCustomer.php'));
+    $r->assert(strpos($counter, 'public function createOrder(
+        array $lines,') !== false, 'the counter order takes lines, not a line');
+    $r->assert(strpos($counter, 'foreach ($lines as $line)') !== false,
+        'and adds every one of them to the cart');
+
+    /* ── THE PREVIEW AND THE SALE READ THE SAME FUNCTION ──
+       A screen that showed one thing and sold another would be the worst
+       possible failure here: the visitor is standing there. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $base . 'controllers/admin/AdminTsPosController.php'));
+    $r->assert(substr_count($controller, '->findList(') === 1,
+        'the preview calls findList');
+    $r->assert(strpos($service, 'public function findList(') !== false,
+        'which the sale calls too');
+
+    /* The preview is a GET and writes nothing; the sale is a POST the cashier
+       has to press. */
+    $r->assert(strpos($controller, "Tools::getValue('pos_code', '')") !== false,
+        'the code is read from the request');
+    $r->assert(strpos($controller, "submitTsPosList") !== false,
+        'and the sale is its own submission');
+
+    /* ── THE MATCHING RULES NO LONGER ASSUME ONE LINE ──
+       The join was a cartesian product: every plan against every order line,
+       with nothing pairing them. One plan and one line is 1×1 and looks
+       correct; the first basket sold at a counter made it 2×2. */
+    $integrity = (string) file_get_contents(
+        $base . 'src/Infrastructure/Persistence/CartContextIntegrityRepository.php');
+    $r->assert(strpos($integrity, 'HAVING COUNT(DISTINCT od.`id_order_detail`) <> 1') === false,
+        'an attached order is no longer required to have exactly one line');
+    $r->assert(strpos($integrity, 'order_context_plan_not_in_order') !== false,
+        'and a planned article that never reached the order is reported');
+
+    /* ── AND `consumed` IS NO LONGER AN ERROR BY ITSELF ──
+       That rule was written when P9 shipped and P10 did not exist. P10 exists;
+       consumption is the ordinary end of a reservation, and the rule reported
+       every successful counter sale until it was traced. */
+    $reservations = (string) file_get_contents(
+        $base . 'src/Infrastructure/Persistence/ReservationIntegrityRepository.php');
+    $r->assert(strpos($reservations, 'reservation_consumed_before_p10') === false,
+        'the rule that forbade the word outright is gone');
+    $r->assert(strpos($reservations, 'reservation_consumed_without_fulfillment') !== false,
+        'and what it was reaching for is stated properly');
+    $r->assert(strpos($reservations, "f.`fulfillment_status` = \\'completed\\'") !== false,
+        'a consumed reservation must have something that consumed it');
 });exit($r->summary());

@@ -426,3 +426,20 @@
 /* A sell row is a form: its cells must line up with the button, not with the
    top of a two-line article name. */
 .ts-admin .ts-pos-shelf > tbody > tr > td { vertical-align: middle; }
+
+/* The kiosk code a cashier types in, and the list it opens. */
+.ts-admin .ts-pos-code {
+    width: 140px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    height: 39px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.ts-admin .ts-pos-code-form { margin-bottom: 14px; }
+
+.ts-admin .ts-pos-list { border: 2px solid #9ac48a; }
+
+.ts-admin .ts-pos-list .panel-heading { background: #f3f9f0; }

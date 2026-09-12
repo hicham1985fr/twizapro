@@ -362,33 +362,89 @@ final class CartContextIntegrityRepository
         $o = _DB_PREFIX_ . OrderContextRepository::TABLE_ORDER_CONTEXT;
         $d = _DB_PREFIX_ . 'order_detail';
 
-        /* Every attached order, with its plan and its single order line.
+        /* ┌────────────────────────────────────────────────────────────────┐
+           │  THIS JOIN USED TO BE A CARTESIAN PRODUCT.                     │
+           │                                                                │
+           │  Every plan against every order line of the same order, with   │
+           │  nothing pairing them. One plan and one line is 1×1 and looks  │
+           │  correct; the first BASKET sold at a counter made it 2×2, and  │
+           │  the two pairs that legitimately differ were reported as       │
+           │  mismatches. The rule was right about single-line orders and   │
+           │  silent about the assumption.                                  │
+           │                                                                │
+           │  Lines are now paired BY ARTICLE, which is what « the order    │
+           │  sold what the plan said » always meant.                       │
+           └────────────────────────────────────────────────────────────────┘
+
            `order_detail` is the truth about what was sold; the cart is only
            what was asked for (ADR-107). */
         $joined = 'FROM `' . $o . '` oc
                    INNER JOIN `' . $c . '` ctx ON ctx.`id_ts_cart_context` = oc.`id_ts_cart_context`
-                   INNER JOIN `' . $p . '` pl ON pl.`id_ts_cart_context` = ctx.`id_ts_cart_context`
                    INNER JOIN `' . $d . '` od ON od.`id_order` = oc.`id_order`';
+
+        /* A plan of the same context describing the same article as the line. */
+        $sameArticle = 'SELECT 1 FROM `' . $p . '` pl
+                         WHERE pl.`id_ts_cart_context` = ctx.`id_ts_cart_context`
+                           AND pl.`id_product` = od.`product_id`
+                           AND pl.`id_product_attribute` = od.`product_attribute_id`';
 
         $mismatchedHashes = $this->recomputeHashes();
 
         return [
+            /* 30 — an order line for a product the plan never mentioned. */
             /* 30 */ $this->result('order_context_product_mismatch', self::SEVERITY_ERROR,
-                $joined . ' WHERE od.`product_id` <> pl.`id_product`', 'oc.`id_order`'),
+                $joined . ' WHERE NOT EXISTS (SELECT 1 FROM `' . $p . '` pl
+                     WHERE pl.`id_ts_cart_context` = ctx.`id_ts_cart_context`
+                       AND pl.`id_product` = od.`product_id`)', 'oc.`id_order`'),
 
+            /* 31 — the product is planned, the COMBINATION is not. A different
+                    size of a planned article is a different article. */
             /* 31 */ $this->result('order_context_combination_mismatch', self::SEVERITY_ERROR,
-                $joined . ' WHERE od.`product_attribute_id` <> pl.`id_product_attribute`', 'oc.`id_order`'),
+                $joined . ' WHERE EXISTS (SELECT 1 FROM `' . $p . '` pl
+                     WHERE pl.`id_ts_cart_context` = ctx.`id_ts_cart_context`
+                       AND pl.`id_product` = od.`product_id`)
+                   AND NOT EXISTS (' . $sameArticle . ')', 'oc.`id_order`'),
 
+            /* 32 — the article is planned; the quantity sold is not the one
+                    asked for. Compared on the MATCHED plan, not on whichever
+                    plan the join happened to pair it with. */
             /* 32 */ $this->result('order_context_quantity_mismatch', self::SEVERITY_ERROR,
-                $joined . ' WHERE od.`product_quantity` <> pl.`requested_quantity`', 'oc.`id_order`'),
+                $joined . ' WHERE EXISTS (' . $sameArticle . '
+                       AND pl.`requested_quantity` <> od.`product_quantity`)', 'oc.`id_order`'),
 
-            /* 33 — an attached order with more lines than the plan covers. */
+            /* 33 — the order and the plan must cover the same number of lines.
+                    This said « exactly one » until a basket was sold at a
+                    counter: the number that matters was never 1, it was « as
+                    many as the plan has ». */
             /* 33 */ $this->staticResult('order_context_line_count_mismatch', self::SEVERITY_ERROR,
                 ...$this->countAndSample(
-                    'SELECT oc.`id_order` AS `v`, COUNT(od.`id_order_detail`) AS `n`
+                    'SELECT oc.`id_order` AS `v`, COUNT(DISTINCT od.`id_order_detail`) AS `n`
                      FROM `' . $o . '` oc
                      INNER JOIN `' . $d . '` od ON od.`id_order` = oc.`id_order`
-                     GROUP BY oc.`id_order` HAVING COUNT(od.`id_order_detail`) <> 1')),
+                     /* `id_ts_cart_context` is in the GROUP BY because MariaDB
+                        will not resolve an outer column inside a HAVING
+                        subquery unless it is grouped. One order context has
+                        one cart context, so grouping by both changes nothing
+                        but makes the correlation legal. */
+                     GROUP BY oc.`id_order`, oc.`id_ts_cart_context`
+                     HAVING COUNT(DISTINCT od.`id_order_detail`) <> (
+                         SELECT COUNT(*) FROM `' . $p . '` pl
+                          WHERE pl.`id_ts_cart_context` = oc.`id_ts_cart_context`)')),
+
+            /* 33b — and the reverse: a planned article that never reached the
+                     order. The count rule alone would miss a plan swapped for
+                     a different article one-for-one. */
+            /* 33b */ $this->staticResult('order_context_plan_not_in_order', self::SEVERITY_ERROR,
+                ...$this->countAndSample(
+                    'SELECT oc.`id_order` AS `v`, COUNT(*) AS `n`
+                     FROM `' . $o . '` oc
+                     INNER JOIN `' . $p . '` pl ON pl.`id_ts_cart_context` = oc.`id_ts_cart_context`
+                     WHERE NOT EXISTS (
+                         SELECT 1 FROM `' . $d . '` od
+                          WHERE od.`id_order` = oc.`id_order`
+                            AND od.`product_id` = pl.`id_product`
+                            AND od.`product_attribute_id` = pl.`id_product_attribute`)
+                     GROUP BY oc.`id_order`')),
 
             /* 34 — the hash recomputed from OUR OWN rows. If it no longer
                matches, the stored plan was edited after it was quoted. */

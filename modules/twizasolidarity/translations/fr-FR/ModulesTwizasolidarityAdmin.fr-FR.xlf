@@ -9753,6 +9753,82 @@
         <source>%1$d available</source>
         <target>%1$d disponibles</target>
       </trans-unit>
+      <trans-unit id="dd29290ee7b659c55c68bb121cc7e4aa996ce099" resname="Kiosk code">
+        <source>Kiosk code</source>
+        <target>Code kiosque</target>
+      </trans-unit>
+      <trans-unit id="828f2d61d96d4c83b02d21246a87ba5ed107604f" resname="Look it up">
+        <source>Look it up</source>
+        <target>Rechercher</target>
+      </trans-unit>
+      <trans-unit id="afa363e0df6cb45c0fcc09e88af1be28d4f280e9" resname="Serve this list">
+        <source>Serve this list</source>
+        <target>Servir cette liste</target>
+      </trans-unit>
+      <trans-unit id="d9dd090916d45ffc113a2e6451f7c149f8ffb96e" resname="The visitor chose this at the kiosk. Nothing was held for them, so the shelf is checked again now — a line that has since sold out will refuse here.">
+        <source>The visitor chose this at the kiosk. Nothing was held for them, so the shelf is checked again now — a line that has since sold out will refuse here.</source>
+        <target>Le visiteur a composé ceci au kiosque. Rien ne lui a été réservé : le rayon est donc revérifié maintenant — une ligne épuisée depuis sera refusée ici.</target>
+      </trans-unit>
+      <trans-unit id="e80109e507f528d36390be1101897866c3896cbf" resname="That kiosk list was not served: %1$s">
+        <source>That kiosk list was not served: %1$s</source>
+        <target>Cette liste kiosque n&apos;a pas été servie : %1$s</target>
+      </trans-unit>
+      <trans-unit id="35c6f0f089c9714c664c87cac128bbc3d71acc6a" resname="Kiosk list served. Order %1$d.">
+        <source>Kiosk list served. Order %1$d.</source>
+        <target>Liste kiosque servie. Commande %1$d.</target>
+      </trans-unit>
+      <trans-unit id="de667a6c9035c62572bbd3979fb2acb3f96e3534" resname="Kiosk list served.">
+        <source>Kiosk list served.</source>
+        <target>Liste kiosque servie.</target>
+      </trans-unit>
+      <trans-unit id="66457e26960e18ce5341286b53b544f62815af05" resname="That is not a kiosk code.">
+        <source>That is not a kiosk code.</source>
+        <target>Ce n&apos;est pas un code kiosque.</target>
+      </trans-unit>
+      <trans-unit id="97b921a6bfffc06e229b93bdb0d10ab2f297021c" resname="No kiosk list answers to that code.">
+        <source>No kiosk list answers to that code.</source>
+        <target>Aucune liste kiosque ne correspond à ce code.</target>
+      </trans-unit>
+      <trans-unit id="7db575c05988a74674b557e1fbf7b8c1a3ed50f3" resname="That list belongs to a different sales point.">
+        <source>That list belongs to a different sales point.</source>
+        <target>Cette liste appartient à un autre point de vente.</target>
+      </trans-unit>
+      <trans-unit id="2af5d487cc89245b0b6f4490de3025b04a1708d1" resname="That list has already been served.">
+        <source>That list has already been served.</source>
+        <target>Cette liste a déjà été servie.</target>
+      </trans-unit>
+      <trans-unit id="0319331f1be4cf80d1758f537d629d68bf394055" resname="That list is empty.">
+        <source>That list is empty.</source>
+        <target>Cette liste est vide.</target>
+      </trans-unit>
+      <trans-unit id="625662040da4759bd03250ae8a29e3afe2ca80df" resname="That list could not be claimed. It may already have been served.">
+        <source>That list could not be claimed. It may already have been served.</source>
+        <target>Cette liste n&apos;a pas pu être réclamée. Elle a peut-être déjà été servie.</target>
+      </trans-unit>
+      <trans-unit id="cd29231c55dbf31593e344f5f9ba10c13939ac26" resname="A line of that list cannot be served now.">
+        <source>A line of that list cannot be served now.</source>
+        <target>Une ligne de cette liste ne peut pas être servie maintenant.</target>
+      </trans-unit>
+      <trans-unit id="f8d95b2ef375d097318d006c9640fbef2fd2a53b" resname="A counter order needs at least one line.">
+        <source>A counter order needs at least one line.</source>
+        <target>Une commande au comptoir exige au moins une ligne.</target>
+      </trans-unit>
+      <trans-unit id="ca2acfb6934a1ed99bdf64920ba43c4c2bbea3d5" resname="Served by another context">
+        <source>Served by another context</source>
+        <target>Servi par un autre contexte</target>
+      </trans-unit>
+      <trans-unit id="fdfd9ec35ce351346714de15e9c104e2a50c18b2" resname="Planned articles that never reached the order">
+        <source>Planned articles that never reached the order</source>
+        <target>Articles planifiés absents de la commande</target>
+      </trans-unit>
+      <trans-unit id="aa668c6b513b9c38e38f6510f32276ec3ae9adad" resname="Reservations marked consumed with no completed fulfilment">
+        <source>Reservations marked consumed with no completed fulfilment</source>
+        <target>Réservations marquées consommées sans exécution terminée</target>
+      </trans-unit>
+      <trans-unit id="f30a500a1be7322830f53286c3ab3e898062ede4" resname="Attached orders whose line count differs from the plan">
+        <source>Attached orders whose line count differs from the plan</source>
+        <target>Commandes rattachées dont le nombre de lignes diffère du plan</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
