@@ -330,8 +330,27 @@ class DiagnosticsService
            │                                                                │
            │  The address is authenticated for Hostinger's mail servers.    │
            │  PHP `mail()` sends from the web server instead, which that    │
-           │  SPF does not list — so every invitation fails authentication  │
-           │  and lands, at best, in a spam folder.                         │
+           │  SPF does not list, so every invitation fails authentication.  │
+           │                                                                │
+           │  THIS CHECK FIRST SAID THEY WOULD NOT ARRIVE. THEY DO.         │
+           │                                                                │
+           │  One was sent to the owner's own address on 2026-09-12 and     │
+           │  was received. The prediction was wrong because it read the    │
+           │  SPF record and stopped at « fails »: the qualifier is `~all`, │
+           │  a SOFT fail, which asks the receiver to accept and mark       │
+           │  rather than refuse — and DMARC is `p=none`, which asks it to  │
+           │  do nothing at all about the failure.                          │
+           │                                                                │
+           │  So the mail is unauthenticated and delivered, today, by       │
+           │  receivers choosing to be lenient. That is not a foundation    │
+           │  for 194 messages: reputation degrades with volume, filters    │
+           │  tighten, and the day that DMARC moves to `p=quarantine` the   │
+           │  invitations stop without anything here changing.              │
+           │                                                                │
+           │  A WARNING, therefore, and not an error. The difference        │
+           │  between « this is broken » and « this is holding on somebody  │
+           │  else's goodwill » is the difference between a check that is   │
+           │  believed and one that is dismissed.                           │
            └────────────────────────────────────────────────────────────────┘
 
            Reported, never repaired: the fix is a shop setting and a DNS
@@ -378,10 +397,19 @@ class DiagnosticsService
                provider, plus PHP mail() sending from here, is an unsigned
                message claiming an authenticated address. */
             if ($spf !== '' && $method === 1) {
+                /* `-all` asks a receiver to REFUSE an unauthorised sender;
+                   `~all` asks it to accept and mark. Reading the qualifier is
+                   the difference between a message that bounces and one that
+                   arrives on sufferance — and this check reported the first
+                   while the second was happening. */
+                $hard = strpos($spf, '-all') !== false;
+
                 $rows[] = $this->row(
-                    $this->t('Invitations will fail authentication'),
-                    $this->t('The sender domain authorises a mail provider, and PHP mail() sends from this server instead. Use SMTP.'),
-                    self::STATUS_ERROR
+                    $this->t('Invitations are not authenticated'),
+                    $hard
+                        ? $this->t('The sender domain refuses unauthorised senders (-all) and PHP mail() sends from this server. Invitations will be rejected. Use SMTP.')
+                        : $this->t('The sender domain authorises a mail provider, and PHP mail() sends from this server instead. They arrive today because the policy is permissive (~all), not because they are trusted. Use SMTP before inviting in volume.'),
+                    $hard ? self::STATUS_ERROR : self::STATUS_WARNING
                 );
             }
         }

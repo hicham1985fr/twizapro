@@ -9921,6 +9921,18 @@
         <source>The sender domain authorises a mail provider, and PHP mail() sends from this server instead. Use SMTP.</source>
         <target>نطاق المُرسِل يأذن لمزوّد بريد، بينما يرسل PHP mail() من هذا الخادم بدلًا منه. استعمل SMTP.</target>
       </trans-unit>
+      <trans-unit id="5371a39bc9b71be78b42168574c63372764f8041" resname="Invitations are not authenticated">
+        <source>Invitations are not authenticated</source>
+        <target>الدعوات غير موثَّقة</target>
+      </trans-unit>
+      <trans-unit id="82ee491c1fd4421198917da6399b8abe16544525" resname="The sender domain refuses unauthorised senders (-all) and PHP mail() sends from this server. Invitations will be rejected. Use SMTP.">
+        <source>The sender domain refuses unauthorised senders (-all) and PHP mail() sends from this server. Invitations will be rejected. Use SMTP.</source>
+        <target>نطاق المُرسِل يرفض المرسِلين غير المأذونين (-all)، وPHP mail() يرسل من هذا الخادم. ستُرفَض الدعوات. استعمل SMTP.</target>
+      </trans-unit>
+      <trans-unit id="7da4af6ce76533154f278bebdb2ad09b34804803" resname="The sender domain authorises a mail provider, and PHP mail() sends from this server instead. They arrive today because the policy is permissive (~all), not because they are trusted. Use SMTP before inviting in volume.">
+        <source>The sender domain authorises a mail provider, and PHP mail() sends from this server instead. They arrive today because the policy is permissive (~all), not because they are trusted. Use SMTP before inviting in volume.</source>
+        <target>نطاق المُرسِل يأذن لمزوّد بريد، بينما يرسل PHP mail() من هذا الخادم بدلًا منه. تصل اليوم لأن السياسة متساهلة (~all)، لا لأنها موثوقة. حوّل إلى SMTP قبل الدعوة بأعداد كبيرة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

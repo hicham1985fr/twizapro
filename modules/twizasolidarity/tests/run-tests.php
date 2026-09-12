@@ -36612,8 +36612,15 @@ function (TestRunner $r) use ($moduleDir) {
        defect alone. */
     $r->assert(strpos($source, "\$spf !== '' && \$method === 1") !== false,
         'the error fires on the PAIRING, not on either half alone');
-    $r->assert(strpos($source, 'Invitations will fail authentication') !== false,
-        'and says so in those words');
+    /* It said « will fail authentication » and they arrived. The check now
+       reads the SPF QUALIFIER: `-all` asks a receiver to refuse, `~all`
+       asks it to accept and mark. Only the first is an error. */
+    $r->assert(strpos($source, 'Invitations are not authenticated') !== false,
+        'it reports the authentication, not a predicted outcome');
+    $r->assert(strpos($source, "strpos(\$spf, '-all')") !== false,
+        'and reads the qualifier that decides whether it bounces');
+    $r->assert(strpos($source, '$hard ? self::STATUS_ERROR : self::STATUS_WARNING') !== false,
+        'a soft fail is a warning, not an error');
 
     /* ── THE LOOKUP IS ASKED ONCE, AND ONLY WHEN THERE IS SOMETHING TO ASK ──
        A DNS query on an admin page is not free. */
