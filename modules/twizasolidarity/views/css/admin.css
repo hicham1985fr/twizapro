@@ -454,3 +454,12 @@
 /* Narrow beside « Sell », because it is the rarer of the two and the eye
    should land on the common one first. */
 .ts-admin .ts-pos-add { min-width: 44px; }
+
+/* What the region makes. Quieter than the shelf on purpose: nothing in it can
+   be sold, and a panel that looked like the shelf would invite the click that
+   is not there. */
+.ts-admin .ts-pos-region { border: 1px dashed #bbcdd2; }
+
+.ts-admin .ts-pos-region .panel-heading { background: #f7f9fa; color: #5b6f75; }
+
+.ts-admin .ts-pos-region td { color: #5b6f75; }

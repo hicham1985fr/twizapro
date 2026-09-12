@@ -9873,6 +9873,18 @@
         <source>Added.</source>
         <target>Ajouté.</target>
       </trans-unit>
+      <trans-unit id="80bb4deece80b71de9483e9770b71aae3f225004" resname="Also made in this region">
+        <source>Also made in this region</source>
+        <target>Également fabriqué dans cette région</target>
+      </trans-unit>
+      <trans-unit id="f3d8ab9422097d03fe47149b0b314544924b3543" resname="Not on this shelf and not sellable here — the module hands over only what is in the room. What you can tell the customer is who makes it.">
+        <source>Not on this shelf and not sellable here — the module hands over only what is in the room. What you can tell the customer is who makes it.</source>
+        <target>Pas sur ce rayon et pas vendable ici — le module ne remet que ce qui est dans la pièce. Ce que vous pouvez dire au client, c&apos;est qui le fabrique.</target>
+      </trans-unit>
+      <trans-unit id="1cc1dc5f08caf3c6eaf9d10a7197fa25a4c98119" resname="What they make">
+        <source>What they make</source>
+        <target>Ce qu&apos;elle fabrique</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

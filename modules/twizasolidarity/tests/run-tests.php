@@ -36491,4 +36491,85 @@ function (TestRunner $r) use ($moduleDir) {
 
         $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries the basket words');
     }
+});$r->test('913. The counter can answer « we do not have it, but she makes it »',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE KIOSK SAYS « ASK AT THE COUNTER ».                            │
+       │                                                                    │
+       │  Until this, the counter had nothing to look at, so that sentence  │
+       │  sent people to a cashier who could only shrug. A promise made on  │
+       │  one screen and unanswerable on the next is worse than no promise. │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $controller = strip_php_comments((string) file_get_contents(
+        $base . 'controllers/admin/AdminTsPosController.php'));
+    $template = (string) file_get_contents($base . 'views/templates/admin/pos.tpl');
+
+    /* ── THE SAME READ THE KIOSK USES ──
+       Two implementations of « what does this region make » would drift into
+       two answers, and the counter's would be the one contradicting the
+       screen the customer just read. */
+    $r->assert(strpos($controller, '$this->pos->regionCatalogue(') !== false,
+        'the counter reads the same catalogue the kiosk does');
+
+    /* ── IT STAYS UP DURING A SEARCH, UNLIKE THE KIOSK'S ──
+       A visitor searching a kiosk wants the shelf. A CASHIER is answering
+       « do you have X? », and both halves are answers. */
+    $kiosk = (string) file_get_contents($base . 'views/templates/front/kiosk.tpl');
+    $r->assert(strpos($kiosk, '&& !$ts_kiosk_search') !== false,
+        'the kiosk stands its region section down during a search');
+    $r->assert(strpos($template, '{if $ts_pos_region|@count > 0}') !== false,
+        'the counter shows its own whenever it has rows');
+    $r->assert(strpos($template, '$ts_pos_region|@count > 0 && !$ts_pos_search') === false,
+        'and does NOT stand it down — that is the case the cashier needs it');
+
+    /* ── AND IT SURVIVES AN EMPTY SHELF ──
+       The panel first shipped INSIDE the « the shelf has lines » branch, so a
+       search matching nothing on the shelf hid the half that had the answer.
+       Asserted by position: the region panel must come after the branch
+       closes, not within it. */
+    $emptyBranch = strpos($template, '{if $ts_pos_shelf|@count == 0}');
+    $regionPanel = strpos($template, 'ts-pos-region');
+    $priceNote = strpos($template, 'No price is shown here');
+    $r->assert($emptyBranch !== false && $regionPanel !== false && $priceNote !== false,
+        'the shelf branch, the price note and the region panel are all there');
+    $r->assert($regionPanel > $priceNote,
+        'the region panel is outside the branch that needs a non-empty shelf');
+
+    /* ── NOTHING IN IT CAN BE SOLD ──
+       `immediate_only`: an article that is not in the room cannot be promised
+       at all, so there is no button to press. */
+    $panel = substr($template, (int) $regionPanel);
+    $panel = substr($panel, 0, (int) strpos($panel, '</div>' . "\n\t\t{/if}"));
+    foreach (['submitTsPosSale', 'submitTsPosAdd', 'submitTsPosList', 'pos_quantity'] as $action) {
+        $r->assert(strpos($panel, $action) === false,
+            'the region panel offers no ' . $action);
+    }
+    $r->assert(strpos($template, 'not sellable here') !== false,
+        'and the screen says why in words');
+
+    /* ── IT DOES NOT LOOK LIKE THE SHELF ──
+       A panel that looked sellable would invite the click that is not there. */
+    $css = (string) file_get_contents($base . 'views/css/admin.css');
+    $r->assert(strpos($css, '.ts-admin .ts-pos-region') !== false,
+        'the region panel has a style of its own');
+    $r->assert(strpos($css, 'border: 1px dashed') !== false,
+        'and it is visibly not a shelf');
+
+    /* ── THE SEARCH REACHES THE MAKER'S NAME ──
+       « do you have anything from Bnat Senaa » is the same question as « do
+       you have caftans », and a cashier asks the screen both ways. */
+    $method = substr($controller, (int) strpos($controller, 'private function regionCatalogue('));
+    $method = substr($method, 0, (int) strpos($method, 'private function basket('));
+    $r->assert(strpos($method, "\$row['legal_name']") !== false,
+        'a search matches the cooperative as well as the product');
+    $r->assert(strpos($method, '$this->fold(') !== false,
+        'with the same accent folding the shelf uses');
+
+    /* ── AND THE WHOLE SHELF IS WHAT IS EXCLUDED, NOT THE FILTERED ONE ──
+       Passing the filtered shelf would let an article reappear below as
+       « we could order it » the moment a search hid it above. */
+    $r->assert(strpos($controller, '$this->regionCatalogue($selected, $idLang, $whole, $search)') !== false,
+        'the exclusion is computed from the unfiltered shelf');
 });exit($r->summary());

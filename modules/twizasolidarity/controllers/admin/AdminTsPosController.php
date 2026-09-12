@@ -342,6 +342,12 @@ class AdminTsPosController extends ModuleAdminController
         $whole = $selected > 0 ? $this->shelf($selected, $idLang) : [];
         $shelf = $this->filter($whole, $search);
 
+        /* ── WHAT THE REGION MAKES, ON THE COUNTER TOO ──
+           The kiosk tells a visitor « ask at the counter ». Until now the
+           counter had nothing to look at, so that sentence sent people to a
+           cashier who could only shrug. */
+        $region = $selected > 0 ? $this->regionCatalogue($selected, $idLang, $whole, $search) : [];
+
         $this->context->smarty->assign([
             'ts_pos_points' => $points,
             'ts_pos_blocked_points' => $points === [] ? $this->pos->nonCounterPoints($idLang) : [],
@@ -367,6 +373,7 @@ class AdminTsPosController extends ModuleAdminController
             /* A cashier types a code and sees WHAT IS IN IT before selling it.
                Pressing a button whose effect you cannot see is how the wrong
                list gets served to the right person. */
+            'ts_pos_region' => $region,
             'ts_pos_basket' => $this->basket(),
             'ts_pos_code' => $code,
             'ts_pos_list' => $list,
@@ -493,6 +500,62 @@ class AdminTsPosController extends ModuleAdminController
 
         return array_values($groups);
     }
+    /**
+     * What the region makes that this shelf does not hold, grouped by maker.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  IT STAYS UP DURING A SEARCH. THE KIOSK'S DOES NOT.                │
+     * │                                                                    │
+     * │  A visitor searching the kiosk wants the shelf, and burying the    │
+     * │  answer under a wall of things they cannot take home would be the  │
+     * │  opposite of helping.                                              │
+     * │                                                                    │
+     * │  A CASHIER is answering « do you have X? », and both halves are    │
+     * │  answers: on the shelf, sell it; made in the region, say who makes │
+     * │  it. Standing the second half down during a search would hide the  │
+     * │  half the question was actually about.                             │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<int, array<string, mixed>> $shelf the WHOLE shelf, unfiltered
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function regionCatalogue(int $idSalesPoint, int $idLang, array $shelf, string $search): array
+    {
+        $onShelf = array_map(static function (array $line): int {
+            return (int) $line['id_product'];
+        }, $shelf);
+
+        $rows = $this->pos->regionCatalogue($idSalesPoint, $idLang, $onShelf);
+        $needle = $search === '' ? '' : $this->fold($search);
+        $byMaker = [];
+
+        foreach ($rows as $row) {
+            if ($needle !== ''
+                && strpos($this->fold((string) $row['product_name'] . ' ' . $row['legal_name']), $needle) === false
+            ) {
+                continue;
+            }
+
+            $id = (int) $row['id_ts_cooperative'];
+
+            if (!isset($byMaker[$id])) {
+                $byMaker[$id] = ['id' => $id, 'name' => (string) $row['legal_name'], 'products' => []];
+            }
+
+            $byMaker[$id]['products'][] = [
+                'id_product' => (int) $row['id_product'],
+                'name' => (string) ($row['product_name'] ?? ('#' . (int) $row['id_product'])),
+            ];
+        }
+
+        uasort($byMaker, static function (array $a, array $b): int {
+            return count($b['products']) <=> count($a['products']);
+        });
+
+        return array_values($byMaker);
+    }
+
     /**
      * The sale being built, named so a cashier can check it before ringing it.
      *

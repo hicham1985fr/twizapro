@@ -313,6 +313,41 @@
 				{l s='"Available" is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.' d='Modules.Twizasolidarity.Admin'}
 			</p>
 		{/if}
+
+		{* ── What the region makes, that this shelf does not hold ──
+		   Informational. Nothing here can be sold: the module promises
+		   immediate handover only, so an article that is not in the room
+		   cannot be promised at all. What the cashier can do is name the
+		   cooperative that makes it, which is the whole of what is true. *}
+		{if $ts_pos_region|@count > 0}
+			<div class="panel ts-pos-region">
+				<div class="panel-heading">
+					<i class="icon-map-marker"></i>
+					{l s='Also made in this region' d='Modules.Twizasolidarity.Admin'}
+				</div>
+				<p class="help-block">
+					{l s='Not on this shelf and not sellable here — the module hands over only what is in the room. What you can tell the customer is who makes it.' d='Modules.Twizasolidarity.Admin'}
+				</p>
+				<table class="table">
+					<thead><tr>
+						<th>{l s='Cooperative' d='Modules.Twizasolidarity.Admin'}</th>
+						<th>{l s='What they make' d='Modules.Twizasolidarity.Admin'}</th>
+					</tr></thead>
+					<tbody>
+						{foreach from=$ts_pos_region item=maker}
+							<tr>
+								<td><strong>{$maker.name|escape:'html':'UTF-8'}</strong></td>
+								<td>
+									{foreach from=$maker.products item=product name=pr}
+										{if !$smarty.foreach.pr.first} · {/if}{$product.name|escape:'html':'UTF-8'}
+									{/foreach}
+								</td>
+							</tr>
+						{/foreach}
+					</tbody>
+				</table>
+			</div>
+		{/if}
 	</div>
 
 	<div class="panel">
