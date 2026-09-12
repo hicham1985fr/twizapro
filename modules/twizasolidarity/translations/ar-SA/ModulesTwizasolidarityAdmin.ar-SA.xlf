@@ -9885,6 +9885,42 @@
         <source>What they make</source>
         <target>ما تصنعه</target>
       </trans-unit>
+      <trans-unit id="446366f145f053e3e98eb5c7b980beefa58fc24e" resname="PHP mail() — sent by this web server">
+        <source>PHP mail() — sent by this web server</source>
+        <target>PHP mail() — يُرسله خادم الويب هذا</target>
+      </trans-unit>
+      <trans-unit id="efff9ccaa6b15ff9425eb5792bbcb44d1319adc9" resname="SMTP">
+        <source>SMTP</source>
+        <target>SMTP</target>
+      </trans-unit>
+      <trans-unit id="8f1090b965bcc661fd9ca5a32679144dd25e42a6" resname="Never sent">
+        <source>Never sent</source>
+        <target>لا يُرسَل أبدًا</target>
+      </trans-unit>
+      <trans-unit id="bc7819b34ff87570745fbe461e36a16f80e562ce" resname="Unknown">
+        <source>Unknown</source>
+        <target>غير معروف</target>
+      </trans-unit>
+      <trans-unit id="55525cfa8dd94f496f863fb4039b0cebc521ea22" resname="Invitation delivery">
+        <source>Invitation delivery</source>
+        <target>إيصال الدعوات</target>
+      </trans-unit>
+      <trans-unit id="fc91eba1ecbcbfe47a3038ac4b8d06bdc6789cff" resname="Sender domain (%s)">
+        <source>Sender domain (%s)</source>
+        <target>نطاق المُرسِل (%s)</target>
+      </trans-unit>
+      <trans-unit id="d84ef814aa0423a0e41d5b428c88be815bf68439" resname="No SPF record">
+        <source>No SPF record</source>
+        <target>لا يوجد سجلّ SPF</target>
+      </trans-unit>
+      <trans-unit id="014b2bd7aeab0e6fc0ec402c2b21dedcfc145574" resname="Invitations will fail authentication">
+        <source>Invitations will fail authentication</source>
+        <target>ستفشل الدعوات في التوثيق</target>
+      </trans-unit>
+      <trans-unit id="2c7e80d01051ed94fddada3b96c678f38584ef14" resname="The sender domain authorises a mail provider, and PHP mail() sends from this server instead. Use SMTP.">
+        <source>The sender domain authorises a mail provider, and PHP mail() sends from this server instead. Use SMTP.</source>
+        <target>نطاق المُرسِل يأذن لمزوّد بريد، بينما يرسل PHP mail() من هذا الخادم بدلًا منه. استعمل SMTP.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

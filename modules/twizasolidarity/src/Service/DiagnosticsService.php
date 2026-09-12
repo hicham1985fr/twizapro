@@ -314,6 +314,78 @@ class DiagnosticsService
             $devMode ? self::STATUS_WARNING : self::STATUS_INFO
         );
 
+        /* ┌────────────────────────────────────────────────────────────────┐
+           │  CAN AN INVITATION ACTUALLY LEAVE THE BUILDING?                │
+           │                                                                │
+           │  `CooperativeInvitationService` is complete — service, back    │
+           │  office screen, templates in all three languages — and 194 of  │
+           │  the 196 cooperatives still cannot sign in. Whether the mail   │
+           │  ARRIVES was never something anybody could see, and the way    │
+           │  you find out otherwise is by sending 194 of them.             │
+           │                                                                │
+           │  Measured on this shop when this check was written:            │
+           │    PS_MAIL_METHOD .... 1 (PHP mail(), from THIS server)        │
+           │    PS_SHOP_EMAIL ..... contact@twiza.ma                        │
+           │    twiza.ma SPF ...... include:_spf.mail.hostinger.com ~all    │
+           │                                                                │
+           │  The address is authenticated for Hostinger's mail servers.    │
+           │  PHP `mail()` sends from the web server instead, which that    │
+           │  SPF does not list — so every invitation fails authentication  │
+           │  and lands, at best, in a spam folder.                         │
+           └────────────────────────────────────────────────────────────────┘
+
+           Reported, never repaired: the fix is a shop setting and a DNS
+           record, and neither is this module's to change. */
+        $method = (int) \Configuration::get('PS_MAIL_METHOD');
+        $sender = (string) \Configuration::get('PS_SHOP_EMAIL');
+        $senderDomain = strpos($sender, '@') === false
+            ? '' : strtolower(substr($sender, strpos($sender, '@') + 1));
+
+        $methodLabel = [
+            1 => $this->t('PHP mail() — sent by this web server'),
+            2 => $this->t('SMTP'),
+            3 => $this->t('Never sent'),
+        ];
+
+        $rows[] = $this->row(
+            $this->t('Invitation delivery'),
+            $methodLabel[$method] ?? $this->t('Unknown'),
+            $method === 2 ? self::STATUS_OK : ($method === 3 ? self::STATUS_ERROR : self::STATUS_WARNING)
+        );
+
+        /* The sender's own domain, and whether it authorises this machine.
+           A DNS lookup on an admin page is not free, so it is asked once and
+           only when a domain exists to ask about. */
+        if ($senderDomain !== '') {
+            $spf = '';
+
+            foreach ((array) @dns_get_record($senderDomain, DNS_TXT) as $record) {
+                $txt = (string) ($record['txt'] ?? '');
+
+                if (stripos($txt, 'v=spf1') === 0) {
+                    $spf = $txt;
+                    break;
+                }
+            }
+
+            $rows[] = $this->row(
+                sprintf($this->t('Sender domain (%s)'), $senderDomain),
+                $spf === '' ? $this->t('No SPF record') : $spf,
+                $spf === '' ? self::STATUS_WARNING : self::STATUS_INFO
+            );
+
+            /* The pairing that actually decides it. An SPF that names a mail
+               provider, plus PHP mail() sending from here, is an unsigned
+               message claiming an authenticated address. */
+            if ($spf !== '' && $method === 1) {
+                $rows[] = $this->row(
+                    $this->t('Invitations will fail authentication'),
+                    $this->t('The sender domain authorises a mail provider, and PHP mail() sends from this server instead. Use SMTP.'),
+                    self::STATUS_ERROR
+                );
+            }
+        }
+
         /* Writable paths this module needs. */
         foreach ($this->requiredWritablePaths() as $label => $path) {
             $writable = is_dir($path) && is_writable($path);

@@ -36572,4 +36572,82 @@ function (TestRunner $r) use ($moduleDir) {
        « we could order it » the moment a search hid it above. */
     $r->assert(strpos($controller, '$this->regionCatalogue($selected, $idLang, $whole, $search)') !== false,
         'the exclusion is computed from the unfiltered shelf');
+});$r->test('914. The health screen says whether an invitation can actually leave',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE INVITATION PATH IS COMPLETE AND 194 COOPERATIVES STILL        │
+       │  CANNOT SIGN IN.                                                   │
+       │                                                                    │
+       │  Service, back-office screen, templates in three languages — all   │
+       │  built. Whether the message ARRIVES was never something anybody    │
+       │  could see, and the way you find out otherwise is by sending 194   │
+       │  of them and watching a domain's reputation go with it.            │
+       │                                                                    │
+       │  Measured on this shop: PS_MAIL_METHOD is 1 — PHP mail(), sent by  │
+       │  the web server — while PS_SHOP_EMAIL is contact@twiza.ma, whose   │
+       │  SPF authorises `_spf.mail.hostinger.com` and not this machine.    │
+       │  Every invitation fails authentication.                            │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Service/DiagnosticsService.php'));
+
+    /* ── THE METHOD IS READ, NOT ASSUMED ── */
+    $r->assert(strpos($source, "Configuration::get('PS_MAIL_METHOD')") !== false,
+        'the check reads how this shop sends mail');
+    $r->assert(strpos($source, "Configuration::get('PS_SHOP_EMAIL')") !== false,
+        'and which address it sends from');
+
+    /* ── SMTP IS THE ONLY ONE THAT PASSES ──
+       « Never sent » is an error, and PHP mail() is a warning on its own:
+       it is not wrong everywhere, only here. */
+    $r->assert(strpos($source, '$method === 2 ? self::STATUS_OK') !== false,
+        'SMTP is the state that passes');
+    $r->assert(strpos($source, "\$method === 3 ? self::STATUS_ERROR") !== false,
+        'and a shop that never sends is an error');
+
+    /* ── THE PAIRING IS WHAT DECIDES ──
+       An SPF naming a mail provider, plus PHP mail() sending from here, is an
+       unsigned message claiming an authenticated address. Neither half is a
+       defect alone. */
+    $r->assert(strpos($source, "\$spf !== '' && \$method === 1") !== false,
+        'the error fires on the PAIRING, not on either half alone');
+    $r->assert(strpos($source, 'Invitations will fail authentication') !== false,
+        'and says so in those words');
+
+    /* ── THE LOOKUP IS ASKED ONCE, AND ONLY WHEN THERE IS SOMETHING TO ASK ──
+       A DNS query on an admin page is not free. */
+    $r->assertSame(1, substr_count($source, 'dns_get_record('),
+        'DNS is queried once');
+    $r->assert(strpos($source, "if (\$senderDomain !== '')") !== false,
+        'and only when a sender domain exists');
+
+    /* ── REPORTED, NEVER REPAIRED ──
+       The fix is a shop setting and a DNS record, and neither is this
+       module's to change. The diagnostics write nothing, which topic 295
+       already asserts for the integrity side; this is the environment side. */
+    $environment = substr($source, (int) strpos($source, 'public function environmentChecks('));
+    $environment = substr($environment, 0, (int) strpos($environment, 'public function knownRisks('));
+
+    foreach (['Configuration::updateValue', 'Mail::Send', '->execute(', '->update('] as $write) {
+        $r->assert(strpos($environment, $write) === false,
+            'the environment check changes nothing (' . $write . ')');
+    }
+
+    /* ── AND IT IS READABLE IN BOTH LANGUAGES ── */
+    preg_match_all("/\\\$this->t\('((?:[^'\\\\]|\\\\.)*)'\)/", $environment, $found);
+    $strings = array_unique(array_map('stripslashes', $found[1]));
+    $r->assert(count($strings) > 4, 'the environment panel is translated');
+
+    foreach (['fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
+              'ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf'] as $catalogue) {
+        $xliff = (string) file_get_contents($moduleDir . '/translations/' . $catalogue);
+        $missing = [];
+
+        foreach ($strings as $string) {
+            if (strpos($xliff, 'id="' . sha1($string) . '"') === false) { $missing[] = $string; }
+        }
+
+        $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries the delivery words');
+    }
 });exit($r->summary());
