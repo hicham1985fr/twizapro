@@ -143,6 +143,41 @@
 			{/foreach}
 		{/if}
 
+		{* ── WHAT THE REGION MAKES ──
+		   The second half of a showroom. Deliberately after the shelf, visibly
+		   different, and with no « Add » button: the module promises immediate
+		   handover only, so anything not in the room cannot be promised at
+		   all. Saying « ask at the counter » is the whole of what is true. *}
+		{if $ts_kiosk_region|@count > 0 && !$ts_kiosk_search}
+			<section class="ts-kiosk-region">
+				<h2>{l s='Also made around here' d='Modules.Twizasolidarity.Shop'}</h2>
+				<p class="ts-kiosk-region-note">
+					{l s='These are not on the shelf today. Ask at the counter if one of them interests you.' d='Modules.Twizasolidarity.Shop'}
+				</p>
+
+				{foreach from=$ts_kiosk_region item=maker}
+					<article class="ts-kiosk-maker-block">
+						<h3>
+							{$maker.name|escape:'html':'UTF-8'}
+							<span class="ts-kiosk-maker-count">{$maker.products|@count}</span>
+						</h3>
+						<div class="ts-kiosk-region-grid">
+							{foreach from=$maker.products item=product}
+								<div class="ts-kiosk-region-card">
+									{if $product.image}
+										<img src="{$product.image|escape:'html':'UTF-8'}" alt="{$product.name|escape:'html':'UTF-8'}" loading="lazy">
+									{else}
+										<div class="ts-kiosk-noimage" aria-hidden="true"></div>
+									{/if}
+									<p>{$product.name|escape:'html':'UTF-8'}</p>
+								</div>
+							{/foreach}
+						</div>
+					</article>
+				{/foreach}
+			</section>
+		{/if}
+
 	{/if}
 
 </div>

@@ -36280,4 +36280,111 @@ function (TestRunner $r) use ($moduleDir) {
         'and what it was reaching for is stated properly');
     $r->assert(strpos($reservations, "f.`fulfillment_status` = \\'completed\\'") !== false,
         'a consumed reservation must have something that consumed it');
+});$r->test('911. The kiosk shows what is here, then what the region makes',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  TWO PROMISES, NEVER ONE LIST.                                     │
+       │                                                                    │
+       │  What is on the shelf can be carried out today. What the region's  │
+       │  cooperatives make is the reason somebody walked in. The module    │
+       │  implements `immediate_only`, so the second half cannot be         │
+       │  ordered — and the screen says so instead of offering a button     │
+       │  that would produce a promise nothing can keep.                    │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $controller = strip_php_comments((string) file_get_contents($base . 'controllers/front/kiosk.php'));
+    $repository = strip_php_comments((string) file_get_contents(
+        $base . 'src/Infrastructure/Persistence/PosRepository.php'));
+    $template = (string) file_get_contents($base . 'views/templates/front/kiosk.tpl');
+    $css = (string) file_get_contents($base . 'views/css/kiosk.css');
+
+    /* ── ONLY WHAT SOMEBODY APPROVED ──
+       A draft offer is a cooperative's unpublished price; showing it to a
+       visitor publishes it. A draft COOPERATIVE is one nobody has checked,
+       and its name on a public screen is the thing the directory work was
+       about. */
+    $r->assert(strpos($repository, "o.`status` = \\'approved\\'") !== false,
+        'only an approved offer is shown');
+    $r->assert(strpos($repository, "c.`status` = \\'approved\\'") !== false,
+        'and only from an approved cooperative');
+    $r->assert(strpos($repository, 'c.`active` = 1') !== false, 'that is active');
+    $r->assert(strpos($repository, 'pr.`active` = 1') !== false,
+        'on a product the catalogue has not switched off');
+
+    /* ── THE REGION IS THE SALES POINT'S OWN ──
+       A kiosk that listed the whole country would be a website with a
+       keyboard. */
+    $r->assert(strpos($repository, 'c.`id_ts_geo_region` = ') !== false,
+        'the catalogue is bound to one region');
+    $r->assert(strpos($repository, 'ts_sales_point') !== false,
+        'and the region is read from the sales point, not from the request');
+
+    /* ── WHAT IS ON THE SHELF IS NOT REPEATED BELOW IT ──
+       Excluded by PRODUCT, not by product-and-combination: an article whose
+       250 ml bottle is in stock does not belong in « what you could order »
+       because of its 1 L one. */
+    /* Scoped to the METHOD: the repository names `id_product_attribute`
+       all over — `labels()`, `suppliersFor()` — and a whole-file needle
+       was asserting something about the wrong code. */
+    $regionMethod = substr($repository, (int) strpos($repository, 'public function regionCatalogue('));
+    $regionMethod = substr($regionMethod, 0, (int) strpos($regionMethod, 'public function recentSales('));
+
+    $r->assert(strpos($regionMethod, 'NOT IN (') !== false, 'the shelf is excluded');
+    $r->assert(strpos($regionMethod, 'id_product_attribute') === false,
+        'by product rather than by SKU — a visitor reads the object');
+
+    /* ── NO WAY TO ADD ONE ──
+       The one thing that would turn an honest display into a broken promise. */
+    $regionBlock = substr($template, (int) strpos($template, 'ts-kiosk-region'));
+    $r->assert(strpos($regionBlock, 'ts_kiosk_add') === false,
+        'nothing in the region section can be added to a list');
+    $r->assert(strpos($template, 'not on the shelf today') !== false,
+        'and the screen says why');
+
+    /* ── IT DOES NOT LOOK LIKE THE SHELF ──
+       A visitor who mistakes the second grid for the first carries something
+       to the counter that is not in the building. */
+    $r->assert(strpos($css, '.ts-kiosk-region-card') !== false,
+        'the region cards have a style of their own');
+    $r->assert(strpos($css, 'border-top: 3px double') !== false,
+        'and the two halves are separated by more than a gap');
+
+    /* ── GROUPED BY MAKER, NOT BY CATEGORY ──
+       The shelf answers « what can I take home »; this answers « who is
+       around here », and a visitor reading it is reading names. */
+    $r->assert(strpos($controller, "byMaker[\$id]") !== false,
+        'the region catalogue is grouped by the cooperative');
+    $r->assert(strpos($template, '$maker.name') !== false,
+        'and the maker is what the heading says');
+
+    /* ── THE SHELF IS FILTERED ONCE ──
+       Written twice, the count and the grid are two passes over one question
+       and can only agree by luck — the same slip the counter screen made. */
+    $r->assertSame(1, substr_count($controller, '$this->filter($shelf, $search)'),
+        'the shelf is filtered exactly once');
+
+    /* ── A SEARCH NARROWS THE SHELF, NOT THE REGION ──
+       Somebody looking for a specific article wants the shelf; burying the
+       answer under a wall of things they cannot have would be the opposite
+       of helping. */
+    $r->assert(strpos($template, '&& !$ts_kiosk_search') !== false,
+        'the region section stands down while a search is running');
+
+    /* ── AND EVERY WORD IN BOTH LANGUAGES ── */
+    preg_match_all("/\{l s='((?:[^'\\\\]|\\\\.)*)'/", $regionBlock, $found);
+    $strings = array_map('stripslashes', $found[1]);
+    $r->assert($strings !== [], 'the region section is translated');
+
+    foreach (['fr-FR/ModulesTwizasolidarityShop.fr-FR.xlf',
+              'ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf'] as $catalogue) {
+        $xliff = (string) file_get_contents($base . 'translations/' . $catalogue);
+        $missing = [];
+
+        foreach ($strings as $string) {
+            if (strpos($xliff, 'id="' . sha1($string) . '"') === false) { $missing[] = $string; }
+        }
+
+        $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries them');
+    }
 });exit($r->summary());

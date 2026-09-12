@@ -717,6 +717,14 @@
         <source>That basket has expired.</source>
         <target>Ce panier a expiré.</target>
       </trans-unit>
+      <trans-unit id="d127715d6385af1b3b16ae54e42d5a07dc9e004a" resname="Also made around here">
+        <source>Also made around here</source>
+        <target>Également fabriqué dans la région</target>
+      </trans-unit>
+      <trans-unit id="6b61f1de380e75727d016b98836dd51856d67702" resname="These are not on the shelf today. Ask at the counter if one of them interests you.">
+        <source>These are not on the shelf today. Ask at the counter if one of them interests you.</source>
+        <target>Ces articles ne sont pas en rayon aujourd&apos;hui. Demandez au comptoir si l&apos;un d&apos;eux vous intéresse.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

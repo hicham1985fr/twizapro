@@ -248,6 +248,77 @@ final class PosRepository
     }
 
     /**
+     * What this showroom's REGION makes, that is not on its shelves.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  A SHOWROOM IS NOT ONLY ITS STOCKROOM.                             │
+     * │                                                                    │
+     * │  « معرض » means a place that SHOWS. What stands on the shelf can   │
+     * │  be carried out today; what the region's cooperatives make is the  │
+     * │  reason somebody walked in. The two are different promises and     │
+     * │  are never mixed into one list.                                    │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * APPROVED OFFERS ONLY, and on cooperatives that are themselves approved
+     * and active. A draft offer is a cooperative's unpublished price — showing
+     * it to a visitor publishes it, and nobody agreed to that.
+     *
+     * WHAT IS EXCLUDED, AND WHY BY PRODUCT
+     *
+     * Anything already on the shelf. The exclusion is by product rather than
+     * by product-and-combination on purpose: an article whose 250 ml bottle is
+     * in stock does not belong in « what you could order » because of its 1 L
+     * one. A visitor reads the object, not the SKU.
+     *
+     * THE REGION IS THE SALES POINT'S OWN. A showroom shows its own territory;
+     * a kiosk that listed the whole country would be a website with a keyboard.
+     *
+     * @param array<int, int> $onShelfProductIds
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function regionCatalogue(
+        int $idSalesPoint,
+        int $idLang,
+        array $onShelfProductIds = [],
+        int $limit = 60
+    ): array {
+        $region = (int) $this->db->getValue(
+            'SELECT `id_ts_geo_region` FROM `' . _DB_PREFIX_ . 'ts_sales_point`
+              WHERE `id_ts_sales_point` = ' . (int) $idSalesPoint
+        );
+
+        if ($region < 1) {
+            return [];
+        }
+
+        $excluded = array_values(array_unique(array_map('intval', $onShelfProductIds)));
+        $notOnShelf = $excluded === []
+            ? ''
+            : ' AND o.`id_product` NOT IN (' . implode(',', $excluded) . ')';
+
+        $rows = $this->db->executeS(
+            'SELECT o.`id_product`, c.`id_ts_cooperative`, c.`legal_name`, c.`partner_kind`,
+                    pl.`name` AS `product_name`, pl.`link_rewrite`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                 ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+               INNER JOIN `' . _DB_PREFIX_ . 'product` pr ON pr.`id_product` = o.`id_product`
+               LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
+                 ON pl.`id_product` = o.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
+              WHERE c.`id_ts_geo_region` = ' . $region . '
+                AND c.`active` = 1 AND c.`status` = \'approved\'
+                AND o.`status` = \'approved\' AND o.`active` = 1
+                AND pr.`active` = 1' . $notOnShelf . '
+              GROUP BY o.`id_product`, c.`id_ts_cooperative`
+              ORDER BY c.`legal_name`, pl.`name`
+              LIMIT ' . max(1, min(200, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
      * Counter sales already made at one point, newest first.
      *
      * Identified by what they ARE — an `immediate_store` fulfilment whose

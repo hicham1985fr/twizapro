@@ -133,15 +133,26 @@ class TwizasolidarityKioskModuleFrontController extends ModuleFrontController
         $search = trim((string) Tools::getValue('q', ''));
 
         $shelf = $this->shelf($idPoint, $idLang);
+        /* Filtered ONCE. Written twice, the count and the grid are two passes
+           over the same question and can only ever agree by luck — the same
+           slip the counter screen made and a test caught there. */
+        $matching = $this->filter($shelf, $search);
 
         $this->context->smarty->assign([
             'ts_kiosk_ready' => true,
             'ts_kiosk_device' => $this->device,
             'ts_kiosk_point' => $this->pointName($idPoint, $idLang),
-            'ts_kiosk_groups' => $this->group($this->filter($shelf, $search)),
-            'ts_kiosk_matches' => count($this->filter($shelf, $search)),
+            'ts_kiosk_groups' => $this->group($matching),
+            'ts_kiosk_matches' => count($matching),
             'ts_kiosk_total' => count($shelf),
             'ts_kiosk_search' => $search,
+            /* ── THE SECOND HALF OF A SHOWROOM ──
+               What the region's cooperatives make and this shelf does not
+               hold. Not orderable here, and the screen says why: the module
+               implements `immediate_only`, so anything not in the room cannot
+               be promised. It is shown because showing it is what a معرض is
+               for. */
+            'ts_kiosk_region' => $this->regionCatalogue($idPoint, $idLang, $shelf),
             'ts_kiosk_list' => $this->currentList(),
             'ts_kiosk_reference' => $this->context->cookie->__get('ts_kiosk_reference') ?: '',
             'ts_kiosk_action' => $this->context->link->getModuleLink(
@@ -403,6 +414,53 @@ class TwizasolidarityKioskModuleFrontController extends ModuleFrontController
 
     /* ═══════════════════════════ The shelf ═══════════════════════════ */
 
+    /**
+     * What the region makes, grouped by the cooperative that makes it.
+     *
+     * Grouped by MAKER rather than by category, unlike the shelf. The shelf
+     * answers « what can I take home »; this answers « who is around here and
+     * what do they do », and a visitor reading it is reading names.
+     *
+     * @param array<int, array<string, mixed>> $shelf
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function regionCatalogue(int $idSalesPoint, int $idLang, array $shelf): array
+    {
+        $onShelf = array_map(static function (array $line): int {
+            return (int) $line['id_product'];
+        }, $shelf);
+
+        $rows = $this->pos->regionCatalogue($idSalesPoint, $idLang, $onShelf);
+        $byMaker = [];
+
+        foreach ($rows as $row) {
+            $id = (int) $row['id_ts_cooperative'];
+
+            if (!isset($byMaker[$id])) {
+                $byMaker[$id] = [
+                    'id' => $id,
+                    'name' => (string) $row['legal_name'],
+                    'kind' => (string) $row['partner_kind'],
+                    'products' => [],
+                ];
+            }
+
+            $byMaker[$id]['products'][] = [
+                'id_product' => (int) $row['id_product'],
+                'name' => (string) ($row['product_name'] ?? ('#' . (int) $row['id_product'])),
+                'image' => $this->imageUrl((int) $row['id_product']),
+            ];
+        }
+
+        /* The maker with the most to show first — a visitor scanning a wall
+           should meet a full stand before an empty one. */
+        uasort($byMaker, static function (array $a, array $b): int {
+            return count($b['products']) <=> count($a['products']);
+        });
+
+        return array_values($byMaker);
+    }
     /**
      * What this showroom can sell right now, with its groups and its makers.
      *
