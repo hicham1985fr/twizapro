@@ -9829,6 +9829,50 @@
         <source>Attached orders whose line count differs from the plan</source>
         <target>طلبات مرتبطة يختلف عدد أسطرها عن المخطَّط</target>
       </trans-unit>
+      <trans-unit id="5e84112fd3814c16cbd51aa407be92e8cf524388" resname="This sale">
+        <source>This sale</source>
+        <target>هذه العملية</target>
+      </trans-unit>
+      <trans-unit id="1732cb666349e6e7de82854bcb52025a003006af" resname="Complete this sale">
+        <source>Complete this sale</source>
+        <target>أتمم هذه العملية</target>
+      </trans-unit>
+      <trans-unit id="cec806d9ed23a4b800be2161924bc67679043f75" resname="Clear it">
+        <source>Clear it</source>
+        <target>أفرغها</target>
+      </trans-unit>
+      <trans-unit id="f960d0dc294cad679f03e2ae6f2eeac0832bdd43" resname="Add to the sale">
+        <source>Add to the sale</source>
+        <target>أضف إلى العملية</target>
+      </trans-unit>
+      <trans-unit id="c82603732afb9a2c868f5429e86e162652d8fdca" resname="Added to the sale.">
+        <source>Added to the sale.</source>
+        <target>أُضيفت إلى العملية.</target>
+      </trans-unit>
+      <trans-unit id="81497e3879536de806a9b2a6e79fb98ae07836f0" resname="The sale was cleared.">
+        <source>The sale was cleared.</source>
+        <target>أُفرغت العملية.</target>
+      </trans-unit>
+      <trans-unit id="fd63dea4ba3bf3c59ccdd43a0570a5dcc65c9b01" resname="That basket is no longer open. Start it again.">
+        <source>That basket is no longer open. Start it again.</source>
+        <target>لم تعد هذه العملية مفتوحة. ابدأها من جديد.</target>
+      </trans-unit>
+      <trans-unit id="2010888b482056f1787f9df30419640e52447c16" resname="That basket belongs to a different sales point.">
+        <source>That basket belongs to a different sales point.</source>
+        <target>هذه العملية تتبع نقطة بيع أخرى.</target>
+      </trans-unit>
+      <trans-unit id="a480691f33abfd12e260938c7995c38ec1dd7701" resname="That basket is empty.">
+        <source>That basket is empty.</source>
+        <target>هذه العملية فارغة.</target>
+      </trans-unit>
+      <trans-unit id="a2d37781495f6d2f88f41889dd01bff178de2972" resname="That could not be added.">
+        <source>That could not be added.</source>
+        <target>تعذّرت إضافة هذه السلعة.</target>
+      </trans-unit>
+      <trans-unit id="fe2fe6aacfa5a49e72a1766a97cf1313b344d4e3" resname="Added.">
+        <source>Added.</source>
+        <target>أُضيفت.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

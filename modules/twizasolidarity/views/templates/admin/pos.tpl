@@ -92,6 +92,44 @@
 			<p class="alert alert-warning">{l s='You may look at this counter but not sell from it.' d='Modules.Twizasolidarity.Admin'}</p>
 		{/if}
 
+		{* ── The sale being built ──
+		   Shown only when it has something in it: a counter screen with an
+		   empty basket permanently on it is a counter screen with less room
+		   for the shelf. *}
+		{if $ts_pos_basket|@count > 0}
+			<div class="panel ts-pos-basket">
+				<div class="panel-heading">
+					<i class="icon-shopping-cart"></i> {l s='This sale' d='Modules.Twizasolidarity.Admin'}
+					<span class="badge">{$ts_pos_basket|@count}</span>
+				</div>
+				<table class="table">
+					<tbody>
+						{foreach from=$ts_pos_basket item=line}
+							<tr>
+								<td><strong>{$line.quantity|intval}×</strong></td>
+								<td>
+									{$line.name|escape:'html':'UTF-8'}
+									{if $line.combination}<span class="badge">{$line.combination|escape:'html':'UTF-8'}</span>{/if}
+								</td>
+							</tr>
+						{/foreach}
+					</tbody>
+				</table>
+				{if $ts_pos_can_edit}
+					<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+						<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
+						<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+						<button type="submit" name="submitTsPosBasket" class="btn btn-primary">
+							<i class="icon-check"></i> {l s='Complete this sale' d='Modules.Twizasolidarity.Admin'}
+						</button>
+						<button type="submit" name="submitTsPosBasketCancel" class="btn btn-default">
+							{l s='Clear it' d='Modules.Twizasolidarity.Admin'}
+						</button>
+					</form>
+				{/if}
+			</div>
+		{/if}
+
 		{* ── A code from the kiosk ──
 		   The cashier types it, sees what is in it, and only then sells it.
 		   Two steps on purpose: pressing a button whose effect you cannot see
@@ -247,8 +285,16 @@
 										<input type="number" name="pos_quantity" value="1" min="1" max="{$line.sellable|intval}"
 									       class="form-control ts-pos-qty" inputmode="numeric"
 									       aria-label="{l s='Quantity' d='Modules.Twizasolidarity.Admin'}" required>
+										{* « Sell » stays one press, because one article is the
+										   common case and making it two would be a tax on every
+										   sale to serve the rarer one. « + » opens a basket for
+										   the customer who wants three things. *}
 										<button type="submit" name="submitTsPosSale" class="btn btn-primary">
 											<i class="icon-check"></i> {l s='Sell' d='Modules.Twizasolidarity.Admin'}
+										</button>
+										<button type="submit" name="submitTsPosAdd" class="btn btn-default ts-pos-add"
+										        title="{l s='Add to the sale' d='Modules.Twizasolidarity.Admin'}">
+											<i class="icon-plus"></i>
 										</button>
 									</form>
 								{else}

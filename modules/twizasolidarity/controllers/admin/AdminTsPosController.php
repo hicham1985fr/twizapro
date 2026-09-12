@@ -92,7 +92,15 @@ class AdminTsPosController extends ModuleAdminController
 
     public function postProcess()
     {
-        if (!Tools::isSubmit('submitTsPosSale') && !Tools::isSubmit('submitTsPosList')) {
+        $actions = ['submitTsPosSale', 'submitTsPosList', 'submitTsPosAdd',
+            'submitTsPosBasket', 'submitTsPosBasketCancel'];
+        $acting = false;
+
+        foreach ($actions as $action) {
+            if (Tools::isSubmit($action)) { $acting = true; break; }
+        }
+
+        if (!$acting) {
             return parent::postProcess();
         }
 
@@ -120,6 +128,12 @@ class AdminTsPosController extends ModuleAdminController
 
         if (Tools::isSubmit('submitTsPosList')) {
             $this->processTsPosList();
+        } elseif (Tools::isSubmit('submitTsPosAdd')) {
+            $this->processTsPosAdd();
+        } elseif (Tools::isSubmit('submitTsPosBasket')) {
+            $this->processTsPosBasket();
+        } elseif (Tools::isSubmit('submitTsPosBasketCancel')) {
+            $this->processTsPosBasketCancel();
         } else {
             $this->processTsPosSale();
         }
@@ -200,6 +214,89 @@ class AdminTsPosController extends ModuleAdminController
             : $this->module->t('Kiosk list served.');
     }
 
+    /**
+     * The employee's own basket token.
+     *
+     * In the admin cookie, which is already this employee's private session.
+     * Two cashiers at two terminals therefore hold two baskets, which is what
+     * two cashiers are — and neither can see the other's.
+     */
+    private function basketToken(): string
+    {
+        return (string) $this->context->cookie->__get('ts_pos_basket');
+    }
+
+    private function rememberBasket(string $token): void
+    {
+        $this->context->cookie->__set('ts_pos_basket', $token);
+        $this->context->cookie->write();
+    }
+
+    private function forgetBasket(): void
+    {
+        $this->context->cookie->__unset('ts_pos_basket');
+        $this->context->cookie->write();
+    }
+
+    /** Put one shelf line into the sale being built. */
+    private function processTsPosAdd(): void
+    {
+        $result = (new PosSaleService())->addToBasket(
+            (int) Tools::getValue('pos_id_sales_point'),
+            $this->basketToken(),
+            (int) Tools::getValue('pos_id_product'),
+            (int) Tools::getValue('pos_id_product_attribute'),
+            (int) Tools::getValue('pos_quantity', 1)
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = $this->module->t((string) $result['message']);
+
+            return;
+        }
+
+        $this->rememberBasket((string) $result['token']);
+        $this->confirmations[] = $this->module->t('Added to the sale.');
+    }
+
+    /** Ring up everything in it. */
+    private function processTsPosBasket(): void
+    {
+        $result = (new PosSaleService())->sellBasket(
+            (int) Tools::getValue('pos_id_sales_point'),
+            $this->basketToken(),
+            $this->employeeId()
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = sprintf(
+                $this->module->t('The sale was not completed at step "%1$s": %2$s'),
+                (string) $result['step'],
+                $this->module->t((string) $result['message'])
+            );
+
+            return;
+        }
+
+        /* The token is dropped whatever happened next: the context behind it
+           is consumed, and a cashier holding a spent token would be shown an
+           empty basket they cannot clear. */
+        $this->forgetBasket();
+
+        $idOrder = (int) ($result['trace']['order']['id_order'] ?? 0);
+
+        $this->confirmations[] = $idOrder > 0
+            ? sprintf($this->module->t('Sold and handed over. Order %1$d.'), $idOrder)
+            : $this->module->t('Sold and handed over.');
+    }
+
+    private function processTsPosBasketCancel(): void
+    {
+        (new PosSaleService())->cancelBasket($this->basketToken());
+        $this->forgetBasket();
+        $this->confirmations[] = $this->module->t('The sale was cleared.');
+    }
+
     /* ═══════════════════════════ View ═══════════════════════════ */
 
     public function renderView()
@@ -270,6 +367,7 @@ class AdminTsPosController extends ModuleAdminController
             /* A cashier types a code and sees WHAT IS IN IT before selling it.
                Pressing a button whose effect you cannot see is how the wrong
                list gets served to the right person. */
+            'ts_pos_basket' => $this->basket(),
             'ts_pos_code' => $code,
             'ts_pos_list' => $list,
             'ts_pos_can_edit' => (bool) $this->access('edit'),
@@ -395,6 +493,34 @@ class AdminTsPosController extends ModuleAdminController
 
         return array_values($groups);
     }
+    /**
+     * The sale being built, named so a cashier can check it before ringing it.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function basket(): array
+    {
+        $lines = (new PosSaleService())->basketLines($this->basketToken());
+
+        if ($lines === []) {
+            return [];
+        }
+
+        $labels = $this->pos->labels($lines, (int) $this->context->language->id);
+        $out = [];
+
+        foreach ($lines as $line) {
+            $key = $line['id_product'] . ':' . $line['id_product_attribute'];
+            $out[] = [
+                'name' => $labels[$key]['name'] ?? ('#' . $line['id_product']),
+                'combination' => $labels[$key]['combination'] ?? '',
+                'quantity' => $line['quantity'],
+            ];
+        }
+
+        return $out;
+    }
+
     /**
      * What a kiosk code contains, in words a cashier can read out.
      *

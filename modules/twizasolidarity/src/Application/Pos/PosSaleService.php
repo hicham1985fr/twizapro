@@ -88,6 +88,7 @@ use Twiza\Solidarity\Application\Reservation\ReservationService;
 use Twiza\Solidarity\Domain\Cart\CartContextStatus;
 use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
 use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
+use Twiza\Solidarity\Domain\Cart\PlanToken;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Domain\Fulfillment\ConsumptionTransition;
 use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
@@ -240,6 +241,197 @@ final class PosSaleService
             $idEmployee,
             $trace
         );
+    }
+
+    /**
+     * Open a counter basket, or add a line to the one already open.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE COUNTER SOLD ONE ARTICLE AT A TIME UNTIL NOW.                 │
+     * │                                                                    │
+     * │  Everything a basket needs was built for the kiosk and then for    │
+     * │  the kiosk code: `addLine()`, a reservation that holds every line  │
+     * │  or none, a cart of N lines, and the seven steps behind            │
+     * │  `complete()`. A cashier serving somebody who wants three things   │
+     * │  still had to ring three sales.                                    │
+     * │                                                                    │
+     * │  This assembles what exists. It invents nothing.                   │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * The token it returns is the caller's to hold. It is the same token the
+     * kiosk holds in a visitor's cookie: proof that this basket is theirs, and
+     * the only thing `attach()` will accept.
+     *
+     * @return array{ok:bool, token?:string, lines?:int, message:string}
+     */
+    public function addToBasket(
+        int $idSalesPoint,
+        ?string $token,
+        int $idProduct,
+        int $idProductAttribute,
+        int $quantity
+    ): array {
+        if ($quantity < 1) {
+            return ['ok' => false, 'message' => 'A sale needs a quantity of at least one.'];
+        }
+
+        if (!$this->pointMaySellInStore($idSalesPoint)) {
+            return ['ok' => false, 'message' => 'That sales point is not allowed to sell over a counter.'];
+        }
+
+        $line = [
+            'id_product' => $idProduct,
+            'id_product_attribute' => $idProductAttribute,
+            'quantity' => $quantity,
+        ];
+
+        /* Whether this opens a basket or extends one is decided by whether a
+           LIVE context answers to the token — never by the request, which
+           cannot be trusted to know. A stale token opens a new basket rather
+           than failing, because a cashier with a customer waiting should not
+           have to understand what expired. */
+        if ($token !== null && $token !== '' && $this->openBasket($token) !== null) {
+            $added = $this->plans->addLine($token, $line);
+
+            return empty($added['accepted'])
+                ? ['ok' => false, 'message' => (string) ($added['message'] ?? 'That could not be added.')]
+                : ['ok' => true, 'token' => $token, 'lines' => (int) ($added['lines'] ?? 0),
+                    'message' => 'Added.'];
+        }
+
+        $quote = $this->plans->quote(array_merge($line, [
+            'sales_channel' => SalesChannel::POS_COUNTER,
+            'fulfillment_mode' => FulfillmentMode::IMMEDIATE_IN_STORE,
+            'fulfillment_policy' => FulfillmentPolicy::IMMEDIATE_ONLY,
+            'pickup_sales_point_id' => $idSalesPoint,
+            'origin_sales_point_id' => $idSalesPoint,
+        ]));
+
+        if (empty($quote['token'])) {
+            return ['ok' => false,
+                'message' => (string) ($quote['message'] ?? 'The shelf cannot serve this now.')];
+        }
+
+        return ['ok' => true, 'token' => (string) $quote['token'], 'lines' => 1, 'message' => 'Added.'];
+    }
+
+    /**
+     * Sell the basket a cashier has been building.
+     *
+     * The lines are NOT re-quoted, unlike a kiosk list: this basket was quoted
+     * at this counter, minutes ago at most, by the person about to complete it.
+     * Re-quoting would throw away the context `attach()` needs and gain
+     * nothing — the reservation recomputes availability under its own locks
+     * regardless, which is where staleness is actually caught.
+     *
+     * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
+     */
+    public function sellBasket(int $idSalesPoint, string $token, int $idEmployee): array
+    {
+        $this->errors = [];
+        $trace = [];
+
+        if ($idEmployee < 1) {
+            return self::refuse(self::STEP_HANDOVER,
+                'A counter sale must be recorded by a signed-in employee.', $trace);
+        }
+
+        if (!$this->pointMaySellInStore($idSalesPoint)) {
+            return self::refuse(self::STEP_QUOTE,
+                'That sales point is not allowed to sell over a counter.', $trace);
+        }
+
+        $context = $this->openBasket($token);
+
+        if ($context === null) {
+            return self::refuse(self::STEP_QUOTE,
+                'That basket is no longer open. Start it again.', $trace);
+        }
+
+        /* The basket must belong to the counter completing it — the same rule
+           a kiosk code obeys, and for the same reason. */
+        if ((int) ($context['pickup_sales_point_id'] ?? 0) !== $idSalesPoint) {
+            return self::refuse(self::STEP_QUOTE,
+                'That basket belongs to a different sales point.', $trace);
+        }
+
+        $lines = [];
+
+        foreach ($this->contexts->plansFor((int) $context['id_ts_cart_context']) as $plan) {
+            $lines[] = [
+                'id_product' => (int) $plan['id_product'],
+                'id_product_attribute' => (int) $plan['id_product_attribute'],
+                'quantity' => (int) $plan['requested_quantity'],
+            ];
+        }
+
+        if ($lines === []) {
+            return self::refuse(self::STEP_QUOTE, 'That basket is empty.', $trace);
+        }
+
+        return $this->complete($token, (int) $context['id_ts_cart_context'],
+            $lines, $idSalesPoint, $idEmployee, $trace);
+    }
+
+    /**
+     * What a cashier is holding, so the screen can show it back.
+     *
+     * @return array<int, array{id_product:int, id_product_attribute:int, quantity:int}>
+     */
+    public function basketLines(?string $token): array
+    {
+        $context = ($token === null || $token === '') ? null : $this->openBasket($token);
+
+        if ($context === null) {
+            return [];
+        }
+
+        $lines = [];
+
+        foreach ($this->contexts->plansFor((int) $context['id_ts_cart_context']) as $plan) {
+            $lines[] = [
+                'id_product' => (int) $plan['id_product'],
+                'id_product_attribute' => (int) $plan['id_product_attribute'],
+                'quantity' => (int) $plan['requested_quantity'],
+            ];
+        }
+
+        return $lines;
+    }
+
+    /** Abandon a basket rather than leave it to expire. */
+    public function cancelBasket(?string $token): bool
+    {
+        $context = ($token === null || $token === '') ? null : $this->openBasket($token);
+
+        if ($context === null) {
+            return false;
+        }
+
+        return $this->contexts->transition((int) $context['id_ts_cart_context'],
+            CartContextStatus::QUOTED, CartContextStatus::CANCELLED);
+    }
+
+    /**
+     * The context behind a token, only while it is still open.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function openBasket(string $token): ?array
+    {
+        if (!PlanToken::isWellFormed($token)) {
+            return null;
+        }
+
+        $context = $this->contexts->findByTokenHash(PlanToken::hash($token));
+
+        if ($context === null
+            || (string) $context['context_status'] !== CartContextStatus::QUOTED
+        ) {
+            return null;
+        }
+
+        return $context;
     }
 
     /**

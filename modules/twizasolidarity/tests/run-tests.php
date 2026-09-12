@@ -36226,8 +36226,12 @@ function (TestRunner $r) use ($moduleDir) {
        wrong. Both entry points hand over to the same tail. */
     $r->assert(substr_count($service, 'private function complete(') === 1,
         'steps two to seven exist once');
-    $r->assert(substr_count($service, '$this->complete(') === 2,
-        'and both the single sale and the kiosk list use them');
+    /* Three now: the single sale, the kiosk list and the counter basket.
+       This assertion counted two and caught the third the day it arrived,
+       which is what a count is for — the number is not the point, a new
+       caller of the seven steps arriving unremarked is. */
+    $r->assert(substr_count($service, '$this->complete(') === 3,
+        'and the single sale, the kiosk list and the counter basket all use them');
 
     /* ── THE CART CARRIES EVERY LINE ──
        The reservation, the fulfilment and their item tables were already
@@ -36386,5 +36390,105 @@ function (TestRunner $r) use ($moduleDir) {
         }
 
         $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries them');
+    }
+});$r->test('912. The counter can ring more than one article, and assembles nothing new',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  A CASHIER SERVING SOMEBODY WITH THREE THINGS RANG THREE SALES.    │
+       │                                                                    │
+       │  Everything a basket needs had already been built — for the kiosk, │
+       │  then for the kiosk code: `addLine()`, a reservation that holds    │
+       │  every line or none, a cart of N lines, and the seven steps behind │
+       │  `complete()`. The counter was the last surface still selling one  │
+       │  article at a time.                                                │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $base = _PS_MODULE_DIR_ . 'twizasolidarity/';
+    $service = strip_php_comments((string) file_get_contents($base . 'src/Application/Pos/PosSaleService.php'));
+    $controller = strip_php_comments((string) file_get_contents(
+        $base . 'controllers/admin/AdminTsPosController.php'));
+    $template = (string) file_get_contents($base . 'views/templates/admin/pos.tpl');
+
+    /* ── IT INVENTS NOTHING ──
+       Three entry points, one implementation of the seven steps. */
+    $r->assertSame(1, substr_count($service, 'private function complete('),
+        'steps two to seven still exist once');
+    $r->assertSame(3, substr_count($service, '$this->complete('),
+        'and the single sale, the kiosk list and the basket all use them');
+
+    /* ── WHETHER IT OPENS OR EXTENDS IS DECIDED BY THE DATA ──
+       Never by the request, which cannot be trusted to know. */
+    $r->assert(strpos($service, '$this->openBasket($token) !== null') !== false,
+        'a live context decides whether a line opens a basket or joins one');
+    $r->assert(strpos($service, 'CartContextStatus::QUOTED') !== false,
+        'and only a still-open one counts');
+
+    /* ── THE BASKET BELONGS TO THE COUNTER COMPLETING IT ──
+       The same rule a kiosk code obeys. */
+    $r->assert(strpos($service, "\$context['pickup_sales_point_id'] ?? 0) !== \$idSalesPoint") !== false,
+        'a basket cannot be rung up at another sales point');
+
+    /* ── AND THE COUNTER'S OWN BASKET IS NOT RE-QUOTED ──
+       Unlike a kiosk list, which was quoted elsewhere and minutes ago. This
+       one was quoted at this counter by the person completing it, and
+       re-quoting would throw away the context `attach()` needs. Staleness is
+       caught where it is actually caught: under the reservation's locks. */
+    $sellBasket = substr($service, (int) strpos($service, 'public function sellBasket('));
+    $sellBasket = substr($sellBasket, 0, (int) strpos($sellBasket, 'public function basketLines('));
+    $r->assert(strpos($sellBasket, '$this->plans->quote(') === false,
+        'the counter basket is completed on the context it was built in');
+
+    /* ── ONE PRESS STAYS ONE PRESS ──
+       One article is the common case, and making it two presses would be a
+       tax on every sale to serve the rarer one. */
+    $r->assert(strpos($template, "name=\"submitTsPosSale\"") !== false,
+        'the single sale is still one button');
+    $r->assert(strpos($template, "name=\"submitTsPosAdd\"") !== false,
+        'and the basket is a second one beside it');
+
+    /* ── THE BASKET IS PER EMPLOYEE ──
+       Two cashiers at two terminals are two baskets, and neither may see the
+       other's. The admin cookie is already that employee's private session. */
+    $r->assert(strpos($controller, "cookie->__get('ts_pos_basket')") !== false,
+        'the token lives in the employee\'s own cookie');
+    $r->assert(strpos($controller, "cookie->__unset('ts_pos_basket')") !== false,
+        'and is dropped when the sale completes');
+
+    /* A spent token must not linger: the context behind it is consumed, and a
+       cashier holding one would be shown a basket they cannot clear. */
+    $complete = substr($controller, (int) strpos($controller, 'private function processTsPosBasket('));
+    $complete = substr($complete, 0, (int) strpos($complete, 'private function processTsPosBasketCancel('));
+    $r->assert(strpos($complete, '$this->forgetBasket();') !== false,
+        'the token is forgotten after a completed sale');
+
+    /* ── AND IT CAN BE ABANDONED RATHER THAN LEFT TO ROT ── */
+    $r->assert(strpos($service, 'public function cancelBasket(') !== false,
+        'a basket can be cleared');
+    $r->assert(strpos($service, 'CartContextStatus::CANCELLED') !== false,
+        'which cancels its context rather than orphaning it');
+
+    /* ── THE PANEL ONLY EXISTS WHEN THERE IS A SALE ──
+       A counter screen with an empty basket permanently on it is a counter
+       screen with less room for the shelf. */
+    $r->assert(strpos($template, '{if $ts_pos_basket|@count > 0}') !== false,
+        'the basket panel appears only when it holds something');
+
+    /* ── TRANSLATED, BOTH LANGUAGES ── */
+    $panel = substr($template, (int) strpos($template, 'ts-pos-basket'));
+    $panel = substr($panel, 0, (int) strpos($panel, 'A code from the kiosk'));
+    preg_match_all("/\{l s='((?:[^'\\\\]|\\\\.)*)'/", $panel, $found);
+    $strings = array_map('stripslashes', $found[1]);
+    $r->assert($strings !== [], 'the basket panel is translated');
+
+    foreach (['fr-FR/ModulesTwizasolidarityAdmin.fr-FR.xlf',
+              'ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf'] as $catalogue) {
+        $xliff = (string) file_get_contents($base . 'translations/' . $catalogue);
+        $missing = [];
+
+        foreach ($strings as $string) {
+            if (strpos($xliff, 'id="' . sha1($string) . '"') === false) { $missing[] = $string; }
+        }
+
+        $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries the basket words');
     }
 });exit($r->summary());
