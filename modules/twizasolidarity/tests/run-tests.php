@@ -36657,4 +36657,90 @@ function (TestRunner $r) use ($moduleDir) {
 
         $r->assertSame([], $missing, substr($catalogue, 0, 5) . ' carries the delivery words');
     }
+});$r->test('915. No Arabic string counts a noun in a way that is right for one number only',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  ARABIC COUNTS A NOUN THREE DIFFERENT WAYS.                        │
+       │                                                                    │
+       │  Two takes a dual, three to ten a plural, eleven and above a       │
+       │  singular. `%batches% دفعة` is therefore right for 11–99 and wrong │
+       │  for everything else — and the cooperative space was showing       │
+       │  « 8 دفعة » and « 3 موقع تخزين » to a native reader, which reads   │
+       │  the way « 8 batch » reads in English.                             │
+       │                                                                    │
+       │  No pluralisation engine was added for seven strings. They were    │
+       │  rewritten so no agreement is demanded: `%n% من الدفعات` is        │
+       │  correct whatever the number, and a leading total becomes a label. │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    /* The shape that cannot be right for every number: a placeholder, then a
+       singular counted noun. */
+    $nouns = 'وحدة|دفعة|موقع|نقطة|منتج|عرض|يوم|تعاونية|سلعة|سطر|طلب|صنف|جهة|إقليم|مدينة';
+    $offenders = [];
+
+    foreach (['ModulesTwizasolidarityShop.ar-SA.xlf', 'ModulesTwizasolidarityAdmin.ar-SA.xlf'] as $file) {
+        $path = $moduleDir . '/translations/ar-SA/' . $file;
+
+        if (!is_file($path)) { continue; }
+
+        $document = new DOMDocument();
+        $document->load($path);
+
+        foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+            $target = $unit->getElementsByTagName('target')->item(0);
+
+            if ($target === null) { continue; }
+
+            if (preg_match('/(%[\w$]+%|%\d+\$[ds]|%[ds])\s+(' . $nouns . ')\b/u',
+                $target->textContent, $m) === 1) {
+                $offenders[] = basename($file) . ': « ' . $m[0] . ' »';
+            }
+        }
+    }
+
+    $r->assertSame([], $offenders,
+        'no Arabic target puts a number straight before a counted noun');
+
+    /* The rewritten sentences, by the shape that makes them number-proof. */
+    $shop = (string) file_get_contents(
+        $moduleDir . '/translations/ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf');
+
+    foreach (['من الدفعات', 'من مواقع التخزين', 'من نقاط البيع', 'من الوحدات'] as $form) {
+        $r->assert(mb_strpos($shop, $form) !== false,
+            'the space uses « ' . $form . ' », which any number can precede');
+    }
+
+    /* ── FRENCH AGREES TOO ──
+       « 1 unités » is as wrong as « 5 unité ». The module had already chosen
+       `(s)` on four strings and written three others plural-only. */
+    $frenchOffenders = [];
+
+    foreach (['ModulesTwizasolidarityShop.fr-FR.xlf', 'ModulesTwizasolidarityAdmin.fr-FR.xlf'] as $file) {
+        $path = $moduleDir . '/translations/fr-FR/' . $file;
+
+        if (!is_file($path)) { continue; }
+
+        $document = new DOMDocument();
+        $document->load($path);
+
+        foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+            $target = $unit->getElementsByTagName('target')->item(0);
+
+            if ($target === null) { continue; }
+
+            $text = $target->textContent;
+
+            /* A plural noun straight after a placeholder, with no `(s)`
+               anywhere in the string to show somebody thought about it.
+               `jours` is exempt: a range reads « de 1 à 3 jours » and is
+               idiomatic. */
+            if (preg_match('/(%[\w$]+%|%\d+\$[ds]|%[ds])\s+(unités|lots|emplacements|articles|lignes|offres|produits)\b/ui',
+                $text, $m) === 1 && strpos($text, '(s)') === false) {
+                $frenchOffenders[] = basename($file) . ': « ' . $m[0] . ' »';
+            }
+        }
+    }
+
+    $r->assertSame([], $frenchOffenders,
+        'no French target hard-codes a plural a count of one would contradict');
 });exit($r->summary());

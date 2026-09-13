@@ -15,7 +15,7 @@
       </trans-unit>
       <trans-unit id="dbc35efeb6c2403f7fe36e0b70602bd3f8d47777" resname="%units% units across %batches% batches, held in %locations% storage locations.">
         <source>%units% units across %batches% batches, held in %locations% storage locations.</source>
-        <target>%units% وحدة موزَّعة على %batches% دفعة، في %locations% موقع تخزين.</target>
+        <target>إجمالي الوحدات %units%، موزَّعة على %batches% من الدفعات، في %locations% من مواقع التخزين.</target>
       </trans-unit>
       <trans-unit id="f97d4564caa8a75f8f47236a73f73f2cf3ad6f32" resname="Access for this account has been withdrawn. Please contact TWIZA if you think this is a mistake.">
         <source>Access for this account has been withdrawn. Please contact TWIZA if you think this is a mistake.</source>
@@ -507,7 +507,7 @@
       </trans-unit>
       <trans-unit id="959dcdae33632230ffe15affff13df7c16b71e6b" resname="%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.">
         <source>%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.</source>
-        <target>%physical% وحدة معدودة لدى تويزا في %points% نقطة بيع. و%transit% وحدة مصرَّح بإرسالها ولم تُعدّ بعد.</target>
+        <target>المعدود لدى تويزا %physical% من الوحدات، في %points% من نقاط البيع. و%transit% من الوحدات مصرَّح بإرسالها ولم تُعدّ بعد.</target>
       </trans-unit>
       <trans-unit id="bf3744b61342668ddc2f23c01f292c342038dbb6" resname="One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.">
         <source>One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.</source>
@@ -535,7 +535,7 @@
       </trans-unit>
       <trans-unit id="da9d8f1510468e164f1b06131cb065522ae6b42c" resname="%sellable% units can be sold online right now. %reserved% units are held by orders in progress.">
         <source>%sellable% units can be sold online right now. %reserved% units are held by orders in progress.</source>
-        <target>يمكن بيع %sellable% وحدة عبر الإنترنت حاليًا. و%reserved% وحدة محجوزة لطلبات جارية.</target>
+        <target>يمكن بيع %sellable% من الوحدات عبر الإنترنت حاليًا. و%reserved% منها محجوزة لطلبات جارية.</target>
       </trans-unit>
       <trans-unit id="d8b4a03e58525d1ced4ef129c851a11468ce11ee" resname="More units are held by orders than are currently in stock for one of your products. TWIZA has been notified; you do not need to do anything.">
         <source>More units are held by orders than are currently in stock for one of your products. TWIZA has been notified; you do not need to do anything.</source>

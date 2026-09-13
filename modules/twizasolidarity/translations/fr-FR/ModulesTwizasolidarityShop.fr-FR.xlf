@@ -15,7 +15,7 @@
       </trans-unit>
       <trans-unit id="dbc35efeb6c2403f7fe36e0b70602bd3f8d47777" resname="%units% units across %batches% batches, held in %locations% storage locations.">
         <source>%units% units across %batches% batches, held in %locations% storage locations.</source>
-        <target>%units% unités réparties sur %batches% lots, dans %locations% emplacements de stockage.</target>
+        <target>%units% unité(s) réparties sur %batches% lot(s), dans %locations% emplacement(s) de stockage.</target>
       </trans-unit>
       <trans-unit id="f97d4564caa8a75f8f47236a73f73f2cf3ad6f32" resname="Access for this account has been withdrawn. Please contact TWIZA if you think this is a mistake.">
         <source>Access for this account has been withdrawn. Please contact TWIZA if you think this is a mistake.</source>
@@ -535,7 +535,7 @@
       </trans-unit>
       <trans-unit id="da9d8f1510468e164f1b06131cb065522ae6b42c" resname="%sellable% units can be sold online right now. %reserved% units are held by orders in progress.">
         <source>%sellable% units can be sold online right now. %reserved% units are held by orders in progress.</source>
-        <target>%sellable% unités peuvent être vendues en ligne actuellement. %reserved% unités sont retenues par des commandes en cours.</target>
+        <target>%sellable% unité(s) en vente en ligne actuellement. %reserved% unité(s) retenue(s) par des commandes en cours.</target>
       </trans-unit>
       <trans-unit id="d8b4a03e58525d1ced4ef129c851a11468ce11ee" resname="More units are held by orders than are currently in stock for one of your products. TWIZA has been notified; you do not need to do anything.">
         <source>More units are held by orders than are currently in stock for one of your products. TWIZA has been notified; you do not need to do anything.</source>

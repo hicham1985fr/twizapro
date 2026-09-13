@@ -1571,7 +1571,7 @@
       </trans-unit>
       <trans-unit id="81116230ec6f293e143e43193ee03f67cf87e3e6" resname="Storage capability cannot be removed: %d storage location(s) still exist. Remove them first.">
         <source>Storage capability cannot be removed: %d storage location(s) still exist. Remove them first.</source>
-        <target>لا يمكن سحب قدرة التخزين: ما زال هناك %d موقع تخزين. احذفها أولاً.</target>
+        <target>لا يمكن سحب قدرة التخزين: ما زال هناك %d من مواقع التخزين. احذفها أولاً.</target>
       </trans-unit>
       <trans-unit id="46ee2397b9f169bd3c13ef404add5aae80cb7885" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing this.">
         <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing this.</source>
@@ -2771,7 +2771,7 @@
       </trans-unit>
       <trans-unit id="c1c0b65cc113bff197f4ca13b02d5bda13f883df" resname="Correct this transfer? Both sides are reversed together: %1$d unit(s) go back from location #%2$d to location #%3$d. The original movements stay in the ledger. Correlation: %4$s">
         <source>Correct this transfer? Both sides are reversed together: %1$d unit(s) go back from location #%2$d to location #%3$d. The original movements stay in the ledger. Correlation: %4$s</source>
-        <target>هل تصحّح هذا التحويل؟ يُعكس الجانبان معاً: %1$d وحدة تعود من الموقع رقم %2$d إلى الموقع رقم %3$d. تبقى الحركات الأصلية في السجل. مفتاح الربط: %4$s</target>
+        <target>هل تصحّح هذا التحويل؟ يُعكس الجانبان معاً: %1$d من الوحدات تعود من الموقع رقم %2$d إلى الموقع رقم %3$d. تبقى الحركات الأصلية في السجل. مفتاح الربط: %4$s</target>
       </trans-unit>
       <trans-unit id="732ee5f7c324efcd67b3154338972eee2caaef72" resname="Confirm that both sides of this transfer are to be reversed.">
         <source>Confirm that both sides of this transfer are to be reversed.</source>
@@ -5251,7 +5251,7 @@
       </trans-unit>
       <trans-unit id="b8f45ad5be778ad5b4a025c04ce66a82bcf6e7ee">
         <source>PrestaShop stock quantities were changed on %d row(s). This publication can be reverted.</source>
-        <target>تم تغيير كميات مخزون بريستاشوب في %d سطر. يمكن استعادة هذا المنشور.</target>
+        <target>تم تغيير كميات مخزون بريستاشوب في %d من الأسطر. يمكن استعادة هذا المنشور.</target>
       </trans-unit>
       <trans-unit id="5656400564f25dcbe129f43deea78952060bee36">
         <source>Publish</source>
@@ -9743,7 +9743,7 @@
       </trans-unit>
       <trans-unit id="50103863b5134cc05f809361ec3c02971b929756" resname="%1$d of %2$d articles match.">
         <source>%1$d of %2$d articles match.</source>
-        <target>%1$d سلعة من %2$d تطابق البحث.</target>
+        <target>المطابق %1$d من أصل %2$d.</target>
       </trans-unit>
       <trans-unit id="d68bd3463183cabccb92abd2cc4b931bef1ef032" resname="Nothing on this shelf matches that.">
         <source>Nothing on this shelf matches that.</source>

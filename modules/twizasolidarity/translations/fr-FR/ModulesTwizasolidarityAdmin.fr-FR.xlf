@@ -9743,7 +9743,7 @@
       </trans-unit>
       <trans-unit id="50103863b5134cc05f809361ec3c02971b929756" resname="%1$d of %2$d articles match.">
         <source>%1$d of %2$d articles match.</source>
-        <target>%1$d articles sur %2$d correspondent.</target>
+        <target>%1$d article(s) sur %2$d.</target>
       </trans-unit>
       <trans-unit id="d68bd3463183cabccb92abd2cc4b931bef1ef032" resname="Nothing on this shelf matches that.">
         <source>Nothing on this shelf matches that.</source>
