@@ -10737,6 +10737,173 @@
         <source>An authorization lets one employee work in one building: see what is there, open and close a receiving session, sell over the counter, and open and close the till. One grant covers all of them. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.</source>
         <target>Une habilitation permet à un employé de travailler dans un bâtiment : voir ce qui s’y trouve, ouvrir et clore une session de réception, vendre au comptoir, et ouvrir et clore la caisse. Une seule habilitation couvre tout cela. Ce n’est pas un intitulé de poste — un profil dit quel genre de travail on fait, ceci dit où on peut le faire.</target>
       </trans-unit>
+    
+      <trans-unit id="6012e6aaf5554043de06da0277288ca3ba98ead5" resname="The drawer">
+        <source>The drawer</source>
+        <target>Le tiroir-caisse</target>
+      </trans-unit>
+      <trans-unit id="9e6ad59166fa084d15d7548e995960c0d79e6f9c" resname="No drawer is open at this counter, and a sale cannot be rung without one.">
+        <source>No drawer is open at this counter, and a sale cannot be rung without one.</source>
+        <target>Aucun tiroir n’est ouvert à ce comptoir, et aucune vente ne peut être enregistrée sans lui.</target>
+      </trans-unit>
+      <trans-unit id="485cd323451d79844f04ac847be8828ef220e4ec" resname="No drawer is open. A sale will still go through, and simply will not be counted against a till.">
+        <source>No drawer is open. A sale will still go through, and simply will not be counted against a till.</source>
+        <target>Aucun tiroir n’est ouvert. La vente passera quand même, et ne sera simplement rattachée à aucune caisse.</target>
+      </trans-unit>
+      <trans-unit id="ad091099b7eef7f2def6695718f92224bdbb0db5" resname="Cash in the drawer now">
+        <source>Cash in the drawer now</source>
+        <target>Espèces dans le tiroir maintenant</target>
+      </trans-unit>
+      <trans-unit id="8a711f98efafe237ea03f4475a93f30ef559fe9a" resname="Open the drawer">
+        <source>Open the drawer</source>
+        <target>Ouvrir le tiroir</target>
+      </trans-unit>
+      <trans-unit id="b664b5a82bdb1afce221cc16401bce93eaaeeafd" resname="Opening float">
+        <source>Opening float</source>
+        <target>Fonds de caisse initial</target>
+      </trans-unit>
+      <trans-unit id="e8b0efd5f66120afbae03c4ec8bd030df68e81a5" resname="Sales counted">
+        <source>Sales counted</source>
+        <target>Ventes comptées</target>
+      </trans-unit>
+      <trans-unit id="f0812bbcfb0786c12c2af215c0496861613f5306" resname="Should be in the drawer">
+        <source>Should be in the drawer</source>
+        <target>Devrait se trouver dans le tiroir</target>
+      </trans-unit>
+      <trans-unit id="5f4eb44ea15356363a2e7fdab4885c40be9320e3" resname="What you counted">
+        <source>What you counted</source>
+        <target>Ce que vous avez compté</target>
+      </trans-unit>
+      <trans-unit id="d6f7f68a80ab9942faf01780e62221807cf30e5c" resname="If it does not match, why">
+        <source>If it does not match, why</source>
+        <target>Si cela ne correspond pas, pourquoi</target>
+      </trans-unit>
+      <trans-unit id="bf0bf2411163f5ffbc05115e5190418fe3b398f5" resname="Needed for any difference, short or over. An over is not good news either: it means something was rung wrong.">
+        <source>Needed for any difference, short or over. An over is not good news either: it means something was rung wrong.</source>
+        <target>Exigé pour tout écart, en moins comme en plus. Un excédent n’est pas une bonne nouvelle non plus : il signifie que quelque chose a été mal enregistré.</target>
+      </trans-unit>
+      <trans-unit id="b3da920544bd77a0b1c4777c75b24d3cac1c78d3" resname="Count it and close">
+        <source>Count it and close</source>
+        <target>Compter et clore</target>
+      </trans-unit>
+      <trans-unit id="79dd44278c6c05a0ef1330fc8b71d9c8fa9e79f8" resname="What the customer gave you. Leave empty if you are not recording it.">
+        <source>What the customer gave you. Leave empty if you are not recording it.</source>
+        <target>Ce que le client vous a remis. Laissez vide si vous ne l’enregistrez pas.</target>
+      </trans-unit>
+      <trans-unit id="3585971f55df16e7fd7c0460eb4b6344d4cebd6b" resname="%1$s Expected %2$s, counted %3$s, difference %4$s.">
+        <source>%1$s Expected %2$s, counted %3$s, difference %4$s.</source>
+        <target>%1$s Attendu %2$s, compté %3$s, écart %4$s.</target>
+      </trans-unit>
+      <trans-unit id="e3b349e332d9bc6dab988a01d2432325f69dec91" resname="The till is closed. Expected %1$s, counted %2$s, difference %3$s.">
+        <source>The till is closed. Expected %1$s, counted %2$s, difference %3$s.</source>
+        <target>La caisse est close. Attendu %1$s, compté %2$s, écart %3$s.</target>
+      </trans-unit>
+    
+      <trans-unit id="8ac37d712a9ce869f6eddb5366b01d49dee56822" resname="A count must be a number, and not a negative one.">
+        <source>A count must be a number, and not a negative one.</source>
+        <target>Un comptage doit être un nombre, et non un nombre négatif.</target>
+      </trans-unit>
+      <trans-unit id="3410165f138b3aac0efd7a3657ee0b785bd2e890" resname="Already recorded.">
+        <source>Already recorded.</source>
+        <target>Déjà enregistré.</target>
+      </trans-unit>
+      <trans-unit id="157fe87f7f8d204bb2e6e13a13180280f97f5dca" resname="An opening float must be a number, and not a negative one.">
+        <source>An opening float must be a number, and not a negative one.</source>
+        <target>Un fonds de caisse initial doit être un nombre, et non un nombre négatif.</target>
+      </trans-unit>
+      <trans-unit id="e728dfc035f7e4eaccd220474a76c99689928bde" resname="A till is already open at that sales point.">
+        <source>A till is already open at that sales point.</source>
+        <target>Une caisse est déjà ouverte à ce point de vente.</target>
+      </trans-unit>
+      <trans-unit id="1ff6e9d2bdcb64fbf2f78e7c204d85046da0aa04" resname="No till is open at that sales point.">
+        <source>No till is open at that sales point.</source>
+        <target>Aucune caisse n’est ouverte à ce point de vente.</target>
+      </trans-unit>
+      <trans-unit id="820a1b3f1e89a56d5dfb82374f396fc94f507f25" resname="No till was open, so this sale is not attached to one.">
+        <source>No till was open, so this sale is not attached to one.</source>
+        <target>Aucune caisse n’était ouverte, cette vente n’est donc rattachée à aucune.</target>
+      </trans-unit>
+      <trans-unit id="fe6383da631b19647b96ae9b00551a915fe164df" resname="That is not an amount.">
+        <source>That is not an amount.</source>
+        <target>Ce n’est pas un montant.</target>
+      </trans-unit>
+      <trans-unit id="ff2369a961f46dee908545d1d90830a3fddfd5b0" resname="The drawer does not balance. Say why before closing it.">
+        <source>The drawer does not balance. Say why before closing it.</source>
+        <target>Le tiroir ne tombe pas juste. Dites pourquoi avant de le clore.</target>
+      </trans-unit>
+      <trans-unit id="ec18ea26abf00b4a81bcea1afc8a52f700aa6010" resname="The till could not be closed.">
+        <source>The till could not be closed.</source>
+        <target>La caisse n’a pas pu être close.</target>
+      </trans-unit>
+      <trans-unit id="ff1fac8bc48fcf741582e34b21ba61c76f85b9b0" resname="The till is closed.">
+        <source>The till is closed.</source>
+        <target>La caisse est close.</target>
+      </trans-unit>
+      <trans-unit id="1cf99b3f99ddb1cc479d1439865f98ac7014c41f" resname="The till is open.">
+        <source>The till is open.</source>
+        <target>La caisse est ouverte.</target>
+      </trans-unit>
+      <trans-unit id="fef43355801e78a035d0645e7f14998c7e2dcd60" resname="The till movement could not be recorded.">
+        <source>The till movement could not be recorded.</source>
+        <target>Le mouvement de caisse n’a pas pu être enregistré.</target>
+      </trans-unit>
+      <trans-unit id="26877c00beb75653f1b5987451163e2e4ef4ca91" resname="The till was already open.">
+        <source>The till was already open.</source>
+        <target>La caisse était déjà ouverte.</target>
+      </trans-unit>
+      <trans-unit id="aa4d6c7bb8d45acbe15a912dc67448f40335070c" resname="This employee is not authorized to close a till at that sales point.">
+        <source>This employee is not authorized to close a till at that sales point.</source>
+        <target>Cet employé n’est pas habilité à clore une caisse à ce point de vente.</target>
+      </trans-unit>
+      <trans-unit id="46762c70a6d7309207284dcc1ea6243ed7106c30" resname="This employee is not authorized to open a till at that sales point.">
+        <source>This employee is not authorized to open a till at that sales point.</source>
+        <target>Cet employé n’est pas habilité à ouvrir une caisse à ce point de vente.</target>
+      </trans-unit>
+      <trans-unit id="4e1187476e75b941dbbcb9c49aa24d2e1fb6300a" resname="What was handed over does not cover the price.">
+        <source>What was handed over does not cover the price.</source>
+        <target>Ce qui a été remis ne couvre pas le prix.</target>
+      </trans-unit>
+    
+      <trans-unit id="edd96adf6ebfe4e7ac091039fc58d6562d448e1c" resname="A till closed without anybody writing down what was in it">
+        <source>A till closed without anybody writing down what was in it</source>
+        <target>Une caisse close sans que personne n’ait noté ce qu’elle contenait</target>
+      </trans-unit>
+      <trans-unit id="925f298fb2ea810007fbf1ffddf5ab6cea4c3d82" resname="A till that did not balance, closed with no reason given">
+        <source>A till that did not balance, closed with no reason given</source>
+        <target>Une caisse qui ne tombait pas juste, close sans raison donnée</target>
+      </trans-unit>
+      <trans-unit id="680bc8bf362e61bdb1fb81fd31fea3af93b3bdd0" resname="A till whose difference does not follow from its own two figures">
+        <source>A till whose difference does not follow from its own two figures</source>
+        <target>Une caisse dont l’écart ne découle pas de ses deux propres chiffres</target>
+      </trans-unit>
+      <trans-unit id="d28a60ac8c5b2c34edb990a2734990521fc2b8c8" resname="A till that is open and carries the marks of having been closed">
+        <source>A till that is open and carries the marks of having been closed</source>
+        <target>Une caisse ouverte qui porte les marques d’avoir été close</target>
+      </trans-unit>
+      <trans-unit id="570e47e1e57f0a305a38a4876a502a20f1231225" resname="Money recorded against a till somebody had already counted">
+        <source>Money recorded against a till somebody had already counted</source>
+        <target>De l’argent enregistré sur une caisse que quelqu’un avait déjà comptée</target>
+      </trans-unit>
+      <trans-unit id="2000c80846e29a8656f26d34d37641244f56bebc" resname="A till movement naming a session that does not exist">
+        <source>A till movement naming a session that does not exist</source>
+        <target>Un mouvement de caisse désignant une session inexistante</target>
+      </trans-unit>
+      <trans-unit id="47f57f363f90d2ea12dbe098d106e8fcc10ac93d" resname="A till movement whose type the domain does not know">
+        <source>A till movement whose type the domain does not know</source>
+        <target>Un mouvement de caisse dont le domaine ignore le type</target>
+      </trans-unit>
+      <trans-unit id="c52c9731bec08c052ada5aacb0a920379d2fa021" resname="A negative till amount — the sign belongs to the type, never the figure">
+        <source>A negative till amount — the sign belongs to the type, never the figure</source>
+        <target>Un montant de caisse négatif — le signe appartient au type, jamais au chiffre</target>
+      </trans-unit>
+      <trans-unit id="5023d7a9680cf99d817dd00874bf8dec056fa7f4" resname="A till left open for more than a day">
+        <source>A till left open for more than a day</source>
+        <target>Une caisse laissée ouverte plus d’une journée</target>
+      </trans-unit>
+      <trans-unit id="b5a5a2dd20235a66bd3d04fef9cfe3eb574aa808" resname="A counter sale that no till counted">
+        <source>A counter sale that no till counted</source>
+        <target>Une vente au comptoir qu’aucune caisse n’a comptée</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

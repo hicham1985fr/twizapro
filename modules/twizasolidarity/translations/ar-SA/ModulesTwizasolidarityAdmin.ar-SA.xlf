@@ -10737,6 +10737,173 @@
         <source>An authorization lets one employee work in one building: see what is there, open and close a receiving session, sell over the counter, and open and close the till. One grant covers all of them. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.</source>
         <target>التفويض يتيح لموظّف أن يعمل في مبنًى واحد: أن يرى ما فيه، وأن يفتح جلسة استلام ويغلقها، وأن يبيع عبر الصندوق، وأن يفتح الصندوق النقدي ويغلقه. وتفويض واحد يغطّيها جميعًا. وليس مسمًّى وظيفيًّا — الملفّ يقول أيّ نوع من العمل يؤدّيه المرء، وهذا يقول أين يؤدّيه.</target>
       </trans-unit>
+    
+      <trans-unit id="6012e6aaf5554043de06da0277288ca3ba98ead5" resname="The drawer">
+        <source>The drawer</source>
+        <target>الدرج النقدي</target>
+      </trans-unit>
+      <trans-unit id="9e6ad59166fa084d15d7548e995960c0d79e6f9c" resname="No drawer is open at this counter, and a sale cannot be rung without one.">
+        <source>No drawer is open at this counter, and a sale cannot be rung without one.</source>
+        <target>لا درج مفتوح على هذا الصندوق، ولا يمكن تسجيل بيع بدونه.</target>
+      </trans-unit>
+      <trans-unit id="485cd323451d79844f04ac847be8828ef220e4ec" resname="No drawer is open. A sale will still go through, and simply will not be counted against a till.">
+        <source>No drawer is open. A sale will still go through, and simply will not be counted against a till.</source>
+        <target>لا درج مفتوح. البيع سيتمّ على أيّ حال، ولن يُحتسب على أيّ صندوق فحسب.</target>
+      </trans-unit>
+      <trans-unit id="ad091099b7eef7f2def6695718f92224bdbb0db5" resname="Cash in the drawer now">
+        <source>Cash in the drawer now</source>
+        <target>النقد الموجود في الدرج الآن</target>
+      </trans-unit>
+      <trans-unit id="8a711f98efafe237ea03f4475a93f30ef559fe9a" resname="Open the drawer">
+        <source>Open the drawer</source>
+        <target>افتحوا الدرج</target>
+      </trans-unit>
+      <trans-unit id="b664b5a82bdb1afce221cc16401bce93eaaeeafd" resname="Opening float">
+        <source>Opening float</source>
+        <target>الرصيد الافتتاحي</target>
+      </trans-unit>
+      <trans-unit id="e8b0efd5f66120afbae03c4ec8bd030df68e81a5" resname="Sales counted">
+        <source>Sales counted</source>
+        <target>المبيعات المحتسَبة</target>
+      </trans-unit>
+      <trans-unit id="f0812bbcfb0786c12c2af215c0496861613f5306" resname="Should be in the drawer">
+        <source>Should be in the drawer</source>
+        <target>ما ينبغي أن يكون في الدرج</target>
+      </trans-unit>
+      <trans-unit id="5f4eb44ea15356363a2e7fdab4885c40be9320e3" resname="What you counted">
+        <source>What you counted</source>
+        <target>ما عددتموه</target>
+      </trans-unit>
+      <trans-unit id="d6f7f68a80ab9942faf01780e62221807cf30e5c" resname="If it does not match, why">
+        <source>If it does not match, why</source>
+        <target>إن لم يتطابق، فلماذا</target>
+      </trans-unit>
+      <trans-unit id="bf0bf2411163f5ffbc05115e5190418fe3b398f5" resname="Needed for any difference, short or over. An over is not good news either: it means something was rung wrong.">
+        <source>Needed for any difference, short or over. An over is not good news either: it means something was rung wrong.</source>
+        <target>مطلوب لأيّ فرق، نقصًا كان أو زيادة. والزيادة ليست خبرًا سارًّا هي الأخرى: تعني أن شيئًا سُجِّل خطأ.</target>
+      </trans-unit>
+      <trans-unit id="b3da920544bd77a0b1c4777c75b24d3cac1c78d3" resname="Count it and close">
+        <source>Count it and close</source>
+        <target>عُدُّوه وأغلقوا</target>
+      </trans-unit>
+      <trans-unit id="79dd44278c6c05a0ef1330fc8b71d9c8fa9e79f8" resname="What the customer gave you. Leave empty if you are not recording it.">
+        <source>What the customer gave you. Leave empty if you are not recording it.</source>
+        <target>ما سلّمه لكم الزبون. اتركوه فارغًا إن كنتم لا تسجّلونه.</target>
+      </trans-unit>
+      <trans-unit id="3585971f55df16e7fd7c0460eb4b6344d4cebd6b" resname="%1$s Expected %2$s, counted %3$s, difference %4$s.">
+        <source>%1$s Expected %2$s, counted %3$s, difference %4$s.</source>
+        <target>%1$s المتوقَّع %2$s، المعدود %3$s، الفرق %4$s.</target>
+      </trans-unit>
+      <trans-unit id="e3b349e332d9bc6dab988a01d2432325f69dec91" resname="The till is closed. Expected %1$s, counted %2$s, difference %3$s.">
+        <source>The till is closed. Expected %1$s, counted %2$s, difference %3$s.</source>
+        <target>أُغلق الصندوق. المتوقَّع %1$s، المعدود %2$s، الفرق %3$s.</target>
+      </trans-unit>
+    
+      <trans-unit id="8ac37d712a9ce869f6eddb5366b01d49dee56822" resname="A count must be a number, and not a negative one.">
+        <source>A count must be a number, and not a negative one.</source>
+        <target>العدّ يجب أن يكون رقمًا، وغير سالب.</target>
+      </trans-unit>
+      <trans-unit id="3410165f138b3aac0efd7a3657ee0b785bd2e890" resname="Already recorded.">
+        <source>Already recorded.</source>
+        <target>مسجَّل سلفًا.</target>
+      </trans-unit>
+      <trans-unit id="157fe87f7f8d204bb2e6e13a13180280f97f5dca" resname="An opening float must be a number, and not a negative one.">
+        <source>An opening float must be a number, and not a negative one.</source>
+        <target>الرصيد الافتتاحي يجب أن يكون رقمًا، وغير سالب.</target>
+      </trans-unit>
+      <trans-unit id="e728dfc035f7e4eaccd220474a76c99689928bde" resname="A till is already open at that sales point.">
+        <source>A till is already open at that sales point.</source>
+        <target>يوجد صندوق مفتوح في نقطة البيع تلك سلفًا.</target>
+      </trans-unit>
+      <trans-unit id="1ff6e9d2bdcb64fbf2f78e7c204d85046da0aa04" resname="No till is open at that sales point.">
+        <source>No till is open at that sales point.</source>
+        <target>لا صندوق مفتوح في نقطة البيع تلك.</target>
+      </trans-unit>
+      <trans-unit id="820a1b3f1e89a56d5dfb82374f396fc94f507f25" resname="No till was open, so this sale is not attached to one.">
+        <source>No till was open, so this sale is not attached to one.</source>
+        <target>لم يكن أيّ صندوق مفتوحًا، فهذا البيع غير مرتبط بأيّ صندوق.</target>
+      </trans-unit>
+      <trans-unit id="fe6383da631b19647b96ae9b00551a915fe164df" resname="That is not an amount.">
+        <source>That is not an amount.</source>
+        <target>هذا ليس مبلغًا.</target>
+      </trans-unit>
+      <trans-unit id="ff2369a961f46dee908545d1d90830a3fddfd5b0" resname="The drawer does not balance. Say why before closing it.">
+        <source>The drawer does not balance. Say why before closing it.</source>
+        <target>الدرج لا يتوازن. بيّنوا السبب قبل إغلاقه.</target>
+      </trans-unit>
+      <trans-unit id="ec18ea26abf00b4a81bcea1afc8a52f700aa6010" resname="The till could not be closed.">
+        <source>The till could not be closed.</source>
+        <target>تعذَّر إغلاق الصندوق.</target>
+      </trans-unit>
+      <trans-unit id="ff1fac8bc48fcf741582e34b21ba61c76f85b9b0" resname="The till is closed.">
+        <source>The till is closed.</source>
+        <target>أُغلق الصندوق.</target>
+      </trans-unit>
+      <trans-unit id="1cf99b3f99ddb1cc479d1439865f98ac7014c41f" resname="The till is open.">
+        <source>The till is open.</source>
+        <target>فُتح الصندوق.</target>
+      </trans-unit>
+      <trans-unit id="fef43355801e78a035d0645e7f14998c7e2dcd60" resname="The till movement could not be recorded.">
+        <source>The till movement could not be recorded.</source>
+        <target>تعذَّر تسجيل حركة الصندوق.</target>
+      </trans-unit>
+      <trans-unit id="26877c00beb75653f1b5987451163e2e4ef4ca91" resname="The till was already open.">
+        <source>The till was already open.</source>
+        <target>كان الصندوق مفتوحًا سلفًا.</target>
+      </trans-unit>
+      <trans-unit id="aa4d6c7bb8d45acbe15a912dc67448f40335070c" resname="This employee is not authorized to close a till at that sales point.">
+        <source>This employee is not authorized to close a till at that sales point.</source>
+        <target>هذا الموظّف غير مفوَّض لإغلاق صندوق في نقطة البيع تلك.</target>
+      </trans-unit>
+      <trans-unit id="46762c70a6d7309207284dcc1ea6243ed7106c30" resname="This employee is not authorized to open a till at that sales point.">
+        <source>This employee is not authorized to open a till at that sales point.</source>
+        <target>هذا الموظّف غير مفوَّض لفتح صندوق في نقطة البيع تلك.</target>
+      </trans-unit>
+      <trans-unit id="4e1187476e75b941dbbcb9c49aa24d2e1fb6300a" resname="What was handed over does not cover the price.">
+        <source>What was handed over does not cover the price.</source>
+        <target>ما سُلِّم لا يغطّي الثمن.</target>
+      </trans-unit>
+    
+      <trans-unit id="edd96adf6ebfe4e7ac091039fc58d6562d448e1c" resname="A till closed without anybody writing down what was in it">
+        <source>A till closed without anybody writing down what was in it</source>
+        <target>صندوق أُغلق دون أن يدوّن أحد ما كان فيه</target>
+      </trans-unit>
+      <trans-unit id="925f298fb2ea810007fbf1ffddf5ab6cea4c3d82" resname="A till that did not balance, closed with no reason given">
+        <source>A till that did not balance, closed with no reason given</source>
+        <target>صندوق لم يتوازن، وأُغلق بلا سبب مذكور</target>
+      </trans-unit>
+      <trans-unit id="680bc8bf362e61bdb1fb81fd31fea3af93b3bdd0" resname="A till whose difference does not follow from its own two figures">
+        <source>A till whose difference does not follow from its own two figures</source>
+        <target>صندوق لا ينتج فرقُه عن رقميه نفسيهما</target>
+      </trans-unit>
+      <trans-unit id="d28a60ac8c5b2c34edb990a2734990521fc2b8c8" resname="A till that is open and carries the marks of having been closed">
+        <source>A till that is open and carries the marks of having been closed</source>
+        <target>صندوق مفتوح يحمل آثار الإغلاق</target>
+      </trans-unit>
+      <trans-unit id="570e47e1e57f0a305a38a4876a502a20f1231225" resname="Money recorded against a till somebody had already counted">
+        <source>Money recorded against a till somebody had already counted</source>
+        <target>مال سُجِّل على صندوق سبق أن عدّه أحد</target>
+      </trans-unit>
+      <trans-unit id="2000c80846e29a8656f26d34d37641244f56bebc" resname="A till movement naming a session that does not exist">
+        <source>A till movement naming a session that does not exist</source>
+        <target>حركة صندوق تسمّي وردية غير موجودة</target>
+      </trans-unit>
+      <trans-unit id="47f57f363f90d2ea12dbe098d106e8fcc10ac93d" resname="A till movement whose type the domain does not know">
+        <source>A till movement whose type the domain does not know</source>
+        <target>حركة صندوق لا يعرف النطاق نوعها</target>
+      </trans-unit>
+      <trans-unit id="c52c9731bec08c052ada5aacb0a920379d2fa021" resname="A negative till amount — the sign belongs to the type, never the figure">
+        <source>A negative till amount — the sign belongs to the type, never the figure</source>
+        <target>مبلغ صندوق سالب — الإشارة للنوع لا للرقم</target>
+      </trans-unit>
+      <trans-unit id="5023d7a9680cf99d817dd00874bf8dec056fa7f4" resname="A till left open for more than a day">
+        <source>A till left open for more than a day</source>
+        <target>صندوق تُرك مفتوحًا أكثر من يوم</target>
+      </trans-unit>
+      <trans-unit id="b5a5a2dd20235a66bd3d04fef9cfe3eb574aa808" resname="A counter sale that no till counted">
+        <source>A counter sale that no till counted</source>
+        <target>بيع على الصندوق لم يحتسبه أيّ درج</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -34,6 +34,8 @@
 
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Pos\PosSaleService;
+use Twiza\Solidarity\Application\Till\TillSessionService;
+use Twiza\Solidarity\Domain\Till\TillPolicy;
 use Twiza\Solidarity\Domain\Fulfillment\FulfillmentStatus;
 use Twiza\Solidarity\Domain\SalesPoint\PointType;
 use Twiza\Solidarity\Infrastructure\Persistence\PosRepository;
@@ -93,7 +95,8 @@ class AdminTsPosController extends ModuleAdminController
     public function postProcess()
     {
         $actions = ['submitTsPosSale', 'submitTsPosList', 'submitTsPosAdd',
-            'submitTsPosBasket', 'submitTsPosBasketCancel'];
+            'submitTsPosBasket', 'submitTsPosBasketCancel',
+            'submitTsTillOpen', 'submitTsTillClose'];
         $acting = false;
 
         foreach ($actions as $action) {
@@ -132,6 +135,10 @@ class AdminTsPosController extends ModuleAdminController
             $this->processTsPosAdd();
         } elseif (Tools::isSubmit('submitTsPosBasket')) {
             $this->processTsPosBasket();
+        } elseif (Tools::isSubmit('submitTsTillOpen')) {
+            $this->processTsTillOpen();
+        } elseif (Tools::isSubmit('submitTsTillClose')) {
+            $this->processTsTillClose();
         } elseif (Tools::isSubmit('submitTsPosBasketCancel')) {
             $this->processTsPosBasketCancel();
         } else {
@@ -139,6 +146,95 @@ class AdminTsPosController extends ModuleAdminController
         }
 
         return parent::postProcess();
+    }
+
+    /**
+     * Open the drawer at this counter.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE CONTROLLER PARSES. THE SERVICE DECIDES.                     │
+     * │                                                                  │
+     * │  Nothing here checks an authorization, a float or whether a till │
+     * │  is already open. `TillSessionService` does all three and names  │
+     * │  its refusal; a guard written here as well would be a second     │
+     * │  copy of a rule, and the two would drift.                        │
+     * └──────────────────────────────────────────────────────────────────┘
+     */
+    /**
+     * What the customer handed over, or nothing.
+     *
+     * ABSENT AND ZERO STAY DISTINCT. A cashier who types nothing has not said
+     * the customer gave zero — they have said nothing, and the movement
+     * records no tender rather than a tender of 0.000000. Returning '' here
+     * and letting the service read it as null is what keeps that true.
+     */
+    private function postedTender(): ?string
+    {
+        $tender = trim((string) Tools::getValue('pos_tender', ''));
+
+        return $tender === '' ? null : $tender;
+    }
+
+    private function processTsTillOpen(): void
+    {
+        $result = (new TillSessionService())->open(
+            (int) Tools::getValue('pos_id_sales_point'),
+            $this->employeeId(),
+            trim((string) Tools::getValue('till_opening_float'))
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = $this->module->t((string) $result['message']);
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t((string) $result['message']);
+    }
+
+    /**
+     * Count it and hand it back.
+     *
+     * The expectation is NOT posted. The service recomputes it from the
+     * session's own movements at the moment of closing — a screen that sent
+     * back the figure it displayed would be reconciling against itself.
+     */
+    private function processTsTillClose(): void
+    {
+        $result = (new TillSessionService())->close(
+            (int) Tools::getValue('pos_id_sales_point'),
+            $this->employeeId(),
+            trim((string) Tools::getValue('till_counted')),
+            trim((string) Tools::getValue('till_reason'))
+        );
+
+        if (empty($result['ok'])) {
+            /* A refusal for want of a reason carries the three figures, so the
+               cashier reads how far out the drawer is instead of being asked
+               to explain a difference nobody has shown them. */
+            if (isset($result['difference'])) {
+                $this->errors[] = sprintf(
+                    $this->module->t('%1$s Expected %2$s, counted %3$s, difference %4$s.'),
+                    $this->module->t((string) $result['message']),
+                    (string) $result['expected'],
+                    (string) $result['counted'],
+                    (string) $result['difference']
+                );
+
+                return;
+            }
+
+            $this->errors[] = $this->module->t((string) $result['message']);
+
+            return;
+        }
+
+        $this->confirmations[] = sprintf(
+            $this->module->t('The till is closed. Expected %1$s, counted %2$s, difference %3$s.'),
+            (string) $result['expected'],
+            (string) $result['counted'],
+            (string) $result['difference']
+        );
     }
 
     private function processTsPosSale(): void
@@ -150,7 +246,8 @@ class AdminTsPosController extends ModuleAdminController
             (int) Tools::getValue('pos_id_product'),
             (int) Tools::getValue('pos_id_product_attribute'),
             (int) Tools::getValue('pos_quantity', 1),
-            $this->employeeId()
+            $this->employeeId(),
+            $this->postedTender()
         );
 
         if (empty($result['ok'])) {
@@ -195,7 +292,8 @@ class AdminTsPosController extends ModuleAdminController
         $result = $service->sellList(
             (int) Tools::getValue('pos_id_sales_point'),
             (string) Tools::getValue('pos_code', ''),
-            $this->employeeId()
+            $this->employeeId(),
+            $this->postedTender()
         );
 
         if (empty($result['ok'])) {
@@ -265,7 +363,8 @@ class AdminTsPosController extends ModuleAdminController
         $result = (new PosSaleService())->sellBasket(
             (int) Tools::getValue('pos_id_sales_point'),
             $this->basketToken(),
-            $this->employeeId()
+            $this->employeeId(),
+            $this->postedTender()
         );
 
         if (empty($result['ok'])) {
@@ -359,6 +458,20 @@ class AdminTsPosController extends ModuleAdminController
                 return $this->module->t($label);
             }, PointType::labels()),
             'ts_pos_point' => $selected,
+
+            /* ── THE DRAWER AT THIS COUNTER (POS-CASH-1) ──
+               Only when a counter is chosen: a till belongs to a building,
+               and there is nothing to open before somebody says which one.
+
+               `report()` returns `open => false` when none is open, which is
+               a LEGAL state — the session is advisory (owner decision D-2), so
+               the panel says the sale will not be counted rather than
+               refusing to draw. */
+            'ts_till' => $selected > 0
+                ? (new TillSessionService())->report($selected)
+                : ['open' => false],
+            'ts_till_mandatory' => TillPolicy::sessionIsMandatory(),
+
             'ts_pos_shelf' => $shelf,
             /* Grouped for a person scanning, flat for everything that counts.
                Both, because a heading is a reading aid and a total is a fact. */

@@ -92,6 +92,92 @@
 			<p class="alert alert-warning">{l s='You may look at this counter but not sell from it.' d='Modules.Twizasolidarity.Admin'}</p>
 		{/if}
 
+		{* ── THE DRAWER (POS-CASH-1) ──
+		   A till is ADVISORY: a counter with no open drawer still sells, and
+		   the sale is simply not counted against one. The panel says which of
+		   those two situations the cashier is in, because the difference only
+		   shows up at the end of the day otherwise. *}
+		{if $ts_pos_point > 0}
+			<div class="panel ts-pos-till">
+				<div class="panel-heading">
+					<i class="icon-money"></i> {l s='The drawer' d='Modules.Twizasolidarity.Admin'}
+				</div>
+
+				{if !$ts_till.open}
+					<p class="alert alert-warning">
+						{if $ts_till_mandatory}
+							{l s='No drawer is open at this counter, and a sale cannot be rung without one.' d='Modules.Twizasolidarity.Admin'}
+						{else}
+							{l s='No drawer is open. A sale will still go through, and simply will not be counted against a till.' d='Modules.Twizasolidarity.Admin'}
+						{/if}
+					</p>
+
+					{if $ts_pos_can_edit}
+						<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+							<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
+							<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+							<label for="till_opening_float">{l s='Cash in the drawer now' d='Modules.Twizasolidarity.Admin'}</label>
+							<input id="till_opening_float" name="till_opening_float" type="text"
+							       class="form-control" inputmode="decimal" value="0" required>
+							<button type="submit" name="submitTsTillOpen" class="btn btn-primary">
+								{l s='Open the drawer' d='Modules.Twizasolidarity.Admin'}
+							</button>
+						</form>
+					{/if}
+				{else}
+					<table class="table ts-table">
+						<tbody>
+							<tr>
+								<th>{l s='Opened' d='Modules.Twizasolidarity.Admin'}</th>
+								<td>{$ts_till.opened_at|escape:'html':'UTF-8'}</td>
+							</tr>
+							<tr>
+								<th>{l s='Opening float' d='Modules.Twizasolidarity.Admin'}</th>
+								<td><bdi>{$ts_till.opening_float|escape:'html':'UTF-8'}</bdi></td>
+							</tr>
+							<tr>
+								<th>{l s='Sales counted' d='Modules.Twizasolidarity.Admin'}</th>
+								<td>{$ts_till.movement_count|intval}</td>
+							</tr>
+							<tr>
+								<th>{l s='Should be in the drawer' d='Modules.Twizasolidarity.Admin'}</th>
+								<td><strong><bdi>{$ts_till.expected|escape:'html':'UTF-8'}</bdi></strong></td>
+							</tr>
+						</tbody>
+					</table>
+
+					{if $ts_pos_can_edit}
+						{* The expectation is NOT posted back. The service recomputes it
+						   from the session's own movements — a screen returning the
+						   figure it displayed would be reconciling against itself. *}
+						<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}">
+							<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
+							<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+
+							<div class="form-group">
+								<label for="till_counted">{l s='What you counted' d='Modules.Twizasolidarity.Admin'}</label>
+								<input id="till_counted" name="till_counted" type="text"
+								       class="form-control" inputmode="decimal" required>
+							</div>
+
+							<div class="form-group">
+								<label for="till_reason">{l s='If it does not match, why' d='Modules.Twizasolidarity.Admin'}</label>
+								<input id="till_reason" name="till_reason" type="text"
+								       class="form-control" maxlength="255">
+								<p class="help-block">
+									{l s='Needed for any difference, short or over. An over is not good news either: it means something was rung wrong.' d='Modules.Twizasolidarity.Admin'}
+								</p>
+							</div>
+
+							<button type="submit" name="submitTsTillClose" class="btn btn-default">
+								{l s='Count it and close' d='Modules.Twizasolidarity.Admin'}
+							</button>
+						</form>
+					{/if}
+				{/if}
+			</div>
+		{/if}
+
 		{* ── The sale being built ──
 		   Shown only when it has something in it: a counter screen with an
 		   empty basket permanently on it is a counter screen with less room
@@ -119,7 +205,10 @@
 					<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
 						<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
 						<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
-						<button type="submit" name="submitTsPosBasket" class="btn btn-primary">
+						{if $ts_till.open}<input type="text" name="pos_tender" class="form-control ts-pos-tender"
+										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
+										       title="{l s='What the customer gave you. Leave empty if you are not recording it.' d='Modules.Twizasolidarity.Admin'}">{/if}
+										<button type="submit" name="submitTsPosBasket" class="btn btn-primary">
 							<i class="icon-check"></i> {l s='Complete this sale' d='Modules.Twizasolidarity.Admin'}
 						</button>
 						<button type="submit" name="submitTsPosBasketCancel" class="btn btn-default">
@@ -181,7 +270,10 @@
 							<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
 							<input type="hidden" name="pos_code" value="{$ts_pos_list.code|escape:'html':'UTF-8'}">
 							<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
-							<button type="submit" name="submitTsPosList" class="btn btn-primary">
+							{if $ts_till.open}<input type="text" name="pos_tender" class="form-control ts-pos-tender"
+										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
+										       title="{l s='What the customer gave you. Leave empty if you are not recording it.' d='Modules.Twizasolidarity.Admin'}">{/if}
+										<button type="submit" name="submitTsPosList" class="btn btn-primary">
 								<i class="icon-check"></i> {l s='Serve this list' d='Modules.Twizasolidarity.Admin'}
 							</button>
 						</form>
@@ -289,6 +381,9 @@
 										   common case and making it two would be a tax on every
 										   sale to serve the rarer one. « + » opens a basket for
 										   the customer who wants three things. *}
+										{if $ts_till.open}<input type="text" name="pos_tender" class="form-control ts-pos-tender"
+										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
+										       title="{l s='What the customer gave you. Leave empty if you are not recording it.' d='Modules.Twizasolidarity.Admin'}">{/if}
 										<button type="submit" name="submitTsPosSale" class="btn btn-primary">
 											<i class="icon-check"></i> {l s='Sell' d='Modules.Twizasolidarity.Admin'}
 										</button>

@@ -627,6 +627,16 @@ class DiagnosticsService
             'access_grant_without_grantor' => 'A sales-point authorization that names nobody as having granted it',
             'access_live_grant_revoked' => 'A sales-point authorization that is both live and revoked',
             'access_sellable_point_without_operator' => 'A counter that may sell, with nobody authorized to stand at it',
+            'till_closed_without_count' => 'A till closed without anybody writing down what was in it',
+            'till_difference_without_reason' => 'A till that did not balance, closed with no reason given',
+            'till_difference_does_not_follow' => 'A till whose difference does not follow from its own two figures',
+            'till_open_carrying_closure' => 'A till that is open and carries the marks of having been closed',
+            'till_movement_on_closed_session' => 'Money recorded against a till somebody had already counted',
+            'till_movement_without_session' => 'A till movement naming a session that does not exist',
+            'till_movement_unknown_type' => 'A till movement whose type the domain does not know',
+            'till_negative_amount' => 'A negative till amount — the sign belongs to the type, never the figure',
+            'till_open_too_long' => 'A till left open for more than a day',
+            'till_counter_sale_uncounted' => 'A counter sale that no till counted',
 
             /* P17-D5 — inventory provenance, location, channel and mode. */
             'inventory_mode_inferred_from_stock' => 'The fulfilment mode deduced from whether stock happens to be present',
@@ -1543,6 +1553,12 @@ class DiagnosticsService
            to name the building it wants to be judged against. */
         $accessChecks = new SalesPointAccessIntegrityRepository();
         $checks = array_merge($checks, $accessChecks->runAll());
+
+        /* POS-CASH-1. Every other money surface in this module has integrity
+           checks; a till without them is a till whose numbers nobody will
+           trust the first time they disagree. */
+        $tillChecks = new \Twiza\Solidarity\Infrastructure\Persistence\TillIntegrityRepository();
+        $checks = array_merge($checks, $tillChecks->runAll());
 
         /* P17-D6.1 checks. An UNDECLARED mode is not a fault — every offer
            here is undeclared, deliberately — so none of these warn about
