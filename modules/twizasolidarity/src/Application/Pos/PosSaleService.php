@@ -94,6 +94,7 @@ use Twiza\Solidarity\Domain\Fulfillment\ConsumptionTransition;
 use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
 use Twiza\Solidarity\Application\SalesPoint\SalesPointAccessService;
+use Twiza\Solidarity\Application\Till\TillSessionService;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
 
 final class PosSaleService
@@ -145,6 +146,9 @@ final class PosSaleService
     /** @var SalesPointAccessService */
     private $access;
 
+    /** @var TillSessionService */
+    private $till;
+
     public function __construct(
         ?CartPlanService $plans = null,
         ?OrderAttachmentService $attachments = null,
@@ -153,7 +157,8 @@ final class PosSaleService
         ?FulfillmentConsumptionService $consumption = null,
         ?ReservationLifecycleService $lifecycle = null,
         ?CounterCustomer $counterCustomer = null,
-        ?SalesPointAccessService $access = null
+        ?SalesPointAccessService $access = null,
+        ?TillSessionService $till = null
     ) {
         $this->plans = $plans ?: new CartPlanService();
         $this->attachments = $attachments ?: new OrderAttachmentService();
@@ -164,6 +169,7 @@ final class PosSaleService
         $this->counterCustomer = $counterCustomer ?: new CounterCustomer();
         $this->contexts = new CartContextRepository();
         $this->access = $access ?: new SalesPointAccessService();
+        $this->till = $till ?: new TillSessionService();
     }
 
     /** @return string[] */
@@ -182,7 +188,8 @@ final class PosSaleService
         int $idProduct,
         int $idProductAttribute,
         int $quantity,
-        int $idEmployee
+        int $idEmployee,
+        ?string $tender = null
     ): array {
         $this->errors = [];
         $trace = [];
@@ -274,12 +281,13 @@ final class PosSaleService
                 'quantity' => $quantity]],
             $idSalesPoint,
             $idEmployee,
-            $trace
+            $trace,
+            $tender
         );
     }
 
     /**
-     * Open a counter basket, or add a line to the one already open.
+     * Ring more than one article, or add a line to the one already open.
      *
      * ┌────────────────────────────────────────────────────────────────────┐
      * │  THE COUNTER SOLD ONE ARTICLE AT A TIME UNTIL NOW.                 │
@@ -361,7 +369,8 @@ final class PosSaleService
      *
      * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
      */
-    public function sellBasket(int $idSalesPoint, string $token, int $idEmployee): array
+    public function sellBasket(int $idSalesPoint, string $token, int $idEmployee,
+        ?string $tender = null): array
     {
         $this->errors = [];
         $trace = [];
@@ -425,7 +434,7 @@ final class PosSaleService
         }
 
         return $this->complete($token, (int) $context['id_ts_cart_context'],
-            $lines, $idSalesPoint, $idEmployee, $trace);
+            $lines, $idSalesPoint, $idEmployee, $trace, $tender);
     }
 
     /**
@@ -516,7 +525,8 @@ final class PosSaleService
      *
      * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
      */
-    public function sellList(int $idSalesPoint, string $code, int $idEmployee): array
+    public function sellList(int $idSalesPoint, string $code, int $idEmployee,
+        ?string $tender = null): array
     {
         $this->errors = [];
         $trace = [];
@@ -623,7 +633,8 @@ final class PosSaleService
             $list['lines'],
             $idSalesPoint,
             $idEmployee,
-            $trace
+            $trace,
+            $tender
         );
     }
 
@@ -709,7 +720,8 @@ final class PosSaleService
         array $lines,
         int $idSalesPoint,
         int $idEmployee,
-        array $trace
+        array $trace,
+        ?string $tender = null
     ): array {
         /* ── 2 · PrestaShop learns a sale happened ── */
         $order = $this->counterCustomer->createOrder($lines, $idSalesPoint, $idEmployee);
@@ -797,6 +809,25 @@ final class PosSaleService
             return self::refuse(self::STEP_HANDOVER,
                 (string) ($consumed['message'] ?? 'The handover could not be recorded.'), $trace);
         }
+
+        /* ── THE DRAWER, AFTER THE GOODS HAVE GONE ──
+           Last, and deliberately unable to fail the sale. By this line the
+           stock movement exists, the order exists and the customer is holding
+           the article; refusing here would not undo any of that, it would only
+           mean the day's count is short with no explanation.
+
+           So the result is put in the trace and the sale still succeeds. What
+           happens when no till is open is that the Z report says how many
+           sales had no movement — which is the honest failure mode of an
+           ADVISORY session (owner decision D-2, `TillPolicy::
+           sessionIsMandatory()`). */
+        $trace['till'] = $this->till->recordSale(
+            $idSalesPoint,
+            $idEmployee,
+            (int) ($trace['order']['id_order'] ?? 0),
+            (string) ($trace['order']['total'] ?? '0'),
+            $tender
+        );
 
         return [
             'ok' => true,

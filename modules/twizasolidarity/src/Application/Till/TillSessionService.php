@@ -1,0 +1,318 @@
+<?php
+/**
+ * TWIZA Solidarity — opening a drawer, closing it, and recording what went in.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  THE SERVICE DECIDES. THE CONTROLLER PARSES.                           │
+ * │                                                                        │
+ * │  The same rule SSP has had since its first write surface. Nothing here │
+ * │  trusts a request: the employee comes from the session, the point is   │
+ * │  re-read from the database, and the authorization is asked of          │
+ * │  `SalesPointAccessService` rather than re-derived.                     │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * WHY CLOSING RECOMPUTES THE EXPECTATION
+ *
+ * `close()` does not take an expected figure from the caller. It sums the
+ * session's own movements through `TillPolicy` at the moment of closing, and
+ * writes THAT beside the count. A screen that passed its own expectation would
+ * be reconciling against a number it displayed, which is not reconciliation.
+ *
+ * WHY A SALE THAT CANNOT BE RECORDED IS STILL A SALE
+ *
+ * `recordSale()` is called AFTER the goods have left the shelf. By then the
+ * stock movement exists, the order exists, and the customer is holding the
+ * article. Refusing to record the cash at that point would not undo any of
+ * that — it would only mean the drawer is short with no explanation. So every
+ * refusal here returns a reason and leaves the sale alone, and the Z report
+ * says how many sales had no movement. That is the honest failure mode for an
+ * ADVISORY session (owner decision D-2).
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Application\Till;
+
+use Twiza\Solidarity\Application\SalesPoint\SalesPointAccessService;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
+use Twiza\Solidarity\Domain\Till\TillMovementType;
+use Twiza\Solidarity\Domain\Till\TillPolicy;
+use Twiza\Solidarity\Domain\Till\TillSessionStatus;
+use Twiza\Solidarity\Infrastructure\Persistence\TillRepository;
+
+final class TillSessionService
+{
+    public const OK = 'ok';
+    public const REFUSED_NOT_AUTHORIZED = 'not_authorized';
+    public const REFUSED_ALREADY_OPEN = 'already_open';
+    public const REFUSED_NONE_OPEN = 'none_open';
+    public const REFUSED_BAD_AMOUNT = 'bad_amount';
+    public const REFUSED_REASON_REQUIRED = 'reason_required';
+    public const REFUSED_NOT_WRITTEN = 'not_written';
+
+    /** @var TillRepository */
+    private $repository;
+
+    /** @var SalesPointAccessService */
+    private $access;
+
+    public function __construct(?TillRepository $repository = null, ?SalesPointAccessService $access = null)
+    {
+        $this->repository = $repository ?: new TillRepository();
+        $this->access = $access ?: new SalesPointAccessService();
+    }
+
+    /**
+     * Open a drawer at a counter.
+     *
+     * @return array{ok: bool, status: string, message: string, id?: int}
+     */
+    public function open(int $salesPointId, int $employeeId, string $openingFloat): array
+    {
+        $verdict = $this->access->authorize($employeeId, $salesPointId,
+            SalesPointAuthorization::OPERATION_TILL);
+
+        if (!$verdict['allowed']) {
+            return self::refuse(self::REFUSED_NOT_AUTHORIZED,
+                'This employee is not authorized to open a till at that sales point.');
+        }
+
+        /* A float is counted, so it obeys the same rule as a closing count:
+           not negative, and a number. « −50 in the drawer » is somebody
+           typing a minus sign, and it would make every figure that follows
+           wrong by twice the amount. */
+        if (!TillPolicy::isCountable($openingFloat)) {
+            return self::refuse(self::REFUSED_BAD_AMOUNT,
+                'An opening float must be a number, and not a negative one.');
+        }
+
+        if ($this->repository->openFor($salesPointId) !== null) {
+            return self::refuse(self::REFUSED_ALREADY_OPEN,
+                'A till is already open at that sales point.');
+        }
+
+        /* Derived, not random: two clicks on the same button in the same
+           second are one intention, and the unique index turns the second
+           into a no-op rather than a second drawer. */
+        $key = 'till-open-' . $salesPointId . '-' . $employeeId . '-' . date('Y-m-d-H-i');
+
+        $existing = $this->repository->sessionByOperationKey($key);
+
+        if ($existing !== null) {
+            return ['ok' => true, 'status' => self::OK, 'message' => 'The till was already open.',
+                'id' => (int) $existing['id_ts_till_session']];
+        }
+
+        $id = $this->repository->open($salesPointId, $employeeId, $openingFloat, $key);
+
+        if ($id < 1) {
+            /* The unique index refused it, which on this table means somebody
+               else opened the same counter between the check above and this
+               line. That is not an error to log; it is the answer. */
+            return self::refuse(self::REFUSED_ALREADY_OPEN,
+                'A till is already open at that sales point.');
+        }
+
+        return ['ok' => true, 'status' => self::OK, 'message' => 'The till is open.', 'id' => $id];
+    }
+
+    /**
+     * Close it against a count.
+     *
+     * @return array{ok: bool, status: string, message: string, expected?: string,
+     *               counted?: string, difference?: string}
+     */
+    public function close(int $salesPointId, int $employeeId, string $counted, string $reason): array
+    {
+        $verdict = $this->access->authorize($employeeId, $salesPointId,
+            SalesPointAuthorization::OPERATION_TILL);
+
+        if (!$verdict['allowed']) {
+            return self::refuse(self::REFUSED_NOT_AUTHORIZED,
+                'This employee is not authorized to close a till at that sales point.');
+        }
+
+        if (!TillPolicy::isCountable($counted)) {
+            return self::refuse(self::REFUSED_BAD_AMOUNT,
+                'A count must be a number, and not a negative one.');
+        }
+
+        $session = $this->repository->openFor($salesPointId);
+
+        if ($session === null) {
+            return self::refuse(self::REFUSED_NONE_OPEN, 'No till is open at that sales point.');
+        }
+
+        /* THE EXPECTATION IS COMPUTED HERE, FROM THE SESSION'S OWN ROWS. */
+        $expected = TillPolicy::expectedAmount(
+            (string) $session['opening_float'],
+            $this->movementPairs((int) $session['id_ts_till_session'])
+        );
+
+        $difference = TillPolicy::difference($counted, $expected);
+
+        /* Any difference at all, in either direction. An over is not good
+           news — it means something was rung wrong — and a till that only
+           asked about shorts would teach cashiers that overs do not matter. */
+        if (TillPolicy::requiresReason($counted, $expected) && trim($reason) === '') {
+            return [
+                'ok' => false,
+                'status' => self::REFUSED_REASON_REQUIRED,
+                'message' => 'The drawer does not balance. Say why before closing it.',
+                'expected' => $expected,
+                'counted' => TillPolicy::normalise($counted),
+                'difference' => $difference,
+            ];
+        }
+
+        $done = $this->repository->close((int) $session['id_ts_till_session'], $employeeId,
+            $counted, $expected, $difference, trim($reason));
+
+        if (!$done) {
+            return self::refuse(self::REFUSED_NOT_WRITTEN, 'The till could not be closed.');
+        }
+
+        return [
+            'ok' => true,
+            'status' => self::OK,
+            'message' => 'The till is closed.',
+            'expected' => $expected,
+            'counted' => TillPolicy::normalise($counted),
+            'difference' => $difference,
+        ];
+    }
+
+    /**
+     * Record a counter sale against whatever drawer is open.
+     *
+     * Called after the sale completed. See the header: a refusal here never
+     * undoes a sale, it only means the day's count will be short by this
+     * amount with the Z report saying so.
+     *
+     * @return array{ok: bool, status: string, message: string, id?: int}
+     */
+    public function recordSale(
+        int $salesPointId,
+        int $employeeId,
+        int $idOrder,
+        string $amount,
+        ?string $tender = null,
+        string $method = 'cash'
+    ): array {
+        $session = $this->repository->openFor($salesPointId);
+
+        if ($session === null) {
+            return self::refuse(self::REFUSED_NONE_OPEN,
+                'No till was open, so this sale is not attached to one.');
+        }
+
+        if (!TillPolicy::isCountable($amount)) {
+            return self::refuse(self::REFUSED_BAD_AMOUNT, 'That is not an amount.');
+        }
+
+        $change = null;
+
+        if ($tender !== null && $tender !== '') {
+            if (!TillPolicy::tenderCovers($tender, $amount)) {
+                return self::refuse(self::REFUSED_BAD_AMOUNT,
+                    'What was handed over does not cover the price.');
+            }
+
+            $change = TillPolicy::changeDue($tender, $amount);
+        }
+
+        /* THE ORDER IS THE KEY. A sale is recorded once however many times
+           the caller retries, and a second attempt finds the first row. */
+        $key = 'till-sale-' . $idOrder;
+
+        $existing = $this->repository->movementByOperationKey($key);
+
+        if ($existing !== null) {
+            return ['ok' => true, 'status' => self::OK, 'message' => 'Already recorded.',
+                'id' => (int) $existing['id_ts_till_movement']];
+        }
+
+        $id = $this->repository->recordMovement(
+            (int) $session['id_ts_till_session'],
+            TillMovementType::SALE,
+            $amount,
+            $employeeId,
+            $key,
+            $idOrder,
+            $tender === '' ? null : $tender,
+            $change,
+            $method
+        );
+
+        if ($id < 1) {
+            return self::refuse(self::REFUSED_NOT_WRITTEN, 'The till movement could not be recorded.');
+        }
+
+        return ['ok' => true, 'status' => self::OK, 'message' => 'Recorded.', 'id' => $id];
+    }
+
+    /**
+     * What a Z report shows for the open session at a point.
+     *
+     * @return array<string, mixed>
+     */
+    public function report(int $salesPointId): array
+    {
+        $session = $this->repository->openFor($salesPointId);
+
+        if ($session === null) {
+            return ['open' => false];
+        }
+
+        $id = (int) $session['id_ts_till_session'];
+        $movements = $this->repository->movementsFor($id);
+
+        return [
+            'open' => true,
+            'id' => $id,
+            'opened_at' => (string) $session['opened_at'],
+            'opening_float' => TillPolicy::normalise((string) $session['opening_float']),
+            'movements' => $movements,
+            'movement_count' => count($movements),
+            'expected' => TillPolicy::expectedAmount(
+                (string) $session['opening_float'], $this->movementPairs($id)),
+        ];
+    }
+
+    /**
+     * The movements reduced to what the policy needs: a type and an amount.
+     *
+     * The policy is given nothing else on purpose — it must not be able to
+     * read an order total, a tender or a note and quietly start depending on
+     * one.
+     *
+     * @return array<int, array{type: string, amount: string}>
+     */
+    private function movementPairs(int $sessionId): array
+    {
+        $pairs = [];
+
+        foreach ($this->repository->movementsFor($sessionId) as $movement) {
+            $pairs[] = [
+                'type' => (string) $movement['movement_type'],
+                'amount' => (string) $movement['amount'],
+            ];
+        }
+
+        return $pairs;
+    }
+
+    /** @return array{ok: bool, status: string, message: string} */
+    private static function refuse(string $status, string $message): array
+    {
+        return ['ok' => false, 'status' => $status, 'message' => $message];
+    }
+
+    /** For a screen that wants to say what state a drawer is in. */
+    public static function statusLabels(): array
+    {
+        return TillSessionStatus::labels();
+    }
+}

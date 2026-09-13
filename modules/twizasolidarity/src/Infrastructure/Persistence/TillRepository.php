@@ -1,0 +1,324 @@
+<?php
+/**
+ * TWIZA Solidarity — reading and writing till sessions and their movements.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  THE UNIQUE INDEX IS THE ENFORCEMENT, NOT THIS CLASS.                  │
+ * │                                                                        │
+ * │  `open_point_key` carries the sales point id while a session is open   │
+ * │  and NULL once it closes, under `uq_ts_till_open_point`. So a second   │
+ * │  open drawer at one counter is refused by MySQL — a check in PHP can   │
+ * │  be raced by two cashiers pressing « open » in the same second, and    │
+ * │  the losing one would get a session nobody could reconcile.            │
+ * │                                                                        │
+ * │  `openFor()` below is a CONVENIENCE for screens. It is never the       │
+ * │  protection.                                                           │
+ * └────────────────────────────────────────────────────────────────────────┘
+ *
+ * MONEY LEAVES HERE AS A STRING AND ARRIVES AS ONE. `DECIMAL(20,6)` comes
+ * back from MySQL as a string already; nothing in this file casts one to a
+ * float on the way past, because `TillPolicy` compares amounts by identity as
+ * well as by value and a round trip through a float loses that.
+ *
+ * @license Proprietary
+ */
+
+declare(strict_types=1);
+
+namespace Twiza\Solidarity\Infrastructure\Persistence;
+
+use Twiza\Solidarity\Domain\Till\TillMovementType;
+use Twiza\Solidarity\Domain\Till\TillPolicy;
+use Twiza\Solidarity\Domain\Till\TillSessionStatus;
+
+final class TillRepository
+{
+    public const SESSION_TABLE = 'ts_till_session';
+    public const MOVEMENT_TABLE = 'ts_till_movement';
+
+    /** @var \Db */
+    private $db;
+
+    public function __construct(?\Db $db = null)
+    {
+        $this->db = $db ?? \Db::getInstance();
+    }
+
+    /* ── reading ──────────────────────────────────────────────────────── */
+
+    /**
+     * The open session at a point, or null.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function openFor(int $salesPointId): ?array
+    {
+        if ($salesPointId < 1) {
+            return null;
+        }
+
+        $row = $this->db->getRow(
+            'SELECT * FROM `' . _DB_PREFIX_ . self::SESSION_TABLE . '`
+              WHERE `id_ts_sales_point` = ' . $salesPointId . '
+                AND `session_status` = \'' . pSQL(TillSessionStatus::OPEN) . '\''
+        );
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function find(int $id): ?array
+    {
+        if ($id < 1) {
+            return null;
+        }
+
+        $row = $this->db->getRow(
+            'SELECT * FROM `' . _DB_PREFIX_ . self::SESSION_TABLE . '`
+              WHERE `id_ts_till_session` = ' . $id
+        );
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
+    /**
+     * The movements of one session, oldest first.
+     *
+     * Oldest first because a Z report is read down the page in the order the
+     * day happened, and because `TillPolicy::expectedAmount()` sums them in
+     * whatever order it is given — the order is for the reader, not the sum.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function movementsFor(int $sessionId): array
+    {
+        if ($sessionId < 1) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT * FROM `' . _DB_PREFIX_ . self::MOVEMENT_TABLE . '`
+              WHERE `id_ts_till_session` = ' . $sessionId . '
+              ORDER BY `occurred_at` ASC, `id_ts_till_movement` ASC'
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * Sessions at a point, newest first, for the list a screen shows.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recentFor(int $salesPointId, int $limit = 20): array
+    {
+        if ($salesPointId < 1) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT s.*,
+                    CONCAT(o.`firstname`, \' \', o.`lastname`) AS `opened_by`,
+                    CONCAT(c.`firstname`, \' \', c.`lastname`) AS `closed_by`,
+                    (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::MOVEMENT_TABLE . '` m
+                      WHERE m.`id_ts_till_session` = s.`id_ts_till_session`) AS `movement_count`
+               FROM `' . _DB_PREFIX_ . self::SESSION_TABLE . '` s
+               LEFT JOIN `' . _DB_PREFIX_ . 'employee` o ON o.`id_employee` = s.`opened_by_employee`
+               LEFT JOIN `' . _DB_PREFIX_ . 'employee` c ON c.`id_employee` = s.`closed_by_employee`
+              WHERE s.`id_ts_sales_point` = ' . $salesPointId . '
+              ORDER BY s.`opened_at` DESC
+              LIMIT ' . max(1, min(100, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /** Has this operation key already been used for a session? */
+    public function sessionByOperationKey(string $key): ?array
+    {
+        if ($key === '') {
+            return null;
+        }
+
+        $row = $this->db->getRow(
+            'SELECT * FROM `' . _DB_PREFIX_ . self::SESSION_TABLE . '`
+              WHERE `operation_key` = \'' . pSQL($key) . '\''
+        );
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
+    /** And for a movement? */
+    public function movementByOperationKey(string $key): ?array
+    {
+        if ($key === '') {
+            return null;
+        }
+
+        $row = $this->db->getRow(
+            'SELECT * FROM `' . _DB_PREFIX_ . self::MOVEMENT_TABLE . '`
+              WHERE `operation_key` = \'' . pSQL($key) . '\''
+        );
+
+        return is_array($row) && $row !== [] ? $row : null;
+    }
+
+    /* ── writing ──────────────────────────────────────────────────────── */
+
+    /**
+     * Open a drawer.
+     *
+     * Returns the new id, or 0 when the insert was refused — which on this
+     * table almost always means the unique index caught a second open session
+     * at the same point. The caller reads that as « somebody else has it »,
+     * not as a database error, because that is what it is.
+     */
+    public function open(int $salesPointId, int $employeeId, string $openingFloat, string $operationKey): int
+    {
+        if ($salesPointId < 1 || $employeeId < 1 || $operationKey === '') {
+            return 0;
+        }
+
+        $now = date('Y-m-d H:i:s');
+
+        $ok = $this->db->insert(self::SESSION_TABLE, [
+            'id_ts_sales_point' => $salesPointId,
+            'session_status' => pSQL(TillSessionStatus::OPEN),
+            'opening_float' => pSQL(TillPolicy::normalise($openingFloat)),
+            'opened_by_employee' => $employeeId,
+            'opened_at' => pSQL($now),
+            /* The point id WHILE OPEN, so the unique index bites. */
+            'open_point_key' => pSQL((string) $salesPointId),
+            'operation_key' => pSQL($operationKey),
+            'created_at' => pSQL($now),
+            'updated_at' => pSQL($now),
+        ], false, true, \Db::INSERT_IGNORE);
+
+        return $ok ? (int) $this->db->Insert_ID() : 0;
+    }
+
+    /**
+     * Close it, with everything the count produced.
+     *
+     * `open_point_key` goes to NULL in the same statement that sets the
+     * status, so the index releases the point at the instant the drawer does.
+     * Two statements would leave a window in which the counter has no open
+     * session and cannot be opened either.
+     */
+    public function close(
+        int $sessionId,
+        int $employeeId,
+        string $counted,
+        string $expected,
+        string $difference,
+        string $reason
+    ): bool {
+        if ($sessionId < 1 || $employeeId < 1) {
+            return false;
+        }
+
+        $now = date('Y-m-d H:i:s');
+
+        return (bool) $this->db->execute(
+            'UPDATE `' . _DB_PREFIX_ . self::SESSION_TABLE . '`
+                SET `session_status` = \'' . pSQL(TillSessionStatus::CLOSED) . '\',
+                    `counted_amount` = \'' . pSQL(TillPolicy::normalise($counted)) . '\',
+                    `expected_amount` = \'' . pSQL(TillPolicy::normalise($expected)) . '\',
+                    `difference` = \'' . pSQL(TillPolicy::normalise($difference)) . '\',
+                    `difference_reason` = ' . ($reason === '' ? 'NULL' : '\'' . pSQL($reason) . '\'') . ',
+                    `closed_by_employee` = ' . $employeeId . ',
+                    `closed_at` = \'' . pSQL($now) . '\',
+                    `open_point_key` = NULL,
+                    `updated_at` = \'' . pSQL($now) . '\'
+              WHERE `id_ts_till_session` = ' . $sessionId . '
+                AND `session_status` = \'' . pSQL(TillSessionStatus::OPEN) . '\''
+        );
+    }
+
+    /**
+     * Record a movement against an open session.
+     *
+     * `INSERT IGNORE` on a unique operation key: a retried sale must not
+     * produce a second row, and the caller finds the first one by asking
+     * `movementByOperationKey()` rather than by counting affected rows.
+     */
+    public function recordMovement(
+        int $sessionId,
+        string $type,
+        string $amount,
+        int $employeeId,
+        string $operationKey,
+        ?int $idOrder = null,
+        ?string $tender = null,
+        ?string $change = null,
+        string $method = 'cash',
+        string $note = ''
+    ): int {
+        if ($sessionId < 1 || $employeeId < 1 || $operationKey === '') {
+            return 0;
+        }
+
+        if (!TillMovementType::isValid($type)) {
+            return 0;
+        }
+
+        $now = date('Y-m-d H:i:s');
+
+        $fields = [
+            'id_ts_till_session' => $sessionId,
+            'movement_type' => pSQL($type),
+            'amount' => pSQL(TillPolicy::normalise($amount)),
+            'payment_method' => pSQL($method),
+            'recorded_by_employee' => $employeeId,
+            'occurred_at' => pSQL($now),
+            'operation_key' => pSQL($operationKey),
+            'created_at' => pSQL($now),
+        ];
+
+        /* ABSENT AND ZERO STAY DISTINCT. A sale rung before the screen asked
+           for a tender has neither figure, and writing 0.000000 would claim a
+           customer handed over nothing and got nothing back. */
+        if ($idOrder !== null && $idOrder > 0) {
+            $fields['id_order'] = $idOrder;
+        }
+
+        if ($tender !== null) {
+            $fields['tender_amount'] = pSQL(TillPolicy::normalise($tender));
+        }
+
+        if ($change !== null) {
+            $fields['change_amount'] = pSQL(TillPolicy::normalise($change));
+        }
+
+        if ($note !== '') {
+            $fields['note'] = pSQL($note);
+        }
+
+        $ok = $this->db->insert(self::MOVEMENT_TABLE, $fields, false, true, \Db::INSERT_IGNORE);
+
+        return $ok ? (int) $this->db->Insert_ID() : 0;
+    }
+
+    /* ── counting, for screens and diagnostics ────────────────────────── */
+
+    public function countOpen(): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::SESSION_TABLE . '`
+              WHERE `session_status` = \'' . pSQL(TillSessionStatus::OPEN) . '\''
+        );
+    }
+
+    /** Counter sales that named no session at all — the advisory cost. */
+    public function unattachedCounterSales(): int
+    {
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'orders` o
+               JOIN `' . _DB_PREFIX_ . 'ts_cart_context` c ON c.`id_cart` = o.`id_cart`
+              WHERE c.`sales_channel` = \'pos_counter\'
+                AND NOT EXISTS (
+                    SELECT 1 FROM `' . _DB_PREFIX_ . self::MOVEMENT_TABLE . '` m
+                     WHERE m.`id_order` = o.`id_order`)'
+        );
+    }
+}

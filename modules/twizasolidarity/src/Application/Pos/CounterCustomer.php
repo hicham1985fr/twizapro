@@ -36,6 +36,8 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Pos;
 
+use Twiza\Solidarity\Domain\Till\TillPolicy;
+
 final class CounterCustomer
 {
     /** Recognisable at a glance in a list of real customers. */
@@ -276,6 +278,17 @@ final class CounterCustomer
             return ['message' => 'The order was not created from the counter cart.'];
         }
 
-        return ['id_order' => $idOrder, 'id_cart' => (int) $cart->id];
+        /* ── THE TOTAL, FIXED AS A STRING AT THE BOUNDARY ──
+           `getOrderTotal()` returns a float and `validateOrder()` demands one,
+           so the amount is a float for exactly as long as PrestaShop's API
+           requires and not one line longer. It leaves here as a scale-6
+           string, and the till never reads it back out of `orders` — a drawer
+           reconciling against a figure PrestaShop recomputed would be
+           reconciling against the same number twice (`TillPolicy`'s header). */
+        return [
+            'id_order' => $idOrder,
+            'id_cart' => (int) $cart->id,
+            'total' => TillPolicy::normalise((string) $cart->getOrderTotal(true, \Cart::BOTH)),
+        ];
     }
 }

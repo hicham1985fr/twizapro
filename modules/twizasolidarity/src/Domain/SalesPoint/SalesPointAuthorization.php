@@ -70,11 +70,36 @@ final class SalesPointAuthorization
      */
     public const OPERATION_SELL = 'sales_point:sell';
 
+    /**
+     * Open a till and close it.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  NAMED SEPARATELY, BUT NOT YET GRANTED SEPARATELY.             │
+     * │                                                                │
+     * │  A grant is one row per (employee, point) and `permits()`       │
+     * │  returns that single boolean: an authorization covers EVERY     │
+     * │  operation in this list. So today, anybody who may sell at a    │
+     * │  counter may also open and close its drawer.                    │
+     * │                                                                │
+     * │  The operation exists anyway, for two reasons that do not wait  │
+     * │  on per-operation grants. It makes every refusal name the act   │
+     * │  it refused rather than saying « not authorized here », and it  │
+     * │  is the seam a per-operation grant would use — the column to    │
+     * │  add is on `ts_sales_point_user`, not a new concept.            │
+     * │                                                                │
+     * │  Why it would be worth adding: a shift can have three people    │
+     * │  ringing sales and one responsible for the float, and today     │
+     * │  all four are answerable for a count only one of them made.     │
+     * └────────────────────────────────────────────────────────────────┘
+     */
+    public const OPERATION_TILL = 'sales_point:till';
+
     /** @return string[] */
     public static function operations(): array
     {
         return [self::OPERATION_VIEW, self::OPERATION_RECEIVE_START,
-            self::OPERATION_RECEIVE_COMPLETE, self::OPERATION_SELL];
+            self::OPERATION_RECEIVE_COMPLETE, self::OPERATION_SELL,
+            self::OPERATION_TILL];
     }
 
     public static function isOperation(?string $operation): bool

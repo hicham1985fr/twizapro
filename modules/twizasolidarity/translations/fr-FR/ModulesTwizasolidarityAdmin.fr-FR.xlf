@@ -10732,6 +10732,11 @@
         <source>Cash taken out</source>
         <target>Espèces retirées</target>
       </trans-unit>
+    
+      <trans-unit id="777fa0b238eaf32d4ac17c52cda54cccf1bb19c4" resname="An authorization lets one employee work in one building: see what is there, open and close a receiving session, sell over the counter, and open and close the till. One grant covers all of them. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.">
+        <source>An authorization lets one employee work in one building: see what is there, open and close a receiving session, sell over the counter, and open and close the till. One grant covers all of them. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.</source>
+        <target>Une habilitation permet à un employé de travailler dans un bâtiment : voir ce qui s’y trouve, ouvrir et clore une session de réception, vendre au comptoir, et ouvrir et clore la caisse. Une seule habilitation couvre tout cela. Ce n’est pas un intitulé de poste — un profil dit quel genre de travail on fait, ceci dit où on peut le faire.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

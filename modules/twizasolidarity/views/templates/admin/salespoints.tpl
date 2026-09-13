@@ -577,7 +577,7 @@
     </div>
 
     <p class="ts-intro">
-      {l s='An authorization lets one employee work in one building: see what is there, open and close a receiving session, and sell over the counter. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.' d='Modules.Twizasolidarity.Admin'}
+      {l s='An authorization lets one employee work in one building: see what is there, open and close a receiving session, sell over the counter, and open and close the till. One grant covers all of them. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.' d='Modules.Twizasolidarity.Admin'}
     </p>
 
     {if $ts_edit.can_sell_in_store && $ts_edit_operators|@count == 0}

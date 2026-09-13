@@ -37388,10 +37388,19 @@ function (TestRunner $r) use ($moduleDir) {
        stock — was not in the list, so the counter asked only « is somebody
        signed in » and « may this POINT sell in store ». Neither of those is
        « may THIS PERSON sell HERE ». */
+    /* POS-CASH-1 adds the fifth, `sales_point:till`. It is NAMED separately
+       so a refusal says which act it refused and so a per-operation grant has
+       a seam to use — but `permits()` still returns one boolean per pair, so
+       today one grant covers all five. The domain says so in its own words. */
     $r->assertSame(
         ['sales_point:view', 'sales_point:receive_start',
-            'sales_point:receive_complete', 'sales_point:sell'],
-        $A::operations(), 'the four operations an authorization covers');
+            'sales_point:receive_complete', 'sales_point:sell', 'sales_point:till'],
+        $A::operations(), 'the five operations an authorization covers');
+
+    $r->assert($A::permits(7, 3, $A::OPERATION_TILL, true, true),
+        'one grant covers the till as well');
+    $r->assert(!$A::permits(7, 3, $A::OPERATION_TILL, false, true),
+        'and an ungranted employee opens nothing');
 
     $r->assert($A::isOperation($A::OPERATION_SELL), 'selling is one of them');
     $r->assert(!$A::isOperation('sales_point:refund'), 'and an invented one is not');
@@ -37643,4 +37652,155 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     $r->assertSame([], $missing, 'every word on the sales-point screen is translated');
+});$r->test('921. A drawer has two states, four movements, and one arithmetic', function (TestRunner $r) use ($moduleDir) {
+    $S = 'Twiza\Solidarity\Domain\Till\TillSessionStatus';
+    $T = 'Twiza\Solidarity\Domain\Till\TillMovementType';
+    $P = 'Twiza\Solidarity\Domain\Till\TillPolicy';
+
+    /* ── 1. TWO STATES, ONE TRANSITION ──────────────────────────────────
+       A session that closes 20 short is CLOSED, not « disputed ». Making a
+       difference into a state would leave a drawer open in the database while
+       it is shut in the shop. */
+    $r->assertSame(['open', 'closed'], $S::all(), 'two states and no third');
+    $r->assert($S::mayTransition($S::OPEN, $S::CLOSED), 'open closes');
+    $r->assert(!$S::mayTransition($S::CLOSED, $S::OPEN), 'and closed never reopens');
+    $r->assert(!$S::mayTransition($S::OPEN, $S::OPEN), 'nor opens twice');
+    $r->assert($S::acceptsMovements($S::OPEN), 'an open drawer takes movements');
+    $r->assert(!$S::acceptsMovements($S::CLOSED),
+        'a closed one does not — that would change a figure somebody signed for');
+
+    /* ── 2. THE SIGN IS THE TYPE'S, NEVER THE AMOUNT'S ──────────────────
+       P12's rule, and here it decides whether a Z report can be quietly
+       wrong: a negative amount on a sale would behave as a refund. */
+    $r->assertSame(['sale', 'refund', 'pay_in', 'pay_out'], $T::all(), 'four kinds');
+    $r->assertSame(['sale'], $T::recordable(),
+        'and only one is writable today — the rest are vocabulary before the door');
+
+    $r->assert($T::isInward($T::SALE) && $T::isInward($T::PAY_IN), 'two go in');
+    $r->assert($T::isOutward($T::REFUND) && $T::isOutward($T::PAY_OUT), 'two go out');
+
+    foreach ($T::all() as $type) {
+        $r->assert($T::isInward($type) !== $T::isOutward($type),
+            $type . ' goes exactly one way');
+    }
+
+    /* ── 3. THE ARITHMETIC ──────────────────────────────────────────────
+       Scale-6 strings, bcmath, and the sum is over the till's OWN rows. */
+    $movements = [
+        ['type' => $T::SALE, 'amount' => '500'],
+        ['type' => $T::SALE, 'amount' => '1880'],
+        ['type' => $T::SALE, 'amount' => '75'],
+    ];
+
+    $r->assertSame('2655.000000', $P::expectedAmount('200', $movements),
+        'float plus three sales');
+
+    $r->assertSame('1655.000000', $P::expectedAmount('200',
+        array_merge($movements, [['type' => $T::PAY_OUT, 'amount' => '1000']])),
+        'and a pay-out comes back off');
+
+    /* A type with no direction THROWS rather than being skipped: a drawer
+       that guessed would be wrong in a way no report could show. */
+    $threw = false;
+
+    try {
+        $P::expectedAmount('0', [['type' => 'invented', 'amount' => '1']]);
+    } catch (\DomainException $e) {
+        $threw = true;
+    }
+
+    $r->assert($threw, 'a movement type with no direction throws');
+
+    /* ── 4. THE DIFFERENCE, AND ITS SIGN ────────────────────────────────
+       The one figure in this module allowed to be negative, because here the
+       sign is the fact. */
+    $r->assertSame('-20.000000', $P::difference('2635', '2655'), 'a short reads negative');
+    $r->assertSame('20.000000', $P::difference('2675', '2655'), 'an over reads positive');
+    $r->assertSame('0.000000', $P::difference('2655', '2655'), 'and a balance is zero');
+
+    /* ── 5. AN OVER ASKS FOR A REASON TOO ───────────────────────────────
+       An over is not good news — it means something was rung wrong — and a
+       till that only asked about shorts would teach cashiers that overs do
+       not matter. A mutation flipping this to shorts-only survived until
+       this assertion existed. */
+    $r->assert($P::requiresReason('2635', '2655'), 'a short needs a reason');
+    $r->assert($P::requiresReason('2675', '2655'), 'AND SO DOES AN OVER');
+    $r->assert(!$P::requiresReason('2655', '2655'), 'a balanced drawer does not');
+
+    /* ── 6. A TENDER IS NOT A PART PAYMENT ──────────────────────────────
+       Less than the price is not a tender; this module has no word for a part
+       payment and accepting one would put a drawer figure in the ledger that
+       no sale explains. */
+    $r->assert($P::tenderCovers('500', '500'), 'exact money covers it');
+    $r->assert($P::tenderCovers('1000', '500'), 'and more does');
+    $r->assert(!$P::tenderCovers('400', '500'), 'less does not');
+    $r->assert(!$P::tenderCovers('-5', '500'), 'and neither does a negative');
+    $r->assertSame('500.000000', $P::changeDue('1000', '500'), 'change is the difference');
+    $r->assertSame('0.000000', $P::changeDue('500', '500'), 'and exact money returns none');
+
+    /* ── 7. WHAT A PERSON COULD HAVE COUNTED ────────────────────────────
+       A negative count is not a short drawer — a short drawer is a small
+       count against a larger expectation — it is somebody typing a minus
+       sign, and it would make the difference wrong in magnitude AND sign. */
+    $r->assert($P::isCountable('0'), 'an empty drawer is countable');
+    $r->assert($P::isCountable('1234.50'), 'so is a full one');
+    $r->assert(!$P::isCountable('-1'), 'a negative count is not');
+    $r->assert(!$P::isCountable('abc'), 'nor is a word');
+    $r->assert(!$P::isCountable(''), 'nor is nothing');
+
+    /* ── 8. ONE SPELLING PER AMOUNT ─────────────────────────────────────
+       P12 compares amounts by identity as well as by value. */
+    $r->assertSame($P::normalise('500'), $P::normalise('500.0'), 'one string for one amount');
+    $r->assertSame($P::normalise('500'), $P::normalise('500.000000'), 'however it was written');
+
+    /* ── 9. ADVISORY, AND SAID OUT LOUD ─────────────────────────────────
+       Owner decision D-2. Flipping it must be deliberate, so the current
+       answer is asserted rather than left for somebody to discover. */
+    $r->assert(!$P::sessionIsMandatory(),
+        'the session is ADVISORY: a counter with no open drawer still sells');
+
+    /* ── 10. THE TILL CANNOT FAIL A SALE ────────────────────────────────
+       `recordSale()` is called after the goods have left the shelf. Refusing
+       there would not undo the stock movement, the order, or the customer
+       holding the article — it would only mean the count is short with no
+       explanation. A mutation that dropped the result off the trace survived
+       until this assertion existed. */
+    $pos = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/PosSaleService.php'));
+
+    $body = php_method_body($pos, 'complete');
+
+    $r->assert(strpos($body, "\$trace['till'] = \$this->till->recordSale(") !== false,
+        'the sale records the till movement into its trace');
+
+    $at = strpos($body, 'recordSale(');
+    $handover = strpos($body, "\$trace['handover']");
+
+    $r->assert($at !== false && $handover !== false && $handover < $at,
+        'and does it AFTER the handover, never before');
+
+    $tail = substr($body, (int) $at);
+
+    $r->assert(strpos($tail, 'return self::refuse') === false,
+        'no refusal follows it — the till never fails a sale that already happened');
+
+    /* ── 11. THE TOTAL IS FIXED AT THE BOUNDARY ─────────────────────────
+       `getOrderTotal()` and `validateOrder()` are both float by PrestaShop's
+       API. The amount is a float for exactly that long: `CounterCustomer`
+       returns it normalised, and the till never reads it back out of
+       `orders`. */
+    $counter = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/CounterCustomer.php'));
+
+    $r->assert(strpos($counter, 'TillPolicy::normalise') !== false,
+        'the order total leaves CounterCustomer as a scale-6 string');
+
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/TillRepository.php'));
+
+    $r->assert(preg_match('/\(float\)|\(double\)|floatval\s*\(/', $repository) !== 1,
+        'and the repository casts nothing to float on the way past');
+
+    $r->assert(strpos($repository, 'total_paid') === false,
+        'nor does it read the order total back');
 });exit($r->summary());
