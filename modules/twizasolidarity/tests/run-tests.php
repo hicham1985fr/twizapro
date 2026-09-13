@@ -36743,4 +36743,61 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assertSame([], $frenchOffenders,
         'no French target hard-codes a plural a count of one would contradict');
+
+    /* ── THE HALF THIS TEST MISSED THE FIRST TIME ──
+       Scanning the catalogue finds `%n% دفعة`, and finds nothing at all when
+       the number and the noun are SEPARATE — `{$n|intval} {l s='prov.'}` in a
+       template, with the catalogue holding only « إقليم ».
+
+       The geography screen printed « 9 إقليم » and « 2 إقليم » a hundred
+       times over while this test passed. A check that looks in one place for
+       a defect that lives in two is a check that reports the half it can see. */
+    $besideANumber = [];
+
+    foreach ((array) glob($moduleDir . '/views/templates/{admin,front}/*.tpl', GLOB_BRACE) as $path) {
+        $template = (string) file_get_contents($path);
+
+        /* A number, then a translated label, with only whitespace between. */
+        if (preg_match_all("/\|intval\}\s*\{l s='((?:[^'\\\\]|\\\\.)*)'/", $template, $m) === 0) {
+            continue;
+        }
+
+        foreach (array_unique($m[1]) as $source) {
+            $besideANumber[stripslashes($source)] = basename($path);
+        }
+    }
+
+    $r->assert($besideANumber !== [], 'some labels do sit beside a number');
+
+    $nounsAlone = 'وحدة|دفعة|موقع|نقطة|منتج|عرض|يوم|أيام|تعاونية|سلعة|سطر|طلب|صنف|جهة|إقليم|مدينة|صفحة';
+    $bare = [];
+
+    foreach (['ModulesTwizasolidarityAdmin.ar-SA.xlf', 'ModulesTwizasolidarityShop.ar-SA.xlf'] as $file) {
+        $path = $moduleDir . '/translations/ar-SA/' . $file;
+
+        if (!is_file($path)) { continue; }
+
+        $document = new DOMDocument();
+        $document->load($path);
+
+        foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+            $source = $unit->getElementsByTagName('source')->item(0);
+            $target = $unit->getElementsByTagName('target')->item(0);
+
+            if ($source === null || $target === null) { continue; }
+            if (!isset($besideANumber[trim($source->textContent)])) { continue; }
+
+            /* A label that FOLLOWS a number must not be a bare counted noun:
+               « 9 إقليم » is wrong, « 9 من الأقاليم » is right whatever the
+               number turns out to be. */
+            if (preg_match('/^(' . $nounsAlone . ')$/u', trim($target->textContent)) === 1) {
+                $bare[] = $besideANumber[trim($source->textContent)]
+                    . ': « ' . trim($source->textContent) . ' » → « '
+                    . trim($target->textContent) . ' »';
+            }
+        }
+    }
+
+    $r->assertSame([], $bare,
+        'no Arabic label placed after a number is a bare counted noun');
 });exit($r->summary());

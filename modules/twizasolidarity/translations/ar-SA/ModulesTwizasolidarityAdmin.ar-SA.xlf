@@ -439,15 +439,15 @@
       </trans-unit>
       <trans-unit id="b87ea157d1520ad95e60e839b9dd82ce62a202ea" resname="coop.">
         <source>coop.</source>
-        <target>تعاونية</target>
+        <target>من التعاونيات</target>
       </trans-unit>
       <trans-unit id="63ebe3f69c5c757da6e36d3920537146dc407f6b" resname="prov.">
         <source>prov.</source>
-        <target>إقليم</target>
+        <target>من الأقاليم</target>
       </trans-unit>
       <trans-unit id="7dabe30eba211b803662f3a2c48133024bb4aa18" resname="cities">
         <source>cities</source>
-        <target>مدينة</target>
+        <target>من المدن</target>
       </trans-unit>
       <trans-unit id="150031def5f32d3795033b4729fa128d3c871cb4" resname="Add a region">
         <source>Add a region</source>
@@ -1719,7 +1719,7 @@
       </trans-unit>
       <trans-unit id="5548ae4f34cbb6e30414532924e2088d915b460f" resname="days">
         <source>days</source>
-        <target>أيام</target>
+        <target>من الأيام</target>
       </trans-unit>
       <trans-unit id="9454c7ed5411f7fa79ff2a4764619fd5d0ed04e2" resname="There is no delete action for an offer. Archiving keeps the record and its price history, which stock batches and settlements will depend on.">
         <source>There is no delete action for an offer. Archiving keeps the record and its price history, which stock batches and settlements will depend on.</source>

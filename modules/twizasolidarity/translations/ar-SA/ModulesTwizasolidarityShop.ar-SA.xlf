@@ -287,7 +287,7 @@
       </trans-unit>
       <trans-unit id="5548ae4f34cbb6e30414532924e2088d915b460f" resname="days">
         <source>days</source>
-        <target>أيام</target>
+        <target>من الأيام</target>
       </trans-unit>
       <trans-unit id="6e5203b7a6ba67c78b1247cfb14ea3d1e95e8c61" resname="Order quantity">
         <source>Order quantity</source>
