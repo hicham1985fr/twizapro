@@ -38030,8 +38030,48 @@ function (TestRunner $r) use ($moduleDir) {
         && strpos($till, '`change_amount` IS NOT NULL') !== false,
         'and judges only the rows that carry both — absent is not zero');
 
+    /* ── 10. AND THE CHANGE IS SAID OUT LOUD ──────────────────────────
+       `changeDue()` computed it and `recordMovement()` wrote it into the row,
+       and the cashier — holding the customer's note — was told « sold » and
+       nothing else. The one number they need in the next two seconds was in
+       the database and not on the screen. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Till/TillSessionService.php'));
+
+    $r->assert(strpos($service, "'change' => \$change") !== false,
+        'recordSale returns what goes back across the counter');
+
+    /* A RETRY REPEATS THE FIRST ANSWER. Recomputing on a re-post would let
+       one handover hand back two different amounts. */
+    $r->assert(strpos($service, "\$existing['change_amount']") !== false,
+        'and a retried sale repeats the figure the first attempt wrote');
+
+    $controller = (string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsPosController.php');
+
+    $r->assertSame(3, substr_count($controller, '$this->changeSentence($result)'),
+        'all three sale surfaces say it');
+    $r->assert(strpos($controller, 'Give back: %1$s') !== false,
+        'in the words a cashier acts on');
+
+    /* SILENT WHERE SILENCE IS THE TRUTH: no drawer, no tender, or a movement
+       the till refused. Absent is not zero here either. */
+    $r->assert(strpos($controller, "if (\$change === null) {") !== false,
+        'and says nothing when no tender was recorded');
+    $r->assert(strpos($controller, "empty(\$till['ok'])") !== false,
+        'nor when the till refused the movement');
+
+    /* EXACT MONEY IS SAID. « 0.00 » as a change line is noise, but silence
+       would read the same as the three cases above. */
+    $r->assert(strpos($controller, 'Exact money — no change.') !== false,
+        'exact money is stated rather than passed over');
+
+    /* The comparison is string identity, which `normalise()` guarantees —
+       not a float compare against 0. */
+    $r->assert(strpos($controller, "TillPolicy::normalise((string) \$change) === TillPolicy::normalise('0')") !== false,
+        'and zero is recognised by one spelling per amount');
     /* ── 9. EVERY NEW STRING SHIPS IN BOTH LANGUAGES ─────────────────── */
-    foreach (['To collect', 'Each', 'Line total',
+    foreach (['To collect', 'Each', 'Line total', 'Give back: %1$s', 'Exact money — no change.',
               'Prices come from PrestaShop, for one article, tax included. This module computes no price and no tax — it asks, and shows the answer.',
               'PrestaShop could not price every line. The lines marked — are not in this total, so do not collect it as it stands.'] as $string) {
         foreach (['fr-FR', 'ar-SA'] as $locale) {

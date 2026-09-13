@@ -10944,6 +10944,14 @@
         <source>A counter order whose lines do not add up to its own goods total</source>
         <target>Une commande au comptoir dont les lignes ne totalisent pas son propre total marchandise</target>
       </trans-unit>
+      <trans-unit id="bc495d6280e4be71d0893159991d69fe3597659b" resname="Exact money — no change.">
+        <source>Exact money — no change.</source>
+        <target>Compte juste — pas de monnaie à rendre.</target>
+      </trans-unit>
+      <trans-unit id="764896f125f8852dd575198ff0eea3f6a1ef33eb" resname="Give back: %1$s">
+        <source>Give back: %1$s</source>
+        <target>À rendre : %1$s</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

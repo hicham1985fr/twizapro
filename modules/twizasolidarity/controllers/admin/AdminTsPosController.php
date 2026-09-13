@@ -6,8 +6,9 @@
  * │  A SCREEN FOR SOMEBODY STANDING UP, WITH A CUSTOMER WAITING.           │
  * │                                                                        │
  * │  Every other tab in this module is for an employee sitting down with   │
- * │  time to read. This one is not: the shelf is a list of big buttons,    │
- * │  the quantity defaults to one, and the confirmation is a single line.  │
+ * │  time to read. This one is not: the shelf is a table grouped by        │
+ * │  category, the quantity defaults to one, and the confirmation is one   │
+ * │  line that ends with the change to give back.                          │
  * └────────────────────────────────────────────────────────────────────────┘
  *
  * WHAT THE SHELF SHOWS, AND WHY IT IS NOT THE CATALOGUE
@@ -18,13 +19,20 @@
  * shop and 15 of them sellable; the four in quarantine do not appear, because
  * a cashier offered 19 would sell the fourth of them and find out afterwards.
  *
- * NO PAYMENT, STATED ON THE SCREEN
+ * WHAT THIS SCREEN SAYS ABOUT MONEY, AND WHEN
  *
- * The owner's instruction is that payment stays outside the module for now.
- * A POS that showed a total and a « paid » button while recording no payment
- * would be the most misleading screen in the module, so the screen says what
- * it does: goods handed over, money taken at the counter and recorded nowhere
- * here. The amount is shown as the order's value, labelled as such.
+ * This header read « NO PAYMENT, STATED ON THE SCREEN » until POS-CASH-2, and
+ * that was true for as long as the module recorded none. It records a tender
+ * against an open drawer now, and shows what to collect — from PrestaShop's
+ * own pricing, through `CounterQuote`, which this controller asks and never
+ * second-guesses.
+ *
+ * The rule the old sentence was protecting is unchanged and still binding: a
+ * « paid » button would be the most misleading thing on this page, because a
+ * tender is not a settlement. So every figure about money is drawn in the
+ * case where it is true — the amount to collect beside the tender box only
+ * while a drawer is open — and the copy names BOTH cases rather than the
+ * comfortable one.
  *
  * `$this->table` IS A LITERAL, AND ASSIGNED BEFORE THE PARENT — same reason as
  * every other view controller in this module (ADR-204).
@@ -238,6 +246,87 @@ class AdminTsPosController extends ModuleAdminController
         );
     }
 
+    /**
+     * What goes back across the counter, said out loud.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THE MODULE COMPUTED THIS AND THEN KEPT IT TO ITSELF.              │
+     * │                                                                    │
+     * │  `TillPolicy::changeDue()` worked it out and `recordMovement()`    │
+     * │  wrote it into the row, and the cashier — standing in front of the │
+     * │  customer with a note in their hand — was told « sold » and        │
+     * │  nothing else. The one number they need in the next two seconds    │
+     * │  was in the database and not on the screen.                        │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * SILENT IN THREE CASES, AND EACH FOR ITS OWN REASON
+     *
+     *   · No drawer was open — there is no movement, and the tender box was
+     *     not drawn in the first place.
+     *   · The cashier recorded no tender — absent is not zero, so this must
+     *     not announce change of nothing.
+     *   · The till refused the movement — the sale still stands (the goods
+     *     are across the counter), and a change figure from a handover that
+     *     was not recorded would be a number nobody could reconcile.
+     *
+     * EXACT MONEY IS SAID, NOT PASSED OVER. « 0.00 » as a change line is
+     * noise, but silence would read the same as the three cases above.
+     *
+     * @param array<string, mixed> $result
+     */
+    private function changeSentence(array $result): string
+    {
+        $till = $result['trace']['till'] ?? null;
+
+        if (!is_array($till) || empty($till['ok'])) {
+            return '';
+        }
+
+        $change = $till['change'] ?? null;
+
+        if ($change === null) {
+            return '';
+        }
+
+        /* String identity, which `normalise()` guarantees: one spelling per
+           amount, so « 0 », « 0.0 » and « 0.000000 » are one comparison. */
+        if (TillPolicy::normalise((string) $change) === TillPolicy::normalise('0')) {
+            return ' ' . $this->module->t('Exact money — no change.');
+        }
+
+        /* ── FORMATTED BY THE LOCALE, NOT BY `Tools::displayPrice()` ──
+           That helper has been deprecated since PrestaShop 1.7.6 and says
+           so at runtime; it was the first thing written here and the
+           first thing the real controller complained about. `formatPrice`
+           is the current path and it is the one the Arabic page needs —
+           the currency symbol's side of the number is the locale's
+           decision, not this controller's.
+
+           The float appears at the DISPLAY boundary and nowhere earlier:
+           the figure reached here as a scale-6 string and was written to
+           the row as one. */
+        return ' ' . sprintf(
+            $this->module->t('Give back: %1$s'),
+            $this->formatMoney($change)
+        );
+    }
+
+    /** One amount, in the reader's own locale. */
+    private function formatMoney(string $amount): string
+    {
+        $locale = $this->context->currentLocale ?? null;
+        $iso = (string) ($this->context->currency->iso_code ?? '');
+
+        if ($locale === null || $iso === '') {
+            /* A figure with no symbol beats no figure at all: the cashier
+               is holding the customer's note and the number is the part
+               they act on. */
+            return $amount;
+        }
+
+        return $locale->formatPrice((float) $amount, $iso);
+    }
+
     private function processTsPosSale(): void
     {
         $service = new PosSaleService();
@@ -273,9 +362,10 @@ class AdminTsPosController extends ModuleAdminController
 
         $idOrder = (int) ($result['trace']['order']['id_order'] ?? 0);
 
-        $this->confirmations[] = $idOrder > 0
+        $this->confirmations[] = ($idOrder > 0
             ? sprintf($this->module->t('Sold and handed over. Order %1$d.'), $idOrder)
-            : $this->module->t('Sold and handed over.');
+            : $this->module->t('Sold and handed over.'))
+            . $this->changeSentence($result);
     }
 
     /**
@@ -308,9 +398,10 @@ class AdminTsPosController extends ModuleAdminController
 
         $idOrder = (int) ($result['trace']['order']['id_order'] ?? 0);
 
-        $this->confirmations[] = $idOrder > 0
+        $this->confirmations[] = ($idOrder > 0
             ? sprintf($this->module->t('Kiosk list served. Order %1$d.'), $idOrder)
-            : $this->module->t('Kiosk list served.');
+            : $this->module->t('Kiosk list served.'))
+            . $this->changeSentence($result);
     }
 
     /**
@@ -385,9 +476,10 @@ class AdminTsPosController extends ModuleAdminController
 
         $idOrder = (int) ($result['trace']['order']['id_order'] ?? 0);
 
-        $this->confirmations[] = $idOrder > 0
+        $this->confirmations[] = ($idOrder > 0
             ? sprintf($this->module->t('Sold and handed over. Order %1$d.'), $idOrder)
-            : $this->module->t('Sold and handed over.');
+            : $this->module->t('Sold and handed over.'))
+            . $this->changeSentence($result);
     }
 
     private function processTsPosBasketCancel(): void

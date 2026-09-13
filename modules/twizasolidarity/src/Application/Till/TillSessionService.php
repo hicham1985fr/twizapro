@@ -191,7 +191,8 @@ final class TillSessionService
      * undoes a sale, it only means the day's count will be short by this
      * amount with the Z report saying so.
      *
-     * @return array{ok: bool, status: string, message: string, id?: int}
+     * @return array{ok: bool, status: string, message: string, id?: int,
+     *               tender?: string|null, change?: string|null}
      */
     public function recordSale(
         int $salesPointId,
@@ -230,8 +231,16 @@ final class TillSessionService
         $existing = $this->repository->movementByOperationKey($key);
 
         if ($existing !== null) {
+            /* THE FIRST ATTEMPT'S FIGURES, NOT THE SECOND'S. A retried sale
+               must tell the cashier the same change it told them the first
+               time — recomputing it here would let a re-post after a price
+               change hand back a different amount for one handover. */
             return ['ok' => true, 'status' => self::OK, 'message' => 'Already recorded.',
-                'id' => (int) $existing['id_ts_till_movement']];
+                'id' => (int) $existing['id_ts_till_movement'],
+                'tender' => $existing['tender_amount'] === null
+                    ? null : (string) $existing['tender_amount'],
+                'change' => $existing['change_amount'] === null
+                    ? null : (string) $existing['change_amount']];
         }
 
         $id = $this->repository->recordMovement(
@@ -250,7 +259,16 @@ final class TillSessionService
             return self::refuse(self::REFUSED_NOT_WRITTEN, 'The till movement could not be recorded.');
         }
 
-        return ['ok' => true, 'status' => self::OK, 'message' => 'Recorded.', 'id' => $id];
+        /* ── THE CHANGE TRAVELS BACK UP ──
+           It was computed here, written to the row, and then thrown away: the
+           screen could say « sold » but not « give 40 back », which is the one
+           number the cashier needs in the two seconds after pressing Sell.
+
+           `null` when no tender was taken, and it stays null rather than
+           becoming 0 — a sale rung without a tender did not give change of
+           nothing, it recorded no handover of money at all. */
+        return ['ok' => true, 'status' => self::OK, 'message' => 'Recorded.', 'id' => $id,
+            'tender' => $tender === '' ? null : $tender, 'change' => $change];
     }
 
     /**
