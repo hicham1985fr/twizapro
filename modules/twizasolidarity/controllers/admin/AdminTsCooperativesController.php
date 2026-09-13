@@ -190,7 +190,7 @@ class AdminTsCooperativesController extends ModuleAdminController
             'available' => true,
             'id_ts_cooperative' => $idCooperative,
             'rows' => (new CapabilityAdministrationService())->describeFor($idCooperative),
-            'states' => CapabilityOverride::labels(),
+            'states' => $this->labelMap(CapabilityOverride::labels()),
         ];
     }
 

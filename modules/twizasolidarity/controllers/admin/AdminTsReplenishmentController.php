@@ -126,8 +126,8 @@ class AdminTsReplenishmentController extends ModuleAdminController
             'ts_policies' => $this->repository->searchPolicies([], 50),
             'ts_needs' => $this->repository->searchNeeds(['unresolved' => true], 50),
             'ts_requests' => $requests,
-            'ts_request_statuses' => RequestStatus::labels(),
-            'ts_request_sources' => RequestSource::labels(),
+            'ts_request_statuses' => $this->translated(RequestStatus::labels()),
+            'ts_request_sources' => $this->translated(RequestSource::labels()),
             'ts_policy_describe' => ReplenishmentPolicy::describe(),
             'ts_selection_describe' => OfferSelectionPolicy::describe(),
             'ts_reconciliation' => $this->reconciliation->detect(50),
@@ -278,5 +278,26 @@ class AdminTsReplenishmentController extends ModuleAdminController
             $employee,
             RequestSource::POLICY_SUGGESTION
         );
+    }
+
+    /**
+     * Put a map of domain labels through the translator, keys untouched.
+     *
+     * The keys are stored values and must never be translated; only what an
+     * operator reads changes language.
+     *
+     * @param array<string, string> $labels
+     *
+     * @return array<string, string>
+     */
+    private function translated(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $code => $label) {
+            $out[$code] = $this->module->t($label);
+        }
+
+        return $out;
     }
 }

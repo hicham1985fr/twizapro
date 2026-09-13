@@ -130,10 +130,10 @@ class AdminTsFulfillmentsController extends ModuleAdminController
 
         $this->context->smarty->assign([
             'ts_fulfillments' => $view,
-            'ts_statuses' => FulfillmentStatus::labels(),
-            'ts_item_statuses' => FulfillmentItemStatus::labels(),
-            'ts_types' => FulfillmentType::labels(),
-            'ts_transitions' => ConsumptionTransition::labels(),
+            'ts_statuses' => $this->translated(FulfillmentStatus::labels()),
+            'ts_item_statuses' => $this->translated(FulfillmentItemStatus::labels()),
+            'ts_types' => $this->translated(FulfillmentType::labels()),
+            'ts_transitions' => $this->translated(ConsumptionTransition::labels()),
             'ts_filter_status' => (string) Tools::getValue('ts_status'),
             'ts_filter_order' => (int) Tools::getValue('ts_order'),
             'ts_total' => $this->fulfillments->countAll(),
@@ -226,5 +226,26 @@ class AdminTsFulfillmentsController extends ModuleAdminController
     public function setMedia($isNewTheme = false)
     {
         parent::setMedia($isNewTheme);
+    }
+
+    /**
+     * Put a map of domain labels through the translator, keys untouched.
+     *
+     * The keys are stored values and must never be translated; only what an
+     * operator reads changes language.
+     *
+     * @param array<string, string> $labels
+     *
+     * @return array<string, string>
+     */
+    private function translated(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $code => $label) {
+            $out[$code] = $this->module->t($label);
+        }
+
+        return $out;
     }
 }

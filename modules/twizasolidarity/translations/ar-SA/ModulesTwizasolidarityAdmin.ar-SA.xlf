@@ -2782,7 +2782,7 @@
         <target>تم تصحيح التحويل. عُكس الجانبان وبقيت الحركات الأصلية دون تغيير.</target>
       </trans-unit>
       <trans-unit id="806827717b01260c70202f986076e1de25d39ffc" resname="This movement is one side of a transfer. Use &quot;Correct transfer&quot; so that both sides are reversed together.">
-        <source>This movement is one side of a transfer. Use &quot;Correct transfer&quot; so that both sides are reversed together.</source>
+        <source>This movement is one side of a transfer. Use "Correct transfer" so that both sides are reversed together.</source>
         <target>هذه الحركة أحد جانبَي تحويل. استعمل «تصحيح التحويل» ليُعكس الجانبان معاً.</target>
       </trans-unit>
       <trans-unit id="2ff491a829abaf6b30e3fba745806f7f0813646f" resname="This transfer is not recorded as a sound pair and cannot be corrected automatically. Investigate it manually.">
@@ -5989,8 +5989,8 @@
         <source>Apply</source>
         <target>تطبيق</target>
       </trans-unit>
-      <trans-unit id="0b887c108d54031168465342a191a6607342db76" resname="A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor&apos;s permissions; it may not extend them into its own authority.">
-        <source>A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor&apos;s permissions; it may not extend them into its own authority.</source>
+      <trans-unit id="0b887c108d54031168465342a191a6607342db76" resname="A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor's permissions; it may not extend them into its own authority.">
+        <source>A capability marked NEVER cannot be granted to a cooperative by any override. TWIZA may extend a vendor's permissions; it may not extend them into its own authority.</source>
         <target>الصلاحية الموسومة بـ«أبدًا» لا يمكن منحها لتعاونية عبر أي استثناء. يمكن لتويزا أن توسّع صلاحيات البائع، لكنها لا توسّعها لتشمل سلطتها هي.</target>
       </trans-unit>
       <trans-unit id="568018362154a3a218e067014153e1f0097e1c63" resname="Active cities with no province between them and their region">
@@ -6041,8 +6041,8 @@
         <source>Order outcomes</source>
         <target>نتائج الطلبات</target>
       </trans-unit>
-      <trans-unit id="5ed88e05d5f60dd41669e371011f59e5488d66be" resname="An order status says what happened. It does not say who caused it. This screen shows how each of this store&apos;s order states is currently read, and which readings still need your decision. Nothing here can be edited: changing what a state means is a governance decision, recorded as a new mapping version.">
-        <source>An order status says what happened. It does not say who caused it. This screen shows how each of this store&apos;s order states is currently read, and which readings still need your decision. Nothing here can be edited: changing what a state means is a governance decision, recorded as a new mapping version.</source>
+      <trans-unit id="5ed88e05d5f60dd41669e371011f59e5488d66be" resname="An order status says what happened. It does not say who caused it. This screen shows how each of this store's order states is currently read, and which readings still need your decision. Nothing here can be edited: changing what a state means is a governance decision, recorded as a new mapping version.">
+        <source>An order status says what happened. It does not say who caused it. This screen shows how each of this store's order states is currently read, and which readings still need your decision. Nothing here can be edited: changing what a state means is a governance decision, recorded as a new mapping version.</source>
         <target>حالة الطلب تقول ما الذي حدث، ولا تقول من تسبّب فيه. تعرض هذه الشاشة كيف تُقرأ اليوم كل حالة من حالات طلبات هذا المتجر، وأي القراءات ما زالت تنتظر قرارك. لا شيء هنا قابل للتعديل: تغيير معنى حالة قرارٌ حَوكمي يُسجَّل كإصدار مطابقة جديد.</target>
       </trans-unit>
       <trans-unit id="a0457d567650221ffb376ac291422d112b33f1b2" resname="The store, read through this mapping">
@@ -6230,7 +6230,7 @@
         <target>كيف تم إثبات ذلك؟</target>
       </trans-unit>
       <trans-unit id="6cc781fc2c3fe432d0612a5bd5111d1f1b799e93" resname="Required only when the reason is &quot;Autre&quot;. A note never decides who is responsible.">
-        <source>Required only when the reason is &quot;Autre&quot;. A note never decides who is responsible.</source>
+        <source>Required only when the reason is "Autre". A note never decides who is responsible.</source>
         <target>مطلوبة فقط عندما يكون السبب «أخرى». الملاحظة لا تحدد المسؤول أبدًا.</target>
       </trans-unit>
       <trans-unit id="7445b2733b7c7c5181f4e6f8275bc09077dfd250" resname="The responsible party is derived from the evidence, not chosen here.">
@@ -6297,8 +6297,8 @@
         <source>Autre (préciser)</source>
         <target>أخرى (يُرجى التوضيح)</target>
       </trans-unit>
-      <trans-unit id="ce319f70048e7bce9a95dea08c6a531582ca703b" resname="Constat de l&apos;opérateur">
-        <source>Constat de l&apos;opérateur</source>
+      <trans-unit id="ce319f70048e7bce9a95dea08c6a531582ca703b" resname="Constat de l'opérateur">
+        <source>Constat de l'opérateur</source>
         <target>معاينة المشغّل</target>
       </trans-unit>
       <trans-unit id="00477cfcf774b26101af195a7b977436534cdf8d" resname="Déclaration du client">
@@ -6309,8 +6309,8 @@
         <source>Fait établi par le système</source>
         <target>واقعة أثبتها النظام</target>
       </trans-unit>
-      <trans-unit id="ab48501bab7a870f2543f0d3251f078d593b5a14" resname="Fait établi par l&apos;historique">
-        <source>Fait établi par l&apos;historique</source>
+      <trans-unit id="ab48501bab7a870f2543f0d3251f078d593b5a14" resname="Fait établi par l'historique">
+        <source>Fait établi par l'historique</source>
         <target>واقعة أثبتها السجل</target>
       </trans-unit>
       <trans-unit id="ad98df193964096977cb55efecf9907bec09e3a6" resname="Cancellations with no recorded reason">
@@ -6421,8 +6421,8 @@
         <source>Seller blame derived from mere involvement in an order</source>
         <target>تحميل المسؤولية للتعاونية انطلاقا من مجرد مشاركتها في الطلب</target>
       </trans-unit>
-      <trans-unit id="9baf5b1e670d4b148740d2ca0bb0e74d7a97ff08" resname="Historical order value recomputed from today&apos;s product price">
-        <source>Historical order value recomputed from today&apos;s product price</source>
+      <trans-unit id="9baf5b1e670d4b148740d2ca0bb0e74d7a97ff08" resname="Historical order value recomputed from today's product price">
+        <source>Historical order value recomputed from today's product price</source>
         <target>إعادة حساب قيمة طلب سابق انطلاقا من سعر المنتج الحالي</target>
       </trans-unit>
       <trans-unit id="b2696530572ef4fdfc528559c0f7e7fd4668089c" resname="The measurement layer can write the evidence it measures">
@@ -6478,7 +6478,7 @@
         <target>مستوى التفصيل</target>
       </trans-unit>
       <trans-unit id="1b478737fd4880af262129a2c012ceaed843a52c" resname="&quot;Nothing observed yet&quot; becomes a number as the store is used. &quot;No evidence path exists&quot; does not, and will only change when a governed phase builds the evidence.">
-        <source>&quot;Nothing observed yet&quot; becomes a number as the store is used. &quot;No evidence path exists&quot; does not, and will only change when a governed phase builds the evidence.</source>
+        <source>"Nothing observed yet" becomes a number as the store is used. "No evidence path exists" does not, and will only change when a governed phase builds the evidence.</source>
         <target>«لم يُرصد شيء بعد» يصير رقما مع استعمال المتجر. أما «لا يوجد مسار دليل» فلا يصير، ولن يتغير إلا حين تبني مرحلة محكومة الدليل نفسه.</target>
       </trans-unit>
       <trans-unit id="c41015e0645c555b62a1e9598e05762b4559a7f5" resname="Code that rewrites what an assignment was made under">
@@ -6521,8 +6521,8 @@
         <source>not recorded at the time of assignment</source>
         <target>لم يُسجَّل وقت الإسناد</target>
       </trans-unit>
-      <trans-unit id="d4c3481b3397cb62b6055c7b3e58dbbc2e90e61d" resname="This assignment predates assignment-time evidence. The offer&apos;s terms today are not what it was made under, and are deliberately not shown here.">
-        <source>This assignment predates assignment-time evidence. The offer&apos;s terms today are not what it was made under, and are deliberately not shown here.</source>
+      <trans-unit id="d4c3481b3397cb62b6055c7b3e58dbbc2e90e61d" resname="This assignment predates assignment-time evidence. The offer's terms today are not what it was made under, and are deliberately not shown here.">
+        <source>This assignment predates assignment-time evidence. The offer's terms today are not what it was made under, and are deliberately not shown here.</source>
         <target>هذا الإسناد سابق لتسجيل أدلة لحظة الإسناد. شروط العرض اليوم ليست هي الشروط التي تمّ بموجبها، ولا تُعرض هنا عن قصد.</target>
       </trans-unit>
       <trans-unit id="4a96b38e26758eb7fa388dad2cfddd3bc1242f20" resname="not declared">
@@ -7101,8 +7101,8 @@
         <source>The policy version is absent or does not change with its parameters</source>
         <target>إصدار السياسة غائب أو لا يتغيّر بتغيّر معاملاته</target>
       </trans-unit>
-      <trans-unit id="f9e3591fa9597e8e2dc932d2c3d8bce257612abd" resname="A cooperative&apos;s offers are not collapsed to one fairness identity">
-        <source>A cooperative&apos;s offers are not collapsed to one fairness identity</source>
+      <trans-unit id="f9e3591fa9597e8e2dc932d2c3d8bce257612abd" resname="A cooperative's offers are not collapsed to one fairness identity">
+        <source>A cooperative's offers are not collapsed to one fairness identity</source>
         <target>عروض التعاونية غير مجموعة في هوية إنصاف واحدة</target>
       </trans-unit>
       <trans-unit id="2ed4702dd449ba8d30a90e1b8882ab7960bef024" resname="A simulation-policy check is defined but never run">
@@ -7209,8 +7209,8 @@
         <source>Revisions whose base offer no longer exists</source>
         <target>مراجعات لم يعد عرضها الأصل موجوداً</target>
       </trans-unit>
-      <trans-unit id="1f8cd9a431a551dafbe8e8456fa0118ff243d951" resname="Revisions whose cooperative differs from their offer&apos;s">
-        <source>Revisions whose cooperative differs from their offer&apos;s</source>
+      <trans-unit id="1f8cd9a431a551dafbe8e8456fa0118ff243d951" resname="Revisions whose cooperative differs from their offer's">
+        <source>Revisions whose cooperative differs from their offer's</source>
         <target>مراجعات تختلف تعاونيتها عن تعاونية عرضها</target>
       </trans-unit>
       <trans-unit id="784e236f5577c13a1f481db71a5b1a5629671629" resname="Revisions with a missing or malformed base fingerprint">
@@ -7909,8 +7909,8 @@
         <source>A recovery attempt started and never finished</source>
         <target>محاولة استرجاع بدأت ولم تنتهِ قطّ</target>
       </trans-unit>
-      <trans-unit id="f972cbd478ec33eb0214dd9f707409b518f5dc60" resname="A recovery attempt&apos;s counts do not add up to what was pending">
-        <source>A recovery attempt&apos;s counts do not add up to what was pending</source>
+      <trans-unit id="f972cbd478ec33eb0214dd9f707409b518f5dc60" resname="A recovery attempt's counts do not add up to what was pending">
+        <source>A recovery attempt's counts do not add up to what was pending</source>
         <target>أعداد محاولة الاسترجاع لا تطابق ما كان معلّقاً</target>
       </trans-unit>
       <trans-unit id="913bef74544bf0fe4de6854dd1e28d8d9a740d88" resname="A recovery attempt names a publication that does not exist">
@@ -8785,24 +8785,24 @@
         <source>Delivered. Not treated as terminal: 60 of its 145 events continue to payment and closure.</source>
         <target>تمّ التسليم. لا يُعامَل كحالة نهائية: 60 من أصل 145 من أحداثه تتابع نحو الدفع والإغلاق.</target>
       </trans-unit>
-      <trans-unit id="b6195ba70f35a9054a783f4f88b2c3bc20ddb614" resname="PrestaShop&apos;s generic cancellation (PS_OS_CANCELED, template order_canceled), carrying no reason at all. Operators reach for it and are refused: 22 denied attempts from intake. 2 orders got through. Approved P17-B.1A: the outcome is certain, the party is recorded nowhere.">
-        <source>PrestaShop&apos;s generic cancellation (PS_OS_CANCELED, template order_canceled), carrying no reason at all. Operators reach for it and are refused: 22 denied attempts from intake. 2 orders got through. Approved P17-B.1A: the outcome is certain, the party is recorded nowhere.</source>
+      <trans-unit id="b6195ba70f35a9054a783f4f88b2c3bc20ddb614" resname="PrestaShop's generic cancellation (PS_OS_CANCELED, template order_canceled), carrying no reason at all. Operators reach for it and are refused: 22 denied attempts from intake. 2 orders got through. Approved P17-B.1A: the outcome is certain, the party is recorded nowhere.">
+        <source>PrestaShop's generic cancellation (PS_OS_CANCELED, template order_canceled), carrying no reason at all. Operators reach for it and are refused: 22 denied attempts from intake. 2 orders got through. Approved P17-B.1A: the outcome is certain, the party is recorded nowhere.</source>
         <target>الإلغاء العامّ في PrestaShop (PS_OS_CANCELED، القالب order_canceled)، ولا يحمل أيّ سبب. يلجأ إليه المشغّلون فيُرفضون: 22 محاولة مرفوضة من الاستقبال. مرّت طلبيتان. معتمَد وفق P17-B.1A: النتيجة مؤكّدة، والطرف غير مسجَّل في أيّ مكان.</target>
       </trans-unit>
-      <trans-unit id="0a7e9ec160f62c7fdc9ee97d18b48f2eba1b887f" resname="PrestaShop&apos;s refund state (PS_OS_REFUND, template refund). Never used here and no credit slip exists. Approved P17-B.1A on the strength of the constant and the template, not of observed behaviour, which is why its attribution evidence is INSUFFICIENT.">
-        <source>PrestaShop&apos;s refund state (PS_OS_REFUND, template refund). Never used here and no credit slip exists. Approved P17-B.1A on the strength of the constant and the template, not of observed behaviour, which is why its attribution evidence is INSUFFICIENT.</source>
+      <trans-unit id="0a7e9ec160f62c7fdc9ee97d18b48f2eba1b887f" resname="PrestaShop's refund state (PS_OS_REFUND, template refund). Never used here and no credit slip exists. Approved P17-B.1A on the strength of the constant and the template, not of observed behaviour, which is why its attribution evidence is INSUFFICIENT.">
+        <source>PrestaShop's refund state (PS_OS_REFUND, template refund). Never used here and no credit slip exists. Approved P17-B.1A on the strength of the constant and the template, not of observed behaviour, which is why its attribution evidence is INSUFFICIENT.</source>
         <target>حالة الاسترجاع في PrestaShop (PS_OS_REFUND، القالب refund). لم تُستعمل هنا قطّ ولا وجود لأيّ إشعار دائن. معتمَدة وفق P17-B.1A استناداً إلى الثابت والقالب، لا إلى سلوك مرصود، ولذلك فدليل الإسناد INSUFFICIENT.</target>
       </trans-unit>
       <trans-unit id="e237c0c3e3b0efdbb9fd5ea179210c09d4bf677c" resname="Cancelled on an unusable telephone number — in FRENCH. The Arabic label reads &quot;خطأ في الدفع&quot; (payment error) and the state is PS_OS_ERROR. No module sets it automatically; all 11 uses were manual. The outcome is CANCELLED either way, which is why the label defect does not block activation. Diagnosed separately.">
-        <source>Cancelled on an unusable telephone number — in FRENCH. The Arabic label reads &quot;خطأ في الدفع&quot; (payment error) and the state is PS_OS_ERROR. No module sets it automatically; all 11 uses were manual. The outcome is CANCELLED either way, which is why the label defect does not block activation. Diagnosed separately.</source>
+        <source>Cancelled on an unusable telephone number — in FRENCH. The Arabic label reads "خطأ في الدفع" (payment error) and the state is PS_OS_ERROR. No module sets it automatically; all 11 uses were manual. The outcome is CANCELLED either way, which is why the label defect does not block activation. Diagnosed separately.</source>
         <target>أُلغيت بسبب رقم هاتف غير صالح — هكذا في التسمية الفرنسية. أمّا التسمية العربية فتقول «خطأ في الدفع» والحالة هي PS_OS_ERROR. لا يضعها أيّ موديل آلياً؛ الاستعمالات الإحدى عشرة كلّها يدوية. النتيجة CANCELLED في القراءتين معاً، ولهذا لا يمنع عيبُ التسمية التفعيلَ. شُخِّص على حدة.</target>
       </trans-unit>
       <trans-unit id="26d58f678afad129bf49fc1e096016b05cc18bd4" resname="Goods collected. 221 of its events arrive from &quot;en cours de ramassage&quot; and 176 continue to delivery.">
-        <source>Goods collected. 221 of its events arrive from &quot;en cours de ramassage&quot; and 176 continue to delivery.</source>
+        <source>Goods collected. 221 of its events arrive from "en cours de ramassage" and 176 continue to delivery.</source>
         <target>جُمعت البضاعة. 221 من أحداثها ترد من «en cours de ramassage» و176 منها تتابع نحو التوصيل.</target>
       </trans-unit>
-      <trans-unit id="8a7ae24e3e0648b4542c8332f8d89366fb63c89e" resname="PrestaShop&apos;s stock await-bank-transfer state. Never used here. Awaiting payment is unambiguously &quot;placed, nothing attempted&quot;.">
-        <source>PrestaShop&apos;s stock await-bank-transfer state. Never used here. Awaiting payment is unambiguously &quot;placed, nothing attempted&quot;.</source>
+      <trans-unit id="8a7ae24e3e0648b4542c8332f8d89366fb63c89e" resname="PrestaShop's stock await-bank-transfer state. Never used here. Awaiting payment is unambiguously &quot;placed, nothing attempted&quot;.">
+        <source>PrestaShop's stock await-bank-transfer state. Never used here. Awaiting payment is unambiguously "placed, nothing attempted".</source>
         <target>حالة انتظار التحويل البنكي القياسية في PrestaShop. لم تُستعمل هنا قطّ. انتظار الدفع يعني بلا لبس «طلبية مُسجَّلة، ولم يُحاوَل شيء».</target>
       </trans-unit>
       <trans-unit id="ffe451c79e63137f5c0c8bb7722b781f64e7c7c2" resname="To be called back. 6 of its 15 events return to the first call state; none is terminal.">
@@ -8814,7 +8814,7 @@
         <target>مؤكَّدة بتاريخ تسليم مبرمَج. التأكيد الذي يحمل تاريخاً يبقى تأكيداً.</target>
       </trans-unit>
       <trans-unit id="da21b6a35c5a41816e50c35b6f9d869ee30057a0" resname="Intake. Every one of the 602 orders begins here, without exception — the single entry point of the whole graph. Renamed 2026-08-16 from &quot;0-Nouvelle commande&quot;: the customer read the sorting prefix in their order list and in the RGPD export. Only the French label changed; the state, its id and its behaviour did not, which is why the entry is re-baselined here rather than left to report drift.">
-        <source>Intake. Every one of the 602 orders begins here, without exception — the single entry point of the whole graph. Renamed 2026-08-16 from &quot;0-Nouvelle commande&quot;: the customer read the sorting prefix in their order list and in the RGPD export. Only the French label changed; the state, its id and its behaviour did not, which is why the entry is re-baselined here rather than left to report drift.</source>
+        <source>Intake. Every one of the 602 orders begins here, without exception — the single entry point of the whole graph. Renamed 2026-08-16 from "0-Nouvelle commande": the customer read the sorting prefix in their order list and in the RGPD export. Only the French label changed; the state, its id and its behaviour did not, which is why the entry is re-baselined here rather than left to report drift.</source>
         <target>الاستقبال. كلّ طلبية من الطلبيات الـ602 تبدأ هنا بلا استثناء — نقطة الدخول الوحيدة للمخطط كلّه. أُعيدت تسميتها في 2026-08-16 من «0-Nouvelle commande»: كان الزبون يقرأ بادئة الترتيب في لائحة طلبياته وفي تصدير RGPD. لم تتغيّر سوى التسمية الفرنسية؛ أمّا الحالة ومعرّفها وسلوكها فلا — ولذلك أُعيد ضبط مرجع المدخل هنا بدل تركه يبلّغ عن انحراف.</target>
       </trans-unit>
       <trans-unit id="ef758eb774cd8b04bf0a19ed29a37f77c3f5bbc3" resname="Second unanswered call. 69 of its 85 events continue; the attempt is not itself an outcome.">
@@ -8834,7 +8834,7 @@
         <target>أكبر مجموعة نهائية: 98 طلبية، تنتهي 97 منها هنا. لم تبلغ أيّ واحدة من الـ98 مرحلة التحضير، فلم يكن بوسع أيّ بائع أن يكون طرفاً فيها ولو من حيث المبدأ. 92 من أصل 98 أُلغيت دون أيّ محادثة مسجَّلة مع الزبون — وهذا يناهض القراءة الظاهرة بقدر ما يسندها. النتيجة معتمَدة وفق P17-B.1A؛ والطرف INSUFFICIENT.</target>
       </trans-unit>
       <trans-unit id="64a3a4aa4543cffc843912f672247416ae8e1cf4" resname="Collection under way — preparation, not yet collected. 221 of its 227 events proceed to &quot;Ramassé&quot;.">
-        <source>Collection under way — preparation, not yet collected. 221 of its 227 events proceed to &quot;Ramassé&quot;.</source>
+        <source>Collection under way — preparation, not yet collected. 221 of its 227 events proceed to "Ramassé".</source>
         <target>الجمع جارٍ — تحضير، ولم يُجمَع بعد. 221 من أصل 227 من أحداثها تنتقل إلى «Ramassé».</target>
       </trans-unit>
       <trans-unit id="abeaacd149c582c9a0a9aea3c0fcac9e824fb251" resname="Chasing the customer during the delivery leg. A contact attempt like the others, at a later stage.">
@@ -8842,7 +8842,7 @@
         <target>معاودة الاتصال بالزبون أثناء مرحلة التوصيل. محاولة اتصال كسائرها، في طور متأخّر.</target>
       </trans-unit>
       <trans-unit id="53f310ab69f2f61d14ff007c01fd78474c096f1d" resname="Out for delivery after chasing. 11 of its events reach Livré, 17 end in &quot;pas de réponse&quot;.">
-        <source>Out for delivery after chasing. 11 of its events reach Livré, 17 end in &quot;pas de réponse&quot;.</source>
+        <source>Out for delivery after chasing. 11 of its events reach Livré, 17 end in "pas de réponse".</source>
         <target>قيد التوصيل بعد المعاودة. 11 من أحداثها تبلغ Livré، و17 تنتهي إلى «pas de réponse».</target>
       </trans-unit>
       <trans-unit id="18a59efc62ccec59a60d2dd50f89c027e9138d8b" resname="Cancelled because the customer could not be reached. The name states the party plainly. Always terminal, 43 orders.">
@@ -8850,7 +8850,7 @@
         <target>أُلغيت لتعذّر الوصول إلى الزبون. الاسم يذكر الطرف صراحةً. نهائية دائماً، 43 طلبية.</target>
       </trans-unit>
       <trans-unit id="f42bb5eb13fb278fe91d2fd9900cddb9815f83c0" resname="The same concept as state 17, one phase later: 44 orders, 43 terminal, 7 of them after goods had moved. Approved P17-B.1A for outcome only. &quot;Raison valable&quot; names no party, and the reason is stored nowhere.">
-        <source>The same concept as state 17, one phase later: 44 orders, 43 terminal, 7 of them after goods had moved. Approved P17-B.1A for outcome only. &quot;Raison valable&quot; names no party, and the reason is stored nowhere.</source>
+        <source>The same concept as state 17, one phase later: 44 orders, 43 terminal, 7 of them after goods had moved. Approved P17-B.1A for outcome only. "Raison valable" names no party, and the reason is stored nowhere.</source>
         <target>المفهوم نفسه الذي في الحالة 17، لكن بعد طور واحد: 44 طلبية، 43 منها نهائية، و7 منها بعد أن تحرّكت البضاعة. معتمَدة وفق P17-B.1A للنتيجة وحدها. «Raison valable» لا تسمّي أيّ طرف، والسبب غير مخزَّن في أيّ مكان.</target>
       </trans-unit>
       <trans-unit id="c8e907323ac4616662f4739e1e4a99c93564a43e" resname="Cancelled for a reason judged invalid — by whom and against whom is unrecorded. 12 orders, and operators replaced 3 of them with a different cancellation afterwards, so the state is used provisionally. Outcome approved P17-B.1A; party INSUFFICIENT.">
@@ -8882,11 +8882,11 @@
         <target>حالة محذوفة تحمل الاسم نفسه تماماً كالحالة الحيّة 31. لم تُستعمل قطّ.</target>
       </trans-unit>
       <trans-unit id="76c633605219410524c93fe7b442868d252d71e6" resname="REFUSED at P17-B.1A, and its outcome WITHDRAWN. Named &quot;paid&quot; while flagged paid=0. All 58 uses fell in nine hours of 2026-05-21 by one employee, 43 minutes after that role gained Cloture permission, and it was never used again while deliveries continued for two more months. All 58 already held money beforehand, and 190 money-carrying orders never reached it. It is a discontinued one-off administrative sweep, not a payment fact, so it maps to NOT_OBSERVABLE rather than to a payment it cannot evidence.">
-        <source>REFUSED at P17-B.1A, and its outcome WITHDRAWN. Named &quot;paid&quot; while flagged paid=0. All 58 uses fell in nine hours of 2026-05-21 by one employee, 43 minutes after that role gained Cloture permission, and it was never used again while deliveries continued for two more months. All 58 already held money beforehand, and 190 money-carrying orders never reached it. It is a discontinued one-off administrative sweep, not a payment fact, so it maps to NOT_OBSERVABLE rather than to a payment it cannot evidence.</source>
+        <source>REFUSED at P17-B.1A, and its outcome WITHDRAWN. Named "paid" while flagged paid=0. All 58 uses fell in nine hours of 2026-05-21 by one employee, 43 minutes after that role gained Cloture permission, and it was never used again while deliveries continued for two more months. All 58 already held money beforehand, and 190 money-carrying orders never reached it. It is a discontinued one-off administrative sweep, not a payment fact, so it maps to NOT_OBSERVABLE rather than to a payment it cannot evidence.</source>
         <target>مرفوضة في P17-B.1A، ونتيجتها مسحوبة. سُمّيت «مدفوعة» وهي مؤشَّرة paid=0. وقعت استعمالاتها الـ58 كلّها في تسع ساعات من 2026-05-21 على يد موظّف واحد، بعد 43 دقيقة من حصول ذلك الدور على صلاحية Cloture، ولم تُستعمل بعدها أبداً بينما استمرّت عمليات التسليم شهرين آخرين. كانت الـ58 كلّها تحمل مالاً قبل ذلك، و190 طلبية حاملة للمال لم تبلغها قطّ. إنها مسحٌ إداري ظرفي متوقّف، لا واقعةَ دفع، ولذلك تُربَط بـNOT_OBSERVABLE بدل دفعٍ لا تستطيع إثباته.</target>
       </trans-unit>
       <trans-unit id="e36858b587b0cc01606a60b8bcf970c02b371abf" resname="Closure. 59 events, 59 of them terminal, always arriving from &quot;Payée&quot; — the only state in the store that is never followed by anything.">
-        <source>Closure. 59 events, 59 of them terminal, always arriving from &quot;Payée&quot; — the only state in the store that is never followed by anything.</source>
+        <source>Closure. 59 events, 59 of them terminal, always arriving from "Payée" — the only state in the store that is never followed by anything.</source>
         <target>الإغلاق. 59 حدثاً، كلّها نهائية، وترد دائماً من «Payée» — الحالة الوحيدة في المتجر التي لا يتبعها شيء أبداً.</target>
       </trans-unit>
       <trans-unit id="849a70475ceca1dbfbcf34e43fae04874b523e74" resname="Revisions whose offer has been deleted">
@@ -8921,8 +8921,8 @@
         <source>Approved price changes with no journal row behind them</source>
         <target>تغييرات سعر معتمدة بلا سطر في السجلّ وراءها</target>
       </trans-unit>
-      <trans-unit id="747452642604608790b5484bf12b6ff71cf81113" resname="Price rows whose provenance points at another offer&apos;s revision">
-        <source>Price rows whose provenance points at another offer&apos;s revision</source>
+      <trans-unit id="747452642604608790b5484bf12b6ff71cf81113" resname="Price rows whose provenance points at another offer's revision">
+        <source>Price rows whose provenance points at another offer's revision</source>
         <target>أسطر سعر يشير مصدرها إلى مراجعة عرض آخر</target>
       </trans-unit>
       <trans-unit id="d523b11e59c347ce2f6aada41f581cbafdc24041" resname="Approval promotes the terms without first comparing the fingerprint">
@@ -9402,7 +9402,7 @@
         <target>بِع سطرًا واحدًا لزبون واقف أمامك. تُسلَّم البضاعة فورًا ويخرج المخزون من الرف لحظة الضغط على «بِع». يُؤدَّى الثمن في المحل ولا يُسجَّل هنا.</target>
       </trans-unit>
       <trans-unit id="a1aad82dff700284149ac0f693dbb46ee42ee845" resname="No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.">
-        <source>No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.</source>
+        <source>No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares "can sell in store".</source>
         <target>لا يمكن لأي نقطة بيع أن تفتح محلًّا. لا تبيع النقطة في عين المكان إلا إذا كانت مفعَّلة وحالتها «مفعَّلة» وتُصرِّح بأنها «تبيع في المحل».</target>
       </trans-unit>
       <trans-unit id="feb43c690d0fa1ef1b3588bde6e41c8c9b2608e5" resname="Why not">
@@ -9418,7 +9418,7 @@
         <target>غير مفعَّلة</target>
       </trans-unit>
       <trans-unit id="4b264d6036431070420cacbcec8e137895d5665b" resname="These points hold stock but are not shops. Granting &quot;can sell in store&quot; is a decision about the place, taken on its own page, not here.">
-        <source>These points hold stock but are not shops. Granting &quot;can sell in store&quot; is a decision about the place, taken on its own page, not here.</source>
+        <source>These points hold stock but are not shops. Granting "can sell in store" is a decision about the place, taken on its own page, not here.</source>
         <target>هذه النقاط تحتفظ بالمخزون لكنها ليست محلّات. منح صفة «تبيع في المحل» قرار يخصّ المكان، يُتَّخذ في صفحته الخاصة لا هنا.</target>
       </trans-unit>
       <trans-unit id="1a007b2f89b5d4835d3e456e4d535159e37af348" resname="— choose a counter —">
@@ -9458,7 +9458,7 @@
         <target>من أصل %1$d موجودة؛ %2$d غير قابلة للبيع</target>
       </trans-unit>
       <trans-unit id="97e8fb9da43cb6be7ad3c1fdbf01e6ee32c4f2f8" resname="&quot;Available&quot; is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.">
-        <source>&quot;Available&quot; is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.</source>
+        <source>"Available" is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.</source>
         <target>«المتاح» هو ما تسمح سياسة التوفّر ببيعه اليوم، لا ما هو موجود فعلًا في المكان. والفرق هو المخزون المعزول أو الموقوف أو المنتهي الصلاحية.</target>
       </trans-unit>
       <trans-unit id="cde0120a7106d009b82fb4f1b2e77ebf8aa1f720" resname="Sold at this counter">
@@ -9482,7 +9482,7 @@
         <target>الموظف رقم %1$d</target>
       </trans-unit>
       <trans-unit id="f480d23f5dc354696a3e925e1e994e5ad4d8dc30" resname="&quot;Value&quot; is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.">
-        <source>&quot;Value&quot; is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.</source>
+        <source>"Value" is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.</source>
         <target>«القيمة» هي مجموع الطلب. ليست وصلًا ولا تسجيلًا للأداء ولا صندوقًا: لا يملك الموديل نموذجًا للنقد.</target>
       </trans-unit>
       <trans-unit id="48f151dd6f8b617f825adc439e455e7e2477825c" resname="No signed-in employee. Sign in again.">
@@ -9490,7 +9490,7 @@
         <target>لا يوجد موظف مسجَّل الدخول. أعد تسجيل الدخول.</target>
       </trans-unit>
       <trans-unit id="73f6dadf5f2b8f9ff367ec606ba91781e8136e3d" resname="The sale was not completed at step &quot;%1$s&quot;: %2$s">
-        <source>The sale was not completed at step &quot;%1$s&quot;: %2$s</source>
+        <source>The sale was not completed at step "%1$s": %2$s</source>
         <target>لم تكتمل عملية البيع في مرحلة «%1$s»: %2$s</target>
       </trans-unit>
       <trans-unit id="11192ecafac9fe885a5bf82f7bc10837267acb21" resname="Sold and handed over. Order %1$d.">
@@ -9932,6 +9932,706 @@
       <trans-unit id="7da4af6ce76533154f278bebdb2ad09b34804803" resname="The sender domain authorises a mail provider, and PHP mail() sends from this server instead. They arrive today because the policy is permissive (~all), not because they are trusted. Use SMTP before inviting in volume.">
         <source>The sender domain authorises a mail provider, and PHP mail() sends from this server instead. They arrive today because the policy is permissive (~all), not because they are trusted. Use SMTP before inviting in volume.</source>
         <target>نطاق المُرسِل يأذن لمزوّد بريد، بينما يرسل PHP mail() من هذا الخادم بدلًا منه. تصل اليوم لأن السياسة متساهلة (~all)، لا لأنها موثوقة. حوّل إلى SMTP قبل الدعوة بأعداد كبيرة.</target>
+      </trans-unit>
+    
+      <trans-unit id="bb15e9262eb42c161427155860f267d62f336246" resname="Partially consumed">
+        <source>Partially consumed</source>
+        <target>مستهلك جزئيًّا</target>
+      </trans-unit>
+      <trans-unit id="f5d15a699104de21fa4f55e2fd86acb1cbbf522b" resname="Immediate in store">
+        <source>Immediate in store</source>
+        <target>فوري في المعرض</target>
+      </trans-unit>
+      <trans-unit id="08b07cb138802bbe97f90837cdee6e24a95a9bd5" resname="Store pickup">
+        <source>Store pickup</source>
+        <target>سحب من المعرض</target>
+      </trans-unit>
+      <trans-unit id="2c0618b53d792f171eb03ff50032de7e9b773a50" resname="Home delivery preparation">
+        <source>Home delivery preparation</source>
+        <target>تحضير للتسليم المنزلي</target>
+      </trans-unit>
+      <trans-unit id="d98edc7bf16af6203533c446f4c2b621ae158dfa" resname="Handed to the customer">
+        <source>Handed to the customer</source>
+        <target>سُلِّم إلى الزبون</target>
+      </trans-unit>
+      <trans-unit id="7ba8bf83c6e269609d8a304a8af4f10f9229cea7" resname="Collected by the customer">
+        <source>Collected by the customer</source>
+        <target>استلمه الزبون بنفسه</target>
+      </trans-unit>
+      <trans-unit id="30dbca976968410cfaeb8411d5111b6b3635975f" resname="Dispatched from our custody">
+        <source>Dispatched from our custody</source>
+        <target>خرج من عهدتنا</target>
+      </trans-unit>
+      <trans-unit id="932cbd8c1ec3ba3a8300646ff105eaf5b7536821" resname="Sent to the cooperative">
+        <source>Sent to the cooperative</source>
+        <target>أُرسل إلى التعاونية</target>
+      </trans-unit>
+      <trans-unit id="bf498575e01fdc578161b6c3c0bebc0a2dbde2a8" resname="Partially acknowledged">
+        <source>Partially acknowledged</source>
+        <target>مُقَرٌّ به جزئيًّا</target>
+      </trans-unit>
+      <trans-unit id="9415af18fecda32e0c1edf653f81190bf09ecd4d" resname="Acknowledged">
+        <source>Acknowledged</source>
+        <target>مُقَرٌّ به</target>
+      </trans-unit>
+      <trans-unit id="0143a07d1ca9b3b0f80ed0d29d0a387bd78a0ded" resname="Converted to a shipment">
+        <source>Converted to a shipment</source>
+        <target>حُوِّل إلى شحنة</target>
+      </trans-unit>
+      <trans-unit id="e33c642a55579c3207b60719b6bef4d16f701b8c" resname="Entered by hand">
+        <source>Entered by hand</source>
+        <target>أُدخل يدويًّا</target>
+      </trans-unit>
+      <trans-unit id="86a3fd13157177303ad08da063c4d2656cb340b6" resname="From a policy suggestion">
+        <source>From a policy suggestion</source>
+        <target>من اقتراح سياسة</target>
+      </trans-unit>
+      <trans-unit id="c458f8cd49d661af3d94af2e75078805950fb438" resname="From an availability alert">
+        <source>From an availability alert</source>
+        <target>من تنبيه توفُّر</target>
+      </trans-unit>
+      <trans-unit id="fc421e78ee1d68836961346ad9ffee0485b960d9" resname="Approved and promoted">
+        <source>Approved and promoted</source>
+        <target>اعتُمد وتُرقِّي</target>
+      </trans-unit>
+      <trans-unit id="bd2128a00b041faad76ad7fbae24021051d88877" resname="Superseded — the offer changed">
+        <source>Superseded — the offer changed</source>
+        <target>تجاوزه غيره — تغيَّر العرض</target>
+      </trans-unit>
+      <trans-unit id="9e8a0897288849101a8f1aa795e718922a8b9564" resname="Already decided">
+        <source>Already decided</source>
+        <target>سبق البتُّ فيه</target>
+      </trans-unit>
+      <trans-unit id="cb4cd360c1775ee1c811d00c78f9e021a174e7d0" resname="Not open for review">
+        <source>Not open for review</source>
+        <target>غير مفتوح للمراجعة</target>
+      </trans-unit>
+      <trans-unit id="9be16685dcec8eb0ad52935a8d5e1998c30bb524" resname="Changes requested">
+        <source>Changes requested</source>
+        <target>مطلوب تعديلات</target>
+      </trans-unit>
+      <trans-unit id="78e2b533927131401ce5d801cf871e7ca3118e7d" resname="Approved — awaiting catalogue product">
+        <source>Approved — awaiting catalogue product</source>
+        <target>معتمَد — بانتظار منتج في الكتالوج</target>
+      </trans-unit>
+      <trans-unit id="3630f6b351e3a1dd9caa4c77b79f372e81a7a796" resname="Materialised">
+        <source>Materialised</source>
+        <target>تجسَّد في منتج</target>
+      </trans-unit>
+      <trans-unit id="ab014c3271737b4543fd454e943e9e1066532f7a" resname="Withdrawn">
+        <source>Withdrawn</source>
+        <target>مسحوب</target>
+      </trans-unit>
+    
+    
+      <trans-unit id="fad518097e0a47b4e2bd6490b5c47065774057f7" resname="Enabled for this cooperative">
+        <source>Enabled for this cooperative</source>
+        <target>مفعَّلة لهذه التعاونية</target>
+      </trans-unit>
+      <trans-unit id="e8983db9bdbdedb556d9b2d0366a67b90464f95f" resname="Disabled for this cooperative">
+        <source>Disabled for this cooperative</source>
+        <target>معطَّلة لهذه التعاونية</target>
+      </trans-unit>
+    
+      <trans-unit id="e621a97f7b9eb7402b63f9c6a46fc212aa26b779" resname="Attached successfully">
+        <source>Attached successfully</source>
+        <target>تم الربط بنجاح</target>
+      </trans-unit>
+      <trans-unit id="b1defb9216c8f44ff096ee3de25d2105b36ca723" resname="No plan token was presented">
+        <source>No plan token was presented</source>
+        <target>لم يُقدَّم رمز خطة</target>
+      </trans-unit>
+      <trans-unit id="04f65fdcafacdd72d58a1e9b434c1e1fb9494604" resname="The plan token was malformed">
+        <source>The plan token was malformed</source>
+        <target>رمز الخطة مشوَّه</target>
+      </trans-unit>
+      <trans-unit id="514555239b9bc10af91ab804b9d5951a2bc1daff" resname="The plan token matches no context">
+        <source>The plan token matches no context</source>
+        <target>رمز الخطة لا يطابق أي سياق</target>
+      </trans-unit>
+      <trans-unit id="a970ea8a770832b7150f348d39842e13082c1ed8" resname="The plan token had expired">
+        <source>The plan token had expired</source>
+        <target>انتهت صلاحية رمز الخطة</target>
+      </trans-unit>
+      <trans-unit id="565a869ca395f782a4ee73098b6581d8dabd3ade" resname="The plan token was already used">
+        <source>The plan token was already used</source>
+        <target>رمز الخطة سبق استعماله</target>
+      </trans-unit>
+      <trans-unit id="69c11146eaf23e2d91378536927f94d1c4c69119" resname="The context was not in a usable state">
+        <source>The context was not in a usable state</source>
+        <target>السياق لم يكن في حالة صالحة للاستعمال</target>
+      </trans-unit>
+      <trans-unit id="0706d9234dd65ac743ac785e7370b34479c0466c" resname="The stored plan no longer matches its hash">
+        <source>The stored plan no longer matches its hash</source>
+        <target>الخطة المحفوظة لم تعد تطابق بصمتها</target>
+      </trans-unit>
+      <trans-unit id="72e1d054c01130e0ea30b91a139d82a1d81921ca" resname="The order is for a different product">
+        <source>The order is for a different product</source>
+        <target>الطلب يخصّ منتجًا آخر</target>
+      </trans-unit>
+      <trans-unit id="6b860442120cd95ff7b27c5189c89ba8cbe40eb7" resname="The order is for a different combination">
+        <source>The order is for a different combination</source>
+        <target>الطلب يخصّ تركيبة أخرى</target>
+      </trans-unit>
+      <trans-unit id="7e12fe8aeee6a55674e8f2a35f251964130c27ba" resname="The order quantity differs from the plan">
+        <source>The order quantity differs from the plan</source>
+        <target>كمية الطلب تختلف عن الخطة</target>
+      </trans-unit>
+      <trans-unit id="5a3cda69240945361168b5a5c2e85d4534c4706d" resname="The order came from a different cart">
+        <source>The order came from a different cart</source>
+        <target>الطلب جاء من سلة أخرى</target>
+      </trans-unit>
+      <trans-unit id="a73a9c8d46fe514846843068072be54607d47cd0" resname="The order arrived through a different channel">
+        <source>The order arrived through a different channel</source>
+        <target>الطلب ورد عبر قناة أخرى</target>
+      </trans-unit>
+      <trans-unit id="b0c24367f6c1976dbe8858c77658e3a5d7d77ab1" resname="The order has more lines than the plan">
+        <source>The order has more lines than the plan</source>
+        <target>الطلب يحوي سطورًا أكثر من الخطة</target>
+      </trans-unit>
+      <trans-unit id="12c269f9fad78eb861361147df6c388142101260" resname="The order already has a different context">
+        <source>The order already has a different context</source>
+        <target>الطلب له سياق آخر من قبل</target>
+      </trans-unit>
+      <trans-unit id="a44111d3e0da71e006744ff3d4185c1124475983" resname="More than one plan fits this order">
+        <source>More than one plan fits this order</source>
+        <target>أكثر من خطة تنطبق على هذا الطلب</target>
+      </trans-unit>
+      <trans-unit id="d9b0fab99de4a840757b54b57ff969e5e054c6ba" resname="The context has no item plan">
+        <source>The context has no item plan</source>
+        <target>السياق لا يحوي خطة أصناف</target>
+      </trans-unit>
+      <trans-unit id="0baf4e8f1476ec9db96fd5384b74ee2cb08d85dd" resname="A duplicate order left without a context">
+        <source>A duplicate order left without a context</source>
+        <target>طلب مكرَّر بقي بلا سياق</target>
+      </trans-unit>
+      <trans-unit id="1a31ef70a38558677073edf157b6f64541f4e588" resname="The attachment could not be saved">
+        <source>The attachment could not be saved</source>
+        <target>تعذَّر حفظ الربط</target>
+      </trans-unit>
+      <trans-unit id="7006fd116852c8f3c7d6641014df1e7371d71497" resname="An unexpected error occurred during attachment">
+        <source>An unexpected error occurred during attachment</source>
+        <target>وقع خطأ غير متوقَّع أثناء الربط</target>
+      </trans-unit>
+      <trans-unit id="710c463dcd5fde96855c3b982422bdd1db412744" resname="A plan was required for this entry point and none was presented">
+        <source>A plan was required for this entry point and none was presented</source>
+        <target>كانت الخطة لازمة لهذه المَدخلة ولم تُقدَّم</target>
+      </trans-unit>
+      <trans-unit id="d0b112618ae33ff26c8c63fa37afbb890addc066" resname="The POST token and the cookie token named different contexts">
+        <source>The POST token and the cookie token named different contexts</source>
+        <target>رمز POST ورمز الكعكة أشارا إلى سياقين مختلفين</target>
+      </trans-unit>
+      <trans-unit id="8e632ceca60fb0073d34c20f41f299f07e6c1ae6" resname="Attached">
+        <source>Attached</source>
+        <target>مربوط</target>
+      </trans-unit>
+      <trans-unit id="74d6c0754f315793f952c0909b87a38aea472cb4" resname="Counted as sellable">
+        <source>Counted as sellable</source>
+        <target>محسوب ضمن القابل للبيع</target>
+      </trans-unit>
+      <trans-unit id="24dd2d8dccacbdb2bd40362320adaf91cc001231" resname="The batch is blocked">
+        <source>The batch is blocked</source>
+        <target>الدفعة موقوفة</target>
+      </trans-unit>
+      <trans-unit id="a85c95a36c0959a302d49974e0def3ed0522b82a" resname="The batch is closed">
+        <source>The batch is closed</source>
+        <target>الدفعة مغلقة</target>
+      </trans-unit>
+      <trans-unit id="d4ee996135705f98488e0f5d59d6bbd87b39e1b8" resname="The batch is archived">
+        <source>The batch is archived</source>
+        <target>الدفعة مؤرشفة</target>
+      </trans-unit>
+      <trans-unit id="2f029d2de0f3bb63427861d26fe85a039f178b57" resname="The batch is still a draft">
+        <source>The batch is still a draft</source>
+        <target>الدفعة لا تزال مسودة</target>
+      </trans-unit>
+      <trans-unit id="3afa29f68a82baa12044f22e3b8b028c2c2bee95" resname="The batch has passed its expiry date">
+        <source>The batch has passed its expiry date</source>
+        <target>الدفعة تجاوزت تاريخ صلاحيتها</target>
+      </trans-unit>
+      <trans-unit id="3947a3469b27dcedce33cbfdef6146a927afa25b" resname="The product this batch was created for no longer exists">
+        <source>The product this batch was created for no longer exists</source>
+        <target>المنتج الذي أُنشئت له هذه الدفعة لم يعد موجودًا</target>
+      </trans-unit>
+      <trans-unit id="f3ffff8d8d9e62e32629674d7cedbc6bdd8160df" resname="The combination this batch was created for no longer exists">
+        <source>The combination this batch was created for no longer exists</source>
+        <target>التركيبة التي أُنشئت لها هذه الدفعة لم تعد موجودة</target>
+      </trans-unit>
+      <trans-unit id="75f49e416da4e212edd2661a26bd10d3dc7855cb" resname="The storage location is not active">
+        <source>The storage location is not active</source>
+        <target>موقع التخزين غير نشط</target>
+      </trans-unit>
+      <trans-unit id="a83706546617cdda9a67f704991503fed67a8328" resname="The sales point is not active">
+        <source>The sales point is not active</source>
+        <target>نقطة البيع غير نشطة</target>
+      </trans-unit>
+      <trans-unit id="248c6b4350faa6a5012661be016530d9da736986" resname="The sales point cannot store stock">
+        <source>The sales point cannot store stock</source>
+        <target>نقطة البيع لا يمكنها تخزين البضاعة</target>
+      </trans-unit>
+      <trans-unit id="b5c934484340f51433c13e55b3b89aff9c1678ab" resname="Held in quarantine">
+        <source>Held in quarantine</source>
+        <target>محجوز في الحَجْر</target>
+      </trans-unit>
+      <trans-unit id="2b4764592ae3f77c1427fea586a90d0e01c09edd" resname="Still in the receiving area">
+        <source>Still in the receiving area</source>
+        <target>لا يزال في منطقة الاستلام</target>
+      </trans-unit>
+      <trans-unit id="2ed8399f774c03cd5fabb736a618073033cc3e75" resname="Set aside as damaged">
+        <source>Set aside as damaged</source>
+        <target>مُنحًّى جانبًا لتضرُّره</target>
+      </trans-unit>
+      <trans-unit id="06a1042d8cadb6351d67cae86d28be5df996c4ad" resname="Held in returns">
+        <source>Held in returns</source>
+        <target>محجوز في المرتجعات</target>
+      </trans-unit>
+      <trans-unit id="391e526ecda57ac9557cdb2e7ad3be6dc6c278d7" resname="On display, not in saleable stock">
+        <source>On display, not in saleable stock</source>
+        <target>معروض للعرض لا ضمن المخزون القابل للبيع</target>
+      </trans-unit>
+      <trans-unit id="2b05d8d5ce84310078fd55046c862ddddd4b2f5a" resname="In general storage, which policy V1 does not publish">
+        <source>In general storage, which policy V1 does not publish</source>
+        <target>في التخزين العامّ، وهو ما لا تنشره السياسة V1</target>
+      </trans-unit>
+      <trans-unit id="3b8903c954b1b850f247c5b4db3905532a6947fd" resname="Nothing on hand at this location">
+        <source>Nothing on hand at this location</source>
+        <target>لا شيء موجود في هذا الموقع</target>
+      </trans-unit>
+      <trans-unit id="3645fb5eb9cc55c553f3fabb74b76bee1c137240" resname="Sellable now">
+        <source>Sellable now</source>
+        <target>قابل للبيع الآن</target>
+      </trans-unit>
+      <trans-unit id="fbd557a2967ab15b56c30812a0de496703065e90" resname="Partially sellable">
+        <source>Partially sellable</source>
+        <target>قابل للبيع جزئيًّا</target>
+      </trans-unit>
+      <trans-unit id="182d2eade9dc7cd1fb291c8222cbde7fc0e443b8" resname="Future supply possible">
+        <source>Future supply possible</source>
+        <target>التوريد المستقبلي ممكن</target>
+      </trans-unit>
+      <trans-unit id="1dd91db27805829b5e0bdc3b705280e48ba36aab" resname="Physically present, not sellable">
+        <source>Physically present, not sellable</source>
+        <target>موجود فعليًّا وغير قابل للبيع</target>
+      </trans-unit>
+      <trans-unit id="25d84111f4941b130ce927bad6bbb3213c4ec337" resname="Invalid catalogue reference">
+        <source>Invalid catalogue reference</source>
+        <target>مرجع كتالوج غير صالح</target>
+      </trans-unit>
+      <trans-unit id="265a3a003e114306c15f446428749938b740f7bf" resname="Attached to cart">
+        <source>Attached to cart</source>
+        <target>مربوط بالسلة</target>
+      </trans-unit>
+      <trans-unit id="894cd4114621934485a5dd4722f6884a6306c9f8" resname="Order created">
+        <source>Order created</source>
+        <target>أُنشئ الطلب</target>
+      </trans-unit>
+      <trans-unit id="69bd4ef9fbd0894a22759c3766b859defbdedbc8" resname="View">
+        <source>View</source>
+        <target>اطّلاع</target>
+      </trans-unit>
+      <trans-unit id="6e157c5da4410b7e9de85f5c93026b9176e69064" resname="Create">
+        <source>Create</source>
+        <target>إنشاء</target>
+      </trans-unit>
+      <trans-unit id="47e564194604f80cad82e984d6cd5bd05bfa5033" resname="Withdraw">
+        <source>Withdraw</source>
+        <target>سحب</target>
+      </trans-unit>
+      <trans-unit id="d0e687b079fb70f2208d1f8d2c75d64d74925496" resname="Operator">
+        <source>Operator</source>
+        <target>مُشغِّل</target>
+      </trans-unit>
+      <trans-unit id="4bc879c842a8396a10636880ffedad8f017dac25" resname="No reservation for this order">
+        <source>No reservation for this order</source>
+        <target>لا حجز لهذا الطلب</target>
+      </trans-unit>
+      <trans-unit id="078e27a8bd090b2fe7a51b38e1f8956cdaf21a18" resname="The reservation is not confirmed">
+        <source>The reservation is not confirmed</source>
+        <target>الحجز غير مؤكَّد</target>
+      </trans-unit>
+      <trans-unit id="0d4244f92b8eda994980110dbb41e9a8069b8260" resname="The reservation was already consumed">
+        <source>The reservation was already consumed</source>
+        <target>الحجز سبق استهلاكه</target>
+      </trans-unit>
+      <trans-unit id="2f99b4cb16b8d3f2e236a2270884745bc2e1baad" resname="The order line no longer matches the plan">
+        <source>The order line no longer matches the plan</source>
+        <target>سطر الطلب لم يعد يطابق الخطة</target>
+      </trans-unit>
+      <trans-unit id="cabdbe1eb21153260fc770b975fcf8b9b34cbd0c" resname="An allocation is missing">
+        <source>An allocation is missing</source>
+        <target>يَنقُص تخصيص</target>
+      </trans-unit>
+      <trans-unit id="315de2dee2e84e79d8e63cfb0e8eef6eee6215eb" resname="The allocations do not sum to the planned quantity">
+        <source>The allocations do not sum to the planned quantity</source>
+        <target>مجموع التخصيصات لا يبلغ الكمية المخطَّطة</target>
+      </trans-unit>
+      <trans-unit id="4b8b6bd474f61fe45dbbbf4af891cdbc5cbc9630" resname="The allocated batch no longer exists">
+        <source>The allocated batch no longer exists</source>
+        <target>الدفعة المخصَّصة لم تعد موجودة</target>
+      </trans-unit>
+      <trans-unit id="36a652653abbb5d589e3786a2546918aee8af148" resname="The allocated location no longer exists">
+        <source>The allocated location no longer exists</source>
+        <target>الموقع المخصَّص لم يعد موجودًا</target>
+      </trans-unit>
+      <trans-unit id="93a12cf65ae00fffe6e2ec78fda96bc106d488d9" resname="The allocated batch is blocked">
+        <source>The allocated batch is blocked</source>
+        <target>الدفعة المخصَّصة موقوفة</target>
+      </trans-unit>
+      <trans-unit id="e9bc301a01b1f0ad0732eb64fbf5bbcb20ea35dd" resname="The allocated batch has expired">
+        <source>The allocated batch has expired</source>
+        <target>الدفعة المخصَّصة انتهت صلاحيتها</target>
+      </trans-unit>
+      <trans-unit id="cbdac1a6af4184104981512b66e03104f468803a" resname="The allocated location is inactive">
+        <source>The allocated location is inactive</source>
+        <target>الموقع المخصَّص غير نشط</target>
+      </trans-unit>
+      <trans-unit id="78ef9311a11b7a809d77c70ebba03de892787e7d" resname="The allocated units are no longer physically there">
+        <source>The allocated units are no longer physically there</source>
+        <target>الوحدات المخصَّصة لم تعد موجودة فعليًّا</target>
+      </trans-unit>
+      <trans-unit id="23ee41f29c1d7737ccd8113ba2861c46c99401e9" resname="A conflicting movement already exists">
+        <source>A conflicting movement already exists</source>
+        <target>توجد حركة متعارضة من قبل</target>
+      </trans-unit>
+      <trans-unit id="cd241557bab5578d7cbea67c5f6711fd65ef3563" resname="The operation was rolled back and consumed nothing">
+        <source>The operation was rolled back and consumed nothing</source>
+        <target>أُلغيت العملية ولم تستهلك شيئًا</target>
+      </trans-unit>
+      <trans-unit id="4c4389522808fe6c82d4928542325d49c75b55cb" resname="A different plan already exists for this order">
+        <source>A different plan already exists for this order</source>
+        <target>توجد خطة أخرى لهذا الطلب من قبل</target>
+      </trans-unit>
+      <trans-unit id="46ce5b577a79f0481ebec24b31ad7adf825773bf" resname="That operation key was used for a different operation">
+        <source>That operation key was used for a different operation</source>
+        <target>مفتاح العملية هذا استُعمل لعملية أخرى</target>
+      </trans-unit>
+      <trans-unit id="e14ca5ec8d9a8caba7162462fb6d8c3ccf169634" resname="Collection from a sales point">
+        <source>Collection from a sales point</source>
+        <target>سحب من نقطة بيع</target>
+      </trans-unit>
+      <trans-unit id="4fe2c78e4ca160a73aaba0b4413fc1defb564468" resname="Delivery to the customer">
+        <source>Delivery to the customer</source>
+        <target>تسليم إلى الزبون</target>
+      </trans-unit>
+      <trans-unit id="f639969f4991ef705aed11f6965d47a455486757" resname="Handed over in store">
+        <source>Handed over in store</source>
+        <target>تسليم في المعرض</target>
+      </trans-unit>
+      <trans-unit id="59b9f30237c7c6f307c88125bed4f61a431106ac" resname="Only what is available now">
+        <source>Only what is available now</source>
+        <target>ما هو متوفِّر الآن فقط</target>
+      </trans-unit>
+      <trans-unit id="b4d658b7d03103d5b9f3fa00233a290ab9c1a4f4" resname="Now, and backorder the rest (not implemented)">
+        <source>Now, and backorder the rest (not implemented)</source>
+        <target>الآن، والباقي طلبًا مؤجَّلًا (غير منفَّذ)</target>
+      </trans-unit>
+      <trans-unit id="f94b095fae3b17de932000a2be684d4adb9b57d7" resname="Wait until complete (not implemented)">
+        <source>Wait until complete (not implemented)</source>
+        <target>الانتظار حتى الاكتمال (غير منفَّذ)</target>
+      </trans-unit>
+      <trans-unit id="d647290a2de26a441acfcac25109edd0027d10e9" resname="Split across deliveries (not implemented)">
+        <source>Split across deliveries (not implemented)</source>
+        <target>التوزيع على عدّة تسليمات (غير منفَّذ)</target>
+      </trans-unit>
+      <trans-unit id="96f608c16cef16caa06bf38901fb5f618a35a70b" resname="Pending">
+        <source>Pending</source>
+        <target>قيد الانتظار</target>
+      </trans-unit>
+      <trans-unit id="ef0f8f713ad1962635993c4f50423dc25856e0a6" resname="Postcode mapped to exactly one place">
+        <source>Postcode mapped to exactly one place</source>
+        <target>الرمز البريدي يقابل مكانًا واحدًا بعينه</target>
+      </trans-unit>
+      <trans-unit id="513ee35ecc265e2f55345772308dba1a44d72db9" resname="City name matched a canonical city">
+        <source>City name matched a canonical city</source>
+        <target>اسم المدينة طابق مدينة معتمَدة</target>
+      </trans-unit>
+      <trans-unit id="12da23c6413aacacef0877409e8bfbb46af549ba" resname="City name matched an accepted alias">
+        <source>City name matched an accepted alias</source>
+        <target>اسم المدينة طابق اسمًا بديلًا مقبولًا</target>
+      </trans-unit>
+      <trans-unit id="48416aba41d0d8f843e5fae46aa28949f534e0b6" resname="Province identified, city unknown">
+        <source>Province identified, city unknown</source>
+        <target>الإقليم محدَّد والمدينة مجهولة</target>
+      </trans-unit>
+      <trans-unit id="361956daf12f3494cb6f9f53b1234d007d39ac13" resname="Region identified, nothing narrower">
+        <source>Region identified, nothing narrower</source>
+        <target>الجهة محدَّدة ولا شيء أدقّ منها</target>
+      </trans-unit>
+      <trans-unit id="85472d90675c2897fcd214a20fbb42dd01f68b46" resname="Evidence pointed at more than one place">
+        <source>Evidence pointed at more than one place</source>
+        <target>القرائن أشارت إلى أكثر من مكان</target>
+      </trans-unit>
+      <trans-unit id="ab7edd3012c8882f6ed08432afcfb73ee8d88c8e" resname="Nothing usable in the address">
+        <source>Nothing usable in the address</source>
+        <target>لا شيء صالح للاستعمال في العنوان</target>
+      </trans-unit>
+      <trans-unit id="e2e78d60be5f0606c8c1b60bb7283d53ac328e79" resname="Address is outside Morocco">
+        <source>Address is outside Morocco</source>
+        <target>العنوان خارج المغرب</target>
+      </trans-unit>
+      <trans-unit id="44e66cbf2f17c81b373509c6b48409c94ef30ced" resname="Sale out">
+        <source>Sale out</source>
+        <target>خروج بيع</target>
+      </trans-unit>
+      <trans-unit id="e7a850652b1f58b01a1d3a63ce3d241e661e3609" resname="Customer return in">
+        <source>Customer return in</source>
+        <target>دخول مرتجَع زبون</target>
+      </trans-unit>
+      <trans-unit id="ed86fcd2a26f49e9e81c93e570fd58cdce609fd8" resname="Customer return to quarantine">
+        <source>Customer return to quarantine</source>
+        <target>مرتجَع زبون إلى الحَجْر</target>
+      </trans-unit>
+      <trans-unit id="6fdd8d46b1d4947598af1be304a25ff1a5c1e22d" resname="Customer return, damaged">
+        <source>Customer return, damaged</source>
+        <target>مرتجَع زبون متضرِّر</target>
+      </trans-unit>
+      <trans-unit id="b318df7da74a9419c108bcfd9e543872fba6c309" resname="Submitted for review">
+        <source>Submitted for review</source>
+        <target>مُقدَّمة للمراجعة</target>
+      </trans-unit>
+      <trans-unit id="37b3541f4af033c011bb2c6e64aee4dca7878ba2" resname="Superseded by a change to the offer">
+        <source>Superseded by a change to the offer</source>
+        <target>تجاوزها تغيير طرأ على العرض</target>
+      </trans-unit>
+      <trans-unit id="e6f979118bc9d8976339f060ecabba6b17e4456f" resname="Customer return">
+        <source>Customer return</source>
+        <target>مرتجَع زبون</target>
+      </trans-unit>
+      <trans-unit id="c047daeef0d1adc1f6439be53858fe2f3076e23d" resname="Submission failed validation">
+        <source>Submission failed validation</source>
+        <target>أخفق التحقُّق من الإرسال</target>
+      </trans-unit>
+      <trans-unit id="e440edad64723ade9130d40cc96fc6770117f638" resname="The customer could not be created">
+        <source>The customer could not be created</source>
+        <target>تعذَّر إنشاء الزبون</target>
+      </trans-unit>
+      <trans-unit id="1e7a19c533edf0be17ea939a41de43403ccc3e2c" resname="The address could not be created">
+        <source>The address could not be created</source>
+        <target>تعذَّر إنشاء العنوان</target>
+      </trans-unit>
+      <trans-unit id="b4741101e84b79f1f0d289b948095ec7add35b2a" resname="The cart could not be created">
+        <source>The cart could not be created</source>
+        <target>تعذَّر إنشاء السلة</target>
+      </trans-unit>
+      <trans-unit id="83b29b9c9520828897fcbf867d8572ba6579c9a1" resname="The carrier step failed">
+        <source>The carrier step failed</source>
+        <target>أخفقت مرحلة الناقل</target>
+      </trans-unit>
+      <trans-unit id="c2f594783fbf269037efa77c351fb1f73df917aa" resname="Order creation threw">
+        <source>Order creation threw</source>
+        <target>رمى إنشاء الطلب خطأً</target>
+      </trans-unit>
+      <trans-unit id="825a201007251fa08872d5675b2f7380a5400338" resname="The request was abandoned">
+        <source>The request was abandoned</source>
+        <target>هُجر الطلب</target>
+      </trans-unit>
+      <trans-unit id="5ebc235637f1946c72beb263eab92587c10a5bfd" resname="The order was not created">
+        <source>The order was not created</source>
+        <target>لم يُنشأ الطلب</target>
+      </trans-unit>
+      <trans-unit id="ee07f6dc54e366331a9713856f5aa6a34e80ca3d" resname="The cart context was cancelled">
+        <source>The cart context was cancelled</source>
+        <target>أُلغي سياق السلة</target>
+      </trans-unit>
+      <trans-unit id="e9c0ebfaa2068a504c4c2f1fabfe4bc82864011e" resname="A newer quote replaced this one">
+        <source>A newer quote replaced this one</source>
+        <target>حلَّ عرض سعر أحدث محلَّ هذا</target>
+      </trans-unit>
+      <trans-unit id="d289618cbb98522a3421ca79730e21f2a3c9e74b" resname="The customer changed their mind">
+        <source>The customer changed their mind</source>
+        <target>عدل الزبون عن رأيه</target>
+      </trans-unit>
+      <trans-unit id="768392a8bb4cf915ae27baee8e58796afc7251d7" resname="The reservation expired">
+        <source>The reservation expired</source>
+        <target>انتهت صلاحية الحجز</target>
+      </trans-unit>
+      <trans-unit id="42a9910f8138cc23d49de3ccee21b02a81f68659" resname="Released by an administrator">
+        <source>Released by an administrator</source>
+        <target>حرَّرها مدير</target>
+      </trans-unit>
+      <trans-unit id="6178025d9eed7499ad816b617c1f871e726d44ef" resname="Test fixture cleanup">
+        <source>Test fixture cleanup</source>
+        <target>تنظيف بيانات اختبار</target>
+      </trans-unit>
+      <trans-unit id="f4af51aa320aa8b4f021e7724c1a056b788d6acf" resname="Cancellation approved by an employee">
+        <source>Cancellation approved by an employee</source>
+        <target>ألغاه موظَّف بموافقته</target>
+      </trans-unit>
+      <trans-unit id="a23dd93e5c6a6a3d43f3a435442de4cfc64bbbb6" resname="Already reserved (same request)">
+        <source>Already reserved (same request)</source>
+        <target>محجوز من قبل (الطلب نفسه)</target>
+      </trans-unit>
+      <trans-unit id="d508b3cb1291f03ebd2e5bc15516f1c5b9136174" resname="Not enough free stock — other reservations hold it">
+        <source>Not enough free stock — other reservations hold it</source>
+        <target>المخزون الحرّ لا يكفي — حجوز أخرى تحتجزه</target>
+      </trans-unit>
+      <trans-unit id="0f377c804d3900ff0b717bd4a6efcbe2e6635d26" resname="Availability changed since the quote">
+        <source>Availability changed since the quote</source>
+        <target>تغيَّر التوفُّر منذ عرض السعر</target>
+      </trans-unit>
+      <trans-unit id="15c42254968119843b36b7cd5776b311c57cc5e4" resname="That key was used for a different request">
+        <source>That key was used for a different request</source>
+        <target>هذا المفتاح استُعمل لطلب آخر</target>
+      </trans-unit>
+      <trans-unit id="34e3f422d29d73c4266bf2de2f5c6b1465e3b6b7" resname="This context already holds a reservation">
+        <source>This context already holds a reservation</source>
+        <target>هذا السياق يحمل حجزًا من قبل</target>
+      </trans-unit>
+      <trans-unit id="8438f06d34736b26e099cd816606b900d830d969" resname="The cart context does not exist">
+        <source>The cart context does not exist</source>
+        <target>سياق السلة غير موجود</target>
+      </trans-unit>
+      <trans-unit id="feaad73e58993e919c6021993482d514f1f3538d" resname="The cart context cannot be reserved against">
+        <source>The cart context cannot be reserved against</source>
+        <target>لا يمكن الحجز على سياق السلة هذا</target>
+      </trans-unit>
+      <trans-unit id="28118051e70574d6bedac9db7c428f0f166b004c" resname="The request does not match the plan">
+        <source>The request does not match the plan</source>
+        <target>الطلب لا يطابق الخطة</target>
+      </trans-unit>
+      <trans-unit id="c94b379c2b5b7c4b24bb3140aa4589e201c4c4de" resname="The basket holds the same article twice">
+        <source>The basket holds the same article twice</source>
+        <target>السلة تحوي الصنف نفسه مرَّتين</target>
+      </trans-unit>
+      <trans-unit id="4ddc736191229d601fc7f4075e91bd89577d96ef" resname="That fulfilment policy is not implemented">
+        <source>That fulfilment policy is not implemented</source>
+        <target>سياسة التنفيذ هذه غير منفَّذة</target>
+      </trans-unit>
+      <trans-unit id="0e71559369179c346c6d462ab5675986146bdd31" resname="An unexpected error occurred">
+        <source>An unexpected error occurred</source>
+        <target>وقع خطأ غير متوقَّع</target>
+      </trans-unit>
+      <trans-unit id="973a62e5317a0a8a9f2dd49a19bee527e37f68fb" resname="Active (holding stock)">
+        <source>Active (holding stock)</source>
+        <target>نشط (يحتجز مخزونًا)</target>
+      </trans-unit>
+      <trans-unit id="4810d944c0e8b0a8b7f690783a01a3d05f488228" resname="Confirmed (order placed, still holding)">
+        <source>Confirmed (order placed, still holding)</source>
+        <target>مؤكَّد (صدر الطلب ولا يزال يحتجز)</target>
+      </trans-unit>
+      <trans-unit id="dc2c45aa6e50994f511d34bbbce4ef2014461e55" resname="Consumed (stock has left — P10)">
+        <source>Consumed (stock has left — P10)</source>
+        <target>مستهلَك (خرج المخزون — P10)</target>
+      </trans-unit>
+      <trans-unit id="35d9bc51591e20cba61b95e7bbe1f27d185b3c80" resname="Released">
+        <source>Released</source>
+        <target>مُحرَّر</target>
+      </trans-unit>
+      <trans-unit id="e788a1b73373cfa97c0c279987a363ef13163c9f" resname="Online storefront">
+        <source>Online storefront</source>
+        <target>المتجر على الإنترنت</target>
+      </trans-unit>
+      <trans-unit id="1adcca88a3a2e270d3af2816206430c6f50ead56" resname="Kiosk (self-service)">
+        <source>Kiosk (self-service)</source>
+        <target>كشك (خدمة ذاتية)</target>
+      </trans-unit>
+      <trans-unit id="5aa8164609edfa67ebaa0f4cfd36ac89c97bca17" resname="Kiosk (assisted)">
+        <source>Kiosk (assisted)</source>
+        <target>كشك (بمساعدة)</target>
+      </trans-unit>
+      <trans-unit id="5ff92466cb212094d298a7be2e7b4d14c5414b11" resname="Point-of-sale counter">
+        <source>Point-of-sale counter</source>
+        <target>صندوق نقطة البيع</target>
+      </trans-unit>
+      <trans-unit id="21f5f6e24b88c0b0aa9660321fd0ca55fc988f05" resname="Telephone order (reserved)">
+        <source>Telephone order (reserved)</source>
+        <target>طلب هاتفي (محجوز للاستعمال لاحقًا)</target>
+      </trans-unit>
+      <trans-unit id="dd64af9facd062772c00059e1ebd36c726570726" resname="Membership granted">
+        <source>Membership granted</source>
+        <target>مُنحت العضوية</target>
+      </trans-unit>
+      <trans-unit id="9e0b0c867d8c26a442322ab786ecf4184a8b20ed" resname="Role changed">
+        <source>Role changed</source>
+        <target>تغيَّر الدور</target>
+      </trans-unit>
+      <trans-unit id="ead72184b1ccf6d4e857a06f5eed86364f8b8713" resname="Membership revoked">
+        <source>Membership revoked</source>
+        <target>سُحبت العضوية</target>
+      </trans-unit>
+      <trans-unit id="544f7c841b1bf8cdd98edf831784e507f2c308da" resname="Membership restored">
+        <source>Membership restored</source>
+        <target>أُعيدت العضوية</target>
+      </trans-unit>
+      <trans-unit id="0a93c45f8e23870d121e8e849b03fd75bc035a32" resname="Context resolved">
+        <source>Context resolved</source>
+        <target>تحدَّد السياق</target>
+      </trans-unit>
+      <trans-unit id="1dbd689461f97357ad4b20453d6a6bcf1c7be549" resname="Context denied">
+        <source>Context denied</source>
+        <target>رُفض السياق</target>
+      </trans-unit>
+      <trans-unit id="64343a83ad8c0b8e2789c32ca5ab1eb6abb614e0" resname="Access denied">
+        <source>Access denied</source>
+        <target>رُفض الوصول</target>
+      </trans-unit>
+      <trans-unit id="3e419f94dbed11ea0f196163b36edbd23d9175b1" resname="Revision drafted">
+        <source>Revision drafted</source>
+        <target>حُرِّرت المراجعة</target>
+      </trans-unit>
+      <trans-unit id="140b859e1a526577fbb3298b50f7bf7ab4967b6d" resname="Revision edited">
+        <source>Revision edited</source>
+        <target>عُدِّلت المراجعة</target>
+      </trans-unit>
+      <trans-unit id="add861fe020365d7cc519261bceea2ed59da547e" resname="Revision submitted for review">
+        <source>Revision submitted for review</source>
+        <target>قُدِّمت المراجعة للفحص</target>
+      </trans-unit>
+      <trans-unit id="eb39da80408dee0c1eb7f07ec065d25cb464d7ad" resname="Revision withdrawn">
+        <source>Revision withdrawn</source>
+        <target>سُحبت المراجعة</target>
+      </trans-unit>
+      <trans-unit id="9120ba685b34e3b181fe2909aa354dc99deedd4d" resname="Revision write refused">
+        <source>Revision write refused</source>
+        <target>رُفضت الكتابة على المراجعة</target>
+      </trans-unit>
+      <trans-unit id="ac1630c76e7c54e319a92a84c902af5230049d74" resname="Product proposal drafted">
+        <source>Product proposal drafted</source>
+        <target>حُرِّر اقتراح المنتج</target>
+      </trans-unit>
+      <trans-unit id="5d618f1cd1f04e29b2086fa8594d00b9155571a4" resname="Product proposal edited">
+        <source>Product proposal edited</source>
+        <target>عُدِّل اقتراح المنتج</target>
+      </trans-unit>
+      <trans-unit id="962af58eadc936fb2a7a638db9ca89476d31c259" resname="Product proposal submitted">
+        <source>Product proposal submitted</source>
+        <target>قُدِّم اقتراح المنتج</target>
+      </trans-unit>
+      <trans-unit id="7269677725e7dba875877ed063adcec8587dc1ec" resname="Product proposal withdrawn">
+        <source>Product proposal withdrawn</source>
+        <target>سُحب اقتراح المنتج</target>
+      </trans-unit>
+      <trans-unit id="539e2aeb99ea5259da8ecc000f7ef4f4df5ca4e4" resname="Product proposal reviewed">
+        <source>Product proposal reviewed</source>
+        <target>رُوجع اقتراح المنتج</target>
+      </trans-unit>
+      <trans-unit id="291990082504d6c878a253f1da922dadeefe2ad5" resname="Product proposal materialised">
+        <source>Product proposal materialised</source>
+        <target>تجسَّد اقتراح المنتج</target>
+      </trans-unit>
+      <trans-unit id="25030d8adfdfae5f3b46f2d792a11684bb39612a" resname="Product proposal write refused">
+        <source>Product proposal write refused</source>
+        <target>رُفضت الكتابة على الاقتراح</target>
+      </trans-unit>
+      <trans-unit id="3f1356ad0e5ce4d76b7be6ef10d593a0a9abc44a" resname="In stock">
+        <source>In stock</source>
+        <target>متوفِّر في المخزون</target>
+      </trans-unit>
+      <trans-unit id="478367508cba839fea3becbb503216cd1b0d9cc2" resname="Cooperative supply possible">
+        <source>Cooperative supply possible</source>
+        <target>التوريد من التعاونية ممكن</target>
+      </trans-unit>
+      <trans-unit id="7546f0071a3352063ddc150c2d84a11acf59e115" resname="POST field (authoritative)">
+        <source>POST field (authoritative)</source>
+        <target>حقل POST (المُعتمَد)</target>
+      </trans-unit>
+      <trans-unit id="be566d35a53c3a967d6d5d92c75cc8b82a424ab7" resname="Cookie (deprecated fallback)">
+        <source>Cookie (deprecated fallback)</source>
+        <target>كعكة (بديل مهجور)</target>
+      </trans-unit>
+      <trans-unit id="5dc9d30cfebea87c8f12b2fd4c50d70918202b2c" resname="No token presented">
+        <source>No token presented</source>
+        <target>لم يُقدَّم رمز</target>
       </trans-unit>
     </body>
   </file>

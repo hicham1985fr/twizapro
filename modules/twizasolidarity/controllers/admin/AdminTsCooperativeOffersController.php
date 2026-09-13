@@ -746,12 +746,12 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
                copy of the truth that goes stale when either side moves. */
             'ts_revisions' => (new OfferPromotionRepository())->submittedQueue(),
             'ts_review' => $review,
-            'ts_review_outcomes' => RevisionReviewOutcome::labels(),
+            'ts_review_outcomes' => $this->labelMap(RevisionReviewOutcome::labels()),
 
             /* SSP-5 — the proposal queue and one opened for decision. */
             'ts_proposals' => (new ProductProposalReviewService())->queue(),
             'ts_proposal' => $proposal,
-            'ts_proposal_labels' => \Twiza\Solidarity\Domain\Proposal\ProductProposalStatus::labels(),
+            'ts_proposal_labels' => $this->labelMap(\Twiza\Solidarity\Domain\Proposal\ProductProposalStatus::labels()),
             'ts_link' => self::$currentIndex . '&token=' . $this->token,
         ]);
 

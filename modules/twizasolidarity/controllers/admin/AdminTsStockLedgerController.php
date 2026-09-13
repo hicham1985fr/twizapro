@@ -545,14 +545,14 @@ class AdminTsStockLedgerController extends ModuleAdminController
             'ts_availability' => $this->availabilityPreview(),
             'ts_availability_policy' => AvailabilityPolicy::VERSION,
             'ts_availability_policy_notes' => AvailabilityPolicy::describe(),
-            'ts_availability_reasons' => AvailabilityReason::labels(),
+            'ts_availability_reasons' => $this->translated(AvailabilityReason::labels()),
             /* P8 — cart and order contexts. Read-only, like everything else
                on this screen: no attach button, no repair button, and no
                token plaintext anywhere in the payload (ADR-109). */
             'ts_contexts' => $this->contextPanel(),
             'ts_context_statuses' => $this->options(CartContextStatus::labels()),
             'ts_context_channels' => $this->options(SalesChannel::labels()),
-            'ts_context_failures' => AttachmentFailure::labels(),
+            'ts_context_failures' => $this->translated(AttachmentFailure::labels()),
             'ts_context_filters' => [
                 'status' => Tools::getValue('ts_ctx_status', ''),
                 'sales_channel' => Tools::getValue('ts_ctx_channel', ''),
@@ -563,8 +563,8 @@ class AdminTsStockLedgerController extends ModuleAdminController
             /* P9 — reservations and allocations. Read-only: no attach, no
                batch change, no quantity edit, no release button (ADR-125). */
             'ts_reservations' => $this->reservationPanel(),
-            'ts_reservation_statuses' => ReservationStatus::labels(),
-            'ts_release_reasons' => ReleaseReason::labels(),
+            'ts_reservation_statuses' => $this->translated(ReservationStatus::labels()),
+            'ts_release_reasons' => $this->translated(ReleaseReason::labels()),
             'ts_link' => self::$currentIndex . '&token=' . $this->token,
         ]);
 
@@ -814,5 +814,26 @@ class AdminTsStockLedgerController extends ModuleAdminController
     {
         parent::setMedia($isNewTheme);
         $this->addCSS($this->module->assetUri('views/css/admin.css'));
+    }
+
+    /**
+     * Put a map of domain labels through the translator, keys untouched.
+     *
+     * The keys are stored values and must never be translated; only what an
+     * operator reads changes language.
+     *
+     * @param array<string, string> $labels
+     *
+     * @return array<string, string>
+     */
+    private function translated(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $code => $label) {
+            $out[$code] = $this->module->t($label);
+        }
+
+        return $out;
     }
 }

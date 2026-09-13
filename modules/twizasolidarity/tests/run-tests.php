@@ -36800,4 +36800,111 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assertSame([], $bare,
         'no Arabic label placed after a number is a bare counted noun');
+});$r->test('916. A domain label an operator reads goes through the translator', function (TestRunner $r) use ($moduleDir) {
+    /* ── WHAT THIS IS ABOUT ──
+       Every enum in the domain carries a labels() map: stored value => the
+       English words for it. Those words are catalogue sources. Handed to
+       Smarty as they come, they print English on an Arabic screen.
+
+       The fulfilments screen did exactly that for four enums. The status
+       filter offered « Draft / Planned / Preparing / Ready », and the type
+       column said « Immediate in store », on a back office whose every other
+       word was Arabic. The translations for most of them were already in the
+       catalogue; the controller simply never asked.
+
+       Five controllers had already noticed and each written the same private
+       helper — translated(), or labelMap() under another name. Four had not.
+       Nothing said so, because nothing was looking. */
+    $offenders = [];
+
+    foreach ((array) glob($moduleDir . '/controllers/admin/*.php') as $path) {
+        $source = (string) file_get_contents($path);
+
+        /* A labels() call sitting in a smarty assign array, with no call
+           wrapping it — `'ts_x' => SomeEnum::labels(),` and nothing else. */
+        if (preg_match_all(
+            "/^\s*'([a-z_]+)'\s*=>\s*(\\\\?[A-Za-z_][\w\\\\]*)::labels\(\),/m",
+            $source,
+            $m,
+            PREG_SET_ORDER
+        ) === 0) {
+            continue;
+        }
+
+        foreach ($m as $hit) {
+            $offenders[] = basename($path) . ": '" . $hit[1] . "' => " . $hit[2] . '::labels()';
+        }
+    }
+
+    $r->assertSame([], $offenders,
+        'no admin controller hands a raw labels() map to a template');
+
+    /* The other half: a label CAN go through the translator and still come
+       out English, because the catalogue has no target for it. Twenty-four
+       did — three whole enums of them, untranslatable in both languages. */
+    $catalogues = [];
+
+    foreach (['ar-SA', 'fr-FR'] as $locale) {
+        foreach (['Admin', 'Shop'] as $domain) {
+            $path = $moduleDir . "/translations/{$locale}/ModulesTwizasolidarity{$domain}.{$locale}.xlf";
+
+            if (!is_file($path)) { continue; }
+
+            $document = new DOMDocument();
+            $document->load($path);
+
+            foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+                $source = $unit->getElementsByTagName('source')->item(0);
+                $target = $unit->getElementsByTagName('target')->item(0);
+
+                if ($source === null || $target === null) { continue; }
+                if (trim($target->textContent) === '') { continue; }
+
+                $catalogues[$locale][trim($source->textContent)] = true;
+            }
+        }
+    }
+
+    /* Every labels() map the module defines, read out of the source rather
+       than named one by one — a new enum must not be able to slip in. */
+    $missing = [];
+    $seen = 0;
+
+    $directory = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($moduleDir . '/src/Domain')
+    );
+
+    foreach ($directory as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'php') { continue; }
+
+        $body = (string) file_get_contents($file->getPathname());
+
+        if (!preg_match('/function labels\(\): array\s*\{\s*return \[(.*?)\];/s', $body, $block)) {
+            continue;
+        }
+
+        if (preg_match_all("/=>\s*'((?:[^'\\\\]|\\\\.)*)'/", $block[1], $labels) === 0) {
+            continue;
+        }
+
+        foreach ($labels[1] as $label) {
+            $label = stripslashes($label);
+
+            /* A label that is not words — a code, a symbol — is nobody's
+               translation problem. */
+            if (preg_match('/[a-z]{2}/i', $label) !== 1) { continue; }
+
+            ++$seen;
+
+            foreach (['ar-SA', 'fr-FR'] as $locale) {
+                if (!isset($catalogues[$locale][$label])) {
+                    $missing[] = $locale . ': ' . $file->getBasename('.php') . ' — « ' . $label . ' »';
+                }
+            }
+        }
+    }
+
+    $r->assert($seen > 100, 'the domain does define labels to check (' . $seen . ')');
+    $r->assertSame([], $missing,
+        'every domain label has a target in both catalogues');
 });exit($r->summary());
