@@ -1,41 +1,77 @@
 /*
- * TWIZA Solidarity — the cooperative area (SSP-2).
+ * TWIZA Solidarity — the cooperative space (SSP-2, sectioned by SSP-8).
  *
- * Logical properties throughout (`margin-inline-start`, `padding-inline`,
- * `text-align: start`) so Arabic mirrors without a second stylesheet. The
- * theme's own RTL work found the hard way that a physical `left` is a bug you
- * only see in one language.
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  LOGICAL PROPERTIES THROUGHOUT.                                        │
+ * │                                                                        │
+ * │  `margin-inline-start`, `padding-inline`, `border-inline-start`,       │
+ * │  `text-align: start`. The shop's default language is Arabic and every  │
+ * │  physical `left` is a bug you only see in one language — the theme's   │
+ * │  own RTL work found that the hard way, and needed a second stylesheet  │
+ * │  to undo it. This file needs none.                                     │
+ * └────────────────────────────────────────────────────────────────────────┘
  *
- * No dependency on the Back Office. No dependency on a portal shell that does
- * not exist. SSP-3 and SSP-5 add sections inside `.ts-space`, not around it.
+ * THE PALETTE MIRRORS THE THEME'S, restated rather than imported: the theme's
+ * custom properties are declared on its own root and a module cannot rely on
+ * being inside it. The values are the theme's — cream, ink, ocre, green — so
+ * the space reads as part of the shop rather than as a panel bolted onto it.
+ *
+ * TABLES BECOME LISTS ON A NARROW SCREEN, using the `data-label` each cell
+ * carries. A cooperative reading this on a phone in a workshop is the normal
+ * case, not the edge one, and a seven-column table that scrolls sideways is a
+ * table nobody reads.
+ *
+ * NO JAVASCRIPT. A section is a URL: it is bookmarkable, it works with
+ * scripting off, and the back button does what it looks like it does.
  */
 
 .ts-space {
-  --ts-ink: #1f2933;
-  --ts-muted: #6b7785;
-  --ts-line: #e2e6ea;
-  --ts-ok: #1b7f5a;
-  --ts-no: #9a3d38;
+  --ts-ink: #2b251e;
+  --ts-muted: #7c7167;
+  --ts-line: #ece2d2;
   --ts-surface: #fff;
-  --ts-tint: #f6f8f9;
+  --ts-cream: #fbf7f0;
+  --ts-tint: #fff8ee;
+  --ts-accent: #f0901c;
+  --ts-accent-deep: #d9790f;
+  --ts-ok: #4c8a56;
+  --ts-ok-soft: #e8f1e8;
+  --ts-no: #bc5b62;
+  --ts-radius: .5rem;
 
-  max-width: 68rem;
+  max-width: 72rem;
   margin-inline: auto;
   padding-inline: 1rem;
+  padding-block-end: 3rem;
   color: var(--ts-ink);
   text-align: start;
 }
 
-/* ── Header ───────────────────────────────────────────────────────── */
+/* ══════════════════════════ Header ══════════════════════════ */
+
+.ts-space__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.5rem 1rem;
+  border-block-end: 2px solid var(--ts-line);
+}
+
+.ts-space__identity {
+  min-width: 0;
+}
 
 .ts-space__title {
-  margin: 0 0 .25rem;
-  font-size: 1.6rem;
-  line-height: 1.25;
+  margin: 0 0 .35rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .ts-space__subtitle {
-  margin: 0 0 .75rem;
+  margin: 0;
   color: var(--ts-muted);
   font-size: .95rem;
 }
@@ -46,6 +82,10 @@
   padding: .1rem .4rem;
   border: 1px solid var(--ts-line);
   border-radius: .25rem;
+  /* An identifier is read left-to-right in every language. */
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
 }
 
 .ts-space__place::before {
@@ -55,102 +95,226 @@
 
 .ts-space__badges {
   list-style: none;
-  margin: 0 0 1.5rem;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: .5rem;
+  gap: .4rem;
 }
 
 .ts-space__badge {
-  font-size: .85rem;
+  font-size: .8rem;
   padding: .25rem .6rem;
   border: 1px solid var(--ts-line);
-  border-radius: 1rem;
-  background: var(--ts-tint);
+  border-radius: 999px;
+  background: var(--ts-cream);
+  color: var(--ts-muted);
+  white-space: nowrap;
 }
 
 .ts-space__badge.is-ok {
-  border-color: var(--ts-ok);
+  border-color: color-mix(in srgb, var(--ts-ok) 35%, transparent);
+  background: var(--ts-ok-soft);
   color: var(--ts-ok);
-  background: #fff;
 }
 
-/* ── Stats ────────────────────────────────────────────────────────── */
+/* ══════════════════════════ Navigation ══════════════════════════
+   A strip that WRAPS rather than scrolls. A hidden section is a section
+   nobody visits, and horizontal scroll hides the last one on exactly the
+   screens where it matters most. */
 
-.ts-space__grid {
+.ts-space__nav {
+  margin-block: 1rem 1.5rem;
+}
+
+.ts-space__nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.ts-space__nav-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .4rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+  color: var(--ts-ink);
+  text-decoration: none;
+  font-size: .92rem;
+  line-height: 1.3;
+}
+
+.ts-space__nav-link:hover,
+.ts-space__nav-link:focus-visible {
+  border-color: var(--ts-accent);
+  background: var(--ts-tint);
+  text-decoration: none;
+}
+
+.ts-space__nav-link.is-active {
+  border-color: var(--ts-accent-deep);
+  background: var(--ts-accent-deep);
+  color: #fff;
+  font-weight: 600;
+}
+
+.ts-space__nav-count {
+  font-size: .78rem;
+  padding: .05rem .4rem;
+  border-radius: 999px;
+  background: var(--ts-cream);
+  color: var(--ts-muted);
+  /* A figure reads left-to-right whatever the page direction. */
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.ts-space__nav-link.is-active .ts-space__nav-count {
+  background: rgba(255, 255, 255, .22);
+  color: #fff;
+}
+
+/* ══════════════════════════ The open section ══════════════════════════ */
+
+.ts-space__section {
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  padding: 1.25rem;
+}
+
+.ts-space__section-head {
+  margin-block-end: 1.25rem;
+  padding-block-end: .75rem;
+  border-block-end: 1px solid var(--ts-line);
+}
+
+.ts-space__section-title {
+  margin: 0 0 .3rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.ts-space__section-lede {
+  margin: 0;
+  color: var(--ts-muted);
+  font-size: .92rem;
+}
+
+.ts-space__subtitle-h {
+  margin: 1.75rem 0 .75rem;
+  font-size: 1.05rem;
+}
+
+.ts-space__lede {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+}
+
+/* ══════════════════════════ Figures ══════════════════════════ */
+
+.ts-space__stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: .75rem;
-  margin-bottom: 1.5rem;
+  margin-block-end: 1.25rem;
 }
 
 .ts-space__stat {
-  border: 1px solid var(--ts-line);
-  border-radius: .5rem;
   padding: .9rem 1rem;
-  background: var(--ts-surface);
+  background: var(--ts-cream);
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
 }
 
 .ts-space__stat-value {
   display: block;
-  font-size: 1.75rem;
-  font-weight: 600;
+  font-size: 1.9rem;
+  font-weight: 700;
   line-height: 1.1;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
 }
 
 .ts-space__stat-label {
   display: block;
-  margin-top: .2rem;
+  margin-block-start: .2rem;
+  color: var(--ts-muted);
   font-size: .85rem;
+  line-height: 1.35;
+}
+
+/* ══════════════════════════ Prose ══════════════════════════ */
+
+.ts-space__empty {
+  margin: 0 0 1rem;
+  padding: 1.25rem;
+  background: var(--ts-cream);
+  border: 1px dashed var(--ts-line);
+  border-radius: var(--ts-radius);
   color: var(--ts-muted);
 }
 
-/* ── Panels ───────────────────────────────────────────────────────── */
-
-.ts-space__panel {
-  border: 1px solid var(--ts-line);
-  border-radius: .5rem;
-  padding: 1rem 1.15rem;
-  margin-bottom: 1.25rem;
-  background: var(--ts-surface);
-}
-
-.ts-space__panel--muted {
-  background: var(--ts-tint);
-}
-
-.ts-space__panel-title {
-  margin: 0 0 .75rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-}
-
-.ts-space__empty,
 .ts-space__footnote {
+  margin: 1rem 0 0;
   color: var(--ts-muted);
-  font-size: .9rem;
-  margin: .5rem 0 0;
+  font-size: .85rem;
+  line-height: 1.5;
+}
+
+.ts-space__hint {
+  display: block;
+  margin-block-start: .3rem;
+  color: var(--ts-muted);
+  font-size: .82rem;
+  line-height: 1.45;
+}
+
+.ts-space__note {
+  margin-block-start: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-inline-start: 3px solid var(--ts-accent);
+  background: var(--ts-tint);
+  border-radius: 0 var(--ts-radius) var(--ts-radius) 0;
+}
+
+.ts-space--rtl .ts-space__note {
+  border-radius: var(--ts-radius) 0 0 var(--ts-radius);
+}
+
+.ts-space__note--muted {
+  border-inline-start-color: var(--ts-line);
+  background: var(--ts-cream);
+}
+
+.ts-space__note-title {
+  margin: 0 0 .5rem;
+  font-size: 1rem;
 }
 
 .ts-space__todo {
   margin: .5rem 0 0;
-  padding-inline-start: 1.2rem;
+  padding-inline-start: 1.1rem;
   color: var(--ts-muted);
   font-size: .9rem;
 }
 
 .ts-space__todo li {
-  margin-bottom: .3rem;
+  margin-block-end: .25rem;
 }
 
-/* ── Table ────────────────────────────────────────────────────────── */
+/* ══════════════════════════ Tables ══════════════════════════ */
 
-/* The table scrolls inside its own box. The page body never scrolls
-   horizontally — the theme paid for that lesson more than once. */
 .ts-space__tablewrap {
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  margin-block-end: .5rem;
 }
 
 .ts-space__table {
@@ -161,116 +325,467 @@
 
 .ts-space__table th,
 .ts-space__table td {
+  padding: .6rem .7rem;
+  border-block-end: 1px solid var(--ts-line);
   text-align: start;
-  padding: .55rem .6rem;
-  border-bottom: 1px solid var(--ts-line);
   vertical-align: top;
 }
 
 .ts-space__table th {
+  background: var(--ts-cream);
   font-weight: 600;
+  font-size: .85rem;
   color: var(--ts-muted);
-  font-size: .82rem;
-  text-transform: uppercase;
-  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.ts-space__table code {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+  font-size: .85em;
 }
 
 .ts-space__yes { color: var(--ts-ok); font-weight: 600; }
 .ts-space__no  { color: var(--ts-no); }
 
-/* ── Notices and links ────────────────────────────────────────────── */
+.ts-space__state {
+  display: inline-block;
+  padding: .15rem .55rem;
+  border-radius: 999px;
+  background: var(--ts-cream);
+  border: 1px solid var(--ts-line);
+  font-size: .8rem;
+  white-space: nowrap;
+}
+
+.ts-space__state--open {
+  background: var(--ts-tint);
+  border-color: color-mix(in srgb, var(--ts-accent) 40%, transparent);
+  color: var(--ts-accent-deep);
+}
+
+.ts-space__state--done {
+  background: var(--ts-ok-soft);
+  border-color: color-mix(in srgb, var(--ts-ok) 35%, transparent);
+  color: var(--ts-ok);
+}
+
+/* ══════════════════════════ Proposals and decisions ══════════════════════════ */
+
+.ts-space__decision-row td,
+.ts-space__proposal-row td {
+  background: var(--ts-cream);
+}
+
+.ts-space__decision {
+  padding: .75rem 1rem;
+  border-inline-start: 3px solid var(--ts-accent);
+  background: var(--ts-surface);
+  border-radius: var(--ts-radius);
+}
+
+.ts-space__decision-head { margin: 0 0 .35rem; }
+.ts-space__decision-reason { margin: 0 0 .35rem; }
+
+.ts-space__decision-when {
+  margin: 0;
+  color: var(--ts-muted);
+  font-size: .82rem;
+}
+
+.ts-space__proposal {
+  padding: .9rem 1rem;
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+}
+
+.ts-space__proposal-head {
+  margin: 0 0 .4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem;
+}
+
+.ts-space__proposal-state {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .8rem;
+  color: var(--ts-muted);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.ts-space__proposal-note {
+  margin: 0 0 .6rem;
+  color: var(--ts-muted);
+  font-size: .9rem;
+}
+
+.ts-space__proposal-list {
+  list-style: none;
+  margin: 0 0 .75rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: .35rem .9rem;
+  font-size: .9rem;
+}
+
+.ts-space__proposal-warning {
+  margin: 0 0 .6rem;
+  padding: .6rem .8rem;
+  background: var(--ts-tint);
+  border-inline-start: 3px solid var(--ts-accent);
+  font-size: .88rem;
+}
+
+/* ── Cards, for the proposals section ── */
+
+.ts-space__cards {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.ts-space__card {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-cream);
+}
+
+.ts-space__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem;
+  margin-block-end: .5rem;
+}
+
+.ts-space__card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.ts-space__card-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: .78rem;
+  color: var(--ts-muted);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.ts-space__card-text {
+  margin: 0 0 .6rem;
+  font-size: .92rem;
+  line-height: 1.55;
+}
+
+/* ══════════════════════════ Forms ══════════════════════════ */
+
+.ts-space__form {
+  margin-block-start: .75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.ts-space__form--block {
+  display: block;
+  margin-block-start: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+}
+
+.ts-space__field {
+  margin-block-end: 1rem;
+  max-width: 34rem;
+}
+
+.ts-space__field label,
+.ts-space__field-legend {
+  display: block;
+  margin-block-end: .3rem;
+  font-weight: 600;
+  font-size: .9rem;
+}
+
+.ts-space__field input,
+.ts-space__field select,
+.ts-space__field textarea {
+  width: 100%;
+  padding: .5rem .6rem;
+  border: 1px solid var(--ts-line);
+  border-radius: .35rem;
+  background: var(--ts-surface);
+  color: var(--ts-ink);
+  font: inherit;
+  font-size: .95rem;
+}
+
+.ts-space__field input:focus-visible,
+.ts-space__field select:focus-visible,
+.ts-space__field textarea:focus-visible {
+  outline: 2px solid var(--ts-accent);
+  outline-offset: 1px;
+}
+
+/* A pair of inputs that belong to one idea — a range, a rate. The legend
+   names the idea; the two labels name the halves and stay small. */
+.ts-space__field--pair {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: .4rem .6rem;
+}
+
+.ts-space__field--pair .ts-space__field-legend,
+.ts-space__field--pair .ts-space__hint {
+  grid-column: 1 / -1;
+}
+
+.ts-space__sublabel {
+  margin: 0;
+  font-weight: 400;
+  font-size: .85rem;
+  color: var(--ts-muted);
+  white-space: nowrap;
+}
+
+.ts-space__button {
+  display: inline-block;
+  padding: .55rem 1.1rem;
+  border: 1px solid var(--ts-accent-deep);
+  border-radius: .35rem;
+  background: var(--ts-accent-deep);
+  color: #fff;
+  font: inherit;
+  font-size: .93rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ts-space__button:hover,
+.ts-space__button:focus-visible {
+  background: var(--ts-accent);
+  border-color: var(--ts-accent);
+}
+
+.ts-space__button--quiet {
+  background: var(--ts-surface);
+  border-color: var(--ts-line);
+  color: var(--ts-ink);
+  font-weight: 400;
+}
+
+.ts-space__button--quiet:hover,
+.ts-space__button--quiet:focus-visible {
+  background: var(--ts-cream);
+  border-color: var(--ts-muted);
+}
+
+/* ── The revision form (SSP-3B) ──
+   Four of these classes have been in `_revision-form.tpl` since SSP-3B and
+   none of them had a rule: the form rendered as the browser's default,
+   inside a styled page. Found by comparing every `ts-` class the templates
+   write against every one the stylesheet declares — 6 of 79 had nothing. */
+
+.ts-space__form--terms {
+  display: block;
+  margin-block-start: 1rem;
+}
+
+.ts-space__fieldset {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--ts-line);
+  border-radius: var(--ts-radius);
+  background: var(--ts-surface);
+}
+
+.ts-space__legend {
+  padding-inline: .4rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ts-ink);
+  /* `float: none` undoes Bootstrap's legend rule, which makes a legend a
+     full-width block with a bottom border and drags the fieldset apart. */
+  float: none;
+  width: auto;
+  margin-block-end: .5rem;
+  border: 0;
+}
+
+.ts-space__form-note {
+  margin: .25rem 0 .75rem;
+  color: var(--ts-muted);
+  font-size: .88rem;
+  line-height: 1.5;
+}
+
+/* ── Navigation structure ── */
+
+.ts-space__nav-item {
+  display: flex;
+}
+
+.ts-space__nav-label {
+  /* The label never shrinks to make room for its own count. */
+  flex: 0 1 auto;
+}
+/* ══════════════════════════ Pager ══════════════════════════ */
+
+.ts-space__pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-block-start: 1.25rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--ts-line);
+}
+
+.ts-space__pager-link {
+  padding: .4rem .85rem;
+  border: 1px solid var(--ts-line);
+  border-radius: .35rem;
+  color: var(--ts-ink);
+  text-decoration: none;
+  font-size: .9rem;
+}
+
+.ts-space__pager-link:hover,
+.ts-space__pager-link:focus-visible {
+  border-color: var(--ts-accent);
+  background: var(--ts-tint);
+  text-decoration: none;
+}
+
+/* Spent, not disabled: there is no first page before the first page, and a
+   control that looks pressable and is not is a small lie. */
+.ts-space__pager-link.is-spent {
+  color: var(--ts-muted);
+  border-style: dashed;
+  cursor: default;
+}
+
+.ts-space__pager-state {
+  color: var(--ts-muted);
+  font-size: .88rem;
+}
+
+/* ══════════════════════════ Notices ══════════════════════════ */
 
 .ts-space__notice {
+  margin-block: 2rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--ts-radius);
+  background: var(--ts-cream);
   border: 1px solid var(--ts-line);
-  border-inline-start: 3px solid var(--ts-muted);
-  border-radius: .35rem;
-  padding: 1rem 1.15rem;
-  background: var(--ts-tint);
 }
 
 .ts-space__notice--denied {
-  border-inline-start-color: var(--ts-no);
+  border-inline-start: 3px solid var(--ts-no);
 }
 
+.ts-space__notice p { margin: 0 0 .5rem; }
+.ts-space__notice p:last-child { margin-block-end: 0; }
+
 .ts-space__link {
-  color: inherit;
+  color: var(--ts-accent-deep);
   text-decoration: underline;
 }
 
 .ts-space__back {
-  margin-top: 1.5rem;
-  font-size: .9rem;
+  margin-block-start: 1.5rem;
+  font-size: .92rem;
 }
 
-/* ── Small screens: the table becomes cards ───────────────────────── */
+.ts-account-link .ts-account-link__hint {
+  display: block;
+  color: var(--ts-muted);
+  font-size: .85rem;
+}
 
-@media (max-width: 47.9375rem) {
+/* ══════════════════════════ Narrow screens ══════════════════════════
+   A cooperative reading this on a phone in a workshop is the normal case.
+   Each row becomes a stack, and every cell announces its own column from the
+   `data-label` the template gives it — so a cell with no label is a cell that
+   was never meant to be read alone, and shows as one. */
+
+@media (max-width: 48rem) {
+  .ts-space__section { padding: 1rem .85rem; }
+
   .ts-space__table thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 
-  .ts-space__table tr {
+  .ts-space__table,
+  .ts-space__table tbody,
+  .ts-space__table tr,
+  .ts-space__table td {
     display: block;
+    width: auto;
+  }
+
+  .ts-space__table tr {
+    margin-block-end: .85rem;
     border: 1px solid var(--ts-line);
-    border-radius: .4rem;
-    margin-bottom: .6rem;
-    padding: .3rem .5rem;
+    border-radius: var(--ts-radius);
+    overflow: hidden;
   }
 
   .ts-space__table td {
     display: flex;
+    gap: .75rem;
     justify-content: space-between;
-    gap: 1rem;
-    border-bottom: 0;
-    padding: .35rem .1rem;
+    align-items: baseline;
+    padding: .5rem .7rem;
+    border-block-end: 1px solid var(--ts-line);
   }
 
-  .ts-space__table td::before {
+  .ts-space__table td:last-child { border-block-end: 0; }
+
+  .ts-space__table td[data-label]::before {
     content: attr(data-label);
-    font-size: .8rem;
+    flex: 0 0 40%;
     color: var(--ts-muted);
-    flex: 0 0 auto;
+    font-size: .8rem;
+    font-weight: 600;
   }
+
+  /* The proposal and decision rows span the table; they are not a cell with
+     a value beside a label, so they keep the full width. */
+  .ts-space__proposal-row td,
+  .ts-space__decision-row td {
+    display: block;
+    padding: .75rem;
+  }
+
+  .ts-space__tablewrap { overflow-x: visible; }
+
+  .ts-space__title { font-size: 1.45rem; }
+  .ts-space__stat-value { font-size: 1.6rem; }
 }
 
-/* ── The customer-account entry ───────────────────────────────────── */
-
-.ts-account-link .ts-account-link__hint {
-  display: block;
-  font-size: .8rem;
-  color: #6b7785;
-}
-
-/* ── The state of one supply request ──────────────────────────────────
-   Three states a cooperative can act on: it is theirs to make, it is
-   finished, or it is closed and no longer theirs. Direction-agnostic, like
-   the rest of this sheet, so the Arabic page needs no second rule. */
-
-.ts-space__state {
-  display: inline-block;
-  padding: .15rem .55rem;
-  border: 1px solid #d7dde3;
-  border-radius: 999px;
-  background: #f4f6f8;
-  color: #5b6772;
-  font-size: .8rem;
-  line-height: 1.7;
-  white-space: nowrap;
-}
-
-.ts-space__state--open {
-  border-color: #f0cf95;
-  background: #fdf3e3;
-  color: #8a5d0d;
-}
-
-.ts-space__state--done {
-  border-color: #a7d8b3;
-  background: #e5f5e8;
-  color: #1f7a3d;
+@media (prefers-reduced-motion: no-preference) {
+  .ts-space__nav-link,
+  .ts-space__pager-link,
+  .ts-space__button {
+    transition: background-color .12s ease, border-color .12s ease;
+  }
 }

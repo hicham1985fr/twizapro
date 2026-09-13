@@ -211,19 +211,19 @@
       </trans-unit>
       <trans-unit id="b8c1b779bf45a276bf88e0208699d78feb40623f" resname="Your proposal has been saved as a draft.">
         <source>Your proposal has been saved as a draft.</source>
-        <target>تم حفظ اقتراحك كمسودة.</target>
+        <target>حُفِظ اقتراحكم مسودّة.</target>
       </trans-unit>
       <trans-unit id="9d54108df9106e8e118270900a8069bced829719" resname="Your draft has been updated.">
         <source>Your draft has been updated.</source>
-        <target>تم تحديث مسودتك.</target>
+        <target>حُدِّثت مسودّتكم.</target>
       </trans-unit>
       <trans-unit id="5e154e33a4313048b796b96cf41dcd10e0e78f52" resname="Your proposal has been sent to TWIZA for review.">
         <source>Your proposal has been sent to TWIZA for review.</source>
-        <target>تم إرسال اقتراحك إلى TWIZA للمراجعة.</target>
+        <target>أُرسل اقتراحكم إلى تويزا للمراجعة.</target>
       </trans-unit>
       <trans-unit id="f0f64c0ebbe07ff6352007afd8fcc5a953192d6c" resname="Your proposal has been withdrawn.">
         <source>Your proposal has been withdrawn.</source>
-        <target>تم سحب اقتراحك.</target>
+        <target>سُحب اقتراحكم.</target>
       </trans-unit>
       <trans-unit id="1a4d8526b75404f25f5076412a184a4c398efb1e" resname="That action is not available here.">
         <source>That action is not available here.</source>
@@ -231,7 +231,7 @@
       </trans-unit>
       <trans-unit id="3f6a3576343c9ee16ade1aea2a04abe1680745f8" resname="Your role cannot do this. Only the cooperative's owner may submit or withdraw a proposal.">
         <source>Your role cannot do this. Only the cooperative's owner may submit or withdraw a proposal.</source>
-        <target>دورك لا يسمح بذلك. مسؤول التعاونية وحده يمكنه إرسال اقتراح أو سحبه.</target>
+        <target>دوركم لا يسمح بذلك. مسؤول التعاونية وحده يمكنه إرسال اقتراح أو سحبه.</target>
       </trans-unit>
       <trans-unit id="b85f6ea6e3930605db5c77972c51b1eb9279e138" resname="That offer was not found.">
         <source>That offer was not found.</source>
@@ -275,11 +275,11 @@
       </trans-unit>
       <trans-unit id="38aa42d419b30249b87912c299d122e9afddb9cf" resname="This is your draft. TWIZA has not seen it yet, and the terms above are the ones in force.">
         <source>This is your draft. TWIZA has not seen it yet, and the terms above are the ones in force.</source>
-        <target>هذه مسودتك. لم تطّلع عليها TWIZA بعد، والشروط أعلاه هي السارية.</target>
+        <target>هذه مسودّتكم. لم تطّلع عليها تويزا بعد، والشروط أعلاه هي السارية.</target>
       </trans-unit>
       <trans-unit id="bca3eb98e4bca58e33714634df952448423bcb89" resname="Sent to TWIZA for review. Until TWIZA approves it, the terms above stay in force.">
         <source>Sent to TWIZA for review. Until TWIZA approves it, the terms above stay in force.</source>
-        <target>أُرسل إلى TWIZA للمراجعة. وإلى أن توافق TWIZA، تبقى الشروط أعلاه هي السارية.</target>
+        <target>أُرسل إلى تويزا للمراجعة. وإلى أن توافق تويزا، تبقى الشروط أعلاه هي السارية.</target>
       </trans-unit>
       <trans-unit id="3e8248e32edfca0c629622b5b669c2d9ce4d0917" resname="Price">
         <source>Price</source>
@@ -315,11 +315,11 @@
       </trans-unit>
       <trans-unit id="1080208cdde63dc5a63012cfc6f83945e5f05462" resname="TWIZA has changed this offer since you prepared this proposal. TWIZA will ask you to prepare a new one.">
         <source>TWIZA has changed this offer since you prepared this proposal. TWIZA will ask you to prepare a new one.</source>
-        <target>غيّرت TWIZA هذا العرض بعد إعدادك لهذا الاقتراح. ستطلب منك TWIZA إعداد اقتراح جديد.</target>
+        <target>غيّرت تويزا هذا العرض بعد إعدادكم لهذا الاقتراح. وستطلب منكم تويزا إعداد اقتراح جديد.</target>
       </trans-unit>
       <trans-unit id="1aedf702064729211ca7e31edba4ed1e45d4f962" resname="Send to TWIZA for review">
         <source>Send to TWIZA for review</source>
-        <target>إرسال إلى TWIZA للمراجعة</target>
+        <target>إرسال إلى تويزا للمراجعة</target>
       </trans-unit>
       <trans-unit id="a8526eb80ddb68e5780aa2ae2d7176d7f718fe1d" resname="Withdraw this proposal">
         <source>Withdraw this proposal</source>
@@ -327,7 +327,7 @@
       </trans-unit>
       <trans-unit id="abe2afc178b1c2e9c68e7c934e91be1e57b46d21" resname="Edit your draft">
         <source>Edit your draft</source>
-        <target>تعديل مسودتك</target>
+        <target>تعديل مسودّتكم</target>
       </trans-unit>
       <trans-unit id="25629e0179d9f9178c6399d39f6ba5d0fd346a15" resname="Propose different terms">
         <source>Propose different terms</source>
@@ -335,7 +335,7 @@
       </trans-unit>
       <trans-unit id="7d549d87077a2dd12cbc898d7cbd7c5288ab35a9" resname="You can propose different terms at any time. Nothing you propose changes what is in force: TWIZA reviews it first, and until then your offer keeps supplying under the terms above.">
         <source>You can propose different terms at any time. Nothing you propose changes what is in force: TWIZA reviews it first, and until then your offer keeps supplying under the terms above.</source>
-        <target>يمكنك اقتراح شروط أخرى في أي وقت. ولا يغيّر أي اقتراح ما هو ساري المفعول: تراجعه TWIZA أولاً، وإلى ذلك الحين يستمر عرضك في التزويد وفق الشروط أعلاه.</target>
+        <target>يمكنكم اقتراح شروط أخرى في أيّ وقت. ولا يغيّر أيّ اقتراح ما هو ساري المفعول: تراجعه تويزا أوّلًا، وإلى ذلك الحين يستمرّ عرضكم في التزويد وفق الشروط أعلاه.</target>
       </trans-unit>
       <trans-unit id="b4c5e6ab5c0d45317ee77379b47215bb21f6ebed" resname="Purchase price you propose">
         <source>Purchase price you propose</source>
@@ -359,11 +359,11 @@
       </trans-unit>
       <trans-unit id="1cd2751ef6e4b7b9fb99bee42084a9b92492c52b" resname="Leave empty for no maximum.">
         <source>Leave empty for no maximum.</source>
-        <target>اتركه فارغاً إن لم يكن هناك حد أقصى.</target>
+        <target>اتركوه فارغًا إن لم يكن هناك حدّ أقصى.</target>
       </trans-unit>
       <trans-unit id="1f8f9a283972596a08ff27ba0a8ea41e39fe29fa" resname="Leave empty if you would rather not state it. It is planning information, never stock, and zero is not a way to stop supplying — ask TWIZA to suspend the offer instead.">
         <source>Leave empty if you would rather not state it. It is planning information, never stock, and zero is not a way to stop supplying — ask TWIZA to suspend the offer instead.</source>
-        <target>اتركه فارغاً إن كنت تفضّل عدم تحديده. إنها معلومة تخطيطية وليست مخزوناً، والصفر ليس وسيلة لإيقاف التزويد — اطلب من TWIZA تعليق العرض بدل ذلك.</target>
+        <target>اتركوه فارغًا إن فضّلتم عدم تحديده. إنها معلومة تخطيط لا مخزون، والصفر ليس وسيلة لإيقاف التزويد — اطلبوا من تويزا تعليق العرض بدل ذلك.</target>
       </trans-unit>
       <trans-unit id="9cfbc04a2577fe4dd0ab9bfc4430695181b04384" resname="Capacity period">
         <source>Capacity period</source>
@@ -371,7 +371,7 @@
       </trans-unit>
       <trans-unit id="c23010e21cc0e929bc441715058b1041a46f1af0" resname="TWIZA reviews every proposal. Nothing here changes what you supply under today.">
         <source>TWIZA reviews every proposal. Nothing here changes what you supply under today.</source>
-        <target>تراجع TWIZA كل اقتراح. ولا شيء هنا يغيّر الشروط التي تزوّد بها اليوم.</target>
+        <target>تراجع تويزا كلّ اقتراح. ولا شيء هنا يغيّر الشروط التي تزوّدون بها اليوم.</target>
       </trans-unit>
       <trans-unit id="77d9d7593ba8b7be7b83d857a1689e9eacf89cd6" resname="Save as draft">
         <source>Save as draft</source>
@@ -379,11 +379,11 @@
       </trans-unit>
       <trans-unit id="fda2cf8e58e7274f96c24e7b01a04b076a7c6fa6" resname="Save changes to your draft">
         <source>Save changes to your draft</source>
-        <target>حفظ تعديلات مسودتك</target>
+        <target>حفظ تعديلات مسودّتكم</target>
       </trans-unit>
       <trans-unit id="5033506329a9efaec425bf471e1c8f2689828397" resname="Your proposal was approved.">
         <source>Your proposal was approved.</source>
-        <target>تمت الموافقة على اقتراحك.</target>
+        <target>قُبل اقتراحكم.</target>
       </trans-unit>
       <trans-unit id="60534c2ee067d4907398c57f243a5269b37e517d" resname="The terms above are the approved ones and are now in force.">
         <source>The terms above are the approved ones and are now in force.</source>
@@ -391,23 +391,23 @@
       </trans-unit>
       <trans-unit id="ddf26411c8dcc1b9133f5479a2b64aed3fb9e013" resname="Your proposal was not accepted.">
         <source>Your proposal was not accepted.</source>
-        <target>لم يتم قبول اقتراحك.</target>
+        <target>لم يُقبل اقتراحكم.</target>
       </trans-unit>
       <trans-unit id="7766735269da046089996474e03800a55707e0d9" resname="The terms above are unchanged. You can prepare a new proposal.">
         <source>The terms above are unchanged. You can prepare a new proposal.</source>
-        <target>الشروط أعلاه لم تتغيّر. يمكنك إعداد اقتراح جديد.</target>
+        <target>الشروط أعلاه لم تتغيّر. ويمكنكم إعداد اقتراح جديد.</target>
       </trans-unit>
       <trans-unit id="916b8220de5966ad77dcde42be18325d525937ea" resname="Your proposal was superseded.">
         <source>Your proposal was superseded.</source>
-        <target>تم تجاوز اقتراحك.</target>
+        <target>تجاوزه غيرُه.</target>
       </trans-unit>
       <trans-unit id="eb3c57f48247c13505399485b1b11d2dcb576b97" resname="TWIZA changed this offer after you prepared it, so nothing was applied. The terms above are the current ones, and you can prepare a new proposal from them.">
         <source>TWIZA changed this offer after you prepared it, so nothing was applied. The terms above are the current ones, and you can prepare a new proposal from them.</source>
-        <target>غيّرت TWIZA هذا العرض بعد أن أعددت الاقتراح، لذلك لم يُطبَّق شيء. الشروط أعلاه هي الشروط الحالية، ويمكنك إعداد اقتراح جديد انطلاقاً منها.</target>
+        <target>غيّرت تويزا هذا العرض بعد أن أعددتم الاقتراح، فلم يُطبَّق شيء. الشروط أعلاه هي الحالية، ويمكنكم إعداد اقتراح جديد انطلاقًا منها.</target>
       </trans-unit>
       <trans-unit id="c81107066eb216afd424891ace099a3d76389da7" resname="You withdrew your last proposal.">
         <source>You withdrew your last proposal.</source>
-        <target>لقد سحبت اقتراحك الأخير.</target>
+        <target>سحبتم اقتراحكم الأخير.</target>
       </trans-unit>
       <trans-unit id="c5cffec3992eb413ead58901f39e29ab1d0b6b00" resname="Your product proposal has been saved as a draft.">
         <source>Your product proposal has been saved as a draft.</source>
@@ -419,7 +419,7 @@
       </trans-unit>
       <trans-unit id="1005b69fd1931055c0611eb39804590eac813f01" resname="Your product proposal has been sent to TWIZA.">
         <source>Your product proposal has been sent to TWIZA.</source>
-        <target>تم إرسال اقتراح المنتج إلى TWIZA.</target>
+        <target>أُرسل اقتراح منتجكم إلى تويزا.</target>
       </trans-unit>
       <trans-unit id="92e7e898c6c7dea8e638395ae9e39e52adb0ab0c" resname="Your product proposal has been withdrawn.">
         <source>Your product proposal has been withdrawn.</source>
@@ -427,7 +427,7 @@
       </trans-unit>
       <trans-unit id="6e45ca56bc2b23de0324f644356e40910a6193cf" resname="Your role cannot do this. Only the cooperative's owner may send a proposal to TWIZA or withdraw it.">
         <source>Your role cannot do this. Only the cooperative's owner may send a proposal to TWIZA or withdraw it.</source>
-        <target>دورك لا يسمح بذلك. مسؤول التعاونية وحده يمكنه إرسال اقتراح إلى TWIZA أو سحبه.</target>
+        <target>دوركم لا يسمح بذلك. مسؤول التعاونية وحده يمكنه إرسال اقتراح إلى تويزا أو سحبه.</target>
       </trans-unit>
       <trans-unit id="177280735629e66db8b81402ba1d15a0a3d59594" resname="You already have an open proposal with this name. Edit or withdraw it before starting another.">
         <source>You already have an open proposal with this name. Edit or withdraw it before starting another.</source>
@@ -551,11 +551,11 @@
       </trans-unit>
       <trans-unit id="89a67377ab0421128edaf410add0de75bacd9a03" resname="What TWIZA has asked you to supply">
         <source>What TWIZA has asked you to supply</source>
-        <target>ما طلبته منك TWIZA</target>
+        <target>ما طلبت منكم تويزا توريده</target>
       </trans-unit>
       <trans-unit id="913bd01d72a413e1da77d75caadcee5be015cce6" resname="Nothing has been asked of you yet. A request appears here the moment TWIZA assigns one of its order lines to you.">
         <source>Nothing has been asked of you yet. A request appears here the moment TWIZA assigns one of its order lines to you.</source>
-        <target>لم يُطلب منك شيء بعد. يظهر الطلب هنا فور أن تُسند إليك TWIZA سطراً من طلبية.</target>
+        <target>لم يُطلب منكم شيء بعد. يظهر الطلب هنا فور أن تُسند إليكم تويزا سطرًا من طلبيّة.</target>
       </trans-unit>
       <trans-unit id="44f6af6945544c0bab016a9160df6abb0cefcb60" resname="Quantity">
         <source>Quantity</source>
@@ -591,11 +591,11 @@
       </trans-unit>
       <trans-unit id="2ff782685fc8c5c9ad6291b39658ef0880df033d" resname="You send the goods to TWIZA, not to the customer. This page never shows who ordered — that stays with TWIZA.">
         <source>You send the goods to TWIZA, not to the customer. This page never shows who ordered — that stays with TWIZA.</source>
-        <target>أنت تُرسل البضاعة إلى TWIZA، لا إلى الزبون. هذه الصفحة لا تُظهر أبداً من طلب — ذلك يبقى عند TWIZA.</target>
+        <target>ترسلون البضاعة إلى تويزا، لا إلى الزبون. وهذه الصفحة لا تُظهر أبدًا من طلب — ذلك يبقى عند تويزا.</target>
       </trans-unit>
       <trans-unit id="fc195850f9e39320aed30fddd347397edfbf2105" resname="Everything else is arranged with your TWIZA contact.">
         <source>Everything else is arranged with your TWIZA contact.</source>
-        <target>كل ما تبقّى يُرتَّب مع مُحاورك في TWIZA.</target>
+        <target>كلّ ما تبقّى يُرتَّب مع مسؤولكم في تويزا.</target>
       </trans-unit>
       <trans-unit id="b8152f97f3b77f4f03b1b92e14bc2611665addc9" resname="Accepting or declining a request yourself — not available yet.">
         <source>Accepting or declining a request yourself — not available yet.</source>
@@ -964,7 +964,7 @@
       </trans-unit>
       <trans-unit id="4eaec4bc0f1df68ab2a7c896845068f9bba671b9" resname="Owners">
         <source>Owners</source>
-        <target>المالكون</target>
+        <target>المسؤولون</target>
       </trans-unit>
       <trans-unit id="e90414358dbfff0a68e4eb5d68a16978cf197d5a" resname="Operators">
         <source>Operators</source>
@@ -976,11 +976,11 @@
       </trans-unit>
       <trans-unit id="5b96b3bf75bbd345ce41c37bbf36b468a6d08d9f" resname="You are an owner. An owner can propose terms, propose products and declare dispatches.">
         <source>You are an owner. An owner can propose terms, propose products and declare dispatches.</source>
-        <target>أنتم مالك. المالك يستطيع اقتراح الشروط واقتراح المنتجات والتصريح بالإرساليات.</target>
+        <target>أنتم مسؤول. المسؤول يستطيع اقتراح الشروط واقتراح المنتجات والتصريح بالإرساليات.</target>
       </trans-unit>
       <trans-unit id="1a2bcc8bb2486455fa2bd4c1af27cbdbc5f8f278" resname="You are an operator. An operator can read everything here; proposing terms and declaring dispatches are for an owner to do.">
         <source>You are an operator. An operator can read everything here; proposing terms and declaring dispatches are for an owner to do.</source>
-        <target>أنتم مشغّل. المشغّل يستطيع قراءة كلّ ما هنا؛ أمّا اقتراح الشروط والتصريح بالإرساليات فمن شأن المالك.</target>
+        <target>أنتم مشغِّل. المشغِّل يستطيع قراءة كلّ ما هنا؛ أمّا اقتراح الشروط والتصريح بالإرساليات فمن شأن المسؤول.</target>
       </trans-unit>
       <trans-unit id="3cdd1a61070d6ad217d2f50c9fc818bfae910a97" resname="Access is granted and withdrawn by TWIZA. Ask your TWIZA contact to add or remove somebody.">
         <source>Access is granted and withdrawn by TWIZA. Ask your TWIZA contact to add or remove somebody.</source>

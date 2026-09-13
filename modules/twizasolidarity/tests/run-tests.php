@@ -37019,4 +37019,321 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert($seen > 100, 'the domain does define labels to check (' . $seen . ')');
     $r->assertSame([], $missing,
         'every domain label has a target in both catalogues');
+});$r->test('917. The cooperative space has sections, and every action has a door', function (TestRunner $r) use ($moduleDir) {
+    $S = 'Twiza\Solidarity\Domain\Space\SpaceSection';
+
+    /* ── 1. THE VOCABULARY ──────────────────────────────────────────────
+       Seven sections are routable. `settlements` and `returns` are declared
+       and closed, gated on SSP-7: the seam written before the door, the way
+       `OwnedResource` classified every resource one phase before the first
+       screen. Declaring one must NOT make it reachable. */
+    $r->assertSame(
+        ['overview', 'offers', 'proposals', 'stock', 'dispatches', 'orders', 'team'],
+        $S::routable(), 'the routable sections, in display order');
+
+    foreach (['settlements', 'returns'] as $gated) {
+        $r->assert($S::isDeclared($gated), $gated . ' is declared');
+        $r->assert(!$S::isRoutable($gated), 'and is NOT routable');
+        $r->assertSame('overview', $S::normalise($gated),
+            'and asking for it lands on the overview, not on an error');
+    }
+
+    /* A query string is a stranger's text. Nothing it can hold may reach a
+       section, and nothing may throw. */
+    foreach (['', 'OFFERS', 'offers ', '../offers', 'offers;drop', null,
+              'settlements', 'nonsense'] as $hostile) {
+        $section = $S::normalise($hostile);
+        $r->assert(in_array($section, $S::routable(), true),
+            'normalise() always yields a routable section');
+    }
+
+    $r->assertSame('offers', $S::normalise('offers'), 'and a real one survives');
+
+    /* ── 2. PAGES ARE CLAMPED AT BOTH ENDS ──────────────────────────────
+       The repository used to cap offers at 200 rows and say nothing when it
+       truncated. A page number is the replacement, so no arithmetic may
+       produce a negative OFFSET or a page past the last. */
+    foreach ([['0', 36, 1], ['1', 36, 1], ['2', 36, 2], ['99', 36, 2],
+              ['-5', 36, 1], ['abc', 36, 1], ['1', 0, 1]] as [$asked, $total, $expected]) {
+        $r->assertSame($expected, $S::normalisePage($asked, $total),
+            'page "' . $asked . '" of ' . $total . ' rows');
+    }
+
+    $r->assertSame(0, $S::offsetFor(1), 'page one starts at zero');
+    $r->assertSame($S::PAGE_SIZE, $S::offsetFor(2), 'page two starts one page in');
+    $r->assertSame(1, $S::lastPage(0), 'an empty section still has one page');
+
+    /* ── 3. ONE SECTION IS LOADED, NOT ALL OF THEM ──────────────────────
+       The whole point. Before this, a 36-offer cooperative spent 83 queries
+       on every page load, 72 of them two per offer for a table the stock
+       panel never showed. The `loaded` flag is how the view says which part
+       it actually built. */
+    $model = new \Twiza\Solidarity\Application\Access\CooperativeSpaceReadModel(
+        new \Twiza\Solidarity\Infrastructure\Persistence\CooperativeSpaceRepository(new InMemoryDb([])));
+
+    $C = \Twiza\Solidarity\Domain\Access\CooperativeContext::class;
+    $view = $model->build($C::anonymous(), 1, 'offers', 1);
+
+    /* A refused context still has the SHAPE of a space, so a template reading
+       any of these on the denial path finds a key rather than nothing. */
+    foreach (['granted', 'identity', 'membership', 'offers', 'stock', 'team',
+              'proposals', 'dispatches', 'inventory', 'orders', 'capabilities',
+              'nav', 'section'] as $key) {
+        $r->assert(array_key_exists($key, $view), 'a refused view still has ' . $key);
+    }
+
+    $r->assertSame([], $view['nav'], 'and no navigation, because there is nothing to navigate');
+    $r->assertSame('overview', $view['section']['key'], 'and the default section');
+
+    /* ── 4. EVERY ROUTABLE SECTION HAS A VIEW, AND NOTHING ELSE DOES ──── */
+    $r->assert(space_partials_match_the_declared_sections($moduleDir),
+        'every routable section has a partial, and every partial is a section');
+
+    /* ── 5. THE DOOR THAT WAS MISSING ───────────────────────────────────
+       `postProcess()` has handled four `proposal_*` actions since SSP-5, and
+       `CooperativeProductProposalService` implements all four. No template
+       posted any of them — there was no form and no list anywhere on the
+       space — so the four were unreachable from the only surface a
+       cooperative has. Zero product proposals exist, and that is why.
+
+       An action a controller accepts and no template can send is dead code
+       that looks like a feature. Both directions are checked: a handler with
+       no door, and a door with no handler. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/front/cooperativespace.php'));
+
+    $handled = [];
+
+    /* Two shapes, because the controller uses two: a `switch` for the offer
+       and proposal actions, and an early `if ($action !== '…')` for the
+       dispatch one. Reading only the `case` labels would have called the
+       dispatch form unhandled — a check that reports a defect where there is
+       none teaches people to ignore it. */
+    if (preg_match_all("/case '([a-z_]+)':/", $controller, $m)) {
+        $handled = array_merge($handled, $m[1]);
+    }
+
+    if (preg_match_all("/action\\s*[!=]==\\s*'([a-z_]+)'/", $controller, $m7)) {
+        $handled = array_merge($handled, $m7[1]);
+    }
+
+    $handled = array_values(array_unique($handled));
+
+    $markup = '';
+
+    foreach (array_merge(
+        [$moduleDir . '/views/templates/front/cooperativespace.tpl',
+         $moduleDir . '/views/templates/front/_revision-form.tpl'],
+        (array) glob($moduleDir . '/views/templates/front/space/*.tpl')
+    ) as $file) {
+        $markup .= (string) file_get_contents($file);
+    }
+
+    $posted = [];
+
+    if (preg_match_all('/name="ts_revision_action"\s+value="([a-z_{$.|\']*)"/', $markup, $m2)) {
+        foreach ($m2[1] as $value) {
+            /* `value="{$action|escape…}"` is a variable, and the two values it
+               can hold are the two the caller passes in. */
+            if (strpos($value, '{') !== false) { continue; }
+            $posted[] = $value;
+        }
+    }
+
+    /* `_revision-form.tpl` is included with action='create' and 'update', and
+       `_proposal-form.tpl` with 'proposal_create' and 'proposal_update'. Those
+       are literals in the INCLUDING template, so they are read from there. */
+    if (preg_match_all("/action='([a-z_]+)'/", $markup, $m3)) {
+        foreach ($m3[1] as $value) { $posted[] = $value; }
+    }
+
+    $posted = array_values(array_unique($posted));
+
+    sort($handled);
+    sort($posted);
+
+    $unreachable = array_values(array_diff($handled, $posted));
+    $unhandled = array_values(array_diff($posted, $handled));
+
+    $r->assertSame([], $unreachable,
+        'every action the controller handles can be posted from a template');
+    $r->assertSame([], $unhandled,
+        'and every action a template posts is handled');
+
+    $r->assert(in_array('proposal_create', $handled, true), 'SSP-5 creates proposals');
+    $r->assert(in_array('proposal_create', $posted, true), 'and now has a form that says so');
+
+    /* ── 6. NO CLASS IS WRITTEN WITHOUT A RULE ──────────────────────────
+       Four classes in `_revision-form.tpl` had been in the markup since
+       SSP-3B with no rule anywhere, so that form rendered as the browser's
+       default inside a styled page. Nothing said so, because nothing
+       compared the two lists. */
+    $css = (string) file_get_contents($moduleDir . '/views/css/ssp.css');
+    $styled = [];
+
+    if (preg_match_all('/\.(ts-[a-z0-9_-]+)/i', $css, $m4)) {
+        $styled = array_unique($m4[1]);
+    }
+
+    $used = [];
+
+    foreach (array_merge(
+        [$moduleDir . '/views/templates/front/cooperativespace.tpl',
+         $moduleDir . '/views/templates/front/_revision-form.tpl',
+         $moduleDir . '/views/templates/hook/customer_account.tpl'],
+        (array) glob($moduleDir . '/views/templates/front/space/*.tpl')
+    ) as $file) {
+        if (!is_file($file)) { continue; }
+
+        if (preg_match_all('/class="([^"]*)"/', (string) file_get_contents($file), $m5)) {
+            foreach ($m5[1] as $attribute) {
+                if (preg_match_all('/\b(ts-[a-z0-9_-]+)/i', $attribute, $inner)) {
+                    foreach ($inner[1] as $class) { $used[$class] = basename($file); }
+                }
+            }
+        }
+    }
+
+    $r->assert(count($used) > 50, 'the space writes classes (' . count($used) . ')');
+
+    $unstyled = [];
+
+    foreach ($used as $class => $file) {
+        if (!in_array($class, $styled, true)) { $unstyled[] = $file . ': .' . $class; }
+    }
+
+    $r->assertSame([], $unstyled, 'every class the space writes has a rule');
+
+    /* ── 7. RTL IS NOT A SECOND STYLESHEET ──────────────────────────────
+       The theme needed `rtl.css` to undo a grid built on physical sides. This
+       file must not repeat that: a physical `left`/`right` in a property that
+       has a logical form is a bug you only see in Arabic. */
+    $physical = [];
+
+    foreach (preg_split('/\r?\n/', $css) as $number => $line) {
+        if (preg_match('#^\s*(?://|/\*|\*)#', $line) === 1) { continue; }
+
+        if (preg_match('/^\s*(margin|padding|border)-(left|right)\s*:/i', $line, $m6) === 1) {
+            $physical[] = 'line ' . ($number + 1) . ': ' . trim($line);
+        }
+
+        if (preg_match('/^\s*(left|right)\s*:/i', $line) === 1) {
+            $physical[] = 'line ' . ($number + 1) . ': ' . trim($line);
+        }
+    }
+
+    $r->assertSame([], $physical, 'no physical side where a logical one exists');
+});$r->test('918. The space speaks to a cooperative in one register, and calls TWIZA one name', function (TestRunner $r) use ($moduleDir) {
+    /* ── WHAT THIS IS ABOUT ──
+       The vendor space addressed the same reader as أنت in half its sentences
+       and أنتم in the other half, and wrote the shop's name « TWIZA » in Latin
+       in 15 Arabic targets while 44 others wrote « تويزا ». Both halves were
+       correct Arabic. Together they read like two people wrote one page,
+       which on the only surface a cooperative has is worse than either.
+
+       The register is the PLURAL: it is the formal way to address an
+       organisation, it is what a cooperative is, and it is what every string
+       written since has used.
+
+       This is not a translation-coverage check — topic 604 does that, and
+       every one of these strings passed it. A string can be fully translated
+       and still be written by a different hand. */
+    $sources = [];
+
+    $files = array_merge(
+        [$moduleDir . '/controllers/front/cooperativespace.php',
+         $moduleDir . '/views/templates/front/cooperativespace.tpl',
+         $moduleDir . '/views/templates/front/_revision-form.tpl',
+         $moduleDir . '/views/templates/hook/customer_account.tpl'],
+        (array) glob($moduleDir . '/views/templates/front/space/*.tpl')
+    );
+
+    foreach ($files as $file) {
+        if (!is_file($file)) { continue; }
+
+        $code = (string) file_get_contents($file);
+
+        if (preg_match_all("/\{l\s+s='((?:[^'\\\\]|\\\\.)*)'/", $code, $m)) {
+            foreach ($m[1] as $x) { $sources[str_replace("\\'", "'", $x)] = basename($file); }
+        }
+
+        if (preg_match_all("/trans\(\s*'((?:[^'\\\\]|\\\\.)*)'/s", $code, $m2)) {
+            foreach ($m2[1] as $x) { $sources[str_replace("\\'", "'", $x)] = basename($file); }
+        }
+    }
+
+    foreach (\Twiza\Solidarity\Domain\Space\SpaceSection::all() as $section) {
+        $sources[\Twiza\Solidarity\Domain\Space\SpaceSection::labelFor($section)] = 'SpaceSection';
+        $sources[\Twiza\Solidarity\Domain\Space\SpaceSection::descriptionFor($section)] = 'SpaceSection';
+    }
+
+    $r->assert(count($sources) > 150, 'the space has words to check (' . count($sources) . ')');
+
+    $document = new DOMDocument();
+    $document->load($moduleDir . '/translations/ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf');
+
+    /* Whole words only, and only forms that cannot be anything else. A
+       conservative list that catches the real cases beats a clever one that
+       flags a noun ending in kaf. */
+    $singular = '/(^|\s)(أنت|إليك|منك|عليك|يمكنك|اتركه|اترك|تفضّل|تفضل|دورك|اقتراحك|عرضك|مسودتك|مسودّتك|تعاونيتك|مخزونك|حسابك|بياناتك|محاورك|مُحاورك|اطلب)(\s|$|[.،؛:؟])/u';
+
+    $latin = [];
+    $singularOffenders = [];
+
+    foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+        $source = $unit->getElementsByTagName('source')->item(0);
+        $target = $unit->getElementsByTagName('target')->item(0);
+
+        if ($source === null || $target === null) { continue; }
+
+        $key = trim($source->textContent);
+
+        if (!isset($sources[$key])) { continue; }
+
+        $text = trim($target->textContent);
+
+        /* The shop's name. `TWIZA` is right in French and in English; on an
+           Arabic page beside 44 « تويزا » it is a second name for one shop. */
+        if (strpos($text, 'TWIZA') !== false) {
+            $latin[] = $sources[$key] . ': « ' . mb_substr($key, 0, 48) . ' »';
+        }
+
+        if (preg_match($singular, ' ' . $text . ' ') === 1) {
+            $singularOffenders[] = $sources[$key] . ': « ' . mb_substr($key, 0, 48) . ' »';
+        }
+    }
+
+    $r->assertSame([], $latin,
+        'no Arabic target on this surface writes the shop name in Latin');
+    $r->assertSame([], $singularOffenders,
+        'no Arabic target on this surface addresses the cooperative in the singular');
+
+    /* ── ONE WORD PER ROLE ──
+       « owner » was « مسؤول » in the role badge and « مالك » in the strings
+       added beside it. Two words for one role on one page is how a reader
+       starts wondering whether they are two roles. */
+    $targets = [];
+
+    foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+        $source = $unit->getElementsByTagName('source')->item(0);
+        $target = $unit->getElementsByTagName('target')->item(0);
+
+        if ($source !== null && $target !== null) {
+            $targets[trim($source->textContent)] = trim($target->textContent);
+        }
+    }
+
+    $roleWords = [];
+
+    foreach (['Your role: owner', 'Owners',
+              'You are an owner. An owner can propose terms, propose products and declare dispatches.'] as $key) {
+        $r->assert(isset($targets[$key]), 'the role string « ' . $key . ' » is translated');
+
+        if (isset($targets[$key]) && strpos($targets[$key], 'مالك') !== false) {
+            $roleWords[] = $key;
+        }
+    }
+
+    $r->assertSame([], $roleWords,
+        'the owner role has one Arabic word on this surface, and it is not two');
 });exit($r->summary());
