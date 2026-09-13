@@ -131,6 +131,67 @@ final class SalesPointAuthorizationRepository
     }
 
     /**
+     * The live authorizations at one point, with a name beside each.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  ONLY A NAME IS JOINED.                                        │
+     * │                                                                │
+     * │  An authorization screen has no business printing somebody's   │
+     * │  email, their profile or their last login, so this selects     │
+     * │  neither. `employeesFor()` above returns bare ids and is what  │
+     * │  a policy asks; this is what a SCREEN asks, and the difference │
+     * │  between the two is exactly the name.                          │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function operatorsFor(int $salesPointId): array
+    {
+        if ($salesPointId <= 0 || !$this->tableExists()) {
+            return [];
+        }
+
+        return (array) $this->db->executeS(
+            'SELECT a.`id_employee`, a.`granted_at`, a.`granted_by_employee`, a.`note`,
+                    CONCAT(e.`firstname`, \' \', e.`lastname`) AS `who`,
+                    CONCAT(g.`firstname`, \' \', g.`lastname`) AS `granted_by`
+               FROM `' . _DB_PREFIX_ . self::TABLE . '` a
+               LEFT JOIN `' . _DB_PREFIX_ . 'employee` e ON e.`id_employee` = a.`id_employee`
+               LEFT JOIN `' . _DB_PREFIX_ . 'employee` g ON g.`id_employee` = a.`granted_by_employee`
+              WHERE a.`id_ts_sales_point` = ' . (int) $salesPointId . '
+                AND a.`revoked_at` IS NULL
+              ORDER BY a.`granted_at` ASC'
+        );
+    }
+
+    /**
+     * Employees who could be granted this point.
+     *
+     * The active ones who are not already authorized here — offering somebody
+     * who already has it produces a refusal the reader could have been spared.
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function grantCandidatesFor(int $salesPointId): array
+    {
+        if ($salesPointId <= 0 || !$this->tableExists()) {
+            return [];
+        }
+
+        return (array) $this->db->executeS(
+            'SELECT e.`id_employee`, CONCAT(e.`firstname`, \' \', e.`lastname`) AS `who`
+               FROM `' . _DB_PREFIX_ . 'employee` e
+              WHERE e.`active` = 1
+                AND NOT EXISTS (
+                    SELECT 1 FROM `' . _DB_PREFIX_ . self::TABLE . '` a
+                     WHERE a.`id_employee` = e.`id_employee`
+                       AND a.`id_ts_sales_point` = ' . (int) $salesPointId . '
+                       AND a.`revoked_at` IS NULL)
+              ORDER BY e.`firstname` ASC, e.`lastname` ASC'
+        );
+    }
+
+    /**
      * The whole history for a pair, newest first — grants and revocations.
      *
      * @return array<int,array<string,mixed>>

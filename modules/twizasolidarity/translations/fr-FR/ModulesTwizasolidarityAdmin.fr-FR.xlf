@@ -10638,6 +10638,83 @@
         <source>A counter that may sell, with nobody authorized to stand at it</source>
         <target>Un comptoir autorisé à vendre, sans personne habilitée pour y tenir</target>
       </trans-unit>
+    
+      <trans-unit id="e83d79addbcc3cad2069f97657f92fc7d4eca4ba" resname="Who may operate this sales point">
+        <source>Who may operate this sales point</source>
+        <target>Qui peut exploiter ce point de vente</target>
+      </trans-unit>
+      <trans-unit id="fceca157100ee1803c7c26e076a3f7ebd5c50860" resname="An authorization lets one employee work in one building: see what is there, open and close a receiving session, and sell over the counter. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.">
+        <source>An authorization lets one employee work in one building: see what is there, open and close a receiving session, and sell over the counter. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.</source>
+        <target>Une habilitation permet à un employé de travailler dans un bâtiment : voir ce qui s’y trouve, ouvrir et clore une session de réception, et vendre au comptoir. Ce n’est pas un intitulé de poste — un profil dit quel genre de travail on fait, ceci dit où on peut le faire.</target>
+      </trans-unit>
+      <trans-unit id="656bfc192d32b8c2be63f5d866fea40d166daa45" resname="This counter may sell and nobody is authorized here, so no sale can be rung. The health screen reports it too.">
+        <source>This counter may sell and nobody is authorized here, so no sale can be rung. The health screen reports it too.</source>
+        <target>Ce comptoir est autorisé à vendre et personne n’y est habilité : aucune vente ne peut être enregistrée. L’écran de santé le signale également.</target>
+      </trans-unit>
+      <trans-unit id="91a586711947bc8f1289218d8a01fcc3eb74e91a" resname="Nobody is authorized here yet.">
+        <source>Nobody is authorized here yet.</source>
+        <target>Personne n’est encore habilité ici.</target>
+      </trans-unit>
+      <trans-unit id="cd64e8c2f5f0366f7b0c6b25d66d8535dee1ce23" resname="Granted by">
+        <source>Granted by</source>
+        <target>Accordée par</target>
+      </trans-unit>
+      <trans-unit id="dcaa7148f0fdfd179e9a84d06e295954bf0c21c1" resname="Every active employee is already authorized here.">
+        <source>Every active employee is already authorized here.</source>
+        <target>Tous les employés actifs sont déjà habilités ici.</target>
+      </trans-unit>
+      <trans-unit id="62050c37f1a9c41c3ea666bbe3d56f5bbfee5ced" resname="Authorize an employee">
+        <source>Authorize an employee</source>
+        <target>Habiliter un employé</target>
+      </trans-unit>
+      <trans-unit id="524cc328abd1e68bf777e031ea95ae4873dbe9e8" resname="Why this person, in a few words. It is read months later by somebody asking how they came to have access.">
+        <source>Why this person, in a few words. It is read months later by somebody asking how they came to have access.</source>
+        <target>Pourquoi cette personne, en quelques mots. Cela se relit des mois plus tard par quelqu’un qui demande comment elle a obtenu cet accès.</target>
+      </trans-unit>
+      <trans-unit id="26326ae9ccdf58a1787452f34697687bed60a332" resname="Grant access to this sales point">
+        <source>Grant access to this sales point</source>
+        <target>Accorder l’accès à ce point de vente</target>
+      </trans-unit>
+      <trans-unit id="a87ac1c2ee8cf1b8774288ace39330ccaa00ca33" resname="Your profile can read this list but not change it. Granting access is an administrative act.">
+        <source>Your profile can read this list but not change it. Granting access is an administrative act.</source>
+        <target>Votre profil peut lire cette liste mais non la modifier. Accorder un accès est un acte administratif.</target>
+      </trans-unit>
+      <trans-unit id="3a9ec3c09fe5896e303c330ecf67351c24ac1a0f" resname="Your profile cannot administer sales-point access.">
+        <source>Your profile cannot administer sales-point access.</source>
+        <target>Votre profil ne peut pas administrer l’accès aux points de vente.</target>
+      </trans-unit>
+      <trans-unit id="2f486fc04923a2da1a334d391acbfb28b9593168" resname="Choose both a sales point and an employee.">
+        <source>Choose both a sales point and an employee.</source>
+        <target>Choisissez à la fois un point de vente et un employé.</target>
+      </trans-unit>
+      <trans-unit id="95c7a527c789d9004531585e946f51d559cd0df9" resname="That employee is already authorized here.">
+        <source>That employee is already authorized here.</source>
+        <target>Cet employé est déjà habilité ici.</target>
+      </trans-unit>
+      <trans-unit id="432f593e207094a2bd28cfd4369301a0ea646865" resname="The authorization could not be saved.">
+        <source>The authorization could not be saved.</source>
+        <target>L’habilitation n’a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="48834e8aaf91897d108a540ffefb2866da11f207" resname="Authorization granted.">
+        <source>Authorization granted.</source>
+        <target>Habilitation accordée.</target>
+      </trans-unit>
+      <trans-unit id="c0fccd62d2e517d73d7911f934b18727748a9924" resname="No authorization was named.">
+        <source>No authorization was named.</source>
+        <target>Aucune habilitation n’a été désignée.</target>
+      </trans-unit>
+      <trans-unit id="0d022de9c2cbcd881a969b67427443f775646102" resname="Say why the access is being withdrawn.">
+        <source>Say why the access is being withdrawn.</source>
+        <target>Dites pourquoi l’accès est retiré.</target>
+      </trans-unit>
+      <trans-unit id="28d949174a6c9c0ddc5beb2396a7208074f887f8" resname="The authorization could not be withdrawn.">
+        <source>The authorization could not be withdrawn.</source>
+        <target>L’habilitation n’a pas pu être retirée.</target>
+      </trans-unit>
+      <trans-unit id="f7cc126dcd3db340d33b24f6782eccf4e0197863" resname="Authorization withdrawn.">
+        <source>Authorization withdrawn.</source>
+        <target>Habilitation retirée.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

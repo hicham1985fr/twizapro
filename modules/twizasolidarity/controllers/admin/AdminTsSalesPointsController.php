@@ -26,6 +26,8 @@ use Twiza\Solidarity\Domain\SalesPoint\SalesPointValidator;
 use Twiza\Solidarity\Domain\SalesPoint\SellableEligibility;
 use Twiza\Solidarity\Infrastructure\Persistence\GeographyRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\KioskDeviceRepository;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
+use Twiza\Solidarity\Infrastructure\Persistence\SalesPointAuthorizationRepository;
 use Twiza\Solidarity\Infrastructure\Persistence\SalesPointRepository;
 
 if (!defined('_PS_VERSION_')) {
@@ -93,6 +95,8 @@ class AdminTsSalesPointsController extends ModuleAdminController
             'submitTsDefaultFulfilment',
             'submitTsKioskDevice',
             'submitTsKioskDeviceStatus',
+            'submitTsSalesPointGrant',
+            'submitTsSalesPointRevoke',
         ];
 
         $isWrite = false;
@@ -155,6 +159,10 @@ class AdminTsSalesPointsController extends ModuleAdminController
             $this->processKioskDevice();
         } elseif (Tools::isSubmit('submitTsKioskDeviceStatus')) {
             $this->processKioskDeviceStatus();
+        } elseif (Tools::isSubmit('submitTsSalesPointGrant')) {
+            $this->processSalesPointGrant();
+        } elseif (Tools::isSubmit('submitTsSalesPointRevoke')) {
+            $this->processSalesPointRevoke();
         }
 
         return parent::postProcess();
@@ -669,6 +677,130 @@ class AdminTsSalesPointsController extends ModuleAdminController
 
     /* ═══════════════════════════ Rendering ═══════════════════════════ */
 
+    /**
+     * Give somebody the right to work in this building.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  UNTIL THIS SCREEN EXISTED, THE ONLY WAY WAS A COMMAND LINE.     │
+     * │                                                                  │
+     * │  The table, the repository, the domain rules and four integrity  │
+     * │  checks all shipped with P17-D6. The screen did not — so every   │
+     * │  grant had to be written by somebody with shell access, and the  │
+     * │  `granted_by_employee` column recorded whoever that was.         │
+     * │                                                                  │
+     * │  Closing the selling gate made that untenable: every counter now │
+     * │  needs a grant before its first sale.                            │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * GRANTING IS AN ADMINISTRATIVE ACT, so it needs an administrative
+     * profile — never a sales-point authorization of one's own, which would
+     * let an operator widen their own reach. `mayAdminister()` is the domain's
+     * word for that, asked here rather than re-derived.
+     */
+    private function processSalesPointGrant(): void
+    {
+        if (!$this->maySeeAndAdministerAuthorizations()) {
+            $this->errors[] = $this->module->t('Your profile cannot administer sales-point access.');
+
+            return;
+        }
+
+        $idPoint = (int) Tools::getValue('id_ts_sales_point');
+        $idEmployee = (int) Tools::getValue('grant_id_employee');
+
+        if ($idPoint < 1 || $idEmployee < 1) {
+            $this->errors[] = $this->module->t('Choose both a sales point and an employee.');
+
+            return;
+        }
+
+        $authorizations = new SalesPointAuthorizationRepository();
+
+        if ($authorizations->isAuthorized($idEmployee, $idPoint)) {
+            $this->errors[] = $this->module->t('That employee is already authorized here.');
+
+            return;
+        }
+
+        /* The grantor is the signed-in employee, taken from the context and
+           never from the form: a request that could name its own grantor is a
+           request that can forge the only column this table exists to keep. */
+        $grantedBy = (int) $this->context->employee->id;
+
+        $id = $authorizations->grant($idEmployee, $idPoint, $grantedBy,
+            trim((string) Tools::getValue('grant_note')));
+
+        if ($id < 1) {
+            $this->errors[] = $this->module->t('The authorization could not be saved.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Authorization granted.');
+    }
+
+    /**
+     * Take it back, with a reason and a named revoker.
+     *
+     * The row is not deleted. `revoked_at`, `revoked_by_employee` and
+     * `revoke_reason` are what make a withdrawal answerable later, and a
+     * deleted row answers nothing.
+     */
+    private function processSalesPointRevoke(): void
+    {
+        if (!$this->maySeeAndAdministerAuthorizations()) {
+            $this->errors[] = $this->module->t('Your profile cannot administer sales-point access.');
+
+            return;
+        }
+
+        /* The PAIR, not a row id: `revoke()` finds the live row through
+           `active_pair_key`, which is the same index that makes a second
+           live grant impossible. Naming a row id here would let a stale
+           form withdraw a grant that had already been replaced. */
+        $idPoint = (int) Tools::getValue('id_ts_sales_point');
+        $idEmployee = (int) Tools::getValue('revoke_id_employee');
+        $reason = trim((string) Tools::getValue('revoke_reason'));
+
+        if ($idPoint < 1 || $idEmployee < 1) {
+            $this->errors[] = $this->module->t('No authorization was named.');
+
+            return;
+        }
+
+        if ($reason === '') {
+            $this->errors[] = $this->module->t('Say why the access is being withdrawn.');
+
+            return;
+        }
+
+        $done = (new SalesPointAuthorizationRepository())->revoke(
+            $idEmployee, $idPoint, (int) $this->context->employee->id, $reason);
+
+        if (!$done) {
+            $this->errors[] = $this->module->t('The authorization could not be withdrawn.');
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t('Authorization withdrawn.');
+    }
+
+    /**
+     * May the signed-in employee administer authorizations at all?
+     *
+     * `edit` on this tab is the capability, so an employee who may change a
+     * sales point may also say who works in it — and one who may only read
+     * the screen may do neither.
+     */
+    private function maySeeAndAdministerAuthorizations(): bool
+    {
+        return SalesPointAuthorization::mayAdminister(
+            (bool) $this->context->employee->isSuperAdmin(),
+            (bool) $this->access('edit')
+        );
+    }
+
     public function renderView()
     {
         $idLang = (int) $this->context->language->id;
@@ -786,6 +918,20 @@ class AdminTsSalesPointsController extends ModuleAdminController
                 return $this->module->t($label);
             }, KioskDeviceStatus::labels()),
             'ts_device_default_status' => KioskDeviceStatus::default(),
+            /* ── WHO MAY WORK IN THE POINT BEING EDITED (P17-D6) ──
+               Loaded only when one IS being edited, like the kiosks above: an
+               authorization belongs to a building, and a national list of
+               every grant is a page nobody opens to do anything.
+
+               `operators` is the LIVE grants with the employee's name beside
+               them; `candidates` is every active employee, so the form can
+               offer a choice without the screen having to know what a
+               profile means. */
+            'ts_edit_operators' => $edit === null ? [] : (new SalesPointAuthorizationRepository())
+                ->operatorsFor((int) $edit['id_ts_sales_point']),
+            'ts_grant_candidates' => $edit === null ? [] : (new SalesPointAuthorizationRepository())
+                ->grantCandidatesFor((int) $edit['id_ts_sales_point']),
+            'ts_may_administer_access' => $this->maySeeAndAdministerAuthorizations(),
             'ts_edit_location' => $editLocation,
             'ts_show_form' => $edit !== null || Tools::getValue('add') !== false,
             'ts_default_id' => $defaultId,

@@ -37461,4 +37461,143 @@ function (TestRunner $r) use ($moduleDir) {
        An assertion that cannot fail is worse than none, because it reads as
        coverage. The question needs live rows, so it belongs with the integrity
        checks that run against the real database and appear on the health
-       screen: `access_sellable_point_without_operator`. */});exit($r->summary());
+       screen: `access_sellable_point_without_operator`. */});$r->test('920. Sales-point access is granted on a screen, by a named employee', function (TestRunner $r) use ($moduleDir) {
+    /* ── WHY THIS SCREEN EXISTS ──
+       The table, the repository, the domain rules and four integrity checks
+       all shipped with P17-D6. The screen did not, so every grant had to be
+       written by somebody with shell access and `granted_by_employee` recorded
+       whoever that was. Closing the selling gate made that untenable: every
+       counter now needs a grant before its first sale. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsSalesPointsController.php'));
+
+    $template = (string) file_get_contents(
+        $moduleDir . '/views/templates/admin/salespoints.tpl');
+
+    /* ── 1. DECLARED, DISPATCHED, AND POSTED ────────────────────────────
+       A submit name in the allowed list with no branch does nothing; a branch
+       whose name is not in the list is refused before it runs; and either of
+       those with no form is unreachable. All three, for both actions. */
+    foreach (['submitTsSalesPointGrant', 'submitTsSalesPointRevoke'] as $action) {
+        $r->assert(strpos($controller, "'" . $action . "',") !== false,
+            $action . ' is declared');
+        $r->assert(strpos($controller, "Tools::isSubmit('" . $action . "')") !== false,
+            $action . ' is dispatched');
+        $r->assert(strpos($template, 'name="' . $action . '"') !== false,
+            $action . ' has a form that posts it');
+    }
+
+    /* ── 2. THE GRANTOR IS THE SESSION'S, NEVER THE FORM'S ──────────────
+       A request that could name its own grantor can forge the one column
+       this table exists to keep. */
+    $grant = php_method_body($controller, 'processSalesPointGrant');
+
+    $r->assert($grant !== '', 'the grant handler exists');
+    $r->assert(strpos($grant, '$this->context->employee->id') !== false,
+        'the grantor comes from the signed-in employee');
+    $r->assert(strpos($grant, "getValue('granted_by") === false
+        && strpos($grant, "getValue('grant_granted_by") === false,
+        'and never from the request');
+
+    /* ── 3. GRANTING IS ADMINISTRATIVE, AND THE DOMAIN SAYS SO ──────────
+       Asked, not re-derived: a screen that wrote its own version of the rule
+       would drift from the one the integrity checks read. */
+    foreach (['processSalesPointGrant', 'processSalesPointRevoke'] as $method) {
+        $body = php_method_body($controller, $method);
+
+        $r->assert(strpos($body, 'maySeeAndAdministerAuthorizations()') !== false,
+            $method . '() asks whether the actor may administer access');
+    }
+
+    $may = php_method_body($controller, 'maySeeAndAdministerAuthorizations');
+
+    $r->assert(strpos($may, 'SalesPointAuthorization::mayAdminister') !== false,
+        'and that question is the domain\'s, not a second copy of it');
+
+    /* ── 4. A WITHDRAWAL IS ANSWERABLE ──────────────────────────────────
+       The row is kept, so `revoked_at`, `revoked_by_employee` and
+       `revoke_reason` are what make it answerable later. A kept row with no
+       reason answers nothing, so an empty reason is refused. */
+    $revoke = php_method_body($controller, 'processSalesPointRevoke');
+
+    $r->assert($revoke !== '', 'the revoke handler exists');
+    $r->assert(strpos($revoke, "\$reason === ''") !== false,
+        'an empty reason is refused');
+    $r->assert(strpos($revoke, '$this->context->employee->id') !== false,
+        'and the revoker is named from the session');
+
+    /* The PAIR, not a row id: `revoke()` finds the live row through
+       `active_pair_key`, the same index that makes a second live grant
+       impossible. A row id from a stale form could withdraw a grant that had
+       already been replaced. */
+    $r->assert(strpos($revoke, "getValue('revoke_id_employee')") !== false,
+        'the withdrawal names an employee');
+    $r->assert(strpos($revoke, "getValue('id_ts_sales_point_user')") === false,
+        'and not a row id, which a stale form could get wrong');
+
+    /* ── 5. THE PANEL DOES NOT PUBLISH MORE THAN IT NEEDS ───────────────
+       An authorization screen has no business printing somebody's email or
+       their last login. Only a name is joined. */
+    /* The reader lives in the REPOSITORY, not the controller: topic 24 and
+       topic 66 both forbid SQL in an admin controller, and they caught this
+       screen's first version doing exactly that. */
+    $repository = strip_php_comments((string) file_get_contents($moduleDir
+        . '/src/Infrastructure/Persistence/SalesPointAuthorizationRepository.php'));
+
+    $operators = php_method_body($repository, 'operatorsFor');
+
+    $r->assert($operators !== '', 'the reader exists, in the repository');
+    $r->assert(strpos($controller, 'operatorsFor') !== false,
+        'and the controller asks it rather than querying itself');
+    $r->assert(strpos($operators, 'firstname') !== false, 'it reads a name');
+
+    foreach (['`email`', 'passwd', 'last_connection', 'id_profile'] as $tooMuch) {
+        $r->assert(strpos($operators, $tooMuch) === false,
+            'it does not read ' . $tooMuch);
+    }
+
+    /* ── 6. EVERY WORD IS TRANSLATED ────────────────────────────────────
+       The back office is Arabic by default. Topic 916's lesson, applied to a
+       screen written after it. */
+    $sources = [];
+
+    foreach ([$moduleDir . '/views/templates/admin/salespoints.tpl',
+              $moduleDir . '/controllers/admin/AdminTsSalesPointsController.php'] as $file) {
+        $code = (string) file_get_contents($file);
+
+        if (preg_match_all("/\{l\s+s='((?:[^'\\\\]|\\\\.)*)'/", $code, $m)) {
+            foreach ($m[1] as $x) { $sources[str_replace("\\'", "'", $x)] = true; }
+        }
+
+        if (preg_match_all("/->t\(\s*'((?:[^'\\\\]|\\\\.)*)'/", $code, $m2)) {
+            foreach ($m2[1] as $x) { $sources[str_replace("\\'", "'", $x)] = true; }
+        }
+    }
+
+    $r->assert(count($sources) > 100, 'the screen has words (' . count($sources) . ')');
+
+    $missing = [];
+
+    foreach (['ar-SA', 'fr-FR'] as $locale) {
+        $document = new DOMDocument();
+        $document->load($moduleDir . '/translations/' . $locale
+            . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+
+        $targets = [];
+
+        foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+            $source = $unit->getElementsByTagName('source')->item(0);
+            $target = $unit->getElementsByTagName('target')->item(0);
+
+            if ($source !== null && $target !== null && trim($target->textContent) !== '') {
+                $targets[trim($source->textContent)] = true;
+            }
+        }
+
+        foreach (array_keys($sources) as $source) {
+            if (!isset($targets[$source])) { $missing[] = $locale . ': ' . mb_substr($source, 0, 48); }
+        }
+    }
+
+    $r->assertSame([], $missing, 'every word on the sales-point screen is translated');
+});exit($r->summary());

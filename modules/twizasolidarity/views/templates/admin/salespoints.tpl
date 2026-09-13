@@ -561,6 +561,118 @@
     {/if}
   </div>
 
+  {* ── Who may work in this building (P17-D6, extended by the selling gate) ──
+
+     AN AUTHORIZATION IS NOT A ROLE. An employee's PrestaShop profile says what
+     kind of work they do; this says which building they may do it in. Deriving
+     one from the other would mean renaming a profile silently changes who can
+     receive goods — or, since the selling gate, who can take money.
+
+     Everything here is per point, on that point's own page, for the same
+     reason the kiosks are. *}
+  <div class="panel">
+    <div class="panel-heading">
+      <i class="icon-user"></i> {l s='Who may operate this sales point' d='Modules.Twizasolidarity.Admin'}
+      <span class="badge">{$ts_edit_operators|@count}</span>
+    </div>
+
+    <p class="ts-intro">
+      {l s='An authorization lets one employee work in one building: see what is there, open and close a receiving session, and sell over the counter. It is not a job title — a profile says what kind of work somebody does, this says where they may do it.' d='Modules.Twizasolidarity.Admin'}
+    </p>
+
+    {if $ts_edit.can_sell_in_store && $ts_edit_operators|@count == 0}
+      <p class="ts-intro">
+        <span class="ts-badge ts-warning">
+          {l s='This counter may sell and nobody is authorized here, so no sale can be rung. The health screen reports it too.' d='Modules.Twizasolidarity.Admin'}
+        </span>
+      </p>
+    {/if}
+
+    {if $ts_edit_operators|@count == 0}
+      <p class="ts-intro">
+        <span class="ts-badge">{l s='Nobody is authorized here yet.' d='Modules.Twizasolidarity.Admin'}</span>
+      </p>
+    {else}
+      <div class="table-responsive">
+        <table class="table ts-table">
+          <thead><tr>
+            <th>{l s='Employee' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Granted' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Granted by' d='Modules.Twizasolidarity.Admin'}</th>
+            <th>{l s='Note' d='Modules.Twizasolidarity.Admin'}</th>
+            {if $ts_may_administer_access}<th>{l s='Actions' d='Modules.Twizasolidarity.Admin'}</th>{/if}
+          </tr></thead>
+          <tbody>
+            {foreach from=$ts_edit_operators item=operator}
+              <tr>
+                <td>{$operator.who|escape:'html':'UTF-8'}</td>
+                <td>{if $operator.granted_at}{$operator.granted_at|escape:'html':'UTF-8'}{else}&mdash;{/if}</td>
+                <td>{if $operator.granted_by}{$operator.granted_by|escape:'html':'UTF-8'}{else}&mdash;{/if}</td>
+                <td>{if $operator.note}{$operator.note|escape:'html':'UTF-8'}{else}&mdash;{/if}</td>
+                {if $ts_may_administer_access}
+                  <td>
+                    {* A withdrawal needs a REASON, because the row is kept and
+                       a kept row with no reason answers nothing later. *}
+                    <form method="post" action="{$ts_current|escape:'html':'UTF-8'}&amp;token={$ts_token|escape:'html':'UTF-8'}&amp;id_ts_sales_point={$ts_edit.id_ts_sales_point|intval}&amp;updatets_sales_point=1" class="form-inline">
+                      <input type="hidden" name="id_ts_sales_point" value="{$ts_edit.id_ts_sales_point|intval}" />
+                      <input type="hidden" name="revoke_id_employee" value="{$operator.id_employee|intval}" />
+                      <input type="text" name="revoke_reason" class="form-control input-sm"
+                             placeholder="{l s='Why' d='Modules.Twizasolidarity.Admin'}" required />
+                      <button type="submit" name="submitTsSalesPointRevoke" class="btn btn-default btn-sm">
+                        {l s='Withdraw' d='Modules.Twizasolidarity.Admin'}
+                      </button>
+                    </form>
+                  </td>
+                {/if}
+              </tr>
+            {/foreach}
+          </tbody>
+        </table>
+      </div>
+    {/if}
+
+    {if $ts_may_administer_access}
+      {if $ts_grant_candidates|@count == 0}
+        <p class="ts-intro">
+          <span class="ts-badge">{l s='Every active employee is already authorized here.' d='Modules.Twizasolidarity.Admin'}</span>
+        </p>
+      {else}
+        <form method="post" action="{$ts_current|escape:'html':'UTF-8'}&amp;token={$ts_token|escape:'html':'UTF-8'}&amp;id_ts_sales_point={$ts_edit.id_ts_sales_point|intval}&amp;updatets_sales_point=1" class="form-horizontal">
+          <input type="hidden" name="id_ts_sales_point" value="{$ts_edit.id_ts_sales_point|intval}" />
+
+          <div class="form-group">
+            <label class="control-label col-lg-3">{l s='Authorize an employee' d='Modules.Twizasolidarity.Admin'}</label>
+            <div class="col-lg-5">
+              <select name="grant_id_employee" class="form-control" required>
+                {foreach from=$ts_grant_candidates item=candidate}
+                  <option value="{$candidate.id_employee|intval}">{$candidate.who|escape:'html':'UTF-8'}</option>
+                {/foreach}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="control-label col-lg-3">{l s='Note' d='Modules.Twizasolidarity.Admin'}</label>
+            <div class="col-lg-5">
+              <input type="text" name="grant_note" class="form-control" maxlength="255" />
+              <p class="help-block">
+                {l s='Why this person, in a few words. It is read months later by somebody asking how they came to have access.' d='Modules.Twizasolidarity.Admin'}
+              </p>
+            </div>
+          </div>
+
+          <button type="submit" name="submitTsSalesPointGrant" class="btn btn-primary">
+            {l s='Grant access to this sales point' d='Modules.Twizasolidarity.Admin'}
+          </button>
+        </form>
+      {/if}
+    {else}
+      <p class="ts-intro">
+        {l s='Your profile can read this list but not change it. Granting access is an administrative act.' d='Modules.Twizasolidarity.Admin'}
+      </p>
+    {/if}
+  </div>
+
   {* ── The machines standing in this showroom (P18) ──
      A kiosk belongs to a place, so it is registered on that place's page —
      not on a national list nobody opens to do anything. *}
