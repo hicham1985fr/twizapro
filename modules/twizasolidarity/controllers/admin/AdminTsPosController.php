@@ -33,6 +33,7 @@
  */
 
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
+use Twiza\Solidarity\Application\Pos\CounterQuote;
 use Twiza\Solidarity\Application\Pos\PosSaleService;
 use Twiza\Solidarity\Application\Till\TillSessionService;
 use Twiza\Solidarity\Domain\Till\TillPolicy;
@@ -441,11 +442,25 @@ class AdminTsPosController extends ModuleAdminController
         $whole = $selected > 0 ? $this->shelf($selected, $idLang) : [];
         $shelf = $this->filter($whole, $search);
 
+        /* ── WHAT EACH ARTICLE COSTS, FROM PRESTASHOP ──
+           Priced AFTER the filter, so the work is bounded by what the
+           cashier is looking at rather than by what the building holds:
+           measured at roughly a millisecond a line, which is nothing on
+           a shelf of fifteen and would be worth paginating on one of
+           five hundred.
+
+           The quote is a READING. `CounterQuote` uses the read-only pair
+           on `CounterCustomer`, so drawing this page creates no customer
+           record and no address. */
+        $shelf = $selected > 0 ? $this->quote($shelf, $selected)['lines'] : $shelf;
+
         /* ── WHAT THE REGION MAKES, ON THE COUNTER TOO ──
            The kiosk tells a visitor « ask at the counter ». Until now the
            counter had nothing to look at, so that sentence sent people to a
            cashier who could only shrug. */
         $region = $selected > 0 ? $this->regionCatalogue($selected, $idLang, $whole, $search) : [];
+
+        $basket = $this->basket($selected);
 
         $this->context->smarty->assign([
             'ts_pos_points' => $points,
@@ -487,7 +502,13 @@ class AdminTsPosController extends ModuleAdminController
                Pressing a button whose effect you cannot see is how the wrong
                list gets served to the right person. */
             'ts_pos_region' => $region,
-            'ts_pos_basket' => $this->basket(),
+            /* The sale being built, priced, and what it comes to. A
+               cashier asked for « what the customer handed over » while
+               being shown no amount to collect was being asked to
+               reconcile against a number they could not see. */
+            'ts_pos_basket' => $basket['lines'],
+            'ts_pos_basket_total' => $basket['total'],
+            'ts_pos_basket_priced' => $basket['priced'],
             'ts_pos_code' => $code,
             'ts_pos_list' => $list,
             'ts_pos_can_edit' => (bool) $this->access('edit'),
@@ -674,12 +695,12 @@ class AdminTsPosController extends ModuleAdminController
      *
      * @return array<int, array<string, mixed>>
      */
-    private function basket(): array
+    private function basket(int $idSalesPoint): array
     {
         $lines = (new PosSaleService())->basketLines($this->basketToken());
 
         if ($lines === []) {
-            return [];
+            return ['lines' => [], 'total' => '0.000000', 'priced' => true];
         }
 
         $labels = $this->pos->labels($lines, (int) $this->context->language->id);
@@ -688,13 +709,32 @@ class AdminTsPosController extends ModuleAdminController
         foreach ($lines as $line) {
             $key = $line['id_product'] . ':' . $line['id_product_attribute'];
             $out[] = [
+                'id_product' => (int) $line['id_product'],
+                'id_product_attribute' => (int) $line['id_product_attribute'],
                 'name' => $labels[$key]['name'] ?? ('#' . $line['id_product']),
                 'combination' => $labels[$key]['combination'] ?? '',
                 'quantity' => $line['quantity'],
             ];
         }
 
-        return $out;
+        return $this->quote($out, $idSalesPoint);
+    }
+
+    /**
+     * What a set of lines comes to, priced by PrestaShop.
+     *
+     * One place, so the basket, the kiosk list and the shelf cannot
+     * disagree about what an article costs — and so that the sentence
+     * « this module computes no price » stays literally true: every
+     * figure below came out of `Product::getPriceStatic()`.
+     *
+     * @param array<int, array<string, mixed>> $lines
+     *
+     * @return array{priced: bool, total: string, lines: array<int, array<string, mixed>>}
+     */
+    private function quote(array $lines, int $idSalesPoint): array
+    {
+        return (new CounterQuote())->forLines($lines, $idSalesPoint);
     }
 
     /**
@@ -722,13 +762,18 @@ class AdminTsPosController extends ModuleAdminController
         foreach ($list['lines'] as $line) {
             $key = $line['id_product'] . ':' . $line['id_product_attribute'];
             $described[] = [
+                'id_product' => (int) $line['id_product'],
+                'id_product_attribute' => (int) $line['id_product_attribute'],
                 'name' => $labels[$key]['name'] ?? ('#' . $line['id_product']),
                 'combination' => $labels[$key]['combination'] ?? '',
                 'quantity' => $line['quantity'],
             ];
         }
 
-        $list['described'] = $described;
+        $quote = $this->quote($described, $idSalesPoint);
+        $list['described'] = $quote['lines'];
+        $list['total'] = $quote['total'];
+        $list['priced'] = $quote['priced'];
 
         return $list;
     }

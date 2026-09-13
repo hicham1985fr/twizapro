@@ -10904,6 +10904,46 @@
         <source>A counter sale that no till counted</source>
         <target>Une vente au comptoir qu’aucune caisse n’a comptée</target>
       </trans-unit>
+      <trans-unit id="8a1003baafeeae94c69cb063f8d2f9625f147f11" resname="To collect">
+        <source>To collect</source>
+        <target>À encaisser</target>
+      </trans-unit>
+      <trans-unit id="3633746b067241666bc462dcfe7a24ff23a8db68" resname="Each">
+        <source>Each</source>
+        <target>À l’unité</target>
+      </trans-unit>
+      <trans-unit id="284396ce5615a7bdcbc30f26e5f4e670526ee62c" resname="PrestaShop could not price every line. The lines marked — are not in this total, so do not collect it as it stands.">
+        <source>PrestaShop could not price every line. The lines marked — are not in this total, so do not collect it as it stands.</source>
+        <target>PrestaShop n'a pas pu chiffrer toutes les lignes. Celles marquées — ne sont pas dans ce total : ne l'encaissez pas tel quel.</target>
+      </trans-unit>
+      <trans-unit id="82d662dbd955c8baa541caf5dd10c1fad8650c00" resname="PrestaShop returned no price for this article.">
+        <source>PrestaShop returned no price for this article.</source>
+        <target>PrestaShop n'a renvoyé aucun prix pour cet article.</target>
+      </trans-unit>
+      <trans-unit id="43f65563ab9377a65625b0ff6db9184606b28ddd" resname="Prices come from PrestaShop, for one article, tax included. This module computes no price and no tax — it asks, and shows the answer.">
+        <source>Prices come from PrestaShop, for one article, tax included. This module computes no price and no tax — it asks, and shows the answer.</source>
+        <target>Les prix viennent de PrestaShop, à l'unité, taxe comprise. Ce module ne calcule ni prix ni taxe : il interroge, et affiche la réponse.</target>
+      </trans-unit>
+      <trans-unit id="f8396d88c4fc4258887f7fbbc8335561656c779f" resname="What the customer gave you. Leave empty if you are not recording it. The price beside this row is for one — multiply it by the quantity you are selling.">
+        <source>What the customer gave you. Leave empty if you are not recording it. The price beside this row is for one — multiply it by the quantity you are selling.</source>
+        <target>Ce que le client vous a remis. Laissez vide si vous ne l'enregistrez pas. Le prix à côté de cette ligne est à l'unité : multipliez-le par la quantité vendue.</target>
+      </trans-unit>
+      <trans-unit id="7fd7c1ce27cec2ab86e34b53cd0b22da0d9d1c00" resname="Line total">
+        <source>Line total</source>
+        <target>Total de la ligne</target>
+      </trans-unit>
+      <trans-unit id="a5d6077cb6c864d54dc791e43bd7146e244141e6" resname="A handover whose change does not follow from its tender and its price">
+        <source>A handover whose change does not follow from its tender and its price</source>
+        <target>Une remise dont la monnaie ne découle pas du montant reçu et du prix</target>
+      </trans-unit>
+      <trans-unit id="adffbcf1a55dd73c279a40716389028225544ef6" resname="A counter order charging more than the goods the screen showed">
+        <source>A counter order charging more than the goods the screen showed</source>
+        <target>Une commande au comptoir facturant plus que la marchandise affichée à l'écran</target>
+      </trans-unit>
+      <trans-unit id="c107877f2b761c8d3b4a5baaf0e607d08c5e5567" resname="A counter order whose lines do not add up to its own goods total">
+        <source>A counter order whose lines do not add up to its own goods total</source>
+        <target>Une commande au comptoir dont les lignes ne totalisent pas son propre total marchandise</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

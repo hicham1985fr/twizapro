@@ -23858,6 +23858,26 @@ function (TestRunner $r) use ($moduleDir) {
         foreach (['getPriceStatic', 'TaxCalculator', 'TaxManagerFactory', 'getTaxCalculator',
                   '->addTaxes(', '->removeTaxes(', 'getTaxesName', 'price_display_method',
                   'getPriceDisplayMethod'] as $native) {
+            /* ── ONE FILE MAY ASK. NONE MAY COMPUTE. ──
+               POS-CASH-2 put an amount on the counter screen, because a
+               cashier was being asked for « what the customer handed over »
+               beside no figure at all. The amount has to come from somewhere,
+               and there were two ways to get it: derive it here, or ASK
+               PRESTASHOP.
+
+               `CounterQuote` asks. `getPriceStatic()` is PrestaShop's own
+               engine applying PrestaShop's own tax, group reduction and
+               specific prices, and the boundary this test defends — the
+               module owns supply, PrestaShop owns what a customer pays — is
+               honoured by that call, not broken by it.
+
+               The exemption is ONE FILE AND ONE FUNCTION. Every tax class
+               below stays forbidden everywhere including there, and a second
+               file that starts pricing fails this. */
+            if ($native === 'getPriceStatic' && basename($path) === 'CounterQuote.php') {
+                continue;
+            }
+
             if (strpos($code, $native) !== false) {
                 $offenders[] = basename($path) . ' calls ' . $native;
             }
@@ -23916,17 +23936,27 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     sort($bc);
-    $r->assertSame(['OfferSelectionPolicy.php', 'SettlementPolicy.php', 'TillPolicy.php'], $bc,
-        'money arithmetic lives in three named policies and nowhere else');
+    $r->assertSame(['CounterQuotePolicy.php', 'OfferSelectionPolicy.php',
+                    'SettlementPolicy.php', 'TillPolicy.php'], $bc,
+        'money arithmetic lives in four named policies and nowhere else');
 
-    /* And the newcomer obeys the same standard as the two it joined. */
-    $till = strip_php_comments((string) file_get_contents(
-        $moduleDir . '/src/Domain/Till/TillPolicy.php'));
+    /* And every newcomer obeys the same standard as the two it joined.
 
-    $r->assert(preg_match('/\(float\)|\(double\)|floatval\s*\(/', $till) !== 1,
-        'TillPolicy casts nothing to float');
-    $r->assert(preg_match('/\bround\s*\(/', $till) !== 1,
-        'and rounds nothing');
+       `CounterQuotePolicy` MULTIPLIES AND ADDS; it does not price. The unit
+       figures it is given came out of `Product::getPriceStatic()` already
+       carrying their tax — which is why it may live here while the assertion
+       above still forbids reading `p.price`, `product_shop` or
+       `wholesale_price` anywhere in this module, this file included. */
+    foreach (['Till/TillPolicy.php' => 'TillPolicy',
+              'Pos/CounterQuotePolicy.php' => 'CounterQuotePolicy'] as $file => $name) {
+        $policy = strip_php_comments((string) file_get_contents(
+            $moduleDir . '/src/Domain/' . $file));
+
+        $r->assert(preg_match('/\(float\)|\(double\)|floatval\s*\(/', $policy) !== 1,
+            $name . ' casts nothing to float');
+        $r->assert(preg_match('/\bround\s*\(/', $policy) !== 1,
+            'and ' . $name . ' rounds nothing');
+    }
 
     /* THE SNAPSHOT COMES FROM THE OFFER, NEVER FROM THE CATALOGUE (ADR-020).
        A later change to a product's price or tax group cannot reach it. */
@@ -35660,9 +35690,31 @@ function (TestRunner $r) {
        unattached, and there are already ten of those. */
     $tenders = substr_count($template, 'name="pos_tender"');
     $r->assert($tenders === 3, 'the tender is offered on all three sales (' . $tenders . ')');
-    $r->assert(substr_count($template,
-        '{if $ts_till.open}<input type="text" name="pos_tender"') === $tenders,
-        'and not one of them outside {if $ts_till.open}');
+
+    /* Asserted by POSITION, not by an exact string. The first version of this
+       check matched `{if $ts_till.open}<input … pos_tender` literally, and
+       POS-CASH-2 broke it by putting the amount to collect between the two —
+       a correct change that failed a test measuring the wrong thing.
+
+       What must be true is containment: between each tender box and the
+       nearest `{if $ts_till.open}` above it there is no `{/if}` closing that
+       condition first. */
+    $loose = [];
+    $at = 0;
+
+    while (($at = strpos($template, 'name="pos_tender"', $at)) !== false) {
+        $before = substr($template, 0, $at);
+        $opened = strrpos($before, '{if $ts_till.open}');
+        $closed = strrpos($before, '{/if}');
+
+        if ($opened === false || ($closed !== false && $closed > $opened)) {
+            $loose[] = $at;
+        }
+
+        $at += 10;
+    }
+
+    $r->assertSame([], $loose, 'and not one of them outside {if $ts_till.open}');
 
     /* The copy names BOTH cases. A screen that described only the good one
        would leave the cashier unable to tell which they were in. */
@@ -36715,7 +36767,11 @@ function (TestRunner $r) use ($moduleDir) {
        closes, not within it. */
     $emptyBranch = strpos($template, '{if $ts_pos_shelf|@count == 0}');
     $regionPanel = strpos($template, 'ts-pos-region');
-    $priceNote = strpos($template, 'No price is shown here');
+    /* The note used to read « No price is shown here ». POS-CASH-2 put one
+       there — PrestaShop's, for one article, tax included — so what is
+       asserted is that the note still EXISTS and still says whose price it
+       is, not that the screen stays silent about money. */
+    $priceNote = strpos($template, 'Prices come from PrestaShop');
     $r->assert($emptyBranch !== false && $regionPanel !== false && $priceNote !== false,
         'the shelf branch, the price note and the region panel are all there');
     $r->assert($regionPanel > $priceNote,
@@ -37832,4 +37888,158 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(strpos($repository, 'total_paid') === false,
         'nor does it read the order total back');
+});$r->test('922. POS-CASH-2: the cashier is told what to collect, and the figure is accountable',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE COUNTER ASKED FOR « WHAT THE CUSTOMER HANDED OVER » BESIDE NO │
+       │  AMOUNT AT ALL.                                                    │
+       │                                                                    │
+       │  `TillPolicy::tenderCovers()` then compared the cashier's answer   │
+       │  against a total they had never been shown. A refusal looked       │
+       │  arbitrary and a short drawer had no explanation on the screen     │
+       │  that caused it.                                                   │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    /* ── 1. THE ARITHMETIC ───────────────────────────────────────────── */
+    $policy = 'Twiza\Solidarity\Domain\Pos\CounterQuotePolicy';
+
+    $r->assertSame('300.000000', $policy::lineTotal('100', 3), 'three at a hundred is three hundred');
+    $r->assertSame('0.000000', $policy::lineTotal('100', 0),
+        'and no quantity is no money, not one article');
+    $r->assertSame('0.000000', $policy::lineTotal('100', -2),
+        'nor does a negative quantity subtract from the sale');
+
+    /* Scale 6 survives a multiplication that a float would not. */
+    $r->assertSame('0.300000', $policy::lineTotal('0.1', 3), 'and 0.1 three times is exactly 0.3');
+
+    $r->assertSame('135.500000', $policy::sum(['100.000000', '35.500000']), 'the total is the lines');
+    $r->assertSame('0.000000', $policy::sum([]), 'an empty basket comes to nothing');
+
+    $r->assert($policy::matches('100', '100.000000'), 'one amount however it was spelled');
+    $r->assert(!$policy::matches('100', '100.000001'), 'and a millionth is a difference');
+
+    /* ── 2. THE QUOTE ASKS, IT DOES NOT PRICE ────────────────────────── */
+    $quote = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/CounterQuote.php'));
+
+    $r->assert(strpos($quote, 'Product::getPriceStatic(') !== false,
+        'the quote asks PrestaShop for the price');
+
+    foreach (['TaxCalculator', 'getTaxCalculator', '->addTaxes(', 'p.`price`',
+              'wholesale_price', 'id_tax_rules_group'] as $forbidden) {
+        $r->assert(strpos($quote, $forbidden) === false,
+            'and derives nothing itself (' . $forbidden . ')');
+    }
+
+    /* Tax INCLUDED, because that is what is handed across a counter. */
+    $r->assert(preg_match('/getPriceStatic\(\s*\$idProduct,\s*true,/', $quote) === 1,
+        'the price it asks for is tax-included — what is handed across a counter');
+
+    /* ── 3. A READING CREATES NOTHING ─────────────────────────────────
+       `CounterCustomer::id()` and `addressId()` CREATE what they cannot
+       find, which is right for a sale and wrong for a quote: merely drawing
+       the screen would bring a customer record and an address into being. */
+    $r->assert(strpos($quote, 'existingId()') !== false
+        && strpos($quote, 'existingAddressId(') !== false,
+        'the quote uses the read-only pair');
+    $r->assert(preg_match('/->id\(\)|->addressId\(/', $quote) !== 1,
+        'and never the pair that writes');
+
+    $customer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/CounterCustomer.php'));
+
+    foreach (['existingId', 'existingAddressId'] as $method) {
+        $r->assert(strpos($customer, 'function ' . $method) !== false,
+            'CounterCustomer offers ' . $method);
+    }
+
+    /* The read-only pair must contain no INSERT of any shape. */
+    $readOnly = substr($customer, (int) strpos($customer, 'function existingId'));
+    $readOnly = substr($readOnly, 0, (int) strpos($readOnly, 'function addressId'));
+
+    foreach (['->add()', 'new \Address', 'new \Customer'] as $write) {
+        $r->assert(strpos($readOnly, $write) === false,
+            'and writes nothing (' . $write . ')');
+    }
+
+    /* ── 4. AN UNPRICED LINE IS NOT A FREE ONE ────────────────────────
+       Zero is a price. A line PrestaShop would not price, quoted as zero,
+       would invite a cashier to collect a total short by whatever that
+       article actually costs. */
+    $r->assert(strpos($quote, "\$complete = false;") !== false,
+        'a line that cannot be priced makes the quote incomplete');
+    $r->assert(strpos($quote, "'unit' => null, 'line' => null") !== false,
+        'and is carried as absent, never as zero');
+
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/pos.tpl');
+
+    $r->assert(strpos($template, '{if !$ts_pos_basket_priced}') !== false,
+        'the basket says so when its total is short');
+    $r->assert(strpos($template, '{if !$ts_pos_list.priced}') !== false,
+        'and so does a kiosk list');
+
+    /* ── 5. PRESTASHOP CALLS die() IN THERE ───────────────────────────
+       `Product::priceCalculation()` ends the request outright when there is
+       no employee in the context and no cart id. No try/catch survives it,
+       so the guard has to come first. */
+    $r->assert(strpos($quote, 'if (!isset($context->employee)) {') !== false,
+        'the quote refuses to price rather than let PrestaShop end the page');
+
+    /* ── 6. THE SCREEN SHOWS IT WHERE THE TENDER IS TAKEN ─────────────
+       Three sale surfaces; the amount to collect belongs beside each one,
+       inside the same open-drawer case as the tender box itself. */
+    $r->assertSame(2, substr_count($template, 'ts-pos-due-inline'),
+        'the amount stands beside the tender on the two priced sales');
+    $r->assertSame(2, substr_count($template, 'class="ts-pos-due"'),
+        'and a running total closes the basket and the kiosk list');
+
+    /* ── 7. AND IT IS ACCOUNTABLE AFTERWARDS ──────────────────────────
+       Re-pricing history would report every price change as a defect, so
+       these read only what the ORDER recorded, which does not move. */
+    $integrity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/PosQuoteIntegrityRepository.php'));
+
+    $r->assert(strpos($integrity, 'getPriceStatic') === false,
+        'the integrity checks re-price nothing');
+
+    foreach (['pos_counter_order_beyond_goods', 'pos_counter_order_lines_do_not_sum'] as $key) {
+        $r->assert(strpos($integrity, "'" . $key . "'") !== false,
+            'and name ' . $key);
+    }
+
+    $diagnostics = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    $r->assert(strpos($diagnostics, 'PosQuoteIntegrityRepository') !== false,
+        'they run with the rest');
+
+    foreach (['pos_counter_order_beyond_goods', 'pos_counter_order_lines_do_not_sum',
+              'till_change_does_not_follow'] as $key) {
+        $r->assert(strpos($diagnostics, "'" . $key . "' => '") !== false,
+            $key . ' prints a sentence rather than its key');
+    }
+
+    /* ── 8. THE HANDOVER'S OWN ARITHMETIC IS WATCHED ──────────────────
+       tender − change = amount. A row where they disagree says the drawer
+       holds something other than the sale does, written down as correct. */
+    $till = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/TillIntegrityRepository.php'));
+
+    $r->assert(strpos($till, 'till_change_does_not_follow') !== false,
+        'the till checks the change against the tender');
+    $r->assert(strpos($till, '`tender_amount` IS NOT NULL') !== false
+        && strpos($till, '`change_amount` IS NOT NULL') !== false,
+        'and judges only the rows that carry both — absent is not zero');
+
+    /* ── 9. EVERY NEW STRING SHIPS IN BOTH LANGUAGES ─────────────────── */
+    foreach (['To collect', 'Each', 'Line total',
+              'Prices come from PrestaShop, for one article, tax included. This module computes no price and no tax — it asks, and shows the answer.',
+              'PrestaShop could not price every line. The lines marked — are not in this total, so do not collect it as it stands.'] as $string) {
+        foreach (['fr-FR', 'ar-SA'] as $locale) {
+            $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
+                . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+
+            $r->assert(strpos($xliff, 'id="' . sha1($string) . '"') !== false,
+                $locale . ' carries « ' . substr($string, 0, 24) . ' »');
+        }
+    }
 });exit($r->summary());

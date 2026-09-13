@@ -203,15 +203,36 @@
 									{$line.name|escape:'html':'UTF-8'}
 									{if $line.combination}<span class="badge">{$line.combination|escape:'html':'UTF-8'}</span>{/if}
 								</td>
+								<td class="ts-pos-money">{if $line.unit !== null}{displayPrice price=$line.unit currency=$ts_pos_currency->id}{else}<span class="text-muted">—</span>{/if}</td>
+								<td class="ts-pos-money"><strong>{if $line.line !== null}{displayPrice price=$line.line currency=$ts_pos_currency->id}{else}<span class="text-muted">—</span>{/if}</strong></td>
 							</tr>
 						{/foreach}
 					</tbody>
+					{* THE RUNNING TOTAL. In a <tfoot> and not a last row, so a
+					   cashier's eye finds it in the same place whatever the
+					   basket holds. *}
+					<tfoot>
+						<tr class="ts-pos-due">
+							<td colspan="3">{l s='To collect' d='Modules.Twizasolidarity.Admin'}</td>
+							<td class="ts-pos-money"><strong>{displayPrice price=$ts_pos_basket_total currency=$ts_pos_currency->id}</strong></td>
+						</tr>
+					</tfoot>
 				</table>
+				{if !$ts_pos_basket_priced}
+					{* An unpriced line is shown as « — » and left OUT of the
+					   total rather than counted as zero. Zero is a price, and a
+					   cashier collecting this figure would be short by whatever
+					   that article actually costs. *}
+					<p class="alert alert-warning">
+						{l s='PrestaShop could not price every line. The lines marked — are not in this total, so do not collect it as it stands.' d='Modules.Twizasolidarity.Admin'}
+					</p>
+				{/if}
 				{if $ts_pos_can_edit}
 					<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
 						<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
 						<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
-						{if $ts_till.open}<input type="text" name="pos_tender" class="form-control ts-pos-tender"
+						{if $ts_till.open}<span class="ts-pos-due-inline">{l s='To collect' d='Modules.Twizasolidarity.Admin'} <strong>{displayPrice price=$ts_pos_basket_total currency=$ts_pos_currency->id}</strong></span>
+										<input type="text" name="pos_tender" class="form-control ts-pos-tender"
 										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
 										       title="{l s='What the customer gave you. Leave empty if you are not recording it.' d='Modules.Twizasolidarity.Admin'}">{/if}
 										<button type="submit" name="submitTsPosBasket" class="btn btn-primary">
@@ -255,6 +276,8 @@
 						<thead><tr>
 							<th>{l s='Article' d='Modules.Twizasolidarity.Admin'}</th>
 							<th>{l s='Quantity' d='Modules.Twizasolidarity.Admin'}</th>
+							<th>{l s='Each' d='Modules.Twizasolidarity.Admin'}</th>
+							<th>{l s='Line total' d='Modules.Twizasolidarity.Admin'}</th>
 						</tr></thead>
 						<tbody>
 							{foreach from=$ts_pos_list.described item=line}
@@ -264,10 +287,23 @@
 										{if $line.combination}<span class="badge">{$line.combination|escape:'html':'UTF-8'}</span>{/if}
 									</td>
 									<td><strong>{$line.quantity|intval}</strong></td>
+									<td class="ts-pos-money">{if $line.unit !== null}{displayPrice price=$line.unit currency=$ts_pos_currency->id}{else}<span class="text-muted">—</span>{/if}</td>
+									<td class="ts-pos-money"><strong>{if $line.line !== null}{displayPrice price=$line.line currency=$ts_pos_currency->id}{else}<span class="text-muted">—</span>{/if}</strong></td>
 								</tr>
 							{/foreach}
 						</tbody>
+						<tfoot>
+							<tr class="ts-pos-due">
+								<td colspan="3">{l s='To collect' d='Modules.Twizasolidarity.Admin'}</td>
+								<td class="ts-pos-money"><strong>{displayPrice price=$ts_pos_list.total currency=$ts_pos_currency->id}</strong></td>
+							</tr>
+						</tfoot>
 					</table>
+					{if !$ts_pos_list.priced}
+						<p class="alert alert-warning">
+							{l s='PrestaShop could not price every line. The lines marked — are not in this total, so do not collect it as it stands.' d='Modules.Twizasolidarity.Admin'}
+						</p>
+					{/if}
 					<p class="help-block">
 						{l s='The visitor chose this at the kiosk. Nothing was held for them, so the shelf is checked again now — a line that has since sold out will refuse here.' d='Modules.Twizasolidarity.Admin'}
 					</p>
@@ -276,7 +312,8 @@
 							<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
 							<input type="hidden" name="pos_code" value="{$ts_pos_list.code|escape:'html':'UTF-8'}">
 							<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
-							{if $ts_till.open}<input type="text" name="pos_tender" class="form-control ts-pos-tender"
+							{if $ts_till.open}<span class="ts-pos-due-inline">{l s='To collect' d='Modules.Twizasolidarity.Admin'} <strong>{displayPrice price=$ts_pos_list.total currency=$ts_pos_currency->id}</strong></span>
+										<input type="text" name="pos_tender" class="form-control ts-pos-tender"
 										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
 										       title="{l s='What the customer gave you. Leave empty if you are not recording it.' d='Modules.Twizasolidarity.Admin'}">{/if}
 										<button type="submit" name="submitTsPosList" class="btn btn-primary">
@@ -322,7 +359,7 @@
 			<table class="table ts-pos-shelf">
 				<thead>
 					<tr class="ts-pos-group">
-						<th colspan="3">
+						<th colspan="4">
 							<i class="icon-folder-open"></i>
 							{$group.name|escape:'html':'UTF-8'}
 							<span class="badge">{$group.lines|@count}</span>
@@ -334,6 +371,7 @@
 					<tr>
 					<th>{l s='Article' d='Modules.Twizasolidarity.Admin'}</th>
 					<th>{l s='Available' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Each' d='Modules.Twizasolidarity.Admin'}</th>
 					<th>{l s='Sell' d='Modules.Twizasolidarity.Admin'}</th>
 				</tr></thead>
 				<tbody>
@@ -373,6 +411,15 @@
 									</small>
 								{/if}
 							</td>
+							<td class="ts-pos-money">
+								{if $line.unit !== null}
+									<strong>{displayPrice price=$line.unit currency=$ts_pos_currency->id}</strong>
+								{else}
+									{* Not zero. An article PrestaShop will not price is one the
+									   cashier must not guess at. *}
+									<span class="text-muted" title="{l s='PrestaShop returned no price for this article.' d='Modules.Twizasolidarity.Admin'}">—</span>
+								{/if}
+							</td>
 							<td>
 								{if $ts_pos_can_edit && $line.sellable_in_catalogue}
 									<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
@@ -389,7 +436,7 @@
 										   the customer who wants three things. *}
 										{if $ts_till.open}<input type="text" name="pos_tender" class="form-control ts-pos-tender"
 										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
-										       title="{l s='What the customer gave you. Leave empty if you are not recording it.' d='Modules.Twizasolidarity.Admin'}">{/if}
+										       title="{l s='What the customer gave you. Leave empty if you are not recording it. The price beside this row is for one — multiply it by the quantity you are selling.' d='Modules.Twizasolidarity.Admin'}">{/if}
 										<button type="submit" name="submitTsPosSale" class="btn btn-primary">
 											<i class="icon-check"></i> {l s='Sell' d='Modules.Twizasolidarity.Admin'}
 										</button>
@@ -408,7 +455,7 @@
 			</table>
 			{/foreach}
 			<p class="help-block">
-				{l s='No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.' d='Modules.Twizasolidarity.Admin'}
+				{l s='Prices come from PrestaShop, for one article, tax included. This module computes no price and no tax — it asks, and shows the answer.' d='Modules.Twizasolidarity.Admin'}
 			</p>
 			<p class="help-block">
 				{l s='"Available" is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.' d='Modules.Twizasolidarity.Admin'}

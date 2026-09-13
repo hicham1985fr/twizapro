@@ -636,7 +636,12 @@ class DiagnosticsService
             'till_movement_unknown_type' => 'A till movement whose type the domain does not know',
             'till_negative_amount' => 'A negative till amount — the sign belongs to the type, never the figure',
             'till_open_too_long' => 'A till left open for more than a day',
+            'till_change_does_not_follow' => 'A handover whose change does not follow from its tender and its price',
             'till_counter_sale_uncounted' => 'A counter sale that no till counted',
+
+            /* POS-CASH-2 — what the counter screen promised to collect. */
+            'pos_counter_order_beyond_goods' => 'A counter order charging more than the goods the screen showed',
+            'pos_counter_order_lines_do_not_sum' => 'A counter order whose lines do not add up to its own goods total',
 
             /* P17-D5 — inventory provenance, location, channel and mode. */
             'inventory_mode_inferred_from_stock' => 'The fulfilment mode deduced from whether stock happens to be present',
@@ -1559,6 +1564,14 @@ class DiagnosticsService
            trust the first time they disagree. */
         $tillChecks = new \Twiza\Solidarity\Infrastructure\Persistence\TillIntegrityRepository();
         $checks = array_merge($checks, $tillChecks->runAll());
+
+        /* POS-CASH-2. The screen now shows an amount and asks a cashier
+           to collect it. These two read only what the ORDER recorded —
+           re-pricing history would report every price change as a
+           defect — and they catch the case the screen cannot see:
+           something entering the total that was never on it. */
+        $quoteChecks = new \Twiza\Solidarity\Infrastructure\Persistence\PosQuoteIntegrityRepository();
+        $checks = array_merge($checks, $quoteChecks->runAll());
 
         /* P17-D6.1 checks. An UNDECLARED mode is not a fault — every offer
            here is undeclared, deliberately — so none of these warn about

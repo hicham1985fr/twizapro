@@ -76,6 +76,39 @@ final class CounterCustomer
         return $customer->add() ? (int) $customer->id : 0;
     }
 
+    /* ── THE READ-ONLY PAIR ──
+       `id()` and `addressId()` above CREATE what they cannot find, which is
+       right for a sale and wrong for a quote. A screen that priced a basket
+       would otherwise bring a customer record and an address into existence
+       just by being looked at, and a cashier who opened the counter and
+       walked away would have left rows behind.
+
+       These two look and return 0. `CounterQuote` uses them; nothing else
+       should need to. */
+
+    public function existingId(): int
+    {
+        return (int) \Db::getInstance()->getValue(
+            'SELECT `id_customer` FROM `' . _DB_PREFIX_ . 'customer`
+              WHERE `email` = \'' . pSQL(self::EMAIL) . '\' AND `deleted` = 0'
+        );
+    }
+
+    public function existingAddressId(int $idSalesPoint): int
+    {
+        $idCustomer = $this->existingId();
+
+        if ($idCustomer <= 0 || $idSalesPoint < 1) {
+            return 0;
+        }
+
+        return (int) \Db::getInstance()->getValue(
+            'SELECT `id_address` FROM `' . _DB_PREFIX_ . 'address`
+              WHERE `id_customer` = ' . $idCustomer . '
+                AND `alias` = \'' . pSQL('POS-' . $idSalesPoint) . '\' AND `deleted` = 0'
+        );
+    }
+
     /**
      * The address of a sales point, as this customer's.
      *

@@ -61,6 +61,7 @@ final class TillIntegrityRepository
             $this->movementWithNoSession(),
             $this->unknownMovementType(),
             $this->negativeAmount(),
+            $this->changeDoesNotFollow(),
             $this->staleOpenSession(),
             $this->counterSaleWithNoMovement(),
         ];
@@ -209,6 +210,34 @@ final class TillIntegrityRepository
              WHERE `amount` < 0
                 OR `tender_amount` < 0
                 OR `change_amount` < 0',
+            '`id_ts_till_movement`');
+    }
+
+    /**
+     * What went back across the counter does not follow from what came
+     * over it.
+     *
+     * tender − change = amount, always: that is what `TillPolicy::
+     * changeDue()` computes and it is the whole arithmetic of a handover.
+     * A row where they disagree means the drawer holds something other
+     * than the sale says — and unlike a miscount, this one is written
+     * down as if it were correct.
+     *
+     * Only rows carrying BOTH figures are judged. A sale rung without a
+     * tender has neither, and absent is not zero.
+     */
+    private function changeDoesNotFollow(): array
+    {
+        if (!$this->tableExists(TillRepository::MOVEMENT_TABLE)) {
+            return $this->result('till_change_does_not_follow', self::SEVERITY_ERROR, 0, '',
+                '`id_ts_till_movement`');
+        }
+
+        return $this->count('till_change_does_not_follow', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . TillRepository::MOVEMENT_TABLE . '`
+             WHERE `tender_amount` IS NOT NULL
+               AND `change_amount` IS NOT NULL
+               AND ABS((`tender_amount` - `change_amount`) - `amount`) > 0.000001',
             '`id_ts_till_movement`');
     }
 
