@@ -494,3 +494,36 @@
 }
 
 .ts-admin .ts-pos-due-inline strong { font-size: 15px; }
+
+/* ── POS-CASH-4: the Z report ─────────────────────────────────────────
+   Read sitting down, so this is a reading surface and not a counter: no
+   big buttons, and every money column right-aligned and tabular so a
+   person can run their eye down it and add. */
+.ts-admin .ts-till-money {
+	text-align: end;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The session currently open on the page. */
+.ts-admin .ts-till-current > td { background: #f1f7f3; }
+
+.ts-admin .ts-till-report { border: 2px solid #2f6f4f; }
+.ts-admin .ts-till-report > .panel-heading { background: #f1f7f3; }
+
+.ts-admin .ts-till-figures { max-width: 34rem; }
+.ts-admin .ts-till-figures > tbody > tr > td { vertical-align: middle; }
+
+.ts-admin .ts-till-expected > td {
+	border-top: 2px solid #2f6f4f;
+	font-size: 15px;
+}
+
+.ts-admin .ts-till-difference > td { border-top: 1px solid #d4dde0; }
+
+/* A drawer that did not balance. Not red — a difference is a fact to
+   explain, and the reason is beside it; red is for a contradiction. */
+.ts-admin .ts-till-off { color: #b5651d; }
+
+.ts-admin .ts-till-uncounted { border: 1px dashed #e0b184; }
+.ts-admin .ts-till-uncounted > .panel-heading { background: #fdf6ee; color: #8a5a22; }

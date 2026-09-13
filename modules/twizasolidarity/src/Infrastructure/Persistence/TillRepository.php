@@ -163,6 +163,71 @@ final class TillRepository
         return is_array($row) && $row !== [] ? $row : null;
     }
 
+    /**
+     * One session's movements, with the names a reader needs.
+     *
+     * `movementsFor()` returns the rows and nothing else, and the arithmetic
+     * uses that — a policy must not be able to see an employee's name or an
+     * order reference and quietly start depending on one. THIS is the reading
+     * for a screen, and the extra columns are LEFT JOINed so a movement whose
+     * order was since deleted still appears rather than vanishing from a
+     * report that is supposed to account for everything.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function movementDetailsFor(int $sessionId): array
+    {
+        if ($sessionId < 1) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT m.*,
+                    o.`reference` AS `order_reference`,
+                    CONCAT(e.`firstname`, \' \', e.`lastname`) AS `recorded_by`
+               FROM `' . _DB_PREFIX_ . self::MOVEMENT_TABLE . '` m
+               LEFT JOIN `' . _DB_PREFIX_ . 'orders` o ON o.`id_order` = m.`id_order`
+               LEFT JOIN `' . _DB_PREFIX_ . 'employee` e ON e.`id_employee` = m.`recorded_by_employee`
+              WHERE m.`id_ts_till_session` = ' . $sessionId . '
+              ORDER BY m.`occurred_at` ASC, m.`id_ts_till_movement` ASC'
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * The counter sales at one point that no drawer counted.
+     *
+     * The global count already exists for diagnostics. This is the LIST, and
+     * it belongs on the Z report rather than beside it: a report that showed
+     * only what a session caught would be flattering, and the number it left
+     * out is the one that decides whether the session should become mandatory
+     * (owner decision D-2).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function unattachedCounterSalesFor(int $salesPointId, int $limit = 50): array
+    {
+        if ($salesPointId < 1) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT o.`id_order`, o.`reference`, o.`total_paid`, o.`date_add`
+               FROM `' . _DB_PREFIX_ . 'orders` o
+               JOIN `' . _DB_PREFIX_ . 'ts_cart_context` c ON c.`id_cart` = o.`id_cart`
+              WHERE c.`sales_channel` = \'pos_counter\'
+                AND c.`origin_sales_point_id` = ' . $salesPointId . '
+                AND NOT EXISTS (
+                    SELECT 1 FROM `' . _DB_PREFIX_ . self::MOVEMENT_TABLE . '` m
+                     WHERE m.`id_order` = o.`id_order`)
+              ORDER BY o.`id_order` DESC
+              LIMIT ' . max(1, min(200, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
     /* ── writing ──────────────────────────────────────────────────────── */
 
     /**

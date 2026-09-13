@@ -318,10 +318,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(14, count(TabInstaller::tabs()), 'fourteen tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns + cooperative users + order outcomes + counter');
+    $r->assertSame(15, count(TabInstaller::tabs()), 'fifteen tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns + cooperative users + order outcomes + counter + till');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers', 'AdminTsOrderOutcomes', 'AdminTsPos'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers', 'AdminTsOrderOutcomes', 'AdminTsPos', 'AdminTsTill'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -5506,7 +5506,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(14, count(TabInstaller::tabs()), 'fourteen tabs after P18');
+    $r->assertSame(15, count(TabInstaller::tabs()), 'fifteen tabs after POS-CASH-4');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7092,7 +7092,7 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(14, count(TabInstaller::tabs()), 'fourteen tabs after P18');
+    $r->assertSame(15, count(TabInstaller::tabs()), 'fifteen tabs after POS-CASH-4');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -17953,10 +17953,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
 
     $r->assertSame(12, count(MovementType::all()), 'no movement type was added');
     /* P15 still adds no tab of its own — its panel lives on the health screen.
-       The count moved to 13 when P17-B.1 added the order outcomes screen and to
-       14 when P18 added the counter: different phases, different surfaces, and
-       the point of this assertion is that neither of them is P15's. */
-    $r->assertSame(14, count(TabInstaller::tabs()), 'P15 adds no tab; the last two belong to P17-B.1 and P18');
+       The count moved to 13 when P17-B.1 added the order outcomes screen, to 14
+       when P18 added the counter, and to 15 when POS-CASH-4 added the till
+       report: different phases, different surfaces, and the point of this
+       assertion is that NONE of them is P15's. */
+    $r->assertSame(15, count(TabInstaller::tabs()), 'P15 adds no tab; the last three belong to P17-B.1, P18 and POS-CASH-4');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -37886,8 +37887,32 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(preg_match('/\(float\)|\(double\)|floatval\s*\(/', $repository) !== 1,
         'and the repository casts nothing to float on the way past');
 
-    $r->assert(strpos($repository, 'total_paid') === false,
-        'nor does it read the order total back');
+    /* ── READING IT TO SHOW IT IS NOT READING IT TO RECONCILE ──
+       This forbade `total_paid` outright, and it was right while the only
+       reason to read it would have been to check a drawer against it.
+
+       POS-CASH-4 reads it in ONE place, `unattachedCounterSalesFor()`, to
+       print the value of a counter sale that no drawer counted — a sale
+       which by definition has no till figure to reconcile against. So the
+       rule is widened by naming that method, and the thing it was
+       protecting is asserted directly instead: no expectation, count or
+       difference is ever derived from an order. */
+    /* From the STRIPPED source, the same text `$repository` holds, so the
+       subtraction below actually removes it. */
+    $expectation = php_method_body($repository, 'unattachedCounterSalesFor');
+
+    $r->assert(strpos($expectation, 'total_paid') !== false,
+        'the uncounted-sales list reads the order value, to show it');
+
+    $elsewhere = str_replace($expectation, '', $repository);
+
+    $r->assert(strpos($elsewhere, 'total_paid') === false,
+        'and nothing else in the till repository reads the order total');
+
+    foreach (['expected_amount', 'counted_amount', 'difference'] as $figure) {
+        $r->assert(strpos($expectation, $figure) === false,
+            'and no drawer figure is derived from an order (' . $figure . ')');
+    }
 });$r->test('922. POS-CASH-2: the cashier is told what to collect, and the figure is accountable',
 function (TestRunner $r) use ($moduleDir) {
     /* ┌────────────────────────────────────────────────────────────────────┐
@@ -38082,4 +38107,158 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . substr($string, 0, 24) . ' »');
         }
     }
+});$r->test('923. POS-CASH-4: the Z report, and the three things that stop it flattering',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE OUTPUT OF THE DRAWER, AND THE REASON THE DRAWER EXISTS.       │
+       │                                                                    │
+       │  A Z report is only worth having if it can be wrong in public.     │
+       │  Three properties below are what make this one evidence rather     │
+       │  than decoration.                                                  │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    /* ── 1. IT WRITES NOTHING ─────────────────────────────────────────
+       A reconciliation surface that could adjust the thing it reconciles
+       is not one. The drawer is opened and closed at the counter, where
+       the money is. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTillController.php'));
+
+    foreach (['submitTs', 'Tools::isSubmit', '->open(', '->close(', '->recordSale('] as $write) {
+        $r->assert(strpos($controller, $write) === false,
+            'the till report never writes (' . $write . ')');
+    }
+
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/till.tpl');
+
+    $r->assert(stripos($template, 'method="post"') === false,
+        'and carries no POST form at all');
+
+    /* ── 2. IT RECOMPUTES THE EXPECTATION AND PRINTS BOTH ─────────────
+       `close()` wrote one at the moment of the count. This sums the rows
+       again, now. Equal on a healthy session; different means somebody went
+       back in afterwards — and the report is where a person will be looking
+       when that matters. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Till/TillSessionService.php'));
+
+    $r->assert(strpos($service, 'function reportFor') !== false,
+        'one session can be reported on its own');
+    $r->assert(strpos($service, "'expected_recorded' => \$recorded") !== false,
+        'the stored expectation is carried beside the recomputed one');
+    $r->assert(strpos($service, "\$recomputed = TillPolicy::expectedAmount(") !== false,
+        'which is summed from the session\'s own movements');
+
+    /* NULL ON AN OPEN DRAWER, not false: nobody has counted it, and « they
+       agree » would be a claim about a count that does not exist. */
+    $r->assert(strpos($service, "'expected_agrees' => \$open || \$recorded === null\n                ? null :") !== false,
+        'and an uncounted drawer agrees with nothing, rather than disagreeing');
+
+    $r->assert(strpos($template, '$ts_till_report.expected_agrees === false') !== false,
+        'the audit line fires only on a real disagreement');
+
+    /* ── 3. IT LISTS WHAT NO DRAWER COUNTED ──────────────────────────
+       On the report, not beside it. A report showing only what a session
+       caught would be flattering, and this is the number that decides owner
+       decision D-2. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/TillRepository.php'));
+
+    $r->assert(strpos($repository, 'function unattachedCounterSalesFor') !== false,
+        'the uncounted sales can be listed per counter');
+    $r->assert(strpos($template, 'ts-till-uncounted') !== false,
+        'and they appear on the report itself');
+
+    /* ── 4. THE SIGN STAYS IN THE TYPE ───────────────────────────────
+       `totalOf()` ignores direction on purpose: a column where some rows
+       must be subtracted is a column nobody can add up. */
+    $policy = 'Twiza\Solidarity\Domain\Till\TillPolicy';
+    $movements = [
+        ['type' => 'sale', 'amount' => '100.000000'],
+        ['type' => 'sale', 'amount' => '35.000000'],
+        ['type' => 'pay_out', 'amount' => '20.000000'],
+    ];
+
+    $r->assertSame('135.000000', $policy::totalOf($movements, 'sale'), 'sales add up');
+    $r->assertSame('20.000000', $policy::totalOf($movements, 'pay_out'),
+        'and a pay-out totals POSITIVE — the sign is in the type');
+    $r->assertSame('0.000000', $policy::totalOf($movements, 'refund'),
+        'a kind with no rows comes to nothing');
+
+    /* And the direction is still applied where it belongs. */
+    $r->assertSame('115.000000', $policy::expectedAmount('0', $movements),
+        'the drawer itself subtracts what left it');
+
+    $r->assert(strpos($template, 'into the drawer') !== false
+        && strpos($template, 'out of the drawer') !== false,
+        'the screen says which way each total went');
+
+    /* ── 5. AN OPEN DRAWER IS SHOWN, AND LABELLED ────────────────────
+       A report that hid it would let a shop believe the day was closed. */
+    $r->assert(strpos($template, 'not counted yet') !== false,
+        'an open drawer is marked as uncounted');
+    $r->assert(strpos($template, 'This drawer is still open.') !== false,
+        'and its figure is described as a running one');
+
+    /* ── 6. THE LINKS ARE BUILT IN THE CONTROLLER ────────────────────
+       `{$link}` is not assigned in this Smarty context; a template calling
+       `$link->getAdminLink()` throws at render time with every static check
+       green. `AdminTsPos` found that the hard way. */
+    $r->assert(strpos($template, '$link->') === false,
+        'the report builds no admin link of its own');
+    $r->assert(strpos($controller, 'getAdminLink(') !== false,
+        'the controller does, where a missing router can be caught');
+
+    /* ── 7. THE TAB EXISTS, NAMED IN THREE LANGUAGES ─────────────── */
+    $tabs = '\Twiza\Solidarity\Infrastructure\Installation\TabInstaller';
+
+    $r->assert(in_array($tabs::TILL_TAB_CLASS, $tabs::tabClasses(), true),
+        'the till tab is installed with the others');
+
+    $labels = $tabs::labelsByTab()[$tabs::TILL_TAB_CLASS] ?? [];
+
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(isset($labels[$iso]) && trim($labels[$iso]) !== '',
+            'the till tab is named in ' . $iso);
+    }
+
+    /* The upgrade installs it and VERIFIES it, rather than trusting a true. */
+    $upgrade = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.28.0.php');
+
+    $r->assert(strpos($upgrade, 'Tab::getIdFromClassName(TabInstaller::TILL_TAB_CLASS) < 1') !== false,
+        'and the upgrade checks the tab is really there afterwards');
+    /* NOT the mere absence of the words — the comment that explains the
+       decision names them. What must be absent is the WRITE. */
+    $r->assert(strpos($upgrade, "updateValue('TS_SCHEMA_VERSION'") === false,
+        'while writing no schema version — the report adds no table');
+    $r->assert(strpos($upgrade, "updateValue('TS_MODULE_VERSION', \$moduleVersion)") !== false,
+        'and recording the module version it is');
+
+    /* ── 8. EVERY STRING SHIPS IN BOTH LANGUAGES ─────────────────────
+       Including the two that needed their OWN source string: « Change »
+       already means « écart / الفرق » on three other screens, and « Closed »
+       is an adjective where this column holds a time. */
+    preg_match_all("/\{l s='((?:[^'\\\\]|\\\\.)*)'/", $template, $found);
+    $strings = array_unique(array_map('stripslashes', $found[1]));
+
+    $r->assert(count($strings) > 25, 'the report is translated throughout');
+
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
+            . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+        $missing = [];
+
+        foreach ($strings as $string) {
+            if (strpos($xliff, 'id="' . sha1($string) . '"') === false) {
+                $missing[] = $string;
+            }
+        }
+
+        $r->assertSame([], $missing, $locale . ' carries every till-report string');
+    }
+
+    $r->assert(strpos($template, "l s='Change given'") !== false,
+        'the change column does not borrow the word for « difference »');
+    $r->assert(strpos($template, "l s='Closed at'") !== false,
+        'and the closing column is a time, not an adjective');
 });exit($r->summary());

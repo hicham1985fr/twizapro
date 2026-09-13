@@ -105,6 +105,39 @@ final class TillPolicy
     }
 
     /**
+     * The total of one kind of movement, as a positive figure.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  DIRECTION IS DELIBERATELY IGNORED HERE.                       │
+     * │                                                                │
+     * │  `expectedAmount()` applies it, because it is answering « what │
+     * │  is in the drawer ». This answers « how much went out as       │
+     * │  refunds today », and a report that printed pay-outs as a      │
+     * │  negative number would be inviting its reader to add up a      │
+     * │  column where some rows must be subtracted.                    │
+     * │                                                                │
+     * │  The sign stays where it belongs: in the type, and in the      │
+     * │  heading above the column.                                     │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<int, array{type: string, amount: string}> $movements
+     */
+    public static function totalOf(array $movements, string $type): string
+    {
+        $total = self::normalise('0');
+
+        foreach ($movements as $movement) {
+            if ((string) ($movement['type'] ?? '') !== $type) {
+                continue;
+            }
+
+            $total = bcadd($total, self::normalise((string) ($movement['amount'] ?? '0')), self::SCALE);
+        }
+
+        return $total;
+    }
+
+    /**
      * Counted minus expected.
      *
      * POSITIVE means the drawer holds more than it should — an over.

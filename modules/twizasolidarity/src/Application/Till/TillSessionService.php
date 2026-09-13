@@ -300,6 +300,105 @@ final class TillSessionService
     }
 
     /**
+     * The Z report for ONE session, open or closed.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  IT RECOMPUTES THE EXPECTATION, AND PRINTS BOTH FIGURES.           │
+     * │                                                                    │
+     * │  `close()` wrote an expectation into the row at the moment of the  │
+     * │  count. This sums the session's movements AGAIN, now, and reports  │
+     * │  the two side by side.                                             │
+     * │                                                                    │
+     * │  On a healthy session they are the same number and the second one  │
+     * │  says nothing. When they differ, something was written, edited or  │
+     * │  deleted AFTER the drawer was counted and signed for — and the     │
+     * │  report is the place a person will be looking when that matters.   │
+     * │  A Z report that reprinted the stored figure alone could not tell  │
+     * │  the difference between a session nobody touched and one somebody  │
+     * │  went back into.                                                   │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<string, mixed>
+     */
+    public function reportFor(int $sessionId): array
+    {
+        $session = $this->repository->find($sessionId);
+
+        if ($session === null) {
+            return ['found' => false];
+        }
+
+        $movements = $this->repository->movementDetailsFor($sessionId);
+        $pairs = $this->movementPairs($sessionId);
+        $recomputed = TillPolicy::expectedAmount((string) $session['opening_float'], $pairs);
+        $open = (string) $session['session_status'] === TillSessionStatus::OPEN;
+        $recorded = $session['expected_amount'] === null
+            ? null : TillPolicy::normalise((string) $session['expected_amount']);
+
+        $totals = [];
+
+        foreach (TillMovementType::all() as $type) {
+            $ofType = array_values(array_filter($pairs, static function (array $pair) use ($type): bool {
+                return $pair['type'] === $type;
+            }));
+
+            $totals[$type] = [
+                'count' => count($ofType),
+                'total' => TillPolicy::totalOf($pairs, $type),
+                'inward' => TillMovementType::isInward($type),
+            ];
+        }
+
+        return [
+            'found' => true,
+            'open' => $open,
+            'session' => $session,
+            'movements' => $movements,
+            'movement_count' => count($movements),
+            'totals' => $totals,
+            'opening_float' => TillPolicy::normalise((string) $session['opening_float']),
+            /* What the rows say TODAY. On an open drawer this is the whole
+               answer; on a closed one it is the audit. */
+            'expected' => $recomputed,
+            'expected_recorded' => $recorded,
+            /* Deliberately null on an open session rather than false: nobody
+               has counted it yet, and « they agree » would be a claim about a
+               count that does not exist. */
+            'expected_agrees' => $open || $recorded === null
+                ? null : TillPolicy::balances($recomputed, $recorded),
+            'counted' => $session['counted_amount'] === null
+                ? null : TillPolicy::normalise((string) $session['counted_amount']),
+            'difference' => $session['difference'] === null
+                ? null : TillPolicy::normalise((string) $session['difference']),
+            'difference_reason' => (string) ($session['difference_reason'] ?? ''),
+        ];
+    }
+
+    /**
+     * The sessions at a counter, newest first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function sessionsAt(int $salesPointId, int $limit = 20): array
+    {
+        return $this->repository->recentFor($salesPointId, $limit);
+    }
+
+    /**
+     * The counter sales at this point that no drawer counted.
+     *
+     * ON THE REPORT, NOT BESIDE IT. A Z report that showed only what a
+     * session caught would be flattering, and this is the number that decides
+     * whether `TillPolicy::sessionIsMandatory()` should become true.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function unattachedAt(int $salesPointId, int $limit = 50): array
+    {
+        return $this->repository->unattachedCounterSalesFor($salesPointId, $limit);
+    }
+
+    /**
      * The movements reduced to what the policy needs: a type and an amount.
      *
      * The policy is given nothing else on purpose — it must not be able to

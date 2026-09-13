@@ -10952,6 +10952,106 @@
         <source>Give back: %1$s</source>
         <target>À rendre : %1$s</target>
       </trans-unit>
+      <trans-unit id="0324554bb1a9fc959aa7f674b852a23301338ac3" resname="Till report">
+        <source>Till report</source>
+        <target>Rapport de caisse</target>
+      </trans-unit>
+      <trans-unit id="ab69b3252640de746e13cb269ea10f9d3a411f04" resname="No counter exists yet, so no drawer has ever been opened.">
+        <source>No counter exists yet, so no drawer has ever been opened.</source>
+        <target>Aucun comptoir n'existe encore, donc aucun tiroir-caisse n'a jamais été ouvert.</target>
+      </trans-unit>
+      <trans-unit id="b67834cd437ad80262e34bbfa96597cd73f53444" resname="No drawer has been opened at this counter yet. Open one from the counter screen before a sale, and it will be counted here.">
+        <source>No drawer has been opened at this counter yet. Open one from the counter screen before a sale, and it will be counted here.</source>
+        <target>Aucun tiroir-caisse n'a encore été ouvert à ce comptoir. Ouvrez-en un depuis l'écran du comptoir avant une vente, et il sera compté ici.</target>
+      </trans-unit>
+      <trans-unit id="53984029c520e280f621c00aeca2885bd26c2d3d" resname="Drawers at this counter">
+        <source>Drawers at this counter</source>
+        <target>Tiroirs-caisse de ce comptoir</target>
+      </trans-unit>
+      <trans-unit id="319a2b6e851d97924bebe8ea769a569a8f54bdda" resname="Counted">
+        <source>Counted</source>
+        <target>Compté</target>
+      </trans-unit>
+      <trans-unit id="479cc70d4e0b8fd1ff22f88f166df6a030030fb3" resname="still open">
+        <source>still open</source>
+        <target>encore ouvert</target>
+      </trans-unit>
+      <trans-unit id="6217e69f789ed5f163d5136d4ae52dcd00b047a7" resname="balanced">
+        <source>balanced</source>
+        <target>équilibré</target>
+      </trans-unit>
+      <trans-unit id="0237e74a6efbb4926764270080bf1c9e242d2072" resname="Open the report">
+        <source>Open the report</source>
+        <target>Ouvrir le rapport</target>
+      </trans-unit>
+      <trans-unit id="c827d13fe0f6bd3a9fe24fbed373225fb1bcc201" resname="The drawer opened %1$s">
+        <source>The drawer opened %1$s</source>
+        <target>Tiroir-caisse ouvert le %1$s</target>
+      </trans-unit>
+      <trans-unit id="36a5f0eb94043f985cb573f0fa59af2e933b6131" resname="not counted yet">
+        <source>not counted yet</source>
+        <target>pas encore compté</target>
+      </trans-unit>
+      <trans-unit id="974624bf5c53935e723e2e048d1a3f0b1208589c" resname="This drawer is still open. The figure below is what should be in it right now, not a closing count.">
+        <source>This drawer is still open. The figure below is what should be in it right now, not a closing count.</source>
+        <target>Ce tiroir-caisse est encore ouvert. Le montant ci-dessous est ce qui devrait s'y trouver à l'instant, pas un comptage de clôture.</target>
+      </trans-unit>
+      <trans-unit id="fd9d687ac1782680dd2c50beb59728d42f47c716" resname="into the drawer">
+        <source>into the drawer</source>
+        <target>entré en caisse</target>
+      </trans-unit>
+      <trans-unit id="54b0cee4c3350594bb70c3feffe66279bce7bad8" resname="out of the drawer">
+        <source>out of the drawer</source>
+        <target>sorti de la caisse</target>
+      </trans-unit>
+      <trans-unit id="b718800362b3c2fa54b9015c14b842d2c282bf12" resname="Reason given">
+        <source>Reason given</source>
+        <target>Motif indiqué</target>
+      </trans-unit>
+      <trans-unit id="b83dd4d488613bb56ce9f71bd06d5b19676946fb" resname="The expectation recorded when this drawer was counted was %1$s, and its own movements now come to %2$s. Something was written, changed or removed after the count.">
+        <source>The expectation recorded when this drawer was counted was %1$s, and its own movements now come to %2$s. Something was written, changed or removed after the count.</source>
+        <target>Le montant attendu enregistré lors du comptage était %1$s, et ses propres mouvements totalisent aujourd'hui %2$s. Quelque chose a été écrit, modifié ou supprimé après le comptage.</target>
+      </trans-unit>
+      <trans-unit id="0e4d84a9dfee5798e148b1a7b6f1274d49061e08" resname="Nothing went through this drawer.">
+        <source>Nothing went through this drawer.</source>
+        <target>Rien n'est passé par ce tiroir-caisse.</target>
+      </trans-unit>
+      <trans-unit id="0855009c46728a5c8cb9aa53860e3b38d932c17a" resname="At">
+        <source>At</source>
+        <target>Le</target>
+      </trans-unit>
+      <trans-unit id="97211a8888128314d9ca34d1005f08cb83ed5d9c" resname="What">
+        <source>What</source>
+        <target>Quoi</target>
+      </trans-unit>
+      <trans-unit id="7634c8ab90666a9f8aea04eff79d1454481a2af9" resname="Counter sales no drawer counted">
+        <source>Counter sales no drawer counted</source>
+        <target>Ventes au comptoir qu'aucun tiroir-caisse n'a comptées</target>
+      </trans-unit>
+      <trans-unit id="883e18712ffac0003fa6d62bf09f072957d95e69" resname="Every counter sale at this point was counted against a drawer.">
+        <source>Every counter sale at this point was counted against a drawer.</source>
+        <target>Toutes les ventes au comptoir de ce point ont été comptées sur un tiroir-caisse.</target>
+      </trans-unit>
+      <trans-unit id="57afbbbea5f19828e8c8b10dc75dc977800a2b7e" resname="These predate the rule that a drawer must be open before a sale. They cannot happen again.">
+        <source>These predate the rule that a drawer must be open before a sale. They cannot happen again.</source>
+        <target>Celles-ci sont antérieures à la règle exigeant un tiroir-caisse ouvert avant toute vente. Elles ne peuvent plus se produire.</target>
+      </trans-unit>
+      <trans-unit id="507d653d58cc3305dc2352ec08a9ab6680c0192a" resname="A drawer is advisory: a sale goes through without one and is simply not counted. These are the sales that were not. When this list stays empty for a month, the drawer can be made compulsory.">
+        <source>A drawer is advisory: a sale goes through without one and is simply not counted. These are the sales that were not. When this list stays empty for a month, the drawer can be made compulsory.</source>
+        <target>Le tiroir-caisse est indicatif : une vente aboutit sans lui et n'est simplement pas comptée. Voici celles qui ne l'ont pas été. Quand cette liste reste vide pendant un mois, le tiroir-caisse pourra être rendu obligatoire.</target>
+      </trans-unit>
+      <trans-unit id="1e6858ff5bb0f4019c4b82b537087faddc08190e" resname="Only the most recent are listed. The health screen counts them all.">
+        <source>Only the most recent are listed. The health screen counts them all.</source>
+        <target>Seules les plus récentes sont listées. L'écran de santé les compte toutes.</target>
+      </trans-unit>
+      <trans-unit id="90113114815220dd7d96bbf39a5890164bd1b1f5" resname="Change given">
+        <source>Change given</source>
+        <target>Monnaie rendue</target>
+      </trans-unit>
+      <trans-unit id="25bbd1e32afc3356c9cd920bb9bf5fc21b31aa6e" resname="Closed at">
+        <source>Closed at</source>
+        <target>Fermé le</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

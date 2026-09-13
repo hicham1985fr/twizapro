@@ -47,6 +47,11 @@ class TabInstaller
        and is granted separately from the rest. */
     public const POS_TAB_CLASS = 'AdminTsPos';
 
+    /** POS-CASH-4. Beside the counter, because it is what the counter
+        produces — and separate from it, because one is read standing up
+        with a customer waiting and the other sitting down. */
+    public const TILL_TAB_CLASS = 'AdminTsTill';
+
     /** @var string */
     private $moduleName;
 
@@ -86,6 +91,7 @@ class TabInstaller
             ['class' => self::COOPERATIVE_USERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'badge'],
             ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'fact_check'],
             ['class' => self::POS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'point_of_sale'],
+            ['class' => self::TILL_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'savings'],
         ];
     }
 
@@ -178,6 +184,11 @@ class TabInstaller
                 'fr' => 'Comptoir',
                 'ar' => 'البيع بالمحل',
                 'en' => 'Counter',
+            ],
+            self::TILL_TAB_CLASS => [
+                'fr' => 'Caisse',
+                'ar' => 'الصندوق',
+                'en' => 'Till',
             ],
         ];
     }
