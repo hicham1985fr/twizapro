@@ -39,6 +39,8 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
+
 final class CooperativeSpaceRepository
 {
     /** @var \Db */
@@ -99,7 +101,7 @@ final class CooperativeSpaceRepository
      *
      * @return array<int, array<string, mixed>>
      */
-    public function offers(int $idCooperative, int $idLang, int $limit = 200): array
+    public function offers(int $idCooperative, int $idLang, int $limit = 200, int $offset = 0): array
     {
         if ($idCooperative < 1) {
             return [];
@@ -136,8 +138,8 @@ final class CooperativeSpaceRepository
                  ON pl.`id_product` = o.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
              WHERE o.`id_ts_cooperative` = ' . (int) $idCooperative . '
              GROUP BY o.`id_ts_cooperative_product_offer`
-             ORDER BY o.`updated_at` DESC
-             LIMIT ' . max(1, min(500, $limit))
+             ORDER BY o.`updated_at` DESC, o.`id_ts_cooperative_product_offer` DESC
+             LIMIT ' . max(1, min(500, $limit)) . ' OFFSET ' . max(0, $offset)
         );
 
         return is_array($rows) ? $rows : [];
@@ -248,7 +250,7 @@ final class CooperativeSpaceRepository
      *
      * @return array<int, array<string, mixed>>
      */
-    public function assignedOrderLines(int $idCooperative, int $idLang, int $limit = 50): array
+    public function assignedOrderLines(int $idCooperative, int $idLang, int $limit = 50, int $offset = 0): array
     {
         if ($idCooperative < 1) {
             return [];
@@ -269,8 +271,8 @@ final class CooperativeSpaceRepository
              LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
                  ON pl.`id_product` = a.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
              WHERE a.`id_ts_cooperative` = ' . (int) $idCooperative . '
-             ORDER BY a.`created_at` DESC
-             LIMIT ' . max(1, min(200, $limit))
+             ORDER BY a.`created_at` DESC, a.`id_ts_order_line_assignment` DESC
+             LIMIT ' . max(1, min(200, $limit)) . ' OFFSET ' . max(0, $offset)
         );
 
         return is_array($rows) ? $rows : [];
@@ -292,5 +294,101 @@ final class CooperativeSpaceRepository
              FROM `' . _DB_PREFIX_ . 'ts_order_line_assignment`
              WHERE `id_ts_cooperative` = ' . (int) $idCooperative . $active
         );
+    }
+
+    /**
+     * How many offers this cooperative has, without reading one of them.
+     *
+     * A page that shows 25 of 240 has to be able to say "of 240", and the only
+     * honest way to know is to ask. The old page had no count at all: it read
+     * up to 200 rows, rendered them, and a cooperative with more was shown a
+     * silently shortened list.
+     */
+    public function offerCount(int $idCooperative): int
+    {
+        if ($idCooperative < 1) {
+            return 0;
+        }
+
+        return (int) $this->db->getValue(
+            'SELECT COUNT(*)
+             FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer`
+             WHERE `id_ts_cooperative` = ' . (int) $idCooperative
+        );
+    }
+
+    /**
+     * Where each field `OfferSupplyEligibility` asks for actually lives.
+     *
+     * One line per field it declares. Adding a field to the policy without
+     * adding it here makes `offerFacts()` throw, which is the point: the
+     * alternative is a count that is quietly wrong.
+     *
+     * @var array<string, string>
+     */
+    private const ELIGIBILITY_COLUMNS = [
+        'offer_active' => 'o.`active`',
+        'offer_status' => 'o.`status`',
+        'offer_eligibility_status' => 'o.`eligibility_status`',
+        'cooperative_active' => 'c.`active`',
+        'cooperative_status' => 'c.`status`',
+        'cooperative_verification_status' => 'c.`verification_status`',
+        'product_found' => 'p.`id_product`',
+        'product_active' => 'p.`active`',
+    ];
+    /**
+     * Every offer, reduced to the columns that decide whether it could supply.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  WHY A SECOND, LEANER QUERY RATHER THAN REUSING `offers()`.        │
+     * │                                                                    │
+     * │  The overview says "N of your offers are ready to supply today",   │
+     * │  and N is a fact about ALL of them — it cannot be computed from    │
+     * │  the 25 on the current page. Reading all of them through           │
+     * │  `offers()` to count would defeat the pagination it sits beside.   │
+     * │                                                                    │
+     * │  So this selects exactly what `OfferSupplyEligibility` declares it │
+     * │  needs and nothing else: no product name, no revision, no join to  │
+     * │  anything a display would want. One query, then a pure function    │
+     * │  over the rows in PHP.                                             │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * The column list is NOT retyped here. It comes from
+     * `OfferSupplyEligibility::requiredFields()`, so a policy that starts
+     * reading a new field cannot leave this query one column behind — which
+     * would show up as a wrong count, not as an error.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function offerFacts(int $idCooperative): array
+    {
+        if ($idCooperative < 1) {
+            return [];
+        }
+
+        $columns = ['o.`status`'];
+
+        foreach (OfferSupplyEligibility::requiredFields() as $field) {
+            if (!isset(self::ELIGIBILITY_COLUMNS[$field])) {
+                /* Loudly, at the seam. A policy that grew a field this query
+                   cannot supply would otherwise produce a plausible WRONG
+                   count, and a wrong number is worse than no page. */
+                throw new \RuntimeException(
+                    'OfferSupplyEligibility requires a field with no column mapping here: ' . $field);
+            }
+
+            $columns[] = self::ELIGIBILITY_COLUMNS[$field] . ' AS `' . $field . '`';
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT ' . implode(",\n                    ", $columns) . '
+             FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+             LEFT JOIN `' . _DB_PREFIX_ . CooperativeRepository::TABLE . '` c
+                 ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+             LEFT JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
+             WHERE o.`id_ts_cooperative` = ' . (int) $idCooperative
+        );
+
+        return is_array($rows) ? $rows : [];
     }
 }

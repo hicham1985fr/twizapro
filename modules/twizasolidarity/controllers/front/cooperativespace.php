@@ -52,6 +52,7 @@ use Twiza\Solidarity\Application\Proposal\CooperativeProductProposalService;
 use Twiza\Solidarity\Application\Shipment\CooperativeDispatchService;
 use Twiza\Solidarity\Domain\Access\CooperativeContext;
 use Twiza\Solidarity\Domain\Receiving\CooperativeDispatchPolicy;
+use Twiza\Solidarity\Domain\Space\SpaceSection;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -505,13 +506,25 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
 
         $dispatches = new CooperativeDispatchService(null, null, null, null, $audit);
 
+        /* ── WHERE THE VISITOR IS ─────────────────────────────────────────
+           Both come out of the query string, and neither is trusted for one
+           step. `normalise()` sends anything unroutable — unknown, misspelt,
+           or declared-but-closed — to the overview rather than to an error,
+           because a mistyped URL is not an incident and an error page that
+           says « no such section » confirms which sections exist.
+
+           The page number is clamped against the real total inside the read
+           model, which is the only place that knows it. */
+        $section = SpaceSection::normalise((string) Tools::getValue('section'));
+        $page = max(1, (int) Tools::getValue('page'));
+
         $view = (new CooperativeSpaceReadModel(
             null,
             new CooperativeOfferRevisionService(null, $audit),
             new CooperativeProductProposalService(null, $audit),
             $dispatches,
             new \Twiza\Solidarity\Application\Inventory\CooperativeInventoryView()
-        ))->build($context, (int) $this->context->language->id);
+        ))->build($context, (int) $this->context->language->id, $section, $page);
 
         if (!$view['granted']) {
             /* The context resolved and the read model still refused — the
@@ -549,14 +562,87 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
                 'twizasolidarity', 'cooperativespace', [], true),
 
             'ts_dispatch_key' => $dispatchKey,
-            'ts_dispatch_offers' => $dispatches->dispatchableOffers($context, (int) $this->context->language->id),
-            'ts_dispatch_points' => $dispatches->eligibleDestinations(),
+
+            /* Two lists that only the dispatch form uses. Built on every load
+               before the space had sections, including for a visitor reading
+               their offers. */
+            'ts_dispatch_offers' => $section === SpaceSection::DISPATCHES
+                ? $dispatches->dispatchableOffers($context, (int) $this->context->language->id)
+                : [],
+            'ts_dispatch_points' => $section === SpaceSection::DISPATCHES
+                ? $dispatches->eligibleDestinations()
+                : [],
             'ts_view' => $view,
+            'ts_section' => $view['section'] + [
+                'label' => $this->module->tShop(SpaceSection::labelFor($section)),
+                'description' => $this->module->tShop(SpaceSection::descriptionFor($section)),
+                'previous_url' => $view['section']['page'] > 1
+                    ? $this->sectionUrl($section, $view['section']['page'] - 1) : '',
+                'next_url' => $view['section']['page'] < $view['section']['last_page']
+                    ? $this->sectionUrl($section, $view['section']['page'] + 1) : '',
+            ],
+            'ts_nav' => $this->navLinks($view['nav']),
             'ts_account_url' => $this->context->link->getPageLink('my-account', true),
             'ts_is_rtl' => (bool) $this->context->language->is_rtl,
         ]);
 
         $this->setTemplate('module:twizasolidarity/views/templates/front/cooperativespace.tpl');
+    }
+
+    /**
+     * One section's URL, with its page when it has one.
+     *
+     * Built through `getModuleLink()` rather than by pasting onto the current
+     * URL, so nothing a visitor typed is carried into the link they are
+     * offered next — the same reason `init()` builds `authRedirection` that
+     * way rather than from the request.
+     */
+    private function sectionUrl(string $section, int $page = 1): string
+    {
+        $parameters = ['section' => $section];
+
+        if ($page > 1) {
+            $parameters['page'] = $page;
+        }
+
+        return $this->context->link->getModuleLink(
+            'twizasolidarity', 'cooperativespace', $parameters, true);
+    }
+
+    /**
+     * The navigation, with its words in the visitor's language.
+     *
+     * `SpaceSection` holds catalogue SOURCES and no translator: a domain
+     * vocabulary that knew how to speak French would be a domain vocabulary
+     * with a dependency on the shop. So the translation happens here, at the
+     * controller seam, which is where topic 916 established it belongs — the
+     * back office learnt the same lesson the hard way, printing English enum
+     * labels on an Arabic page for want of one `t()` call.
+     *
+     * `tShop()`, not `t()`: this is a page a VENDOR reads, so the Shop
+     * catalogue is the right one. Resolving it against the Admin catalogue
+     * would fall back to English silently.
+     *
+     * @param array<int, array<string, mixed>> $nav
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function navLinks(array $nav): array
+    {
+        $links = [];
+
+        foreach ($nav as $entry) {
+            $links[] = [
+                'key' => $entry['key'],
+                'label' => $this->module->tShop((string) $entry['label']),
+                'description' => $this->module->tShop((string) $entry['description']),
+                'active' => (bool) $entry['active'],
+                'count' => $entry['count'],
+                'url' => $this->sectionUrl((string) $entry['key']),
+            ];
+        }
+
+        return $links;
     }
 
     /**

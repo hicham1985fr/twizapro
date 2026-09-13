@@ -2074,8 +2074,27 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
        one to whoever opens the health screen. */
     $pages = ['cooperativespace.tpl', 'list.tpl', 'detail.tpl', 'kiosk.tpl'];
 
+    /* SSP-8 adds ONE directory, `space/`, and it is not a second surface: it
+       holds the sections `cooperativespace.tpl` includes, one file each. The
+       page was 627 lines rendering every panel on every load, and splitting it
+       is what made loading only the open section possible.
+
+       A DIRECTORY IS ALLOWED HERE ONLY BECAUSE IT IS CHECKED HARDER THAN A
+       FILE WOULD BE. `space_partials_match_the_declared_sections()` requires
+       every non-underscore partial to be a section `SpaceSection` declares
+       routable, and every routable section to have a partial. So an orphan
+       template is a failure, a section with no template is a failure, and a
+       section reachable by URL that nobody wrote a view for cannot exist. */
     foreach ($templates as $template) {
         if (in_array($template, $pages, true)) {
+            continue;
+        }
+
+        if ($template === 'space') {
+            if (!space_partials_match_the_declared_sections($moduleDir)) {
+                return false;
+            }
+
             continue;
         }
 
@@ -2091,6 +2110,44 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
     }
 
     return true;
+}
+
+/**
+ * Does `views/templates/front/space/` hold exactly the declared sections?
+ *
+ * The vocabulary is `SpaceSection`, not a list retyped here: a section added
+ * to the domain without a view, or a view left behind when a section goes,
+ * both fail. Underscore-prefixed files are partials OF a section — the pager
+ * and the proposal form — and are not sections themselves.
+ */
+function space_partials_match_the_declared_sections(string $moduleDir): bool
+{
+    $dir = $moduleDir . '/views/templates/front/space';
+
+    if (!is_dir($dir)) {
+        return false;
+    }
+
+    $found = [];
+
+    foreach (array_values(array_diff(scandir($dir) ?: [], ['.', '..', 'index.php'])) as $entry) {
+        if (substr($entry, -4) !== '.tpl') {
+            return false;
+        }
+
+        if (substr($entry, 0, 1) === '_') {
+            continue;
+        }
+
+        $found[] = substr($entry, 0, -4);
+    }
+
+    $declared = \Twiza\Solidarity\Domain\Space\SpaceSection::routable();
+
+    sort($found);
+    sort($declared);
+
+    return $found === $declared;
 }
 
 /**
@@ -20297,12 +20354,21 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php'], $real,
         'SSP ships no front controller of its own beyond the cooperative space');
 
-    /* No cooperative-facing template either. */
+    /* No cooperative-facing template either.
+
+       SSP-8 adds `space/`, the directory of sections `cooperativespace.tpl`
+       includes. It is listed here as the directory it is, and what is inside
+       it is checked by `space_partials_match_the_declared_sections()` against
+       `SpaceSection` rather than against a second list nobody would keep in
+       step. */
     $templates = (array) glob($moduleDir . '/views/templates/front/*');
-    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'kiosk.tpl', 'list.tpl'], array_values(array_map('basename',
+    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'kiosk.tpl', 'list.tpl', 'space'], array_values(array_map('basename',
         array_filter($templates, static function (string $p): bool {
             return basename($p) !== 'index.php';
-        }))), 'the cooperative space is the page plus its own form partial, and nothing else');
+        }))), 'the cooperative space is the page, its form partial and its sections');
+
+    $r->assert(space_partials_match_the_declared_sections($moduleDir),
+        'and every section directory entry is a section the domain declares');
 
     /* The module registers no new hook in this phase. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
@@ -20972,10 +21038,18 @@ function (TestRunner $r) use ($moduleDir) {
     /* Every file a cooperative actually reads words from — the partial
        included, since SSP-3B put half the form's labels in it and an
        untranslated label ships in English whichever file it lives in. */
-    foreach ([$moduleDir . '/controllers/front/cooperativespace.php',
-              $moduleDir . '/views/templates/front/cooperativespace.tpl',
-              $moduleDir . '/views/templates/front/_revision-form.tpl',
-              $moduleDir . '/views/templates/hook/customer_account.tpl'] as $file) {
+    /* SSP-8 split the page into sections, so the words moved with them. The
+       directory is GLOBBED rather than listed: a section added later is
+       covered the day it is written, which a retyped list cannot promise. */
+    $files = array_merge(
+        [$moduleDir . '/controllers/front/cooperativespace.php',
+         $moduleDir . '/views/templates/front/cooperativespace.tpl',
+         $moduleDir . '/views/templates/front/_revision-form.tpl',
+         $moduleDir . '/views/templates/hook/customer_account.tpl'],
+        (array) glob($moduleDir . '/views/templates/front/space/*.tpl')
+    );
+
+    foreach ($files as $file) {
         $r->assert(is_file($file), basename($file) . ' exists');
         $code = (string) file_get_contents($file);
 
@@ -20986,6 +21060,21 @@ function (TestRunner $r) use ($moduleDir) {
         if (preg_match_all('/trans\(\s*\'((?:[^\']|\\\\\')*)\'\s*,\s*\[\s*\]\s*,\s*\'Modules\.Twizasolidarity\.Shop\'\s*\)/s', $code, $m2)) {
             foreach ($m2[1] as $s) { $sources[] = str_replace("\\'", "'", $s); }
         }
+    }
+
+    /* ── THE WORDS THAT ARE NOT IN A TEMPLATE ──
+       `SpaceSection` holds the navigation's labels and one-line descriptions
+       as catalogue SOURCES, and the controller puts them through `tShop()`.
+       No `{l s='…'}` and no literal `trans('…')` carries them, so the two
+       regexes above cannot see a single one — the whole navigation could have
+       shipped in English with this topic green.
+
+       That is the same defect topic 916 found in the back office, where nine
+       enum label maps reached Smarty untranslated while every i18n assertion
+       passed. The vocabulary is read from the class, never retyped. */
+    foreach (\Twiza\Solidarity\Domain\Space\SpaceSection::all() as $section) {
+        $sources[] = \Twiza\Solidarity\Domain\Space\SpaceSection::labelFor($section);
+        $sources[] = \Twiza\Solidarity\Domain\Space\SpaceSection::descriptionFor($section);
     }
 
     $sources = array_values(array_unique($sources));
@@ -31275,12 +31364,27 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($controller, "'ts_action_url' =>") !== false,
         'and the target the forms post to');
 
-    /* Every form on the page uses both. */
-    $forms = substr_count($template, '<form');
-    $r->assert($forms >= 2, 'the page carries more than one write form');
-    $r->assertSame($forms, substr_count($template, 'name="token"'),
+    /* Every form on the page uses both — and « the page » is now the shell
+       plus every section it includes. Globbed, not listed: a section written
+       later carries this rule the day it is written.
+
+       The count is taken across all of them together rather than file by
+       file, because a form and its token are the same fact wherever it lives,
+       and a per-file assertion would pass on a file with no forms at all. */
+    $markup = $template;
+
+    foreach (array_merge(
+        [$moduleDir . '/views/templates/front/_revision-form.tpl'],
+        (array) glob($moduleDir . '/views/templates/front/space/*.tpl')
+    ) as $partial) {
+        $markup .= (string) file_get_contents($partial);
+    }
+
+    $forms = substr_count($markup, '<form');
+    $r->assert($forms >= 2, 'the space carries more than one write form');
+    $r->assertSame($forms, substr_count($markup, 'name="token"'),
         'every form posts a token');
-    $r->assertSame($forms, substr_count($template, '$ts_action_url'),
+    $r->assertSame($forms, substr_count($markup, '$ts_action_url'),
         'and every form posts to the assigned target');
 
     /* And postProcess still refuses a bad one rather than ignoring it. */
@@ -31431,8 +31535,16 @@ function (TestRunner $r) use ($moduleDir) {
 /* ── W/AA. The portal writes no stock and shows no customer ─────────────── */
 $r->test('807. The portal declares dispatches, never stock, and names no customer',
 function (TestRunner $r) use ($moduleDir) {
+    /* SSP-8 moved the dispatch panel into its own section. Read the shell
+       AND every section together: the rule is about what the cooperative can
+       see, not about which file it happens to live in, and a check pointed at
+       the old file would have gone quiet the moment the panel moved. */
     $template = (string) file_get_contents($moduleDir
         . '/views/templates/front/cooperativespace.tpl');
+
+    foreach ((array) glob($moduleDir . '/views/templates/front/space/*.tpl') as $partial) {
+        $template .= (string) file_get_contents($partial);
+    }
 
     /* AA — dispatch has no customer-order linkage, so no PII can be correct
        here. */

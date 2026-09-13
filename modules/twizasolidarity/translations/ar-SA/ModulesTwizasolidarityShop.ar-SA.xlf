@@ -6,7 +6,7 @@
     </header>
     <body>
       <trans-unit id="86817f13a1c26a3836f34d778064313ee301dcc0" resname="&quot;Recorded status&quot; is what TWIZA has agreed with you. &quot;Can supply today&quot; also takes into account whether the product is currently on sale.">
-        <source>&quot;Recorded status&quot; is what TWIZA has agreed with you. &quot;Can supply today&quot; also takes into account whether the product is currently on sale.</source>
+        <source>"Recorded status" is what TWIZA has agreed with you. "Can supply today" also takes into account whether the product is currently on sale.</source>
         <target>«الحالة المسجَّلة» هي ما اتفقت عليه تويزا معكم. أما «يمكن التوريد اليوم» فتأخذ في الحسبان أيضاً ما إذا كان المنتج معروضاً للبيع حالياً.</target>
       </trans-unit>
       <trans-unit id="e273ee369d9bf5f0d6481952b260ed3732457b7c" resname="%min%–%max% days">
@@ -105,8 +105,8 @@
         <source>This account is not linked to a cooperative. If you represent one, ask your TWIZA contact to set it up.</source>
         <target>هذا الحساب غير مرتبط بأي تعاونية. إن كنتم تمثّلون واحدة، اطلبوا من مسؤول تويزا إعداد ذلك.</target>
       </trans-unit>
-      <trans-unit id="6283b99fc47465901c5842286f39b2f02c6141b0" resname="This account&apos;s cooperative role is not recognised. Please contact TWIZA.">
-        <source>This account&apos;s cooperative role is not recognised. Please contact TWIZA.</source>
+      <trans-unit id="6283b99fc47465901c5842286f39b2f02c6141b0" resname="This account's cooperative role is not recognised. Please contact TWIZA.">
+        <source>This account's cooperative role is not recognised. Please contact TWIZA.</source>
         <target>دور هذا الحساب داخل التعاونية غير معروف. تواصلوا مع تويزا.</target>
       </trans-unit>
       <trans-unit id="e1e3a36b4bd62140ad443081cdbe14eb2601d93e" resname="This area is read-only for now. Everything below is arranged with your TWIZA contact.">
@@ -137,8 +137,8 @@
         <source>Yes</source>
         <target>نعم</target>
       </trans-unit>
-      <trans-unit id="e63288271717fe5727a8570d9754eb5d279b8bb1" resname="Your cooperative&apos;s participation is currently on hold. Please contact TWIZA.">
-        <source>Your cooperative&apos;s participation is currently on hold. Please contact TWIZA.</source>
+      <trans-unit id="e63288271717fe5727a8570d9754eb5d279b8bb1" resname="Your cooperative's participation is currently on hold. Please contact TWIZA.">
+        <source>Your cooperative's participation is currently on hold. Please contact TWIZA.</source>
         <target>مشاركة تعاونيتكم موقوفة حالياً. تواصلوا مع تويزا.</target>
       </trans-unit>
       <trans-unit id="111592255c1737c7da676c24185b6595f9ae06c1" resname="Your offers and your stock at TWIZA">
@@ -229,8 +229,8 @@
         <source>That action is not available here.</source>
         <target>هذا الإجراء غير متاح هنا.</target>
       </trans-unit>
-      <trans-unit id="3f6a3576343c9ee16ade1aea2a04abe1680745f8" resname="Your role cannot do this. Only the cooperative&apos;s owner may submit or withdraw a proposal.">
-        <source>Your role cannot do this. Only the cooperative&apos;s owner may submit or withdraw a proposal.</source>
+      <trans-unit id="3f6a3576343c9ee16ade1aea2a04abe1680745f8" resname="Your role cannot do this. Only the cooperative's owner may submit or withdraw a proposal.">
+        <source>Your role cannot do this. Only the cooperative's owner may submit or withdraw a proposal.</source>
         <target>دورك لا يسمح بذلك. مسؤول التعاونية وحده يمكنه إرسال اقتراح أو سحبه.</target>
       </trans-unit>
       <trans-unit id="b85f6ea6e3930605db5c77972c51b1eb9279e138" resname="That offer was not found.">
@@ -425,8 +425,8 @@
         <source>Your product proposal has been withdrawn.</source>
         <target>تم سحب اقتراح المنتج.</target>
       </trans-unit>
-      <trans-unit id="6e45ca56bc2b23de0324f644356e40910a6193cf" resname="Your role cannot do this. Only the cooperative&apos;s owner may send a proposal to TWIZA or withdraw it.">
-        <source>Your role cannot do this. Only the cooperative&apos;s owner may send a proposal to TWIZA or withdraw it.</source>
+      <trans-unit id="6e45ca56bc2b23de0324f644356e40910a6193cf" resname="Your role cannot do this. Only the cooperative's owner may send a proposal to TWIZA or withdraw it.">
+        <source>Your role cannot do this. Only the cooperative's owner may send a proposal to TWIZA or withdraw it.</source>
         <target>دورك لا يسمح بذلك. مسؤول التعاونية وحده يمكنه إرسال اقتراح إلى TWIZA أو سحبه.</target>
       </trans-unit>
       <trans-unit id="177280735629e66db8b81402ba1d15a0a3d59594" resname="You already have an open proposal with this name. Edit or withdraw it before starting another.">
@@ -724,6 +724,280 @@
       <trans-unit id="6b61f1de380e75727d016b98836dd51856d67702" resname="These are not on the shelf today. Ask at the counter if one of them interests you.">
         <source>These are not on the shelf today. Ask at the counter if one of them interests you.</source>
         <target>هذه السلع ليست على الرف اليوم. اسأل في الصندوق إن كان أحدها يهمّك.</target>
+      </trans-unit>
+    
+      <trans-unit id="0efc2e6be4c23b9a513d7ce0dcff8ed80e8912e7" resname="Overview">
+        <source>Overview</source>
+        <target>نظرة عامة</target>
+      </trans-unit>
+      <trans-unit id="a33bfff09f26e0e7d01a6ae9e7920363b24e25f7" resname="Who you are here, and where everything else stands.">
+        <source>Who you are here, and where everything else stands.</source>
+        <target>من أنتم هنا، وأين وصل كلُّ ما عدا ذلك.</target>
+      </trans-unit>
+      <trans-unit id="11fa46d27b2aec5caaff2ecca7f2dd1275e0dbd9" resname="What TWIZA has agreed to buy from you, and the terms it was agreed on.">
+        <source>What TWIZA has agreed to buy from you, and the terms it was agreed on.</source>
+        <target>ما اتّفقت تويزا على شرائه منكم، وبالشروط التي اتُّفق عليها.</target>
+      </trans-unit>
+      <trans-unit id="69c60069663483535a2d30dcbb85721f12f2030c" resname="Products you have proposed">
+        <source>Products you have proposed</source>
+        <target>منتجات اقترحتموها</target>
+      </trans-unit>
+      <trans-unit id="ca8076d9a02c4d4812b4203d32c69141733ec718" resname="A product TWIZA does not carry yet. Proposing one creates no catalogue entry and no stock.">
+        <source>A product TWIZA does not carry yet. Proposing one creates no catalogue entry and no stock.</source>
+        <target>منتج لا تحمله تويزا بعد. اقتراحه لا يُنشئ مدخلًا في الكتالوج ولا مخزونًا.</target>
+      </trans-unit>
+      <trans-unit id="9f2236b9cfff6e0f40128970f18427c262115801" resname="What the TWIZA ledger records as yours, product by product.">
+        <source>What the TWIZA ledger records as yours, product by product.</source>
+        <target>ما يسجّله دفتر تويزا باسمكم، منتجًا منتجًا.</target>
+      </trans-unit>
+      <trans-unit id="a5112daf06bce67cfbd88e7c6e4fb407ebe1bf2a" resname="What you have declared as sent, and what has been counted on arrival.">
+        <source>What you have declared as sent, and what has been counted on arrival.</source>
+        <target>ما صرّحتم بإرساله، وما جرى عدُّه عند الوصول.</target>
+      </trans-unit>
+      <trans-unit id="792e4d7a2e054059a02ba4da34d80ae04c6ff979" resname="A request to supply, on the terms frozen when it was made.">
+        <source>A request to supply, on the terms frozen when it was made.</source>
+        <target>طلب توريد، بالشروط التي جُمِّدت لحظة تقديمه.</target>
+      </trans-unit>
+      <trans-unit id="729d8072af77657f6e4641c2f208e953903ba1ee" resname="Who can open this space, and in which role.">
+        <source>Who can open this space, and in which role.</source>
+        <target>من يستطيع فتح هذا الفضاء، وبأيّ دور.</target>
+      </trans-unit>
+      <trans-unit id="9f89196941112bcca8b038d41c3a0fa899752b5e" resname="What you are owed">
+        <source>What you are owed</source>
+        <target>ما لكم من مستحقّات</target>
+      </trans-unit>
+      <trans-unit id="a95ff0c850d408446c3994644289a79efb65fcae" resname="Gated on correct tax configuration and on governance authorising cooperative participation in settlement.">
+        <source>Gated on correct tax configuration and on governance authorising cooperative participation in settlement.</source>
+        <target>مشروط بتهيئة ضريبية صحيحة وبحوكمة تأذن بمشاركة التعاونيات في التصفية.</target>
+      </trans-unit>
+      <trans-unit id="7d7356276fbeb25b2fdba6f1263ead1b37a888a1" resname="Returns that affect you">
+        <source>Returns that affect you</source>
+        <target>مرتجعات تخصّكم</target>
+      </trans-unit>
+      <trans-unit id="fad23041dfe0bb45dce82b7aea62a55caa6b7ab8" resname="Gated with settlement: a reversal is only meaningful once there is something to reverse.">
+        <source>Gated with settlement: a reversal is only meaningful once there is something to reverse.</source>
+        <target>مشروط مع التصفية: لا معنى للعكس المحاسبي ما لم يكن هناك ما يُعكس.</target>
+      </trans-unit>
+      <trans-unit id="600584c2d5ccb97c0c0c424d9f32d6b102fcb040" resname="Pages">
+        <source>Pages</source>
+        <target>الصفحات</target>
+      </trans-unit>
+      <trans-unit id="f3162975988b6a717295bbee32d0b3cff43482c6" resname="Page %page% of %last%, %total% in all">
+        <source>Page %page% of %last%, %total% in all</source>
+        <target>الصفحة %page% من %last%، و%total% في المجموع</target>
+      </trans-unit>
+      <trans-unit id="3164bb01e46f0b3390d105378bfaa18c207956ce" resname="Open supply requests">
+        <source>Open supply requests</source>
+        <target>طلبات توريد مفتوحة</target>
+      </trans-unit>
+      <trans-unit id="ccc9c9e2c080700a8331b344c632e9f3e1d3e166" resname="&quot;Ready to supply today&quot; counts your offers that could serve a customer right now. It is not a stock figure, and production capacity is never counted as stock.">
+        <source>"Ready to supply today" counts your offers that could serve a customer right now. It is not a stock figure, and production capacity is never counted as stock.</source>
+        <target>«جاهزة للتوريد اليوم» تعدّ عروضكم التي يمكنها خدمة زبون في هذه اللحظة. وليست رقم مخزون، وطاقة الإنتاج لا تُحتسب مخزونًا أبدًا.</target>
+      </trans-unit>
+      <trans-unit id="8e0cb2c196130b4e80757a9d31a71abbb701e94d" resname="%ready% of your %total% offers could supply a customer today.">
+        <source>%ready% of your %total% offers could supply a customer today.</source>
+        <target>%ready% من أصل %total% من عروضكم يمكنها خدمة زبون اليوم.</target>
+      </trans-unit>
+      <trans-unit id="410396710db5bd6faa296e38b1e47e5f5050b34a" resname="You have not proposed any product yet.">
+        <source>You have not proposed any product yet.</source>
+        <target>لم تقترحوا أيّ منتج بعد.</target>
+      </trans-unit>
+      <trans-unit id="fe05d42c38857522dab5732908a1000dc4b01857" resname="%open% of your %total% proposals are still being decided.">
+        <source>%open% of your %total% proposals are still being decided.</source>
+        <target>%open% من أصل %total% من اقتراحاتكم لا تزال قيد البتّ.</target>
+      </trans-unit>
+      <trans-unit id="6ba4989100568ff01d42cea505a8b2ba5e40acfd" resname="Draft — TWIZA has not seen it">
+        <source>Draft — TWIZA has not seen it</source>
+        <target>مسودة — لم ترها تويزا</target>
+      </trans-unit>
+      <trans-unit id="c5c38272810424fb75f31b4a59938504e8aab666" resname="Sent to TWIZA">
+        <source>Sent to TWIZA</source>
+        <target>أُرسل إلى تويزا</target>
+      </trans-unit>
+      <trans-unit id="34e66fe23ccf31329e8b26102a47eaadf114e63a" resname="Being reviewed">
+        <source>Being reviewed</source>
+        <target>قيد المراجعة</target>
+      </trans-unit>
+      <trans-unit id="4dcc4e671f4c68eda487aeefe5d9fc9672743cdf" resname="TWIZA has asked for changes">
+        <source>TWIZA has asked for changes</source>
+        <target>طلبت تويزا تعديلات</target>
+      </trans-unit>
+      <trans-unit id="b84f08e196ece3acb6db8a6718a36d7dc3b8d81c" resname="Approved — awaiting the catalogue product">
+        <source>Approved — awaiting the catalogue product</source>
+        <target>معتمَد — بانتظار المنتج في الكتالوج</target>
+      </trans-unit>
+      <trans-unit id="d184c832ebc15972422539f22afc099e792d4072" resname="Now a product, with an offer of its own">
+        <source>Now a product, with an offer of its own</source>
+        <target>صار منتجًا، وله عرضه الخاصّ</target>
+      </trans-unit>
+      <trans-unit id="7cccebc0d9c306274f748f5bfdfc0ebc1770a4f0" resname="Not accepted">
+        <source>Not accepted</source>
+        <target>غير مقبول</target>
+      </trans-unit>
+      <trans-unit id="a46b3a5eb6fbc325041e5e502a1c6ac3bea84b62" resname="Withdrawn by you">
+        <source>Withdrawn by you</source>
+        <target>سحبتموه</target>
+      </trans-unit>
+      <trans-unit id="4257aee15a3e605ab4bf4c90368134897c9ee4f7" resname="Where it belongs">
+        <source>Where it belongs</source>
+        <target>أين يُصنَّف</target>
+      </trans-unit>
+      <trans-unit id="984b09b178edee951ebe22bfb12652dba4687c1e" resname="Your own reference">
+        <source>Your own reference</source>
+        <target>مرجعكم الخاصّ</target>
+      </trans-unit>
+      <trans-unit id="5c3bdff2ae827b51e9bcd1da2376baca857dc8a2" resname="This proposal became a product. Its offer is in &quot;Your product offers&quot;.">
+        <source>This proposal became a product. Its offer is in "Your product offers".</source>
+        <target>صار هذا الاقتراح منتجًا. وعرضه في «عروض منتجاتكم».</target>
+      </trans-unit>
+      <trans-unit id="34f7ffa91fe1c25901861084e6edc8d481ac9d3f" resname="Send this proposal to TWIZA">
+        <source>Send this proposal to TWIZA</source>
+        <target>أرسلوا هذا الاقتراح إلى تويزا</target>
+      </trans-unit>
+      <trans-unit id="ff8ab3570aaad66720762d4e3cb234a5835a6db0" resname="Edit this proposal">
+        <source>Edit this proposal</source>
+        <target>تعديل هذا الاقتراح</target>
+      </trans-unit>
+      <trans-unit id="552df5c485d4b33e6f1166c5dfd29e341d3c728f" resname="Propose a product TWIZA does not carry yet">
+        <source>Propose a product TWIZA does not carry yet</source>
+        <target>اقترحوا منتجًا لا تحمله تويزا بعد</target>
+      </trans-unit>
+      <trans-unit id="65534c62ddf956645f1123b06dedf88de6b66415" resname="Proposing a product creates nothing. TWIZA decides whether to add it to the catalogue, and only then does an offer exist for you to supply against.">
+        <source>Proposing a product creates nothing. TWIZA decides whether to add it to the catalogue, and only then does an offer exist for you to supply against.</source>
+        <target>اقتراح منتج لا يُنشئ شيئًا. تويزا هي التي تقرّر إضافته إلى الكتالوج، وعندئذ فقط يوجد عرض تورّدون بموجبه.</target>
+      </trans-unit>
+      <trans-unit id="186ce1cada10fa890b3473bf66a0a664733451d8" resname="What is it">
+        <source>What is it</source>
+        <target>ما هو</target>
+      </trans-unit>
+      <trans-unit id="db024cac7f337cab744373c9a2904c45e5d5b837" resname="Describe it">
+        <source>Describe it</source>
+        <target>صِفوه</target>
+      </trans-unit>
+      <trans-unit id="78793a90141a149762ba429a50fa562a6da111aa" resname="Where it belongs, in your words">
+        <source>Where it belongs, in your words</source>
+        <target>أين يُصنَّف، بكلماتكم</target>
+      </trans-unit>
+      <trans-unit id="03f8a4609586aa23dc1a934e3d0b994dbc81bc34" resname="A hint, not a decision. TWIZA places the product in its catalogue.">
+        <source>A hint, not a decision. TWIZA places the product in its catalogue.</source>
+        <target>إشارة لا قرار. تويزا هي من تضع المنتج في كتالوجها.</target>
+      </trans-unit>
+      <trans-unit id="b71d0127b47f7ece953a12d47d8e6593ec0923ec" resname="The price you ask TWIZA to pay you">
+        <source>The price you ask TWIZA to pay you</source>
+        <target>الثمن الذي تطلبون من تويزا أداءه لكم</target>
+      </trans-unit>
+      <trans-unit id="bc4f5ee2f6bb08fe5eab5a17b0ab3551cbd605e2" resname="What TWIZA pays you, not what a customer pays. TWIZA sets the retail price.">
+        <source>What TWIZA pays you, not what a customer pays. TWIZA sets the retail price.</source>
+        <target>ما تؤدّيه تويزا لكم، لا ما يؤدّيه الزبون. تويزا هي من تحدّد ثمن البيع.</target>
+      </trans-unit>
+      <trans-unit id="6d34b8cde22269bd3bd786a7c5dd48d9922ea9fe" resname="from, in days">
+        <source>from, in days</source>
+        <target>من، بالأيام</target>
+      </trans-unit>
+      <trans-unit id="824304cec5f2ec2d5f63f90c40ddbed6bb4b6645" resname="to, in days">
+        <source>to, in days</source>
+        <target>إلى، بالأيام</target>
+      </trans-unit>
+      <trans-unit id="7e5a34b55a9d13312729788e00fcfcba4f10a41c" resname="How long you need to prepare it. This is not a delivery promise to a customer.">
+        <source>How long you need to prepare it. This is not a delivery promise to a customer.</source>
+        <target>المدّة التي تحتاجونها لتحضيره. وليست وعدًا بالتسليم لزبون.</target>
+      </trans-unit>
+      <trans-unit id="6d34e27686cd4953ee3bd5d089477d4ed109e76b" resname="how many">
+        <source>how many</source>
+        <target>كم</target>
+      </trans-unit>
+      <trans-unit id="8205aed0c460f4ecd16c764157a7dd5afa286b11" resname="per">
+        <source>per</source>
+        <target>لكلّ</target>
+      </trans-unit>
+      <trans-unit id="a2620cbc10f5198dd03e3f5a1569eb5dcf9a6a87" resname="day">
+        <source>day</source>
+        <target>يوم</target>
+      </trans-unit>
+      <trans-unit id="c0ee32d825d6ddb4025ab74af0609969ecc419c8" resname="week">
+        <source>week</source>
+        <target>أسبوع</target>
+      </trans-unit>
+      <trans-unit id="021710fa7866431c1dacaa6cd31eeeb47dce64b6" resname="month">
+        <source>month</source>
+        <target>شهر</target>
+      </trans-unit>
+      <trans-unit id="58b238d0c12551515c37bc7aaa06e059487f9ca9" resname="Planning information. Capacity is never counted as stock and never becomes a quantity a customer can buy.">
+        <source>Planning information. Capacity is never counted as stock and never becomes a quantity a customer can buy.</source>
+        <target>معلومة تخطيط. الطاقة لا تُحتسب مخزونًا أبدًا، ولا تصير كمّية يستطيع زبون شراءها.</target>
+      </trans-unit>
+      <trans-unit id="dc576d2f46ff999fb1f73279fabd8bcc6fcec7b9" resname="Consignment — you send it, TWIZA pays when it sells">
+        <source>Consignment — you send it, TWIZA pays when it sells</source>
+        <target>أمانة — ترسلونه وتؤدّي تويزا عند البيع</target>
+      </trans-unit>
+      <trans-unit id="d20fc229f783674c053667d8d39c9a8fca5d0036" resname="Purchased — TWIZA buys it from you on arrival">
+        <source>Purchased — TWIZA buys it from you on arrival</source>
+        <target>شراء — تشتريه تويزا منكم عند الوصول</target>
+      </trans-unit>
+      <trans-unit id="1d6779161949ca912874bff7d9e648020fbfe50c" resname="Made to order — you make it once it is asked for">
+        <source>Made to order — you make it once it is asked for</source>
+        <target>حسب الطلب — تصنعونه بعد أن يُطلب</target>
+      </trans-unit>
+      <trans-unit id="0055e9764df9ebe31264431fd3edbda7a1afa0a8" resname="Save this proposal as a draft">
+        <source>Save this proposal as a draft</source>
+        <target>احفظوا هذا الاقتراح مسودّة</target>
+      </trans-unit>
+      <trans-unit id="c4a1d02f83dd6112f4a84e55b085ef80cf0d2dd8" resname="Save your changes">
+        <source>Save your changes</source>
+        <target>احفظوا تعديلاتكم</target>
+      </trans-unit>
+      <trans-unit id="efcc0f5a028ce22010e1d043d06c9939e6f6d4d2" resname="Saving keeps it as a draft. Nothing reaches TWIZA until you send it.">
+        <source>Saving keeps it as a draft. Nothing reaches TWIZA until you send it.</source>
+        <target>الحفظ يُبقيه مسودّة. لا يصل شيء إلى تويزا حتى ترسلوه.</target>
+      </trans-unit>
+      <trans-unit id="108404c91bcfd641318ad47af5205c390ca94465" resname="Declare a dispatch">
+        <source>Declare a dispatch</source>
+        <target>التصريح بإرسالية</target>
+      </trans-unit>
+      <trans-unit id="e2f236f592ea424fb04bcd034117588551cfec30" resname="Declaring a dispatch is not available for your cooperative.">
+        <source>Declaring a dispatch is not available for your cooperative.</source>
+        <target>التصريح بالإرساليات غير متاح لتعاونيتكم.</target>
+      </trans-unit>
+      <trans-unit id="f277220c8287fd94d1addeb640e9b1afbfa1d6a1" resname="Supply requests are not available for your cooperative.">
+        <source>Supply requests are not available for your cooperative.</source>
+        <target>طلبات التوريد غير متاحة لتعاونيتكم.</target>
+      </trans-unit>
+      <trans-unit id="4eaec4bc0f1df68ab2a7c896845068f9bba671b9" resname="Owners">
+        <source>Owners</source>
+        <target>المالكون</target>
+      </trans-unit>
+      <trans-unit id="e90414358dbfff0a68e4eb5d68a16978cf197d5a" resname="Operators">
+        <source>Operators</source>
+        <target>المشغّلون</target>
+      </trans-unit>
+      <trans-unit id="9c30d8cf46310c20986bcbc0ab945edb15fd9e60" resname="Your own access">
+        <source>Your own access</source>
+        <target>وصولكم أنتم</target>
+      </trans-unit>
+      <trans-unit id="5b96b3bf75bbd345ce41c37bbf36b468a6d08d9f" resname="You are an owner. An owner can propose terms, propose products and declare dispatches.">
+        <source>You are an owner. An owner can propose terms, propose products and declare dispatches.</source>
+        <target>أنتم مالك. المالك يستطيع اقتراح الشروط واقتراح المنتجات والتصريح بالإرساليات.</target>
+      </trans-unit>
+      <trans-unit id="1a2bcc8bb2486455fa2bd4c1af27cbdbc5f8f278" resname="You are an operator. An operator can read everything here; proposing terms and declaring dispatches are for an owner to do.">
+        <source>You are an operator. An operator can read everything here; proposing terms and declaring dispatches are for an owner to do.</source>
+        <target>أنتم مشغّل. المشغّل يستطيع قراءة كلّ ما هنا؛ أمّا اقتراح الشروط والتصريح بالإرساليات فمن شأن المالك.</target>
+      </trans-unit>
+      <trans-unit id="3cdd1a61070d6ad217d2f50c9fc818bfae910a97" resname="Access is granted and withdrawn by TWIZA. Ask your TWIZA contact to add or remove somebody.">
+        <source>Access is granted and withdrawn by TWIZA. Ask your TWIZA contact to add or remove somebody.</source>
+        <target>تويزا هي من تمنح الوصول وتسحبه. اطلبوا من مسؤولكم في تويزا إضافة شخص أو إزالته.</target>
+      </trans-unit>
+    
+      <trans-unit id="7ff5a6dafd806f6d95302657c480d07703b64604" resname="Sections">
+        <source>Sections</source>
+        <target>الأقسام</target>
+      </trans-unit>
+      <trans-unit id="50f94286ba30706a19070d3ec0a0c8d34d6cf6eb" resname="Previous">
+        <source>Previous</source>
+        <target>السابق</target>
+      </trans-unit>
+      <trans-unit id="bc981983e7f547dc62e19a1e383acfe00782a6d5" resname="Next">
+        <source>Next</source>
+        <target>التالي</target>
       </trans-unit>
     </body>
   </file>
