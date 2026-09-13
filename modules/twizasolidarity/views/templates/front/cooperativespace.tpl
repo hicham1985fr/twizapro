@@ -455,10 +455,20 @@
             <tbody>
               {foreach from=$ts_view.dispatches.rows item=row}
                 <tr>
+                  {* `point_code` is what `ShipmentRepository::search()` aliases
+                     `p.code` to, and this table read `sales_point_code` — the
+                     name three OTHER repositories use. The column was blank on
+                     every shipment a cooperative has ever declared, and
+                     `|default:''` is why nobody saw it: a missing field printed
+                     as an empty cell instead of announcing itself.
+
+                     An em dash now, the way `receiving.tpl` writes it, so an
+                     absent value looks absent rather than looking like nothing
+                     was ever sent anywhere. *}
                   <td>{$row.code|escape:'html':'UTF-8'}</td>
-                  <td>{$row.sales_point_code|default:''|escape:'html':'UTF-8'}</td>
-                  <td>{$row.created_at|default:''|escape:'html':'UTF-8'}</td>
-                  <td>{$row.status|default:''|escape:'html':'UTF-8'}</td>
+                  <td>{if $row.point_code}{$row.point_code|escape:'html':'UTF-8'}{else}—{/if}</td>
+                  <td>{if $row.created_at}{$row.created_at|escape:'html':'UTF-8'}{else}—{/if}</td>
+                  <td>{if $row.status}{$row.status|escape:'html':'UTF-8'}{else}—{/if}</td>
                 </tr>
               {/foreach}
             </tbody>
