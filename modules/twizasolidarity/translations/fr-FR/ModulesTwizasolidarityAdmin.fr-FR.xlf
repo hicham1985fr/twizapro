@@ -9397,9 +9397,9 @@
         <source>Counter</source>
         <target>Comptoir</target>
       </trans-unit>
-      <trans-unit id="f35843d8c4292dc736a100ee0e069a57d8dbe0dd" resname="Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.">
-        <source>Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.</source>
-        <target>Vendez une ligne à un client présent au comptoir. La marchandise est remise immédiatement et le stock quitte le rayon dès que vous appuyez sur Vendre. Le paiement se fait au comptoir et n'est pas enregistré ici.</target>
+      <trans-unit id="f79d88c17a2cee365f86184ecad12a847bd6a923" resname="Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. What the customer hands over is recorded only while a drawer is open at this counter.">
+        <source>Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. What the customer hands over is recorded only while a drawer is open at this counter.</source>
+        <target>Vendez une ligne à un client présent au comptoir. La marchandise est remise immédiatement et le stock quitte le rayon dès que vous appuyez sur Vendre. Ce que le client remet n'est enregistré que tant qu'un tiroir-caisse est ouvert à ce comptoir.</target>
       </trans-unit>
       <trans-unit id="a1aad82dff700284149ac0f693dbb46ee42ee845" resname="No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.">
         <source>No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares "can sell in store".</source>
@@ -9481,9 +9481,9 @@
         <source>employee #%1$d</source>
         <target>employé n° %1$d</target>
       </trans-unit>
-      <trans-unit id="f480d23f5dc354696a3e925e1e994e5ad4d8dc30" resname="&quot;Value&quot; is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.">
-        <source>"Value" is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.</source>
-        <target>« Valeur » est le total de la commande. Ce n'est ni un reçu, ni un enregistrement de paiement, ni une caisse : le module n'a pas de modèle de trésorerie.</target>
+      <trans-unit id="ba8fae5f503449b0e8bbae75a7732d209dda70f5" resname="&quot;Value&quot; is the order total, not a receipt. A sale is counted against a drawer only when one was open as it was rung — the drawer panel above says which of those two you are in.">
+        <source>&quot;Value&quot; is the order total, not a receipt. A sale is counted against a drawer only when one was open as it was rung — the drawer panel above says which of those two you are in.</source>
+        <target>« Valeur » est le total de la commande, pas un reçu. Une vente n'est comptée sur un tiroir-caisse que si l'un était ouvert au moment de son enregistrement — le panneau du tiroir ci-dessus indique dans lequel des deux cas vous êtes.</target>
       </trans-unit>
       <trans-unit id="48f151dd6f8b617f825adc439e455e7e2477825c" resname="No signed-in employee. Sign in again.">
         <source>No signed-in employee. Sign in again.</source>

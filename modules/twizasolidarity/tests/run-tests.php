@@ -35637,16 +35637,45 @@ function (TestRunner $r) {
     $r->assert(strpos($controller, "\$this->access('edit')") !== false,
         'and the edit permission');
 
-    /* ── the screen promises no payment ──
-       A POS showing a total and a « paid » button while recording nothing
-       would be the most misleading page in the module. */
+    /* ── what the screen may say about money, and when ──
+       THIS ASSERTION USED TO READ « the screen promises no payment », and
+       required the words « is not recorded here ». That was right while the
+       module recorded nothing. POS-CASH-1 changed the world, not the rule:
+       the screen now records a tender against an open drawer, so a money
+       word is no longer forbidden — it is required to sit inside the case
+       where it is true.
+
+       Widened by naming the new case, never by dropping the check. */
     $template = (string) file_get_contents($base . 'views/templates/admin/pos.tpl');
-    foreach (['Paid', 'Cash received', 'Change due', 'Total to pay'] as $money) {
+
+    /* A « paid » button would still be a lie. The module records a tender and
+       a handover; it settles nothing and reconciles nothing at this moment. */
+    foreach (['Paid', 'Total to pay'] as $money) {
         $r->assert(stripos($template, $money) === false,
-            'the counter screen claims no payment (' . $money . ')');
+            'the counter screen claims no settled payment (' . $money . ')');
     }
-    $r->assert(strpos($template, 'is not recorded here') !== false,
-        'and says so where the cashier reads it');
+
+    /* Every tender box is inside the open-drawer case. One outside it would
+       collect a figure nothing records — which is how sales come to be
+       unattached, and there are already ten of those. */
+    $tenders = substr_count($template, 'name="pos_tender"');
+    $r->assert($tenders === 3, 'the tender is offered on all three sales (' . $tenders . ')');
+    $r->assert(substr_count($template,
+        '{if $ts_till.open}<input type="text" name="pos_tender"') === $tenders,
+        'and not one of them outside {if $ts_till.open}');
+
+    /* The copy names BOTH cases. A screen that described only the good one
+       would leave the cashier unable to tell which they were in. */
+    $r->assert(strpos($template, 'recorded only while a drawer is open') !== false,
+        'the screen says when a handover is recorded');
+    $r->assert(strpos($template, 'will not be counted against a till') !== false,
+        'and what happens when no drawer is open');
+
+    /* The sentence this screen carried until 1.27.0 shipped the drawer. It
+       was true when written and became a lie without anybody editing it,
+       which is the failure mode this assertion now exists to catch. */
+    $r->assert(strpos($template, 'the module has no cash model') === false,
+        'and no longer denies the cash model it has');
 
     /* ── two defects that only rendering found ──
        The template's first version called `$link->getAdminLink()`. `{$link}`

@@ -9397,9 +9397,9 @@
         <source>Counter</source>
         <target>البيع بالمحل</target>
       </trans-unit>
-      <trans-unit id="f35843d8c4292dc736a100ee0e069a57d8dbe0dd" resname="Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.">
-        <source>Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.</source>
-        <target>بِع سطرًا واحدًا لزبون واقف أمامك. تُسلَّم البضاعة فورًا ويخرج المخزون من الرف لحظة الضغط على «بِع». يُؤدَّى الثمن في المحل ولا يُسجَّل هنا.</target>
+      <trans-unit id="f79d88c17a2cee365f86184ecad12a847bd6a923" resname="Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. What the customer hands over is recorded only while a drawer is open at this counter.">
+        <source>Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. What the customer hands over is recorded only while a drawer is open at this counter.</source>
+        <target>بِع سطرًا واحدًا لزبون واقف أمامك. تُسلَّم البضاعة فورًا ويخرج المخزون من الرف لحظة الضغط على «بِع». وما يسلّمه الزبون لا يُسجَّل إلا ما دام درجٌ مفتوحًا على هذا الصندوق.</target>
       </trans-unit>
       <trans-unit id="a1aad82dff700284149ac0f693dbb46ee42ee845" resname="No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.">
         <source>No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares "can sell in store".</source>
@@ -9481,9 +9481,9 @@
         <source>employee #%1$d</source>
         <target>الموظف رقم %1$d</target>
       </trans-unit>
-      <trans-unit id="f480d23f5dc354696a3e925e1e994e5ad4d8dc30" resname="&quot;Value&quot; is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.">
-        <source>"Value" is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.</source>
-        <target>«القيمة» هي مجموع الطلب. ليست وصلًا ولا تسجيلًا للأداء ولا صندوقًا: لا يملك الموديل نموذجًا للنقد.</target>
+      <trans-unit id="ba8fae5f503449b0e8bbae75a7732d209dda70f5" resname="&quot;Value&quot; is the order total, not a receipt. A sale is counted against a drawer only when one was open as it was rung — the drawer panel above says which of those two you are in.">
+        <source>&quot;Value&quot; is the order total, not a receipt. A sale is counted against a drawer only when one was open as it was rung — the drawer panel above says which of those two you are in.</source>
+        <target>«القيمة» هي مجموع الطلب، لا وصلًا. ولا تُحتسَب البيعة على درجٍ إلا إن كان مفتوحًا ساعةَ تسجيلها — ولوحة الدرج أعلاه تبيّن في أيّ الحالتين أنت.</target>
       </trans-unit>
       <trans-unit id="48f151dd6f8b617f825adc439e455e7e2477825c" resname="No signed-in employee. Sign in again.">
         <source>No signed-in employee. Sign in again.</source>

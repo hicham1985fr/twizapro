@@ -1,13 +1,19 @@
 {*
  * TWIZA Solidarity — Back Office: the counter.
  *
- * Built for somebody standing up. The shelf is a grid of cards, each card is
- * one POST, the quantity defaults to 1 and there is no second confirmation
- * step: a counter sale is already confirmed by the customer standing there.
+ * Built for somebody standing up. The shelf is a table grouped by category,
+ * each row is one POST, the quantity defaults to 1 and there is no second
+ * confirmation step: a counter sale is already confirmed by the customer
+ * standing there.
  *
- * It shows no total to collect and no payment button. The module records a
- * handover, and a screen that implied it recorded money would be worse than
- * one that does less.
+ * WHAT THIS SCREEN MAY SAY ABOUT MONEY, AND WHEN
+ *
+ * Until POS-CASH-1 it said nothing, because it recorded nothing. It now
+ * records a tender against an open drawer, so it may say so — but ONLY in the
+ * case where that is true. Every sentence about money on this page is inside
+ * `{if $ts_till.open}` or names the two cases explicitly. A screen that
+ * claimed a payment in the case where no drawer was open would be back to
+ * being the most misleading page in the module.
  *}
 {* Wrapped, at last. Every other admin template in this module carries
    `ts-admin`; this one shipped without it, so `views/css/admin.css` was
@@ -19,7 +25,7 @@
 		<i class="icon-shopping-cart"></i> {l s='Counter' d='Modules.Twizasolidarity.Admin'}
 	</div>
 	<div class="alert alert-info">
-		{l s='Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. Payment is taken at the counter and is not recorded here.' d='Modules.Twizasolidarity.Admin'}
+		{l s='Sell one line to a customer standing at the counter. The goods are handed over immediately and the stock leaves the shelf the moment you press Sell. What the customer hands over is recorded only while a drawer is open at this counter.' d='Modules.Twizasolidarity.Admin'}
 	</div>
 
 	{if $ts_pos_points|@count == 0}
@@ -499,7 +505,7 @@
 				</tbody>
 			</table>
 			<p class="help-block">
-				{l s='"Value" is the order total. It is not a receipt, not a payment record and not a till: the module has no cash model.' d='Modules.Twizasolidarity.Admin'}
+				{l s='"Value" is the order total, not a receipt. A sale is counted against a drawer only when one was open as it was rung — the drawer panel above says which of those two you are in.' d='Modules.Twizasolidarity.Admin'}
 			</p>
 		{/if}
 	</div>

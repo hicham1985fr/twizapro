@@ -53,13 +53,19 @@
  * without anybody having put the order together. At a counter there is no
  * assembly: the customer is holding it.
  *
- * PAYMENT IS DELIBERATELY OUTSIDE
+ * WHAT THIS SERVICE RECORDS, AND WHAT THE TILL RECORDS BESIDE IT
  *
- * On the owner's instruction, this records a HANDOVER, never a payment. The
- * module has no cash model, no drawer and no till reconciliation, and
- * inventing one to make a screen feel complete would put a money claim in the
- * ledger that nothing could verify. The order carries the shop's ordinary
- * payment method name and the sale is closed operationally, not financially.
+ * This service records a HANDOVER. That has not changed: the seven steps
+ * below move stock and close a fulfillment, and none of them is a payment.
+ *
+ * What HAS changed is that the module no longer leaves the money claim
+ * unowned. Owner decision D-1 (POS-CASH-1, 2026-09-13): `validateOrder()` was
+ * already asserting that the full amount had been received, and nothing
+ * verified it. `complete()` therefore ends by offering the sale to
+ * `TillSessionService`, LAST and outside the handover — a drawer that refuses
+ * it does not undo a sale whose goods are already across the counter, it only
+ * means the day's count will be short by that amount with the report saying
+ * so. See `TillPolicy::sessionIsMandatory()`, which is false by decision D-2.
  *
  * ONE LINE PER SALE
  *
