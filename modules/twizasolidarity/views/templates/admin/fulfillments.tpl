@@ -126,7 +126,14 @@
 								<br /><small>{$f.failure_label|escape:'html':'UTF-8'}</small>
 							{else}&mdash;{/if}
 						</td>
+						{* Every other cell in this row writes an em dash when it has nothing
+						   to say. This one wrote an empty cell, which on a finished
+						   fulfilment — where no action remains — reads like a column that
+						   failed to render rather than one with nothing left to offer. *}
 						<td>
+							{if !$f.can_prepare && !$f.can_ready && !$f.can_cancel && !($f.can_consume && $f.completing_transition)}
+								&mdash;
+							{/if}
 							{if $f.can_prepare}
 								<form method="post" action="{$ts_current|escape:'html':'UTF-8'}&amp;token={$ts_token|escape:'html':'UTF-8'}" style="display:inline">
 									<input type="hidden" name="id_ts_order_fulfillment" value="{$f.id_ts_order_fulfillment|intval}" />
