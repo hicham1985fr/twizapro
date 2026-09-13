@@ -13882,7 +13882,31 @@ $r->test('364. Schema 11 declares six new tables, all business data', function (
             $table . ' is created idempotently');
     }
 
-    $block = strip_sql_comments(substr($sql, (int) strpos($sql, 'PREFIX_ts_replenishment_policy`')));
+    /* ── THE WINDOW IS THE SIX TABLES, NOT « EVERYTHING AFTER THEM » ──
+       This read from `ts_replenishment_policy` to the END OF THE FILE, which
+       was the same thing for as long as replenishment happened to be last in
+       install.sql. Schema 36 appended `ts_till_movement`, whose
+       `movement_type` column is entirely proper, and the check failed —
+       reporting a defect in tables it was not looking at.
+
+       A window defined by « what comes after » is a window that silently
+       widens every time somebody appends. The six tables are named in the map
+       above, so they are what gets read. */
+    $block = '';
+
+    foreach ($map['11'] as $table) {
+        $start = strpos($sql, 'CREATE TABLE IF NOT EXISTS `PREFIX_' . $table . '`');
+
+        if ($start === false) {
+            continue;
+        }
+
+        $end = strpos($sql, ';', $start);
+        $block .= strip_sql_comments(substr($sql, $start,
+            $end === false ? null : $end - $start + 1));
+    }
+
+    $r->assert($block !== '', 'the six tables were found in install.sql');
 
     /* One active policy per scope: two would each compute a need from the same
        free stock, and both would be ordered. */
@@ -23865,9 +23889,19 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assertSame([], $offenders, 'no customer-price or VAT computation anywhere in the module');
 
-    /* WHERE MONEY ARITHMETIC IS ALLOWED TO LIVE. Exactly two files, both
-       supply-domain, both on the cooperative's purchase price. A third would
-       mean money is being computed somewhere nobody has looked. */
+    /* ── WHERE MONEY ARITHMETIC IS ALLOWED TO LIVE ──
+       Two files were supply-domain and both computed the cooperative's
+       PURCHASE price. POS-CASH-1 adds a third that computes something else
+       entirely, and the rule is widened by naming it rather than by loosening
+       into « any policy », because the point was never the count.
+
+       `TillPolicy` computes what is in a drawer: an opening float, the
+       movements against it, a count, and the difference. It derives no price
+       — a customer price arrives from PrestaShop already computed, and the
+       assertion above still forbids reading `p.price`, `product_shop` or
+       `wholesale_price` anywhere in this module, `TillPolicy` included.
+
+       A FOURTH file still fails, which is the whole value of this check. */
     $bc = [];
 
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($moduleDir . '/src')) as $file) {
@@ -23882,8 +23916,17 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     sort($bc);
-    $r->assertSame(['OfferSelectionPolicy.php', 'SettlementPolicy.php'], $bc,
-        'money arithmetic and comparison live in two supply-domain policies and nowhere else');
+    $r->assertSame(['OfferSelectionPolicy.php', 'SettlementPolicy.php', 'TillPolicy.php'], $bc,
+        'money arithmetic lives in three named policies and nowhere else');
+
+    /* And the newcomer obeys the same standard as the two it joined. */
+    $till = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Till/TillPolicy.php'));
+
+    $r->assert(preg_match('/\(float\)|\(double\)|floatval\s*\(/', $till) !== 1,
+        'TillPolicy casts nothing to float');
+    $r->assert(preg_match('/\bround\s*\(/', $till) !== 1,
+        'and rounds nothing');
 
     /* THE SNAPSHOT COMES FROM THE OFFER, NEVER FROM THE CATALOGUE (ADR-020).
        A later change to a product's price or tax group cannot reach it. */

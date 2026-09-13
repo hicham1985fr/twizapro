@@ -165,6 +165,12 @@ class SchemaInstaller
            its key resolvable for every context it ever served; deleting
            the row would make those contexts unexplainable. */
         'ts_kiosk_device',
+        /* schema 36 — the drawer, and what went into it. A till session is
+           the only thing that can say whether the cash at a counter matched
+           the sales rung on it; destroying one would leave nine months of
+           counted days with nothing behind them. */
+        'ts_till_session',
+        'ts_till_movement',
     ];
 
     /**
@@ -303,6 +309,12 @@ class SchemaInstaller
            its key resolvable for every context it ever served; deleting
            the row would make those contexts unexplainable. */
         'ts_kiosk_device',
+        /* schema 36 — the drawer, and what went into it. A till session is
+           the only thing that can say whether the cash at a counter matched
+           the sales rung on it; destroying one would leave nine months of
+           counted days with nothing behind them. */
+        'ts_till_session',
+        'ts_till_movement',
     ];
 
     /**
@@ -528,6 +540,14 @@ class SchemaInstaller
            statement of which devices exist. */
         '35' => [
             'ts_kiosk_device',
+        ],
+        /* schema 36 — POS-CASH-1. The counter already asserted, through
+           `validateOrder()`, that money had been received on every sale; the
+           module verified none of it. These two tables are that claim being
+           owned rather than merely made. */
+        '36' => [
+            'ts_till_session',
+            'ts_till_movement',
         ],
     ];
 

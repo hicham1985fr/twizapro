@@ -3237,3 +3237,61 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_kiosk_device` (
   KEY `idx_ts_kiosk_device_point` (`id_ts_sales_point`),
   KEY `idx_ts_kiosk_device_status` (`device_status`, `active`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── schema 36 — POS-CASH-1: the drawer, and what went into it ──
+   The counter already asserted through `validateOrder()` that money had been
+   received on every sale, and the module verified none of it. These two
+   tables are that claim being owned rather than merely made.
+
+   `open_point_key` is NULL on a closed session and carries the sales point id
+   while open, under a UNIQUE index: a second open drawer at one counter is
+   refused by MySQL rather than by a check somebody can forget to call. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_session` (
+  `id_ts_till_session` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `session_status` VARCHAR(16) NOT NULL DEFAULT 'open',
+  `opening_float` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+  `opened_by_employee` INT UNSIGNED NOT NULL,
+  `opened_at` DATETIME NOT NULL,
+  `counted_amount` DECIMAL(20,6) NULL DEFAULT NULL,
+  `expected_amount` DECIMAL(20,6) NULL DEFAULT NULL,
+  `difference` DECIMAL(20,6) NULL DEFAULT NULL,
+  `difference_reason` VARCHAR(255) NULL DEFAULT NULL,
+  `closed_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `closed_at` DATETIME NULL DEFAULT NULL,
+  `open_point_key` VARCHAR(32) NULL DEFAULT NULL,
+  `operation_key` VARCHAR(64) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_till_session`),
+  UNIQUE KEY `uq_ts_till_open_point` (`open_point_key`),
+  UNIQUE KEY `uq_ts_till_operation` (`operation_key`),
+  KEY `idx_ts_till_point` (`id_ts_sales_point`),
+  KEY `idx_ts_till_status` (`session_status`),
+  KEY `idx_ts_till_opened` (`opened_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* `tender_amount` and `change_amount` are NULLABLE: a sale rung before the
+   screen asked for a tender has neither, and writing 0.000000 would claim a
+   customer handed over nothing and got nothing back. Absent and zero stay
+   distinct, as they do on a production capacity. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_movement` (
+  `id_ts_till_movement` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_till_session` INT UNSIGNED NOT NULL,
+  `movement_type` VARCHAR(16) NOT NULL,
+  `amount` DECIMAL(20,6) NOT NULL,
+  `tender_amount` DECIMAL(20,6) NULL DEFAULT NULL,
+  `change_amount` DECIMAL(20,6) NULL DEFAULT NULL,
+  `payment_method` VARCHAR(32) NOT NULL DEFAULT 'cash',
+  `id_order` INT UNSIGNED NULL DEFAULT NULL,
+  `recorded_by_employee` INT UNSIGNED NOT NULL,
+  `occurred_at` DATETIME NOT NULL,
+  `note` VARCHAR(255) NULL DEFAULT NULL,
+  `operation_key` VARCHAR(64) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_till_movement`),
+  UNIQUE KEY `uq_ts_till_movement_operation` (`operation_key`),
+  KEY `idx_ts_till_movement_session` (`id_ts_till_session`),
+  KEY `idx_ts_till_movement_order` (`id_order`),
+  KEY `idx_ts_till_movement_type` (`movement_type`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

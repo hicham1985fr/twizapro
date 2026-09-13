@@ -10715,6 +10715,23 @@
         <source>Authorization withdrawn.</source>
         <target>سُحب التفويض.</target>
       </trans-unit>
+    
+      <trans-unit id="cafb3200affc7a170c597e1f6ccc547103c9efa6" resname="Counter sale">
+        <source>Counter sale</source>
+        <target>بيع على الصندوق</target>
+      </trans-unit>
+      <trans-unit id="d4f34ce7042c4e045c72eeea569eab67c86ac9eb" resname="Refund at the counter">
+        <source>Refund at the counter</source>
+        <target>ردّ مال على الصندوق</target>
+      </trans-unit>
+      <trans-unit id="6a9c106c909ae646fead6815a4955ab595ee4791" resname="Cash put in">
+        <source>Cash put in</source>
+        <target>نقد أُدخل</target>
+      </trans-unit>
+      <trans-unit id="0f76229cbd3e3c4d267f423841f021a5dc9ffa35" resname="Cash taken out">
+        <source>Cash taken out</source>
+        <target>نقد أُخرج</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
