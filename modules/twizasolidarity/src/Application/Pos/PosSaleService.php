@@ -92,6 +92,8 @@ use Twiza\Solidarity\Domain\Cart\PlanToken;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
 use Twiza\Solidarity\Domain\Fulfillment\ConsumptionTransition;
 use Twiza\Solidarity\Domain\SalesPoint\Capabilities;
+use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
+use Twiza\Solidarity\Application\SalesPoint\SalesPointAccessService;
 use Twiza\Solidarity\Infrastructure\Persistence\CartContextRepository;
 
 final class PosSaleService
@@ -104,6 +106,14 @@ final class PosSaleService
     public const STEP_RESERVE = 'reserve';
     public const STEP_PLAN = 'plan';
     public const STEP_HANDOVER = 'handover';
+
+    /**
+     * May THIS PERSON sell HERE.
+     *
+     * Its own step, before the shelf is even asked: an operator refused for
+     * want of a grant must not read « quote » and go looking at stock.
+     */
+    public const STEP_AUTHORIZE = 'authorize';
 
     /** @var CartPlanService */
     private $plans;
@@ -132,6 +142,9 @@ final class PosSaleService
     /** @var string[] */
     private $errors = [];
 
+    /** @var SalesPointAccessService */
+    private $access;
+
     public function __construct(
         ?CartPlanService $plans = null,
         ?OrderAttachmentService $attachments = null,
@@ -139,7 +152,8 @@ final class PosSaleService
         ?FulfillmentPlanningService $planning = null,
         ?FulfillmentConsumptionService $consumption = null,
         ?ReservationLifecycleService $lifecycle = null,
-        ?CounterCustomer $counterCustomer = null
+        ?CounterCustomer $counterCustomer = null,
+        ?SalesPointAccessService $access = null
     ) {
         $this->plans = $plans ?: new CartPlanService();
         $this->attachments = $attachments ?: new OrderAttachmentService();
@@ -149,6 +163,7 @@ final class PosSaleService
         $this->lifecycle = $lifecycle ?: new ReservationLifecycleService();
         $this->counterCustomer = $counterCustomer ?: new CounterCustomer();
         $this->contexts = new CartContextRepository();
+        $this->access = $access ?: new SalesPointAccessService();
     }
 
     /** @return string[] */
@@ -203,6 +218,26 @@ final class PosSaleService
         if (!$this->pointMaySellInStore($idSalesPoint)) {
             return self::refuse(self::STEP_QUOTE,
                 'That sales point is not allowed to sell over a counter.', $trace);
+        }
+
+        /* ── MAY THIS PERSON SELL HERE ──
+           The POINT is checked first, on purpose: « this building does not
+           sell over a counter » is true whatever the operator's grants, and
+           telling somebody to go and ask for an authorization that would not
+           help sends them to fix the wrong thing. The same ordering the kiosk
+           uses for « this machine belongs somewhere else ».
+
+           Then the PERSON. Receiving has been authorized per building since
+           P17-D6; selling — the act that takes money and consumes stock — was
+           the looser of the two, and asked only whether SOMEBODY was signed
+           in. A refusal here is audited by the access service itself. */
+        $verdict = $this->access->authorize($idEmployee, $idSalesPoint,
+            SalesPointAuthorization::OPERATION_SELL);
+
+        if (!$verdict['allowed']) {
+            $trace['authorization'] = $verdict;
+
+            return self::refuse(self::STEP_AUTHORIZE, $verdict['reason'], $trace);
         }
 
         /* ── 1 · the shelf is asked ── */
@@ -341,6 +376,26 @@ final class PosSaleService
                 'That sales point is not allowed to sell over a counter.', $trace);
         }
 
+        /* ── MAY THIS PERSON SELL HERE ──
+           The POINT is checked first, on purpose: « this building does not
+           sell over a counter » is true whatever the operator's grants, and
+           telling somebody to go and ask for an authorization that would not
+           help sends them to fix the wrong thing. The same ordering the kiosk
+           uses for « this machine belongs somewhere else ».
+
+           Then the PERSON. Receiving has been authorized per building since
+           P17-D6; selling — the act that takes money and consumes stock — was
+           the looser of the two, and asked only whether SOMEBODY was signed
+           in. A refusal here is audited by the access service itself. */
+        $verdict = $this->access->authorize($idEmployee, $idSalesPoint,
+            SalesPointAuthorization::OPERATION_SELL);
+
+        if (!$verdict['allowed']) {
+            $trace['authorization'] = $verdict;
+
+            return self::refuse(self::STEP_AUTHORIZE, $verdict['reason'], $trace);
+        }
+
         $context = $this->openBasket($token);
 
         if ($context === null) {
@@ -474,6 +529,26 @@ final class PosSaleService
         if (!$this->pointMaySellInStore($idSalesPoint)) {
             return self::refuse(self::STEP_QUOTE,
                 'That sales point is not allowed to sell over a counter.', $trace);
+        }
+
+        /* ── MAY THIS PERSON SELL HERE ──
+           The POINT is checked first, on purpose: « this building does not
+           sell over a counter » is true whatever the operator's grants, and
+           telling somebody to go and ask for an authorization that would not
+           help sends them to fix the wrong thing. The same ordering the kiosk
+           uses for « this machine belongs somewhere else ».
+
+           Then the PERSON. Receiving has been authorized per building since
+           P17-D6; selling — the act that takes money and consumes stock — was
+           the looser of the two, and asked only whether SOMEBODY was signed
+           in. A refusal here is audited by the access service itself. */
+        $verdict = $this->access->authorize($idEmployee, $idSalesPoint,
+            SalesPointAuthorization::OPERATION_SELL);
+
+        if (!$verdict['allowed']) {
+            $trace['authorization'] = $verdict;
+
+            return self::refuse(self::STEP_AUTHORIZE, $verdict['reason'], $trace);
         }
 
         $list = $this->findList($code, $idSalesPoint);

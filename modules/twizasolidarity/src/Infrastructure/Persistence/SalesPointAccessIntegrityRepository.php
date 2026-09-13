@@ -32,6 +32,12 @@ use Twiza\Solidarity\Infrastructure\Source\ModuleSourceIndex;
 final class SalesPointAccessIntegrityRepository
 {
     private const SEVERITY_ERROR = 'error';
+
+    /* The first non-error this repository emits. Everything it checked until
+       now was a contradiction in the data; « nobody is authorized here yet »
+       is work that has not been done, which is a different kind of finding
+       and must not turn the health screen red. */
+    private const SEVERITY_WARNING = 'warning';
     private const SAMPLE_LIMIT = 5;
     private const TARGET = 'AdminTsSalesPoints';
 
@@ -68,6 +74,7 @@ final class SalesPointAccessIntegrityRepository
             $this->grantForMissingPoint(),
             $this->grantWithoutGrantor(),
             $this->liveGrantCarryingRevocation(),
+            $this->sellablePointWithoutOperator(),
         ]);
     }
 
@@ -260,6 +267,39 @@ final class SalesPointAccessIntegrityRepository
     /* ═══════════════════════════ plumbing ══════════════════════════════ */
 
     /** @param array<int,array<string,mixed>> $rows */
+    /**
+     * A counter that may sell, and nobody authorized to stand at it.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  A CONSEQUENCE OF CLOSING THE SELLING GATE, MADE VISIBLE.      │
+     * │                                                                │
+     * │  `sales_point:sell` means every till needs a grant before its  │
+     * │  first sale. That is the point of it — and it is also a way to │
+     * │  take a shop off the air by accident, because the symptom      │
+     * │  appears at a counter with a customer waiting and reads as     │
+     * │  « the till is broken ».                                       │
+     * │                                                                │
+     * │  A WARNING, not an error: nothing is corrupt, and a point that │
+     * │  has not opened yet is allowed to have nobody on it. It goes   │
+     * │  down by one every time somebody is granted.                   │
+     * └────────────────────────────────────────────────────────────────┘
+     */
+    private function sellablePointWithoutOperator(): array
+    {
+        $rows = (array) $this->db->executeS(
+            'SELECT s.`id_ts_sales_point` AS id
+               FROM `' . _DB_PREFIX_ . 'ts_sales_point` s
+              WHERE s.`can_sell_in_store` = 1
+                AND s.`active` = 1
+                AND s.`status` = "active"
+                AND NOT EXISTS (
+                    SELECT 1 FROM `' . _DB_PREFIX_ . SalesPointAuthorizationRepository::TABLE . '` a
+                     WHERE a.`id_ts_sales_point` = s.`id_ts_sales_point`
+                       AND a.`revoked_at` IS NULL)');
+
+        return $this->result('access_sellable_point_without_operator', self::SEVERITY_WARNING,
+            count($rows), $this->sampleIds($rows));
+    }
     private function sampleIds(array $rows): string
     {
         $ids = [];

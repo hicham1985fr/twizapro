@@ -50,11 +50,31 @@ final class SalesPointAuthorization
     /** Close one, which is the moment stock becomes real. */
     public const OPERATION_RECEIVE_COMPLETE = 'sales_point:receive_complete';
 
+    /**
+     * Sell to somebody standing at the counter.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  THE OPERATION THAT WAS MISSING, AND THE ONE THAT MOVES MONEY. │
+     * │                                                                │
+     * │  Until this existed the counter asked two questions — is there │
+     * │  a signed-in employee, and may this POINT sell in store — and  │
+     * │  neither of them is « may THIS PERSON sell HERE ». Any         │
+     * │  employee who could open the POS tab could ring a sale at any  │
+     * │  showroom in the country, and the record would name them as    │
+     * │  having done it.                                               │
+     * │                                                                │
+     * │  Receiving has been authorized per building since P17-D6.      │
+     * │  Selling is the act that takes a customer's money and consumes │
+     * │  stock, and it was the looser of the two.                      │
+     * └────────────────────────────────────────────────────────────────┘
+     */
+    public const OPERATION_SELL = 'sales_point:sell';
+
     /** @return string[] */
     public static function operations(): array
     {
         return [self::OPERATION_VIEW, self::OPERATION_RECEIVE_START,
-            self::OPERATION_RECEIVE_COMPLETE];
+            self::OPERATION_RECEIVE_COMPLETE, self::OPERATION_SELL];
     }
 
     public static function isOperation(?string $operation): bool

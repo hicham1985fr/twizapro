@@ -626,6 +626,7 @@ class DiagnosticsService
             'access_grant_point_missing' => 'A live sales-point authorization for a sales point that no longer exists',
             'access_grant_without_grantor' => 'A sales-point authorization that names nobody as having granted it',
             'access_live_grant_revoked' => 'A sales-point authorization that is both live and revoked',
+            'access_sellable_point_without_operator' => 'A counter that may sell, with nobody authorized to stand at it',
 
             /* P17-D5 — inventory provenance, location, channel and mode. */
             'inventory_mode_inferred_from_stock' => 'The fulfilment mode deduced from whether stock happens to be present',

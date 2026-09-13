@@ -37336,4 +37336,129 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assertSame([], $roleWords,
         'the owner role has one Arabic word on this surface, and it is not two');
-});exit($r->summary());
+});$r->test('919. Selling at a counter is authorized per building, like receiving', function (TestRunner $r) use ($moduleDir) {
+    $A = 'Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization';
+
+    /* ── 1. THE OPERATION EXISTS, AND IS THE FOURTH ─────────────────────
+       Receiving has been authorized per building since P17-D6: view, start,
+       complete. Selling — the act that takes a customer's money and consumes
+       stock — was not in the list, so the counter asked only « is somebody
+       signed in » and « may this POINT sell in store ». Neither of those is
+       « may THIS PERSON sell HERE ». */
+    $r->assertSame(
+        ['sales_point:view', 'sales_point:receive_start',
+            'sales_point:receive_complete', 'sales_point:sell'],
+        $A::operations(), 'the four operations an authorization covers');
+
+    $r->assert($A::isOperation($A::OPERATION_SELL), 'selling is one of them');
+    $r->assert(!$A::isOperation('sales_point:refund'), 'and an invented one is not');
+
+    /* Administrative supremacy stays over the GRANT, never over the act. A
+       SuperAdmin may grant themselves any point in one click; what they may
+       not do is sell somewhere no row names them, because then the audit
+       trail cannot tell somebody covering a shift from somebody acting by
+       accident. */
+    $r->assert(!$A::superAdminBypassesAuthorization(),
+        'a SuperAdmin still needs an explicit grant');
+
+    $r->assert($A::permits(7, 3, $A::OPERATION_SELL, true, true),
+        'a granted employee at an active point may sell');
+    $r->assert(!$A::permits(7, 3, $A::OPERATION_SELL, false, true),
+        'an ungranted one may not');
+    $r->assert(!$A::permits(7, 3, $A::OPERATION_SELL, true, false),
+        'and neither may a granted one at an inactive point');
+
+    /* ── 2. THE COUNTER ASKS, AT EVERY DOOR ─────────────────────────────
+       `sell()`, `sellBasket()` and `sellList()` are three entry points to the
+       same till. A gate on two of them is not a gate. */
+    $code = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/PosSaleService.php'));
+
+    $asks = preg_match_all('/authorize\(\s*\$idEmployee,\s*\$idSalesPoint,\s*\R?\s*SalesPointAuthorization::OPERATION_SELL\s*\)/', $code);
+
+    $r->assertSame(3, $asks, 'all three counter entry points ask for authorization');
+
+    /* ── THE FOURTH DOOR, AND WHY IT IS NOT GATED ──
+       `addToBasket()` is the fourth caller of `pointMaySellInStore()` and
+       takes no employee at all — it builds a DRAFT basket. Nothing is
+       reserved, no stock is consumed and no money moves; the till is
+       `sellBasket()`, which is gated.
+
+       So the exemption is recorded here rather than left as an absence. If
+       `addToBasket()` ever grows an employee argument, this assertion fails
+       and somebody decides on purpose. */
+    $r->assertSame(4, preg_match_all('/pointMaySellInStore\(\$idSalesPoint\)/', $code),
+        'four entry points ask whether the point may sell at all');
+
+    $basket = new ReflectionMethod(
+        'Twiza\Solidarity\Application\Pos\PosSaleService', 'addToBasket');
+
+    $basketArguments = [];
+
+    foreach ($basket->getParameters() as $parameter) {
+        $basketArguments[] = $parameter->getName();
+    }
+
+    $r->assert(!in_array('idEmployee', $basketArguments, true),
+        'addToBasket() takes no employee, so it cannot and does not authorize');
+
+    $r->assert(strpos(php_method_body($code, 'addToBasket'), 'OPERATION_SELL') === false,
+        'and it does not pretend to');
+
+    /* ── 3. THE BUILDING IS CHECKED BEFORE THE PERSON ───────────────────
+       « This point does not sell over a counter » is true whatever the
+       operator's grants, and telling somebody to go and ask for an
+       authorization that would not help sends them to fix the wrong thing.
+       The kiosk orders its refusals the same way, for the same reason. */
+    foreach (['sell', 'sellBasket', 'sellList'] as $method) {
+        $body = php_method_body($code, $method);
+
+        $r->assert($body !== '', $method . '() exists');
+
+        $point = strpos($body, 'pointMaySellInStore');
+        $person = strpos($body, 'OPERATION_SELL');
+
+        $r->assert($point !== false, $method . '() checks the point');
+        $r->assert($person !== false, $method . '() checks the person');
+        $r->assert($point < $person,
+            $method . '() checks the building before the person');
+    }
+
+    /* ── 4. A REFUSAL SAYS WHERE IT HAPPENED ────────────────────────────
+       An operator refused for want of a grant must not read « quote » and go
+       looking at the stock. */
+    $r->assertSame('authorize',
+        \Twiza\Solidarity\Application\Pos\PosSaleService::STEP_AUTHORIZE,
+        'the refusal has its own step');
+
+    $r->assert(substr_count($code, 'self::STEP_AUTHORIZE') >= 3,
+        'and every one of the three uses it');
+
+    /* ── 5. THE SERVICE IS INJECTED, NOT REACHED FOR ────────────────────
+       So a test can pass a refusing one, and so the dependency is visible in
+       the signature rather than discovered by reading the body. */
+    $reflection = new ReflectionMethod(
+        'Twiza\Solidarity\Application\Pos\PosSaleService', '__construct');
+
+    $names = [];
+
+    foreach ($reflection->getParameters() as $parameter) {
+        $names[] = $parameter->getName();
+        $r->assert($parameter->isDefaultValueAvailable(),
+            $parameter->getName() . ' is optional, so the service still constructs bare');
+    }
+
+    $r->assert(in_array('access', $names, true),
+        'the access service is a constructor dependency');
+
+    /* ── WHERE THE « IS ANY COUNTER UNMANNED » CHECK LIVES ──────────────
+       It was written here first, and it was DEAD: this suite runs against the
+       stub `Db` in bootstrap.php, whose `executeS()` returns [] — so it looped
+       over nothing and passed however many counters had nobody. Proved by
+       revoking the only grant on the only selling point and watching the whole
+       suite stay green.
+
+       An assertion that cannot fail is worse than none, because it reads as
+       coverage. The question needs live rows, so it belongs with the integrity
+       checks that run against the real database and appear on the health
+       screen: `access_sellable_point_without_operator`. */});exit($r->summary());

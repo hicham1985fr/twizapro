@@ -10633,6 +10633,11 @@
         <source>No token presented</source>
         <target>Aucun jeton présenté</target>
       </trans-unit>
+    
+      <trans-unit id="ccf5ea7e55d641715f9e558e829a9fc5e20f3b18" resname="A counter that may sell, with nobody authorized to stand at it">
+        <source>A counter that may sell, with nobody authorized to stand at it</source>
+        <target>Un comptoir autorisé à vendre, sans personne habilitée pour y tenir</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
