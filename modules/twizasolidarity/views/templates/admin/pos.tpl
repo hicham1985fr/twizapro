@@ -184,6 +184,95 @@
 			</div>
 		{/if}
 
+		{* ── GOODS COMING BACK ──────────────────────────────────────────
+		   NOTHING LEAVES THE DRAWER HERE. A `customer_return` is
+		   post-consumption, so P13 requires an approval and an inspection
+		   before anything moves — paying at the counter would be paying for
+		   goods nobody has looked at (owner decision, 2026-09-14).
+
+		   The cashier's two acts are: take the bag, open the case. The panel
+		   says so before they press anything, because a customer standing
+		   there will ask about the money first. *}
+		<div class="panel ts-pos-return">
+			<div class="panel-heading">
+				<i class="icon-reply"></i> {l s='Something coming back' d='Modules.Twizasolidarity.Admin'}
+			</div>
+
+			<p class="alert alert-info">
+				{l s='Take the goods and open a case. No money is given back at the counter: what came back has to be inspected first, and the refund is settled after that.' d='Modules.Twizasolidarity.Admin'}
+			</p>
+
+			{* A GET: looking a sale up is a reading, and taking it back is a
+			   separate POST the cashier has to press. *}
+			<form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+				<input type="hidden" name="controller" value="AdminTsPos">
+				<input type="hidden" name="token" value="{$ts_pos_token|escape:'html':'UTF-8'}">
+				<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+				<label for="pos_return_sale">{l s='Receipt or order number' d='Modules.Twizasolidarity.Admin'}</label>
+				<input type="text" id="pos_return_sale" name="pos_return_sale" class="form-control ts-pos-code"
+				       value="{$ts_pos_return|escape:'html':'UTF-8'}"
+				       autocomplete="off" spellcheck="false">
+				<button type="submit" class="btn btn-default">
+					{l s='Find the sale' d='Modules.Twizasolidarity.Admin'}
+				</button>
+			</form>
+
+			{if $ts_pos_return_found !== null}
+				{if !$ts_pos_return_found.found}
+					<p class="alert alert-warning">
+						{* AT THIS COUNTER, not any counter: a showroom cannot take
+						   back what a different showroom sold, or the units would
+						   go into a shelf that never held them. *}
+						{l s='No sale with that number was rung at this counter.' d='Modules.Twizasolidarity.Admin'}
+					</p>
+				{else}
+					<table class="table">
+						<thead><tr>
+							<th>{l s='Article' d='Modules.Twizasolidarity.Admin'}</th>
+							<th>{l s='Quantity' d='Modules.Twizasolidarity.Admin'}</th>
+							<th class="ts-pos-money">{l s='Line total' d='Modules.Twizasolidarity.Admin'}</th>
+						</tr></thead>
+						<tbody>
+							{foreach from=$ts_pos_return_found.lines item=line}
+								<tr>
+									<td>{$line.product_name|escape:'html':'UTF-8'}</td>
+									<td>{$line.product_quantity|intval}</td>
+									<td class="ts-pos-money">{displayPrice price=$line.total_price_tax_incl currency=$ts_pos_currency->id}</td>
+								</tr>
+							{/foreach}
+						</tbody>
+					</table>
+
+					{if $ts_pos_return_found.cases|@count > 0}
+						{* So a cashier does not open a second case for a bag that
+						   is already halfway through the back office. *}
+						<p class="alert alert-warning">
+							{l s='A case is already open against this sale.' d='Modules.Twizasolidarity.Admin'}
+							{foreach from=$ts_pos_return_found.cases item=case name=cases}
+								{if !$smarty.foreach.cases.first} · {/if}
+								<code>{$case.code|escape:'html':'UTF-8'}</code>
+								<span class="badge">{$case.case_status|escape:'html':'UTF-8'}</span>
+							{/foreach}
+						</p>
+					{/if}
+
+					{if $ts_pos_can_edit}
+						<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
+							<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
+							<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+							<input type="hidden" name="pos_return_sale" value="{$ts_pos_return|escape:'html':'UTF-8'}">
+							<input type="text" name="pos_return_note" class="form-control ts-pos-why" maxlength="255"
+							       placeholder="{l s='What the customer said' d='Modules.Twizasolidarity.Admin'}"
+							       title="{l s='Required. « The customer brought it back » is why every one of these exists and says nothing — an inspector needs to know what they said about it.' d='Modules.Twizasolidarity.Admin'}">
+							<button type="submit" name="submitTsPosReturn" class="btn btn-primary">
+								<i class="icon-reply"></i> {l s='Take it back' d='Modules.Twizasolidarity.Admin'}
+							</button>
+						</form>
+					{/if}
+				{/if}
+			{/if}
+		</div>
+
 		{* ── The sale being built ──
 		   Shown only when it has something in it: a counter screen with an
 		   empty basket permanently on it is a counter screen with less room

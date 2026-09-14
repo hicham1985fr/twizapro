@@ -35682,6 +35682,13 @@ function (TestRunner $r) {
 
     /* A « paid » button would still be a lie. The module records a tender and
        a handover; it settles nothing and reconciles nothing at this moment. */
+    /* THIS CHECK IS A BLUNT SUBSTRING MATCH, AND IT STAYS BLUNT.
+       POS-CASH-8 wrote « No money is paid back at the counter » — a
+       sentence denying a payment — and this caught the word inside it.
+       The copy was reworded to « given back », not the check widened:
+       a guard that could tell « paid » from « not paid » would be a
+       guard that could be talked around, and the cost of keeping it
+       stupid is one adjective. */
     foreach (['Paid', 'Total to pay'] as $money) {
         $r->assert(stripos($template, $money) === false,
             'the counter screen claims no settled payment (' . $money . ')');
@@ -38767,5 +38774,120 @@ function (TestRunner $r) use ($moduleDir) {
         }
 
         $r->assertSame([], $missing, $locale . ' carries every receipt string');
+    }
+});$r->test('927. POS-CASH-8: a counter return is a door into P13, and it moves no money',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE STUDY CALLED THIS THE LARGEST OF THE SEVEN PIECES. IT IS THE  │
+       │  SMALLEST, BECAUSE P13 ALREADY EXISTS.                             │
+       │                                                                    │
+       │  A cancellation case, an authorization, the goods arriving, an     │
+       │  inspection, a commit that puts units back in the ledger, and a    │
+       │  financial reversal that credits the cooperative — each with a     │
+       │  policy, a repository, integrity checks and a screen. What P13 did │
+       │  NOT have was a way in from a counter.                             │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/CounterReturnService.php'));
+
+    /* ── 1. IT BUILDS NO SECOND RETURNS MACHINE ────────────────────── */
+    $r->assert(strpos($service, 'CancellationCaseService') !== false,
+        'the counter opens a P13 case');
+    $r->assert(strpos($service, 'CancellationType::CUSTOMER_RETURN') !== false,
+        'of the type P13 declares for goods a customer brings back');
+
+    /* THE NEEDLE IS `_DB_PREFIX_`, NOT A TABLE NAME. The first version
+       forbade `ts_cancellation_case` and caught the service READING
+       `id_ts_cancellation_case` out of P13's own result — a return
+       value, not a write. What actually distinguishes a door from a
+       second machine is whether it issues SQL at all. */
+    foreach (['_DB_PREFIX_', 'INSERT', 'UPDATE ', '\\Db::'] as $ownWrite) {
+        $r->assert(strpos($service, $ownWrite) === false,
+            'and issues no SQL of its own (' . $ownWrite . ')');
+    }
+
+    /* ── 2. NOTHING LEAVES THE DRAWER. THIS IS THE DECISION. ────────
+       A `customer_return` is post-consumption, so P13 requires an approval
+       and an INSPECTION before anything moves. Paying at the counter would
+       be paying for goods nobody has looked at. */
+    foreach (['TillSessionService', 'recordSale', 'recordMovement', 'TillPolicy'] as $till) {
+        $r->assert(strpos($service, $till) === false,
+            'a counter return cannot reach the till (' . $till . ')');
+    }
+
+    $type = 'Twiza\Solidarity\Domain\Reversal\CancellationType';
+
+    $r->assert($type::requiresApproval($type::CUSTOMER_RETURN),
+        'and P13 itself requires the approval this counter may not give');
+    $r->assert($type::requiresPhysicalReturn($type::CUSTOMER_RETURN),
+        'because goods actually come back');
+
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsPosController.php'));
+
+    $body = php_method_body($controller, 'processTsPosReturn');
+
+    foreach (['Till', 'tender', 'discount'] as $money) {
+        $r->assert(stripos($body, $money) === false,
+            'and the handler touches no money at all (' . $money . ')');
+    }
+
+    /* ── 3. IT STOPS AT pending_review, DELIBERATELY ──────────────── */
+    $r->assert(strpos($service, 'submitForReview(') !== false,
+        'the case is submitted, not left in draft for nobody to find');
+    $r->assert(strpos($service, '->approve(') === false,
+        'and NOT approved — that belongs to somebody who has seen what came back');
+
+    /* A submit that would not move is reported rather than hidden: the goods
+       are behind the counter either way. */
+    $r->assert(strpos($controller, "empty(\$result['pending_review'])") !== false,
+        'a case that could not be sent for review says so');
+
+    /* ── 4. AT THIS COUNTER, NOT ANY COUNTER ──────────────────────── */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CounterReturnRepository.php'));
+
+    $r->assert(strpos($repository, 'f.`id_ts_sales_point` = ') !== false,
+        'a sale is found only at the counter that rang it');
+    $r->assert(strpos($repository, 'sales_channel') !== false,
+        'and only on the counter channel');
+
+    /* BOTH the reference and the id: the paper says one and the back office
+       says the other, and refusing either makes somebody look it up. */
+    $r->assert(strpos($repository, 'o.`reference` = ') !== false
+        && strpos($repository, 'f.`id_order` = ') !== false,
+        'found by what is on the receipt or by the order number');
+
+    /* ── 5. THE NOTE IS REQUIRED, THE REASON CODE IS NOT ASKED ────── */
+    $r->assert(strpos($service, "return ['ok' => false, 'message' => 'Say what the customer brought it back for.']") !== false,
+        'a return with nothing said about it is refused');
+    $r->assert(strpos($service, "public const REASON = 'counter_return'") !== false,
+        'and the reason code is one value, not a list nobody at a counter can improve on');
+
+    /* ── 6. THE SCREEN SAYS SO BEFORE THE BUTTON IS PRESSED ───────── */
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/pos.tpl');
+
+    $r->assert(strpos($template, 'No money is given back at the counter') !== false,
+        'the panel says no money is given back, before anything is pressed');
+    $r->assert(strpos($template, 'A case is already open against this sale.') !== false,
+        'and warns when a bag is already halfway through the back office');
+
+    /* ── 7. LOOKING IS A GET, TAKING IS A POST ────────────────────── */
+    $r->assert(strpos($template, "name=\"pos_return_sale\"") !== false,
+        'the sale is looked up');
+    $r->assert(strpos($template, 'name="submitTsPosReturn"') !== false,
+        'and taken back by a separate press');
+
+    /* ── 8. EVERY STRING IN BOTH LANGUAGES ────────────────────────── */
+    foreach (['Something coming back', 'Take it back', 'What the customer said',
+              'No sale with that number was rung at this counter.'] as $string) {
+        foreach (['fr-FR', 'ar-SA'] as $locale) {
+            $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
+                . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+
+            $r->assert(strpos($xliff, 'id="' . sha1($string) . '"') !== false,
+                $locale . ' carries « ' . substr($string, 0, 26) . ' »');
+        }
     }
 });exit($r->summary());

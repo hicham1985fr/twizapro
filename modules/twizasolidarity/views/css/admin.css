@@ -639,3 +639,10 @@
 		border: 0;
 	}
 }
+
+/* ── POS-CASH-8: goods coming back ────────────────────────────────────
+   Dashed and warm, like the discount panel: both are the counter doing
+   something other than selling, and both need a second look before the
+   button is pressed. */
+.ts-admin .ts-pos-return { border: 1px dashed #9ab4c4; }
+.ts-admin .ts-pos-return > .panel-heading { background: #f2f7fa; color: #34596e; }

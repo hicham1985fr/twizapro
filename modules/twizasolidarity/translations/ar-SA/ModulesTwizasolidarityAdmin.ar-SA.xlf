@@ -11260,6 +11260,58 @@
         <source>Print the receipt</source>
         <target>اطبع الوصل</target>
       </trans-unit>
+      <trans-unit id="820a56fb3118c5260acacd8563c3333f79651256" resname="Something coming back">
+        <source>Something coming back</source>
+        <target>شيءٌ يعود</target>
+      </trans-unit>
+      <trans-unit id="7e284ade2bc0af74d120c537c51741fa3f0d9bc9" resname="Take the goods and open a case. No money is given back at the counter: what came back has to be inspected first, and the refund is settled after that.">
+        <source>Take the goods and open a case. No money is given back at the counter: what came back has to be inspected first, and the refund is settled after that.</source>
+        <target>خذوا البضاعة وافتحوا ملفًّا. لا يُرَدّ مالٌ على الصندوق: ما عاد يجب أن يُعايَن أوّلًا، ثمّ تُسوّى الاستعادة بعد ذلك.</target>
+      </trans-unit>
+      <trans-unit id="8435bec7eee90989b18eb22109b1d402ab513fd3" resname="Receipt or order number">
+        <source>Receipt or order number</source>
+        <target>رقم الوصل أو الطلب</target>
+      </trans-unit>
+      <trans-unit id="9fef08c7429ba9904c20537fb8b6b620e1d09dc9" resname="Find the sale">
+        <source>Find the sale</source>
+        <target>ابحث عن البيعة</target>
+      </trans-unit>
+      <trans-unit id="abd82abe1522a416c7ba65613ab4b2d5a115157c" resname="No sale with that number was rung at this counter.">
+        <source>No sale with that number was rung at this counter.</source>
+        <target>لا بيعةَ بهذا الرقم سُجِّلت على هذا الصندوق.</target>
+      </trans-unit>
+      <trans-unit id="48baab73b3e6fafe80c60e104269b16b4ff2ccc9" resname="A case is already open against this sale.">
+        <source>A case is already open against this sale.</source>
+        <target>ثمّة ملفٌّ مفتوحٌ على هذه البيعة بالفعل.</target>
+      </trans-unit>
+      <trans-unit id="7c8dc6d3fb114a3fdd48ff4d70d1f849845c551f" resname="What the customer said">
+        <source>What the customer said</source>
+        <target>ما قاله الزبون</target>
+      </trans-unit>
+      <trans-unit id="acabb538dabde079d9127baf25099a0664135986" resname="Required. « The customer brought it back » is why every one of these exists and says nothing — an inspector needs to know what they said about it.">
+        <source>Required. « The customer brought it back » is why every one of these exists and says nothing — an inspector needs to know what they said about it.</source>
+        <target>مطلوب. «أعاده الزبون» هو سبب وجود كلٍّ من هذه الملفّات ولا يقول شيئًا — والمعايِن يحتاج أن يعرف ماذا قال عنه.</target>
+      </trans-unit>
+      <trans-unit id="eb9bdeb44519eda89995360fbb02c0bb096a504e" resname="Take it back">
+        <source>Take it back</source>
+        <target>استرجعها</target>
+      </trans-unit>
+      <trans-unit id="ae10577e355b761c0a8b54c3fa1feaedef9d0a5e" resname="A return must name the employee who took it back.">
+        <source>A return must name the employee who took it back.</source>
+        <target>المرتجع لا بدّ أن يسمّي الموظّف الذي استرجعه.</target>
+      </trans-unit>
+      <trans-unit id="96982eab1557b9bc294887e523172f962f4a88b8" resname="Say what the customer brought it back for.">
+        <source>Say what the customer brought it back for.</source>
+        <target>بيّنوا لماذا أعاده الزبون.</target>
+      </trans-unit>
+      <trans-unit id="6d013b1d19f97ce385eb9c4db8e25865ee474772" resname="The goods are taken back and case %1$d is open. No money changes hands at the counter — it is settled once somebody has inspected what came back.">
+        <source>The goods are taken back and case %1$d is open. No money changes hands at the counter — it is settled once somebody has inspected what came back.</source>
+        <target>استُرجعت البضاعة وفُتح الملفّ %1$d. ولا مالَ ينتقل على الصندوق — إنّما تُسوّى بعد أن يعايِن أحدٌ ما عاد.</target>
+      </trans-unit>
+      <trans-unit id="5f5a8387ae42f6d3f2b8f1e702d399eae10f54c1" resname="The case is open but could not be sent for review. Tell the back office.">
+        <source>The case is open but could not be sent for review. Tell the back office.</source>
+        <target>الملفّ مفتوح لكن تعذّر إرساله للمراجعة. أبلغوا الإدارة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

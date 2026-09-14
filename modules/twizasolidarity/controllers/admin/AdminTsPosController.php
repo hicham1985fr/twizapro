@@ -44,6 +44,7 @@ use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Pos\CounterDiscountService;
 use Twiza\Solidarity\Application\Pos\CounterQuote;
 use Twiza\Solidarity\Application\Pos\CounterReceipt;
+use Twiza\Solidarity\Application\Pos\CounterReturnService;
 use Twiza\Solidarity\Domain\Pos\CounterDiscountPolicy;
 use Twiza\Solidarity\Application\Pos\PosSaleService;
 use Twiza\Solidarity\Application\Till\TillSessionService;
@@ -109,7 +110,7 @@ class AdminTsPosController extends ModuleAdminController
     {
         $actions = ['submitTsPosSale', 'submitTsPosList', 'submitTsPosAdd',
             'submitTsPosBasket', 'submitTsPosBasketCancel',
-            'submitTsTillOpen', 'submitTsTillClose'];
+            'submitTsTillOpen', 'submitTsTillClose', 'submitTsPosReturn'];
         $acting = false;
 
         foreach ($actions as $action) {
@@ -148,6 +149,8 @@ class AdminTsPosController extends ModuleAdminController
             $this->processTsPosAdd();
         } elseif (Tools::isSubmit('submitTsPosBasket')) {
             $this->processTsPosBasket();
+        } elseif (Tools::isSubmit('submitTsPosReturn')) {
+            $this->processTsPosReturn();
         } elseif (Tools::isSubmit('submitTsTillOpen')) {
             $this->processTsTillOpen();
         } elseif (Tools::isSubmit('submitTsTillClose')) {
@@ -245,6 +248,50 @@ class AdminTsPosController extends ModuleAdminController
             'reason' => trim((string) Tools::getValue('pos_discount_reason', '')),
             'authorizer' => (int) Tools::getValue('pos_discount_authorizer', 0),
         ];
+    }
+
+    /**
+     * Take goods back over the counter they went out over.
+     *
+     * ┌──────────────────────────────────────────────────────────────┐
+     * │  NOTHING LEAVES THE DRAWER HERE, BY OWNER DECISION.          │
+     * │                                                              │
+     * │  A `customer_return` is post-consumption, so P13 requires an │
+     * │  approval and an INSPECTION before anything moves. Paying at │
+     * │  the counter would be paying for goods nobody has looked at. │
+     * │                                                              │
+     * │  So the cashier's two acts are: take the bag, open the case. │
+     * │  The confirmation says so in as many words, because a screen │
+     * │  that took goods and said nothing would leave a customer     │
+     * │  waiting for a refund that was never going to arrive there.  │
+     * └──────────────────────────────────────────────────────────────┘
+     */
+    private function processTsPosReturn(): void
+    {
+        $result = (new CounterReturnService())->takeBack(
+            (string) Tools::getValue('pos_return_sale', ''),
+            (int) Tools::getValue('pos_id_sales_point'),
+            $this->employeeId(),
+            (string) Tools::getValue('pos_return_note', '')
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = $this->module->t((string) $result['message']);
+
+            return;
+        }
+
+        $this->confirmations[] = sprintf(
+            $this->module->t('The goods are taken back and case %1$d is open. No money changes hands at the counter — it is settled once somebody has inspected what came back.'),
+            (int) $result['id']
+        );
+
+        /* A case that would not move out of draft is reported, not
+           hidden: the goods are behind the counter either way, and
+           somebody has to know nobody was asked to look. */
+        if (empty($result['pending_review'])) {
+            $this->errors[] = $this->module->t('The case is open but could not be sent for review. Tell the back office.');
+        }
     }
 
     private function processTsTillOpen(): void
@@ -792,6 +839,7 @@ class AdminTsPosController extends ModuleAdminController
         $region = $selected > 0 ? $this->regionCatalogue($selected, $idLang, $whole, $search) : [];
 
         $basket = $this->basket($selected);
+        $returnSale = $selected > 0 ? trim((string) Tools::getValue('pos_return_sale', '')) : '';
 
         $this->context->smarty->assign([
             'ts_pos_points' => $points,
@@ -843,6 +891,13 @@ class AdminTsPosController extends ModuleAdminController
                agreed to a price. */
             'ts_pos_authorizers' => $selected > 0
                 ? (new CounterDiscountService())->authorizersFor($selected) : [],
+            /* ── WHAT A CUSTOMER IS HOLDING A RECEIPT FOR ──
+               A GET, which writes nothing: looking up a sale is a
+               reading, and taking the goods back is a separate POST the
+               cashier has to press. */
+            'ts_pos_return' => $returnSale,
+            'ts_pos_return_found' => $returnSale === ''
+                ? null : (new CounterReturnService())->findSale($returnSale, $selected),
             'ts_pos_basket' => $basket['lines'],
             'ts_pos_basket_total' => $basket['total'],
             'ts_pos_basket_priced' => $basket['priced'],
