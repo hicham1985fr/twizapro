@@ -551,3 +551,21 @@
 .ts-admin .ts-till-paid { white-space: nowrap; line-height: 1.5; }
 .ts-admin .ts-till-paid code { font-size: 11px; }
 .ts-admin .ts-till-taken { margin-top: 4px; }
+
+/* ── POS-CASH-6: a discount, on the sale being built ──────────────────
+   Its own row above the tender boxes, because it changes the figure they
+   are judged against and a cashier has to see it happen in that order. */
+.ts-admin .ts-pos-discount {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	margin-bottom: 8px;
+	padding: 8px;
+	border: 1px dashed #e0b184;
+	border-radius: 3px;
+	background: #fdf6ee;
+}
+
+.ts-admin .ts-pos-off { width: 7rem; font-variant-numeric: tabular-nums; }
+.ts-admin .ts-pos-why { flex: 1 1 auto; min-width: 8rem; }
+.ts-admin .ts-pos-who { width: auto; max-width: 14rem; }

@@ -231,6 +231,39 @@
 					<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline">
 						<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
 						<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
+
+						{* ── A DISCOUNT, ON THE SALE BEING BUILT AND NOWHERE ELSE ──
+						   Not on a shelf row: that form already holds a quantity, a
+						   cash box, a card box and a slip number, and three more
+						   fields would make it unusable. A cashier who must discount
+						   rings the articles into the basket first — one press.
+
+						   Three fields that travel together. « No ceiling » (owner
+						   decision D-5) only works if every discount can be read
+						   afterwards, so the reason and the name are not optional
+						   and the service refuses without them. *}
+						{if $ts_pos_authorizers|@count > 0}
+							<div class="ts-pos-discount">
+								<input type="text" name="pos_discount" class="form-control ts-pos-off"
+								       inputmode="decimal" placeholder="{l s='Take off' d='Modules.Twizasolidarity.Admin'}"
+								       title="{l s='Leave empty for no discount. There is no maximum — the person who authorizes it is the limit.' d='Modules.Twizasolidarity.Admin'}">
+								<input type="text" name="pos_discount_reason" class="form-control ts-pos-why"
+								       placeholder="{l s='Why' d='Modules.Twizasolidarity.Admin'}" maxlength="255"
+								       title="{l s='Required with any discount. A column of amounts with no sentences beside them is not something anybody reviews.' d='Modules.Twizasolidarity.Admin'}">
+								<select name="pos_discount_authorizer" class="form-control ts-pos-who"
+								        title="{l s='Who authorized it. Only people with a live grant at this counter are offered.' d='Modules.Twizasolidarity.Admin'}">
+									<option value="0">{l s='— authorized by —' d='Modules.Twizasolidarity.Admin'}</option>
+									{foreach from=$ts_pos_authorizers item=person}
+										<option value="{$person.id_employee|intval}">{$person.who|escape:'html':'UTF-8'}</option>
+									{/foreach}
+								</select>
+							</div>
+						{else}
+							<p class="help-block">
+								{l s='No discount can be given here: nobody holds a grant at this counter to authorize one.' d='Modules.Twizasolidarity.Admin'}
+							</p>
+						{/if}
+
 						{if $ts_till.open}<span class="ts-pos-due-inline">{l s='To collect' d='Modules.Twizasolidarity.Admin'} <strong>{displayPrice price=$ts_pos_basket_total currency=$ts_pos_currency->id}</strong></span>
 										<span class="ts-pos-tenders">
 										       <input type="text" name="pos_tender_cash" class="form-control ts-pos-tender"

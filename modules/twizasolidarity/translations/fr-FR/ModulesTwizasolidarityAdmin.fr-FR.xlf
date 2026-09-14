@@ -11144,6 +11144,74 @@
         <source>More put on a card than the sale came to — a card gives no change</source>
         <target>Plus mis sur une carte que le total de la vente — une carte ne rend pas la monnaie</target>
       </trans-unit>
+      <trans-unit id="1c99c72cdd1d770dcf72e4d32242c85400b69309" resname="Take off">
+        <source>Take off</source>
+        <target>Remise</target>
+      </trans-unit>
+      <trans-unit id="9e796836109debef67a9ed82704ff4971c204a6a" resname="— authorized by —">
+        <source>— authorized by —</source>
+        <target>— autorisé par —</target>
+      </trans-unit>
+      <trans-unit id="765c57fe9e63b6feefb5edc0d36547c0082787d6" resname="Leave empty for no discount. There is no maximum — the person who authorizes it is the limit.">
+        <source>Leave empty for no discount. There is no maximum — the person who authorizes it is the limit.</source>
+        <target>Laissez vide pour aucune remise. Il n'y a pas de maximum : la limite est la personne qui l'autorise.</target>
+      </trans-unit>
+      <trans-unit id="6c062a962fa336469703d1e66839eb8215373038" resname="Required with any discount. A column of amounts with no sentences beside them is not something anybody reviews.">
+        <source>Required with any discount. A column of amounts with no sentences beside them is not something anybody reviews.</source>
+        <target>Obligatoire pour toute remise. Une colonne de montants sans phrases à côté n'est pas quelque chose que l'on relit.</target>
+      </trans-unit>
+      <trans-unit id="661323ab410e98d3f7bb1f3bb32d0be17dadedc1" resname="Who authorized it. Only people with a live grant at this counter are offered.">
+        <source>Who authorized it. Only people with a live grant at this counter are offered.</source>
+        <target>Qui l'a autorisée. Seules les personnes disposant d'une autorisation active à ce comptoir sont proposées.</target>
+      </trans-unit>
+      <trans-unit id="d62028363521ab4604fb8359151dd0001c5a948f" resname="No discount can be given here: nobody holds a grant at this counter to authorize one.">
+        <source>No discount can be given here: nobody holds a grant at this counter to authorize one.</source>
+        <target>Aucune remise ne peut être accordée ici : personne ne dispose d'une autorisation à ce comptoir pour en autoriser une.</target>
+      </trans-unit>
+      <trans-unit id="943312cfd82f6d02288695c65b2a4caf339fbaa8" resname="A discount has to be an amount.">
+        <source>A discount has to be an amount.</source>
+        <target>Une remise doit être un montant.</target>
+      </trans-unit>
+      <trans-unit id="57a0d153af39a2328f0ba6a27d25a648053af3fa" resname="A discount of nothing is not a discount.">
+        <source>A discount of nothing is not a discount.</source>
+        <target>Une remise de rien n'est pas une remise.</target>
+      </trans-unit>
+      <trans-unit id="b2ca7da04fabc5d1c63d3320d2579114c9e7c997" resname="More was taken off than the sale comes to.">
+        <source>More was taken off than the sale comes to.</source>
+        <target>Il a été retiré plus que le total de la vente.</target>
+      </trans-unit>
+      <trans-unit id="708007d766bf2e3e9d8f6a155b7b0ad7b2bef9bc" resname="Say why this discount was given.">
+        <source>Say why this discount was given.</source>
+        <target>Indiquez le motif de cette remise.</target>
+      </trans-unit>
+      <trans-unit id="e760b93c2d4f51863c62398c8d6145e926150d6d" resname="A discount needs somebody to have authorized it.">
+        <source>A discount needs somebody to have authorized it.</source>
+        <target>Une remise doit avoir été autorisée par quelqu'un.</target>
+      </trans-unit>
+      <trans-unit id="d27cd18339057855dd225e24817c18192e4f61d1" resname="That person may not authorize a discount at this counter.">
+        <source>That person may not authorize a discount at this counter.</source>
+        <target>Cette personne ne peut pas autoriser de remise à ce comptoir.</target>
+      </trans-unit>
+      <trans-unit id="14143698f41010351940e4c10a904d1b062a0381" resname="The discount could not be applied to the counter cart.">
+        <source>The discount could not be applied to the counter cart.</source>
+        <target>La remise n'a pas pu être appliquée au panier du comptoir.</target>
+      </trans-unit>
+      <trans-unit id="25eaf4cce5a2e49125aaefef326764d7888ec4ff" resname="A discount with no order to belong to.">
+        <source>A discount with no order to belong to.</source>
+        <target>Une remise sans commande à laquelle appartenir.</target>
+      </trans-unit>
+      <trans-unit id="2155da5a5ce5f093610a3539d8512956717d5b2e" resname="The discount could not be recorded.">
+        <source>The discount could not be recorded.</source>
+        <target>La remise n'a pas pu être enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="9aea695e37a1c0f2b941e83719e307f0a459f949" resname="A counter sale charged less with nobody having authorized it">
+        <source>A counter sale charged less with nobody having authorized it</source>
+        <target>Une vente au comptoir facturée moins cher sans que personne ne l'ait autorisé</target>
+      </trans-unit>
+      <trans-unit id="91161c46c479688ba8d84b8f7b15db6a0d30b349" resname="A discount whose recorded amount differs from what the order took off">
+        <source>A discount whose recorded amount differs from what the order took off</source>
+        <target>Une remise dont le montant enregistré diffère de ce que la commande a retiré</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

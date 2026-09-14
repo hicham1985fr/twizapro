@@ -3317,3 +3317,27 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_tender` (
   KEY `idx_ts_till_tender_movement` (`id_ts_till_movement`),
   KEY `idx_ts_till_tender_method` (`payment_method`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+-- POS-CASH-6 (schema 38): a discount is a decision somebody took.
+-- The PrestaShop cart rule makes the ORDER charge less; this says who
+-- decided and why. Never read by settlement, which takes its figures
+-- from the batch snapshot and not from any sale price.
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_pos_discount` (
+  `id_ts_pos_discount` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_sales_point` INT UNSIGNED NOT NULL,
+  `id_order` INT UNSIGNED NULL DEFAULT NULL,
+  `id_cart_rule` INT UNSIGNED NULL DEFAULT NULL,
+  `amount` DECIMAL(20,6) NOT NULL,
+  `sale_before` DECIMAL(20,6) NOT NULL,
+  `reason` VARCHAR(255) NOT NULL,
+  `authorized_by_employee` INT UNSIGNED NOT NULL,
+  `recorded_by_employee` INT UNSIGNED NOT NULL,
+  `occurred_at` DATETIME NOT NULL,
+  `operation_key` VARCHAR(64) NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_pos_discount`),
+  UNIQUE KEY `uq_ts_pos_discount_operation` (`operation_key`),
+  KEY `idx_ts_pos_discount_point` (`id_ts_sales_point`),
+  KEY `idx_ts_pos_discount_order` (`id_order`),
+  KEY `idx_ts_pos_discount_authorizer` (`authorized_by_employee`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

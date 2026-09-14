@@ -41,7 +41,9 @@
  */
 
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
+use Twiza\Solidarity\Application\Pos\CounterDiscountService;
 use Twiza\Solidarity\Application\Pos\CounterQuote;
+use Twiza\Solidarity\Domain\Pos\CounterDiscountPolicy;
 use Twiza\Solidarity\Application\Pos\PosSaleService;
 use Twiza\Solidarity\Application\Till\TillSessionService;
 use Twiza\Solidarity\Domain\Till\PaymentMethod;
@@ -215,6 +217,33 @@ class AdminTsPosController extends ModuleAdminController
         }
 
         return $tenders;
+    }
+
+    /**
+     * The discount asked for, or nothing.
+     *
+     * Three fields that travel together: an amount, a reason and the
+     * person who authorized it. An amount with no reason and no name is
+     * not a discount this counter gives (owner decision D-5), and the
+     * policy refuses it — here, before anything moves.
+     *
+     * @return array{amount: string, reason: string, authorizer: int}|null
+     */
+    private function postedDiscount(): ?array
+    {
+        $amount = trim((string) Tools::getValue('pos_discount', ''));
+
+        /* An empty box is not a discount of zero, the same rule the
+           tender boxes obey. */
+        if ($amount === '') {
+            return null;
+        }
+
+        return [
+            'amount' => $amount,
+            'reason' => trim((string) Tools::getValue('pos_discount_reason', '')),
+            'authorizer' => (int) Tools::getValue('pos_discount_authorizer', 0),
+        ];
     }
 
     private function processTsTillOpen(): void
@@ -566,21 +595,46 @@ class AdminTsPosController extends ModuleAdminController
         $service = new PosSaleService();
         $idSalesPoint = (int) Tools::getValue('pos_id_sales_point');
         $tenders = $this->postedTenders();
+        $lines = $service->basketLines($this->basketToken());
 
-        $why = $this->refuseTenders(
-            $service->basketLines($this->basketToken()), $idSalesPoint, $tenders);
+        /* ── THE DISCOUNT IS SETTLED BEFORE THE TENDER IS JUDGED ──
+           The order matters: what the customer owes is the sale MINUS the
+           discount, and judging a tender against the undiscounted figure
+           would refuse a payment that in fact covers it. */
+        $discount = $this->postedDiscount();
+        $quote = $this->quote($lines, $idSalesPoint);
+        $due = (string) $quote['total'];
 
-        if ($why !== '') {
-            $this->errors[] = $this->module->t($why);
+        if ($discount !== null) {
+            $why = (new CounterDiscountService())->refuse(
+                $idSalesPoint, $discount['amount'], $due,
+                $discount['reason'], $discount['authorizer']);
 
-            return;
+            if ($why !== '') {
+                $this->errors[] = $this->module->t($why);
+
+                return;
+            }
+
+            $due = CounterDiscountPolicy::after($due, $discount['amount']);
+        }
+
+        if ($tenders !== [] && !empty($quote['priced'])) {
+            $why = TillPolicy::refuseTenders($tenders, $due);
+
+            if ($why !== '') {
+                $this->errors[] = $this->module->t($why);
+
+                return;
+            }
         }
 
         $result = $service->sellBasket(
             $idSalesPoint,
             $this->basketToken(),
             $this->employeeId(),
-            $tenders
+            $tenders,
+            $discount === null ? null : $discount['amount']
         );
 
         if (empty($result['ok'])) {
@@ -599,6 +653,29 @@ class AdminTsPosController extends ModuleAdminController
         $this->forgetBasket();
 
         $idOrder = (int) ($result['trace']['order']['id_order'] ?? 0);
+
+        /* ── THE DECISION, WRITTEN DOWN AFTER THE ORDER EXISTS ──
+           Last, and outside the sale, for the same reason the till movement
+           is: the goods are across the counter and the order already charges
+           the reduced amount. A failure here loses the REASON and the NAME,
+           which is a finding the integrity checks will report — not something
+           to undo a completed sale over. */
+        if ($discount !== null && $idOrder > 0) {
+            $recorded = (new CounterDiscountService())->record(
+                $idSalesPoint,
+                $idOrder,
+                (int) ($result['trace']['order']['id_cart_rule'] ?? 0),
+                $discount['amount'],
+                (string) $quote['total'],
+                $discount['reason'],
+                $discount['authorizer'],
+                $this->employeeId()
+            );
+
+            if (empty($recorded['ok'])) {
+                $this->errors[] = $this->module->t((string) $recorded['message']);
+            }
+        }
 
         $this->confirmations[] = ($idOrder > 0
             ? sprintf($this->module->t('Sold and handed over. Order %1$d.'), $idOrder)
@@ -722,6 +799,12 @@ class AdminTsPosController extends ModuleAdminController
                cashier asked for « what the customer handed over » while
                being shown no amount to collect was being asked to
                reconcile against a number they could not see. */
+            /* Built from the LIVE GRANTS. A list assembled any other way
+               would offer names the service is going to refuse — and the
+               cashier would learn that only after the customer had
+               agreed to a price. */
+            'ts_pos_authorizers' => $selected > 0
+                ? (new CounterDiscountService())->authorizersFor($selected) : [],
             'ts_pos_basket' => $basket['lines'],
             'ts_pos_basket_total' => $basket['total'],
             'ts_pos_basket_priced' => $basket['priced'],

@@ -65,14 +65,24 @@ final class PosQuoteIntegrityRepository
         return [
             $this->orderBeyondGoods(),
             $this->orderLinesDoNotSum(),
+            $this->discountNobodyAuthorized(),
+            $this->discountDoesNotMatchTheOrder(),
         ];
     }
 
     /**
-     * Something other than the goods entered the total.
+     * Something other than the goods and an authorized discount entered the
+     * total.
      *
-     * Shipping, a discount, a wrapping charge — anything the counter screen
-     * did not show and therefore did not ask the cashier to collect.
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THIS READ `total_paid <> total_products_wt` UNTIL POS-CASH-6.      │
+     * │                                                                    │
+     * │  That was right while a counter sale could only ever charge for its │
+     * │  goods, and it fired on the first discounted sale — correctly, and  │
+     * │  against a world that had changed. Widened by NAMING the discount   │
+     * │  rather than by loosening the comparison: shipping, wrapping and    │
+     * │  anything else the screen never showed still fail here.             │
+     * └────────────────────────────────────────────────────────────────────┘
      */
     private function orderBeyondGoods(): array
     {
@@ -80,8 +90,64 @@ final class PosQuoteIntegrityRepository
             'FROM `' . _DB_PREFIX_ . 'orders` o
              JOIN `' . _DB_PREFIX_ . 'ts_cart_context` c ON c.`id_cart` = o.`id_cart`
              WHERE c.`sales_channel` = \'' . pSQL(self::CHANNEL) . '\'
-               AND ABS(o.`total_paid` - o.`total_products_wt`) > ' . self::EPSILON,
+               AND ABS(o.`total_paid` - (o.`total_products_wt` - o.`total_discounts`))
+                   > ' . self::EPSILON,
             'o.`id_order`');
+    }
+
+    /**
+     * A counter sale that charged less, with nobody having said so.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THIS IS THE CHECK THAT MAKES D-5 REAL.                            │
+     * │                                                                    │
+     * │  « By authorization, no ceiling » is a rule about accountability,   │
+     * │  and a rule about accountability is worth exactly as much as the    │
+     * │  thing that notices when it was not followed. A reduction on a      │
+     * │  counter order with no row in `ts_pos_discount` is money taken off  │
+     * │  a sale that no named person authorized — which, with no ceiling,   │
+     * │  is the only failure mode left.                                     │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    private function discountNobodyAuthorized(): array
+    {
+        if (!$this->tableExists(CounterDiscountRepository::TABLE)) {
+            return $this->result('pos_counter_discount_unauthorized', self::SEVERITY_ERROR, 0, '',
+                'o.`id_order`');
+        }
+
+        return $this->count('pos_counter_discount_unauthorized', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . 'orders` o
+             JOIN `' . _DB_PREFIX_ . 'ts_cart_context` c ON c.`id_cart` = o.`id_cart`
+             WHERE c.`sales_channel` = \'' . pSQL(self::CHANNEL) . '\'
+               AND o.`total_discounts` > ' . self::EPSILON . '
+               AND NOT EXISTS (
+                   SELECT 1 FROM `' . _DB_PREFIX_ . CounterDiscountRepository::TABLE . '` d
+                    WHERE d.`id_order` = o.`id_order`)',
+            'o.`id_order`');
+    }
+
+    /**
+     * The discount recorded and the discount charged are two different
+     * figures.
+     *
+     * The row says what was decided; the order says what was taken off. One
+     * of them was edited after the fact and a reader has no way to tell
+     * which — which is precisely why this has to be visible.
+     */
+    private function discountDoesNotMatchTheOrder(): array
+    {
+        if (!$this->tableExists(CounterDiscountRepository::TABLE)) {
+            return $this->result('pos_counter_discount_does_not_match', self::SEVERITY_ERROR, 0, '',
+                'd.`id_ts_pos_discount`');
+        }
+
+        return $this->count('pos_counter_discount_does_not_match', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . CounterDiscountRepository::TABLE . '` d
+             JOIN `' . _DB_PREFIX_ . 'orders` o ON o.`id_order` = d.`id_order`
+             WHERE ABS(d.`amount` - o.`total_discounts`) > ' . self::EPSILON . '
+                OR ABS(d.`sale_before` - o.`total_products_wt`) > ' . self::EPSILON,
+            'd.`id_ts_pos_discount`');
     }
 
     /** The lines and the goods total describe two different sales. */

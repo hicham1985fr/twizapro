@@ -23937,9 +23937,9 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     sort($bc);
-    $r->assertSame(['CounterQuotePolicy.php', 'OfferSelectionPolicy.php',
-                    'SettlementPolicy.php', 'TillPolicy.php'], $bc,
-        'money arithmetic lives in four named policies and nowhere else');
+    $r->assertSame(['CounterDiscountPolicy.php', 'CounterQuotePolicy.php',
+                    'OfferSelectionPolicy.php', 'SettlementPolicy.php', 'TillPolicy.php'], $bc,
+        'money arithmetic lives in five named policies and nowhere else');
 
     /* And every newcomer obeys the same standard as the two it joined.
 
@@ -23949,7 +23949,8 @@ function (TestRunner $r) use ($moduleDir) {
        above still forbids reading `p.price`, `product_shop` or
        `wholesale_price` anywhere in this module, this file included. */
     foreach (['Till/TillPolicy.php' => 'TillPolicy',
-              'Pos/CounterQuotePolicy.php' => 'CounterQuotePolicy'] as $file => $name) {
+              'Pos/CounterQuotePolicy.php' => 'CounterQuotePolicy',
+              'Pos/CounterDiscountPolicy.php' => 'CounterDiscountPolicy'] as $file => $name) {
         $policy = strip_php_comments((string) file_get_contents(
             $moduleDir . '/src/Domain/' . $file));
 
@@ -37491,14 +37492,27 @@ function (TestRunner $r) use ($moduleDir) {
        stock — was not in the list, so the counter asked only « is somebody
        signed in » and « may this POINT sell in store ». Neither of those is
        « may THIS PERSON sell HERE ». */
-    /* POS-CASH-1 adds the fifth, `sales_point:till`. It is NAMED separately
-       so a refusal says which act it refused and so a per-operation grant has
-       a seam to use — but `permits()` still returns one boolean per pair, so
-       today one grant covers all five. The domain says so in its own words. */
+    /* POS-CASH-1 added the fifth, `sales_point:till`, and POS-CASH-6 the
+       sixth, `sales_point:discount`. Each is NAMED separately so a refusal
+       says which act it refused and so a per-operation grant has a seam to
+       use — but `permits()` still returns one boolean per pair, so today one
+       grant covers all six. The domain says so in its own words, and the
+       assertion below is what keeps it saying so. */
     $r->assertSame(
         ['sales_point:view', 'sales_point:receive_start',
-            'sales_point:receive_complete', 'sales_point:sell', 'sales_point:till'],
-        $A::operations(), 'the five operations an authorization covers');
+            'sales_point:receive_complete', 'sales_point:sell', 'sales_point:till',
+            'sales_point:discount'],
+        $A::operations(), 'the six operations an authorization covers');
+
+    /* AND THE SIXTH SEPARATES NOTHING, WHICH THE DOMAIN ADMITS IN AS MANY
+       WORDS. A reader who saw `OPERATION_DISCOUNT` and concluded that only
+       some employees may authorize a discount would be wrong, and the comment
+       that tells them otherwise is load-bearing. */
+    $authorization = (string) file_get_contents(
+        $moduleDir . '/src/Domain/SalesPoint/SalesPointAuthorization.php');
+
+    $r->assert(strpos($authorization, 'ADDING THIS OPERATION SEPARATES NOTHING') !== false,
+        'and the domain says plainly that naming one does not gate it');
 
     $r->assert($A::permits(7, 3, $A::OPERATION_TILL, true, true),
         'one grant covers the till as well');
@@ -38395,8 +38409,14 @@ function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
         $moduleDir . '/controllers/admin/AdminTsPosController.php'));
 
-    $r->assertSame(3, substr_count($controller, '$this->refuseTenders('),
-        'the early guard is asked on all three sales');
+    /* TWO NOW, NOT THREE. POS-CASH-6 moved the basket's check inline,
+       because a discount changes the figure a tender is judged against
+       and the helper cannot know about one. What matters is that all
+       three surfaces still ask the POLICY before the goods move. */
+    $r->assertSame(2, substr_count($controller, '$this->refuseTenders('),
+        'the shelf row and the kiosk list use the helper');
+    $r->assertSame(2, substr_count($controller, 'TillPolicy::refuseTenders('),
+        'and the basket asks the same policy directly, after its discount');
     $r->assertSame(1, substr_count($controller, 'private function refuseTenders('),
         'and written once');
     $r->assert(strpos($controller, 'TillPolicy::refuseTenders(') !== false,
@@ -38447,6 +38467,164 @@ function (TestRunner $r) use ($moduleDir) {
     foreach (['Cash', 'Card', 'Slip no.', 'Paid with',
               'Paid a way that never reaches the drawer',
               'More was put on a card than the sale came to. A card gives no change.'] as $string) {
+        foreach (['fr-FR', 'ar-SA'] as $locale) {
+            $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
+                . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+
+            $r->assert(strpos($xliff, 'id="' . sha1($string) . '"') !== false,
+                $locale . ' carries « ' . substr($string, 0, 26) . ' »');
+        }
+    }
+});$r->test('925. POS-CASH-6 (D-5): a discount is a name in the ledger, not a number in a policy',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  « BY AUTHORIZATION, NO CEILING. »                                 │
+       │                                                                    │
+       │  A ceiling is a number that has to be right for every article in   │
+       │  the catalogue at once, and nobody can pick one. A name is a       │
+       │  person who can be asked.                                          │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $policy = 'Twiza\Solidarity\Domain\Pos\CounterDiscountPolicy';
+
+    /* THERE IS NO CEILING, and the method that would hold one exists so that
+       adding it later is one edit rather than an archaeology exercise. */
+    $r->assertSame(null, $policy::ceiling(), 'no ceiling, by decision D-5');
+
+    /* ── FIVE REFUSALS, FIVE SENTENCES ───────────────────────────────── */
+    $cases = [
+        'not a number' => ['abc', '500', 'why', 1],
+        'nothing at all' => ['0', '500', 'why', 1],
+        'more than the sale' => ['900', '500', 'why', 1],
+        'no reason' => ['50', '500', '   ', 1],
+        'nobody authorized it' => ['50', '500', 'why', 0],
+    ];
+
+    $said = [];
+
+    foreach ($cases as $name => [$amount, $due, $reason, $who]) {
+        $why = $policy::refuse($amount, $due, $reason, $who);
+        $r->assert($why !== '', $name . ' is refused');
+        $said[] = $why;
+    }
+
+    $r->assertSame(count($said), count(array_unique($said)),
+        'and each refusal says something different');
+
+    $r->assertSame('', $policy::refuse('50', '500', 'Article abîmé', 1),
+        'a real discount is accepted');
+
+    /* THE WHOLE SALE MAY BE TAKEN OFF, because there is no ceiling — but not
+       one dirham more, because that is a refund through a door with no way
+       to pay it. */
+    $r->assertSame('', $policy::refuse('500', '500', 'Geste commercial', 1),
+        'the entire sale may be given away');
+    $r->assert($policy::refuse('500.000001', '500', 'x', 1) !== '',
+        'and not a millionth more');
+
+    $r->assertSame('450.000000', $policy::after('500', '50'), 'what is left to collect');
+    $r->assertSame('0.000000', $policy::after('500', '500'), 'and nothing, when it all went');
+
+    /* ── THE POLICY CHECKS THE NAME EXISTS; THE SERVICE CHECKS IT MEANS
+           SOMETHING ─────────────────────────────────────────────────────
+       A domain file cannot ask a database and must not pretend to. */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/CounterDiscountService.php'));
+
+    $r->assert(strpos($service, 'SalesPointAuthorization::OPERATION_DISCOUNT') !== false,
+        'the service asks for a live grant at that point');
+    $r->assert(strpos($service, '$this->access->authorize(') !== false,
+        'through the access service, never re-derived');
+
+    $domain = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Pos/CounterDiscountPolicy.php'));
+
+    $r->assert(strpos($domain, 'Db::') === false && strpos($domain, '_DB_PREFIX_') === false,
+        'and the policy touches no database');
+
+    /* ── THE LIST OF AUTHORIZERS COMES FROM THE GRANTS THEMSELVES ────── */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CounterDiscountRepository.php'));
+
+    $r->assert(strpos($repository, '`revoked_at` IS NULL') !== false,
+        'only live grants are offered as authorizers');
+    $r->assert(strpos($repository, '`active` = 1') !== false,
+        'and only employees who still work here');
+
+    /* ── PRESTASHOP TAKES THE MONEY OFF, NOT THIS MODULE ─────────────── */
+    $customer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/CounterCustomer.php'));
+
+    $r->assert(strpos($customer, 'new \CartRule()') !== false,
+        'the reduction reaches the order as a PrestaShop cart rule');
+    $r->assert(strpos($customer, '$rule->reduction_tax = 1') !== false,
+        'tax included, to match the figure the cashier took a tender against');
+
+    /* A ONE-TIME DECISION, SHAPED SO IT CANNOT BECOME A VOUCHER. */
+    $r->assert(strpos($customer, '$rule->quantity = 1') !== false
+        && strpos($customer, '$rule->quantity_per_user = 1') !== false
+        && strpos($customer, '$rule->partial_use = 0') !== false,
+        'used once, by one customer, never partially');
+    $r->assert(strpos($customer, '$rule->id_customer = (int) $cart->id_customer') !== false,
+        'and bound to the counter customer, so no shopper can find it');
+
+    /* A RULE THE CART REFUSES IS DELETED, not left in the catalogue. */
+    $r->assert(strpos($customer, '$rule->delete();') !== false,
+        'a rule the cart refuses does not survive as a usable voucher');
+
+    /* ── AND IT NEVER REACHES SETTLEMENT ─────────────────────────────
+       §4 of POS-CASH-1 worried that a discount threatens settlement's
+       independence from the sale price. It does not, and the reason is
+       structural rather than lucky. This is that reason, asserted. */
+    $settlement = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Settlement/SettlementCalculationService.php'));
+
+    foreach (['total_paid', 'total_discounts', 'cart_rule', 'total_products'] as $sale) {
+        $r->assert(strpos($settlement, $sale) === false,
+            'settlement reads no sale figure (' . $sale . ')');
+    }
+
+    $r->assert(strpos($settlement, 'unit_purchase_price') !== false,
+        'it reads what TWIZA agreed to pay the cooperative, and that alone');
+
+    /* ── TWO CHECKS, AND ONE OF THEM IS WHAT MAKES D-5 REAL ──────────── */
+    $integrity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/PosQuoteIntegrityRepository.php'));
+
+    $r->assert(strpos($integrity, 'pos_counter_discount_unauthorized') !== false,
+        'a reduction nobody authorized is an error');
+    $r->assert(strpos($integrity, 'pos_counter_discount_does_not_match') !== false,
+        'and so is one whose record and whose order disagree');
+
+    /* THE GOODS CHECK IS WIDENED BY NAMING THE DISCOUNT, not by loosening:
+       shipping and wrapping still fail it. */
+    $r->assert(strpos($integrity, 'o.`total_products_wt` - o.`total_discounts`') !== false,
+        'the goods check names the discount rather than dropping the comparison');
+
+    $diagnostics = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    foreach (['pos_counter_discount_unauthorized', 'pos_counter_discount_does_not_match'] as $key) {
+        $r->assert(strpos($diagnostics, "'" . $key . "' => '") !== false,
+            $key . ' prints a sentence rather than its key');
+    }
+
+    /* ── THE SCREEN ASKS FOR ALL THREE, OR NONE ─────────────────────── */
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/pos.tpl');
+
+    foreach (['pos_discount', 'pos_discount_reason', 'pos_discount_authorizer'] as $field) {
+        $r->assertSame(1, substr_count($template, 'name="' . $field . '"'),
+            $field . ' is asked once, on the basket');
+    }
+
+    /* AND ONLY WHERE SOMEBODY COULD AUTHORIZE ONE. Offering the boxes at a
+       counter with no grants would collect three fields and refuse them. */
+    $r->assert(strpos($template, '{if $ts_pos_authorizers|@count > 0}') !== false,
+        'and not at all where nobody holds a grant');
+
+    /* ── EVERY STRING IN BOTH LANGUAGES ─────────────────────────────── */
+    foreach (['Take off', 'Why', '— authorized by —',
+              'A discount of nothing is not a discount.',
+              'That person may not authorize a discount at this counter.'] as $string) {
         foreach (['fr-FR', 'ar-SA'] as $locale) {
             $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
                 . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');

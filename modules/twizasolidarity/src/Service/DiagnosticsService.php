@@ -647,6 +647,8 @@ class DiagnosticsService
             /* POS-CASH-2 — what the counter screen promised to collect. */
             'pos_counter_order_beyond_goods' => 'A counter order charging more than the goods the screen showed',
             'pos_counter_order_lines_do_not_sum' => 'A counter order whose lines do not add up to its own goods total',
+            'pos_counter_discount_unauthorized' => 'A counter sale charged less with nobody having authorized it',
+            'pos_counter_discount_does_not_match' => 'A discount whose recorded amount differs from what the order took off',
 
             /* P17-D5 — inventory provenance, location, channel and mode. */
             'inventory_mode_inferred_from_stock' => 'The fulfilment mode deduced from whether stock happens to be present',

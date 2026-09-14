@@ -184,7 +184,8 @@ final class CounterCustomer
     public function createOrder(
         array $lines,
         int $idSalesPoint,
-        int $idEmployee
+        int $idEmployee,
+        ?string $discount = null
     ): array {
         if ($lines === []) {
             return ['message' => 'A counter order needs at least one line.'];
@@ -256,6 +257,27 @@ final class CounterCustomer
             }
         }
 
+        /* ── THE DISCOUNT, APPLIED BY PRESTASHOP ──
+           A cart rule, because PrestaShop owns what a customer pays
+           (ADR-020): the reduction, the tax on it and `total_discounts`
+           are its arithmetic and not this module's. What this module
+           records is the DECISION — who authorized it and why —
+           in `ts_pos_discount`, beside the rule's id so the two can
+           never be told apart by guesswork later.
+
+           Applied AFTER every line and BEFORE `validateOrder`, because a
+           rule added to an empty cart reduces nothing and one added
+           afterwards reduces an order that has already been totalled. */
+        $idCartRule = 0;
+
+        if ($discount !== null && $discount !== '') {
+            $idCartRule = $this->applyDiscount($cart, $discount, $idSalesPoint);
+
+            if ($idCartRule < 1) {
+                return ['message' => 'The discount could not be applied to the counter cart.'];
+            }
+        }
+
         /* validateOrder reads the cart off the context, not the argument. */
         $context->cart = $cart;
 
@@ -322,6 +344,72 @@ final class CounterCustomer
             'id_order' => $idOrder,
             'id_cart' => (int) $cart->id,
             'total' => TillPolicy::normalise((string) $cart->getOrderTotal(true, \Cart::BOTH)),
+            /* 0 when no discount was asked for. The caller records the
+               decision against this id; absent means there was none. */
+            'id_cart_rule' => $idCartRule,
         ];
+    }
+
+    /**
+     * A cart rule for exactly this sale, used once and never again.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  NOT A VOUCHER. A COUNTER DISCOUNT IS A ONE-TIME DECISION AND  │
+     * │  THE RULE IS SHAPED TO MAKE IT IMPOSSIBLE TO BE ANYTHING ELSE. │
+     * │                                                                │
+     * │  Bound to the counter customer, quantity 1, one per user, no   │
+     * │  partial use, and a code nobody could type by accident. It     │
+     * │  cannot be reused, cannot be found by a shopper, and cannot    │
+     * │  leak into the front office.                                   │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * Returns the rule's id, or 0.
+     */
+    private function applyDiscount(\Cart $cart, string $amount, int $idSalesPoint): int
+    {
+        $now = time();
+
+        try {
+            $rule = new \CartRule();
+            $rule->id_customer = (int) $cart->id_customer;
+            $rule->date_from = date('Y-m-d H:i:s', $now - 60);
+            /* Long enough that a slow order cannot outlive it, short
+               enough that a rule left behind by a failure expires on its
+               own rather than sitting in the catalogue forever. */
+            $rule->date_to = date('Y-m-d H:i:s', $now + 3600);
+            $rule->quantity = 1;
+            $rule->quantity_per_user = 1;
+            $rule->partial_use = 0;
+            $rule->priority = 1;
+            $rule->code = 'TS-POS-' . $idSalesPoint . '-' . $now . '-' . $cart->id;
+            $rule->reduction_amount = (float) $amount;
+            /* TAX INCLUDED, to match the figure the screen showed and the
+               figure the cashier took a tender against. */
+            $rule->reduction_tax = 1;
+            $rule->reduction_currency = (int) $cart->id_currency;
+            $rule->free_shipping = 0;
+            $rule->active = 1;
+
+            foreach (\Language::getLanguages(false) as $language) {
+                $rule->name[(int) $language['id_lang']] = 'Remise au comptoir';
+            }
+
+            if (!$rule->add()) {
+                return 0;
+            }
+
+            if (!$cart->addCartRule((int) $rule->id)) {
+                /* The rule exists and the cart refused it. Deleting it is
+                   the only way this does not leave a usable voucher in the
+                   catalogue for an hour. */
+                $rule->delete();
+
+                return 0;
+            }
+
+            return (int) $rule->id;
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 }

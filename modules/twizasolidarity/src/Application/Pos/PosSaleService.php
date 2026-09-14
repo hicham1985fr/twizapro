@@ -376,7 +376,7 @@ final class PosSaleService
      * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
      */
     public function sellBasket(int $idSalesPoint, string $token, int $idEmployee,
-        array $tenders = []): array
+        array $tenders = [], ?string $discount = null): array
     {
         $this->errors = [];
         $trace = [];
@@ -440,7 +440,7 @@ final class PosSaleService
         }
 
         return $this->complete($token, (int) $context['id_ts_cart_context'],
-            $lines, $idSalesPoint, $idEmployee, $trace, $tenders);
+            $lines, $idSalesPoint, $idEmployee, $trace, $tenders, $discount);
     }
 
     /**
@@ -727,10 +727,16 @@ final class PosSaleService
         int $idSalesPoint,
         int $idEmployee,
         array $trace,
-        array $tenders = []
+        array $tenders = [],
+        /* ONLY THE BASKET CARRIES ONE. See `AdminTsPosController`: a
+           discount is asked for on the sale being BUILT, not on a shelf row
+           whose form already holds a quantity, a cash box, a card box and a
+           slip number. A cashier who must discount rings the articles into
+           the basket first, which is one press and keeps the shelf legible. */
+        ?string $discount = null
     ): array {
         /* ── 2 · PrestaShop learns a sale happened ── */
-        $order = $this->counterCustomer->createOrder($lines, $idSalesPoint, $idEmployee);
+        $order = $this->counterCustomer->createOrder($lines, $idSalesPoint, $idEmployee, $discount);
         $trace['order'] = $order;
 
         if (empty($order['id_order'])) {

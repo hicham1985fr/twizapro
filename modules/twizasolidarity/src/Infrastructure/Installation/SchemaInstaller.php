@@ -172,6 +172,7 @@ class SchemaInstaller
         'ts_till_session',
         'ts_till_movement',
         'ts_till_tender',
+        'ts_pos_discount',
     ];
 
     /**
@@ -317,6 +318,7 @@ class SchemaInstaller
         'ts_till_session',
         'ts_till_movement',
         'ts_till_tender',
+        'ts_pos_discount',
     ];
 
     /**
@@ -556,6 +558,11 @@ class SchemaInstaller
            ones reach the drawer. */
         '37' => [
             'ts_till_tender',
+        ],
+        /* POS-CASH-6 (D-5). Who decided, and why. The cart rule makes
+           the order charge less; this makes it attributable. */
+        '38' => [
+            'ts_pos_discount',
         ],
     ];
 

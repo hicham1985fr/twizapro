@@ -94,12 +94,34 @@ final class SalesPointAuthorization
      */
     public const OPERATION_TILL = 'sales_point:till';
 
+    /**
+     * Taking money off a sale (POS-CASH-6, owner decision D-5).
+     *
+     * ┌────────────────────────────────────────────────────────────┐
+     * │  SAYING THIS PLAINLY, BECAUSE THE NAME INVITES THE WRONG   │
+     * │  CONCLUSION: ADDING THIS OPERATION SEPARATES NOTHING.      │
+     * │                                                            │
+     * │  `permits()` returns ONE boolean per (employee, point).    │
+     * │  A grant covers every operation in this list, so anybody   │
+     * │  who may stand at a counter may also authorize a discount  │
+     * │  there. That is decision D-3 still open, not an oversight  │
+     * │  here, and separating them is a change to the MODEL.       │
+     * │                                                            │
+     * │  What D-5 actually buys is different and is real: the      │
+     * │  authorizer has to be NAMED, has to hold a live grant at   │
+     * │  that point, and is written into the ledger beside the     │
+     * │  amount and the reason. A cashier at a one-person counter  │
+     * │  can authorize their own discount — and the row says so.   │
+     * └────────────────────────────────────────────────────────────┘
+     */
+    public const OPERATION_DISCOUNT = 'sales_point:discount';
+
     /** @return string[] */
     public static function operations(): array
     {
         return [self::OPERATION_VIEW, self::OPERATION_RECEIVE_START,
             self::OPERATION_RECEIVE_COMPLETE, self::OPERATION_SELL,
-            self::OPERATION_TILL];
+            self::OPERATION_TILL, self::OPERATION_DISCOUNT];
     }
 
     public static function isOperation(?string $operation): bool
