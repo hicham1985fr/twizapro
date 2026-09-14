@@ -153,12 +153,23 @@
 										{* The sign lives in the TYPE and in this arrow, never in
 										   the figure. A column where some rows must be subtracted
 										   is a column nobody can add up. *}
-										<small class="text-muted">{if $total.inward}{l s='into the drawer' d='Modules.Twizasolidarity.Admin'}{else}{l s='out of the drawer' d='Modules.Twizasolidarity.Admin'}{/if}</small>
+										{* THE DIRECTION OF THE MOVEMENT, NOT A CLAIM ABOUT THE
+										   DRAWER. This read « into the drawer » until D-4, and a
+										   sale of 500 paid 200 by card put 300 in the drawer —
+										   so the old wording was a sentence the row could not
+										   support. The card is deducted on its own line below. *}
+										<small class="text-muted">{if $total.inward}{l s='sold' d='Modules.Twizasolidarity.Admin'}{else}{l s='given back' d='Modules.Twizasolidarity.Admin'}{/if}</small>
 									</td>
 									<td class="ts-till-money">{displayPrice price=$total.total currency=$ts_till_currency->id}</td>
 								</tr>
 							{/if}
 						{/foreach}
+						{if $ts_till_report.not_in_drawer > 0}
+							<tr>
+								<td>{l s='Paid a way that never reaches the drawer' d='Modules.Twizasolidarity.Admin'}</td>
+								<td class="ts-till-money">− {displayPrice price=$ts_till_report.not_in_drawer currency=$ts_till_currency->id}</td>
+							</tr>
+						{/if}
 						<tr class="ts-till-expected">
 							<td><strong>{l s='Should be in the drawer' d='Modules.Twizasolidarity.Admin'}</strong></td>
 							<td class="ts-till-money"><strong>{displayPrice price=$ts_till_report.expected currency=$ts_till_currency->id}</strong></td>
@@ -196,6 +207,37 @@
 					</tbody>
 				</table>
 
+				{* ── WHAT THE SESSION TOOK, AND WHAT OF IT IS CASH ──
+				   A day's takings and a day's cash are two different numbers
+				   the moment a card is accepted. Printing one of them twice is
+				   how a report loses the reader's trust in both. *}
+				<table class="table ts-till-figures ts-till-taken">
+					<tbody>
+						{foreach from=$ts_till_report.taken.by_method key=method item=taken}
+							{if $taken.count > 0}
+								<tr>
+									<td>
+										{if isset($ts_till_methods[$method])}{$ts_till_methods[$method]|escape:'html':'UTF-8'}{else}<code>{$method|escape:'html':'UTF-8'}</code>{/if}
+										<span class="badge">{$taken.count|intval}</span>
+										<small class="text-muted">{if $taken.in_drawer}{l s='into the drawer' d='Modules.Twizasolidarity.Admin'}{else}{l s='never touches the drawer' d='Modules.Twizasolidarity.Admin'}{/if}</small>
+									</td>
+									<td class="ts-till-money">{displayPrice price=$taken.total currency=$ts_till_currency->id}</td>
+								</tr>
+							{/if}
+						{/foreach}
+						{if $ts_till_report.taken.legacy.count > 0}
+							<tr>
+								<td>
+									{l s='Recorded before the counter asked how' d='Modules.Twizasolidarity.Admin'}
+									<span class="badge">{$ts_till_report.taken.legacy.count|intval}</span>
+									<small class="text-muted">{l s='counted as cash, which is what they were' d='Modules.Twizasolidarity.Admin'}</small>
+								</td>
+								<td class="ts-till-money">{displayPrice price=$ts_till_report.taken.legacy.total currency=$ts_till_currency->id}</td>
+							</tr>
+						{/if}
+					</tbody>
+				</table>
+
 				{* ── THE AUDIT LINE ──
 				   Silent when the two agree, because a report that announced
 				   « nothing was tampered with » on every page would teach its
@@ -227,6 +269,7 @@
 							<th class="ts-till-money">{l s='Amount' d='Modules.Twizasolidarity.Admin'}</th>
 							<th class="ts-till-money">{l s='Handed over' d='Modules.Twizasolidarity.Admin'}</th>
 							<th class="ts-till-money">{l s='Change given' d='Modules.Twizasolidarity.Admin'}</th>
+							<th>{l s='Paid with' d='Modules.Twizasolidarity.Admin'}</th>
 							<th>{l s='Recorded by' d='Modules.Twizasolidarity.Admin'}</th>
 						</tr></thead>
 						<tbody>
@@ -265,6 +308,23 @@
 										{if $movement.change_amount !== null}
 											{displayPrice price=$movement.change_amount currency=$ts_till_currency->id}
 										{else}<span class="text-muted">—</span>{/if}
+									</td>
+									<td class="ts-till-paid">
+										{* ── ABSENT, NOT « CASH » ──
+										   A movement written before D-4 has no parts. It WAS
+										   cash — the totals below count it as such and say how
+										   many — but printing « cash » on the row would turn an
+										   assumption into a record. *}
+										{if $movement.tenders|@count == 0}
+											<span class="text-muted">—</span>
+										{else}
+											{foreach from=$movement.tenders item=part name=parts}
+												{if !$smarty.foreach.parts.first}<br>{/if}
+												{if isset($ts_till_methods[$part.payment_method])}{$ts_till_methods[$part.payment_method]|escape:'html':'UTF-8'}{else}<code>{$part.payment_method|escape:'html':'UTF-8'}</code>{/if}
+												{displayPrice price=$part.amount currency=$ts_till_currency->id}
+												{if $part.reference}<br><small class="text-muted"><code>{$part.reference|escape:'html':'UTF-8'}</code></small>{/if}
+											{/foreach}
+										{/if}
 									</td>
 									<td>{if $movement.recorded_by}{$movement.recorded_by|escape:'html':'UTF-8'}{else}<span class="text-muted">#{$movement.recorded_by_employee|intval}</span>{/if}</td>
 								</tr>

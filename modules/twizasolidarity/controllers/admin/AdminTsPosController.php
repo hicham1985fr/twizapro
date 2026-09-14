@@ -44,6 +44,7 @@ use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Pos\CounterQuote;
 use Twiza\Solidarity\Application\Pos\PosSaleService;
 use Twiza\Solidarity\Application\Till\TillSessionService;
+use Twiza\Solidarity\Domain\Till\PaymentMethod;
 use Twiza\Solidarity\Domain\Till\TillPolicy;
 use Twiza\Solidarity\Domain\Fulfillment\FulfillmentStatus;
 use Twiza\Solidarity\Domain\SalesPoint\PointType;
@@ -170,18 +171,50 @@ class AdminTsPosController extends ModuleAdminController
      * └──────────────────────────────────────────────────────────────────┘
      */
     /**
-     * What the customer handed over, or nothing.
+     * The parts the customer paid with — cash, card, or both.
      *
-     * ABSENT AND ZERO STAY DISTINCT. A cashier who types nothing has not said
-     * the customer gave zero — they have said nothing, and the movement
-     * records no tender rather than a tender of 0.000000. Returning '' here
-     * and letting the service read it as null is what keeps that true.
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  AN EMPTY BOX IS NOT A TENDER OF ZERO.                           │
+     * │                                                                  │
+     * │  A cashier who types nothing has not said the customer gave      │
+     * │  nothing; they have said nothing. So an empty field produces NO  │
+     * │  part, and a sale with no parts at all records no tender rather  │
+     * │  than a tender of 0.000000 — which is what every sale rung       │
+     * │  before D-4 did, and those rows stay legal.                      │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * THE CONTROLLER PARSES. `TillPolicy::refuseTenders()` DECIDES. Nothing
+     * here checks that the parts cover the price, that a card was not
+     * overpaid, or that a method is real — a second copy of those rules
+     * would drift from the first.
+     *
+     * @return array<int, array{method: string, amount: string, reference?: string}>
      */
-    private function postedTender(): ?string
+    private function postedTenders(): array
     {
-        $tender = trim((string) Tools::getValue('pos_tender', ''));
+        $tenders = [];
 
-        return $tender === '' ? null : $tender;
+        $cash = trim((string) Tools::getValue('pos_tender_cash', ''));
+
+        if ($cash !== '') {
+            $tenders[] = ['method' => PaymentMethod::CASH, 'amount' => $cash];
+        }
+
+        $card = trim((string) Tools::getValue('pos_tender_card', ''));
+
+        if ($card !== '') {
+            $tenders[] = [
+                'method' => PaymentMethod::CARD,
+                'amount' => $card,
+                /* Typed off the terminal's slip. Unverifiable here — nothing
+                   in this module talks to a gateway — and recorded anyway,
+                   because it is the only string that lets a person match this
+                   sale against a terminal's end-of-day list. */
+                'reference' => trim((string) Tools::getValue('pos_tender_reference', '')),
+            ];
+        }
+
+        return $tenders;
     }
 
     private function processTsTillOpen(): void
@@ -327,8 +360,70 @@ class AdminTsPosController extends ModuleAdminController
         return $locale->formatPrice((float) $amount, $iso);
     }
 
+    /**
+     * Is this what the customer handed over a possible payment for this sale?
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  ASKED BEFORE THE GOODS MOVE, AND ASKED AGAIN AFTERWARDS.        │
+     * │                                                                  │
+     * │  `TillSessionService::recordSale()` validates the tenders too,   │
+     * │  and it is the authority — but it runs AFTER the handover, by    │
+     * │  design: a drawer must never undo a sale whose goods are already │
+     * │  across the counter (D-2).                                       │
+     * │                                                                  │
+     * │  Which meant a cashier who typed 600 on a card for a 500 sale    │
+     * │  got a completed sale, no warning, and an order that shows up on │
+     * │  the Z report as counted by no drawer. That is honest and it is  │
+     * │  useless: nothing had moved yet when they made the mistake.      │
+     * │                                                                  │
+     * │  So the question is asked HERE first, against the quote, while   │
+     * │  refusing still costs nothing. The rule is not copied — both     │
+     * │  calls go to `TillPolicy::refuseTenders()`.                      │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * Silent when no drawer is open: there is no tender box on the screen in
+     * that case, so there is nothing to have got wrong.
+     *
+     * @param array<int, array<string, mixed>> $lines
+     * @param array<int, array{method: string, amount: string}> $tenders
+     *
+     * @return string '' when it is sound, otherwise why not
+     */
+    private function refuseTenders(array $lines, int $idSalesPoint, array $tenders): string
+    {
+        if ($tenders === []) {
+            return '';
+        }
+
+        $quote = $this->quote($lines, $idSalesPoint);
+
+        /* A QUOTE THAT COULD NOT PRICE EVERY LINE MAY NOT REFUSE ANYTHING.
+           Its total is short by whatever it could not price, so it would
+           reject tenders that in fact cover the sale. The authority after the
+           handover still has the real total. */
+        if (empty($quote['priced'])) {
+            return '';
+        }
+
+        return TillPolicy::refuseTenders($tenders, (string) $quote['total']);
+    }
+
     private function processTsPosSale(): void
     {
+        $tenders = $this->postedTenders();
+
+        $why = $this->refuseTenders([[
+            'id_product' => (int) Tools::getValue('pos_id_product'),
+            'id_product_attribute' => (int) Tools::getValue('pos_id_product_attribute'),
+            'quantity' => max(1, (int) Tools::getValue('pos_quantity', 1)),
+        ]], (int) Tools::getValue('pos_id_sales_point'), $tenders);
+
+        if ($why !== '') {
+            $this->errors[] = $this->module->t($why);
+
+            return;
+        }
+
         $service = new PosSaleService();
 
         $result = $service->sell(
@@ -337,7 +432,7 @@ class AdminTsPosController extends ModuleAdminController
             (int) Tools::getValue('pos_id_product_attribute'),
             (int) Tools::getValue('pos_quantity', 1),
             $this->employeeId(),
-            $this->postedTender()
+            $tenders
         );
 
         if (empty($result['ok'])) {
@@ -379,12 +474,28 @@ class AdminTsPosController extends ModuleAdminController
     private function processTsPosList(): void
     {
         $service = new PosSaleService();
+        $idSalesPoint = (int) Tools::getValue('pos_id_sales_point');
+        $code = (string) Tools::getValue('pos_code', '');
+        $tenders = $this->postedTenders();
+
+        /* Priced from the SAME read the preview used — `findList()` is what
+           the sale itself calls — so the figure the cashier was shown and the
+           figure their tender is judged against cannot be two things. */
+        $list = $service->findList($code, $idSalesPoint);
+        $why = $this->refuseTenders(
+            empty($list['ok']) ? [] : (array) $list['lines'], $idSalesPoint, $tenders);
+
+        if ($why !== '') {
+            $this->errors[] = $this->module->t($why);
+
+            return;
+        }
 
         $result = $service->sellList(
-            (int) Tools::getValue('pos_id_sales_point'),
-            (string) Tools::getValue('pos_code', ''),
+            $idSalesPoint,
+            $code,
             $this->employeeId(),
-            $this->postedTender()
+            $tenders
         );
 
         if (empty($result['ok'])) {
@@ -452,11 +563,24 @@ class AdminTsPosController extends ModuleAdminController
     /** Ring up everything in it. */
     private function processTsPosBasket(): void
     {
-        $result = (new PosSaleService())->sellBasket(
-            (int) Tools::getValue('pos_id_sales_point'),
+        $service = new PosSaleService();
+        $idSalesPoint = (int) Tools::getValue('pos_id_sales_point');
+        $tenders = $this->postedTenders();
+
+        $why = $this->refuseTenders(
+            $service->basketLines($this->basketToken()), $idSalesPoint, $tenders);
+
+        if ($why !== '') {
+            $this->errors[] = $this->module->t($why);
+
+            return;
+        }
+
+        $result = $service->sellBasket(
+            $idSalesPoint,
             $this->basketToken(),
             $this->employeeId(),
-            $this->postedTender()
+            $tenders
         );
 
         if (empty($result['ok'])) {

@@ -3282,7 +3282,10 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_movement` (
   `amount` DECIMAL(20,6) NOT NULL,
   `tender_amount` DECIMAL(20,6) NULL DEFAULT NULL,
   `change_amount` DECIMAL(20,6) NULL DEFAULT NULL,
-  `payment_method` VARCHAR(32) NOT NULL DEFAULT 'cash',
+  `cash_amount` DECIMAL(20,6) NULL DEFAULT NULL,
+  -- NULL when the sale had SEVERAL tenders: no single method describes it,
+  -- and `ts_till_tender` is where the answer is. Absent is not 'cash'.
+  `payment_method` VARCHAR(32) NULL DEFAULT NULL,
   `id_order` INT UNSIGNED NULL DEFAULT NULL,
   `recorded_by_employee` INT UNSIGNED NOT NULL,
   `occurred_at` DATETIME NOT NULL,
@@ -3294,4 +3297,23 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_movement` (
   KEY `idx_ts_till_movement_session` (`id_ts_till_session`),
   KEY `idx_ts_till_movement_order` (`id_order`),
   KEY `idx_ts_till_movement_type` (`movement_type`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+-- POS-CASH-5 (schema 37): the parts one sale was paid with.
+-- ONE ROW PER TENDER. « Mixed » is not a payment method — it is a count
+-- of these. The movement above stays one row carrying the sale's amount;
+-- these say how it was paid, and only the cash ones reach the drawer.
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_till_tender` (
+  `id_ts_till_tender` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_till_movement` INT UNSIGNED NOT NULL,
+  `payment_method` VARCHAR(32) NOT NULL,
+  `amount` DECIMAL(20,6) NOT NULL,
+  -- Typed by hand off the terminal's slip, and UNVERIFIABLE by this
+  -- module: nothing here talks to a gateway. It is evidence for a person
+  -- matching a sale against an end-of-day list, never proof money arrived.
+  `reference` VARCHAR(64) NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_till_tender`),
+  KEY `idx_ts_till_tender_movement` (`id_ts_till_movement`),
+  KEY `idx_ts_till_tender_method` (`payment_method`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

@@ -80,7 +80,20 @@ final class TillPolicy
 
         foreach ($movements as $movement) {
             $type = (string) ($movement['type'] ?? '');
-            $amount = self::normalise((string) ($movement['amount'] ?? '0'));
+
+            /* ── WHAT REACHED THE DRAWER, NOT WHAT WAS SOLD ──
+               This read `amount` until D-4, and that was right while every
+               sale was cash. It is wrong the instant a card is accepted:
+               that money settles into a bank days later and never touches
+               the counter.
+
+               `cash` is NULL on every movement written before 1.29.0, and
+               those were all cash — so absent falls back to the amount,
+               which is exactly what the old rule computed. Absent is not
+               zero here: zero would say « this sale put nothing in the
+               drawer », which of a legacy row is false. */
+            $cash = $movement['cash'] ?? null;
+            $amount = self::normalise((string) ($cash ?? ($movement['amount'] ?? '0')));
 
             if (TillMovementType::isInward($type)) {
                 $total = bcadd($total, $amount, self::SCALE);
@@ -208,6 +221,119 @@ final class TillPolicy
     public static function changeDue(string $tender, string $due): string
     {
         return bcsub(self::normalise($tender), self::normalise($due), self::SCALE);
+    }
+
+    /**
+     * The total of a set of tenders.
+     *
+     * @param array<int, array{method: string, amount: string}> $tenders
+     */
+    public static function tendered(array $tenders): string
+    {
+        $total = self::normalise('0');
+
+        foreach ($tenders as $tender) {
+            $total = bcadd($total, self::normalise((string) ($tender['amount'] ?? '0')), self::SCALE);
+        }
+
+        return $total;
+    }
+
+    /**
+     * The part of a set of tenders that physically entered the drawer.
+     *
+     * THE GENERAL RULE, of which the cash-only case is a special case:
+     *
+     *     cash into the drawer = cash tendered − change given
+     *
+     * A sale of 35 with 50 handed over and 15 back gives 35 — exactly
+     * what this module computed before D-4. A sale of 100 paid 40 by card
+     * and 100 in cash gives 60, which the old rule got wrong by 40.
+     *
+     * The change comes OUT OF THE CASH, always: a terminal does not give
+     * change, so every dirham handed back was handed back from the drawer.
+     *
+     * @param array<int, array{method: string, amount: string}> $tenders
+     */
+    public static function cashPortion(array $tenders, string $change): string
+    {
+        $cash = self::normalise('0');
+
+        foreach ($tenders as $tender) {
+            if (!PaymentMethod::entersTheDrawer((string) ($tender['method'] ?? ''))) {
+                continue;
+            }
+
+            $cash = bcadd($cash, self::normalise((string) ($tender['amount'] ?? '0')), self::SCALE);
+        }
+
+        $portion = bcsub($cash, self::normalise($change), self::SCALE);
+
+        /* A NEGATIVE PORTION IS NOT A DRAWER FIGURE. It means more was
+           given back than came in as cash, which no honest handover
+           produces — `refuseTenders()` refuses that case before a row
+           is ever written. Returning it as a negative would let one bad
+           tender quietly subtract from a day's takings. */
+        return bccomp($portion, '0', self::SCALE) < 0 ? self::normalise('0') : $portion;
+    }
+
+    /**
+     * Is this set of tenders one a counter could have taken for this sale?
+     *
+     * Three conditions, and each rejects a different lie:
+     *
+     *   · every part is a real method and a countable amount;
+     *   · no CARD part exceeds the amount due — a terminal does not hand
+     *     over more money than the sale, and change on a card is a drawer
+     *     paying out money it never received;
+     *   · the parts together cover the price.
+     *
+     * @param array<int, array{method: string, amount: string}> $tenders
+     *
+     * @return string '' when it is sound, otherwise why not
+     */
+    public static function refuseTenders(array $tenders, string $due): string
+    {
+        if ($tenders === []) {
+            return 'A sale taken with no tender at all.';
+        }
+
+        $cardTotal = self::normalise('0');
+
+        foreach ($tenders as $tender) {
+            $method = (string) ($tender['method'] ?? '');
+            $amount = (string) ($tender['amount'] ?? '');
+
+            if (!PaymentMethod::isValid($method)) {
+                return 'A tender paid a way this counter does not know.';
+            }
+
+            if (!self::isCountable($amount) || bccomp(self::normalise($amount), '0', self::SCALE) === 0) {
+                return 'A tender of nothing, or of something that is not an amount.';
+            }
+
+            if (!PaymentMethod::mayOverpay($method)) {
+                $cardTotal = bcadd($cardTotal, self::normalise($amount), self::SCALE);
+            }
+        }
+
+        if (bccomp($cardTotal, self::normalise($due), self::SCALE) > 0) {
+            return 'More was put on a card than the sale came to. A card gives no change.';
+        }
+
+        if (bccomp(self::tendered($tenders), self::normalise($due), self::SCALE) < 0) {
+            return 'What was handed over does not cover the price.';
+        }
+
+        return '';
+    }
+
+    /** What goes back across the counter for a set of tenders. */
+    public static function changeFrom(array $tenders, string $due): string
+    {
+        $change = bcsub(self::tendered($tenders), self::normalise($due), self::SCALE);
+
+        return bccomp($change, '0', self::SCALE) < 0 ? self::normalise('0') : $change;
     }
 
     /**

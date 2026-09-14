@@ -33,6 +33,7 @@
  */
 
 use Twiza\Solidarity\Application\Till\TillSessionService;
+use Twiza\Solidarity\Domain\Till\PaymentMethod;
 use Twiza\Solidarity\Domain\Till\TillMovementType;
 use Twiza\Solidarity\Domain\Till\TillPolicy;
 use Twiza\Solidarity\Domain\Till\TillSessionStatus;
@@ -184,6 +185,11 @@ class AdminTsTillController extends ModuleAdminController
             'ts_till_types' => array_map(function (string $label): string {
                 return $this->module->t($label);
             }, TillMovementType::labels()),
+            /* « Mixed » is not among these, deliberately: a sale paid two
+               ways shows two rows, which is what it is. */
+            'ts_till_methods' => array_map(function (string $label): string {
+                return $this->module->t($label);
+            }, PaymentMethod::labels()),
             'ts_till_currency' => $this->context->currency,
             /* The token comes from the controller, not `$smarty.get`: a GET
                form's action query string is discarded by the browser, so the

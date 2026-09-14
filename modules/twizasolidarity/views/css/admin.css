@@ -527,3 +527,27 @@
 
 .ts-admin .ts-till-uncounted { border: 1px dashed #e0b184; }
 .ts-admin .ts-till-uncounted > .panel-heading { background: #fdf6ee; color: #8a5a22; }
+
+/* ── POS-CASH-5: a sale may be paid two ways ──────────────────────────
+   Three boxes where there was one. Grouped so they read as one question
+   — « how was this paid » — rather than three unrelated fields, and kept
+   narrow so a counter row does not wrap. */
+.ts-admin .ts-pos-tenders {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	margin-inline-end: 8px;
+}
+
+.ts-admin .ts-pos-tenders .ts-pos-tender { width: 6.5rem; }
+.ts-admin .ts-pos-reference { width: 7.5rem; }
+
+/* The slip number is evidence for a person, not a figure: it does not get
+   the tabular-number treatment the money boxes have. */
+.ts-admin .ts-pos-reference { font-variant-numeric: normal; }
+
+/* The methods one sale was paid with, stacked: a mixed sale is two lines
+   because it is two tenders, and the slip number sits under its card. */
+.ts-admin .ts-till-paid { white-space: nowrap; line-height: 1.5; }
+.ts-admin .ts-till-paid code { font-size: 11px; }
+.ts-admin .ts-till-taken { margin-top: 4px; }

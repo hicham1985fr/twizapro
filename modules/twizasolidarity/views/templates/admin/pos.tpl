@@ -232,9 +232,18 @@
 						<input type="hidden" name="pos_id_sales_point" value="{$ts_pos_point|intval}">
 						<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
 						{if $ts_till.open}<span class="ts-pos-due-inline">{l s='To collect' d='Modules.Twizasolidarity.Admin'} <strong>{displayPrice price=$ts_pos_basket_total currency=$ts_pos_currency->id}</strong></span>
-										<input type="text" name="pos_tender" class="form-control ts-pos-tender"
-										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
-										       title="{l s='What the customer gave you. Leave empty if you are not recording it.' d='Modules.Twizasolidarity.Admin'}">{/if}
+										<span class="ts-pos-tenders">
+										       <input type="text" name="pos_tender_cash" class="form-control ts-pos-tender"
+										              inputmode="decimal" placeholder="{l s='Cash' d='Modules.Twizasolidarity.Admin'}"
+										              title="{l s='Cash the customer handed you. Leave empty if none.' d='Modules.Twizasolidarity.Admin'}">
+										       <input type="text" name="pos_tender_card" class="form-control ts-pos-tender"
+										              inputmode="decimal" placeholder="{l s='Card' d='Modules.Twizasolidarity.Admin'}"
+										              title="{l s='Put on a card. A card gives no change, so it may not exceed the amount due.' d='Modules.Twizasolidarity.Admin'}">
+										       <input type="text" name="pos_tender_reference" class="form-control ts-pos-reference"
+										              placeholder="{l s='Slip no.' d='Modules.Twizasolidarity.Admin'}"
+										              autocomplete="off" spellcheck="false"
+										              title="{l s='From the terminal\'s own slip. Nothing here checks it — it is what lets a person match this sale against the terminal\'s end-of-day list.' d='Modules.Twizasolidarity.Admin'}">
+										       </span>{/if}
 										<button type="submit" name="submitTsPosBasket" class="btn btn-primary">
 							<i class="icon-check"></i> {l s='Complete this sale' d='Modules.Twizasolidarity.Admin'}
 						</button>
@@ -313,9 +322,18 @@
 							<input type="hidden" name="pos_code" value="{$ts_pos_list.code|escape:'html':'UTF-8'}">
 							<input type="hidden" name="pos_point" value="{$ts_pos_point|intval}">
 							{if $ts_till.open}<span class="ts-pos-due-inline">{l s='To collect' d='Modules.Twizasolidarity.Admin'} <strong>{displayPrice price=$ts_pos_list.total currency=$ts_pos_currency->id}</strong></span>
-										<input type="text" name="pos_tender" class="form-control ts-pos-tender"
-										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
-										       title="{l s='What the customer gave you. Leave empty if you are not recording it.' d='Modules.Twizasolidarity.Admin'}">{/if}
+										<span class="ts-pos-tenders">
+										       <input type="text" name="pos_tender_cash" class="form-control ts-pos-tender"
+										              inputmode="decimal" placeholder="{l s='Cash' d='Modules.Twizasolidarity.Admin'}"
+										              title="{l s='Cash the customer handed you. Leave empty if none.' d='Modules.Twizasolidarity.Admin'}">
+										       <input type="text" name="pos_tender_card" class="form-control ts-pos-tender"
+										              inputmode="decimal" placeholder="{l s='Card' d='Modules.Twizasolidarity.Admin'}"
+										              title="{l s='Put on a card. A card gives no change, so it may not exceed the amount due.' d='Modules.Twizasolidarity.Admin'}">
+										       <input type="text" name="pos_tender_reference" class="form-control ts-pos-reference"
+										              placeholder="{l s='Slip no.' d='Modules.Twizasolidarity.Admin'}"
+										              autocomplete="off" spellcheck="false"
+										              title="{l s='From the terminal\'s own slip. Nothing here checks it — it is what lets a person match this sale against the terminal\'s end-of-day list.' d='Modules.Twizasolidarity.Admin'}">
+										       </span>{/if}
 										<button type="submit" name="submitTsPosList" class="btn btn-primary">
 								<i class="icon-check"></i> {l s='Serve this list' d='Modules.Twizasolidarity.Admin'}
 							</button>
@@ -434,9 +452,18 @@
 										   common case and making it two would be a tax on every
 										   sale to serve the rarer one. « + » opens a basket for
 										   the customer who wants three things. *}
-										{if $ts_till.open}<input type="text" name="pos_tender" class="form-control ts-pos-tender"
-										       inputmode="decimal" placeholder="{l s='Handed over' d='Modules.Twizasolidarity.Admin'}"
-										       title="{l s='What the customer gave you. Leave empty if you are not recording it. The price beside this row is for one — multiply it by the quantity you are selling.' d='Modules.Twizasolidarity.Admin'}">{/if}
+										{if $ts_till.open}<span class="ts-pos-tenders">
+										       <input type="text" name="pos_tender_cash" class="form-control ts-pos-tender"
+										              inputmode="decimal" placeholder="{l s='Cash' d='Modules.Twizasolidarity.Admin'}"
+										              title="{l s='Cash the customer handed you. The price beside this row is for one — multiply it by the quantity you are selling.' d='Modules.Twizasolidarity.Admin'}">
+										       <input type="text" name="pos_tender_card" class="form-control ts-pos-tender"
+										              inputmode="decimal" placeholder="{l s='Card' d='Modules.Twizasolidarity.Admin'}"
+										              title="{l s='Put on a card. A card gives no change, so it may not exceed the amount due.' d='Modules.Twizasolidarity.Admin'}">
+										       <input type="text" name="pos_tender_reference" class="form-control ts-pos-reference"
+										              placeholder="{l s='Slip no.' d='Modules.Twizasolidarity.Admin'}"
+										              autocomplete="off" spellcheck="false"
+										              title="{l s='From the terminal\'s own slip. Nothing here checks it — it is what lets a person match this sale against the terminal\'s end-of-day list.' d='Modules.Twizasolidarity.Admin'}">
+										       </span>{/if}
 										<button type="submit" name="submitTsPosSale" class="btn btn-primary">
 											<i class="icon-check"></i> {l s='Sell' d='Modules.Twizasolidarity.Admin'}
 										</button>

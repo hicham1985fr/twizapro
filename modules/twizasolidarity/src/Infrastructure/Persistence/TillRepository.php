@@ -27,6 +27,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Till\PaymentMethod;
 use Twiza\Solidarity\Domain\Till\TillMovementType;
 use Twiza\Solidarity\Domain\Till\TillPolicy;
 use Twiza\Solidarity\Domain\Till\TillSessionStatus;
@@ -35,6 +36,7 @@ final class TillRepository
 {
     public const SESSION_TABLE = 'ts_till_session';
     public const MOVEMENT_TABLE = 'ts_till_movement';
+    public const TENDER_TABLE = 'ts_till_tender';
 
     /** @var \Db */
     private $db;
@@ -317,7 +319,9 @@ final class TillRepository
         ?string $tender = null,
         ?string $change = null,
         string $method = 'cash',
-        string $note = ''
+        string $note = '',
+        ?string $cash = null,
+        array $tenders = []
     ): int {
         if ($sessionId < 1 || $employeeId < 1 || $operationKey === '') {
             return 0;
@@ -355,13 +359,115 @@ final class TillRepository
             $fields['change_amount'] = pSQL(TillPolicy::normalise($change));
         }
 
+        /* WHAT OF THIS SALE REACHED THE DRAWER. Null on a movement that
+           predates D-4, and `TillPolicy::expectedAmount()` falls back to
+           the amount for those — which is what they were. Writing the
+           amount here instead would make a legacy row indistinguishable
+           from one a counter computed. */
+        if ($cash !== null) {
+            $fields['cash_amount'] = pSQL(TillPolicy::normalise($cash));
+        }
+
         if ($note !== '') {
             $fields['note'] = pSQL($note);
         }
 
         $ok = $this->db->insert(self::MOVEMENT_TABLE, $fields, false, true, \Db::INSERT_IGNORE);
 
-        return $ok ? (int) $this->db->Insert_ID() : 0;
+        if (!$ok) {
+            return 0;
+        }
+
+        $id = (int) $this->db->Insert_ID();
+
+        /* ── THE PARTS, AFTER THE MOVEMENT AND KEYED TO IT ──
+           Written only when the movement was, so a refused INSERT IGNORE
+           (a retried sale) leaves no orphan parts behind. A second
+           attempt finds the first movement by its operation key and never
+           reaches here. */
+        if ($id > 0 && $tenders !== []) {
+            $this->recordTenders($id, $tenders);
+        }
+
+        return $id;
+    }
+
+    /**
+     * The parts one payment was made of.
+     *
+     * @param array<int, array{method: string, amount: string, reference?: string}> $tenders
+     */
+    public function recordTenders(int $movementId, array $tenders): int
+    {
+        if ($movementId < 1) {
+            return 0;
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $written = 0;
+
+        foreach ($tenders as $tender) {
+            $method = (string) ($tender['method'] ?? '');
+
+            if (!PaymentMethod::isValid($method)) {
+                continue;
+            }
+
+            $fields = [
+                'id_ts_till_movement' => $movementId,
+                'payment_method' => pSQL($method),
+                'amount' => pSQL(TillPolicy::normalise((string) ($tender['amount'] ?? '0'))),
+                'created_at' => pSQL($now),
+            ];
+
+            /* ABSENT, not ''. A cash tender has no reference to give and
+               an empty string would read as « a reference nobody typed »,
+               which is a different fact about a card. */
+            $reference = trim((string) ($tender['reference'] ?? ''));
+
+            if ($reference !== '' && PaymentMethod::carriesReference($method)) {
+                $fields['reference'] = pSQL($reference);
+            }
+
+            if ($this->db->insert(self::TENDER_TABLE, $fields)) {
+                ++$written;
+            }
+        }
+
+        return $written;
+    }
+
+    /**
+     * The parts of one movement, or of many at once.
+     *
+     * @param array<int, int> $movementIds
+     *
+     * @return array<int, array<int, array<string, mixed>>> keyed by movement id
+     */
+    public function tendersFor(array $movementIds): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $movementIds)));
+        $ids = array_values(array_filter($ids, static function (int $id): bool {
+            return $id > 0;
+        }));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT * FROM `' . _DB_PREFIX_ . self::TENDER_TABLE . '`
+              WHERE `id_ts_till_movement` IN (' . implode(', ', $ids) . ')
+              ORDER BY `id_ts_till_tender` ASC'
+        );
+
+        $byMovement = [];
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $byMovement[(int) $row['id_ts_till_movement']][] = $row;
+        }
+
+        return $byMovement;
     }
 
     /* ── counting, for screens and diagnostics ────────────────────────── */

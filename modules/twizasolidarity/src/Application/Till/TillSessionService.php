@@ -37,6 +37,7 @@ namespace Twiza\Solidarity\Application\Till;
 
 use Twiza\Solidarity\Application\SalesPoint\SalesPointAccessService;
 use Twiza\Solidarity\Domain\SalesPoint\SalesPointAuthorization;
+use Twiza\Solidarity\Domain\Till\PaymentMethod;
 use Twiza\Solidarity\Domain\Till\TillMovementType;
 use Twiza\Solidarity\Domain\Till\TillPolicy;
 use Twiza\Solidarity\Domain\Till\TillSessionStatus;
@@ -191,16 +192,17 @@ final class TillSessionService
      * undoes a sale, it only means the day's count will be short by this
      * amount with the Z report saying so.
      *
+     * @param array<int, array{method: string, amount: string, reference?: string}> $tenders
+     *
      * @return array{ok: bool, status: string, message: string, id?: int,
-     *               tender?: string|null, change?: string|null}
+     *               tender?: string|null, change?: string|null, cash?: string|null}
      */
     public function recordSale(
         int $salesPointId,
         int $employeeId,
         int $idOrder,
         string $amount,
-        ?string $tender = null,
-        string $method = 'cash'
+        array $tenders = []
     ): array {
         $session = $this->repository->openFor($salesPointId);
 
@@ -214,14 +216,31 @@ final class TillSessionService
         }
 
         $change = null;
+        $cash = null;
+        $tendered = null;
+        $method = null;
 
-        if ($tender !== null && $tender !== '') {
-            if (!TillPolicy::tenderCovers($tender, $amount)) {
-                return self::refuse(self::REFUSED_BAD_AMOUNT,
-                    'What was handed over does not cover the price.');
+        if ($tenders !== []) {
+            /* ── THE POLICY REFUSES, AND SAYS WHY ──
+               Three different lies, three different sentences: a method this
+               counter does not know, a tender of nothing, more on a card than
+               the sale came to, or simply not enough. A single « bad tender »
+               would send a cashier to a manager for all four. */
+            $why = TillPolicy::refuseTenders($tenders, $amount);
+
+            if ($why !== '') {
+                return self::refuse(self::REFUSED_BAD_AMOUNT, $why);
             }
 
-            $change = TillPolicy::changeDue($tender, $amount);
+            $tendered = TillPolicy::tendered($tenders);
+            $change = TillPolicy::changeFrom($tenders, $amount);
+            $cash = TillPolicy::cashPortion($tenders, $change);
+
+            /* THE SINGLE METHOD WHEN THERE WAS ONE, AND NULL WHEN THERE WERE
+               SEVERAL. « Mixed » is not a method — a sale paid two ways has
+               two tenders, and the answer lives in `ts_till_tender`. */
+            $method = count($tenders) === 1
+                ? (string) ($tenders[0]['method'] ?? null) : null;
         }
 
         /* THE ORDER IS THE KEY. A sale is recorded once however many times
@@ -240,7 +259,9 @@ final class TillSessionService
                 'tender' => $existing['tender_amount'] === null
                     ? null : (string) $existing['tender_amount'],
                 'change' => $existing['change_amount'] === null
-                    ? null : (string) $existing['change_amount']];
+                    ? null : (string) $existing['change_amount'],
+                'cash' => $existing['cash_amount'] === null
+                    ? null : (string) $existing['cash_amount']];
         }
 
         $id = $this->repository->recordMovement(
@@ -250,9 +271,12 @@ final class TillSessionService
             $employeeId,
             $key,
             $idOrder,
-            $tender === '' ? null : $tender,
+            $tendered,
             $change,
-            $method
+            $method ?? '',
+            '',
+            $cash,
+            $tenders
         );
 
         if ($id < 1) {
@@ -268,7 +292,7 @@ final class TillSessionService
            becoming 0 — a sale rung without a tender did not give change of
            nothing, it recorded no handover of money at all. */
         return ['ok' => true, 'status' => self::OK, 'message' => 'Recorded.', 'id' => $id,
-            'tender' => $tender === '' ? null : $tender, 'change' => $change];
+            'tender' => $tendered, 'change' => $change, 'cash' => $cash];
     }
 
     /**
@@ -329,12 +353,27 @@ final class TillSessionService
         }
 
         $movements = $this->repository->movementDetailsFor($sessionId);
+
+        /* ── HOW EACH SALE WAS PAID ──
+           One read for the whole session rather than one per movement: a Z
+           report of forty sales would otherwise open forty queries to say
+           « cash » forty times. Absent for every movement written before
+           D-4, and the screen says « — » for those rather than inventing a
+           method they never recorded. */
+        $tenders = $this->repository->tendersFor(
+            array_map('intval', array_column($movements, 'id_ts_till_movement')));
+
+        foreach ($movements as $index => $movement) {
+            $movements[$index]['tenders'] = $tenders[(int) $movement['id_ts_till_movement']] ?? [];
+        }
+
         $pairs = $this->movementPairs($sessionId);
         $recomputed = TillPolicy::expectedAmount((string) $session['opening_float'], $pairs);
         $open = (string) $session['session_status'] === TillSessionStatus::OPEN;
         $recorded = $session['expected_amount'] === null
             ? null : TillPolicy::normalise((string) $session['expected_amount']);
 
+        $taken = $this->takenByMethod($movements);
         $totals = [];
 
         foreach (TillMovementType::all() as $type) {
@@ -356,6 +395,17 @@ final class TillSessionService
             'movements' => $movements,
             'movement_count' => count($movements),
             'totals' => $totals,
+            /* WHAT THE SESSION TOOK, SPLIT BY WHETHER IT REACHED THE DRAWER.
+               A day's takings and a day's cash are two different numbers the
+               moment a card is accepted, and a report that printed one of
+               them twice would be the reason nobody trusted either. */
+            'taken' => $taken,
+            /* ── THE ROW THAT MAKES THE COLUMN ADD UP ──
+               Rendering this report on a mixed sale showed « sold 500 » and
+               « should be in the drawer 300 » with nothing between them, and
+               a figures table whose figures do not follow from each other is
+               a figures table nobody checks. This is the missing 200. */
+            'not_in_drawer' => $this->notInDrawer($taken),
             'opening_float' => TillPolicy::normalise((string) $session['opening_float']),
             /* What the rows say TODAY. On an open drawer this is the whole
                answer; on a closed one it is the audit. */
@@ -372,6 +422,87 @@ final class TillSessionService
                 ? null : TillPolicy::normalise((string) $session['difference']),
             'difference_reason' => (string) ($session['difference_reason'] ?? ''),
         ];
+    }
+
+    /**
+     * What the session took, by how it was paid.
+     *
+     * Movements with no tender rows predate D-4 and were all cash; they are
+     * counted under CASH and counted separately as `legacy`, so a reader can
+     * see how much of a figure is a record and how much is an assumption.
+     *
+     * @param array<int, array<string, mixed>> $movements
+     *
+     * @return array<string, mixed>
+     */
+    private function takenByMethod(array $movements): array
+    {
+        $byMethod = [];
+
+        foreach (PaymentMethod::all() as $method) {
+            $byMethod[$method] = ['total' => TillPolicy::normalise('0'), 'count' => 0,
+                'in_drawer' => PaymentMethod::entersTheDrawer($method)];
+        }
+
+        $legacy = ['total' => TillPolicy::normalise('0'), 'count' => 0];
+
+        foreach ($movements as $movement) {
+            $parts = (array) ($movement['tenders'] ?? []);
+
+            if ($parts === []) {
+                $legacy['total'] = TillPolicy::tendered([
+                    ['method' => PaymentMethod::CASH, 'amount' => $legacy['total']],
+                    ['method' => PaymentMethod::CASH, 'amount' => (string) $movement['amount']],
+                ]);
+                ++$legacy['count'];
+
+                continue;
+            }
+
+            foreach ($parts as $part) {
+                $method = (string) $part['payment_method'];
+
+                if (!isset($byMethod[$method])) {
+                    continue;
+                }
+
+                $byMethod[$method]['total'] = TillPolicy::tendered([
+                    ['method' => $method, 'amount' => $byMethod[$method]['total']],
+                    ['method' => $method, 'amount' => (string) $part['amount']],
+                ]);
+                ++$byMethod[$method]['count'];
+            }
+        }
+
+        return ['by_method' => $byMethod, 'legacy' => $legacy];
+    }
+
+    /**
+     * What was taken by a method that never reaches the till.
+     *
+     * A card settles into a bank days later. The money is real and the sale
+     * is real; the DRAWER simply never saw it, and the Z report has to say
+     * so between « sold » and « should be in the drawer » or those two
+     * figures look like a contradiction.
+     *
+     * @param array<string, mixed> $taken
+     */
+    private function notInDrawer(array $taken): string
+    {
+        $total = TillPolicy::normalise('0');
+
+        foreach ((array) ($taken['by_method'] ?? []) as $method => $figures) {
+            if (PaymentMethod::entersTheDrawer((string) $method)) {
+                continue;
+            }
+
+            $total = TillPolicy::tendered([
+                ['method' => (string) $method, 'amount' => $total],
+                ['method' => (string) $method, 'amount' => (string) $figures['total']],
+            ]);
+        }
+
+        return $total;
     }
 
     /**
@@ -415,6 +546,12 @@ final class TillSessionService
             $pairs[] = [
                 'type' => (string) $movement['movement_type'],
                 'amount' => (string) $movement['amount'],
+                /* NULL on a movement written before D-4. The policy falls
+                   back to the amount for those, which is what they were —
+                   and `null` is passed through rather than cast, because
+                   '' would read as a cash portion of nothing. */
+                'cash' => $movement['cash_amount'] === null
+                    ? null : (string) $movement['cash_amount'],
             ];
         }
 

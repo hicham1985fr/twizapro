@@ -35689,8 +35689,17 @@ function (TestRunner $r) {
     /* Every tender box is inside the open-drawer case. One outside it would
        collect a figure nothing records — which is how sales come to be
        unattached, and there are already ten of those. */
-    $tenders = substr_count($template, 'name="pos_tender"');
+    /* THE ONE BOX BECAME THREE (D-4): cash, card, and the slip number
+       off the terminal. Counted on the CASH box, which every tender
+       group has — a sale paid only by card still has a cash field
+       standing empty, and an empty field is not a tender of zero. */
+    $tenders = substr_count($template, 'name="pos_tender_cash"');
     $r->assert($tenders === 3, 'the tender is offered on all three sales (' . $tenders . ')');
+
+    foreach (['pos_tender_card', 'pos_tender_reference'] as $field) {
+        $r->assertSame($tenders, substr_count($template, 'name="' . $field . '"'),
+            'and so is ' . $field . ' — the three travel together or not at all');
+    }
 
     /* Asserted by POSITION, not by an exact string. The first version of this
        check matched `{if $ts_till.open}<input … pos_tender` literally, and
@@ -35703,7 +35712,7 @@ function (TestRunner $r) {
     $loose = [];
     $at = 0;
 
-    while (($at = strpos($template, 'name="pos_tender"', $at)) !== false) {
+    while (($at = strpos($template, 'name="pos_tender_cash"', $at)) !== false) {
         $before = substr($template, 0, $at);
         $opened = strrpos($before, '{if $ts_till.open}');
         $closed = strrpos($before, '{/if}');
@@ -36486,8 +36495,16 @@ function (TestRunner $r) use ($moduleDir) {
        possible failure here: the visitor is standing there. */
     $controller = strip_php_comments((string) file_get_contents(
         $base . 'controllers/admin/AdminTsPosController.php'));
-    $r->assert(substr_count($controller, '->findList(') === 1,
-        'the preview calls findList');
+    /* TWO CALLERS NOW, AND THE POINT IS UNCHANGED. D-4 added a second:
+       the tender has to be judged against the same figure the preview
+       showed, so `processTsPosList()` prices the list from `findList()`
+       before it sells. What must never appear is a THIRD way of reading
+       a kiosk code — a query in the controller, or a repository call
+       that skips the service's own checks. */
+    $r->assertSame(2, substr_count($controller, '->findList('),
+        'the preview and the tender check both read findList');
+    $r->assert(strpos($controller, 'ts_kiosk_list') === false,
+        'and nothing in the controller reads a kiosk list any other way');
     $r->assert(strpos($service, 'public function findList(') !== false,
         'which the sale calls too');
 
@@ -38189,9 +38206,22 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assertSame('115.000000', $policy::expectedAmount('0', $movements),
         'the drawer itself subtracts what left it');
 
+    /* ── THIS USED TO REQUIRE « into the drawer » ON THE TYPE TOTALS ──
+       Rendering a mixed sale showed « sold 500 » labelled « into the
+       drawer » above « should be in the drawer 300 », which is a sentence
+       the row could not support: 200 of it went on a card.
+
+       So the type totals now say what they are — sold, given back — the
+       drawer language moved to the split that can support it, and a
+       deduction row makes the column add up. */
+    $r->assert(strpos($template, "l s='sold'") !== false
+        && strpos($template, "l s='given back'") !== false,
+        'the type totals say what they are, not where the money went');
+    $r->assert(strpos($template, 'Paid a way that never reaches the drawer') !== false,
+        'and the card is deducted on its own line, so the column adds up');
     $r->assert(strpos($template, 'into the drawer') !== false
-        && strpos($template, 'out of the drawer') !== false,
-        'the screen says which way each total went');
+        && strpos($template, 'never touches the drawer') !== false,
+        'while the split by method says which side each one is on');
 
     /* ── 5. AN OPEN DRAWER IS SHOWN, AND LABELLED ────────────────────
        A report that hid it would let a shop believe the day was closed. */
@@ -38261,4 +38291,168 @@ function (TestRunner $r) use ($moduleDir) {
         'the change column does not borrow the word for « difference »');
     $r->assert(strpos($template, "l s='Closed at'") !== false,
         'and the closing column is a time, not an adjective');
+});$r->test('924. POS-CASH-5 (D-4): a sale may be paid two ways, and only the cash reaches the drawer',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  « MIXED » IS NOT A PAYMENT METHOD. IT IS A COUNT OF TENDERS.      │
+       │                                                                    │
+       │  A method is what ONE tender is. Putting « mixed » in the method   │
+       │  column would put a word there that no single payment could ever   │
+       │  be, and every report reading it would special-case it forever.    │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $method = 'Twiza\Solidarity\Domain\Till\PaymentMethod';
+    $policy = 'Twiza\Solidarity\Domain\Till\TillPolicy';
+
+    $r->assertSame(['cash', 'card'], $method::all(), 'two methods, and « mixed » is not one');
+    $r->assert(!$method::isValid('mixed'), 'nor is it accepted as one');
+
+    /* Only cash reaches the till. A card settles into a bank days later. */
+    $r->assert($method::entersTheDrawer('cash'), 'cash reaches the drawer');
+    $r->assert(!$method::entersTheDrawer('card'), 'a card never does');
+
+    /* And only cash may be handed over in excess: a terminal gives no change. */
+    $r->assert($method::mayOverpay('cash'), 'cash may be overpaid');
+    $r->assert(!$method::mayOverpay('card'), 'a card may not');
+
+    /* ── THE GENERAL RULE, AND THE OLD ONE AS ITS SPECIAL CASE ──────── */
+    $cashOnly = [['method' => 'cash', 'amount' => '50']];
+
+    $r->assertSame('15.000000', $policy::changeFrom($cashOnly, '35'), 'change on a cash sale');
+    $r->assertSame('35.000000', $policy::cashPortion($cashOnly, '15.000000'),
+        'and the drawer gets exactly what the old rule computed');
+
+    $mixed = [['method' => 'card', 'amount' => '40'], ['method' => 'cash', 'amount' => '100']];
+
+    $r->assertSame('140.000000', $policy::tendered($mixed), 'the parts add up');
+    $r->assertSame('40.000000', $policy::changeFrom($mixed, '100'), 'the change comes off the total');
+    $r->assertSame('60.000000', $policy::cashPortion($mixed, '40.000000'),
+        'and the drawer gets 60 — the figure the old rule got wrong by 40');
+
+    /* A card-only sale puts NOTHING in the drawer. */
+    $r->assertSame('0.000000',
+        $policy::cashPortion([['method' => 'card', 'amount' => '100']], '0.000000'),
+        'a card sale leaves the drawer untouched');
+
+    /* ── FOUR LIES, FOUR SENTENCES ───────────────────────────────────
+       A single « bad tender » would send a cashier to a manager for all
+       four of these. */
+    $refusals = [
+        'nothing at all' => [[], '35'],
+        'unknown method' => [[['method' => 'cheque', 'amount' => '35']], '35'],
+        'a tender of zero' => [[['method' => 'cash', 'amount' => '0']], '35'],
+        'card overpaid' => [[['method' => 'card', 'amount' => '120']], '100'],
+        'short' => [[['method' => 'cash', 'amount' => '30']], '35'],
+    ];
+
+    $said = [];
+
+    foreach ($refusals as $name => [$tenders, $due]) {
+        $why = $policy::refuseTenders($tenders, $due);
+        $r->assert($why !== '', $name . ' is refused');
+        $said[] = $why;
+    }
+
+    $r->assertSame(count($said), count(array_unique($said)),
+        'and each refusal says something different');
+
+    /* What is sound passes. */
+    $r->assertSame('', $policy::refuseTenders($mixed, '100'), 'a real mixed payment is accepted');
+
+    /* ── THE DRAWER READS `cash`, AND FALLS BACK ON ITS ABSENCE ─────── */
+    $r->assertSame('60.000000', $policy::expectedAmount('0', [
+        ['type' => 'sale', 'amount' => '100.000000', 'cash' => '60.000000'],
+    ]), 'the drawer expects what reached it');
+
+    $r->assertSame('100.000000', $policy::expectedAmount('0', [
+        ['type' => 'sale', 'amount' => '100.000000', 'cash' => null],
+    ]), 'and a movement written before D-4 falls back to its amount, which is what it was');
+
+    /* NOT ZERO. A null that became 0 would erase every legacy sale from
+       every drawer it was ever counted in. */
+    $r->assert($policy::expectedAmount('0', [
+        ['type' => 'sale', 'amount' => '100.000000', 'cash' => null],
+    ]) !== '0.000000', 'absent is not zero here either');
+
+    /* ── THE MOVEMENT KEEPS ONE ROW; THE PARTS GO BENEATH IT ────────── */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Till/TillSessionService.php'));
+
+    $r->assert(strpos($service, "count(\$tenders) === 1") !== false,
+        'the single method is recorded when there was one');
+    $r->assert(strpos($service, "? (string) (\$tenders[0]['method'] ?? null) : null") !== false,
+        'and NULL when there were several — no word for « mixed » is written');
+
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/TillRepository.php'));
+
+    $r->assert(strpos($repository, 'function recordTenders') !== false,
+        'the parts have their own write');
+    $r->assert(strpos($repository, "if (\$id > 0 && \$tenders !== []) {") !== false,
+        'written only when the movement was — a retried sale leaves no orphan parts');
+
+    /* ── REFUSED BEFORE THE GOODS MOVE, AND AGAIN AFTERWARDS ────────── */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsPosController.php'));
+
+    $r->assertSame(3, substr_count($controller, '$this->refuseTenders('),
+        'the early guard is asked on all three sales');
+    $r->assertSame(1, substr_count($controller, 'private function refuseTenders('),
+        'and written once');
+    $r->assert(strpos($controller, 'TillPolicy::refuseTenders(') !== false,
+        'and it asks the POLICY rather than copying the rule');
+
+    /* THE QUOTE MAY NOT REFUSE WHAT IT COULD NOT PRICE. Its total would be
+       short by the unpriced lines, so it would reject tenders that cover
+       the sale. The authority after the handover has the real total. */
+    $r->assert(strpos($controller, "if (empty(\$quote['priced'])) {") !== false,
+        'an incomplete quote refuses nothing');
+
+    /* ── AND FIVE CHECKS WATCH THE PARTS ────────────────────────────── */
+    $integrity = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/TillIntegrityRepository.php'));
+
+    foreach (['till_tender_without_movement', 'till_tenders_do_not_match_movement',
+              'till_cash_does_not_follow', 'till_tender_unknown_method',
+              'till_card_overpaid'] as $key) {
+        $r->assert(strpos($integrity, "'" . $key . "'") !== false, $key . ' is checked');
+    }
+
+    /* A NULL `cash_amount` is not judged: it predates the distinction. */
+    $r->assert(strpos($integrity, 'm.`cash_amount` IS NOT NULL') !== false,
+        'and a legacy movement is not judged against parts it never had');
+
+    $diagnostics = (string) file_get_contents($moduleDir . '/src/Service/DiagnosticsService.php');
+
+    foreach (['till_tender_without_movement', 'till_card_overpaid', 'till_cash_does_not_follow'] as $key) {
+        $r->assert(strpos($diagnostics, "'" . $key . "' => '") !== false,
+            $key . ' prints a sentence rather than its key');
+    }
+
+    /* ── THE SCHEMA SAYS THE SAME THING ─────────────────────────────── */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+
+    $r->assert(strpos($sql, 'ts_till_tender') !== false, 'a fresh install creates the tender table');
+    $r->assert(strpos($sql, '`cash_amount` DECIMAL(20,6) NULL DEFAULT NULL') !== false,
+        'and the cash column is nullable, because absent is not zero');
+    $r->assert(strpos($sql, "`payment_method` VARCHAR(32) NULL DEFAULT NULL") !== false,
+        'and the movement may name no single method at all');
+
+    $upgrade = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.29.0.php');
+
+    $r->assert(strpos($upgrade, 'UPDATE') === false,
+        'the migration backfills nothing — a claim about rows nobody examined');
+
+    /* ── EVERY NEW STRING IN BOTH LANGUAGES ─────────────────────────── */
+    foreach (['Cash', 'Card', 'Slip no.', 'Paid with',
+              'Paid a way that never reaches the drawer',
+              'More was put on a card than the sale came to. A card gives no change.'] as $string) {
+        foreach (['fr-FR', 'ar-SA'] as $locale) {
+            $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
+                . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+
+            $r->assert(strpos($xliff, 'id="' . sha1($string) . '"') !== false,
+                $locale . ' carries « ' . substr($string, 0, 26) . ' »');
+        }
+    }
 });exit($r->summary());

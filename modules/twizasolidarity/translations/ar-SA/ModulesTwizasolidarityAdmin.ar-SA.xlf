@@ -11052,6 +11052,98 @@
         <source>Closed at</source>
         <target>أُغلق في</target>
       </trans-unit>
+      <trans-unit id="758ec54e430e8ea2e6a1b38b60597aceb1991dc6" resname="Cash">
+        <source>Cash</source>
+        <target>نقدًا</target>
+      </trans-unit>
+      <trans-unit id="4d4ce73b15660f20977ad7efab2283c51bdae008" resname="Card">
+        <source>Card</source>
+        <target>بطاقة</target>
+      </trans-unit>
+      <trans-unit id="bc91a17b95f2b9333b963feabd2672a584a63c46" resname="Slip no.">
+        <source>Slip no.</source>
+        <target>رقم الوصل</target>
+      </trans-unit>
+      <trans-unit id="bba0200077882c1ebcf3020857b3f9cd0f7e9242" resname="Cash the customer handed you. Leave empty if none.">
+        <source>Cash the customer handed you. Leave empty if none.</source>
+        <target>النقد الذي سلّمه إليكم الزبون. اتركوه فارغًا إن لم يكن هناك نقد.</target>
+      </trans-unit>
+      <trans-unit id="71cdc31b9c09068e78faa6ce9cd944c43cf38766" resname="Put on a card. A card gives no change, so it may not exceed the amount due.">
+        <source>Put on a card. A card gives no change, so it may not exceed the amount due.</source>
+        <target>المدفوع بالبطاقة. البطاقة لا تُعيد صرفًا، فلا يجوز أن يتجاوز هذا المبلغ المستحقّ.</target>
+      </trans-unit>
+      <trans-unit id="69631578be6d598e2c203c0d43a60f48d6f5cf65" resname="From the terminal's own slip. Nothing here checks it — it is what lets a person match this sale against the terminal's end-of-day list.">
+        <source>From the terminal's own slip. Nothing here checks it — it is what lets a person match this sale against the terminal's end-of-day list.</source>
+        <target>من وصل الطرفية نفسها. لا شيء هنا يتحقّق منه — وإنّما هو ما يمكّن شخصًا من مطابقة هذه البيعة بقائمة آخر اليوم لدى الطرفية.</target>
+      </trans-unit>
+      <trans-unit id="8ac503d1872364c547db27569f081f6d88c67b21" resname="Cash the customer handed you. The price beside this row is for one — multiply it by the quantity you are selling.">
+        <source>Cash the customer handed you. The price beside this row is for one — multiply it by the quantity you are selling.</source>
+        <target>النقد الذي سلّمه إليكم الزبون. والسعر بجانب هذا السطر للوحدة الواحدة — اضربوه في الكمّية التي تبيعونها.</target>
+      </trans-unit>
+      <trans-unit id="80104fa54091bd49e3526aa7bb5bb1086de97908" resname="A sale taken with no tender at all.">
+        <source>A sale taken with no tender at all.</source>
+        <target>بيعةٌ قُبضت بلا أيّ تسليم.</target>
+      </trans-unit>
+      <trans-unit id="b244e138c1a245e483c882641e8debaa11fe087b" resname="A tender paid a way this counter does not know.">
+        <source>A tender paid a way this counter does not know.</source>
+        <target>تسليمٌ بطريقةٍ لا يعرفها هذا الصندوق.</target>
+      </trans-unit>
+      <trans-unit id="4a2dfa5ea8c71eb02b7cc78f6a821c87ffb5e25e" resname="A tender of nothing, or of something that is not an amount.">
+        <source>A tender of nothing, or of something that is not an amount.</source>
+        <target>تسليمٌ بلا شيء، أو بما ليس مبلغًا.</target>
+      </trans-unit>
+      <trans-unit id="55b52f3b7fd2a3f1d9f8e62d38c41f39870a211e" resname="More was put on a card than the sale came to. A card gives no change.">
+        <source>More was put on a card than the sale came to. A card gives no change.</source>
+        <target>وُضع على البطاقة أكثر ممّا بلغته البيعة. والبطاقة لا تُعيد صرفًا.</target>
+      </trans-unit>
+      <trans-unit id="380278a800db5c58b01fb496f33d52474a4032ab" resname="Paid with">
+        <source>Paid with</source>
+        <target>المدفوع بـ</target>
+      </trans-unit>
+      <trans-unit id="94894859962f5b1351c86845001772d11c982fc6" resname="never touches the drawer">
+        <source>never touches the drawer</source>
+        <target>لا يمسّ الدرج أبدًا</target>
+      </trans-unit>
+      <trans-unit id="87b5807ee50fa6001abc2be1aeca7ac57daed553" resname="Recorded before the counter asked how">
+        <source>Recorded before the counter asked how</source>
+        <target>سُجِّل قبل أن يسأل الصندوق كيف</target>
+      </trans-unit>
+      <trans-unit id="4f5961fa8c7e7d222d8470cc3350b3e4dde51ea1" resname="counted as cash, which is what they were">
+        <source>counted as cash, which is what they were</source>
+        <target>محسوبةً نقدًا، وهو ما كانت عليه</target>
+      </trans-unit>
+      <trans-unit id="147f6d8564d1761fc0c68ea22b70f8c09545ebc1" resname="sold">
+        <source>sold</source>
+        <target>مبيعات</target>
+      </trans-unit>
+      <trans-unit id="bf89bb7614681c5ae3519f7d93a894cf257b8958" resname="given back">
+        <source>given back</source>
+        <target>مُعاد</target>
+      </trans-unit>
+      <trans-unit id="ae1158e6fa75f4ae6aca86101fe0057f91d564df" resname="Paid a way that never reaches the drawer">
+        <source>Paid a way that never reaches the drawer</source>
+        <target>مدفوعٌ بطريقة لا تصل الدرج أبدًا</target>
+      </trans-unit>
+      <trans-unit id="4761fd8b2e25ccd4fc0bf8243c953b06bf086a03" resname="A payment part naming a movement that does not exist">
+        <source>A payment part naming a movement that does not exist</source>
+        <target>جزءٌ من دفعةٍ يسمّي حركةً لا وجود لها</target>
+      </trans-unit>
+      <trans-unit id="1072cda363ae3ab7169f4ae32cc45f215e3ed44f" resname="A payment whose parts do not add up to what it says was handed over">
+        <source>A payment whose parts do not add up to what it says was handed over</source>
+        <target>دفعةٌ لا تبلغ أجزاؤها ما تقول إنّه سُلِّم</target>
+      </trans-unit>
+      <trans-unit id="7fa8b2d7593679c81cb998051a2db781098f0745" resname="A movement whose cash does not follow from its cash tender and its change">
+        <source>A movement whose cash does not follow from its cash tender and its change</source>
+        <target>حركةٌ لا ينتج نقدُها عن النقد المُسلَّم والصرف المُعاد</target>
+      </trans-unit>
+      <trans-unit id="b6fa281d2c6f11dce253cef8998204a936de7567" resname="A payment part paid a way this module does not know, or of nothing">
+        <source>A payment part paid a way this module does not know, or of nothing</source>
+        <target>جزءٌ دُفع بطريقة لا تعرفها هذه الوحدة، أو بلا مبلغ</target>
+      </trans-unit>
+      <trans-unit id="399ddaf9be20909bd45f0c74c891d224c3b44cf9" resname="More put on a card than the sale came to — a card gives no change">
+        <source>More put on a card than the sale came to — a card gives no change</source>
+        <target>وُضع على بطاقةٍ أكثر ممّا بلغته البيعة — والبطاقة لا تُعيد صرفًا</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

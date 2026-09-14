@@ -637,6 +637,11 @@ class DiagnosticsService
             'till_negative_amount' => 'A negative till amount — the sign belongs to the type, never the figure',
             'till_open_too_long' => 'A till left open for more than a day',
             'till_change_does_not_follow' => 'A handover whose change does not follow from its tender and its price',
+            'till_tender_without_movement' => 'A payment part naming a movement that does not exist',
+            'till_tenders_do_not_match_movement' => 'A payment whose parts do not add up to what it says was handed over',
+            'till_cash_does_not_follow' => 'A movement whose cash does not follow from its cash tender and its change',
+            'till_tender_unknown_method' => 'A payment part paid a way this module does not know, or of nothing',
+            'till_card_overpaid' => 'More put on a card than the sale came to — a card gives no change',
             'till_counter_sale_uncounted' => 'A counter sale that no till counted',
 
             /* POS-CASH-2 — what the counter screen promised to collect. */

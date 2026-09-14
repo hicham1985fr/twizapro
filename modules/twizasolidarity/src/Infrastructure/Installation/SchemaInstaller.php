@@ -171,6 +171,7 @@ class SchemaInstaller
            counted days with nothing behind them. */
         'ts_till_session',
         'ts_till_movement',
+        'ts_till_tender',
     ];
 
     /**
@@ -315,6 +316,7 @@ class SchemaInstaller
            counted days with nothing behind them. */
         'ts_till_session',
         'ts_till_movement',
+        'ts_till_tender',
     ];
 
     /**
@@ -548,6 +550,12 @@ class SchemaInstaller
         '36' => [
             'ts_till_session',
             'ts_till_movement',
+        ],
+        /* POS-CASH-5 (D-4). One row per PART of a payment. « Mixed » is
+           not a method — it is a count of these — and only the cash
+           ones reach the drawer. */
+        '37' => [
+            'ts_till_tender',
         ],
     ];
 

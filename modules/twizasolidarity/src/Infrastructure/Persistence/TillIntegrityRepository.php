@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Till\PaymentMethod;
 use Twiza\Solidarity\Domain\Till\TillMovementType;
 use Twiza\Solidarity\Domain\Till\TillPolicy;
 use Twiza\Solidarity\Domain\Till\TillSessionStatus;
@@ -62,6 +63,11 @@ final class TillIntegrityRepository
             $this->unknownMovementType(),
             $this->negativeAmount(),
             $this->changeDoesNotFollow(),
+            $this->tenderWithNoMovement(),
+            $this->tendersDoNotMatchTheMovement(),
+            $this->cashDoesNotFollow(),
+            $this->tenderUnknownMethod(),
+            $this->cardOverpaid(),
             $this->staleOpenSession(),
             $this->counterSaleWithNoMovement(),
         ];
@@ -239,6 +245,124 @@ final class TillIntegrityRepository
                AND `change_amount` IS NOT NULL
                AND ABS((`tender_amount` - `change_amount`) - `amount`) > 0.000001',
             '`id_ts_till_movement`');
+    }
+
+    /* ── errors on the parts a payment was made of (POS-CASH-5) ───────── */
+
+    /** A part naming a payment that does not exist. */
+    private function tenderWithNoMovement(): array
+    {
+        if (!$this->tableExists(TillRepository::TENDER_TABLE)) {
+            return $this->result('till_tender_without_movement', self::SEVERITY_ERROR, 0, '',
+                '`id_ts_till_tender`');
+        }
+
+        return $this->count('till_tender_without_movement', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . TillRepository::TENDER_TABLE . '` t
+             LEFT JOIN `' . _DB_PREFIX_ . TillRepository::MOVEMENT_TABLE . '` m
+               ON m.`id_ts_till_movement` = t.`id_ts_till_movement`
+             WHERE m.`id_ts_till_movement` IS NULL',
+            't.`id_ts_till_tender`');
+    }
+
+    /**
+     * The parts do not add up to what the movement says was handed over.
+     *
+     * `tender_amount` is written as the sum of the parts by the same call
+     * that writes them. A row where they disagree had one of the two
+     * edited afterwards — and a reader has no way to tell which.
+     */
+    private function tendersDoNotMatchTheMovement(): array
+    {
+        if (!$this->tableExists(TillRepository::TENDER_TABLE)) {
+            return $this->result('till_tenders_do_not_match_movement', self::SEVERITY_ERROR, 0, '',
+                '`id_ts_till_movement`');
+        }
+
+        return $this->count('till_tenders_do_not_match_movement', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . TillRepository::MOVEMENT_TABLE . '` m
+             WHERE EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . TillRepository::TENDER_TABLE . '` t
+                            WHERE t.`id_ts_till_movement` = m.`id_ts_till_movement`)
+               AND ABS(COALESCE(m.`tender_amount`, 0) - (
+                   SELECT COALESCE(SUM(t.`amount`), 0)
+                     FROM `' . _DB_PREFIX_ . TillRepository::TENDER_TABLE . '` t
+                    WHERE t.`id_ts_till_movement` = m.`id_ts_till_movement`)) > 0.000001',
+            'm.`id_ts_till_movement`');
+    }
+
+    /**
+     * What reached the drawer does not follow from the cash and the change.
+     *
+     * cash_amount = cash tendered − change given, which is the whole of
+     * `TillPolicy::cashPortion()`. A row where it does not hold makes a
+     * drawer expect a figure no handover produced.
+     *
+     * Rows with a NULL `cash_amount` are NOT judged: they predate D-4 and
+     * have no parts, and the policy falls back to their amount.
+     */
+    private function cashDoesNotFollow(): array
+    {
+        if (!$this->tableExists(TillRepository::TENDER_TABLE)) {
+            return $this->result('till_cash_does_not_follow', self::SEVERITY_ERROR, 0, '',
+                '`id_ts_till_movement`');
+        }
+
+        return $this->count('till_cash_does_not_follow', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . TillRepository::MOVEMENT_TABLE . '` m
+             WHERE m.`cash_amount` IS NOT NULL
+               AND ABS(m.`cash_amount` - ((
+                   SELECT COALESCE(SUM(t.`amount`), 0)
+                     FROM `' . _DB_PREFIX_ . TillRepository::TENDER_TABLE . '` t
+                    WHERE t.`id_ts_till_movement` = m.`id_ts_till_movement`
+                      AND t.`payment_method` = \'' . pSQL(PaymentMethod::CASH) . '\'
+               ) - COALESCE(m.`change_amount`, 0))) > 0.000001',
+            'm.`id_ts_till_movement`');
+    }
+
+    /** A part paid a way the domain does not know. */
+    private function tenderUnknownMethod(): array
+    {
+        if (!$this->tableExists(TillRepository::TENDER_TABLE)) {
+            return $this->result('till_tender_unknown_method', self::SEVERITY_ERROR, 0, '',
+                '`id_ts_till_tender`');
+        }
+
+        $known = [];
+
+        foreach (PaymentMethod::all() as $method) {
+            $known[] = '\'' . pSQL($method) . '\'';
+        }
+
+        return $this->count('till_tender_unknown_method', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . TillRepository::TENDER_TABLE . '`
+             WHERE `payment_method` NOT IN (' . implode(', ', $known) . ')
+                OR `amount` <= 0',
+            '`id_ts_till_tender`');
+    }
+
+    /**
+     * More was put on a card than the sale came to.
+     *
+     * A terminal gives no change. A row like this means the drawer paid
+     * out money it never received, and the day will be short by exactly
+     * the overpayment with nothing on the report explaining it.
+     */
+    private function cardOverpaid(): array
+    {
+        if (!$this->tableExists(TillRepository::TENDER_TABLE)) {
+            return $this->result('till_card_overpaid', self::SEVERITY_ERROR, 0, '',
+                '`id_ts_till_movement`');
+        }
+
+        return $this->count('till_card_overpaid', self::SEVERITY_ERROR,
+            'FROM `' . _DB_PREFIX_ . TillRepository::MOVEMENT_TABLE . '` m
+             WHERE (
+                 SELECT COALESCE(SUM(t.`amount`), 0)
+                   FROM `' . _DB_PREFIX_ . TillRepository::TENDER_TABLE . '` t
+                  WHERE t.`id_ts_till_movement` = m.`id_ts_till_movement`
+                    AND t.`payment_method` <> \'' . pSQL(PaymentMethod::CASH) . '\'
+             ) - m.`amount` > 0.000001',
+            'm.`id_ts_till_movement`');
     }
 
     /* ── warnings: work that has not been done ────────────────────────── */

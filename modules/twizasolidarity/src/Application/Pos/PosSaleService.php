@@ -195,7 +195,7 @@ final class PosSaleService
         int $idProductAttribute,
         int $quantity,
         int $idEmployee,
-        ?string $tender = null
+        array $tenders = []
     ): array {
         $this->errors = [];
         $trace = [];
@@ -288,7 +288,7 @@ final class PosSaleService
             $idSalesPoint,
             $idEmployee,
             $trace,
-            $tender
+            $tenders
         );
     }
 
@@ -376,7 +376,7 @@ final class PosSaleService
      * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
      */
     public function sellBasket(int $idSalesPoint, string $token, int $idEmployee,
-        ?string $tender = null): array
+        array $tenders = []): array
     {
         $this->errors = [];
         $trace = [];
@@ -440,7 +440,7 @@ final class PosSaleService
         }
 
         return $this->complete($token, (int) $context['id_ts_cart_context'],
-            $lines, $idSalesPoint, $idEmployee, $trace, $tender);
+            $lines, $idSalesPoint, $idEmployee, $trace, $tenders);
     }
 
     /**
@@ -532,7 +532,7 @@ final class PosSaleService
      * @return array{ok:bool, step:string, message:string, trace:array<string,mixed>}
      */
     public function sellList(int $idSalesPoint, string $code, int $idEmployee,
-        ?string $tender = null): array
+        array $tenders = []): array
     {
         $this->errors = [];
         $trace = [];
@@ -640,7 +640,7 @@ final class PosSaleService
             $idSalesPoint,
             $idEmployee,
             $trace,
-            $tender
+            $tenders
         );
     }
 
@@ -727,7 +727,7 @@ final class PosSaleService
         int $idSalesPoint,
         int $idEmployee,
         array $trace,
-        ?string $tender = null
+        array $tenders = []
     ): array {
         /* ── 2 · PrestaShop learns a sale happened ── */
         $order = $this->counterCustomer->createOrder($lines, $idSalesPoint, $idEmployee);
@@ -832,7 +832,7 @@ final class PosSaleService
             $idEmployee,
             (int) ($trace['order']['id_order'] ?? 0),
             (string) ($trace['order']['total'] ?? '0'),
-            $tender
+            $tenders
         );
 
         return [
