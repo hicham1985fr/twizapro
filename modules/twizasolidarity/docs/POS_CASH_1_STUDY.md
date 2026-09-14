@@ -304,3 +304,49 @@ before 1.29.0. Absent is not zero here either.
 Give change. A card tender greater than the amount due is refused: the
 terminal did not hand over more money than the sale, and a drawer that
 believed it had would be short by the difference with no row explaining it.
+
+---
+
+## 9. All seven, built — 2026-09-14
+
+§3 of this document said « a receipt cannot ship before the VAT question is
+answered ». It was answered, and this section exists so that §3 is not read on
+its own by somebody who then goes looking for a receipt that is already there.
+
+| # | Piece | Where | Note |
+|---|---|---|---|
+| 1 | Tender | 1.27.0 | and generalised to several tenders in 1.29.0 |
+| 2 | Payment method | 1.29.0 | cash, card, mixed — D-4 |
+| 3 | Till session | 1.27.0 | advisory, D-2 |
+| 4 | Z report | 1.28.0 | `AdminTsTill`, and it lists what no drawer counted |
+| 5 | Receipt | `a7add709` | the prices as charged, with the rate stated |
+| 6 | Counter return | `22285f3d` | a door into P13; no money at the counter |
+| 7 | Discount | 1.30.0 | by authorization, no ceiling — D-5 |
+
+### What §4 worried about, resolved
+
+« A discount changes the money claim, so it changes settlement's independence
+from the sale price. » IT DOES NOT, and the reason is structural rather than
+lucky: `SettlementCalculationService` reads `unit_purchase_price` off the batch
+snapshot, and no settlement path reads an order total, a catalogue price or a
+cart rule. A counter may sell at a loss without the cooperative being paid one
+dirham less. That is asserted in the suite now, not assumed.
+
+### What is still open, and is not software
+
+**D-3 — who may open a till, authorize a discount, or sell.** Six operations
+are named and `permits()` returns ONE boolean per (employee, point), so a
+grant covers all six. Separating them is a change to the authorization MODEL,
+not a line, and nobody has yet said it is wanted.
+
+**The VAT rate itself.** 972 products at 0%, deliberate and temporary since
+2026-09-08. Receipts now print the rate that applied ON THE DAY, so the switch
+is safe whenever it comes — old receipts keep saying 0% because that is what
+was charged.
+
+**`TillPolicy::sessionIsMandatory()`.** False. The Z report lists the counter
+sales no drawer counted; when that list stays empty for a month at one
+showroom, this becomes one line and a test.
+
+**A sales point's legal name.** « Showroom TWIZA Marrakech (fixture) » is now
+printed on documents customers walk out with.
