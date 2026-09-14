@@ -38633,4 +38633,139 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . substr($string, 0, 26) . ' »');
         }
     }
+});$r->test('926. POS-CASH-7: the receipt prints what the order recorded, rate and all',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE STUDY SAID A RECEIPT COULD NOT SHIP BEFORE THE VAT QUESTION   │
+       │  WAS ANSWERED. IT WAS ANSWERED: print the prices as charged, WITH  │
+       │  THE RATE STATED (owner, 2026-09-14).                              │
+       │                                                                    │
+       │  972 products resolve to 0%, recorded as deliberate but TEMPORARY  │
+       │  on 2026-09-08. A receipt that quietly left the rate off would be  │
+       │  the document that makes that temporary state permanent by never   │
+       │  being questioned.                                                 │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/receipt.tpl');
+
+    /* ── 1. THE RATE IS ON IT, FROM THE ORDER'S OWN ROW ─────────────── */
+    $r->assert(strpos($template, '$tax.tax_rate') !== false,
+        'the rate is printed');
+    $r->assert(strpos($template, '$tax.tax_name') !== false,
+        'and named as the order named it');
+
+    /* THE FIRST DRAFT READ `$tax.rate` AND `$tax.name` — keys the query does
+       not return — and printed « 0% » through a null formatted as a number.
+       It was right by coincidence at 0% and would have printed 0% on a 20%
+       sale. Only rendering it found that. */
+    $r->assert(strpos($template, '$tax.rate') === false
+        && strpos($template, '$tax.name') === false,
+        'and not through keys the query never returns');
+
+    /* ── 2. NOTHING IS PRICED AGAIN ────────────────────────────────── */
+    $receipt = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/CounterReceipt.php'));
+
+    $r->assert(strpos($receipt, 'CounterQuote') === false,
+        'a receipt never asks what an article costs today');
+    $r->assert(strpos($receipt, 'use Twiza') === false || strpos($receipt, 'CounterReceiptRepository') !== false,
+        'and imports nothing it does not use');
+    $r->assert(strpos($receipt, 'getPriceStatic') === false,
+        'nor PrestaShop, for the same reason');
+
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CounterReceiptRepository.php'));
+
+    $r->assert(strpos($repository, 'order_detail') !== false,
+        'the lines come from what the order recorded');
+    $r->assert(strpos($repository, 'd.`unit_price_tax_incl`') !== false,
+        'including the unit price at the moment of the sale');
+
+    /* ── 3. THE TAX IS READ, NOT DERIVED ───────────────────────────── */
+    $r->assert(strpos($repository, 'order_detail_tax') !== false,
+        'the tax amount is PrestaShop\'s own figure');
+    $r->assert(strpos($receipt, 'bcsub') === false,
+        'and is not a subtraction this module performed');
+
+    /* AND NO BASE IS CLAIMED. A discount reduces what is taxed, by an amount
+       that is PrestaShop's arithmetic; a base here would be a fourth figure
+       this module invented. */
+    $r->assert(strpos($template, "l s='on'") === false,
+        'no taxable base is asserted beside the rate');
+
+    /* ── 4. ONLY A COUNTER SALE PRINTS ─────────────────────────────── */
+    /* THE CHANNEL IS CHECKED IN ONE PLACE, NOT FOUR. `counterOrder()`
+       and `salesPointFor()` join it; the three detail reads do not,
+       because `forOrder()` asks `counterOrder()` FIRST and returns
+       `found => false` when it is null. Repeating the join three more
+       times would be three more places for it to drift.
+
+       SO THE ORDER OF THOSE CALLS IS THE GUARD, and this is what keeps
+       it in that order. */
+    $r->assertSame(2, substr_count($repository, 'sales_channel'),
+        'the two identity reads join the channel');
+
+    $body = php_method_body($receipt, 'forOrder');
+    $gate = strpos($body, 'counterOrder(');
+
+    $r->assert($gate !== false, 'forOrder asks whether it is a counter sale');
+    $r->assert($gate < strpos($body, 'linesFor(')
+        && $gate < strpos($body, 'discountFor(')
+        && $gate < strpos($body, 'paymentFor('),
+        'and does it BEFORE reading a single detail');
+    $r->assert(strpos($body, "return ['found' => false];") !== false,
+        'returning nothing at all when it is not one');
+
+    /* ── 5. WHAT IS DELIBERATELY ABSENT ────────────────────────────── */
+    $r->assert(strpos($repository, 'd.`reason`') !== false,
+        'the discount\'s reason is read');
+    $r->assert(strpos($template, 'discount.reason') === false
+        && strpos($template, 'discount.authorized_by') === false,
+        'and not printed — it is TWIZA\'s record of its own counters');
+
+    /* A sale with no drawer open prints no payment block rather than
+       claiming « paid in cash », which is the claim 1.27.0 existed to stop. */
+    $r->assert(strpos($template, '{if $ts_receipt.payment}') !== false,
+        'a sale nobody counted prints no payment block');
+
+    /* ── 6. IT IS REACHABLE, TWICE ─────────────────────────────────── */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsPosController.php'));
+
+    $r->assert(strpos($controller, "Tools::getValue('pos_receipt'") !== false,
+        'the receipt has its own view on the counter controller');
+    $r->assertSame(3, substr_count($controller, '$this->receiptLink('),
+        'and every sale confirmation links to it');
+
+    $counter = (string) file_get_contents($moduleDir . '/views/templates/admin/pos.tpl');
+
+    $r->assert(strpos($counter, 'pos_receipt={$sale.id_order|intval}') !== false,
+        'and a past sale can be reprinted from the list');
+
+    /* ── 7. ON PAPER, THE ADMIN IS NOT THERE ───────────────────────── */
+    $css = (string) file_get_contents($moduleDir . '/views/css/admin.css');
+
+    $r->assert(strpos($css, '@media print') !== false, 'there is a print stylesheet');
+    $r->assert(strpos($css, '.ts-receipt-tools') !== false,
+        'and the module\'s own tools are hidden on it');
+
+    /* ── 8. EVERY STRING IN BOTH LANGUAGES ─────────────────────────── */
+    preg_match_all("/\{l s='((?:[^'\\\\]|\\\\.)*)'/", $template, $found);
+    $strings = array_unique(array_map('stripslashes', $found[1]));
+
+    $r->assert(count($strings) > 8, 'the receipt is translated throughout');
+
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
+            . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+        $missing = [];
+
+        foreach ($strings as $string) {
+            if (strpos($xliff, 'id="' . sha1($string) . '"') === false) {
+                $missing[] = $string;
+            }
+        }
+
+        $r->assertSame([], $missing, $locale . ' carries every receipt string');
+    }
 });exit($r->summary());

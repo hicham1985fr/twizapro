@@ -43,6 +43,7 @@
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Pos\CounterDiscountService;
 use Twiza\Solidarity\Application\Pos\CounterQuote;
+use Twiza\Solidarity\Application\Pos\CounterReceipt;
 use Twiza\Solidarity\Domain\Pos\CounterDiscountPolicy;
 use Twiza\Solidarity\Application\Pos\PosSaleService;
 use Twiza\Solidarity\Application\Till\TillSessionService;
@@ -336,6 +337,25 @@ class AdminTsPosController extends ModuleAdminController
      *
      * @param array<string, mixed> $result
      */
+    /**
+     * A link to the receipt for what was just sold.
+     *
+     * On the confirmation, because that is the two seconds in which the
+     * customer is still standing there. A receipt they have to be found
+     * again for afterwards is a receipt most customers will not get.
+     */
+    private function receiptLink(int $idOrder, int $idSalesPoint): string
+    {
+        if ($idOrder < 1) {
+            return '';
+        }
+
+        return ' <a href="' . htmlspecialchars(self::$currentIndex . '&token=' . $this->token
+            . '&pos_receipt=' . $idOrder . '&pos_point=' . $idSalesPoint, ENT_QUOTES, 'UTF-8')
+            . '">' . htmlspecialchars($this->module->t('Print the receipt'), ENT_QUOTES, 'UTF-8')
+            . '</a>';
+    }
+
     private function changeSentence(array $result): string
     {
         $till = $result['trace']['till'] ?? null;
@@ -454,9 +474,10 @@ class AdminTsPosController extends ModuleAdminController
         }
 
         $service = new PosSaleService();
+        $idSalesPoint = (int) Tools::getValue('pos_id_sales_point');
 
         $result = $service->sell(
-            (int) Tools::getValue('pos_id_sales_point'),
+            $idSalesPoint,
             (int) Tools::getValue('pos_id_product'),
             (int) Tools::getValue('pos_id_product_attribute'),
             (int) Tools::getValue('pos_quantity', 1),
@@ -489,7 +510,8 @@ class AdminTsPosController extends ModuleAdminController
         $this->confirmations[] = ($idOrder > 0
             ? sprintf($this->module->t('Sold and handed over. Order %1$d.'), $idOrder)
             : $this->module->t('Sold and handed over.'))
-            . $this->changeSentence($result);
+            . $this->changeSentence($result)
+            . $this->receiptLink($idOrder, $idSalesPoint);
     }
 
     /**
@@ -541,7 +563,8 @@ class AdminTsPosController extends ModuleAdminController
         $this->confirmations[] = ($idOrder > 0
             ? sprintf($this->module->t('Kiosk list served. Order %1$d.'), $idOrder)
             : $this->module->t('Kiosk list served.'))
-            . $this->changeSentence($result);
+            . $this->changeSentence($result)
+            . $this->receiptLink($idOrder, $idSalesPoint);
     }
 
     /**
@@ -680,7 +703,8 @@ class AdminTsPosController extends ModuleAdminController
         $this->confirmations[] = ($idOrder > 0
             ? sprintf($this->module->t('Sold and handed over. Order %1$d.'), $idOrder)
             : $this->module->t('Sold and handed over.'))
-            . $this->changeSentence($result);
+            . $this->changeSentence($result)
+            . $this->receiptLink($idOrder, $idSalesPoint);
     }
 
     private function processTsPosBasketCancel(): void
@@ -694,6 +718,20 @@ class AdminTsPosController extends ModuleAdminController
 
     public function renderView()
     {
+        /* ── THE RECEIPT TAKES THE WHOLE PAGE ──
+           Not a panel on the counter: a receipt is printed, and a print
+           stylesheet that had to hide a shelf, a drawer and three sale
+           forms would put one of them on a customer's paper the first
+           time a selector changed.
+
+           No new tab and no new permission: whoever may sell at this
+           counter may reprint what they sold. */
+        $receipt = (int) Tools::getValue('pos_receipt', 0);
+
+        if ($receipt > 0) {
+            return $this->renderReceipt($receipt);
+        }
+
         $idLang = (int) $this->context->language->id;
         $points = $this->pos->counterPoints($idLang);
 
@@ -1197,6 +1235,32 @@ class AdminTsPosController extends ModuleAdminController
         });
 
         return $shelf;
+    }
+
+    /**
+     * One counter sale, on paper.
+     *
+     * `CounterReceipt` refuses an order that is not a counter sale, so
+     * putting an online order's id in the address bar prints nothing
+     * rather than printing somebody else's purchase on this shop's
+     * counter stationery under a sales point it was never sold at.
+     */
+    private function renderReceipt(int $idOrder): string
+    {
+        $receipt = (new CounterReceipt())->forOrder($idOrder);
+
+        $this->context->smarty->assign([
+            'ts_receipt' => $receipt,
+            'ts_receipt_currency' => $this->context->currency,
+            'ts_receipt_point' => (int) ($receipt['order']['origin_sales_point_id'] ?? 0),
+            'ts_receipt_methods' => array_map(function (string $label): string {
+                return $this->module->t($label);
+            }, PaymentMethod::labels()),
+            'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
+        ]);
+
+        return (string) $this->context->smarty->fetch(
+            $this->module->getLocalPath() . 'views/templates/admin/receipt.tpl');
     }
 
     /**

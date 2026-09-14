@@ -11212,6 +11212,54 @@
         <source>A discount whose recorded amount differs from what the order took off</source>
         <target>خصمٌ يختلف مبلغه المسجَّل عمّا حطّه الطلب</target>
       </trans-unit>
+      <trans-unit id="a14c8970ffdea1a329d4a51254c9891b29df5ccc" resname="Back to the counter">
+        <source>Back to the counter</source>
+        <target>العودة إلى الصندوق</target>
+      </trans-unit>
+      <trans-unit id="8851bbb601cb9b210177638f7d84af6f05ba8218" resname="Print this page to give it to the customer. Nothing is sent anywhere.">
+        <source>Print this page to give it to the customer. Nothing is sent anywhere.</source>
+        <target>اطبعوا هذه الصفحة لتسليمها للزبون. ولا يُرسَل شيء إلى أيّ جهة.</target>
+      </trans-unit>
+      <trans-unit id="de7815daeeeca87a766e5a4166137ca2c9318334" resname="No counter sale with that number. A receipt can only be printed for a sale rung at a counter.">
+        <source>No counter sale with that number. A receipt can only be printed for a sale rung at a counter.</source>
+        <target>لا بيعةَ صندوقٍ بهذا الرقم. ولا يُطبع وصلٌ إلا لبيعةٍ سُجِّلت على صندوق.</target>
+      </trans-unit>
+      <trans-unit id="f6ce3b6fcfca1482c6ca549ed9f83c4fed15840a" resname="Receipt">
+        <source>Receipt</source>
+        <target>الوصل</target>
+      </trans-unit>
+      <trans-unit id="e5d6ce44a02cfe4b375148c0c6ca4ce3657d62c5" resname="Served by">
+        <source>Served by</source>
+        <target>خدمكم</target>
+      </trans-unit>
+      <trans-unit id="297d709ebeb7f12fc95dc39c99e1c4f0123c06f3" resname="Goods">
+        <source>Goods</source>
+        <target>البضاعة</target>
+      </trans-unit>
+      <trans-unit id="b524936d7aa1316e00d3354c9a8664d00e4bce5a" resname="Discount">
+        <source>Discount</source>
+        <target>خصم</target>
+      </trans-unit>
+      <trans-unit id="b25928c69902557b0ef0a628490a3a1768d7b82f" resname="Total">
+        <source>Total</source>
+        <target>المجموع</target>
+      </trans-unit>
+      <trans-unit id="5f54ad7bf78bfc644706e5476b2bd927ca5322a9" resname="VAT">
+        <source>VAT</source>
+        <target>الضريبة على القيمة المضافة</target>
+      </trans-unit>
+      <trans-unit id="db3d405b10675998c030223177d42e71b4e7a312" resname="on">
+        <source>on</source>
+        <target>على</target>
+      </trans-unit>
+      <trans-unit id="443731f6b52ae7aff38f9c00a4b1b2e93eec81c6" resname="Thank you. Goods bought at the counter are handed over on the spot.">
+        <source>Thank you. Goods bought at the counter are handed over on the spot.</source>
+        <target>شكرًا لكم. البضاعة المشتراة على الصندوق تُسلَّم في الحين.</target>
+      </trans-unit>
+      <trans-unit id="a783f7d10fe7fe0ad0a918dd35a1270e5c88ea27" resname="Print the receipt">
+        <source>Print the receipt</source>
+        <target>اطبع الوصل</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

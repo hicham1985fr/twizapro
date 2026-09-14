@@ -569,3 +569,73 @@
 .ts-admin .ts-pos-off { width: 7rem; font-variant-numeric: tabular-nums; }
 .ts-admin .ts-pos-why { flex: 1 1 auto; min-width: 8rem; }
 .ts-admin .ts-pos-who { width: auto; max-width: 14rem; }
+
+/* ── POS-CASH-7: the receipt ──────────────────────────────────────────
+   80mm of paper, on screen and on the printer. Monospace figures so the
+   column aligns on a thermal printer that has no proportional font. */
+.ts-admin .ts-receipt {
+	max-width: 80mm;
+	margin: 0 auto;
+	padding: 6mm 4mm;
+	background: #fff;
+	border: 1px solid #d4dde0;
+	font-family: "DejaVu Sans Mono", "Courier New", monospace;
+	font-size: 12px;
+	line-height: 1.45;
+	color: #000;
+}
+
+.ts-admin .ts-receipt-head { text-align: center; margin-bottom: 8px; }
+.ts-admin .ts-receipt-shop { font-size: 15px; }
+
+.ts-admin .ts-receipt-meta {
+	border-block: 1px dashed #000;
+	padding-block: 4px;
+	margin-bottom: 6px;
+}
+
+.ts-admin .ts-receipt-lines,
+.ts-admin .ts-receipt-totals { width: 100%; border-collapse: collapse; }
+
+.ts-admin .ts-receipt-lines td,
+.ts-admin .ts-receipt-totals td { padding: 2px 0; vertical-align: top; }
+
+.ts-admin .ts-receipt-amount { text-align: end; white-space: nowrap; }
+.ts-admin .ts-receipt-small { font-size: 10px; color: #444; }
+
+.ts-admin .ts-receipt-totals { border-top: 1px dashed #000; margin-top: 6px; }
+.ts-admin .ts-receipt-total > td { border-top: 1px solid #000; font-size: 14px; padding-top: 4px; }
+.ts-admin .ts-receipt-tax > td { font-size: 11px; }
+.ts-admin .ts-receipt-paid { border-top: 1px dashed #000; }
+
+.ts-admin .ts-receipt-foot {
+	margin-top: 8px;
+	padding-top: 6px;
+	border-top: 1px dashed #000;
+	text-align: center;
+	font-size: 11px;
+}
+
+.ts-admin .ts-receipt-tools { margin-bottom: 12px; }
+
+/* ── ON PAPER, THE ADMIN IS NOT THERE ──
+   PrestaShop's chrome, the menus and this module's own tools all go, so
+   what comes out of the printer is the receipt and nothing else. The
+   selectors are broad on purpose: a theme that renames one wrapper must
+   not be able to print a navigation bar onto a customer's receipt. */
+@media print {
+	body { background: #fff !important; }
+
+	header, nav, footer,
+	#header_infos, #nav-sidebar, #main-menu, .header-toolbar,
+	.page-head, .page-sidebar, .bootstrap > .panel-heading,
+	.breadcrumb, .toolbarBox, .ts-receipt-tools, .btn { display: none !important; }
+
+	.ts-admin .ts-receipt {
+		max-width: none;
+		width: auto;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+}

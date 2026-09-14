@@ -71,6 +71,25 @@ final class CounterQuotePolicy
     }
 
     /**
+     * One amount less another.
+     *
+     * Added for the receipt, which needs the TAX on a line — the
+     * difference between what it cost with tax and without. That
+     * subtraction belongs here for the same reason every other one does:
+     * an application service doing it with `-` would undo at the last
+     * step the exactness the rest of the module pays for.
+     *
+     * Never negative: on a receipt a negative tax is not a fact, it is a
+     * pair of figures somebody wrote down the wrong way round.
+     */
+    public static function less(string $amount, string $subtract): string
+    {
+        $left = bcsub(self::normalise($amount), self::normalise($subtract), self::SCALE);
+
+        return bccomp($left, '0', self::SCALE) < 0 ? self::normalise('0') : $left;
+    }
+
+    /**
      * Did the order charge what the screen said it would?
      *
      * The screen shows this quote and then takes a tender against it. If the

@@ -575,6 +575,7 @@
 					<th>{l s='Status' d='Modules.Twizasolidarity.Admin'}</th>
 					<th>{l s='Handed over' d='Modules.Twizasolidarity.Admin'}</th>
 					<th>{l s='By' d='Modules.Twizasolidarity.Admin'}</th>
+					<th>{l s='Receipt' d='Modules.Twizasolidarity.Admin'}</th>
 				</tr></thead>
 				<tbody>
 					{foreach from=$ts_pos_recent item=sale}
@@ -606,6 +607,17 @@
 								{else}
 									{l s='employee #%1$d' sprintf=[$sale.created_by_actor_id] d='Modules.Twizasolidarity.Admin'}
 								{/if}
+							</td>
+							<td>
+								{* A REPRINT, NOT A SECOND RECEIPT. The same figures come
+								   off the same order however many times this is pressed —
+								   nothing here is re-priced. *}
+								{if $sale.id_order|intval > 0}
+									<a class="btn btn-default btn-sm"
+									   href="{$ts_form_action|escape:'html':'UTF-8'}&amp;pos_receipt={$sale.id_order|intval}&amp;pos_point={$ts_pos_point|intval}">
+										{l s='Receipt' d='Modules.Twizasolidarity.Admin'}
+									</a>
+								{else}<span class="text-muted">—</span>{/if}
 							</td>
 						</tr>
 					{/foreach}
