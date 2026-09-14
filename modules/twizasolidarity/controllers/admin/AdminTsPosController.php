@@ -1302,7 +1302,8 @@ class AdminTsPosController extends ModuleAdminController
      */
     private function renderReceipt(int $idOrder): string
     {
-        $receipt = (new CounterReceipt())->forOrder($idOrder);
+        $receipt = (new CounterReceipt())->forOrder($idOrder,
+            (int) $this->context->language->id);
 
         $this->context->smarty->assign([
             'ts_receipt' => $receipt,

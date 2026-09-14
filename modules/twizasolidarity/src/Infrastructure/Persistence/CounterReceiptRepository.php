@@ -178,20 +178,38 @@ final class CounterReceiptRepository
     /**
      * Where the sale physically happened.
      *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  `legal_name` IS WHAT A RECEIPT WANTS, AND IT MAY BE EMPTY.    │
+     * │                                                                │
+     * │  Found by printing one: sales point 272 has no legal name at   │
+     * │  all, and the receipt showed a blank line where the shop's     │
+     * │  identity belongs. A legal entity's name is not something this │
+     * │  module may invent, so the read carries the point's TRANSLATED │
+     * │  name too and the template falls back to it, then to the code. │
+     * │                                                                │
+     * │  A name a customer can recognise beats a blank line; neither   │
+     * │  is a substitute for the registered name, which somebody has   │
+     * │  to enter.                                                     │
+     * └────────────────────────────────────────────────────────────────┘
+     *
      * @return array<string, mixed>|null
      */
-    public function salesPointFor(int $idOrder): ?array
+    public function salesPointFor(int $idOrder, int $idLang = 0): ?array
     {
         if ($idOrder < 1) {
             return null;
         }
 
         $row = $this->db->getRow(
-            'SELECT s.`code`, s.`legal_name`, s.`address_line1`, s.`postal_code`
+            'SELECT s.`code`, s.`legal_name`, s.`address_line1`, s.`postal_code`,
+                    l.`name` AS `display_name`
                FROM `' . _DB_PREFIX_ . 'orders` o
                JOIN `' . _DB_PREFIX_ . 'ts_cart_context` c ON c.`id_cart` = o.`id_cart`
                JOIN `' . _DB_PREFIX_ . 'ts_sales_point` s
                  ON s.`id_ts_sales_point` = c.`origin_sales_point_id`
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_sales_point_lang` l
+                 ON l.`id_ts_sales_point` = s.`id_ts_sales_point`
+                AND l.`id_lang` = ' . max(0, $idLang) . '
               WHERE o.`id_order` = ' . $idOrder . '
                 AND c.`sales_channel` = \'' . pSQL(self::CHANNEL) . '\''
         );

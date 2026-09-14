@@ -38730,6 +38730,21 @@ function (TestRunner $r) use ($moduleDir) {
         && strpos($template, 'discount.authorized_by') === false,
         'and not printed — it is TWIZA\'s record of its own counters');
 
+    /* ── AND A POINT WITH NO LEGAL NAME PRINTS SOMETHING ──
+       Found by printing one: sales point 272 has no `legal_name` at all
+       and the receipt showed a blank line where the shop's identity
+       belongs. A legal entity's name is not something this module may
+       invent, so the read carries the point's translated name and the
+       template falls back to it, then to the code.
+
+       A name a customer recognises beats a blank line. Neither is a
+       substitute for the registered name, which somebody has to enter. */
+    $r->assert(strpos($repository, 'l.`name` AS `display_name`') !== false,
+        'the read carries a name to fall back to');
+    $r->assert(strpos($template, '$ts_receipt.point.display_name') !== false
+        && strpos($template, '$ts_receipt.point.code') !== false,
+        'and the receipt falls back rather than printing a blank line');
+
     /* A sale with no drawer open prints no payment block rather than
        claiming « paid in cash », which is the claim 1.27.0 existed to stop. */
     $r->assert(strpos($template, '{if $ts_receipt.payment}') !== false,

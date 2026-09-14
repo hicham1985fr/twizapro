@@ -63,7 +63,7 @@ final class CounterReceipt
      *
      * @return array<string, mixed> `found => false` when there is nothing to print
      */
-    public function forOrder(int $idOrder): array
+    public function forOrder(int $idOrder, int $idLang = 0): array
     {
         if ($idOrder < 1) {
             return ['found' => false];
@@ -101,7 +101,7 @@ final class CounterReceipt
             'taxes' => $this->repository->taxesFor($idOrder),
             'discount' => $discount,
             'payment' => $payment,
-            'point' => $this->repository->salesPointFor($idOrder),
+            'point' => $this->repository->salesPointFor($idOrder, $idLang),
             'shop' => [
                 'name' => (string) \Configuration::get('PS_SHOP_NAME'),
                 'email' => (string) \Configuration::get('PS_SHOP_EMAIL'),

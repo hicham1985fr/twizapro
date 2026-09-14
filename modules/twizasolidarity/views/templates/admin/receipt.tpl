@@ -42,7 +42,16 @@
 		<div class="ts-receipt-head">
 			<strong class="ts-receipt-shop">{$ts_receipt.shop.name|escape:'html':'UTF-8'}</strong>
 			{if $ts_receipt.point}
-				<div>{$ts_receipt.point.legal_name|escape:'html':'UTF-8'}</div>
+				{* THE REGISTERED NAME, THEN THE ONE PEOPLE KNOW IT BY, THEN ITS
+				   CODE. Found by printing a receipt for a point that had no
+				   legal name: the line where the shop's identity belongs came
+				   out blank. A name a customer recognises beats a blank line,
+				   and neither is a substitute for the registered one. *}
+				<div>
+					{if $ts_receipt.point.legal_name}{$ts_receipt.point.legal_name|escape:'html':'UTF-8'}
+					{elseif $ts_receipt.point.display_name}{$ts_receipt.point.display_name|escape:'html':'UTF-8'}
+					{else}{$ts_receipt.point.code|escape:'html':'UTF-8'}{/if}
+				</div>
 				{if $ts_receipt.point.address_line1}
 					<div>{$ts_receipt.point.address_line1|escape:'html':'UTF-8'}{if $ts_receipt.point.postal_code} · {$ts_receipt.point.postal_code|escape:'html':'UTF-8'}{/if}</div>
 				{/if}
