@@ -249,3 +249,58 @@ forced at the boundary. Checking the signature took one command and removed a
 recommendation that would have wasted a day. It is left recorded here because
 the next person to read `CounterCustomer` beside `P12_FINANCIAL_ARITHMETIC.md`
 will reach for the same wrong conclusion.
+
+---
+
+## 8. The decisions as taken — owner, 2026-09-13 and 2026-09-14
+
+Recorded here rather than in a commit message, because a commit message is
+read by whoever is looking at that commit and this has to be read by whoever
+is looking at the till.
+
+| | Question | Taken |
+|---|---|---|
+| **D-1** | Does TWIZA own the money claim? | **Yes.** Built: 1.27.0. |
+| **D-2** | Session mandatory or advisory? | **Advisory**, with the uncounted sales listed on the Z report rather than hidden. `TillPolicy::sessionIsMandatory()` is the one line that reverses it. |
+| **D-3** | Who may open and close a till? | Deferred in practice: `sales_point:till` exists as an operation, but `SalesPointAuthorization::permits()` returns one boolean per (employee, point), so a grant covers all five operations. Separating it is a change to the authorization MODEL, not a line. |
+| **D-4** | Cash only, or card too? | **Cash, card, and mixed.** See below — it is the largest of the four. |
+| **D-5** | Discounts, and with what floor? | **By authorization, no ceiling.** The responsibility is a name in the ledger rather than a number in a policy. |
+| **Receipt** | What does it print while VAT is 0? | **The prices as charged, with the rate stated explicitly.** Not hidden, not omitted. |
+| **Refund** | Money out of the drawer, or settled later? | **Settled later.** Stock returns at the counter; the money goes through P13. |
+
+### What D-4 costs, and the modelling point inside it
+
+« Mixed » is **not a payment method**. It is a count of tenders. A method is
+what one tender *is* — cash, card — and a sale paid two ways has two tenders,
+not a third kind of method. Modelling « mixed » as a method value would put a
+word in the column that no single payment could ever be, and every report
+reading that column would have to special-case it.
+
+So: `ts_till_movement` stays ONE row per sale, carrying the sale's amount, and
+`ts_till_tender` holds the parts beneath it.
+
+### And what that does to the drawer
+
+`TillPolicy::expectedAmount()` added the full amount of every sale to the
+drawer, which was right while every sale was cash. It is wrong the moment a
+card is accepted: that money never enters the drawer.
+
+The general rule, which the cash-only case satisfies as a special case:
+
+```
+cash into the drawer  =  cash tendered  −  change given
+```
+
+A sale of 35 with 50 handed over and 15 back gives 35 — exactly what the old
+rule computed. A sale of 100 paid 40 by card and 100 in cash gives 100 − 40 =
+60, which is the truth and is what the old rule got wrong by 40.
+
+`cash_amount` is stored on the movement, NULLABLE: null means the row predates
+the distinction and was all cash, which is true of every movement written
+before 1.29.0. Absent is not zero here either.
+
+### And the one thing a card may not do
+
+Give change. A card tender greater than the amount due is refused: the
+terminal did not hand over more money than the sale, and a drawer that
+believed it had would be short by the difference with no row explaining it.
