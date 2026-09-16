@@ -11312,6 +11312,58 @@
         <source>The case is open but could not be sent for review. Tell the back office.</source>
         <target>Le dossier est ouvert mais n'a pas pu être envoyé en revue. Prévenez l'administration.</target>
       </trans-unit>
+      <trans-unit id="a1f52cdcb3f2bf91aa12082618f306714fbe6324" resname="Terminal">
+        <source>Terminal</source>
+        <target>Terminal de vente</target>
+      </trans-unit>
+      <trans-unit id="b585ceed7b2ef59dea7abbe879563c3d44722155" resname="Choose a showroom">
+        <source>Choose a showroom</source>
+        <target>Choisissez un showroom</target>
+      </trans-unit>
+      <trans-unit id="c8f748683d2461a0d5b2f767a5f8d3b10a38f273" resname="Which showroom are you standing in?">
+        <source>Which showroom are you standing in?</source>
+        <target>Dans quel showroom êtes-vous ?</target>
+      </trans-unit>
+      <trans-unit id="bb142999fb6cb712920e8dc57f2de91015c02bc8" resname="Drawer open">
+        <source>Drawer open</source>
+        <target>Tiroir ouvert</target>
+      </trans-unit>
+      <trans-unit id="e422cc27ad6a180e499b1538b8acfd08a67b7cb8" resname="No drawer — sales will not be counted">
+        <source>No drawer — sales will not be counted</source>
+        <target>Pas de tiroir — les ventes ne seront pas comptées</target>
+      </trans-unit>
+      <trans-unit id="5ac8f85e608d29dff00642c89f62364bc9c6032f" resname="No drawer — selling is blocked">
+        <source>No drawer — selling is blocked</source>
+        <target>Pas de tiroir — la vente est bloquée</target>
+      </trans-unit>
+      <trans-unit id="529444fe62a1532cd9a44b908183dc5fb62af0b0" resname="Search the shelf">
+        <source>Search the shelf</source>
+        <target>Chercher sur le rayon</target>
+      </trans-unit>
+      <trans-unit id="4560e7dc2885c4e27f5265ad49c27e618a86798d" resname="no price">
+        <source>no price</source>
+        <target>sans prix</target>
+      </trans-unit>
+      <trans-unit id="3df8678b45938742d1fe8ab6f423e36dae5abdd0" resname="switched off in the catalogue">
+        <source>switched off in the catalogue</source>
+        <target>désactivé au catalogue</target>
+      </trans-unit>
+      <trans-unit id="7f3897aee86317ab8d17181a8c21b558c7b877fb" resname="Nothing on this shelf can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered.">
+        <source>Nothing on this shelf can be sold right now. Stock that is quarantined, blocked or expired is deliberately not offered.</source>
+        <target>Rien sur ce rayon ne peut être vendu pour l'instant. Le stock en quarantaine, bloqué ou périmé n'est délibérément pas proposé.</target>
+      </trans-unit>
+      <trans-unit id="ddc25237c367fb8c14494b9c8ed26d684f0a93ee" resname="No showroom may open a counter. A place can sell over a counter only when it is active and declares that it sells in store.">
+        <source>No showroom may open a counter. A place can sell over a counter only when it is active and declares that it sells in store.</source>
+        <target>Aucun showroom ne peut ouvrir un comptoir. Un lieu ne vend au comptoir que s'il est actif et déclare vendre sur place.</target>
+      </trans-unit>
+      <trans-unit id="cab7622c92b325fee0840aea3c5e1db00ba37306" resname="The basket and the payment pad are being built. This screen shows the shelf; it does not sell yet.">
+        <source>The basket and the payment pad are being built. This screen shows the shelf; it does not sell yet.</source>
+        <target>Le panier et le pavé de paiement sont en cours de construction. Cet écran montre le rayon ; il ne vend pas encore.</target>
+      </trans-unit>
+      <trans-unit id="2a4eb879eafa376db0e659cdb6b682f3ee546971" resname="Sell from the back-office counter">
+        <source>Sell from the back-office counter</source>
+        <target>Vendre depuis le comptoir du back-office</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

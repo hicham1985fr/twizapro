@@ -319,6 +319,62 @@ final class PosRepository
     }
 
     /**
+     * The cover image of many products, in ONE read.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  THE KIOSK ASKS ONCE PER PRODUCT. A TERMINAL CANNOT.           │
+     * │                                                                │
+     * │  `kiosk.php::imageUrl()` calls `Product::getCover()` and then  │
+     * │  reads `link_rewrite` — two queries per card. That is fine for │
+     * │  a visitor browsing a handful and wrong for a grid a cashier   │
+     * │  scrolls: sixty cards would be a hundred and twenty queries    │
+     * │  before the first tile appeared.                               │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * Returns `[id_product => ['id_image' => int, 'rewrite' => string]]`,
+     * and the CALLER builds the URL — `Link::getImageLink()` needs a context
+     * this repository does not have and must not acquire.
+     *
+     * @param array<int, int> $productIds
+     *
+     * @return array<int, array{id_image: int, rewrite: string}>
+     */
+    public function coverImagesFor(array $productIds, int $idLang): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $productIds))));
+
+        if ($ids === [] || $idLang < 1) {
+            return [];
+        }
+
+        /* `image_shop.cover` is the authority, not `image.cover`: a product
+           may carry a different cover per shop, and reading the wrong one
+           would put another shop's photograph on this counter's tile. */
+        $rows = $this->db->executeS(
+            'SELECT i.`id_product`, i.`id_image`, pl.`link_rewrite`
+               FROM `' . _DB_PREFIX_ . 'image` i
+               JOIN `' . _DB_PREFIX_ . 'image_shop` ish
+                 ON ish.`id_image` = i.`id_image` AND ish.`cover` = 1
+               JOIN `' . _DB_PREFIX_ . 'product_lang` pl
+                 ON pl.`id_product` = i.`id_product`
+                AND pl.`id_lang` = ' . $idLang . '
+                AND pl.`id_shop` = ish.`id_shop`
+              WHERE i.`id_product` IN (' . implode(',', $ids) . ')'
+        );
+
+        $byProduct = [];
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $byProduct[(int) $row['id_product']] = [
+                'id_image' => (int) $row['id_image'],
+                'rewrite' => (string) $row['link_rewrite'],
+            ];
+        }
+
+        return $byProduct;
+    }
+
+    /**
      * Counter sales already made at one point, newest first.
      *
      * Identified by what they ARE — an `immediate_store` fulfilment whose

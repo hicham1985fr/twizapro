@@ -52,6 +52,11 @@ class TabInstaller
         with a customer waiting and the other sitting down. */
     public const TILL_TAB_CLASS = 'AdminTsTill';
 
+    /** POS-TERMINAL T1. The screen a cashier stands at — full width, no
+        chrome. `AdminTsPos` stays the back-office view of a counter; this
+        IS the counter. */
+    public const TERMINAL_TAB_CLASS = 'AdminTsTerminal';
+
     /** @var string */
     private $moduleName;
 
@@ -92,6 +97,7 @@ class TabInstaller
             ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'fact_check'],
             ['class' => self::POS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'point_of_sale'],
             ['class' => self::TILL_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'savings'],
+            ['class' => self::TERMINAL_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'storefront'],
         ];
     }
 
@@ -189,6 +195,11 @@ class TabInstaller
                 'fr' => 'Caisse',
                 'ar' => 'الصندوق',
                 'en' => 'Till',
+            ],
+            self::TERMINAL_TAB_CLASS => [
+                'fr' => 'Terminal de vente',
+                'ar' => 'طرفية البيع',
+                'en' => 'Terminal',
             ],
         ];
     }

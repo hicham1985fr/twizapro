@@ -318,10 +318,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(15, count(TabInstaller::tabs()), 'fifteen tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns + cooperative users + order outcomes + counter + till');
+    $r->assertSame(16, count(TabInstaller::tabs()), 'sixteen tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns + cooperative users + order outcomes + counter + till + terminal');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers', 'AdminTsOrderOutcomes', 'AdminTsPos', 'AdminTsTill'],
+        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers', 'AdminTsOrderOutcomes', 'AdminTsPos', 'AdminTsTill', 'AdminTsTerminal'],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -5506,7 +5506,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(15, count(TabInstaller::tabs()), 'fifteen tabs after POS-CASH-4');
+    $r->assertSame(16, count(TabInstaller::tabs()), 'sixteen tabs after POS-TERMINAL T1');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7092,7 +7092,7 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(15, count(TabInstaller::tabs()), 'fifteen tabs after POS-CASH-4');
+    $r->assertSame(16, count(TabInstaller::tabs()), 'sixteen tabs after POS-TERMINAL T1');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -17954,10 +17954,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
     $r->assertSame(12, count(MovementType::all()), 'no movement type was added');
     /* P15 still adds no tab of its own — its panel lives on the health screen.
        The count moved to 13 when P17-B.1 added the order outcomes screen, to 14
-       when P18 added the counter, and to 15 when POS-CASH-4 added the till
-       report: different phases, different surfaces, and the point of this
-       assertion is that NONE of them is P15's. */
-    $r->assertSame(15, count(TabInstaller::tabs()), 'P15 adds no tab; the last three belong to P17-B.1, P18 and POS-CASH-4');
+       when P18 added the counter, to 15 when POS-CASH-4 added the till report,
+       and to 16 when POS-TERMINAL T1 added the terminal: different phases,
+       different surfaces, and the point of this assertion is that NONE of them
+       is P15's. */
+    $r->assertSame(16, count(TabInstaller::tabs()), 'P15 adds no tab; the last four belong to P17-B.1, P18, POS-CASH-4 and POS-TERMINAL');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -39019,4 +39020,169 @@ function (TestRunner $r) use ($moduleDir) {
         'and the selling tab names the ACT, so it cannot collide with a place');
     $r->assertSame('الصندوق', $labels[$tabs::TILL_TAB_CLASS]['ar'] ?? '',
         'while the till keeps its own word');
+});$r->test('929. POS-TERMINAL T1/T2: a screen a cashier stands at, and it does not pretend to sell',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  `AdminTsPos` IS HOW AN ADMINISTRATOR LOOKS AT A COUNTER.          │
+       │  THIS IS THE COUNTER.                                              │
+       │                                                                    │
+       │  Full screen, no menu, no breadcrumb, nothing to wander into. And  │
+       │  in T1/T2 it SELLS NOTHING — the tiles are inert and the basket    │
+       │  pane says so, because a tile that looked like it sold and did     │
+       │  not would be worse than one that plainly does not sell yet.       │
+       └────────────────────────────────────────────────────────────────────┘ */
+
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+
+    /* ── 1. NO CHROME ────────────────────────────────────────────────── */
+    foreach (['$this->display_header = false',
+              '$this->display_footer = false',
+              '$this->bootstrap = false'] as $bare) {
+        $r->assert(strpos($controller, $bare) !== false,
+            'the terminal renders without the back office (' . $bare . ')');
+    }
+
+    /* ── 2. THE CASHIER IS AN EMPLOYEE (STUDY §3) ────────────────────
+       Every row this module writes about a sale names one. A separate
+       cashier identity would leave all of them naming nobody, so the
+       terminal is an ADMIN controller and reuses the employee login. */
+    $r->assert(strpos($controller, 'extends ModuleAdminController') !== false,
+        'and reuses PrestaShop\'s employee login rather than inventing one');
+    $r->assert(strpos($controller, '$this->context->employee') !== false,
+        'naming the signed-in employee on the screen');
+
+    /* ── 3. THE TOKEN TRAP, WHICH THIS ALMOST SHIPPED ────────────────
+       A GET form's action query string is discarded by the browser, so the
+       token travels as a field — and `$smarty.get.token` is EMPTY the first
+       time a page is opened. `AdminTsPos` found that by logging an employee
+       out. The terminal's first draft repeated it and the render caught it. */
+    $r->assert(strpos($template, 'value="{$smarty.get.token') === false,
+        'the terminal does not read its token back out of the request');
+    $r->assert(strpos($template, 'value="{$ts_token') !== false,
+        'it carries the controller\'s own');
+    $r->assert(strpos($controller, "'ts_token' => \$this->token") !== false,
+        'which the controller assigns');
+
+    /* ── 4. IT SELLS NOTHING YET, AND SAYS SO ───────────────────────── */
+    foreach (['submitTs', 'PosSaleService', 'addToBasket', 'sellBasket'] as $sell) {
+        $r->assert(strpos($controller, $sell) === false,
+            'T1/T2 rings no sale (' . $sell . ')');
+    }
+
+    $r->assert(stripos($template, 'method="post"') === false,
+        'and posts nothing at all');
+    $r->assert(strpos($template, 'it does not sell yet') !== false,
+        'the basket pane says plainly that it does not sell yet');
+    $r->assert(strpos($template, '$ts_back') !== false,
+        'and offers a way to the counter that does');
+
+    /* ── 5. NO SCRIPT IN THIS PHASE ─────────────────────────────────
+       Every surface in this module is server-rendered. T4 is where that
+       changes, and it changes for one reason: a terminal that reloads the
+       page between two articles is not a terminal. Until then, none. */
+    $r->assert(strpos($template, '<script') === false,
+        'T1/T2 ships no JavaScript');
+
+    /* ── 6. THE GRID IS ONE READ PER THING, NOT ONE PER TILE ────────
+       The kiosk asks `Product::getCover()` and then reads `link_rewrite`
+       per product — two queries a card. Sixty cards would be a hundred and
+       twenty queries before the first tile appeared. */
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/PosRepository.php'));
+
+    $r->assert(strpos($repository, 'function coverImagesFor') !== false,
+        'covers are read for many products at once');
+    $r->assert(strpos($repository, 'ish.`cover` = 1') !== false,
+        'and from image_shop, so another shop\'s photograph cannot appear');
+    $r->assert(strpos($repository, 'Product::getCover') === false,
+        'without instantiating a product this module must never write');
+
+    $r->assert(strpos($controller, 'coverImagesFor(') !== false
+        && strpos($controller, '->labels(') !== false
+        && strpos($controller, 'forLines(') !== false,
+        'the grid is three batched reads: labels, covers, prices');
+
+    /* 250px was measured as visibly soft; a tile is bigger than a thumb. */
+    $r->assert(strpos($controller, "IMAGE_SIZE = 'medium_default'") !== false,
+        'and the photograph is the 452px one, not the 250px thumb');
+
+    /* ── 7. A TILE WITH NO PHOTOGRAPH IS STILL A TILE ───────────────
+       An article a cashier cannot find because nobody uploaded a picture is
+       worse than a grey square with its name on it. */
+    $r->assert(strpos($template, 'ts-term-noshot') !== false,
+        'a product with no image is drawn, not skipped');
+
+    /* ── 8. THE DRAWER IS WHERE IT CANNOT BE MISSED ─────────────────
+       A sale goes through without one and is simply not counted (D-2).
+       That is legal, and it is the thing a cashier most needs to know
+       before they start. */
+    $r->assert(strpos($template, 'ts-term-till') !== false,
+        'the header says whether a drawer is open');
+    $r->assert(strpos($template, 'sales will not be counted') !== false,
+        'and what it costs when none is');
+
+    /* ── 9. RTL, AND LOGICAL PROPERTIES ONLY ────────────────────────
+       This module's RTL history is a list of float grids nobody mirrored. */
+    $css = (string) file_get_contents($moduleDir . '/views/css/terminal.css');
+
+    $r->assert(strpos($template, 'dir="rtl"') !== false, 'the terminal is RTL');
+
+    foreach ([' left:', ' right:', 'margin-left', 'margin-right',
+              'padding-left', 'padding-right', 'border-left:', 'border-right:'] as $physical) {
+        $r->assert(strpos($css, $physical) === false,
+            'and uses no physical direction (' . trim($physical) . ')');
+    }
+
+    $r->assert(strpos($css, 'inset-inline-start') !== false
+        || strpos($css, 'margin-inline-start') !== false
+        || strpos($css, 'border-inline-start') !== false,
+        'it uses logical ones instead');
+
+    /* ── 10. TOUCH TARGETS ──────────────────────────────────────────
+       44px is the smallest a finger hits reliably, and a cashier is aiming
+       while looking at a customer. */
+    $r->assert(substr_count($css, 'min-height: 44px') >= 3,
+        'every control a finger touches is at least 44px');
+
+    /* ── 11. THE TAB, NAMED IN THREE LANGUAGES ─────────────────────── */
+    $tabs = 'Twiza\Solidarity\Infrastructure\Installation\TabInstaller';
+
+    $r->assert(in_array($tabs::TERMINAL_TAB_CLASS, $tabs::tabClasses(), true),
+        'the terminal tab is installed with the others');
+
+    $labels = $tabs::labelsByTab()[$tabs::TERMINAL_TAB_CLASS] ?? [];
+
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(isset($labels[$iso]) && trim($labels[$iso]) !== '',
+            'the terminal tab is named in ' . $iso);
+    }
+
+    $upgrade = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.31.0.php');
+
+    $r->assert(strpos($upgrade, 'TERMINAL_TAB_CLASS) < 1') !== false,
+        'and the upgrade checks the tab is really there afterwards');
+    $r->assert(strpos($upgrade, "updateValue('TS_SCHEMA_VERSION'") === false,
+        'while writing no schema version — a screen needs no table');
+
+    /* ── 12. EVERY STRING IN BOTH LANGUAGES ────────────────────────── */
+    preg_match_all("/\{l s='((?:[^'\\\\]|\\\\.)*)'/", $template, $found);
+    $strings = array_unique(array_map('stripslashes', $found[1]));
+
+    $r->assert(count($strings) > 10, 'the terminal is translated throughout');
+
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
+            . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+        $missing = [];
+
+        foreach ($strings as $string) {
+            if (strpos($xliff, 'id="' . sha1($string) . '"') === false) {
+                $missing[] = $string;
+            }
+        }
+
+        $r->assertSame([], $missing, $locale . ' carries every terminal string');
+    }
 });exit($r->summary());
