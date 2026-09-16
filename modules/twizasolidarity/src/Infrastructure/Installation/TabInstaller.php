@@ -132,7 +132,7 @@ class TabInstaller
             ],
             self::SALES_POINTS_TAB_CLASS => [
                 'fr' => 'Points de vente',
-                'ar' => 'نقاط البيع',
+                'ar' => 'مرافق تويزا',
                 'en' => 'Sales points',
             ],
             self::OFFERS_TAB_CLASS => [
@@ -182,7 +182,7 @@ class TabInstaller
             ],
             self::POS_TAB_CLASS => [
                 'fr' => 'Comptoir',
-                'ar' => 'البيع بالمحل',
+                'ar' => 'البيع على المنضدة',
                 'en' => 'Counter',
             ],
             self::TILL_TAB_CLASS => [

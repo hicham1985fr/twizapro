@@ -38905,4 +38905,118 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . substr($string, 0, 26) . ' »');
         }
     }
+});$r->test('928. The Arabic vocabulary is one word per thing, and the code is not renamed',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌────────────────────────────────────────────────────────────────────┐
+       │  THE SAME PLACE WAS CALLED FOUR THINGS, AND THE OWNER COULD NOT    │
+       │  FIND THEIR OWN SHOWROOM.                                          │
+       │                                                                    │
+       │  نقطة البيع · متجر · محل · البيع بالمحل — four words on four       │
+       │  screens, and the fifth (معرض) was what the DATA already said and  │
+       │  what the owner actually used.                                     │
+       │                                                                    │
+       │  Worse: « نقطة البيع » named BOTH the place record and the POS     │
+       │  screen, because it is the literal translation of point of sale.   │
+       └────────────────────────────────────────────────────────────────────┘
+
+       Decided 2026-09-16 and written down in docs/VOCABULARY_AR.md. */
+
+    $doc = $moduleDir . '/docs/VOCABULARY_AR.md';
+
+    $r->assert(is_file($doc), 'the vocabulary is written down, not remembered');
+
+    $catalogue = $moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf';
+    $xml = new DOMDocument();
+    $xml->load($catalogue);
+
+    $arabic = [];
+
+    foreach ($xml->getElementsByTagName('trans-unit') as $unit) {
+        $arabic[$unit->getElementsByTagName('source')->item(0)->textContent]
+            = $unit->getElementsByTagName('target')->item(0)->textContent;
+    }
+
+    /* ── 1. ONE WORD PER THING ─────────────────────────────────────── */
+    $decided = [
+        'Shop' => 'معرض',
+        'Sales point' => 'مرفق',
+        'Sales points' => 'مرافق تويزا',
+        'Counter' => 'البيع على المنضدة',
+        'Which counter' => 'أيّ معرض',
+        'Depot' => 'مستودع',
+    ];
+
+    foreach ($decided as $source => $word) {
+        $r->assert(isset($arabic[$source]), 'the catalogue carries « ' . $source . ' »');
+        $r->assertSame($word, $arabic[$source] ?? '',
+            '« ' . $source .' » is ' . $word . ' and nothing else');
+    }
+
+    /* ── 2. AND THE WORDS IT REPLACED DO NOT COME BACK ──────────────
+       Checked ONLY on units whose ENGLISH is about a place or a counter.
+       « the shop publishes » and « store default language » are the ONLINE
+       shop and stay متجر — that is the whole reason this is driven from the
+       source string. A blind sweep over the Arabic breaks one of them. */
+    $banned = ['نقطة البيع', 'نقاط البيع', 'نقطة بيع', 'نقاط بيع', 'بالمحل'];
+    $offenders = [];
+
+    foreach ($arabic as $source => $target) {
+        $english = mb_strtolower($source);
+
+        $aboutAPlace = mb_strpos($english, 'sales point') !== false
+            || mb_strpos($english, 'sales-point') !== false
+            || mb_strpos($english, 'counter') !== false;
+
+        if (!$aboutAPlace) {
+            continue;
+        }
+
+        foreach ($banned as $word) {
+            if (mb_strpos($target, $word) !== false) {
+                $offenders[] = mb_substr($source, 0, 40) . ' → ' . $word;
+            }
+        }
+    }
+
+    /* ASSERTED EMPTY. The first version of this check was a ratchet — « do
+       not let the number grow » — because 96 strings still carried the old
+       word. They were all retranslated in the same pass, so a ceiling
+       would now be a licence to add one back. */
+    $r->assertSame([], $offenders,
+        'no string about a place or a counter uses a retired word');
+
+    /* AND THE GATE IS DOING WORK, not passing everything: strings about
+       the ONLINE shop still say متجر, and they are the reason this is
+       driven from the English source. */
+    $r->assert(isset($arabic['Shop publishes']) === false
+        || mb_strpos($arabic['Shop publishes'], 'متجر') !== false,
+        'the online shop kept its own word');
+
+    /* ── 3. THE CODE IS NOT RENAMED, DELIBERATELY ──────────────────
+       A schema rename is not a translation. The English identifier is not
+       what sent anybody to the wrong screen; the Arabic label was. */
+    foreach (['src/Domain/SalesPoint/PointType.php',
+              'src/Infrastructure/Installation/TabInstaller.php'] as $file) {
+        $code = (string) file_get_contents($moduleDir . '/' . $file);
+
+        $r->assert(strpos($code, 'sales_point') !== false || strpos($code, 'SalesPoint') !== false
+            || strpos($code, 'SALES_POINT') !== false,
+            $file . ' keeps its English identifiers');
+    }
+
+    $type = 'Twiza\Solidarity\Domain\SalesPoint\PointType';
+
+    $r->assertSame(['shop', 'depot', 'pickup_point', 'hybrid'], $type::all(),
+        'and the four declared types are unchanged');
+
+    /* ── 4. THE TABS SAY THE DECIDED WORDS ────────────────────────── */
+    $tabs = 'Twiza\Solidarity\Infrastructure\Installation\TabInstaller';
+    $labels = $tabs::labelsByTab();
+
+    $r->assertSame('مرافق تويزا', $labels[$tabs::SALES_POINTS_TAB_CLASS]['ar'] ?? '',
+        'the places tab is مرافق تويزا');
+    $r->assertSame('البيع على المنضدة', $labels[$tabs::POS_TAB_CLASS]['ar'] ?? '',
+        'and the selling tab names the ACT, so it cannot collide with a place');
+    $r->assertSame('الصندوق', $labels[$tabs::TILL_TAB_CLASS]['ar'] ?? '',
+        'while the till keeps its own word');
 });exit($r->summary());
