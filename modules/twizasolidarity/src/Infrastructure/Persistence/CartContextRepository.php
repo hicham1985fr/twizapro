@@ -72,6 +72,84 @@ final class CartContextRepository
     }
 
     /**
+     * Replace a plan's quote in place.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  A QUANTITY CHANGE IS NOT AN UPDATE OF ONE COLUMN.             │
+     * │                                                                │
+     * │  Availability was ANSWERED for the old quantity: the status,   │
+     * │  the sellable candidate, the policy version and the instant it │
+     * │  was computed all describe a question nobody asked any more.   │
+     * │  Writing a new `requested_quantity` beside them would leave a  │
+     * │  row whose quote and whose quantity disagree, and the payload  │
+     * │  hash — which exists to freeze exactly that pairing — would be │
+     * │  a hash of something that no longer exists.                    │
+     * │                                                                │
+     * │  So the caller re-quotes and hands the whole answer back.      │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<string, mixed> $data
+     */
+    public function replacePlanQuote(int $idPlan, int $idContext, array $data): bool
+    {
+        if ($idPlan <= 0 || $idContext <= 0) {
+            return false;
+        }
+
+        $fields = [];
+
+        foreach (['requested_quantity', 'quoted_status', 'quoted_physical_quantity',
+                  'quoted_sellable_candidate', 'quoted_future_supply_type',
+                  'quoted_preparation_days_min', 'quoted_preparation_days_max',
+                  'availability_policy_version', 'availability_calculated_at',
+                  'plan_payload_hash'] as $column) {
+            if (!array_key_exists($column, $data)) {
+                continue;
+            }
+
+            $value = $data[$column];
+            $fields[] = '`' . $column . '` = '
+                . ($value === null ? 'NULL' : '\'' . pSQL((string) $value) . '\'');
+        }
+
+        if ($fields === []) {
+            return false;
+        }
+
+        /* THE CONTEXT IS IN THE WHERE CLAUSE. A plan id alone would let a
+           caller holding one basket's token rewrite a line of another's. */
+        return (bool) $this->db->execute(
+            'UPDATE `' . _DB_PREFIX_ . self::TABLE_PLAN . '`
+                SET ' . implode(', ', $fields) . '
+              WHERE `id_ts_cart_item_plan` = ' . $idPlan . '
+                AND `id_ts_cart_context` = ' . $idContext
+        );
+    }
+
+    /**
+     * Take a line out of an open basket.
+     *
+     * NOTHING IS RELEASED, because nothing was held: a basket holds quotes,
+     * and stock is reserved only when the sale is rung (`PosSaleService`
+     * step 3). Removing a line therefore frees no units and needs no
+     * compensating movement — it deletes a question that was asked.
+     *
+     * The context is in the WHERE clause for the same reason as above.
+     */
+    public function deletePlan(int $idPlan, int $idContext): bool
+    {
+        if ($idPlan <= 0 || $idContext <= 0) {
+            return false;
+        }
+
+        return (bool) $this->db->execute(
+            'DELETE FROM `' . _DB_PREFIX_ . self::TABLE_PLAN . '`
+              WHERE `id_ts_cart_item_plan` = ' . $idPlan . '
+                AND `id_ts_cart_context` = ' . $idContext
+        );
+    }
+
+    /**
      * One context, by the hash of its token.
      *
      * @return array<string, mixed>|null

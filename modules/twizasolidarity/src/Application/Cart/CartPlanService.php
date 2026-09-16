@@ -536,6 +536,222 @@ final class CartPlanService
         ];
     }
     /**
+     * Change what a line in an open basket asks for.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THIS OPERATION WAS NAMED BY A REFUSAL BEFORE IT EXISTED.          │
+     * │                                                                    │
+     * │  `addLine()` refuses a second line for the same article with       │
+     * │  « change its quantity instead » — and until now there was no way  │
+     * │  to. The terminal's basket found it: a cashier who taps the same   │
+     * │  tile twice meant two, and was told to do something impossible.    │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * IT RE-QUOTES. Availability was ANSWERED for the old quantity, so the
+     * status, the sellable candidate, the policy version and the instant it
+     * was computed all describe a question nobody is asking any more. Writing
+     * a new `requested_quantity` beside the old answer would leave a row that
+     * contradicts itself and a payload hash that freezes a pairing which no
+     * longer exists.
+     *
+     * A quantity of zero is NOT a removal. `removeLine()` says that, and a
+     * caller that meant to remove must say so — silently turning a mistyped
+     * zero into a deletion is how a basket loses a line nobody dropped.
+     *
+     * @param array<string, mixed> $request
+     *
+     * @return array<string, mixed>
+     */
+    public function setLineQuantity(string $token, array $request): array
+    {
+        $idProduct = (int) ($request['id_product'] ?? 0);
+        $idAttribute = (int) ($request['id_product_attribute'] ?? 0);
+        $quantity = (int) ($request['quantity'] ?? 0);
+
+        if (!PlanToken::isWellFormed($token)) {
+            return self::refusal('token_malformed', 'That is not a basket token.');
+        }
+
+        if ($quantity <= 0) {
+            return self::refusal('quantity_not_positive',
+                'A line needs a quantity of at least one. Remove it instead.');
+        }
+
+        $context = $this->contexts->findByTokenHash(PlanToken::hash($token));
+
+        if ($context === null) {
+            return self::refusal('context_not_found', 'No basket answers to that token.');
+        }
+
+        $now = $this->clock->now();
+        $idContext = (int) $context['id_ts_cart_context'];
+
+        /* The same gate `addLine()` keeps, for the same reason: once a context
+           is submitted or attached, somebody is in the middle of buying it. */
+        if ((string) $context['context_status'] !== CartContextStatus::QUOTED) {
+            return self::refusal('context_not_open',
+                'That basket is ' . (string) $context['context_status'] . ' and no longer takes changes.');
+        }
+
+        if (PlanToken::hasExpired((string) $context['expires_at'], $now)) {
+            return self::refusal('context_expired', 'That basket has expired.');
+        }
+
+        $plan = null;
+
+        foreach ($this->contexts->plansFor($idContext) as $line) {
+            if ((int) $line['id_product'] === $idProduct
+                && (int) $line['id_product_attribute'] === $idAttribute
+            ) {
+                $plan = $line;
+                break;
+            }
+        }
+
+        if ($plan === null) {
+            return self::refusal('line_not_in_basket', 'That article is not in this basket.');
+        }
+
+        /* ── ASK AVAILABILITY AGAIN, FOR THE NEW NUMBER ──
+           The same query `addLine()` builds, with the same third-argument
+           trap: the point the goods would be TAKEN FROM, quantity seventh. */
+        $query = new AvailabilityQuery(
+            $idProduct,
+            $idAttribute,
+            (int) (self::nullableId($context['pickup_sales_point_id'] ?? null) ?? 0),
+            0,
+            (int) (self::nullableId($context['origin_region_id'] ?? null) ?? 0),
+            0,
+            $quantity
+        );
+
+        if (!$query->isValid()) {
+            return self::refusal('product_required', 'That product reference is not usable.');
+        }
+
+        $answer = $this->availability->answer($query);
+
+        if ($answer->status() === \Twiza\Solidarity\Domain\Availability\AvailabilityStatus::INVALID_CATALOGUE_REFERENCE) {
+            return self::refusal('catalogue_reference_invalid',
+                'That product or combination does not resolve in the catalogue.');
+        }
+
+        $preparation = $answer->preparation();
+        $futureSupply = null;
+
+        foreach ($answer->supplyOptions() as $option) {
+            if (!$option->isPresentStock()) {
+                $futureSupply = $option->type();
+                break;
+            }
+        }
+
+        $line = [
+            'id_product' => $idProduct,
+            'id_product_attribute' => $idAttribute,
+            'requested_quantity' => $quantity,
+            'quoted_status' => $answer->status(),
+            'quoted_physical_quantity' => $answer->physicalOnHand(),
+            'quoted_sellable_candidate' => $answer->sellableCandidate(),
+            'quoted_future_supply_type' => $futureSupply,
+            'quoted_preparation_days_min' => $preparation === null ? null : $preparation->minDays(),
+            'quoted_preparation_days_max' => $preparation === null ? null : $preparation->maxDays(),
+            'availability_policy_version' => $answer->policyVersion(),
+            'availability_calculated_at' => $answer->computedAt(),
+        ];
+
+        $planHash = PlanPayload::hash(self::buildPayload($idContext, $context, $line));
+
+        $written = $this->contexts->replacePlanQuote(
+            (int) $plan['id_ts_cart_item_plan'],
+            $idContext,
+            array_merge($line, ['plan_payload_hash' => $planHash])
+        );
+
+        if (!$written) {
+            return self::refusal('plan_not_persisted', 'That line could not be changed.');
+        }
+
+        return [
+            'accepted' => true,
+            'id_ts_cart_context' => $idContext,
+            'id_ts_cart_item_plan' => (int) $plan['id_ts_cart_item_plan'],
+            'plan_payload_hash' => $planHash,
+            'expires_at' => (string) $context['expires_at'],
+            'availability_policy_version' => $answer->policyVersion(),
+            'availability_calculated_at' => $answer->computedAt(),
+            'quoted_status' => $answer->status(),
+            'quoted_sellable_candidate' => $answer->sellableCandidate(),
+            'quoted_physical_quantity' => $answer->physicalOnHand(),
+            'reservation_state' => 'not_reserved',
+            'is_delivery_promise' => false,
+        ];
+    }
+
+    /**
+     * Take one line out of an open basket.
+     *
+     * NOTHING IS RELEASED, because nothing was held: a basket holds quotes,
+     * and stock is reserved only when the sale is rung. Removing a line frees
+     * no units and needs no compensating movement.
+     *
+     * THE LAST LINE MAY GO TOO, and the context stays. An empty basket is a
+     * basket a cashier is still building — `cancelBasket()` is how one is
+     * thrown away, and conflating the two would delete a context somebody was
+     * about to add to.
+     *
+     * @param array<string, mixed> $request
+     *
+     * @return array<string, mixed>
+     */
+    public function removeLine(string $token, array $request): array
+    {
+        $idProduct = (int) ($request['id_product'] ?? 0);
+        $idAttribute = (int) ($request['id_product_attribute'] ?? 0);
+
+        if (!PlanToken::isWellFormed($token)) {
+            return self::refusal('token_malformed', 'That is not a basket token.');
+        }
+
+        $context = $this->contexts->findByTokenHash(PlanToken::hash($token));
+
+        if ($context === null) {
+            return self::refusal('context_not_found', 'No basket answers to that token.');
+        }
+
+        if ((string) $context['context_status'] !== CartContextStatus::QUOTED) {
+            return self::refusal('context_not_open',
+                'That basket is ' . (string) $context['context_status'] . ' and no longer takes changes.');
+        }
+
+        $idContext = (int) $context['id_ts_cart_context'];
+        $plan = null;
+
+        foreach ($this->contexts->plansFor($idContext) as $line) {
+            if ((int) $line['id_product'] === $idProduct
+                && (int) $line['id_product_attribute'] === $idAttribute
+            ) {
+                $plan = $line;
+                break;
+            }
+        }
+
+        if ($plan === null) {
+            return self::refusal('line_not_in_basket', 'That article is not in this basket.');
+        }
+
+        if (!$this->contexts->deletePlan((int) $plan['id_ts_cart_item_plan'], $idContext)) {
+            return self::refusal('plan_not_removed', 'That line could not be removed.');
+        }
+
+        return [
+            'accepted' => true,
+            'id_ts_cart_context' => $idContext,
+            'lines' => count($this->contexts->plansFor($idContext)),
+        ];
+    }
+
+    /**
      * Rebuild the canonical payload for a stored context and plan.
      *
      * Used at quote time and again at attachment time — the SAME function, so

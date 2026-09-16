@@ -489,7 +489,24 @@ $r->test('9. No destructive business DROP/TRUNCATE exists in the module', functi
            files may delete their own declaration table and nothing else.
 
            Everything else is still refused. */
-        $declarationWriters = ['CapabilityRepository.php', 'VendorProfileRepository.php'];
+        /* POS-TERMINAL T3 adds a third, and the reasoning is the same shape.
+           `CartContextRepository` deletes a PLAN — one line of a basket a
+           cashier is still building — when they take an article back out.
+
+           A plan is a QUESTION THAT WAS ASKED, not an answer recorded: it
+           holds what availability replied about a quantity, and nothing
+           downstream reads it once the basket is gone. It is not evidence,
+           money, a ledger entry, an approval or a historical fact.
+
+           AND THE WINDOW IS ALREADY SHUT BY THE SERVICE. `removeLine()`
+           refuses unless the context is QUOTED, so a plan can only be
+           deleted while the basket is still being built — never once it is
+           submitted or attached to a cart, which is the instant it stops
+           being a question and becomes part of a sale. The assertion below
+           carries the weight: this file may delete its own plan table and
+           nothing else. */
+        $declarationWriters = ['CapabilityRepository.php', 'VendorProfileRepository.php',
+            'CartContextRepository.php'];
 
         $mayBeDestructive = $name === 'verification-harness.php'
             || $name === 'CartContextIntegrityRepository.php'
@@ -519,6 +536,22 @@ $r->test('9. No destructive business DROP/TRUNCATE exists in the module', functi
     }
 
     $r->assertSame([], $hits, 'no destructive statement in executable code outside SchemaInstaller');
+
+    /* THE NAMED FILES MAY DELETE THEIR OWN TABLE AND NOTHING ELSE. Naming a
+       file is a licence for one table, not a licence to delete. */
+    $cartRepo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/CartContextRepository.php');
+
+    preg_match_all('/DELETE\s+FROM.*?self::(TABLE_\w+)/s', $cartRepo, $deletes);
+    $r->assertSame(['TABLE_PLAN'], array_values(array_unique($deletes[1] ?? [])),
+        'the cart repository deletes plans and no other table');
+
+    $service = (string) file_get_contents(
+        $moduleDir . '/src/Application/Cart/CartPlanService.php');
+    $removeBody = php_method_body($service, 'removeLine');
+
+    $r->assert(strpos($removeBody, 'CartContextStatus::QUOTED') !== false,
+        'and only while the basket is still being built');
 
     /* THE ASSERTION THAT CARRIES THE WEIGHT for the two SSP-2B declaration
        writers: each may delete from its OWN declaration table and from
@@ -11641,16 +11674,38 @@ $r->test('290. A quote and its order agree on one instant', function (TestRunner
        against the first line's instant. So the invariant is checked on each
        entry point separately: the file is split where `addLine()` begins, and
        each half must read the clock exactly once. */
-    $splitAt = strpos($source, 'public function addLine(');
-    $r->assert($splitAt !== false, 'the basket entry point exists to be checked');
+    /* THE FILE IS SPLIT AT EVERY ENTRY POINT, NOT INTO TWO HALVES.
+       It was two while there were two. POS-TERMINAL T3 adds
+       `setLineQuantity()`, which re-quotes a line against the new number
+       and must read the clock again for exactly the reason `addLine()`
+       does: the answer it stores is asked about later, and freezing it
+       against an older instant would make a quote claim to know something
+       it was never told. Widened by naming the entry points. */
+    $entryPoints = ['quote(', 'addLine(', 'setLineQuantity('];
+    $offsets = [];
 
-    $quoteHalf = substr($source, 0, (int) $splitAt);
-    $addLineHalf = substr($source, (int) $splitAt);
+    foreach ($entryPoints as $entry) {
+        $at = strpos($source, 'public function ' . $entry);
+        $r->assert($at !== false, 'the entry point ' . $entry . ' exists to be checked');
+        $offsets[$entry] = (int) $at;
+    }
 
-    $r->assert(substr_count($quoteHalf, '$this->clock->now()') === 1,
-        'a quote reads the instant exactly once');
-    $r->assert(substr_count($addLineHalf, '$this->clock->now()') === 1,
-        'and so does adding a line');
+    $bounds = array_values($offsets);
+    $bounds[] = strlen($source);
+
+    foreach (array_keys($offsets) as $index => $entry) {
+        $slice = substr($source, $bounds[$index], $bounds[$index + 1] - $bounds[$index]);
+
+        $r->assertSame(1, substr_count($slice, '$this->clock->now()'),
+            $entry . ' reads the instant exactly once');
+    }
+
+    /* AND `removeLine()` READS IT NOT AT ALL: it asks availability nothing,
+       so an instant would be a number with no question attached. */
+    $removeAt = strpos($source, 'public function removeLine(');
+    $r->assert($removeAt !== false, 'removeLine exists');
+    $r->assertSame(0, substr_count(substr($source, (int) $removeAt), '$this->clock->now()'),
+        'and removing a line reads no instant at all');
     $r->assert(preg_match('/\bdate\s*\(\s*[\'"][^\'"]*[\'"]\s*\)/', $source) !== 1,
         'the quote never reads the calendar directly');
 
@@ -39065,25 +39120,54 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($controller, "'ts_token' => \$this->token") !== false,
         'which the controller assigns');
 
-    /* ── 4. IT SELLS NOTHING YET, AND SAYS SO ───────────────────────── */
-    foreach (['submitTs', 'PosSaleService', 'addToBasket', 'sellBasket'] as $sell) {
-        $r->assert(strpos($controller, $sell) === false,
-            'T1/T2 rings no sale (' . $sell . ')');
+    /* ── 4. IT BUILDS A SALE AND DOES NOT TAKE THE MONEY (T3) ────────
+       This read « T1/T2 rings no sale » and forbade every write. T3 gave the
+       terminal a basket, so the rule is not that it writes nothing — it is
+       that it does not COMPLETE a sale. The tender pad is T4, and until it
+       exists the payment is taken on the back-office counter. */
+    /* `TillSessionService` is NOT in this list: the header reads it to say
+       whether a drawer is open, which is the thing a cashier most needs to
+       know before they start. Reading a drawer is not completing a sale. */
+    foreach (['sellBasket', 'sellList', '->sell(', 'recordSale', 'CounterReceipt'] as $complete) {
+        $r->assert(strpos($controller, $complete) === false,
+            'the terminal completes no sale yet (' . $complete . ')');
     }
 
-    $r->assert(stripos($template, 'method="post"') === false,
-        'and posts nothing at all');
-    $r->assert(strpos($template, 'it does not sell yet') !== false,
-        'the basket pane says plainly that it does not sell yet');
+    $r->assert(strpos($controller, 'addToBasket(') !== false,
+        'but it does build one');
+
+    /* ONE BASKET, TWO SCREENS. The same cookie key `AdminTsPos` uses, so a
+       cashier can start here and finish there. Two keys would be two baskets
+       a cashier could not see at once, and the one they were not looking at
+       would quietly hold stock nobody sold. */
+    $r->assert(strpos($controller, "__get('ts_pos_basket')") !== false,
+        'and it is the SAME basket the back-office counter holds');
+
+    $r->assert(strpos($template, 'Take payment at the back-office counter') !== false,
+        'the pane says where the money is taken until T4');
     $r->assert(strpos($template, '$ts_back') !== false,
-        'and offers a way to the counter that does');
+        'and links there');
+
+    /* ── 4b. A TAP IS A POST, AND THE WHOLE TILE IS THE BUTTON ────────
+       A cashier is aiming while looking at a customer, not at the screen. */
+    $r->assert(substr_count($template, 'submitTsTermAdd') >= 1,
+        'a tile adds a line');
+    $r->assert(strpos($template, 'ts-term-tap') !== false,
+        'and the whole tile is the button, not a control in its corner');
+
+    /* AT ONE, « − » REMOVES rather than refusing. A quantity of zero is not a
+       removal to the service, and it must not be a dead button to the
+       cashier either. */
+    $r->assert(strpos($template, "{if \$line.quantity > 1}") !== false
+        && strpos($template, 'submitTsTermRemove') !== false,
+        'and the minus button removes the last one instead of refusing');
 
     /* ── 5. NO SCRIPT IN THIS PHASE ─────────────────────────────────
        Every surface in this module is server-rendered. T4 is where that
        changes, and it changes for one reason: a terminal that reloads the
        page between two articles is not a terminal. Until then, none. */
     $r->assert(strpos($template, '<script') === false,
-        'T1/T2 ships no JavaScript');
+        'T1 to T3 ship no JavaScript — every tap is still a POST');
 
     /* ── 6. THE GRID IS ONE READ PER THING, NOT ONE PER TILE ────────
        The kiosk asks `Product::getCover()` and then reads `link_rewrite`

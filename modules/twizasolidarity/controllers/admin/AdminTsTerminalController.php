@@ -34,6 +34,8 @@
  */
 
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
+use Twiza\Solidarity\Application\Cart\CartPlanService;
+use Twiza\Solidarity\Application\Pos\PosSaleService;
 use Twiza\Solidarity\Application\Pos\CounterQuote;
 use Twiza\Solidarity\Application\Till\TillSessionService;
 use Twiza\Solidarity\Domain\Till\TillPolicy;
@@ -99,15 +101,131 @@ class AdminTsTerminalController extends ModuleAdminController
     }
 
     /**
-     * A terminal writes nothing yet.
+     * The basket (T3). Every change is a POST, as every write surface here.
      *
-     * T1 and T2 are a screen. The first thing this will accept is a basket
-     * line (T3), and it will accept it as a POST like every other write
-     * surface in this module.
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  ONE BASKET, TWO SCREENS.                                        │
+     * │                                                                  │
+     * │  The token lives in the SAME cookie key `AdminTsPos` uses, so a  │
+     * │  cashier who starts a sale on the terminal can finish it on the  │
+     * │  back-office counter and back again. Two keys would be two       │
+     * │  baskets a cashier could not see at once, and the one they were  │
+     * │  not looking at would quietly hold stock nobody sold.            │
+     * └──────────────────────────────────────────────────────────────────┘
      */
     public function postProcess()
     {
+        $actions = ['submitTsTermAdd', 'submitTsTermQuantity',
+            'submitTsTermRemove', 'submitTsTermClear'];
+        $acting = false;
+
+        foreach ($actions as $action) {
+            if (Tools::isSubmit($action)) { $acting = true; break; }
+        }
+
+        if (!$acting) {
+            return parent::postProcess();
+        }
+
+        if (!$this->viewAccess() || !$this->access('edit')) {
+            $this->errors[] = $this->module->t('You do not have permission to edit this.');
+
+            return parent::postProcess();
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->errors[] = $this->module->t('This action requires a POST request.');
+
+            return parent::postProcess();
+        }
+
+        if (Tools::isSubmit('submitTsTermAdd')) {
+            $this->addLine();
+        } elseif (Tools::isSubmit('submitTsTermQuantity')) {
+            $this->changeQuantity();
+        } elseif (Tools::isSubmit('submitTsTermRemove')) {
+            $this->removeLine();
+        } else {
+            $this->clearBasket();
+        }
+
         return parent::postProcess();
+    }
+
+    /** The employee's own basket, in the admin cookie `AdminTsPos` uses. */
+    private function basketToken(): string
+    {
+        return (string) $this->context->cookie->__get('ts_pos_basket');
+    }
+
+    private function rememberBasket(string $token): void
+    {
+        $this->context->cookie->__set('ts_pos_basket', $token);
+        $this->context->cookie->write();
+    }
+
+    private function forgetBasket(): void
+    {
+        $this->context->cookie->__unset('ts_pos_basket');
+        $this->context->cookie->write();
+    }
+
+    /** A tap on a tile. */
+    private function addLine(): void
+    {
+        $result = (new PosSaleService())->addToBasket(
+            (int) Tools::getValue('point'),
+            $this->basketToken(),
+            (int) Tools::getValue('id_product'),
+            (int) Tools::getValue('id_product_attribute'),
+            1
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = $this->module->t((string) $result['message']);
+
+            return;
+        }
+
+        $this->rememberBasket((string) $result['token']);
+    }
+
+    /**
+     * − and + on a line.
+     *
+     * The service RE-QUOTES rather than editing a number: availability was
+     * answered for the old quantity, and a row whose quote and quantity
+     * disagree is a row nothing downstream can trust.
+     */
+    private function changeQuantity(): void
+    {
+        $result = (new CartPlanService())->setLineQuantity($this->basketToken(), [
+            'id_product' => (int) Tools::getValue('id_product'),
+            'id_product_attribute' => (int) Tools::getValue('id_product_attribute'),
+            'quantity' => (int) Tools::getValue('quantity'),
+        ]);
+
+        if (empty($result['accepted'])) {
+            $this->errors[] = $this->module->t((string) ($result['message'] ?? 'That line could not be changed.'));
+        }
+    }
+
+    private function removeLine(): void
+    {
+        $result = (new CartPlanService())->removeLine($this->basketToken(), [
+            'id_product' => (int) Tools::getValue('id_product'),
+            'id_product_attribute' => (int) Tools::getValue('id_product_attribute'),
+        ]);
+
+        if (empty($result['accepted'])) {
+            $this->errors[] = $this->module->t((string) ($result['message'] ?? 'That line could not be removed.'));
+        }
+    }
+
+    private function clearBasket(): void
+    {
+        (new PosSaleService())->cancelBasket($this->basketToken());
+        $this->forgetBasket();
     }
 
     private function renderTerminal(): string
@@ -135,6 +253,7 @@ class AdminTsTerminalController extends ModuleAdminController
 
         $search = trim((string) Tools::getValue('q', ''));
         $shelf = $selected > 0 ? $this->shelf($selected, $idLang, $search) : [];
+        $basket = $this->basket($selected, $idLang);
 
         $this->context->smarty->assign([
             'ts_points' => $points,
@@ -142,6 +261,9 @@ class AdminTsTerminalController extends ModuleAdminController
             'ts_point_name' => $selected > 0
                 ? $this->pointName($known[$selected] ?? []) : '',
             'ts_shelf' => $shelf,
+            'ts_basket' => $basket['lines'],
+            'ts_basket_total' => $basket['total'],
+            'ts_basket_priced' => $basket['priced'],
             'ts_search' => $search,
             'ts_currency' => $this->context->currency,
             'ts_employee' => trim((string) $this->context->employee->firstname
@@ -161,6 +283,44 @@ class AdminTsTerminalController extends ModuleAdminController
 
         return (string) $this->context->smarty->fetch(
             $this->module->getLocalPath() . 'views/templates/admin/terminal.tpl');
+    }
+
+    /**
+     * The sale being built, priced, with what it comes to.
+     *
+     * @return array{lines: array<int, array<string, mixed>>, total: string, priced: bool}
+     */
+    private function basket(int $idSalesPoint, int $idLang): array
+    {
+        $lines = (new PosSaleService())->basketLines($this->basketToken());
+
+        if ($lines === [] || $idSalesPoint < 1) {
+            return ['lines' => [], 'total' => '0.000000', 'priced' => true];
+        }
+
+        $labels = $this->pos->labels($lines, $idLang);
+        $covers = $this->pos->coverImagesFor(array_column($lines, 'id_product'), $idLang);
+        $quote = (new CounterQuote())->forLines($lines, $idSalesPoint);
+        $out = [];
+
+        foreach ($quote['lines'] as $line) {
+            $key = $line['id_product'] . ':' . $line['id_product_attribute'];
+            $cover = $covers[(int) $line['id_product']] ?? null;
+
+            $out[] = [
+                'id_product' => (int) $line['id_product'],
+                'id_product_attribute' => (int) $line['id_product_attribute'],
+                'name' => $labels[$key]['name'] ?? ('#' . $line['id_product']),
+                'combination' => $labels[$key]['combination'] ?? '',
+                'quantity' => (int) $line['quantity'],
+                'unit' => $line['unit'],
+                'line' => $line['line'],
+                'image' => $cover === null ? '' : $this->imageUrl($cover),
+            ];
+        }
+
+        return ['lines' => $out, 'total' => (string) $quote['total'],
+            'priced' => (bool) $quote['priced']];
     }
 
     /** @param array<string, mixed> $point */

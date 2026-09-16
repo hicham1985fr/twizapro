@@ -11364,6 +11364,46 @@
         <source>Sell from the back-office counter</source>
         <target>Vendre depuis le comptoir du back-office</target>
       </trans-unit>
+      <trans-unit id="ced1467ea5540eb4f60747fc9b61e81f2fb142c7" resname="Tap an article to start a sale.">
+        <source>Tap an article to start a sale.</source>
+        <target>Touchez un article pour commencer une vente.</target>
+      </trans-unit>
+      <trans-unit id="c18657e69a1a3499244c5aa10bbe3d0ac4332b1e" resname="One fewer">
+        <source>One fewer</source>
+        <target>Un de moins</target>
+      </trans-unit>
+      <trans-unit id="8c87ebbd77d00c1ef9e7a10b5c32d12bc956f46e" resname="One more">
+        <source>One more</source>
+        <target>Un de plus</target>
+      </trans-unit>
+      <trans-unit id="70d779464a06fedabf04f56f81ccaa3106ad936b" resname="Clear the sale">
+        <source>Clear the sale</source>
+        <target>Vider la vente</target>
+      </trans-unit>
+      <trans-unit id="348cd76a46b96bd56cd76a29c30b44457e38f948" resname="Take payment at the back-office counter">
+        <source>Take payment at the back-office counter</source>
+        <target>Encaisser au comptoir du back-office</target>
+      </trans-unit>
+      <trans-unit id="cdc9916f408ce09bfa280245b08fc6479ee1a4e0" resname="That line could not be changed.">
+        <source>That line could not be changed.</source>
+        <target>Cette ligne n'a pas pu être modifiée.</target>
+      </trans-unit>
+      <trans-unit id="f15a3f98d74802e2acd49eb1763799b3d5eb879a" resname="That line could not be removed.">
+        <source>That line could not be removed.</source>
+        <target>Cette ligne n'a pas pu être retirée.</target>
+      </trans-unit>
+      <trans-unit id="b73d97346af9ea6b64290ee8f4513d938d80c62f" resname="A line needs a quantity of at least one. Remove it instead.">
+        <source>A line needs a quantity of at least one. Remove it instead.</source>
+        <target>Une ligne doit avoir une quantité d'au moins un. Retirez-la plutôt.</target>
+      </trans-unit>
+      <trans-unit id="ebf85e1b9eb60ed6645946652a7b1fed8658475b" resname="That article is not in this basket.">
+        <source>That article is not in this basket.</source>
+        <target>Cet article n'est pas dans ce panier.</target>
+      </trans-unit>
+      <trans-unit id="c200c71e674c6269d14a504dbafb4047949ea7e5" resname="That basket is quoted and no longer takes changes.">
+        <source>That basket is quoted and no longer takes changes.</source>
+        <target>Ce panier est chiffré et n'accepte plus de modifications.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
