@@ -137,7 +137,7 @@ question louder, not quieter.
 | T1 | The shell: full-screen bare render, login landing, RTL layout | — |
 | T2 | The product grid with images, from this showroom's shelf | T1 |
 | T3 | The basket pane, with touch quantity controls | T2 |
-| T4 | The tender pad, and completing a sale without a reload | T3 |
+| T4 | The tender pad, and completing a sale without a reload | T3 | ✔ |
 | T5 | The isolated print port, and the receipt through it | T4 |
 | T6 | The regional and national grids, browse-only | T2 |
 | T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 |

@@ -338,6 +338,104 @@ class AdminTsTerminalController extends ModuleAdminController
         ]);
     }
 
+    /**
+     * One tap, answered without a page load.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE SAME FOUR ACTIONS THE FORMS POST, AND THE SAME METHODS.     │
+     * │                                                                  │
+     * │  This is a TRANSPORT, not a second way to change a basket. It    │
+     * │  calls `addLine()`, `changeQuantity()`, `removeLine()` and        │
+     * │  `clearBasket()` — the very methods `postProcess()` calls — and   │
+     * │  then renders the same partial the page renders. A browser with  │
+     * │  no script posts the forms instead and reaches the same code.    │
+     * │                                                                  │
+     * │  THE SALE IS NOT HERE. Completing one navigates: a cashier wants │
+     * │  a clean screen and a change figure, not a pane that quietly     │
+     * │  emptied itself.                                                 │
+     * └──────────────────────────────────────────────────────────────────┘
+     */
+    public function ajaxProcessTsTermBasket(): void
+    {
+        if (!$this->viewAccess() || !$this->access('edit')) {
+            $this->respondJson(['ok' => false,
+                'error' => $this->module->t('You do not have permission to edit this.')], 403);
+
+            return;
+        }
+
+        /* A write is a POST here too. An endpoint that changed a basket on a
+           GET would be one a link could trigger. */
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->respondJson(['ok' => false,
+                'error' => $this->module->t('This action requires a POST request.')], 405);
+
+            return;
+        }
+
+        $actions = [
+            'add' => 'addLine',
+            'quantity' => 'changeQuantity',
+            'remove' => 'removeLine',
+            'clear' => 'clearBasket',
+        ];
+
+        $what = (string) Tools::getValue('do', '');
+
+        if (!isset($actions[$what])) {
+            $this->respondJson(['ok' => false,
+                'error' => $this->module->t('That is not something this basket does.')], 400);
+
+            return;
+        }
+
+        $method = $actions[$what];
+        $this->{$method}();
+
+        /* The refusals the methods collect are the SAME sentences the page
+           would have shown. They are handed back rather than swallowed: a
+           tap that does nothing and says nothing is how a cashier learns to
+           distrust the screen. */
+        $this->respondJson([
+            'ok' => $this->errors === [],
+            'error' => $this->errors === [] ? '' : (string) reset($this->errors),
+            'basket' => $this->renderBasket((int) Tools::getValue('point')),
+        ]);
+    }
+
+    /** The basket pane alone, from the partial the page uses. */
+    private function renderBasket(int $point): string
+    {
+        $idLang = (int) $this->context->language->id;
+        $basket = $this->basket($point, $idLang);
+
+        $this->context->smarty->assign([
+            'ts_point' => $point,
+            'ts_basket' => $basket['lines'],
+            'ts_basket_total' => $basket['total'],
+            'ts_basket_priced' => $basket['priced'],
+            'ts_currency' => $this->context->currency,
+            'ts_till' => $point > 0
+                ? (new TillSessionService())->report($point) : ['open' => false],
+            'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
+            'ts_back' => $this->context->link->getAdminLink('AdminTsPos'),
+        ]);
+
+        return (string) $this->context->smarty->fetch(
+            $this->module->getLocalPath() . 'views/templates/admin/terminal-basket.tpl');
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function respondJson(array $payload, int $status = 200): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        http_response_code($status);
+
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     /** The signed-in employee, from the admin context and nowhere else. */
     private function employeeId(): int
     {
@@ -416,6 +514,8 @@ class AdminTsTerminalController extends ModuleAdminController
             'ts_token' => $this->token,
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
             'ts_back' => $this->context->link->getAdminLink('AdminTsPos'),
+            'ts_basket_partial' => $this->module->getLocalPath()
+                . 'views/templates/admin/terminal-basket.tpl',
         ]);
 
         return (string) $this->context->smarty->fetch(

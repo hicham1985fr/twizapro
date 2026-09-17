@@ -11436,6 +11436,10 @@
         <source>No drawer is open, so nothing is asked about payment. The sale will go through and will not be counted against a till.</source>
         <target>لا درج مفتوح، فلا يُسأل عن الدفع. البيعة ستتمّ ولن تُحتسب على أيّ صندوق.</target>
       </trans-unit>
+      <trans-unit id="fb283cf3fdd1a840ffdf642d037ad7d17e4fbf69" resname="That is not something this basket does.">
+        <source>That is not something this basket does.</source>
+        <target>ليس هذا ممّا تفعله هذه السلّة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

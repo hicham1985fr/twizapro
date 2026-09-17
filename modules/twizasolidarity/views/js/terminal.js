@@ -19,7 +19,10 @@
  * @license Proprietary
  */
 
-(function () {
+/* Named and exposed, because the pane it lives in is replaced on every tap:
+   the live layer calls this again to re-arm the fresh DOM. It reads its
+   whole state from the markup, so calling it twice is calling it once. */
+window.tsTerminalPad = function () {
     'use strict';
 
     var pad = document.querySelector('.ts-term-pad');
@@ -124,4 +127,151 @@
     }
 
     render();
+};
+
+window.tsTerminalPad();
+
+/**
+ * The live basket.
+ *
+ * ┌────────────────────────────────────────────────────────────────────────┐
+ * │  IT INTERCEPTS FORMS THAT ALREADY WORK.                                │
+ * │                                                                        │
+ * │  Every tile and every − / + is a real form posting to a real handler.  │
+ * │  This catches the submit, sends the same fields to the same actions,   │
+ * │  and swaps in the pane the SERVER rendered. Turn this off and the      │
+ * │  terminal still sells — slower, with a page load between taps.         │
+ * │                                                                        │
+ * │  THE SALE IS NEVER INTERCEPTED. Completing one navigates, because a    │
+ * │  cashier wants a clean screen and a change figure, not a pane that     │
+ * │  quietly emptied itself.                                               │
+ * └────────────────────────────────────────────────────────────────────────┘
+ */
+(function () {
+    'use strict';
+
+    var terminal = document.querySelector('.ts-terminal');
+
+    if (!terminal || typeof window.fetch !== 'function') {
+        return;
+    }
+
+    var endpoint = terminal.getAttribute('data-endpoint');
+    var point = terminal.getAttribute('data-point');
+
+    if (!endpoint || !point) {
+        return;
+    }
+
+    /* Which submit button maps to which action. A form whose button is not
+       named here is left alone and posts normally — which is how the sale
+       keeps navigating without this file knowing anything about it. */
+    var actions = {
+        submitTsTermAdd: 'add',
+        submitTsTermQuantity: 'quantity',
+        submitTsTermRemove: 'remove',
+        submitTsTermClear: 'clear'
+    };
+
+    var busy = false;
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+
+        if (!form || !terminal.contains(form)) {
+            return;
+        }
+
+        var button = form.querySelector('[type="submit"][name]');
+        var action = button ? actions[button.getAttribute('name')] : null;
+
+        if (!action) {
+            return;
+        }
+
+        event.preventDefault();
+
+        /* One at a time. Two taps racing would answer out of order, and the
+           basket the cashier ends up looking at would be the older one. */
+        if (busy) {
+            return;
+        }
+
+        busy = true;
+        terminal.classList.add('is-working');
+
+        var body = new FormData(form);
+        body.append('do', action);
+        body.append('ajax', '1');
+        body.append('action', 'tsTermBasket');
+
+        window.fetch(endpoint, {
+            method: 'POST',
+            body: body,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (response) {
+            return response.json();
+        }).then(function (answer) {
+            if (answer && typeof answer.basket === 'string') {
+                swap(answer.basket);
+            }
+
+            /* A refusal is SHOWN. A tap that does nothing and says nothing is
+               how a cashier learns to distrust the screen. */
+            if (answer && answer.ok === false && answer.error) {
+                shout(answer.error);
+            }
+        }).catch(function () {
+            /* The network is gone, or the answer was not JSON. Falling back to
+               a real submit is better than a screen that stopped responding:
+               the form still works, so let it. */
+            form.submit();
+        }).then(function () {
+            busy = false;
+            terminal.classList.remove('is-working');
+        });
+    });
+
+    function swap(html) {
+        var pane = terminal.querySelector('.ts-term-basket');
+
+        if (!pane) {
+            return;
+        }
+
+        var holder = document.createElement('div');
+        holder.innerHTML = html;
+
+        var fresh = holder.querySelector('.ts-term-basket');
+
+        if (!fresh) {
+            return;
+        }
+
+        pane.replaceWith(fresh);
+
+        /* The pad is inside the pane that was just replaced, so its listeners
+           went with it. Re-arming is one call because the pad sets itself up
+           from the DOM it finds. */
+        if (typeof window.tsTerminalPad === 'function') {
+            window.tsTerminalPad();
+        }
+    }
+
+    function shout(message) {
+        var box = terminal.querySelector('[data-shout]');
+
+        if (!box) {
+            return;
+        }
+
+        box.textContent = message;
+        box.hidden = false;
+
+        window.clearTimeout(box._timer);
+        box._timer = window.setTimeout(function () {
+            box.hidden = true;
+        }, 6000);
+    }
 }());

@@ -514,3 +514,24 @@
 	color: #fff;
 	text-decoration: none;
 }
+
+/* ── the live grid: a message, and a screen that shows it is thinking ── */
+
+.ts-terminal .ts-term-shout {
+	position: absolute;
+	inset-block-start: 70px;
+	inset-inline: 16px;
+	z-index: 6;
+	padding: 12px 16px;
+	border-radius: 8px;
+	background: #fdf6ee;
+	color: var(--t-warn);
+	border: 1px solid #e0b184;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+/* Half a second of nothing is a cashier tapping twice. The pane dims rather
+   than the whole screen, because the grid stays usable. */
+.ts-terminal.is-working .ts-term-basket { opacity: .6; }
+.ts-terminal.is-working .ts-term-qty button { pointer-events: none; }

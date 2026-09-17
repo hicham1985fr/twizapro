@@ -39101,7 +39101,12 @@ function (TestRunner $r) use ($moduleDir) {
 
     $controller = strip_php_comments((string) file_get_contents(
         $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
-    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+
+    /* THE TERMINAL'S MARKUP IS TWO FILES SINCE T4b: the page, and the
+       basket partial the AJAX endpoint renders on its own. Assertions
+       about « the screen » read both, because a cashier sees one screen. */
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl')
+        . (string) file_get_contents($moduleDir . '/views/templates/admin/terminal-basket.tpl');
 
     /* ── 1. NO CHROME ────────────────────────────────────────────────── */
     foreach (['$this->display_header = false',
@@ -39293,8 +39298,15 @@ function (TestRunner $r) use ($moduleDir) {
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
         $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
-    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
-    $script = (string) file_get_contents($moduleDir . '/views/js/terminal.js');
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl')
+        . (string) file_get_contents($moduleDir . '/views/templates/admin/terminal-basket.tpl');
+
+    /* THE PAD HALF OF THE SCRIPT. T4b appended a live-basket layer that DOES
+       send requests, so an assertion about the pad must read the pad — not
+       the whole file. Split at the layer's own header. */
+    $whole = (string) file_get_contents($moduleDir . '/views/js/terminal.js');
+    $liveAt = strpos($whole, 'The live basket.');
+    $script = $liveAt === false ? $whole : substr($whole, 0, (int) $liveAt);
 
     /* ── 1. IT COMPLETES A SALE, THROUGH THE PATH THAT ALREADY EXISTS ── */
     $r->assert(strpos($controller, '->sellBasket(') !== false,
@@ -39331,7 +39343,7 @@ function (TestRunner $r) use ($moduleDir) {
         'the sale is a POST, not a fetch');
     $r->assert(strpos($script, 'fetch(') === false
         && strpos($script, 'XMLHttpRequest') === false,
-        'and the script sends nothing anywhere');
+        'and the PAD sends nothing anywhere — it fills boxes and nothing else');
     $r->assert(strpos($script, '.value =') !== false,
         'it fills boxes');
 
@@ -39391,4 +39403,102 @@ function (TestRunner $r) use ($moduleDir) {
                 $locale . ' carries « ' . $string . ' »');
         }
     }
+});$r->test('931. POS-TERMINAL T4b: the grid is live, and the server still owns the markup',
+function (TestRunner $r) use ($moduleDir) {
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
+    $page = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+    $partial = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal-basket.tpl');
+    $script = (string) file_get_contents($moduleDir . '/views/js/terminal.js');
+
+    /* ── 1. ONE MARKUP, TWO RENDERS ─────────────────────────────────
+       A basket rebuilt in JavaScript would be a second copy of the partial,
+       and the two would disagree the first time either changed. */
+    $r->assert(is_file($moduleDir . '/views/templates/admin/terminal-basket.tpl'),
+        'the basket pane is a partial');
+    $r->assert(strpos($page, '{include file="$ts_basket_partial"}') !== false,
+        'the page includes it');
+    $r->assert(strpos($controller, 'terminal-basket.tpl') !== false,
+        'and so does the endpoint');
+
+    /* THE SCRIPT BUILDS NO MARKUP. It moves what the server sent. */
+    foreach (['<li', '<article', 'createElement(\'li', 'displayPrice'] as $markup) {
+        $r->assert(strpos($script, $markup) === false,
+            'the script writes no basket markup (' . $markup . ')');
+    }
+
+    $r->assert(strpos($script, 'pane.replaceWith(fresh)') !== false,
+        'it swaps in the pane the server rendered');
+
+    /* ── 2. THE ENDPOINT IS A TRANSPORT, NOT A SECOND WAY IN ────────
+       It calls the very methods `postProcess()` calls. A browser with no
+       script posts the forms and reaches the same code. */
+    $ajax = php_method_body($controller, 'ajaxProcessTsTermBasket');
+
+    foreach (['addLine', 'changeQuantity', 'removeLine', 'clearBasket'] as $method) {
+        $r->assert(strpos($ajax, "'" . $method . "'") !== false,
+            'the endpoint routes to ' . $method . ', the same method the form posts to');
+    }
+
+    /* AND IT WRITES ON A POST ONLY. An endpoint that changed a basket on a
+       GET is one a link could trigger. */
+    $r->assert(strpos($ajax, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false,
+        'and refuses anything that is not a POST');
+    $r->assert(strpos($ajax, '$this->viewAccess()') !== false
+        && strpos($ajax, "\$this->access('edit')") !== false,
+        'behind the same permission the page checks');
+
+    /* AN UNKNOWN ACTION IS REFUSED BY NAME, not by falling through to a
+       default that does something. */
+    $r->assert(strpos($ajax, 'is not something this basket does') !== false,
+        'an action it does not know is refused');
+
+    /* ── 3. THE SALE IS NEVER INTERCEPTED ───────────────────────────
+       Completing one navigates: a cashier wants a clean screen and a change
+       figure, not a pane that quietly emptied itself. */
+    $r->assert(strpos($script, 'submitTsTermSell') === false,
+        'the script does not intercept the sale');
+    $r->assert(strpos($ajax, 'sellBasket') === false,
+        'and the endpoint cannot complete one');
+
+    /* ── 4. A REFUSAL IS SHOWN ──────────────────────────────────────
+       A tap that does nothing and says nothing is how a cashier learns to
+       distrust the screen. */
+    $r->assert(strpos($ajax, "'error' => \$this->errors === [] ? ''") !== false,
+        'the endpoint hands back the sentence the page would have shown');
+    $r->assert(strpos($page, 'data-shout') !== false,
+        'and the screen has somewhere to show it');
+    $r->assert(strpos($script, 'shout(answer.error)') !== false,
+        'which the script uses');
+
+    /* ── 5. IT DEGRADES, IN THREE WAYS ──────────────────────────────
+       No fetch at all, a form it does not know, or a network that died. */
+    $r->assert(strpos($script, "typeof window.fetch !== 'function'") !== false,
+        'a browser without fetch is left alone');
+    $r->assert(strpos($script, 'if (!action) {') !== false,
+        'a form whose button it does not know posts normally');
+    $r->assert(strpos($script, 'form.submit();') !== false,
+        'and a failed request falls back to a real submit');
+
+    /* ── 6. ONE AT A TIME ───────────────────────────────────────────
+       Two taps racing would answer out of order, and the basket the cashier
+       ends up looking at would be the older one. */
+    $r->assert(strpos($script, 'if (busy) {') !== false,
+        'a second tap while one is in flight is dropped');
+
+    /* ── 7. THE PAD SURVIVES THE SWAP ───────────────────────────────
+       It lives inside the pane that is replaced, so it must be re-armable
+       rather than a one-shot. */
+    $r->assert(strpos($script, 'window.tsTerminalPad = function') !== false,
+        'the pad is named and exposed');
+    $r->assert(strpos($script, 'window.tsTerminalPad()') !== false,
+        'and re-armed after every swap');
+
+    /* ── 8. NO TOKEN IS BUILT IN JAVASCRIPT ─────────────────────────
+       It is read from the DOM the server wrote. A token assembled in a
+       script is a token in one more log. */
+    $r->assert(strpos($page, 'data-endpoint=') !== false,
+        'the endpoint comes from the markup');
+    $r->assert(strpos($script, 'getAttribute(\'data-endpoint\')') !== false,
+        'and the script only reads it');
 });exit($r->summary());
