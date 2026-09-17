@@ -37,6 +37,7 @@ use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Cart\CartPlanService;
 use Twiza\Solidarity\Application\Pos\PosSaleService;
 use Twiza\Solidarity\Application\Pos\CounterQuote;
+use Twiza\Solidarity\Domain\Till\PaymentMethod;
 use Twiza\Solidarity\Application\Till\TillSessionService;
 use Twiza\Solidarity\Domain\Till\TillPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\PosRepository;
@@ -98,6 +99,10 @@ class AdminTsTerminalController extends ModuleAdminController
     {
         parent::setMedia($isNewTheme);
         $this->addCSS($this->module->assetUri('views/css/terminal.css'));
+        /* The module's first standalone script. It is an ENHANCEMENT: every
+           field it touches is a plain input in a form that POSTs, and the
+           sale completes with this file absent or blocked. */
+        $this->addJS($this->module->assetUri('views/js/terminal.js'));
     }
 
     /**
@@ -116,7 +121,7 @@ class AdminTsTerminalController extends ModuleAdminController
     public function postProcess()
     {
         $actions = ['submitTsTermAdd', 'submitTsTermQuantity',
-            'submitTsTermRemove', 'submitTsTermClear'];
+            'submitTsTermRemove', 'submitTsTermClear', 'submitTsTermSell'];
         $acting = false;
 
         foreach ($actions as $action) {
@@ -145,6 +150,8 @@ class AdminTsTerminalController extends ModuleAdminController
             $this->changeQuantity();
         } elseif (Tools::isSubmit('submitTsTermRemove')) {
             $this->removeLine();
+        } elseif (Tools::isSubmit('submitTsTermSell')) {
+            $this->sell();
         } else {
             $this->clearBasket();
         }
@@ -219,6 +226,136 @@ class AdminTsTerminalController extends ModuleAdminController
 
         if (empty($result['accepted'])) {
             $this->errors[] = $this->module->t((string) ($result['message'] ?? 'That line could not be removed.'));
+        }
+    }
+
+    /**
+     * What the customer paid with — cash, card, or both.
+     *
+     * AN EMPTY BOX IS NOT A TENDER OF ZERO, the same rule `AdminTsPos`
+     * obeys: a cashier who types nothing has not said the customer gave
+     * nothing, and a sale with no parts records no tender rather than one
+     * of 0.000000.
+     *
+     * @return array<int, array{method: string, amount: string, reference?: string}>
+     */
+    private function postedTenders(): array
+    {
+        $tenders = [];
+        $cash = trim((string) Tools::getValue('tender_cash', ''));
+
+        if ($cash !== '') {
+            $tenders[] = ['method' => PaymentMethod::CASH, 'amount' => $cash];
+        }
+
+        $card = trim((string) Tools::getValue('tender_card', ''));
+
+        if ($card !== '') {
+            $tenders[] = [
+                'method' => PaymentMethod::CARD,
+                'amount' => $card,
+                'reference' => trim((string) Tools::getValue('tender_reference', '')),
+            ];
+        }
+
+        return $tenders;
+    }
+
+    /**
+     * Ring the basket.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE TENDER IS JUDGED BEFORE THE GOODS MOVE.                     │
+     * │                                                                  │
+     * │  `TillSessionService::recordSale()` checks it too and is the     │
+     * │  authority — but it runs AFTER the handover by design, so its    │
+     * │  refusal arrives once the goods are across the counter. The      │
+     * │  counter learned that the hard way (POS-CASH-5): a cashier who   │
+     * │  typed 600 on a card for a 500 sale got a completed sale and no  │
+     * │  warning. Asked here first, refusing costs nothing.              │
+     * │                                                                  │
+     * │  The rule is not copied: both calls ask `TillPolicy`.            │
+     * └──────────────────────────────────────────────────────────────────┘
+     */
+    private function sell(): void
+    {
+        $point = (int) Tools::getValue('point');
+        $token = $this->basketToken();
+        $tenders = $this->postedTenders();
+        $service = new PosSaleService();
+        $lines = $service->basketLines($token);
+
+        if ($lines === []) {
+            $this->errors[] = $this->module->t('There is nothing in this sale.');
+
+            return;
+        }
+
+        $quote = (new CounterQuote())->forLines($lines, $point);
+
+        /* A quote that could not price every line may refuse nothing: its
+           total is short by whatever it could not price, so it would reject
+           a tender that in fact covers the sale. */
+        if ($tenders !== [] && !empty($quote['priced'])) {
+            $why = TillPolicy::refuseTenders($tenders, (string) $quote['total']);
+
+            if ($why !== '') {
+                $this->errors[] = $this->module->t($why);
+
+                return;
+            }
+        }
+
+        $result = $service->sellBasket($point, $token, $this->employeeId(), $tenders);
+
+        if (empty($result['ok'])) {
+            $this->errors[] = sprintf(
+                $this->module->t('The sale was not completed at step "%1$s": %2$s'),
+                (string) $result['step'],
+                $this->module->t((string) $result['message'])
+            );
+
+            return;
+        }
+
+        /* The token is dropped whatever happened next: the context behind it
+           is consumed, and a cashier holding a spent token would be shown an
+           empty basket they cannot clear. */
+        $this->forgetBasket();
+
+        $idOrder = (int) ($result['trace']['order']['id_order'] ?? 0);
+        $till = $result['trace']['till'] ?? null;
+        $change = is_array($till) && !empty($till['ok']) ? ($till['change'] ?? null) : null;
+
+        $this->context->smarty->assign([
+            'ts_sold' => [
+                'id_order' => $idOrder,
+                'total' => (string) ($result['trace']['order']['total'] ?? '0'),
+                'change' => $change,
+                'counted' => is_array($till) && !empty($till['ok']),
+                'receipt' => $idOrder < 1 ? '' : $this->receiptUrl($idOrder, $point),
+            ],
+        ]);
+    }
+
+    /** The signed-in employee, from the admin context and nowhere else. */
+    private function employeeId(): int
+    {
+        if (!isset($this->context->employee) || !is_object($this->context->employee)) {
+            return 0;
+        }
+
+        return (int) $this->context->employee->id;
+    }
+
+    /** The receipt lives on `AdminTsPos`; the terminal links to it. */
+    private function receiptUrl(int $idOrder, int $point): string
+    {
+        try {
+            return (string) $this->context->link->getAdminLink('AdminTsPos', true, [],
+                ['pos_receipt' => $idOrder, 'pos_point' => $point]);
+        } catch (\Throwable $e) {
+            return '';
         }
     }
 

@@ -28787,8 +28787,20 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($markup, 'ts_capture_reasons') !== false,
         'it renders whatever the canonical taxonomy supplies');
 
-    /* Nor may any JavaScript carry a parallel list. */
-    foreach (glob($moduleDir . '/views/js/*.js') ?: [] as $script) {
+    /* Nor may any JavaScript carry a parallel list.
+
+       THIS LOOP RAN ZERO TIMES UNTIL 2026-09-17, because `views/js/` held
+       no `.js` file — the module's scripts were all inline. The terminal's
+       pad is the first, and it woke the guard on its first run by using
+       the bare word « other » in a sentence. The SCRIPT was reworded, not
+       the check: a guard that could tell a reason code from a prose word
+       is a guard that can be talked around, and the cost of keeping it
+       blunt was one identifier. */
+    $scripts = glob($moduleDir . '/views/js/*.js') ?: [];
+
+    $r->assert($scripts !== [], 'there is at least one script file to check');
+
+    foreach ($scripts as $script) {
         $js = (string) file_get_contents($script);
 
         foreach ($R::all() as $code) {
@@ -39128,13 +39140,19 @@ function (TestRunner $r) use ($moduleDir) {
     /* `TillSessionService` is NOT in this list: the header reads it to say
        whether a drawer is open, which is the thing a cashier most needs to
        know before they start. Reading a drawer is not completing a sale. */
-    foreach (['sellBasket', 'sellList', '->sell(', 'recordSale', 'CounterReceipt'] as $complete) {
-        $r->assert(strpos($controller, $complete) === false,
-            'the terminal completes no sale yet (' . $complete . ')');
+    /* REWRITTEN TWICE, which is the honest record of a screen built in
+       phases: T1/T2 « rings no sale », T3 « builds one but does not
+       complete it », now T4. What it still forbids is a SECOND sale path
+       — the terminal rings the basket through the service the counter
+       uses and invents nothing of its own. */
+    foreach (['validateOrder', 'CounterCustomer', 'ReservationService'] as $ownPath) {
+        $r->assert(strpos($controller, $ownPath) === false,
+            'the terminal builds no sale path of its own (' . $ownPath . ')');
     }
 
-    $r->assert(strpos($controller, 'addToBasket(') !== false,
-        'but it does build one');
+    $r->assert(strpos($controller, 'addToBasket(') !== false
+        && strpos($controller, '->sellBasket(') !== false,
+        'it builds a sale and rings it through PosSaleService');
 
     /* ONE BASKET, TWO SCREENS. The same cookie key `AdminTsPos` uses, so a
        cashier can start here and finish there. Two keys would be two baskets
@@ -39143,10 +39161,12 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($controller, "__get('ts_pos_basket')") !== false,
         'and it is the SAME basket the back-office counter holds');
 
-    $r->assert(strpos($template, 'Take payment at the back-office counter') !== false,
-        'the pane says where the money is taken until T4');
-    $r->assert(strpos($template, '$ts_back') !== false,
-        'and links there');
+    /* The back-office fallback was T3's answer to « where is the money
+       taken ». T4 takes it here, so the pane no longer sends anybody away —
+       and the link that remains is the one on the EMPTY screen, for a
+       cashier who lands on a terminal with nothing on its shelf. */
+    $r->assert(strpos($template, 'Take payment at the back-office counter') === false,
+        'the pane no longer sends the cashier away to be paid');
 
     /* ── 4b. A TAP IS A POST, AND THE WHOLE TILE IS THE BUTTON ────────
        A cashier is aiming while looking at a customer, not at the screen. */
@@ -39268,5 +39288,107 @@ function (TestRunner $r) use ($moduleDir) {
         }
 
         $r->assertSame([], $missing, $locale . ' carries every terminal string');
+    }
+});$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
+function (TestRunner $r) use ($moduleDir) {
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
+    $template = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+    $script = (string) file_get_contents($moduleDir . '/views/js/terminal.js');
+
+    /* ── 1. IT COMPLETES A SALE, THROUGH THE PATH THAT ALREADY EXISTS ── */
+    $r->assert(strpos($controller, '->sellBasket(') !== false,
+        'the terminal rings the basket through PosSaleService');
+    $r->assert(strpos($controller, 'new PosSaleService') !== false
+        && strpos($controller, 'validateOrder') === false,
+        'and builds no second sale path of its own');
+
+    /* ── 2. THE TENDER IS JUDGED BEFORE THE GOODS MOVE ────────────────
+       `recordSale()` checks it too and is the authority, but it runs AFTER
+       the handover by design — so its refusal arrives once the goods are
+       across the counter. POS-CASH-5 learned that on the back-office
+       counter; the terminal inherits the lesson rather than the bug. */
+    $sell = php_method_body($controller, 'sell');
+
+    $r->assert(strpos($sell, 'TillPolicy::refuseTenders(') !== false,
+        'the tender is refused before the sale, by the POLICY');
+    $r->assert(strpos($sell, "empty(\$quote['priced'])") !== false,
+        'and an incomplete quote refuses nothing');
+
+    /* ── 3. NO DRAWER, NO TENDER BOXES ───────────────────────────────
+       The same rule the counter obeys: a field that records nothing teaches
+       people the screen is broken. */
+    $r->assert(strpos($template, '{if $ts_till.open}') !== false,
+        'the tender fields appear only while a drawer is open');
+    $r->assert(strpos($template, 'will not be counted against a till') !== false,
+        'and the screen says what happens when none is');
+
+    /* ── 4. THE SCRIPT IS AN ENHANCEMENT, NOT THE MECHANISM ──────────
+       Every field it touches is a plain input in a form that POSTs, and the
+       sale completes with this file absent, blocked or broken. */
+    $r->assert(strpos($template, "name=\"submitTsTermSell\"") !== false
+        && strpos($template, 'method="post"') !== false,
+        'the sale is a POST, not a fetch');
+    $r->assert(strpos($script, 'fetch(') === false
+        && strpos($script, 'XMLHttpRequest') === false,
+        'and the script sends nothing anywhere');
+    $r->assert(strpos($script, '.value =') !== false,
+        'it fills boxes');
+
+    /* THE QUICK AMOUNTS ARE HIDDEN IN THE MARKUP so a browser with no script
+       never shows buttons that would do nothing. */
+    $r->assert(strpos($template, 'data-quick hidden') !== false,
+        'the keypad is hidden until the script unhides it');
+    $r->assert(strpos($script, 'quick.hidden = false') !== false,
+        'which is the script\'s first act');
+
+    /* ── 5. THE CHANGE IT SHOWS IS NOT THE CHANGE THAT IS RECORDED ───
+       The server computes that with bcmath at scale 6 through `TillPolicy`.
+       This is float arithmetic shown to a person. The comment saying so is
+       load-bearing: the next reader must not wire it to anything. */
+    $r->assert(strpos($script, 'NOT THE CHANGE THAT IS RECORDED') !== false,
+        'the script says plainly that its arithmetic is not the record');
+
+    /* AND THE WORDS COME FROM THE CATALOGUE. A string built in JavaScript is
+       a string no translator ever sees. */
+    $r->assert(strpos($template, 'data-give="{l s=') !== false
+        && strpos($template, 'data-short="{l s=') !== false,
+        'its readout is translated in the template, not in the script');
+
+    /* ── 6. WHAT A FINISHED SALE SHOWS ──────────────────────────────
+       The change is the biggest thing on the card, because it is the only
+       number the cashier still has to act on. */
+    foreach (['ts_sold.change', 'ts_sold.receipt', 'Next customer'] as $shown) {
+        $r->assert(strpos($template, $shown) !== false,
+            'the finished sale shows ' . $shown);
+    }
+
+    /* A sale no drawer counted is SAID, not discovered on the Z report at
+       closing time. */
+    $r->assert(strpos($template, 'No drawer counted this sale.') !== false,
+        'and says so when no drawer counted it');
+
+    /* ── 7. THE FIRST STANDALONE SCRIPT, WHICH IS THE TRUE CLAIM ─────
+       The study first said « JavaScript for the first time in this module »
+       and that was WRONG: 228 lines of inline <script> already ship. What is
+       new is a script FILE and a screen that changes without a page load. */
+    $r->assert(is_file($moduleDir . '/views/js/terminal.js'),
+        'the module has a standalone script file');
+
+    $study = (string) file_get_contents($moduleDir . '/docs/POS_TERMINAL_STUDY.md');
+
+    $r->assert(strpos($study, 'corrected 2026-09-17') !== false,
+        'and the study records the claim it got wrong rather than quietly fixing it');
+
+    /* ── 8. EVERY NEW STRING IN BOTH LANGUAGES ────────────────────── */
+    foreach (['Complete the sale', 'Give back', 'Not enough yet', 'Exact',
+              'Next customer', 'No drawer counted this sale.'] as $string) {
+        foreach (['fr-FR', 'ar-SA'] as $locale) {
+            $xliff = (string) file_get_contents($moduleDir . '/translations/' . $locale
+                . '/ModulesTwizasolidarityAdmin.' . $locale . '.xlf');
+
+            $r->assert(strpos($xliff, 'id="' . sha1($string) . '"') !== false,
+                $locale . ' carries « ' . $string . ' »');
+        }
     }
 });exit($r->summary());

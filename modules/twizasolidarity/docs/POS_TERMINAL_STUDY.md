@@ -97,10 +97,15 @@ be built for a cashier and nothing else.
    controls a finger can hit.
 4. **A tender pad** — the cash/card/mixed screen as a keypad, not three text
    inputs.
-5. **JavaScript, for the first time in this module.** A terminal that reloads
-   the page between two articles is not a terminal. This is the single
-   largest change in character: every surface in this module so far has been
-   server-rendered and has worked without scripting.
+5. **A script FILE, and a terminal that does not reload.** ~~JavaScript for
+   the first time in this module~~ — **corrected 2026-09-17, and the error
+   is left visible because it was written into a commit message too.**
+   Measured: 228 lines of inline `<script>` already ship, in `offers.tpl`
+   (173), `contract.tpl` (39) and `salespoints.tpl` (16), and
+   `AdminTsCooperativeOffers` already answers three `ajaxProcess*` calls.
+   What is actually new is narrower and still true: the first standalone
+   `.js` file, and the first screen whose state changes without a page
+   load. A terminal that reloads between two articles is not a terminal.
 6. **An isolated print port** — one function the browser calls today and a
    local agent answers tomorrow, so D-T1 is reversible without a rewrite.
 7. **The regional / national grid**, and the pickup order behind it (D-T2).

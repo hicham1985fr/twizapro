@@ -11404,6 +11404,38 @@
         <source>That basket is quoted and no longer takes changes.</source>
         <target>Ce panier est chiffré et n'accepte plus de modifications.</target>
       </trans-unit>
+      <trans-unit id="8ac6f5f96b461ce7adc776477749263c1539496f" resname="Complete the sale">
+        <source>Complete the sale</source>
+        <target>Terminer la vente</target>
+      </trans-unit>
+      <trans-unit id="18989daa96bcfed27d1bd09f57a8e2a7ddf678a0" resname="Give back">
+        <source>Give back</source>
+        <target>À rendre</target>
+      </trans-unit>
+      <trans-unit id="8fb8f8ab8b81fc4d8831f3653c14e70550878f60" resname="Not enough yet">
+        <source>Not enough yet</source>
+        <target>Pas encore assez</target>
+      </trans-unit>
+      <trans-unit id="0cae74747ce921ce4dc2761826efeaa22990fc6f" resname="Exact">
+        <source>Exact</source>
+        <target>Compte juste</target>
+      </trans-unit>
+      <trans-unit id="31f458db8b48ab3c4a79e88f2969c25d06abb7ae" resname="Next customer">
+        <source>Next customer</source>
+        <target>Client suivant</target>
+      </trans-unit>
+      <trans-unit id="269170f113311d75038836ff4676639d97229bb8" resname="No drawer counted this sale.">
+        <source>No drawer counted this sale.</source>
+        <target>Aucun tiroir-caisse n'a compté cette vente.</target>
+      </trans-unit>
+      <trans-unit id="b9bc120c62ff056f13a9c7c6d6de50d97331d00e" resname="There is nothing in this sale.">
+        <source>There is nothing in this sale.</source>
+        <target>Il n'y a rien dans cette vente.</target>
+      </trans-unit>
+      <trans-unit id="26746dea3246b2430b7cbe82517a285bac75cef9" resname="No drawer is open, so nothing is asked about payment. The sale will go through and will not be counted against a till.">
+        <source>No drawer is open, so nothing is asked about payment. The sale will go through and will not be counted against a till.</source>
+        <target>Aucun tiroir-caisse n'est ouvert, donc rien n'est demandé sur le paiement. La vente aboutira et ne sera pas comptée sur une caisse.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

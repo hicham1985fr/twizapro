@@ -72,6 +72,46 @@
 		</form>
 	</header>
 
+	{* ── A SALE THAT JUST HAPPENED ──────────────────────────────────────
+	   The screen a cashier looks at for two seconds while the customer puts
+	   their change away. The change is the biggest thing on it, because it is
+	   the only number the cashier still has to act on. *}
+	{if isset($ts_sold)}
+		<div class="ts-term-sold">
+			<div class="ts-term-sold-card">
+				<strong class="ts-term-sold-total">{displayPrice price=$ts_sold.total currency=$ts_currency->id}</strong>
+
+				{if $ts_sold.change !== null && $ts_sold.change > 0}
+					<div class="ts-term-sold-change">
+						<span>{l s='Give back' d='Modules.Twizasolidarity.Admin'}</span>
+						<strong>{displayPrice price=$ts_sold.change currency=$ts_currency->id}</strong>
+					</div>
+				{elseif $ts_sold.change !== null}
+					<div class="ts-term-sold-exact">{l s='Exact money — no change.' d='Modules.Twizasolidarity.Admin'}</div>
+				{/if}
+
+				{if !$ts_sold.counted}
+					{* The sale stands; the drawer simply did not take it. Said here
+					   rather than discovered on the Z report at closing time. *}
+					<p class="ts-term-sold-uncounted">
+						{l s='No drawer counted this sale.' d='Modules.Twizasolidarity.Admin'}
+					</p>
+				{/if}
+
+				<div class="ts-term-sold-acts">
+					{if $ts_sold.receipt}
+						<a class="ts-term-fallback" href="{$ts_sold.receipt|escape:'html':'UTF-8'}">
+							{l s='Print the receipt' d='Modules.Twizasolidarity.Admin'}
+						</a>
+					{/if}
+					<a class="ts-term-next" href="{$ts_form_action|escape:'html':'UTF-8'}&amp;point={$ts_point|intval}">
+						{l s='Next customer' d='Modules.Twizasolidarity.Admin'}
+					</a>
+				</div>
+			</div>
+		</div>
+	{/if}
+
 	<div class="ts-term-body">
 
 		{* ── THE GRID ────────────────────────────────────────────────── *}
@@ -235,12 +275,64 @@
 					</p>
 				{/if}
 
-				{* THE PAYMENT PAD IS T4. Until it exists the sale is finished on the
-				   back-office counter — and the basket is the SAME basket, so the
-				   cashier loses nothing by walking there. *}
-				<a class="ts-term-fallback" href="{$ts_back|escape:'html':'UTF-8'}&amp;pos_point={$ts_point|intval}">
-					{l s='Take payment at the back-office counter' d='Modules.Twizasolidarity.Admin'}
-				</a>
+				{* ── THE TENDER PAD ─────────────────────────────────────────
+				   Three fields and a keypad. The keypad fills whichever field was
+				   last touched, and the quick amounts are the notes a Moroccan
+				   customer actually hands over — a cashier should not have to type
+				   « 200 » when a 200 note is the commonest thing in the drawer.
+
+				   WITHOUT SCRIPT THE FIELDS STILL WORK. The keypad is an
+				   enhancement, not the mechanism: every button below is a plain
+				   input a finger or a keyboard can fill, and the sale is a POST. *}
+				<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-term-pad"
+				      data-due="{$ts_basket_total|escape:'html':'UTF-8'}">
+					<input type="hidden" name="point" value="{$ts_point|intval}">
+
+					{if $ts_till.open}
+						<div class="ts-term-fields">
+							<label>
+								<span>{l s='Cash' d='Modules.Twizasolidarity.Admin'}</span>
+								<input type="text" name="tender_cash" inputmode="decimal"
+								       autocomplete="off" data-tender>
+							</label>
+							<label>
+								<span>{l s='Card' d='Modules.Twizasolidarity.Admin'}</span>
+								<input type="text" name="tender_card" inputmode="decimal"
+								       autocomplete="off" data-tender>
+							</label>
+							<label class="ts-term-slip">
+								<span>{l s='Slip no.' d='Modules.Twizasolidarity.Admin'}</span>
+								<input type="text" name="tender_reference" autocomplete="off" spellcheck="false">
+							</label>
+						</div>
+
+						<div class="ts-term-quick" data-quick hidden>
+							<button type="button" data-amount="exact">{l s='Exact' d='Modules.Twizasolidarity.Admin'}</button>
+							<button type="button" data-amount="20">20</button>
+							<button type="button" data-amount="50">50</button>
+							<button type="button" data-amount="100">100</button>
+							<button type="button" data-amount="200">200</button>
+						</div>
+
+						{* The words come from the catalogue, not from the script: a
+						   string built in JavaScript is a string no translator sees. *}
+						<div class="ts-term-change" data-change hidden
+						     data-give="{l s='Give back' d='Modules.Twizasolidarity.Admin'}"
+						     data-short="{l s='Not enough yet' d='Modules.Twizasolidarity.Admin'}"></div>
+					{else}
+						{* No drawer, no tender boxes — the same rule the counter obeys:
+						   a field that records nothing teaches people the screen is
+						   broken. The sale still goes through and is simply not
+						   counted (owner decision D-2). *}
+						<p class="ts-term-nodrawer">
+							{l s='No drawer is open, so nothing is asked about payment. The sale will go through and will not be counted against a till.' d='Modules.Twizasolidarity.Admin'}
+						</p>
+					{/if}
+
+					<button type="submit" name="submitTsTermSell" class="ts-term-sell">
+						{l s='Complete the sale' d='Modules.Twizasolidarity.Admin'}
+					</button>
+				</form>
 
 				<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-term-clear-form">
 					<input type="hidden" name="point" value="{$ts_point|intval}">

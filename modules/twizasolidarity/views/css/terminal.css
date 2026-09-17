@@ -388,3 +388,129 @@
 	font-size: 14px;
 	cursor: pointer;
 }
+
+/* ── T4: the tender pad, and the two seconds after a sale ────────────── */
+
+.ts-terminal .ts-term-pad { margin-block-start: 12px; }
+
+.ts-terminal .ts-term-fields { display: flex; flex-direction: column; gap: 8px; }
+.ts-terminal .ts-term-fields label { display: flex; flex-direction: column; gap: 3px; }
+.ts-terminal .ts-term-fields span { font-size: 12px; color: var(--t-dim); }
+
+.ts-terminal .ts-term-fields input {
+	min-height: 44px;
+	padding: 0 12px;
+	border: 1px solid var(--t-line);
+	border-radius: 6px;
+	font-size: 18px;
+	font-variant-numeric: tabular-nums;
+}
+
+.ts-terminal .ts-term-slip input { font-size: 15px; font-variant-numeric: normal; }
+
+.ts-terminal .ts-term-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 10px; }
+
+.ts-terminal .ts-term-quick button {
+	flex: 1 1 4rem;
+	min-height: 44px;
+	border: 1px solid var(--t-line);
+	border-radius: 8px;
+	background: #fff;
+	font-size: 16px;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+}
+
+.ts-terminal .ts-term-quick button:active { background: #f2efe9; }
+
+.ts-terminal .ts-term-change {
+	margin-block-start: 10px;
+	padding: 10px 12px;
+	border-radius: 6px;
+	font-size: 17px;
+	font-variant-numeric: tabular-nums;
+}
+
+.ts-terminal .ts-term-change.is-ok { background: #eef7f0; color: var(--t-ok); }
+.ts-terminal .ts-term-change.is-short { background: #fdf6ee; color: var(--t-warn); }
+
+.ts-terminal .ts-term-nodrawer {
+	padding: 10px 12px;
+	border-radius: 6px;
+	background: #fdf6ee;
+	color: var(--t-warn);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.ts-terminal .ts-term-sell {
+	width: 100%;
+	min-height: 56px;
+	margin-block-start: 12px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--t-ok);
+	color: #fff;
+	font-size: 18px;
+	cursor: pointer;
+}
+
+.ts-terminal .ts-term-sell:active { filter: brightness(.94); }
+
+/* ── the two seconds after ───────────────────────────────────────────── */
+
+.ts-terminal .ts-term-sold {
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(22, 35, 43, .55);
+}
+
+.ts-terminal .ts-term-sold-card {
+	width: min(30rem, 92vw);
+	padding: 28px;
+	border-radius: 14px;
+	background: #fff;
+	text-align: center;
+}
+
+.ts-terminal .ts-term-sold-total { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+
+/* The change is the biggest thing on the card, because it is the only
+   number the cashier still has to act on. */
+.ts-terminal .ts-term-sold-change {
+	margin-block-start: 16px;
+	padding: 16px;
+	border-radius: 10px;
+	background: #eef7f0;
+	color: var(--t-ok);
+}
+
+.ts-terminal .ts-term-sold-change strong { display: block; font-size: 40px; font-variant-numeric: tabular-nums; }
+.ts-terminal .ts-term-sold-exact { margin-block-start: 16px; color: var(--t-dim); }
+
+.ts-terminal .ts-term-sold-uncounted {
+	margin-block-start: 14px;
+	padding: 10px;
+	border-radius: 6px;
+	background: #fdf6ee;
+	color: var(--t-warn);
+	font-size: 13px;
+}
+
+.ts-terminal .ts-term-sold-acts { display: flex; gap: 10px; margin-block-start: 20px; }
+.ts-terminal .ts-term-sold-acts > * { flex: 1 1 0; justify-content: center; }
+
+.ts-terminal .ts-term-next {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 16px;
+	border-radius: 6px;
+	background: var(--t-ok);
+	color: #fff;
+	text-decoration: none;
+}
