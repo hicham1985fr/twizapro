@@ -40,6 +40,7 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Domain\Till\PostedTender;
 use Twiza\Solidarity\Domain\Pos\CounterScreen;
 use Twiza\Solidarity\Application\Pos\CounterNavigation;
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
@@ -200,29 +201,14 @@ class AdminTsPosController extends ModuleAdminController
      */
     private function postedTenders(): array
     {
-        $tenders = [];
-
-        $cash = trim((string) Tools::getValue('pos_tender_cash', ''));
-
-        if ($cash !== '') {
-            $tenders[] = ['method' => PaymentMethod::CASH, 'amount' => $cash];
-        }
-
-        $card = trim((string) Tools::getValue('pos_tender_card', ''));
-
-        if ($card !== '') {
-            $tenders[] = [
-                'method' => PaymentMethod::CARD,
-                'amount' => $card,
-                /* Typed off the terminal's slip. Unverifiable here — nothing
-                   in this module talks to a gateway — and recorded anyway,
-                   because it is the only string that lets a person match this
-                   sale against a terminal's end-of-day list. */
-                'reference' => trim((string) Tools::getValue('pos_tender_reference', '')),
-            ];
-        }
-
-        return $tenders;
+        /* The rule lives in `PostedTender`; these three names belong to
+           this screen's own form. An empty box is not a tender of zero,
+           and that sentence is now written once. */
+        return PostedTender::fromBoxes(
+            (string) Tools::getValue('pos_tender_cash', ''),
+            (string) Tools::getValue('pos_tender_card', ''),
+            (string) Tools::getValue('pos_tender_reference', '')
+        );
     }
 
     /**

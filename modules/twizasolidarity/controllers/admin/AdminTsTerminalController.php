@@ -33,6 +33,7 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Domain\Till\PostedTender;
 use Twiza\Solidarity\Domain\Pos\CounterScreen;
 use Twiza\Solidarity\Application\Pos\CounterNavigation;
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
@@ -274,24 +275,14 @@ class AdminTsTerminalController extends ModuleAdminController
      */
     private function postedTenders(): array
     {
-        $tenders = [];
-        $cash = trim((string) Tools::getValue('tender_cash', ''));
-
-        if ($cash !== '') {
-            $tenders[] = ['method' => PaymentMethod::CASH, 'amount' => $cash];
-        }
-
-        $card = trim((string) Tools::getValue('tender_card', ''));
-
-        if ($card !== '') {
-            $tenders[] = [
-                'method' => PaymentMethod::CARD,
-                'amount' => $card,
-                'reference' => trim((string) Tools::getValue('tender_reference', '')),
-            ];
-        }
-
-        return $tenders;
+        /* The rule lives in `PostedTender`; these three names belong to
+           this screen's own form. An empty box is not a tender of zero,
+           and that sentence is now written once. */
+        return PostedTender::fromBoxes(
+            (string) Tools::getValue('tender_cash', ''),
+            (string) Tools::getValue('tender_card', ''),
+            (string) Tools::getValue('tender_reference', '')
+        );
     }
 
     /**

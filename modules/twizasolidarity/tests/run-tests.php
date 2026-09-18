@@ -39586,6 +39586,74 @@ function (TestRunner $r) use ($moduleDir) {
             $why
         );
     }
+});$r->test('937. The counter and the terminal read a payment the same way',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  TWO COPIES OF THE CODE THAT DECIDES WHAT A CUSTOMER HANDED OVER.│
+       │                                                                  │
+       │  Measured 2026-09-18: `AdminTsPos::postedTenders()` and          │
+       │  `AdminTsTerminal::postedTenders()` were 99% identical, and the  │
+       │  1% was the names of three form fields. Not one assertion        │
+       │  anywhere compared them. Two copies of THIS, one line apart, is  │
+       │  how a terminal comes to accept what a counter refused.          │
+       │                                                                  │
+       │  The rule now lives in `PostedTender` and is PURE, which is why  │
+       │  this test can state the rule itself instead of grepping for it. │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $of = ['Twiza\Solidarity\Domain\Till\PostedTender', 'fromBoxes'];
+
+    /* ── 1. AN EMPTY BOX IS NOT A TENDER OF ZERO ── */
+    $r->assertSame([], call_user_func($of, '', '', ''),
+        'two empty boxes record no tender at all');
+    $r->assertSame([], call_user_func($of, '   ', "\t", ''),
+        'and a box holding only spaces is still empty');
+
+    /* ── 2. BUT A ZERO SOMEBODY TYPED IS A STATEMENT ──
+       The cashier said zero. That is not the same as saying nothing, and
+       the difference is the whole reason this rule is written down. */
+    $typed = call_user_func($of, '0', '', '');
+    $r->assertSame(1, count($typed), 'a zero typed on purpose IS a tender');
+    $r->assertSame('0', $typed[0]['amount'], 'and it is recorded as typed');
+
+    /* ── 3. THE AMOUNT IS NOT TOUCHED ──
+       P12: decimal strings at full scale, no float, no round(). */
+    $scaled = call_user_func($of, '12.345678', '', '');
+    $r->assertSame('12.345678', $scaled[0]['amount'],
+        'six decimals survive the reading');
+
+    /* ── 4. A CARD CARRIES ITS SLIP, CASH DOES NOT ── */
+    $card = call_user_func($of, '', '300.00', 'SLIP-77');
+    $r->assertSame('SLIP-77', $card[0]['reference'] ?? null,
+        'a card records the slip it was typed from');
+    $cash = call_user_func($of, '150.00', '', 'SLIP-77');
+    $r->assert(!isset($cash[0]['reference']),
+        'and cash carries no reference, whatever was in the box');
+
+    /* ── 5. MIXED IS TWO PARTS, IN THAT ORDER ── */
+    $mixed = call_user_func($of, '100.00', '200.00', '');
+    $r->assertSame(2, count($mixed), 'a mixed tender is two parts');
+    $r->assertSame('cash', $mixed[0]['method'], 'cash first');
+    $r->assertSame('card', $mixed[1]['method'], 'then card');
+
+    /* ── 6. AND NEITHER SCREEN KEEPS A COPY ──
+       A controller naming a payment method inside its own tender reading is
+       a second parser being born. `AdminTsPos` still names one for the
+       PICKER it draws, which is a label and not a decision, so the check is
+       on the method's own body. */
+    foreach (['AdminTsPos', 'AdminTsTerminal'] as $screen) {
+        $src = strip_php_comments((string) file_get_contents(
+            __DIR__ . '/../controllers/admin/' . $screen . 'Controller.php'));
+
+        $at = strpos($src, 'function postedTenders(');
+        $r->assert($at !== false, $screen . ' still reads the boxes');
+
+        $body = substr($src, (int) $at, 600);
+
+        $r->assert(strpos($body, 'PostedTender::fromBoxes(') !== false,
+            $screen . ' asks PostedTender rather than deciding');
+        $r->assert(strpos($body, 'PaymentMethod::') === false,
+            'and names no payment method of its own');
+    }
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
