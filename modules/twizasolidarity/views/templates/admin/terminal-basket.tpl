@@ -51,11 +51,18 @@
 									{if $line.quantity > 1}
 										<input type="hidden" name="quantity" value="{$line.quantity - 1|intval}">
 										<button type="submit" name="submitTsTermQuantity" aria-label="{l s='One fewer' d='Modules.Twizasolidarity.Admin'}">−</button>
-									{else}
+									{elseif $ts_basket|@count > 1}
 										{* At one, « − » removes rather than refusing. A quantity of
 										   zero is not a removal to the service, and it should not be
 										   a dead button to the cashier either. *}
 										<button type="submit" name="submitTsTermRemove" aria-label="{l s='Remove' d='Modules.Twizasolidarity.Admin'}">−</button>
+									{else}
+										{* One article, one of it: « − » here means the basket is
+										   over. The service REFUSES to remove a last line — an empty
+										   context is an orphan — and clearing is what the cashier
+										   meant anyway, so the button posts that and the gesture is
+										   unchanged. *}
+										<button type="submit" name="submitTsTermClear" aria-label="{l s='Clear the sale' d='Modules.Twizasolidarity.Admin'}">−</button>
 									{/if}
 								</form>
 

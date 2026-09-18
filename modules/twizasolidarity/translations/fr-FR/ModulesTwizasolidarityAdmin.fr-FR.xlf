@@ -11396,6 +11396,10 @@
         <source>A line needs a quantity of at least one. Remove it instead.</source>
         <target>Une ligne doit avoir une quantité d'au moins un. Retirez-la plutôt.</target>
       </trans-unit>
+      <trans-unit id="fe49efa1e106c0c551464e37ea6eb2309a2f1d15" resname="That is the only article in this basket; clear the sale instead.">
+        <source>That is the only article in this basket; clear the sale instead.</source>
+        <target>C'est le seul article de ce panier ; annulez plutôt la vente.</target>
+      </trans-unit>
       <trans-unit id="ebf85e1b9eb60ed6645946652a7b1fed8658475b" resname="That article is not in this basket.">
         <source>That article is not in this basket.</source>
         <target>Cet article n'est pas dans ce panier.</target>

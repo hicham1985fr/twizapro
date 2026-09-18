@@ -11396,6 +11396,10 @@
         <source>A line needs a quantity of at least one. Remove it instead.</source>
         <target>السطر يحتاج كمّيةً واحدة على الأقلّ. احذفوه بدل ذلك.</target>
       </trans-unit>
+      <trans-unit id="fe49efa1e106c0c551464e37ea6eb2309a2f1d15" resname="That is the only article in this basket; clear the sale instead.">
+        <source>That is the only article in this basket; clear the sale instead.</source>
+        <target>هذه هي السلعة الوحيدة في السلّة؛ ألغِ البيعة بدلًا من ذلك.</target>
+      </trans-unit>
       <trans-unit id="ebf85e1b9eb60ed6645946652a7b1fed8658475b" resname="That article is not in this basket.">
         <source>That article is not in this basket.</source>
         <target>هذه السلعة ليست في هذه السلّة.</target>

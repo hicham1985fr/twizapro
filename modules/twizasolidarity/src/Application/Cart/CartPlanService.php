@@ -695,10 +695,25 @@ final class CartPlanService
      * and stock is reserved only when the sale is rung. Removing a line frees
      * no units and needs no compensating movement.
      *
-     * THE LAST LINE MAY GO TOO, and the context stays. An empty basket is a
-     * basket a cashier is still building — `cancelBasket()` is how one is
-     * thrown away, and conflating the two would delete a context somebody was
-     * about to add to.
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  AND THE LAST LINE DOES NOT GO AT ALL.                             │
+     * │                                                                    │
+     * │  The first draft said « the last line may go too, and the context  │
+     * │  stays » — reasoning that an empty basket is one a cashier is      │
+     * │  still building. That was WRONG, and the module has said so since  │
+     * │  P4: `cart_context_without_plan` is a SEVERITY_ERROR, and          │
+     * │  `quote()` fails a context outright rather than leave one with no  │
+     * │  line — it calls that an orphan.                                   │
+     * │                                                                    │
+     * │  The integrity checks found it within minutes of the first probe.  │
+     * │  The SECOND draft cancelled the context instead — and that was     │
+     * │  wrong too: the check has NO STATUS FILTER, so a cancelled empty   │
+     * │  context trips it just the same.                                   │
+     * │                                                                    │
+     * │  So the last line is REFUSED, and the refusal names what the       │
+     * │  cashier meant: clear the sale. `cancelBasket()` keeps the plan    │
+     * │  and closes the context, and no orphan is ever created.            │
+     * └────────────────────────────────────────────────────────────────────┘
      *
      * @param array<string, mixed> $request
      *
@@ -725,9 +740,10 @@ final class CartPlanService
         }
 
         $idContext = (int) $context['id_ts_cart_context'];
+        $existing = $this->contexts->plansFor($idContext);
         $plan = null;
 
-        foreach ($this->contexts->plansFor($idContext) as $line) {
+        foreach ($existing as $line) {
             if ((int) $line['id_product'] === $idProduct
                 && (int) $line['id_product_attribute'] === $idAttribute
             ) {
@@ -740,14 +756,31 @@ final class CartPlanService
             return self::refusal('line_not_in_basket', 'That article is not in this basket.');
         }
 
+        /* ── THE LAST LINE DOES NOT GO ──
+           A context with no plan is an orphan by the module's own
+           definition — `cart_context_without_plan` is a SEVERITY_ERROR
+           WITH NO STATUS FILTER, so even a cancelled empty context trips
+           it, and no empty one has existed in the module's whole life.
+
+           So emptying a basket is not a sequence of removals ending in
+           one that leaves nothing: it is `cancelBasket()`, which keeps
+           the plan and closes the context. Refused by name, the way
+           `addLine()` refuses a duplicate and names the alternative. */
+        if (count($existing) <= 1) {
+            return self::refusal('last_line_in_basket',
+                'That is the only article in this basket; clear the sale instead.');
+        }
+
         if (!$this->contexts->deletePlan((int) $plan['id_ts_cart_item_plan'], $idContext)) {
             return self::refusal('plan_not_removed', 'That line could not be removed.');
         }
 
+        $left = count($this->contexts->plansFor($idContext));
+
         return [
             'accepted' => true,
             'id_ts_cart_context' => $idContext,
-            'lines' => count($this->contexts->plansFor($idContext)),
+            'lines' => $left,
         ];
     }
 
