@@ -87,6 +87,24 @@ class AdminTsTerminalController extends ModuleAdminController
         $this->display_footer = false;
         $this->content = $this->renderTerminal();
 
+        /* ── AND THE STYLESHEET HAS TO BE ASSIGNED HERE ──
+           `css_files` and `js_files` reach Smarty in ONE place:
+           `AdminController::initFooter()`. `ControllerCore::run()` calls
+           that only when `display_footer` is true OR the controller has a
+           `className` — and this one has neither: the line above turns the
+           footer off, and `className` is null because the screen declares
+           a `table` and no model class.
+
+           So turning the footer off silently turned the assets off with
+           it, and the page shipped with no stylesheet and no script at
+           all — an unstyled column of markup. Nothing in the core says
+           so; the rendered HTML did.
+
+           Assigning here is still the last word: `setMedia()` ran before
+           `initHeader()`, and nothing after this point adds an asset. */
+        $this->context->smarty->assign('css_files', $this->css_files);
+        $this->context->smarty->assign('js_files', array_unique($this->js_files));
+
         $this->context->smarty->assign(['content' => $this->content]);
     }
 
@@ -98,6 +116,19 @@ class AdminTsTerminalController extends ModuleAdminController
     public function setMedia($isNewTheme = false)
     {
         parent::setMedia($isNewTheme);
+
+        /* ── THE ADMIN BUNDLE DOES NOT COME TO THE COUNTER ──
+           `parent::setMedia()` piles on the whole back office: bootstrap,
+           jQuery and its UI, moment, d3, the theme bundle, and whatever
+           every other module hooks onto `actionAdminControllerSetMedia`.
+           This screen uses NONE of it — no jQuery (`terminal.js` is plain
+           DOM and `fetch`) and not one bootstrap class — and the admin
+           theme's own reset would fight a stylesheet that owns the
+           viewport. The parent still runs, because core code downstream
+           assumes it did; what it collected is then dropped. */
+        $this->css_files = [];
+        $this->js_files = [];
+
         $this->addCSS($this->module->assetUri('views/css/terminal.css'));
         /* The module's first standalone script. It is an ENHANCEMENT: every
            field it touches is a plain input in a form that POSTs, and the

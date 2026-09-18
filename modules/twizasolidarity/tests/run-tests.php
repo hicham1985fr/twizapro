@@ -39294,6 +39294,54 @@ function (TestRunner $r) use ($moduleDir) {
 
         $r->assertSame([], $missing, $locale . ' carries every terminal string');
     }
+});$r->test('932. A screen with no admin chrome still has to carry its own stylesheet',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE TERMINAL SHIPPED WITH NO STYLESHEET AT ALL, AND EVERY       │
+       │  ASSERTION ABOVE PASSED.                                         │
+       │                                                                  │
+       │  They read `terminal.css` off the disk and checked what it said. │
+       │  Not one of them asked whether the PAGE ever links it — and it   │
+       │  did not: `css_files` and `js_files` reach Smarty in exactly one │
+       │  place, `AdminController::initFooter()`, which                   │
+       │  `ControllerCore::run()` calls only when `display_footer` is     │
+       │  true OR the controller has a `className`. A full-screen counter │
+       │  page has neither, so turning the footer off turned the assets   │
+       │  off with it, silently.                                          │
+       │                                                                  │
+       │  The rule is stated over EVERY controller in the module, not     │
+       │  this one, because the trap belongs to the pattern and the next  │
+       │  standalone screen will walk into it the same way.               │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $controllers = glob($moduleDir . '/controllers/admin/*.php');
+
+    $r->assert(count($controllers) > 10,
+        'there are controllers to check (the glob is not empty)');
+
+    $checked = 0;
+
+    foreach ($controllers as $file) {
+        $src = strip_php_comments((string) file_get_contents($file));
+        $name = basename($file);
+
+        $silencesFooter = strpos($src, 'display_footer = false') !== false;
+        $addsAssets = strpos($src, '$this->addCSS(') !== false
+            || strpos($src, '$this->addJS(') !== false;
+
+        if (!$silencesFooter || !$addsAssets) {
+            continue;
+        }
+
+        $checked += 1;
+
+        $r->assert(strpos($src, "smarty->assign('css_files'") !== false,
+            $name . ' turns the footer off, so it assigns css_files itself');
+        $r->assert(strpos($src, "smarty->assign('js_files'") !== false,
+            'and js_files too, which the same method would have assigned');
+    }
+
+    $r->assert($checked > 0,
+        'and at least one controller actually matched — an empty loop proves nothing');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
