@@ -148,13 +148,16 @@
           <tr>
             <td><code>{$sp.code|escape:'html':'UTF-8'}</code></td>
             <td>{if $sp.name}{$sp.name|escape:'html':'UTF-8'}{else}<span class="ts-muted">—</span>{/if}</td>
-            <td>{$sp.point_type|escape:'html':'UTF-8'}</td>
+            {* The stored value is the FALLBACK, never a blank cell: a point
+               whose type is not one of the four declared ones must show
+               what it really says, not hide it. *}
+            <td>{$ts_point_type_labels[$sp.point_type]|default:$sp.point_type|escape:'html':'UTF-8'}</td>
             <td>
               {$sp.region_name|escape:'html':'UTF-8'}
               {if $sp.city_name}<br /><span class="ts-muted">{$sp.city_name|escape:'html':'UTF-8'}</span>{/if}
             </td>
             <td><span class="ts-badge ts-info">{if $sp.capability_summary}{$sp.capability_summary|escape:'html':'UTF-8'}{else}—{/if}</span></td>
-            <td><span class="ts-badge ts-status-{$sp.status|escape:'html':'UTF-8'}">{$sp.status|escape:'html':'UTF-8'}</span></td>
+            <td><span class="ts-badge ts-status-{$sp.status|escape:'html':'UTF-8'}">{$ts_status_labels[$sp.status]|default:$sp.status|escape:'html':'UTF-8'}</span></td>
             <td>{if $sp.active}<span class="ts-badge ts-ok">{l s='Yes' d='Modules.Twizasolidarity.Admin'}</span>{else}<span class="ts-badge ts-warning">{l s='No' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
             <td>{$sp.location_count|intval}</td>
             <td>{if $sp.is_default}<span class="ts-badge ts-ok">{l s='Default' d='Modules.Twizasolidarity.Admin'}</span>{else}<span class="ts-muted">—</span>{/if}</td>

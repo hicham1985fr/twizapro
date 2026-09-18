@@ -16,6 +16,7 @@ declare(strict_types=1);
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Stock\StockLedgerService;
 use Twiza\Solidarity\Domain\Cart\AttachmentFailure;
+use Twiza\Solidarity\Domain\Cart\AttachmentStatus;
 use Twiza\Solidarity\Domain\Cart\CartContextStatus;
 use Twiza\Solidarity\Domain\Cart\PlanToken;
 use Twiza\Solidarity\Domain\Cart\SalesChannel;
@@ -529,6 +530,21 @@ class AdminTsStockLedgerController extends ModuleAdminController
             'ts_statuses' => $this->options(BatchStatus::labels()),
             'ts_supply_modes' => $this->options(SupplyMode::labels()),
             'ts_movement_types' => $this->options(MovementType::labels()),
+            /* ── THE SAME WORDS, KEYED BY WHAT A ROW CARRIES ──
+               `translated()` already existed here and was feeding exactly
+               ONE cell: the reservation status. Every other column printed
+               the stored token — `open`, `consignment`, `pos_counter`,
+               `quoted` — under a filter that had just offered the Arabic
+               word for it. 127 cells on this screen alone.
+
+               Same source as the pickers above, so a row and the filter
+               that found it can never say different things. */
+            'ts_batch_status_labels' => $this->translated(BatchStatus::labels()),
+            'ts_supply_mode_labels' => $this->translated(SupplyMode::labels()),
+            'ts_movement_type_labels' => $this->translated(MovementType::labels()),
+            'ts_channel_labels' => $this->translated(SalesChannel::labels()),
+            'ts_context_status_labels' => $this->translated(CartContextStatus::labels()),
+            'ts_attachment_labels' => $this->translated(AttachmentStatus::labels()),
             'ts_filters' => $filters,
             'ts_view' => $view,
             'ts_movements' => $movements,

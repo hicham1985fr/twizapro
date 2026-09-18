@@ -890,6 +890,14 @@ class AdminTsSalesPointsController extends ModuleAdminController
             'ts_cities' => $this->geography->listCities($idLang),
             'ts_point_types' => $this->options(PointType::labels()),
             'ts_statuses' => $this->options(SalesPointStatus::labels()),
+            /* The SAME words the pickers above the table use. The table
+               was printing the stored value — `shop`, `depot`, `active` —
+               two inches under a filter that already said «معرض» and
+               «مفعَّل», so the screen taught one vocabulary and listed
+               another. A dictionary, because a row looks its own value
+               up; the list stays for the pickers, which iterate. */
+            'ts_point_type_labels' => $this->translated(PointType::labels()),
+            'ts_status_labels' => $this->translated(SalesPointStatus::labels()),
             'ts_location_types' => $this->options(LocationType::labels()),
             'ts_capabilities' => $this->options(Capabilities::labels()),
             'ts_capability_dependencies' => Capabilities::dependencies(),
@@ -954,6 +962,28 @@ class AdminTsSalesPointsController extends ModuleAdminController
      *
      * @return array<int, array{value:string|int, label:string}>
      */
+    /**
+     * The same labels, keyed by the value a row carries.
+     *
+     * A caller that is drawing ONE value cannot iterate a list of pairs
+     * to find it. Kept beside `options()` and fed from the same
+     * `labels()` source, so the picker and the row can never disagree.
+     *
+     * @param array<string, string> $labels
+     *
+     * @return array<string, string>
+     */
+    private function translated(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $value => $label) {
+            $out[(string) $value] = $this->module->t($label);
+        }
+
+        return $out;
+    }
+
     private function options(array $labels): array
     {
         $out = [];

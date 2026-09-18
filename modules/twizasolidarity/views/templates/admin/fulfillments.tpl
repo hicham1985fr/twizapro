@@ -98,7 +98,7 @@
 					<tr>
 						<td><code>{$f.code|escape:'html':'UTF-8'}</code></td>
 						<td>{$f.id_order|intval}</td>
-						<td>{$f.sales_channel|escape:'html':'UTF-8'}</td>
+						<td>{$ts_channel_labels[$f.sales_channel]|default:$f.sales_channel|escape:'html':'UTF-8'}</td>
 						<td>
 							{$f.delivery_mode|escape:'html':'UTF-8'}
 							<br /><small>{if isset($ts_types[$f.fulfillment_type])}{$ts_types[$f.fulfillment_type]|escape:'html':'UTF-8'}{else}{$f.fulfillment_type|escape:'html':'UTF-8'}{/if}</small>
@@ -106,7 +106,7 @@
 						<td>{$f.sales_point_code|escape:'html':'UTF-8'}</td>
 						<td>
 							<code>{$f.reservation_code|escape:'html':'UTF-8'}</code>
-							<br /><small>{$f.reservation_status|escape:'html':'UTF-8'}</small>
+							<br /><small>{$ts_reservation_labels[$f.reservation_status]|default:$f.reservation_status|escape:'html':'UTF-8'}</small>
 						</td>
 						<td>{$f.planned_total|intval}</td>
 						<td>{$f.consumed_total|intval}</td>

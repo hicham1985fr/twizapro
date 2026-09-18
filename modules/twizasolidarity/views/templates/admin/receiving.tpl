@@ -75,7 +75,7 @@
           <td><strong>{$s.code|escape:'html':'UTF-8'}</strong></td>
           <td>{if $s.cooperative_name}{$s.cooperative_name|escape:'html':'UTF-8'}{else}—{/if}</td>
           <td>{if $s.point_code}{$s.point_code|escape:'html':'UTF-8'}{else}—{/if}</td>
-          <td>{$s.status|escape:'html':'UTF-8'}</td>
+          <td>{$ts_shipment_status_labels[$s.status]|default:$s.status|escape:'html':'UTF-8'}</td>
           <td>{if $s.expected_at}{$s.expected_at|escape:'html':'UTF-8'}{else}—{/if}</td>
           <td>{$s.item_count|intval}</td>
           <td>{$s.expected_quantity|intval}</td>
@@ -271,7 +271,7 @@
       {foreach from=$ts_sessions item=rs}
         <tr>
           <td><strong>{$rs.code|escape:'html':'UTF-8'}</strong></td>
-          <td>{$rs.status|escape:'html':'UTF-8'}</td>
+          <td>{$ts_session_status_labels[$rs.status]|default:$rs.status|escape:'html':'UTF-8'}</td>
           <td>{$rs.line_count|intval}</td>
           <td>{$rs.started_at|escape:'html':'UTF-8'}</td>
           <td>{if $rs.completed_at}{$rs.completed_at|escape:'html':'UTF-8'}{else}—{/if}</td>

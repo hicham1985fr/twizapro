@@ -79,10 +79,10 @@
           <td>{if $b.product_found}#{$b.id_product_snapshot|intval} {$b.product_name|escape:'html':'UTF-8'}{else}<span class="ts-badge ts-error">{l s='product missing' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
           <td>{if $b.id_product_attribute_snapshot == 0}<span class="ts-badge ts-info">{l s='Whole product' d='Modules.Twizasolidarity.Admin'}</span>{else}#{$b.id_product_attribute_snapshot|intval}{/if}</td>
           <td>{$b.purchase_price_snapshot|escape:'html':'UTF-8'} {$b.currency_iso_snapshot|escape:'html':'UTF-8'}</td>
-          <td>{$b.supply_mode_snapshot|escape:'html':'UTF-8'}</td>
+          <td>{$ts_supply_mode_labels[$b.supply_mode_snapshot]|default:$b.supply_mode_snapshot|escape:'html':'UTF-8'}</td>
           <td>{if $b.production_date}{$b.production_date|escape:'html':'UTF-8'}{else}—{/if}</td>
           <td>{if $b.expiry_date}{$b.expiry_date|escape:'html':'UTF-8'}{else}—{/if}</td>
-          <td>{$b.status|escape:'html':'UTF-8'}</td>
+          <td>{$ts_batch_status_labels[$b.status]|default:$b.status|escape:'html':'UTF-8'}</td>
           <td><strong>{$b.ledger_balance|intval}</strong></td>
           <td>{$b.location_count|intval}</td>
           <td>{$b.created_at|escape:'html':'UTF-8'}</td>
@@ -182,7 +182,7 @@
       {foreach from=$ts_movements item=m}
         <tr>
           <td>#{$m.id_ts_stock_movement|intval}</td>
-          <td>{$m.movement_type|escape:'html':'UTF-8'}</td>
+          <td>{$ts_movement_type_labels[$m.movement_type]|default:$m.movement_type|escape:'html':'UTF-8'}</td>
           <td><strong>{if $m.quantity_delta > 0}+{/if}{$m.quantity_delta|intval}</strong></td>
           <td>#{$m.id_ts_storage_location|intval}</td>
           <td>{$m.running_balance|intval}</td>
@@ -550,14 +550,14 @@
           <td>{$c.id_product|intval}{if $c.id_product_attribute > 0} / {$c.id_product_attribute|intval}{/if}</td>
           <td>{$c.requested_quantity|intval}</td>
           <td>{$c.quoted_status|escape:'html':'UTF-8'} ({$c.quoted_sellable_candidate|intval})</td>
-          <td>{$c.sales_channel|escape:'html':'UTF-8'}</td>
+          <td>{$ts_channel_labels[$c.sales_channel]|default:$c.sales_channel|escape:'html':'UTF-8'}</td>
           <td>{$c.fulfillment_mode|escape:'html':'UTF-8'} / {$c.fulfillment_policy|escape:'html':'UTF-8'}</td>
           <td>{if $c.id_cart > 0}{$c.id_cart|intval}{else}—{/if}</td>
           <td>{if $c.id_order > 0}{$c.id_order|intval}{else}—{/if}</td>
-          <td>{$c.context_status|escape:'html':'UTF-8'}</td>
+          <td>{$ts_context_status_labels[$c.context_status]|default:$c.context_status|escape:'html':'UTF-8'}</td>
           <td>{$c.expires_at|escape:'html':'UTF-8'}</td>
           <td>{if $c.consumed_at}{$c.consumed_at|escape:'html':'UTF-8'}{else}—{/if}</td>
-          <td>{if $c.attachment_status}{$c.attachment_status|escape:'html':'UTF-8'}{else}—{/if}</td>
+          <td>{if $c.attachment_status}{$ts_attachment_labels[$c.attachment_status]|default:$c.attachment_status|escape:'html':'UTF-8'}{else}—{/if}</td>
         </tr>
       {/foreach}
     </tbody>
@@ -655,7 +655,7 @@
             {/if}
           </td>
           <td>{$rv.expires_at|escape:'html':'UTF-8'}</td>
-          <td>{$rv.sales_channel|escape:'html':'UTF-8'}</td>
+          <td>{$ts_channel_labels[$rv.sales_channel]|default:$rv.sales_channel|escape:'html':'UTF-8'}</td>
           <td>
             {if $rv.release_reason}
               {if isset($ts_release_reasons[$rv.release_reason])}

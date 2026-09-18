@@ -642,6 +642,11 @@ class AdminTsReceivingController extends ModuleAdminController
             'ts_count' => count($shipments),
             'ts_filters' => $filters,
             'ts_statuses' => $this->options(ShipmentStatus::labels()),
+            /* The rows were printing what the column stores — `expected`,
+               `completed` — beside a picker already offering the Arabic
+               word. Same source, so the two cannot drift. */
+            'ts_shipment_status_labels' => $this->translated(ShipmentStatus::labels()),
+            'ts_session_status_labels' => $this->translated(SessionStatus::labels()),
             'ts_types' => $this->options(ShipmentType::labels()),
             'ts_session_statuses' => $this->options(SessionStatus::labels()),
             'ts_decisions' => $this->options(InspectionDecision::labels()),
@@ -747,6 +752,27 @@ class AdminTsReceivingController extends ModuleAdminController
      *
      * @return array<int, array{value:string, label:string}>
      */
+    /**
+     * The same labels, keyed by the value a row carries.
+     *
+     * `options()` builds the pairs a picker iterates; a row is drawing
+     * ONE value and cannot iterate to find it. Same `labels()` source.
+     *
+     * @param array<string, string> $labels
+     *
+     * @return array<string, string>
+     */
+    private function translated(array $labels): array
+    {
+        $out = [];
+
+        foreach ($labels as $value => $label) {
+            $out[(string) $value] = $this->module->t($label);
+        }
+
+        return $out;
+    }
+
     private function options(array $labels): array
     {
         $out = [];

@@ -32,6 +32,8 @@ use Twiza\Solidarity\Domain\Fulfillment\FulfillmentStatus;
 use Twiza\Solidarity\Domain\Fulfillment\FulfillmentType;
 use Twiza\Solidarity\Domain\Fulfillment\SaleOutPolicy;
 use Twiza\Solidarity\Infrastructure\Persistence\FulfillmentRepository;
+use Twiza\Solidarity\Domain\Cart\SalesChannel;
+use Twiza\Solidarity\Domain\Reservation\ReservationStatus;
 
 if (!defined('_PS_VERSION_')) {
     exit;
@@ -134,6 +136,10 @@ class AdminTsFulfillmentsController extends ModuleAdminController
             'ts_item_statuses' => $this->translated(FulfillmentItemStatus::labels()),
             'ts_types' => $this->translated(FulfillmentType::labels()),
             'ts_transitions' => $this->translated(ConsumptionTransition::labels()),
+            /* The channel column printed `pos_counter`. Four other columns
+               on this same table were already translated. */
+            'ts_channel_labels' => $this->translated(SalesChannel::labels()),
+            'ts_reservation_labels' => $this->translated(ReservationStatus::labels()),
             'ts_filter_status' => (string) Tools::getValue('ts_status'),
             'ts_filter_order' => (int) Tools::getValue('ts_order'),
             'ts_total' => $this->fulfillments->countAll(),
