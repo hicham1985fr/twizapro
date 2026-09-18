@@ -40,7 +40,7 @@ $_MODULE['<{twizasolidarity}prestashop>detail_e06278dbf8af70bb8b35f1c57fd119b7']
 // so the key for « … aujourd'hui … » is md5 of « … aujourd\'hui … ». Hashing
 // the string as it reads in the template yields 725d0b36… — a key nothing ever
 // looks up, and the line silently stays French on the Arabic page.
-$_MODULE['<{twizasolidarity}prestashop>detail_901fd99261290bc04ca5953e5d84a3ce'] = 'القطع التي تعرضها هذه التعاونية اليوم على تويزة.';
+$_MODULE['<{twizasolidarity}prestashop>detail_901fd99261290bc04ca5953e5d84a3ce'] = 'القطع التي تعرضها هذه التعاونية اليوم على تويزا.';
 $_MODULE['<{twizasolidarity}prestashop>detail_a4348ae9d1aa9785d638b9c5edf5b52e'] = 'اكتشف التعاونيات الأخرى';
 // 3 · d'autres coopératives
 $_MODULE['<{twizasolidarity}prestashop>detail_83d7c4db6d0e7126f00b9381141d0df7'] = 'تابع';

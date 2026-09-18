@@ -35,7 +35,7 @@ A trustworthy dump ends with `-- Dump completed on <timestamp>`.
 
 1. Back Office → **Modules** → **Module Manager**.
 2. Find *TWIZA Solidarity*, click **Install**.
-3. A new top-level menu entry **TWIZA Solidarité / تويزة للتضامن** appears.
+3. A new top-level menu entry **TWIZA Solidarité / تويزا للتضامن** appears.
 4. Open it to reach the health page and confirm every check.
 
 ## 4. What installation creates

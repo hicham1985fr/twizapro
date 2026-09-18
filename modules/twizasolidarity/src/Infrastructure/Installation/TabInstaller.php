@@ -123,7 +123,7 @@ class TabInstaller
         return [
             self::PARENT_TAB_CLASS => [
                 'fr' => 'TWIZA Solidarité',
-                'ar' => 'تويزة للتضامن',
+                'ar' => 'تويزا للتضامن',
                 'en' => 'TWIZA Solidarity',
             ],
             self::COOPERATIVES_TAB_CLASS => [

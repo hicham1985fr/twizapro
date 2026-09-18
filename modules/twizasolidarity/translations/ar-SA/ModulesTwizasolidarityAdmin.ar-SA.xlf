@@ -7,11 +7,11 @@
     <body>
       <trans-unit id="9f3669194b0b0b94b9abab25251a74a7a138b38e" resname="TWIZA Solidarity">
         <source>TWIZA Solidarity</source>
-        <target>تويزة للتضامن</target>
+        <target>تويزا للتضامن</target>
       </trans-unit>
       <trans-unit id="f320319ef82091adb1a8a045af6f3521dc315d87" resname="Technical infrastructure for the TWIZA solidarity marketplace: module lifecycle, schema versioning and health diagnostics. No business behaviour yet.">
         <source>Technical infrastructure for the TWIZA solidarity marketplace: module lifecycle, schema versioning and health diagnostics. No business behaviour yet.</source>
-        <target>البنية التقنية لمنصة تويزة التضامنية: دورة حياة الموديل، إصدارات المخطط، وتشخيص الحالة. لا يوجد أي سلوك أعمال بعد.</target>
+        <target>البنية التقنية لمنصة تويزا التضامنية: دورة حياة الموديل، إصدارات المخطط، وتشخيص الحالة. لا يوجد أي سلوك أعمال بعد.</target>
       </trans-unit>
       <trans-unit id="d03bd9a3075182894b1a5035938aa2ab1d17e6d0" resname="Standard uninstall removes this module's technical registrations only. Business data and the schema registry are retained. Continue?">
         <source>Standard uninstall removes this module's technical registrations only. Business data and the schema registry are retained. Continue?</source>
@@ -215,7 +215,7 @@
       </trans-unit>
       <trans-unit id="31412aa873a4192c4fe58b7badb2feb6770aca8c" resname="TWIZA Solidarity — Health">
         <source>TWIZA Solidarity — Health</source>
-        <target>تويزة للتضامن — حالة النظام</target>
+        <target>تويزا للتضامن — حالة النظام</target>
       </trans-unit>
       <trans-unit id="4b2468c184f79478a367d8d853f97e9b48a67581" resname="This module currently provides technical infrastructure only: lifecycle, schema versioning, this page and diagnostics. No cooperative, sales point, stock or order behaviour is implemented yet.">
         <source>This module currently provides technical infrastructure only: lifecycle, schema versioning, this page and diagnostics. No cooperative, sales point, stock or order behaviour is implemented yet.</source>
@@ -1015,7 +1015,7 @@
       </trans-unit>
       <trans-unit id="4c23ad517816282578c85aa0655b358e132fb184" resname="Cooperatives and geographic reference data for the TWIZA solidarity marketplace, on a safe module lifecycle with schema versioning and health diagnostics. No product, stock or order behaviour yet.">
         <source>Cooperatives and geographic reference data for the TWIZA solidarity marketplace, on a safe module lifecycle with schema versioning and health diagnostics. No product, stock or order behaviour yet.</source>
-        <target>التعاونيات والبيانات الجغرافية المرجعية لمنصة تويزة التضامنية، على دورة حياة آمنة مع إصدارات المخطط والتشخيص. لا يوجد بعد أي سلوك خاص بالمنتجات أو المخزون أو الطلبات.</target>
+        <target>التعاونيات والبيانات الجغرافية المرجعية لمنصة تويزا التضامنية، على دورة حياة آمنة مع إصدارات المخطط والتشخيص. لا يوجد بعد أي سلوك خاص بالمنتجات أو المخزون أو الطلبات.</target>
       </trans-unit>
       <trans-unit id="2dbf16cfba0c85e0fa9ea8f76f54fcd88e2692ce" resname="PrestaShop base installation failed: %error%">
         <source>PrestaShop base installation failed: %error%</source>
@@ -1799,7 +1799,7 @@
       </trans-unit>
       <trans-unit id="488223d0663c988e30d2ba860632f6b3ee302611" resname="What TWIZA pays the cooperative. Never shown to a customer.">
         <source>What TWIZA pays the cooperative. Never shown to a customer.</source>
-        <target>ما تدفعه تويزة للتعاونية. لا يُعرض على الزبون أبداً.</target>
+        <target>ما تدفعه تويزا للتعاونية. لا يُعرض على الزبون أبداً.</target>
       </trans-unit>
       <trans-unit id="0412154498b1186ee306dbdd2b72e6e5bb5bf620" resname="Reason for a price change">
         <source>Reason for a price change</source>
@@ -2611,7 +2611,7 @@
       </trans-unit>
       <trans-unit id="4ebb928d23928a94a8b2fd2e37b138f845be0389" resname="TWIZA writes to the PrestaShop stock_available table">
         <source>TWIZA writes to the PrestaShop stock_available table</source>
-        <target>تويزة تكتب في جدول stock_available الخاص ببريستاشوب</target>
+        <target>تويزا تكتب في جدول stock_available الخاص ببريستاشوب</target>
       </trans-unit>
       <trans-unit id="5f07d7e48b6b445dccc9633602d5e1bd196ebbdf" resname="Stock ledger">
         <source>Stock ledger</source>
@@ -3983,7 +3983,7 @@
         </trans-unit>
         <trans-unit id="95f8748ea75737d81ddf127b0555d70ad4bcfe5d" resname="This commits TWIZA to asking the cooperative. It freezes the price and preparation terms.">
           <source>This commits TWIZA to asking the cooperative. It freezes the price and preparation terms.</source>
-          <target>هذا يلزم تويزة بمخاطبة التعاونية، ويجمّد السعر ومدد التحضير.</target>
+          <target>هذا يلزم تويزا بمخاطبة التعاونية، ويجمّد السعر ومدد التحضير.</target>
         </trans-unit>
         <trans-unit id="c7b144f1eff327f6e803ba4202ccaece88b4d51a" resname="Unresolved needs">
           <source>Unresolved needs</source>
@@ -4071,7 +4071,7 @@
         </trans-unit>
         <trans-unit id="c6516ff03a6087b8d9f726fe4d555a7ed1ed1736" resname="Acknowledgement statuses are operator-recorded. TWIZA sends nothing to cooperatives and receives nothing back; a status says what somebody entered, not what a cooperative confirmed.">
           <source>Acknowledgement statuses are operator-recorded. TWIZA sends nothing to cooperatives and receives nothing back; a status says what somebody entered, not what a cooperative confirmed.</source>
-          <target>حالات الإقرار يسجّلها المشغِّل. تويزة لا ترسل شيئاً إلى التعاونيات ولا تستقبل منها شيئاً؛ الحالة تقول ما أدخله شخص، لا ما أكّدته تعاونية.</target>
+          <target>حالات الإقرار يسجّلها المشغِّل. تويزا لا ترسل شيئاً إلى التعاونيات ولا تستقبل منها شيئاً؛ الحالة تقول ما أدخله شخص، لا ما أكّدته تعاونية.</target>
         </trans-unit>
       <trans-unit id="aa833f9bfedcb871014fbd776ca92fa93e5889a0">
         <source>A payment can only be recorded against an approved statement. Paying an unapproved figure would pay a number nobody agreed.</source>

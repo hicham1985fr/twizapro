@@ -1,6 +1,6 @@
 # Diagnostics and Health Page
 
-> Back Office → **TWIZA Solidarité / تويزة للتضامن**
+> Back Office → **TWIZA Solidarité / تويزا للتضامن**
 > Controller `AdminTwizaSolidarityController`, service `Twiza\Solidarity\Service\DiagnosticsService`.
 
 ---

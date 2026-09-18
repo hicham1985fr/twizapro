@@ -39480,6 +39480,52 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($markup, "value=\"{\$smarty.get.token") === false,
             basename($file) . ' carries the controller\'s token, not the request\'s');
     }
+});$r->test('935. The brand is spelled one way',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  «تويزا» AND «تويزة» WERE BOTH SHIPPING.                          │
+       │                                                                  │
+       │  Counted 2026-09-18: 71 «تويزا» in the theme, 66 in this          │
+       │  module's Shop catalogue, 32 in its Admin catalogue — against 8  │
+       │  «تويزة» in that same Admin catalogue, one in the admin menu's    │
+       │  own name, and one stored in showroom 273. So the owner's menu   │
+       │  and one of their two معارض spelled the company differently from │
+       │  the site.                                                       │
+       │                                                                  │
+       │  The docs are NOT scanned: VOCABULARY_AR.md records «معرض تويزة   │
+       │  — مراكش» as the data that was found, and rewriting that line to │
+       │  match the fix would erase the evidence the fix exists for.      │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $wrong = 'تويزة';
+    $right = 'تويزا';
+    $offenders = [];
+    $scanned = 0;
+
+    $files = array_merge(
+        (array) glob($moduleDir . '/translations/*/*.xlf'),
+        (array) glob($moduleDir . '/translations/*.php'),
+        (array) glob($moduleDir . '/views/templates/admin/*.tpl'),
+        (array) glob($moduleDir . '/src/Infrastructure/Installation/*.php')
+    );
+
+    foreach ($files as $file) {
+        $scanned += 1;
+
+        if (strpos((string) file_get_contents($file), $wrong) !== false) {
+            $offenders[] = basename(dirname($file)) . '/' . basename($file);
+        }
+    }
+
+    $r->assert($scanned > 20, 'there are files to scan (' . $scanned . ')');
+    $r->assertSame([], $offenders, 'nothing ships the other spelling');
+
+    /* And the right one is actually there, so an empty catalogue cannot
+       pass this by containing neither. */
+    $catalogue = (string) file_get_contents(
+        $moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+
+    $r->assert(substr_count($catalogue, $right) > 20,
+        'and the catalogue really names the company');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
