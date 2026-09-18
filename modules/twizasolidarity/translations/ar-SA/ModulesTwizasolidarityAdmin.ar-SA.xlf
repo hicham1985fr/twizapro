@@ -10685,7 +10685,7 @@
       </trans-unit>
       <trans-unit id="2f486fc04923a2da1a334d391acbfb28b9593168" resname="Choose both a sales point and an employee.">
         <source>Choose both a sales point and an employee.</source>
-        <target>اختاروا مرفقًا وموظّفًا معًا.</target>
+        <target>اختر مرفقًا وموظّفًا معًا.</target>
       </trans-unit>
       <trans-unit id="95c7a527c789d9004531585e946f51d559cd0df9" resname="That employee is already authorized here.">
         <source>That employee is already authorized here.</source>
@@ -10705,7 +10705,7 @@
       </trans-unit>
       <trans-unit id="0d022de9c2cbcd881a969b67427443f775646102" resname="Say why the access is being withdrawn.">
         <source>Say why the access is being withdrawn.</source>
-        <target>بيّنوا سبب سحب الوصول.</target>
+        <target>بيّن سبب سحب الوصول.</target>
       </trans-unit>
       <trans-unit id="28d949174a6c9c0ddc5beb2396a7208074f887f8" resname="The authorization could not be withdrawn.">
         <source>The authorization could not be withdrawn.</source>
@@ -10756,7 +10756,7 @@
       </trans-unit>
       <trans-unit id="8a711f98efafe237ea03f4475a93f30ef559fe9a" resname="Open the drawer">
         <source>Open the drawer</source>
-        <target>افتحوا الدرج</target>
+        <target>افتح الدرج</target>
       </trans-unit>
       <trans-unit id="b664b5a82bdb1afce221cc16401bce93eaaeeafd" resname="Opening float">
         <source>Opening float</source>
@@ -10829,7 +10829,7 @@
       </trans-unit>
       <trans-unit id="ff2369a961f46dee908545d1d90830a3fddfd5b0" resname="The drawer does not balance. Say why before closing it.">
         <source>The drawer does not balance. Say why before closing it.</source>
-        <target>الدرج لا يتوازن. بيّنوا السبب قبل إغلاقه.</target>
+        <target>الدرج لا يتوازن. بيّن السبب قبل إغلاقه.</target>
       </trans-unit>
       <trans-unit id="ec18ea26abf00b4a81bcea1afc8a52f700aa6010" resname="The till could not be closed.">
         <source>The till could not be closed.</source>
@@ -10960,9 +10960,9 @@
         <source>No counter exists yet, so no drawer has ever been opened.</source>
         <target>لا وجود لأيّ صندوق بعدُ، فلم يُفتح درجٌ قطّ.</target>
       </trans-unit>
-      <trans-unit id="b67834cd437ad80262e34bbfa96597cd73f53444" resname="No drawer has been opened at this counter yet. Open one from the counter screen before a sale, and it will be counted here.">
-        <source>No drawer has been opened at this counter yet. Open one from the counter screen before a sale, and it will be counted here.</source>
-        <target>لم يُفتح درجٌ على هذا الصندوق بعد. افتحوا واحدًا من شاشة الصندوق قبل البيع، وسيُحتسَب هنا.</target>
+      <trans-unit id="e2b1d0ac142f6b81fad11f8d0036059dc82b2a3c" resname="No drawer has been opened at this counter yet. Open one from the counter or the terminal before a sale, and it will be counted here.">
+        <source>No drawer has been opened at this counter yet. Open one from the counter or the terminal before a sale, and it will be counted here.</source>
+        <target>لم يُفتح درجٌ على هذه المنضدة بعد. افتح واحدًا من شاشة البيع على المنضدة أو من طرفية البيع قبل البيع، وسيُحتسَب هنا.</target>
       </trans-unit>
       <trans-unit id="53984029c520e280f621c00aeca2885bd26c2d3d" resname="Drawers at this counter">
         <source>Drawers at this counter</source>
@@ -11182,7 +11182,7 @@
       </trans-unit>
       <trans-unit id="708007d766bf2e3e9d8f6a155b7b0ad7b2bef9bc" resname="Say why this discount was given.">
         <source>Say why this discount was given.</source>
-        <target>بيّنوا سبب منح هذا الخصم.</target>
+        <target>بيّن سبب منح هذا الخصم.</target>
       </trans-unit>
       <trans-unit id="e760b93c2d4f51863c62398c8d6145e926150d6d" resname="A discount needs somebody to have authorized it.">
         <source>A discount needs somebody to have authorized it.</source>
@@ -11218,7 +11218,7 @@
       </trans-unit>
       <trans-unit id="8851bbb601cb9b210177638f7d84af6f05ba8218" resname="Print this page to give it to the customer. Nothing is sent anywhere.">
         <source>Print this page to give it to the customer. Nothing is sent anywhere.</source>
-        <target>اطبعوا هذه الصفحة لتسليمها للزبون. ولا يُرسَل شيء إلى أيّ جهة.</target>
+        <target>اطبع هذه الصفحة لتسليمها للزبون. ولا يُرسَل شيء إلى أيّ جهة.</target>
       </trans-unit>
       <trans-unit id="de7815daeeeca87a766e5a4166137ca2c9318334" resname="No counter sale with that number. A receipt can only be printed for a sale rung at a counter.">
         <source>No counter sale with that number. A receipt can only be printed for a sale rung at a counter.</source>
@@ -11266,7 +11266,7 @@
       </trans-unit>
       <trans-unit id="7e284ade2bc0af74d120c537c51741fa3f0d9bc9" resname="Take the goods and open a case. No money is given back at the counter: what came back has to be inspected first, and the refund is settled after that.">
         <source>Take the goods and open a case. No money is given back at the counter: what came back has to be inspected first, and the refund is settled after that.</source>
-        <target>خذوا البضاعة وافتحوا ملفًّا. لا يُرَدّ مالٌ على الصندوق: ما عاد يجب أن يُعايَن أوّلًا، ثمّ تُسوّى الاستعادة بعد ذلك.</target>
+        <target>خذ البضاعة وافتحوا ملفًّا. لا يُرَدّ مالٌ على الصندوق: ما عاد يجب أن يُعايَن أوّلًا، ثمّ تُسوّى الاستعادة بعد ذلك.</target>
       </trans-unit>
       <trans-unit id="8435bec7eee90989b18eb22109b1d402ab513fd3" resname="Receipt or order number">
         <source>Receipt or order number</source>
@@ -11302,7 +11302,7 @@
       </trans-unit>
       <trans-unit id="96982eab1557b9bc294887e523172f962f4a88b8" resname="Say what the customer brought it back for.">
         <source>Say what the customer brought it back for.</source>
-        <target>بيّنوا لماذا أعاده الزبون.</target>
+        <target>بيّن لماذا أعاده الزبون.</target>
       </trans-unit>
       <trans-unit id="6d013b1d19f97ce385eb9c4db8e25865ee474772" resname="The goods are taken back and case %1$d is open. No money changes hands at the counter — it is settled once somebody has inspected what came back.">
         <source>The goods are taken back and case %1$d is open. No money changes hands at the counter — it is settled once somebody has inspected what came back.</source>
@@ -11318,7 +11318,7 @@
       </trans-unit>
       <trans-unit id="b585ceed7b2ef59dea7abbe879563c3d44722155" resname="Choose a showroom">
         <source>Choose a showroom</source>
-        <target>اختاروا معرضًا</target>
+        <target>اختر معرضًا</target>
       </trans-unit>
       <trans-unit id="c8f748683d2461a0d5b2f767a5f8d3b10a38f273" resname="Which showroom are you standing in?">
         <source>Which showroom are you standing in?</source>
@@ -11338,7 +11338,7 @@
       </trans-unit>
       <trans-unit id="529444fe62a1532cd9a44b908183dc5fb62af0b0" resname="Search the shelf">
         <source>Search the shelf</source>
-        <target>ابحثوا في الرفّ</target>
+        <target>ابحث في الرفّ</target>
       </trans-unit>
       <trans-unit id="4560e7dc2885c4e27f5265ad49c27e618a86798d" resname="no price">
         <source>no price</source>
@@ -11366,7 +11366,7 @@
       </trans-unit>
       <trans-unit id="ced1467ea5540eb4f60747fc9b61e81f2fb142c7" resname="Tap an article to start a sale.">
         <source>Tap an article to start a sale.</source>
-        <target>المسوا سلعةً لتبدأ البيعة.</target>
+        <target>المس سلعةً لتبدأ البيعة.</target>
       </trans-unit>
       <trans-unit id="c18657e69a1a3499244c5aa10bbe3d0ac4332b1e" resname="One fewer">
         <source>One fewer</source>
@@ -11414,7 +11414,7 @@
       </trans-unit>
       <trans-unit id="18989daa96bcfed27d1bd09f57a8e2a7ddf678a0" resname="Give back">
         <source>Give back</source>
-        <target>أعيدوا</target>
+        <target>أعِد</target>
       </trans-unit>
       <trans-unit id="8fb8f8ab8b81fc4d8831f3653c14e70550878f60" resname="Not enough yet">
         <source>Not enough yet</source>
@@ -11463,6 +11463,22 @@
       <trans-unit id="5cd23453c6d3e02a77c0caaefee969ff4fea92ee" resname="What « available » and « each » mean here">
         <source>What « available » and « each » mean here</source>
         <target>ماذا يعني «المتاح» و«سعر الوحدة» هنا</target>
+      </trans-unit>
+      <trans-unit id="5190e4e9828fc1c2aa6f701ffedc9367ce429318" resname="Expected %1$s, counted %2$s, difference %3$s.">
+        <source>Expected %1$s, counted %2$s, difference %3$s.</source>
+        <target>المتوقَّع %1$s، المعدود %2$s، الفرق %3$s.</target>
+      </trans-unit>
+      <trans-unit id="9cc1de232c3704f64581e7ce961ac0ed37e0f5d9" resname="Counted in the drawer">
+        <source>Counted in the drawer</source>
+        <target>المعدود في الدرج</target>
+      </trans-unit>
+      <trans-unit id="3198a344436cb4ebbdaa40cae6bc0241d1b1b244" resname="Reason, if it differs">
+        <source>Reason, if it differs</source>
+        <target>السبب، إن اختلف</target>
+      </trans-unit>
+      <trans-unit id="478a787780ee32960f7a80ef0d8ba4afa51ce2fd" resname="Close the drawer">
+        <source>Close the drawer</source>
+        <target>أغلق الدرج</target>
       </trans-unit>
     </body>
   </file>

@@ -52,7 +52,7 @@
 	{if $ts_till_sessions|@count == 0}
 		<div class="panel">
 			<p class="alert alert-info">
-				{l s='No drawer has been opened at this counter yet. Open one from the counter screen before a sale, and it will be counted here.' d='Modules.Twizasolidarity.Admin'}
+				{l s='No drawer has been opened at this counter yet. Open one from the counter or the terminal before a sale, and it will be counted here.' d='Modules.Twizasolidarity.Admin'}
 			</p>
 		</div>
 	{else}

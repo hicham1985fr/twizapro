@@ -94,10 +94,24 @@ final class TillSessionService
                 'A till is already open at that sales point.');
         }
 
-        /* Derived, not random: two clicks on the same button in the same
-           second are one intention, and the unique index turns the second
-           into a no-op rather than a second drawer. */
-        $key = 'till-open-' . $salesPointId . '-' . $employeeId . '-' . date('Y-m-d-H-i');
+        /* ── DERIVED, NOT RANDOM, AND NOT THE MINUTE ALONE ──
+           Two clicks on the same button in the same second are one
+           intention, and the unique index turns the second into a no-op
+           rather than a second drawer. That much was always true.
+
+           What the minute ALONE could not tell apart is « the same click
+           twice » from « opened, closed, and opened again ». A cashier who
+           opens with the wrong float, closes, and reopens inside the same
+           minute used to be told « the till was already open » — ok: true,
+           and NO TILL OPEN. Every sale of that shift then went uncounted,
+           and the screen had said it was fine.
+
+           The id of the last session is what separates them: two clicks
+           in one instant see the same one, and a reopening cannot — a
+           session was created and closed in between. */
+        $key = 'till-open-' . $salesPointId . '-' . $employeeId
+            . '-' . date('Y-m-d-H-i')
+            . '-after-' . $this->repository->lastSessionIdAt($salesPointId);
 
         $existing = $this->repository->sessionByOperationKey($key);
 

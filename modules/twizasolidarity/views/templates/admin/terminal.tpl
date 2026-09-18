@@ -39,20 +39,54 @@
 		   A sale goes through without one and is simply not counted (owner
 		   decision D-2). That is legal and it is also the thing a cashier
 		   most needs to know before they start. *}
-		<div class="ts-term-till {if $ts_till.open}is-open{else}is-shut{/if}">
-			{if $ts_till.open}
+		<details class="ts-term-till ts-term-drawer {if $ts_till.open}is-open{else}is-shut{/if}">
+			<summary>
 				<span class="ts-term-dot"></span>
-				{l s='Drawer open' d='Modules.Twizasolidarity.Admin'}
-				<strong>{displayPrice price=$ts_till.expected currency=$ts_currency->id}</strong>
-			{else}
-				<span class="ts-term-dot"></span>
-				{if $ts_till_mandatory}
+				{if $ts_till.open}
+					{l s='Drawer open' d='Modules.Twizasolidarity.Admin'}
+					<strong>{displayPrice price=$ts_till.expected currency=$ts_currency->id}</strong>
+				{elseif $ts_till_mandatory}
 					{l s='No drawer — selling is blocked' d='Modules.Twizasolidarity.Admin'}
 				{else}
 					{l s='No drawer — sales will not be counted' d='Modules.Twizasolidarity.Admin'}
 				{/if}
+			</summary>
+
+			{if $ts_point > 0}
+				<form method="post" class="ts-term-drawer-form"
+				      action="{$ts_form_action|escape:'html':'UTF-8'}">
+					<input type="hidden" name="point" value="{$ts_point|intval}">
+
+					{if $ts_till.open}
+						{* THE EXPECTATION IS NOT POSTED. The service recomputes it
+						   from the session's own movements; a screen that sent back
+						   the figure it displayed would be checking itself. *}
+						<label for="ts-term-counted">{l s='Counted in the drawer' d='Modules.Twizasolidarity.Admin'}</label>
+						<input type="text" id="ts-term-counted" name="till_counted"
+						       inputmode="decimal" autocomplete="off" spellcheck="false">
+
+						{* Only needed when the count differs, and the refusal says by
+						   how much before it asks — nobody can explain a difference
+						   they have not been shown. *}
+						<label for="ts-term-reason">{l s='Reason, if it differs' d='Modules.Twizasolidarity.Admin'}</label>
+						<input type="text" id="ts-term-reason" name="till_reason"
+						       autocomplete="off">
+
+						<button type="submit" name="submitTsTermTillClose">
+							{l s='Close the drawer' d='Modules.Twizasolidarity.Admin'}
+						</button>
+					{else}
+						<label for="ts-term-float">{l s='Cash in the drawer now' d='Modules.Twizasolidarity.Admin'}</label>
+						<input type="text" id="ts-term-float" name="till_opening_float"
+						       inputmode="decimal" autocomplete="off" spellcheck="false">
+
+						<button type="submit" name="submitTsTermTillOpen">
+							{l s='Open the drawer' d='Modules.Twizasolidarity.Admin'}
+						</button>
+					{/if}
+				</form>
 			{/if}
-		</div>
+		</details>
 
 		<form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-term-find">
 			<input type="hidden" name="controller" value="AdminTsTerminal">

@@ -135,6 +135,26 @@ final class TillRepository
         return is_array($rows) ? $rows : [];
     }
 
+    /**
+     * The id of the most recent session at a point, open or closed.
+     *
+     * Read for ONE purpose: to tell « the same click, twice » apart from
+     * « opened, closed, and opened again ». See the operation key in
+     * `TillSessionService::open()`.
+     */
+    public function lastSessionIdAt(int $salesPointId): int
+    {
+        if ($salesPointId < 1) {
+            return 0;
+        }
+
+        return (int) $this->db->getValue(
+            'SELECT `id_ts_till_session` FROM `' . _DB_PREFIX_ . self::SESSION_TABLE . '`
+              WHERE `id_ts_sales_point` = ' . $salesPointId . '
+              ORDER BY `id_ts_till_session` DESC'
+        );
+    }
+
     /** Has this operation key already been used for a session? */
     public function sessionByOperationKey(string $key): ?array
     {

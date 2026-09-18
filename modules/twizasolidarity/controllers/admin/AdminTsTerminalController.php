@@ -33,6 +33,7 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Application\Till\TillSentence;
 use Twiza\Solidarity\Domain\Till\PostedTender;
 use Twiza\Solidarity\Domain\Pos\CounterScreen;
 use Twiza\Solidarity\Application\Pos\CounterNavigation;
@@ -155,7 +156,8 @@ class AdminTsTerminalController extends ModuleAdminController
     public function postProcess()
     {
         $actions = ['submitTsTermAdd', 'submitTsTermQuantity',
-            'submitTsTermRemove', 'submitTsTermClear', 'submitTsTermSell'];
+            'submitTsTermRemove', 'submitTsTermClear', 'submitTsTermSell',
+            'submitTsTermTillOpen', 'submitTsTermTillClose'];
         $acting = false;
 
         foreach ($actions as $action) {
@@ -186,6 +188,10 @@ class AdminTsTerminalController extends ModuleAdminController
             $this->removeLine();
         } elseif (Tools::isSubmit('submitTsTermSell')) {
             $this->sell();
+        } elseif (Tools::isSubmit('submitTsTermTillOpen')) {
+            $this->openTill();
+        } elseif (Tools::isSubmit('submitTsTermTillClose')) {
+            $this->closeTill();
         } else {
             $this->clearBasket();
         }
@@ -721,6 +727,74 @@ class AdminTsTerminalController extends ModuleAdminController
         return (new CounterNavigation(static function ($id) use ($module) {
             return $module->t((string) $id);
         }))->screens(CounterScreen::TERMINAL, $idSalesPoint);
+    }
+
+    /**
+     * Open the drawer, from the screen the cashier is standing at.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE HEADER HAS SAID « NO DRAWER » SINCE T1 AND COULD DO         │
+     * │  NOTHING ABOUT IT.                                               │
+     * │                                                                  │
+     * │  A cashier arriving in the morning had to leave the terminal for │
+     * │  the back-office counter, open a till there, and come back — to  │
+     * │  act on a warning this screen was already showing them.          │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * NOTHING IS DECIDED HERE. `TillSessionService::open()` checks the
+     * authorization, refuses a float that is not a countable number, and
+     * refuses a second till at a point that already has one. This routes.
+     */
+    private function openTill(): void
+    {
+        $result = (new TillSessionService())->open(
+            (int) Tools::getValue('point'),
+            $this->employeeId(),
+            trim((string) Tools::getValue('till_opening_float'))
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = $this->module->t((string) $result['message']);
+
+            return;
+        }
+
+        $this->confirmations[] = $this->module->t((string) $result['message']);
+    }
+
+    /**
+     * Count it and hand it back.
+     *
+     * The expectation is NOT posted. The service recomputes it from the
+     * session's own movements at the moment of closing — a screen that
+     * sent back the figure it displayed would be reconciling against
+     * itself.
+     *
+     * The sentence comes from `TillSentence`, which the counter uses too:
+     * two screens describing the same missing dirham differently is worse
+     * than either of them describing it badly.
+     */
+    private function closeTill(): void
+    {
+        $result = (new TillSessionService())->close(
+            (int) Tools::getValue('point'),
+            $this->employeeId(),
+            trim((string) Tools::getValue('till_counted')),
+            trim((string) Tools::getValue('till_reason'))
+        );
+
+        $module = $this->module;
+        $sentence = TillSentence::forClosing($result, static function ($id) use ($module) {
+            return $module->t((string) $id);
+        });
+
+        if (empty($result['ok'])) {
+            $this->errors[] = $sentence;
+
+            return;
+        }
+
+        $this->confirmations[] = $sentence;
     }
 
 }

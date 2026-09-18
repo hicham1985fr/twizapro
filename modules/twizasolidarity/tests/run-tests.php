@@ -39654,6 +39654,55 @@ function (TestRunner $r) {
         $r->assert(strpos($body, 'PaymentMethod::') === false,
             'and names no payment method of its own');
     }
+});$r->test('938. Reopening a drawer is not the same click twice',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  « THE TILL WAS ALREADY OPEN » — ok: true, AND NO TILL OPEN.     │
+       │                                                                  │
+       │  Found 2026-09-18 while giving the terminal a drawer of its own, │
+       │  and older than that work: the counter has carried it since      │
+       │  POS-CASH-1. `open()` dedupes on a key granular to the MINUTE,   │
+       │  which cannot tell « the same click twice » from « opened,       │
+       │  closed, and opened again ». A cashier who opens with the wrong  │
+       │  float, closes, and reopens inside one minute was told it        │
+       │  succeeded and got no drawer — after which every sale of that    │
+       │  shift went uncounted, with the screen saying it was fine.       │
+       │                                                                  │
+       │  Proved on the real service before the fix and after it. This is │
+       │  the structural half: both seams are `final` by deliberate       │
+       │  design, so a stubbed unit test would mean weakening production  │
+       │  code to be watched, which is the wrong trade.                   │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $service = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Till/TillSessionService.php'));
+
+    $at = strpos($service, 'function open(');
+    $r->assert($at !== false, 'the service still opens a till');
+
+    $body = substr($service, (int) $at, 1400);
+
+    /* ── 1. THE MINUTE STAYS: two clicks in one instant are one drawer ── */
+    $r->assert(strpos($body, "date('Y-m-d-H-i')") !== false,
+        'the key is still granular to the minute, so a double click is one drawer');
+
+    /* ── 2. AND IT IS NOT THE MINUTE ALONE ── */
+    $r->assert(strpos($body, 'lastSessionIdAt(') !== false,
+        'and it names the last session, so a reopening is a new one');
+
+    /* ── 3. THE READ EXISTS AND IS THE REPOSITORY'S ── */
+    $repository = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/TillRepository.php');
+
+    $r->assert(strpos($repository, 'public function lastSessionIdAt(int $salesPointId): int') !== false,
+        'the repository answers which session was last');
+    $r->assert(strpos($repository, 'ORDER BY `id_ts_till_session` DESC') !== false,
+        'by id, which is the order they were created in');
+
+    /* ── 4. AND THE FIRST GUARD IS UNTOUCHED ──
+       The operation key is belt and braces. What actually refuses a second
+       drawer is reading whether one is open, and that must stay first. */
+    $r->assert(strpos($body, 'openFor($salesPointId) !== null') !== false,
+        'an open drawer still refuses a second one before any key is built');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(

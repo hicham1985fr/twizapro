@@ -10960,9 +10960,9 @@
         <source>No counter exists yet, so no drawer has ever been opened.</source>
         <target>Aucun comptoir n'existe encore, donc aucun tiroir-caisse n'a jamais été ouvert.</target>
       </trans-unit>
-      <trans-unit id="b67834cd437ad80262e34bbfa96597cd73f53444" resname="No drawer has been opened at this counter yet. Open one from the counter screen before a sale, and it will be counted here.">
-        <source>No drawer has been opened at this counter yet. Open one from the counter screen before a sale, and it will be counted here.</source>
-        <target>Aucun tiroir-caisse n'a encore été ouvert à ce comptoir. Ouvrez-en un depuis l'écran du comptoir avant une vente, et il sera compté ici.</target>
+      <trans-unit id="e2b1d0ac142f6b81fad11f8d0036059dc82b2a3c" resname="No drawer has been opened at this counter yet. Open one from the counter or the terminal before a sale, and it will be counted here.">
+        <source>No drawer has been opened at this counter yet. Open one from the counter or the terminal before a sale, and it will be counted here.</source>
+        <target>Aucun tiroir n’a encore été ouvert à ce comptoir. Ouvrez-en un depuis le comptoir ou le terminal avant une vente, et il sera compté ici.</target>
       </trans-unit>
       <trans-unit id="53984029c520e280f621c00aeca2885bd26c2d3d" resname="Drawers at this counter">
         <source>Drawers at this counter</source>
@@ -11463,6 +11463,22 @@
       <trans-unit id="5cd23453c6d3e02a77c0caaefee969ff4fea92ee" resname="What « available » and « each » mean here">
         <source>What « available » and « each » mean here</source>
         <target>Ce que « disponible » et « l’unité » veulent dire ici</target>
+      </trans-unit>
+      <trans-unit id="5190e4e9828fc1c2aa6f701ffedc9367ce429318" resname="Expected %1$s, counted %2$s, difference %3$s.">
+        <source>Expected %1$s, counted %2$s, difference %3$s.</source>
+        <target>Attendu %1$s, compté %2$s, écart %3$s.</target>
+      </trans-unit>
+      <trans-unit id="9cc1de232c3704f64581e7ce961ac0ed37e0f5d9" resname="Counted in the drawer">
+        <source>Counted in the drawer</source>
+        <target>Compté dans le tiroir</target>
+      </trans-unit>
+      <trans-unit id="3198a344436cb4ebbdaa40cae6bc0241d1b1b244" resname="Reason, if it differs">
+        <source>Reason, if it differs</source>
+        <target>Motif, en cas d’écart</target>
+      </trans-unit>
+      <trans-unit id="478a787780ee32960f7a80ef0d8ba4afa51ce2fd" resname="Close the drawer">
+        <source>Close the drawer</source>
+        <target>Fermer le tiroir</target>
       </trans-unit>
     </body>
   </file>

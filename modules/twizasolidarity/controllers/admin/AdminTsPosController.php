@@ -40,6 +40,7 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Application\Till\TillSentence;
 use Twiza\Solidarity\Domain\Till\PostedTender;
 use Twiza\Solidarity\Domain\Pos\CounterScreen;
 use Twiza\Solidarity\Application\Pos\CounterNavigation;
@@ -315,33 +316,18 @@ class AdminTsPosController extends ModuleAdminController
             trim((string) Tools::getValue('till_reason'))
         );
 
+        $module = $this->module;
+        $sentence = TillSentence::forClosing($result, static function ($id) use ($module) {
+            return $module->t((string) $id);
+        });
+
         if (empty($result['ok'])) {
-            /* A refusal for want of a reason carries the three figures, so the
-               cashier reads how far out the drawer is instead of being asked
-               to explain a difference nobody has shown them. */
-            if (isset($result['difference'])) {
-                $this->errors[] = sprintf(
-                    $this->module->t('%1$s Expected %2$s, counted %3$s, difference %4$s.'),
-                    $this->module->t((string) $result['message']),
-                    (string) $result['expected'],
-                    (string) $result['counted'],
-                    (string) $result['difference']
-                );
-
-                return;
-            }
-
-            $this->errors[] = $this->module->t((string) $result['message']);
+            $this->errors[] = $sentence;
 
             return;
         }
 
-        $this->confirmations[] = sprintf(
-            $this->module->t('The till is closed. Expected %1$s, counted %2$s, difference %3$s.'),
-            (string) $result['expected'],
-            (string) $result['counted'],
-            (string) $result['difference']
-        );
+        $this->confirmations[] = $sentence;
     }
 
     /**
