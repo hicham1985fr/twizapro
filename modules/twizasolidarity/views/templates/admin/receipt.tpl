@@ -23,6 +23,29 @@
  *}
 <div class="ts-admin ts-receipt-page">
 
+{if $ts_receipt_autoprint}
+	{* ── THE PORT ASKED FOR THIS ──
+	   `tsPrintPort` opens this page in its own window with `pos_print=1`
+	   and this is the half that answers: print, and get out of the way.
+
+	   `onload`, not an immediate call — a receipt printed before its own
+	   stylesheet has arrived is a receipt with the admin menu on it.
+
+	   The window closes ONLY if the port opened it. A cashier who reached
+	   this page by typing the address keeps their tab; `window.close()`
+	   on a tab the script did not open is refused anyway, and asking for
+	   it would be asking for a browser warning at every sale. *}
+	<script type="text/javascript">
+		window.addEventListener('load', function () {
+			window.print();
+
+			if (window.opener) {
+				window.addEventListener('afterprint', function () { window.close(); });
+			}
+		});
+	</script>
+{/if}
+
 <div class="ts-receipt-tools">
 	<a class="btn btn-default" href="{$ts_form_action|escape:'html':'UTF-8'}&amp;pos_point={$ts_receipt_point|intval}">
 		<i class="icon-arrow-left"></i> {l s='Back to the counter' d='Modules.Twizasolidarity.Admin'}

@@ -132,21 +132,65 @@ question louder, not quieter.
 
 ## 6. The phases
 
-| # | Phase | Depends on |
-|---|---|---|
-| T1 | The shell: full-screen bare render, login landing, RTL layout | — |
-| T2 | The product grid with images, from this showroom's shelf | T1 |
-| T3 | The basket pane, with touch quantity controls | T2 |
-| T4 | The tender pad, and completing a sale without a reload | T3 | ✔ |
-| T5 | The isolated print port, and the receipt through it | T4 |
-| T6 | The regional and national grids, browse-only | T2 |
-| T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 |
-| T8 | The local agent: ESC/POS printing and the drawer kick (D-T1) | T5 |
+| # | Phase | Depends on | State |
+|---|---|---|---|
+| T1 | The shell: full-screen bare render, login landing, RTL layout | — | built |
+| T2 | The product grid with images, from this showroom's shelf | T1 | built |
+| T3 | The basket pane, with touch quantity controls | T2 | built |
+| T4 | The tender pad, and completing a sale without a reload | T3 | built |
+| T5 | The isolated print port, and the receipt through it | T4 | **built** |
+| T6 | The regional and national grids, browse-only | T2 | — |
+| T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 | — |
+| T8 | The local agent: ESC/POS printing and the drawer kick (D-T1) | T5 | — |
 
 T1–T5 make a terminal that sells what is on its own shelf, which is the whole
 of what a showroom does most of the time. T6–T7 add the sentence « we do not
 have it here, but you can have it ». T8 is hardware and can be bought and
 built whenever.
+
+---
+
+## 6b. T5 as built, 2026-09-18
+
+`views/js/print-port.js` — 86 lines, and the whole of D-T1's reversibility.
+
+```
+window.tsPrintPort.name            a short word naming the carrier
+window.tsPrintPort.send(receipt)   Promise<boolean>
+receipt = { url, id_order }
+```
+
+**`send()` resolves FALSE rather than throwing when it cannot take the
+job.** A caller that has to catch an exception to learn it must fall back
+will one day forget to, and then the cashier gets no paper and no message.
+It never resolves true for a job it did not take, either: the screen says
+« sent » on true, and a cashier told that, holding nothing, will not press
+the button again.
+
+**The port stands down for an agent that got there first.** T8's script
+claims `window.tsPrintPort` before this file runs, and this file returns
+without touching it — otherwise load order alone would replace a real
+printer with a dialog, silently.
+
+**The chain is port → link.** The sold card's « Print the receipt » was
+already a plain `<a href>` and stays one. The script intercepts it; with
+the script blocked, the port missing, or a popup blocker in the way, the
+browser follows the href and the cashier prints the page. What the
+intercept buys is only that the terminal does not go anywhere.
+
+**The receipt prints itself behind a flag.** The port opens it with
+`pos_print=1`; nothing else sets that, so a cashier reading a receipt on
+screen never has a dialog thrown at them. Checked as `=== 1`, and
+`pos_print=2` is ignored.
+
+**Still true, and still said out loud:** a browser cannot print silently,
+so every receipt costs one dialog until T8 exists. And a browser cannot
+open a cash drawer — though since 2026-09-18 the terminal can at least
+OPEN AND CLOSE a till session, which is the accounting half. The kick-out
+port is still hardware.
+
+Test 939 holds the seam: the terminal calls no `window.print()` of its
+own, and the port reaches no network. Verified by breaking each.
 
 ---
 

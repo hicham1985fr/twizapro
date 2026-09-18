@@ -1290,6 +1290,13 @@ class AdminTsPosController extends ModuleAdminController
                 return $this->module->t($label);
             }, PaymentMethod::labels()),
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
+            /* ── ASKED TO PRINT, NOT DECIDED TO ──
+               The print port opens this page with `pos_print=1`. Nothing
+               else sets it, so a cashier reading a receipt on screen —
+               reprinting yesterday's sale, checking a number — never has a
+               dialog thrown at them. The flag is a REQUEST from the port,
+               and the page obeys it rather than guessing. */
+            'ts_receipt_autoprint' => (int) Tools::getValue('pos_print', 0) === 1,
         ]);
 
         return (string) $this->context->smarty->fetch(

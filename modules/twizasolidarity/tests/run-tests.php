@@ -39703,6 +39703,80 @@ function (TestRunner $r) use ($moduleDir) {
        drawer is reading whether one is open, and that must stay first. */
     $r->assert(strpos($body, 'openFor($salesPointId) !== null') !== false,
         'an open drawer still refuses a second one before any key is built');
+});$r->test('939. POS-TERMINAL T5: one print port, and a link that works without it',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  D-T1 IS REVERSIBLE ONLY IF THE SEAM HOLDS.                      │
+       │                                                                  │
+       │  « Build the interface first, buy the hardware later » rests on  │
+       │  one thing: the terminal asks `window.tsPrintPort` and never     │
+       │  prints anything itself. The day somebody writes `window.print()`│
+       │  into the terminal, T8's ESC/POS agent stops being a swap and    │
+       │  becomes a rewrite — and nothing would fail to say so.           │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $port = (string) file_get_contents($moduleDir . '/views/js/print-port.js');
+    $script = (string) file_get_contents($moduleDir . '/views/js/terminal.js');
+    $markup = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
+
+    /* ── 1. THE CONTRACT T8 MUST KEEP ── */
+    $r->assert(strpos($port, 'window.tsPrintPort') !== false,
+        'the port is published under one name');
+    $r->assert(strpos($port, 'send: function') !== false,
+        'and offers send()');
+    $r->assert(strpos($port, 'return new Promise') !== false,
+        'which answers with a promise, so a slow agent needs no new shape');
+
+    /* ── 2. AND IT STANDS DOWN FOR AN AGENT THAT GOT THERE FIRST ──
+       Without this, loading the browser port after T8's agent would replace
+       a real printer with a dialog, silently. */
+    $r->assert(strpos($port, "if (window.tsPrintPort && typeof window.tsPrintPort.send === 'function')") !== false,
+        'a port already claimed is left alone');
+
+    /* ── 3. THE TERMINAL NEVER PRINTS. THIS IS THE SEAM. ── */
+    $r->assert(strpos($script, 'window.print(') === false,
+        'the terminal calls no print of its own');
+    $r->assert(strpos($script, 'window.tsPrintPort.send(') !== false,
+        'it asks the port instead');
+
+    /* ── 4. AND THE RECEIPT IS REACHABLE WITH NO SCRIPT AT ALL ──
+       Everything above is an intercept. The <a href> is what actually
+       guarantees a cashier can put paper in a customer's hand. */
+    $r->assert(strpos($markup, 'data-print-receipt') !== false,
+        'the link is marked for the script');
+    $r->assert(preg_match('/<a[^>]*data-print-receipt[^>]*href=/s', $markup) === 1,
+        'and it is still a link with an href, not a button');
+    $r->assert(strpos($script, "window.location.href = link.getAttribute('href')") !== false,
+        'and a port that refuses the job sends the cashier down that link');
+
+    /* ── 5. THE PORT LOADS BEFORE THE SCRIPT THAT USES IT ── */
+    $portAt = strpos($controller, 'print-port.js');
+    $scriptAt = strpos($controller, 'terminal.js');
+
+    $r->assert($portAt !== false, 'the terminal loads the port');
+    $r->assert($portAt !== false && $scriptAt !== false && $portAt < $scriptAt,
+        'and loads it first');
+
+    /* ── 6. THE RECEIPT PRINTS ITSELF ONLY WHEN ASKED ──
+       A cashier reprinting last week's sale to read a number must not get a
+       print dialog thrown at them. */
+    $receipt = (string) file_get_contents($moduleDir . '/views/templates/admin/receipt.tpl');
+    $pos = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsPosController.php'));
+
+    $r->assert(strpos($receipt, '{if $ts_receipt_autoprint}') !== false,
+        'the receipt prints itself behind a flag');
+    $r->assert(strpos($pos, "(int) Tools::getValue('pos_print', 0) === 1") !== false,
+        'and only the exact value the port sends turns it on');
+
+    /* ── 7. NOTHING HERE REACHES A NETWORK ──
+       The standing rule: this environment sends nothing outward, and a print
+       port is exactly the shape of thing that would quietly grow a fetch. */
+    foreach (['fetch(', 'XMLHttpRequest', 'WebSocket', 'navigator.sendBeacon'] as $outward) {
+        $r->assert(strpos($port, $outward) === false,
+            'the port does not reach the network (' . $outward . ')');
+    }
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(

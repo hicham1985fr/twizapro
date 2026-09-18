@@ -137,6 +137,15 @@ class AdminTsTerminalController extends ModuleAdminController
         /* The module's first standalone script. It is an ENHANCEMENT: every
            field it touches is a plain input in a form that POSTs, and the
            sale completes with this file absent or blocked. */
+        /* ── THE PORT LOADS FIRST ──
+           `terminal.js` asks `window.tsPrintPort` and falls back to a plain
+           link when it is not there, so the order is not a correctness
+           requirement — but a port that arrives after the first click is a
+           receipt printed the slow way for no reason.
+
+           T8 replaces THIS LINE, and nothing else: its agent script claims
+           the port before this file runs, and this file stands down. */
+        $this->addJS($this->module->assetUri('views/js/print-port.js'));
         $this->addJS($this->module->assetUri('views/js/terminal.js'));
     }
 

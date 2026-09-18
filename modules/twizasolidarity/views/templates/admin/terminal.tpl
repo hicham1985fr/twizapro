@@ -154,7 +154,13 @@
 
 				<div class="ts-term-sold-acts">
 					{if $ts_sold.receipt}
-						<a class="ts-term-fallback" href="{$ts_sold.receipt|escape:'html':'UTF-8'}">
+						{* A LINK, and it stays one. `data-print-receipt` is what the
+						   script looks for; with no script the browser follows the
+						   href and the cashier prints the page. The enhancement is
+						   that the terminal does not go anywhere. *}
+						<a class="ts-term-fallback" data-print-receipt
+						   data-order="{$ts_sold.id_order|intval}"
+						   href="{$ts_sold.receipt|escape:'html':'UTF-8'}">
 							{l s='Print the receipt' d='Modules.Twizasolidarity.Admin'}
 						</a>
 					{/if}

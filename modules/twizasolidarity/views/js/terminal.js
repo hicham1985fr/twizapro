@@ -275,3 +275,69 @@ window.tsTerminalPad();
         }, 6000);
     }
 }());
+
+/**
+ * ── T5: THE RECEIPT GOES THROUGH THE PORT, NOT THROUGH THE ADDRESS BAR ──
+ *
+ * The sold card has always carried a plain link to the receipt. It works, and
+ * it is the reason this layer can exist at all: everything below is an
+ * INTERCEPT. With this file blocked, with `print-port.js` missing, with a
+ * popup blocker in the way — the link navigates and the cashier prints the
+ * page, exactly as before.
+ *
+ * What the intercept buys is that the terminal does not go anywhere. A
+ * cashier who prints a receipt is mid-shift with a customer in front of them,
+ * and sending them to the back-office counter to press Ctrl+P means finding
+ * their way back.
+ *
+ * `tsPrintPort` is asked, never bypassed. That is the whole of D-T1 being
+ * reversible: when T8's agent claims the port, this code does not change.
+ */
+(function () {
+	'use strict';
+
+	var terminal = document.querySelector('.ts-terminal');
+
+	if (!terminal) {
+		return;
+	}
+
+	terminal.addEventListener('click', function (event) {
+		var link = event.target.closest('[data-print-receipt]');
+
+		if (!link) {
+			return;
+		}
+
+		/* No port, no interception. The default action is a working receipt. */
+		if (!window.tsPrintPort || typeof window.tsPrintPort.send !== 'function') {
+			return;
+		}
+
+		event.preventDefault();
+
+		var busy = link.getAttribute('data-busy') === '1';
+
+		if (busy) {
+			return;
+		}
+
+		link.setAttribute('data-busy', '1');
+
+		window.tsPrintPort.send({
+			url: link.getAttribute('href') || '',
+			id_order: parseInt(link.getAttribute('data-order') || '0', 10)
+		}).then(function (taken) {
+			link.removeAttribute('data-busy');
+
+			/* FALSE MEANS IT DID NOT TAKE THE JOB, so the cashier gets the
+			   thing that always works rather than a message about why not. */
+			if (!taken) {
+				window.location.href = link.getAttribute('href');
+			}
+		}).catch(function () {
+			link.removeAttribute('data-busy');
+			window.location.href = link.getAttribute('href');
+		});
+	});
+}());
