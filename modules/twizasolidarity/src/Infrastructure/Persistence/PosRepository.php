@@ -283,22 +283,89 @@ final class PosRepository
         array $onShelfProductIds = [],
         int $limit = 60
     ): array {
-        $region = (int) $this->db->getValue(
-            'SELECT `id_ts_geo_region` FROM `' . _DB_PREFIX_ . 'ts_sales_point`
-              WHERE `id_ts_sales_point` = ' . (int) $idSalesPoint
-        );
+        $region = $this->regionOf($idSalesPoint);
 
         if ($region < 1) {
             return [];
         }
 
+        return $this->catalogue($region, $idLang, $onShelfProductIds, $limit);
+    }
+
+    /**
+     * Which region a showroom stands in.
+     *
+     * Public because the terminal needs it to say « another region » on a
+     * national tile, and a controller may hold no SQL — the rule that
+     * caught the first draft of this, correctly.
+     */
+    public function regionOf(int $idSalesPoint): int
+    {
+        if ($idSalesPoint < 1) {
+            return 0;
+        }
+
+        return (int) $this->db->getValue(
+            'SELECT `id_ts_geo_region` FROM `' . _DB_PREFIX_ . 'ts_sales_point`
+              WHERE `id_ts_sales_point` = ' . (int) $idSalesPoint
+        );
+    }
+
+    /**
+     * What the WHOLE COUNTRY makes, that this shelf does not hold.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  A SHOWROOM IN A REGION THAT MAKES NOTHING IS NOT A DEAD END.  │
+     * │                                                                │
+     * │  Measured 2026-09-18: every approved offer on this shop comes  │
+     * │  from region 7. Casablanca's own region has NONE, so its        │
+     * │  regional grid is empty and its national grid holds all 35 —   │
+     * │  which is exactly the case the national scope exists for.      │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * Same shape as `regionCatalogue()`, same exclusions, no region filter.
+     *
+     * @param array<int, int> $onShelfProductIds
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function nationalCatalogue(
+        int $idLang,
+        array $onShelfProductIds = [],
+        int $limit = 60
+    ): array {
+        return $this->catalogue(null, $idLang, $onShelfProductIds, $limit);
+    }
+
+    /**
+     * The one query both scopes ask, with or without a region.
+     *
+     * Written once because the two differ in a single WHERE clause, and two
+     * copies of an approval filter is two chances to publish an offer a
+     * cooperative has not had approved.
+     *
+     * @param array<int, int> $onShelfProductIds
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function catalogue(
+        ?int $region,
+        int $idLang,
+        array $onShelfProductIds,
+        int $limit
+    ): array {
         $excluded = array_values(array_unique(array_map('intval', $onShelfProductIds)));
         $notOnShelf = $excluded === []
             ? ''
             : ' AND o.`id_product` NOT IN (' . implode(',', $excluded) . ')';
 
+        $inRegion = $region === null
+            ? ''
+            : ' AND c.`id_ts_geo_region` = ' . (int) $region;
+
         $rows = $this->db->executeS(
             'SELECT o.`id_product`, c.`id_ts_cooperative`, c.`legal_name`, c.`partner_kind`,
+                    c.`id_ts_geo_region`,
                     pl.`name` AS `product_name`, pl.`link_rewrite`
                FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
                INNER JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
@@ -306,10 +373,9 @@ final class PosRepository
                INNER JOIN `' . _DB_PREFIX_ . 'product` pr ON pr.`id_product` = o.`id_product`
                LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
                  ON pl.`id_product` = o.`id_product` AND pl.`id_lang` = ' . (int) $idLang . '
-              WHERE c.`id_ts_geo_region` = ' . $region . '
-                AND c.`active` = 1 AND c.`status` = \'approved\'
+              WHERE c.`active` = 1 AND c.`status` = \'approved\'
                 AND o.`status` = \'approved\' AND o.`active` = 1
-                AND pr.`active` = 1' . $notOnShelf . '
+                AND pr.`active` = 1' . $inRegion . $notOnShelf . '
               GROUP BY o.`id_product`, c.`id_ts_cooperative`
               ORDER BY c.`legal_name`, pl.`name`
               LIMIT ' . max(1, min(200, $limit))

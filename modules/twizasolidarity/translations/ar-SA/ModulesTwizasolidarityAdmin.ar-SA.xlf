@@ -11480,6 +11480,46 @@
         <source>Close the drawer</source>
         <target>أغلق الدرج</target>
       </trans-unit>
+      <trans-unit id="f5b395679233d15f5c2ee22c4155191eca19d643" resname="What to show">
+        <source>What to show</source>
+        <target>ماذا يُعرض</target>
+      </trans-unit>
+      <trans-unit id="e3cf966c48f6a584f032cfdf75c2d4b2980fe3fd" resname="On this shelf">
+        <source>On this shelf</source>
+        <target>على هذا الرفّ</target>
+      </trans-unit>
+      <trans-unit id="345ca9ad8f14fc06f11486703212f42ec9e910f2" resname="In this region">
+        <source>In this region</source>
+        <target>في هذه الجهة</target>
+      </trans-unit>
+      <trans-unit id="669aa8f29587fdb36b8e7286c55cb3726e6f5730" resname="Across Morocco">
+        <source>Across Morocco</source>
+        <target>في كلّ المغرب</target>
+      </trans-unit>
+      <trans-unit id="b65a2a0becba9c6b59a260c7306028c5463d7653" resname="Made in this region and not in this room. You cannot hand these over here — what you can tell the customer is who makes them.">
+        <source>Made in this region and not in this room. You cannot hand these over here — what you can tell the customer is who makes them.</source>
+        <target>يُصنع في هذه الجهة وليس في هذه القاعة. لا يمكنك تسليمه هنا — وما تستطيع قوله للزبون هو مَن يصنعه.</target>
+      </trans-unit>
+      <trans-unit id="ce16e1d405a5dc1339f110ef078519dc8f70c33d" resname="Made somewhere in Morocco and not in this room. You cannot hand these over here — what you can tell the customer is who makes them.">
+        <source>Made somewhere in Morocco and not in this room. You cannot hand these over here — what you can tell the customer is who makes them.</source>
+        <target>يُصنع في مكانٍ ما من المغرب وليس في هذه القاعة. لا يمكنك تسليمه هنا — وما تستطيع قوله للزبون هو مَن يصنعه.</target>
+      </trans-unit>
+      <trans-unit id="882080053b28d21c8fc8c8e99ef5cecd9792b234" resname="Nothing here matches that.">
+        <source>Nothing here matches that.</source>
+        <target>لا شيء هنا يطابق ذلك.</target>
+      </trans-unit>
+      <trans-unit id="402f87452149e091e5759f803a922f02ddce43b3" resname="No cooperative in this region has anything approved yet. Try across Morocco.">
+        <source>No cooperative in this region has anything approved yet. Try across Morocco.</source>
+        <target>لا تعاونية في هذه الجهة لديها عرضٌ معتمد بعد. جرّب «في كلّ المغرب».</target>
+      </trans-unit>
+      <trans-unit id="629316b836047d047c1fcf55116efa59f6b50247" resname="Nothing is approved anywhere yet beyond what is already on this shelf.">
+        <source>Nothing is approved anywhere yet beyond what is already on this shelf.</source>
+        <target>لا شيء معتمدٌ في أيّ مكان بعد، خارج ما هو على هذا الرفّ أصلًا.</target>
+      </trans-unit>
+      <trans-unit id="3da275132b9137a7fa2cc607b85f461f07fcf30c" resname="another region">
+        <source>another region</source>
+        <target>جهة أخرى</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

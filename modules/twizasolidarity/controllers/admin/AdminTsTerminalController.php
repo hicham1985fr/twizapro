@@ -58,6 +58,9 @@ class AdminTsTerminalController extends ModuleAdminController
     /** @var PosRepository|null */
     private $pos;
 
+    /** @var int|null the showroom's region, read once */
+    private $region;
+
     /** @var AvailabilityService|null */
     private $availability;
 
@@ -527,6 +530,21 @@ class AdminTsTerminalController extends ModuleAdminController
 
         $search = trim((string) Tools::getValue('q', ''));
         $shelf = $selected > 0 ? $this->shelf($selected, $idLang, $search) : [];
+
+        /* ── WHICH GRID ──
+           An unknown scope is the shelf, not an error: a mistyped URL on a
+           counter machine must land a cashier on the thing they can sell,
+           never on a message. */
+        $scope = (string) Tools::getValue('scope', self::SCOPE_SHELF);
+
+        if (!in_array($scope, self::scopes(), true)) {
+            $scope = self::SCOPE_SHELF;
+        }
+
+        $browse = ($selected > 0 && $scope !== self::SCOPE_SHELF)
+            ? $this->browse($scope, $selected, $idLang, $search)
+            : [];
+
         $basket = $this->basket($selected, $idLang);
 
         $this->context->smarty->assign([
@@ -536,6 +554,15 @@ class AdminTsTerminalController extends ModuleAdminController
             'ts_point_name' => $selected > 0
                 ? $this->pointName($known[$selected] ?? []) : '',
             'ts_shelf' => $shelf,
+            'ts_scope' => $scope,
+            'ts_browse' => $browse,
+            /* The tabs carry counts, and the counts are honest even when two
+               of them are the same number: at Marrakech every approved offer
+               in the country is also in the region, and a cashier reading
+               « 36 · 36 » learns something true about where things are made.
+               Counted only when the cashier is looking at that grid — a tab
+               label is not worth two catalogue reads on every tap. */
+            'ts_browse_count' => count($browse),
             'ts_basket' => $basket['lines'],
             'ts_basket_total' => $basket['total'],
             'ts_basket_priced' => $basket['priced'],
@@ -806,4 +833,127 @@ class AdminTsTerminalController extends ModuleAdminController
         $this->confirmations[] = $sentence;
     }
 
+    /**
+     * The three things a cashier can be looking at.
+     *
+     * `shelf` is what the room holds and can be sold this second. The other
+     * two are BROWSE ONLY: a counter hands over what is in the room, so an
+     * article from another showroom is a different act — an order collected
+     * later (D-T2), which is T7. Until then the screen says so rather than
+     * showing a button that would lie.
+     */
+    private const SCOPE_SHELF = 'shelf';
+    private const SCOPE_REGION = 'region';
+    private const SCOPE_COUNTRY = 'country';
+
+    /** @return array<int, string> */
+    private static function scopes(): array
+    {
+        return [self::SCOPE_SHELF, self::SCOPE_REGION, self::SCOPE_COUNTRY];
+    }
+
+    /**
+     * What the region or the country makes, that this shelf does not hold.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  NO PRICE ON THESE TILES, DELIBERATELY.                          │
+     * │                                                                  │
+     * │  The counter's own regional panel has shown none since POS-CASH,  │
+     * │  and the reason holds harder on a touch screen: a price invites   │
+     * │  the cashier to quote it, and quoting a price for something they │
+     * │  cannot hand over is a promise the counter cannot keep. What      │
+     * │  they CAN say is who makes it, which is the whole of what is     │
+     * │  true today.                                                      │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function browse(string $scope, int $idSalesPoint, int $idLang, string $search): array
+    {
+        /* Everything already on this shelf is excluded, because a tile a
+           cashier can tap is a better answer than a tile that tells them to
+           come back tomorrow for the same jar. */
+        $onShelf = array_map(static function (array $line): int {
+            return (int) $line['id_product'];
+        }, $this->shelf($idSalesPoint, $idLang, ''));
+
+        $rows = $scope === self::SCOPE_COUNTRY
+            ? $this->pos->nationalCatalogue($idLang, $onShelf, 200)
+            : $this->pos->regionCatalogue($idSalesPoint, $idLang, $onShelf, 200);
+
+        if ($rows === []) {
+            return [];
+        }
+
+        $covers = $this->pos->coverImagesFor(array_column($rows, 'id_product'), $idLang);
+        $out = [];
+
+        foreach ($rows as $row) {
+            $id = (int) $row['id_product'];
+            $cover = $covers[$id] ?? null;
+
+            $out[] = [
+                'id_product' => $id,
+                'name' => (string) ($row['product_name'] ?? ('#' . $id)),
+                'maker' => (string) ($row['legal_name'] ?? ''),
+                'image' => $cover === null ? '' : $this->imageUrl($cover),
+                /* Only meaningful on the national grid: it is the sentence
+                   « this comes from somewhere else », and on the regional
+                   grid every row would carry the same one. */
+                'elsewhere' => $scope === self::SCOPE_COUNTRY
+                    && (int) $row['id_ts_geo_region'] !== $this->regionOf($idSalesPoint),
+            ];
+        }
+
+        return $search === '' ? $out : $this->filterBrowse($out, $search);
+    }
+
+    /**
+     * The region this showroom stands in, read once per request.
+     *
+     * The READ is the repository's — a controller in this module holds no
+     * SQL, and the first draft of this method did. The memo is the
+     * controller's own, because a national grid asks per tile.
+     */
+    private function regionOf(int $idSalesPoint): int
+    {
+        if ($this->region === null) {
+            $this->region = $this->pos->regionOf($idSalesPoint);
+        }
+
+        return (int) $this->region;
+    }
+
+    /**
+     * The same search the shelf obeys, over the fields a browse tile has.
+     *
+     * Separate from `filter()` because a browse row has no reference and no
+     * combination and DOES have a maker — a cashier looking for « Kounouz »
+     * is looking for the cooperative, and on this grid that is the field
+     * that will find it.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterBrowse(array $rows, string $search): array
+    {
+        $needle = mb_strtolower(trim($search));
+
+        if ($needle === '') {
+            return $rows;
+        }
+
+        $found = [];
+
+        foreach ($rows as $row) {
+            $hay = mb_strtolower((string) $row['name'] . ' ' . (string) $row['maker']);
+
+            if (mb_strpos($hay, $needle) !== false) {
+                $found[] = $row;
+            }
+        }
+
+        return $found;
+    }
 }

@@ -139,7 +139,7 @@ question louder, not quieter.
 | T3 | The basket pane, with touch quantity controls | T2 | built |
 | T4 | The tender pad, and completing a sale without a reload | T3 | built |
 | T5 | The isolated print port, and the receipt through it | T4 | **built** |
-| T6 | The regional and national grids, browse-only | T2 | — |
+| T6 | The regional and national grids, browse-only | T2 | **built** |
 | T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 | — |
 | T8 | The local agent: ESC/POS printing and the drawer kick (D-T1) | T5 | — |
 
@@ -191,6 +191,42 @@ port is still hardware.
 
 Test 939 holds the seam: the terminal calls no `window.print()` of its
 own, and the port reaches no network. Verified by breaking each.
+
+---
+
+## 6c. T6 as built, 2026-09-18
+
+Three scopes as three ADDRESSES — `scope=shelf|region|country` — so a machine
+at the counter can be left sitting on any of them, and an unknown scope falls
+back to the shelf rather than to a message: a mistyped URL must land a cashier
+on the thing they can sell.
+
+**Measured before building, and it shaped the result:** every approved offer on
+this shop comes from region 7. Marrakech therefore shows 36 in both its region
+and the country, and **Casablanca's region shows nothing at all while the
+country shows 36**. That is not a broken screen; it is the case the national
+scope exists for, and it has its own sentence.
+
+**The browse tile is an `<article>`, not a `<form>`.** No add button, no button
+of any kind, and no price. A tile that looks tappable and refuses is worse than
+no tile, because the cashier taps it with a customer watching; and a price
+invites them to quote it, which is a promise the counter cannot keep until T7
+exists. What they can say is who makes it.
+
+**What the room already holds is excluded** from both grids — a tile a cashier
+can tap beats a tile telling them to come back tomorrow for the same jar.
+
+Both catalogues are ONE query with one WHERE clause between them, because two
+copies of an approval filter is two chances to show an offer a cooperative
+never had approved.
+
+The first draft put the region read in the CONTROLLER, and a standing guard
+refused it: this module's controllers hold no SQL. The read moved to
+`PosRepository::regionOf()`, which the regional catalogue was already doing
+inline anyway.
+
+Test 940 reads the tile itself and fails if it grows a form, a button or a
+price. Verified by giving it one.
 
 ---
 

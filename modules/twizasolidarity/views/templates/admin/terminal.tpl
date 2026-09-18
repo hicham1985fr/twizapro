@@ -178,6 +178,28 @@
 
 		{* ── THE GRID ────────────────────────────────────────────────── *}
 		<main class="ts-term-grid-wrap">
+			{if $ts_point > 0}
+				{* ── WHAT THE CASHIER IS LOOKING AT ──
+				   Links, not a script: each scope is a real address a machine at
+				   the counter can be left sitting on. The search travels with the
+				   scope, because a cashier who typed a word and switched grids was
+				   looking for the same thing somewhere else. *}
+				<nav class="ts-term-scopes" aria-label="{l s='What to show' d='Modules.Twizasolidarity.Admin'}">
+					{foreach from=['shelf', 'region', 'country'] item=scope}
+						<a class="ts-term-scope{if $ts_scope == $scope} is-on{/if}"
+						   {if $ts_scope == $scope}aria-current="page"{/if}
+						   href="{$ts_form_action|escape:'html':'UTF-8'}&amp;point={$ts_point|intval}&amp;scope={$scope|escape:'html':'UTF-8'}{if $ts_search}&amp;q={$ts_search|escape:'url'}{/if}">
+							{if $scope == 'shelf'}{l s='On this shelf' d='Modules.Twizasolidarity.Admin'}
+							{elseif $scope == 'region'}{l s='In this region' d='Modules.Twizasolidarity.Admin'}
+							{else}{l s='Across Morocco' d='Modules.Twizasolidarity.Admin'}{/if}
+							{if $ts_scope == $scope}
+								<span class="ts-term-scope-n">{if $scope == 'shelf'}{$ts_shelf|@count}{else}{$ts_browse_count|intval}{/if}</span>
+							{/if}
+						</a>
+					{/foreach}
+				</nav>
+			{/if}
+
 			{if $ts_point < 1}
 				<div class="ts-term-choose">
 					<p>{l s='Which showroom are you standing in?' d='Modules.Twizasolidarity.Admin'}</p>
@@ -196,6 +218,59 @@
 						</p>
 					{/if}
 				</div>
+			{elseif $ts_scope != 'shelf'}
+				{* ── BROWSE ONLY (D-T2) ──
+				   A counter hands over what is in the room. These tiles are NOT
+				   forms and carry no button, because a control that looks tappable
+				   and refuses is worse than no control: the cashier taps it in
+				   front of a customer. Selling one of these is an order collected
+				   later, which is T7 and does not exist yet. *}
+				<p class="ts-term-browse-note">
+					{if $ts_scope == 'region'}
+						{l s='Made in this region and not in this room. You cannot hand these over here — what you can tell the customer is who makes them.' d='Modules.Twizasolidarity.Admin'}
+					{else}
+						{l s='Made somewhere in Morocco and not in this room. You cannot hand these over here — what you can tell the customer is who makes them.' d='Modules.Twizasolidarity.Admin'}
+					{/if}
+				</p>
+
+				{if $ts_browse|@count == 0}
+					<div class="ts-term-empty">
+						{if $ts_search}
+							{l s='Nothing here matches that.' d='Modules.Twizasolidarity.Admin'}
+						{elseif $ts_scope == 'region'}
+							{* Casablanca's own region has no approved offer at all, so
+							   this is a real state and not a failure. *}
+							{l s='No cooperative in this region has anything approved yet. Try across Morocco.' d='Modules.Twizasolidarity.Admin'}
+						{else}
+							{l s='Nothing is approved anywhere yet beyond what is already on this shelf.' d='Modules.Twizasolidarity.Admin'}
+						{/if}
+					</div>
+				{else}
+					<div class="ts-term-grid">
+						{foreach from=$ts_browse item=line}
+							<article class="ts-term-tile is-browse">
+								<div class="ts-term-shot">
+									{if $line.image}
+										<img src="{$line.image|escape:'html':'UTF-8'}"
+										     alt="{$line.name|escape:'html':'UTF-8'}" loading="lazy">
+									{else}
+										<div class="ts-term-noshot" aria-hidden="true"></div>
+									{/if}
+								</div>
+
+								<div class="ts-term-label">
+									<h3>{$line.name|escape:'html':'UTF-8'}</h3>
+									{if $line.maker}
+										<span class="ts-term-maker">{$line.maker|escape:'html':'UTF-8'}</span>
+									{/if}
+									{if $line.elsewhere}
+										<span class="ts-term-elsewhere">{l s='another region' d='Modules.Twizasolidarity.Admin'}</span>
+									{/if}
+								</div>
+							</article>
+						{/foreach}
+					</div>
+				{/if}
 			{elseif $ts_shelf|@count == 0}
 				<div class="ts-term-empty">
 					{if $ts_search}

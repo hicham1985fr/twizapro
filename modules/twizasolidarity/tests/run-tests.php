@@ -39777,6 +39777,76 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($port, $outward) === false,
             'the port does not reach the network (' . $outward . ')');
     }
+});$r->test('940. POS-TERMINAL T6: the region and the country, and neither can be sold',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  A TILE THAT LOOKS TAPPABLE AND REFUSES IS WORSE THAN NO TILE.   │
+       │                                                                  │
+       │  The cashier taps it with a customer watching. D-T2 says selling │
+       │  one of these is a DIFFERENT ACT — an order collected later —    │
+       │  and that is T7. Until it exists the browse grid must carry no   │
+       │  way to add anything, and nothing else in this suite would       │
+       │  notice if it grew one.                                          │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $markup = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
+
+    /* ── 1. THE BROWSE TILE IS NOT A FORM ──
+       Read the tile itself: everything from its opening tag to its close. */
+    $at = strpos($markup, 'ts-term-tile is-browse');
+    $r->assert($at !== false, 'the browse tile exists');
+
+    $end = strpos($markup, '</article>', (int) $at);
+    $r->assert($end !== false, 'and it closes as an article, not a form');
+
+    $tile = substr($markup, (int) $at, (int) $end - (int) $at);
+
+    $r->assert(strpos($tile, '<form') === false,
+        'the browse tile posts nothing');
+    $r->assert(strpos($tile, 'submitTsTermAdd') === false,
+        'and carries no add button');
+    $r->assert(strpos($tile, '<button') === false,
+        'and no button at all');
+
+    /* ── 2. AND IT SHOWS NO PRICE ──
+       A price invites the cashier to quote it, and quoting a price for
+       something they cannot hand over is a promise the counter cannot keep.
+       The counter's own regional panel has shown none since POS-CASH. */
+    $r->assert(strpos($tile, 'displayPrice') === false,
+        'and shows no price it cannot honour');
+
+    /* ── 3. THE THREE SCOPES, AND AN UNKNOWN ONE IS THE SHELF ──
+       A mistyped address on a counter machine must land the cashier on the
+       thing they can sell, never on a message. */
+    foreach (['SCOPE_SHELF', 'SCOPE_REGION', 'SCOPE_COUNTRY'] as $constant) {
+        $r->assert(strpos($controller, $constant) !== false,
+            $constant . ' is declared');
+    }
+
+    $r->assert(strpos($controller, 'in_array($scope, self::scopes(), true)') !== false,
+        'the scope is checked against the list');
+    $r->assert(strpos($controller, '$scope = self::SCOPE_SHELF;') !== false,
+        'and an unknown one falls back to the shelf');
+
+    /* ── 4. THE TWO CATALOGUES ARE ONE QUERY ──
+       Two copies of an approval filter is two chances to show an offer a
+       cooperative never had approved. */
+    $repository = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/PosRepository.php');
+
+    $r->assert(strpos($repository, 'public function nationalCatalogue(') !== false,
+        'the country scope has a read of its own');
+    $r->assert(strpos($repository, 'private function catalogue(') !== false,
+        'and both scopes share one query');
+    $r->assertSame(1, substr_count($repository, 'o.`status`'),
+        'so the approval filter is written exactly once');
+
+    /* ── 5. WHAT IS ALREADY ON THE SHELF IS NOT OFFERED AS A CURIOSITY ──
+       A tile the cashier can tap beats a tile telling them to come back
+       tomorrow for the same jar. */
+    $r->assert(strpos($controller, '$onShelf') !== false,
+        'the browse grids exclude what the room already holds');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
