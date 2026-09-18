@@ -11444,6 +11444,14 @@
         <source>That is not something this basket does.</source>
         <target>Ce n'est pas une action de ce panier.</target>
       </trans-unit>
+      <trans-unit id="88c83aa4cfe532ca6f50bbf761cfe9a8b4458e75" resname="Till">
+        <source>Till</source>
+        <target>Caisse</target>
+      </trans-unit>
+      <trans-unit id="26c40a27e5c5fbb00a7ff935bda63108e132c1e1" resname="Other screens">
+        <source>Other screens</source>
+        <target>Autres écrans</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

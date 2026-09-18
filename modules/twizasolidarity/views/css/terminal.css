@@ -39,6 +39,36 @@
 	overflow: hidden;
 }
 
+/* ── the way out ─────────────────────────────────────────────────────
+   Last in the header, so it is the furthest thing from the basket and
+   the tiles a finger is aiming at. Still 44px, because a cashier who
+   needs it is usually in a hurry. */
+
+.ts-terminal .ts-term-exit {
+	display: flex;
+	gap: 8px;
+	margin-inline-start: auto;
+}
+
+.ts-terminal .ts-term-exit a {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 0 14px;
+	border: 1px solid var(--t-line);
+	border-radius: 6px;
+	color: var(--t-dim);
+	font-size: 14px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.ts-terminal .ts-term-exit a:hover,
+.ts-terminal .ts-term-exit a:focus {
+	border-color: var(--t-accent);
+	color: var(--t-ink);
+}
+
 /* ── the header: where you are, and whether the drawer is open ───────── */
 
 .ts-terminal .ts-term-head {

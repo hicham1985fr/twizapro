@@ -20,6 +20,8 @@
    loaded on the page and could match nothing in it. *}
 <div class="ts-admin ts-pos">
 
+{include file="$ts_counter_nav"}
+
 <div class="panel">
 	<div class="panel-heading">
 		<i class="icon-shopping-cart"></i> {l s='Counter' d='Modules.Twizasolidarity.Admin'}

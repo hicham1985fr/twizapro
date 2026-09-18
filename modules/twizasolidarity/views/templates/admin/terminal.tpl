@@ -72,6 +72,24 @@
 				</a>
 			{/if}
 		</form>
+
+		{* ── THE WAY OUT ──
+		   This page renders with no admin chrome: no menu, no breadcrumb, no
+		   back button of any kind. `ts_back` was assigned by the controller
+		   and used by NOTHING, so a cashier who opened the terminal could
+		   only leave it by editing the address bar.
+
+		   The links carry the showroom, in whatever each screen calls it —
+		   `CounterNavigation` knows, and nothing here has to. *}
+		{if isset($ts_screens)}
+			<nav class="ts-term-exit" aria-label="{l s='Other screens' d='Modules.Twizasolidarity.Admin'}">
+				{foreach from=$ts_screens item=screen}
+					{if !$screen.current}
+						<a href="{$screen.url|escape:'html':'UTF-8'}">{$screen.label|escape:'html':'UTF-8'}</a>
+					{/if}
+				{/foreach}
+			</nav>
+		{/if}
 	</header>
 
 	{* ── A SALE THAT JUST HAPPENED ──────────────────────────────────────

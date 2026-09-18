@@ -32,6 +32,8 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Domain\Pos\CounterScreen;
+use Twiza\Solidarity\Application\Pos\CounterNavigation;
 use Twiza\Solidarity\Application\Till\TillSessionService;
 use Twiza\Solidarity\Domain\Till\PaymentMethod;
 use Twiza\Solidarity\Domain\Till\TillMovementType;
@@ -173,6 +175,9 @@ class AdminTsTillController extends ModuleAdminController
         $this->context->smarty->assign([
             'ts_till_points' => $points,
             'ts_till_point' => $selected,
+            'ts_screens' => $this->counterScreens($selected),
+            'ts_counter_nav' => $this->module->getLocalPath()
+                . 'views/templates/admin/counter-nav.tpl',
             'ts_till_sessions' => $sessions,
             'ts_till_session_id' => $asked,
             'ts_till_report' => $report,
@@ -217,4 +222,24 @@ class AdminTsTillController extends ModuleAdminController
             return '';
         }
     }
+    /**
+     * The other two counter screens, on the same showroom.
+     *
+     * Built from `CounterScreen`, which is the ONE place that knows
+     * what each screen calls the chosen showroom. Before this, none of
+     * the three linked to any other and each read a different
+     * parameter name, so choosing a معرض on one screen meant choosing
+     * it again on the next.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function counterScreens(int $idSalesPoint): array
+    {
+        $module = $this->module;
+
+        return (new CounterNavigation(static function ($id) use ($module) {
+            return $module->t((string) $id);
+        }))->screens(CounterScreen::TILL, $idSalesPoint);
+    }
+
 }

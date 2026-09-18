@@ -33,6 +33,8 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Domain\Pos\CounterScreen;
+use Twiza\Solidarity\Application\Pos\CounterNavigation;
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Cart\CartPlanService;
 use Twiza\Solidarity\Application\Pos\PosSaleService;
@@ -524,6 +526,7 @@ class AdminTsTerminalController extends ModuleAdminController
         $this->context->smarty->assign([
             'ts_points' => $points,
             'ts_point' => $selected,
+            'ts_screens' => $this->counterScreens($selected),
             'ts_point_name' => $selected > 0
                 ? $this->pointName($known[$selected] ?? []) : '',
             'ts_shelf' => $shelf,
@@ -709,4 +712,24 @@ class AdminTsTerminalController extends ModuleAdminController
 
         return (string) preg_replace('/[\x{064B}-\x{0652}\x{0640}]/u', '', $value);
     }
+    /**
+     * The other two counter screens, on the same showroom.
+     *
+     * Built from `CounterScreen`, which is the ONE place that knows
+     * what each screen calls the chosen showroom. Before this, none of
+     * the three linked to any other and each read a different
+     * parameter name, so choosing a معرض on one screen meant choosing
+     * it again on the next.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function counterScreens(int $idSalesPoint): array
+    {
+        $module = $this->module;
+
+        return (new CounterNavigation(static function ($id) use ($module) {
+            return $module->t((string) $id);
+        }))->screens(CounterScreen::TERMINAL, $idSalesPoint);
+    }
+
 }

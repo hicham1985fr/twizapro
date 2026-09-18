@@ -40,6 +40,8 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Domain\Pos\CounterScreen;
+use Twiza\Solidarity\Application\Pos\CounterNavigation;
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Pos\CounterDiscountService;
 use Twiza\Solidarity\Application\Pos\CounterQuote;
@@ -852,6 +854,9 @@ class AdminTsPosController extends ModuleAdminController
                 return $this->module->t($label);
             }, PointType::labels()),
             'ts_pos_point' => $selected,
+            'ts_screens' => $this->counterScreens($selected),
+            'ts_counter_nav' => $this->module->getLocalPath()
+                . 'views/templates/admin/counter-nav.tpl',
 
             /* ── THE DRAWER AT THIS COUNTER (POS-CASH-1) ──
                Only when a counter is chosen: a till belongs to a building,
@@ -1332,4 +1337,24 @@ class AdminTsPosController extends ModuleAdminController
 
         return (int) ($this->context->employee->id ?? 0);
     }
+    /**
+     * The other two counter screens, on the same showroom.
+     *
+     * Built from `CounterScreen`, which is the ONE place that knows
+     * what each screen calls the chosen showroom. Before this, none of
+     * the three linked to any other and each read a different
+     * parameter name, so choosing a معرض on one screen meant choosing
+     * it again on the next.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function counterScreens(int $idSalesPoint): array
+    {
+        $module = $this->module;
+
+        return (new CounterNavigation(static function ($id) use ($module) {
+            return $module->t((string) $id);
+        }))->screens(CounterScreen::COUNTER, $idSalesPoint);
+    }
+
 }

@@ -14,6 +14,8 @@
  *}
 <div class="ts-admin ts-till">
 
+{include file="$ts_counter_nav"}
+
 <div class="panel">
 	<div class="panel-heading">
 		<i class="icon-money"></i> {l s='Till report' d='Modules.Twizasolidarity.Admin'}

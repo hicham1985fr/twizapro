@@ -39342,6 +39342,63 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert($checked > 0,
         'and at least one controller actually matched — an empty loop proves nothing');
+});$r->test('933. The showroom travels between the three counter screens',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  FOUR NAMES FOR ONE IDEA, AND NOT ONE LINK BETWEEN THE SCREENS.  │
+       │                                                                  │
+       │  Measured 2026-09-18: the counter read `pos_point`, the terminal │
+       │  `point`, the till `till_point`, and `AdminTsPos` also took      │
+       │  `pos_id_sales_point` for its writes. None of the three linked   │
+       │  to any other, so choosing a معرض on one screen meant choosing   │
+       │  it again on the next, from a picker that had forgotten.         │
+       │                                                                  │
+       │  `CounterScreen` is now the one place that knows. The danger of  │
+       │  a map is that it drifts from what the code actually reads, and  │
+       │  a link carrying the wrong parameter fails SILENTLY — the target │
+       │  simply shows its picker. So the map is checked against the      │
+       │  controllers' own `Tools::getValue()` calls, not trusted.        │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $screens = Twiza\Solidarity\Domain\Pos\CounterScreen::all();
+
+    $r->assertSame(3, count($screens), 'there are three counter screens');
+
+    foreach ($screens as $screen) {
+        $file = $moduleDir . '/controllers/admin/' . $screen . 'Controller.php';
+        $r->assert(is_file($file), $screen . ' is a controller that exists');
+
+        $src = strip_php_comments((string) file_get_contents($file));
+        $param = Twiza\Solidarity\Domain\Pos\CounterScreen::pointParameter($screen);
+
+        $r->assert($param !== '', $screen . ' declares what it calls the showroom');
+        $r->assert(strpos($src, "getValue('" . $param . "'") !== false,
+            $screen . ' really reads ' . $param . ' — the map is not a guess');
+
+        $r->assert(strpos($src, '$this->counterScreens(') !== false,
+            $screen . ' builds the navigation');
+        $r->assert(strpos($src, "'ts_screens' =>") !== false,
+            'and hands it to its template');
+    }
+
+    /* And the markup uses it — an assign nothing renders is what `ts_back`
+       already was on the terminal: assigned, and used by nothing, so the
+       full-screen page had no way out at all. */
+    foreach ([
+        'pos.tpl' => 'ts_counter_nav',
+        'till.tpl' => 'ts_counter_nav',
+        'terminal.tpl' => 'ts_screens',
+    ] as $template => $needle) {
+        $markup = (string) file_get_contents($moduleDir . '/views/templates/admin/' . $template);
+        $r->assert(strpos($markup, $needle) !== false,
+            $template . ' renders the way out');
+    }
+
+    $partial = (string) file_get_contents($moduleDir . '/views/templates/admin/counter-nav.tpl');
+
+    $r->assert(strpos($partial, '$screen.url') !== false,
+        'the bar links to the url the navigation built');
+    $r->assert(strpos($partial, '$screen.current') !== false,
+        'and the screen you are on is not a link to itself');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
