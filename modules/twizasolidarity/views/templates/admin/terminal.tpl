@@ -185,14 +185,22 @@
 				   scope, because a cashier who typed a word and switched grids was
 				   looking for the same thing somewhere else. *}
 				<nav class="ts-term-scopes" aria-label="{l s='What to show' d='Modules.Twizasolidarity.Admin'}">
-					{foreach from=['shelf', 'region', 'country'] item=scope}
+					{foreach from=['shelf', 'region', 'country', 'waiting'] item=scope}
 						<a class="ts-term-scope{if $ts_scope == $scope} is-on{/if}"
 						   {if $ts_scope == $scope}aria-current="page"{/if}
 						   href="{$ts_form_action|escape:'html':'UTF-8'}&amp;point={$ts_point|intval}&amp;scope={$scope|escape:'html':'UTF-8'}{if $ts_search}&amp;q={$ts_search|escape:'url'}{/if}">
 							{if $scope == 'shelf'}{l s='On this shelf' d='Modules.Twizasolidarity.Admin'}
 							{elseif $scope == 'region'}{l s='In this region' d='Modules.Twizasolidarity.Admin'}
-							{else}{l s='Across Morocco' d='Modules.Twizasolidarity.Admin'}{/if}
-							{if $ts_scope == $scope}
+							{elseif $scope == 'country'}{l s='Across Morocco' d='Modules.Twizasolidarity.Admin'}
+							{else}{l s='Waiting to be collected' d='Modules.Twizasolidarity.Admin'}{/if}
+							{* THE WAITING COUNT SHOWS ON EVERY TAB, and the others only on
+							   their own: a customer standing there whose order came in is
+							   the one number a cashier must see without clicking. *}
+							{if $scope == 'waiting'}
+								{if $ts_waiting|@count > 0}
+									<span class="ts-term-scope-n is-waiting">{$ts_waiting|@count}</span>
+								{/if}
+							{elseif $ts_scope == $scope}
 								<span class="ts-term-scope-n">{if $scope == 'shelf'}{$ts_shelf|@count}{else}{$ts_browse_count|intval}{/if}</span>
 							{/if}
 						</a>
@@ -218,6 +226,63 @@
 						</p>
 					{/if}
 				</div>
+			{elseif $ts_scope == 'waiting'}
+				{* ── PAID ON COLLECTION (D-T5) ──
+				   Nothing was taken when the order was placed, so the money is
+				   taken here — through the same three boxes the tender pad uses,
+				   read by the same `PostedTender`. A second way of reading what
+				   a customer handed over is a second way of being wrong. *}
+				{if $ts_waiting|@count == 0}
+					<div class="ts-term-empty">
+						{l s='Nothing is waiting to be collected here.' d='Modules.Twizasolidarity.Admin'}
+					</div>
+				{else}
+					<div class="ts-term-queue">
+						{foreach from=$ts_waiting item=order}
+							<article class="ts-term-held">
+								<header>
+									<strong>{$order.code|escape:'html':'UTF-8'}</strong>
+									<span class="ts-term-held-when">{$order.created_at|escape:'html':'UTF-8'}</span>
+								</header>
+
+								<ul class="ts-term-held-lines">
+									{foreach from=$order.lines item=line}
+										<li>{$line.planned_quantity|intval} × {$line.name|escape:'html':'UTF-8'}</li>
+									{/foreach}
+								</ul>
+
+								{* WHERE THE GOODS ARE, said plainly: until somebody moves
+								   them the cashier has nothing to hand over, and the screen
+								   must not let them find that out with a customer waiting. *}
+								<p class="ts-term-held-where">
+									{l s='Held at' d='Modules.Twizasolidarity.Admin'}
+									<code>{$order.held_at_code|escape:'html':'UTF-8'}</code>
+								</p>
+
+								<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}"
+								      class="ts-term-collect">
+									<input type="hidden" name="point" value="{$ts_point|intval}">
+									<input type="hidden" name="scope" value="waiting">
+									<input type="hidden" name="id_ts_order_fulfillment"
+									       value="{$order.id_ts_order_fulfillment|intval}">
+
+									<label>{l s='Cash' d='Modules.Twizasolidarity.Admin'}
+										<input type="text" name="tender_cash" inputmode="decimal"
+										       autocomplete="off" spellcheck="false">
+									</label>
+									<label>{l s='Card' d='Modules.Twizasolidarity.Admin'}
+										<input type="text" name="tender_card" inputmode="decimal"
+										       autocomplete="off" spellcheck="false">
+									</label>
+
+									<button type="submit" name="submitTsTermCollect">
+										{l s='Hand it over' d='Modules.Twizasolidarity.Admin'}
+									</button>
+								</form>
+							</article>
+						{/foreach}
+					</div>
+				{/if}
 			{elseif $ts_scope != 'shelf'}
 				{* ── BROWSE ONLY (D-T2) ──
 				   A counter hands over what is in the room. These tiles are NOT

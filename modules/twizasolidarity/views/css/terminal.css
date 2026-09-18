@@ -762,3 +762,94 @@
 	color: var(--t-dim);
 	font-size: 12px;
 }
+
+/* ── T7: the orders waiting to be collected ──────────────────────────
+   A list, not a grid. These are not things to browse — each one is a
+   person who is coming back, and a cashier reads them one at a time. */
+
+.ts-terminal .ts-term-scope-n.is-waiting {
+	background: var(--t-accent);
+	color: #fff;
+}
+
+.ts-terminal .ts-term-queue {
+	flex: 1 1 auto;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 12px 16px 16px;
+}
+
+.ts-terminal .ts-term-held {
+	padding: 14px 16px;
+	background: #fff;
+	border: 1px solid var(--t-line);
+	border-radius: 10px;
+}
+
+.ts-terminal .ts-term-held > header {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px;
+	margin-block-end: 8px;
+}
+
+.ts-terminal .ts-term-held > header strong { font-size: 17px; }
+
+.ts-terminal .ts-term-held-when { color: var(--t-dim); font-size: 12px; }
+
+.ts-terminal .ts-term-held-lines {
+	margin: 0 0 8px;
+	padding-inline-start: 18px;
+	font-size: 15px;
+}
+
+/* Where the goods actually are. Until somebody moves them the cashier
+   has nothing to hand over, and they must not learn that with a
+   customer in front of them. */
+.ts-terminal .ts-term-held-where {
+	margin: 0 0 12px;
+	color: var(--t-warn);
+	font-size: 13px;
+}
+
+.ts-terminal .ts-term-collect {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 10px;
+}
+
+.ts-terminal .ts-term-collect label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	color: var(--t-dim);
+	font-size: 12px;
+}
+
+.ts-terminal .ts-term-collect input {
+	min-height: 44px;
+	inline-size: 120px;
+	padding: 0 12px;
+	border: 1px solid var(--t-line);
+	border-radius: 6px;
+	font-size: 17px;
+}
+
+.ts-terminal .ts-term-collect button {
+	min-height: 44px;
+	margin-inline-start: auto;
+	padding: 0 22px;
+	border: 0;
+	border-radius: 6px;
+	background: var(--t-ok);
+	color: #fff;
+	font-size: 15px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.ts-terminal .ts-term-collect button:hover { filter: brightness(.94); }

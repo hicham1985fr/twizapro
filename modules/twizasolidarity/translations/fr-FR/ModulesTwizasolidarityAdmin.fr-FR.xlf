@@ -11536,6 +11536,34 @@
         <source>Order %1$s placed. The goods are held and will be collected here — nothing is paid until then.</source>
         <target>Commande %1$s enregistrée. La marchandise est réservée et sera retirée ici — rien n’est payé avant.</target>
       </trans-unit>
+      <trans-unit id="bad2dd4fc1e50a06b42171006cd4e16e542836b5" resname="Waiting to be collected">
+        <source>Waiting to be collected</source>
+        <target>En attente de retrait</target>
+      </trans-unit>
+      <trans-unit id="68f2b0571897fe12b9283572185e2433e0476279" resname="Nothing is waiting to be collected here.">
+        <source>Nothing is waiting to be collected here.</source>
+        <target>Rien n’attend d’être retiré ici.</target>
+      </trans-unit>
+      <trans-unit id="8b3ce34822cf30ca4a569c33ce34a436ad210bb9" resname="Held at">
+        <source>Held at</source>
+        <target>Réservé à</target>
+      </trans-unit>
+      <trans-unit id="5349e4e5122e1baa81cbd19fd698b2acaee6d525" resname="Hand it over">
+        <source>Hand it over</source>
+        <target>Remettre</target>
+      </trans-unit>
+      <trans-unit id="b6a43f4319fcf70d328803c5bb511abbd467ea04" resname="Handed over. No drawer counted it.">
+        <source>Handed over. No drawer counted it.</source>
+        <target>Remis. Aucun tiroir ne l’a compté.</target>
+      </trans-unit>
+      <trans-unit id="97dae020fdd64ce86d0829c98dd28c8c0cb3773d" resname="Handed over, and counted on this drawer.">
+        <source>Handed over, and counted on this drawer.</source>
+        <target>Remis, et compté sur ce tiroir.</target>
+      </trans-unit>
+      <trans-unit id="e897c04a4065d54c6327c19aaa91e5011cf591f4" resname="That order could not be handed over.">
+        <source>That order could not be handed over.</source>
+        <target>Cette commande n’a pas pu être remise.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

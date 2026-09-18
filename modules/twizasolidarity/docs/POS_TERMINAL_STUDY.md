@@ -140,7 +140,7 @@ question louder, not quieter.
 | T4 | The tender pad, and completing a sale without a reload | T3 | built |
 | T5 | The isolated print port, and the receipt through it | T4 | **built** |
 | T6 | The regional and national grids, browse-only | T2 | **built** |
-| T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 | **placing built** |
+| T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 | **built** |
 | T8 | The local agent: ESC/POS printing and the drawer kick (D-T1) | T5 | — |
 
 T1–T5 make a terminal that sells what is on its own shelf, which is the whole
@@ -272,15 +272,42 @@ fulfilment `store_pickup`/`planned`, **Marrakech still holding 25 of 25, zero
 till movements, zero stock movements, one unit reserved**. Then collected:
 Marrakech 24, one movement, status `completed`.
 
-### What T7 does NOT include
+### The collection screen, added the same day
 
-1. **No collection screen.** `collectPickup()` works and is proven, but nothing
-   lists the orders waiting at a showroom. Placing is on the terminal;
-   collecting is not yet.
-2. **Nothing moves the goods.** The order holds stock at Marrakech and the
+A fourth scope, `waiting`, listing what is held for this counter with a
+tender box and one button.
+
+**It is read at the counter that TOOK the order, not the shelf that holds
+it.** A pickup fulfilment's own `id_ts_sales_point` is Marrakech; the customer
+comes back to Casablanca, which is `origin_sales_point_id` on the cart
+context. Ask the wrong side and every showroom lists orders for a town its
+customers are not in, while the town they are in shows an empty queue — and
+nothing fails, because both queries return rows.
+
+**The waiting count is drawn on every tab**, unlike the browse counts which
+are drawn only for the grid being looked at. A customer standing there whose
+order came in is the one number a cashier must see without clicking.
+
+**The card says which showroom is holding the goods.** Until somebody moves
+them the cashier has nothing to hand over, and must not discover that with a
+customer in front of them.
+
+The money is read by `postedTenders()` — the same three boxes, the same
+`PostedTender`, as the tender pad. A second reading of what a customer handed
+over is a second way of being wrong.
+
+Driven through the real screen: the queue showed one order with its lines and
+its holding showroom, the count appeared on the shelf tab too, handing it over
+said « سُلّمت. ولم يحتسبها أيّ درج » because no drawer was open, the queue
+went to zero, and Marrakech went from 24 to 22.
+
+### What T7 still does NOT include
+
+1. **Nothing moves the goods.** The order holds stock at Marrakech and the
    customer collects at Casablanca. Somebody must transfer it through the
-   dispatch/receiving path, which exists and is not wired to this.
-3. **No record of interest** for the 20 that exist nowhere. The screen says so
+   dispatch/receiving path, which exists and is not wired to this. The screen
+   says where the goods are rather than pretending they are here.
+2. **No record of interest** for the 20 that exist nowhere. The screen says so
    honestly and remembers nothing, which is half of D-T4.
 
 ### Guards

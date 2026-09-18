@@ -170,7 +170,7 @@ class AdminTsTerminalController extends ModuleAdminController
         $actions = ['submitTsTermAdd', 'submitTsTermQuantity',
             'submitTsTermRemove', 'submitTsTermClear', 'submitTsTermSell',
             'submitTsTermTillOpen', 'submitTsTermTillClose',
-            'submitTsTermPickup'];
+            'submitTsTermPickup', 'submitTsTermCollect'];
         $acting = false;
 
         foreach ($actions as $action) {
@@ -207,6 +207,8 @@ class AdminTsTerminalController extends ModuleAdminController
             $this->closeTill();
         } elseif (Tools::isSubmit('submitTsTermPickup')) {
             $this->orderForPickup();
+        } elseif (Tools::isSubmit('submitTsTermCollect')) {
+            $this->collectPickup();
         } else {
             $this->clearBasket();
         }
@@ -544,9 +546,24 @@ class AdminTsTerminalController extends ModuleAdminController
             $scope = self::SCOPE_SHELF;
         }
 
-        $browse = ($selected > 0 && $scope !== self::SCOPE_SHELF)
+        $browsing = $scope === self::SCOPE_REGION || $scope === self::SCOPE_COUNTRY;
+
+        $browse = ($selected > 0 && $browsing)
             ? $this->browse($scope, $selected, $idLang, $search)
             : [];
+
+        /* ── COUNTED ON EVERY TAB, UNLIKE THE OTHER TWO ──
+           The browse counts are drawn only for the grid being looked at,
+           because a tab label is not worth a catalogue read per tap. This
+           one is different: a customer standing there whose order came in
+           is the thing a cashier most needs to know WITHOUT clicking, and
+           it is one indexed read. */
+        $waiting = $selected > 0 ? $this->pos->pickupsWaitingAt($selected) : [];
+
+        foreach ($waiting as $index => $order) {
+            $waiting[$index]['lines'] = $this->pos->pickupLines(
+                (int) $order['id_ts_order_fulfillment'], $idLang);
+        }
 
         $basket = $this->basket($selected, $idLang);
 
@@ -566,6 +583,7 @@ class AdminTsTerminalController extends ModuleAdminController
                Counted only when the cashier is looking at that grid — a tab
                label is not worth two catalogue reads on every tap. */
             'ts_browse_count' => count($browse),
+            'ts_waiting' => $waiting,
             'ts_basket' => $basket['lines'],
             'ts_basket_total' => $basket['total'],
             'ts_basket_priced' => $basket['priced'],
@@ -848,11 +866,13 @@ class AdminTsTerminalController extends ModuleAdminController
     private const SCOPE_SHELF = 'shelf';
     private const SCOPE_REGION = 'region';
     private const SCOPE_COUNTRY = 'country';
+    private const SCOPE_WAITING = 'waiting';
 
     /** @return array<int, string> */
     private static function scopes(): array
     {
-        return [self::SCOPE_SHELF, self::SCOPE_REGION, self::SCOPE_COUNTRY];
+        return [self::SCOPE_SHELF, self::SCOPE_REGION,
+            self::SCOPE_COUNTRY, self::SCOPE_WAITING];
     }
 
     /**
@@ -1012,6 +1032,38 @@ class AdminTsTerminalController extends ModuleAdminController
             $this->module->t('Order %1$s placed. The goods are held and will be collected here — nothing is paid until then.'),
             (string) $result['id_order']
         );
+    }
+
+    /**
+     * Hand a held order over, and take the money now (D-T5).
+     *
+     * The tenders are read with `postedTenders()`, the SAME three boxes
+     * the tender pad uses — one reading of what a customer handed over,
+     * through `PostedTender`, for every way of paying at this counter.
+     *
+     * A till that refuses does not un-hand the goods. `collectPickup()`
+     * returns `counted`, and the screen says which of the two happened
+     * rather than letting a cashier discover it on the Z report.
+     */
+    private function collectPickup(): void
+    {
+        $result = (new PosSaleService())->collectPickup(
+            (int) Tools::getValue('id_ts_order_fulfillment'),
+            (int) Tools::getValue('point'),
+            $this->employeeId(),
+            $this->postedTenders()
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = $this->module->t(
+                (string) ($result['message'] ?? 'That order could not be handed over.'));
+
+            return;
+        }
+
+        $this->confirmations[] = empty($result['counted'])
+            ? $this->module->t('Handed over. No drawer counted it.')
+            : $this->module->t('Handed over, and counted on this drawer.');
     }
 
 }

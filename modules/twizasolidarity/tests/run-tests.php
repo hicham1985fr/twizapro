@@ -39974,6 +39974,78 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert($buttonAt !== false && $elseAt !== false && $buttonAt < $elseAt,
         'and the button is inside that branch, not after it');
+});$r->test('942. POS-TERMINAL T7: the queue is read at the counter that took the order',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE FULFILMENT'S OWN POINT IS THE WRONG ONE TO ASK.             │
+       │                                                                  │
+       │  A pickup fulfilment's `id_ts_sales_point` is where the goods    │
+       │  ARE — Marrakech. The customer comes back to where they asked —  │
+       │  Casablanca — which is `origin_sales_point_id` on the cart       │
+       │  context (ADR-093). Read the fulfilment's point and every        │
+       │  showroom lists orders for a town its customers are not in,      │
+       │  while the town they ARE in shows an empty queue.                │
+       │                                                                  │
+       │  Nothing would fail. Both queries return rows.                   │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $repository = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/PosRepository.php');
+
+    $at = strpos($repository, 'function pickupsWaitingAt(');
+    $r->assert($at !== false, 'the repository answers what is waiting');
+
+    $end = strpos($repository, 'function pickupLines(', (int) $at);
+    $body = substr($repository, (int) $at, (int) $end - (int) $at);
+
+    $r->assert(strpos($body, 'cc.`origin_sales_point_id` = ') !== false,
+        'and asks the counter that took the order');
+    $r->assert(strpos($body, 'f.`id_ts_sales_point` = ') === false,
+        'never the shelf the goods happen to sit on');
+
+    /* ── ONLY WHAT IS STILL WAITING ──
+       `completed`, `cancelled` and `failed` are answers, not a queue. */
+    foreach (['PLANNED', 'PREPARING', 'READY'] as $state) {
+        $r->assert(strpos($body, 'FulfillmentStatus::' . $state) !== false,
+            $state . ' counts as waiting');
+    }
+
+    foreach (['COMPLETED', 'CANCELLED', 'FAILED'] as $state) {
+        $r->assert(strpos($body, 'FulfillmentStatus::' . $state) === false,
+            $state . ' is an answer and not a queue');
+    }
+
+    /* ── AND THE MONEY IS READ THE ONE WAY ──
+       D-T5 takes payment here, and a second reading of what a customer
+       handed over is a second way of being wrong. Test 937 keeps the two
+       counter screens agreeing; this keeps collection on the same path. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
+
+    $collect = strpos($controller, 'function collectPickup(');
+    $r->assert($collect !== false, 'the terminal hands orders over');
+
+    $handler = substr($controller, (int) $collect, 700);
+
+    $r->assert(strpos($handler, '$this->postedTenders()') !== false,
+        'and reads the tenders through the one reader');
+    $r->assert(strpos($handler, 'PaymentMethod::') === false,
+        'naming no payment method of its own');
+
+    /* ── THE SCREEN SAYS WHERE THE GOODS ARE ──
+       Until somebody moves them the cashier has nothing to hand over, and
+       must not discover that with a customer in front of them. */
+    $markup = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+
+    $r->assert(strpos($markup, '$order.held_at_code') !== false,
+        'the waiting card says which showroom is holding the goods');
+    $r->assert(strpos($markup, 'submitTsTermCollect') !== false,
+        'and offers to hand them over');
+
+    /* ── AND THE COUNT IS ON EVERY TAB ──
+       A customer standing there whose order came in is the one number a
+       cashier must see without clicking. */
+    $r->assert(strpos($markup, "{if \$scope == 'waiting'}") !== false,
+        'the waiting count is drawn whatever tab is open');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(

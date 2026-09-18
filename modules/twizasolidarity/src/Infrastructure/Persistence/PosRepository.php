@@ -22,6 +22,9 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Infrastructure\Persistence;
 
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentType;
+use Twiza\Solidarity\Domain\Fulfillment\FulfillmentStatus;
+
 if (!defined('_PS_VERSION_')) {
     exit;
 }
@@ -538,6 +541,87 @@ final class PosRepository
                  ON spl.`id_ts_sales_point` = sp.`id_ts_sales_point` AND spl.`id_lang` = ' . (int) $idLang . '
               WHERE sp.`can_sell_in_store` = 0 OR sp.`active` = 0 OR sp.`status` <> \'active\'
               ORDER BY sp.`code`'
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+    /**
+     * The orders waiting to be collected at one counter.
+     *
+     * ┌────────────────────────────────────────────────────────────────┐
+     * │  THE COUNTER THAT TOOK IT, NOT THE SHELF THAT HOLDS IT.        │
+     * │                                                                │
+     * │  A pickup fulfilment's own `id_ts_sales_point` is where the    │
+     * │  goods ARE — Marrakech. The customer comes back to where they  │
+     * │  asked — Casablanca — and that is `origin_sales_point_id` on   │
+     * │  the cart context (ADR-093). Reading the fulfilment's point    │
+     * │  would list every order at the town the customer is not in.    │
+     * └────────────────────────────────────────────────────────────────┘
+     *
+     * Only what is still waiting: `completed`, `cancelled` and `failed`
+     * are answers, not queues.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function pickupsWaitingAt(int $idSalesPoint, int $limit = 50): array
+    {
+        if ($idSalesPoint < 1) {
+            return [];
+        }
+
+        $waiting = [
+            FulfillmentStatus::PLANNED,
+            FulfillmentStatus::PREPARING,
+            FulfillmentStatus::READY,
+        ];
+
+        $rows = $this->db->executeS(
+            'SELECT f.`id_ts_order_fulfillment`, f.`code`, f.`id_order`,
+                    f.`fulfillment_status`, f.`created_at`,
+                    f.`id_ts_sales_point` AS `held_at`,
+                    held.`code` AS `held_at_code`,
+                    o.`reference`, o.`total_paid`,
+                    CONCAT(cu.`firstname`, \' \', cu.`lastname`) AS `customer`
+               FROM `' . _DB_PREFIX_ . 'ts_order_fulfillment` f
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_order_context` oc
+                  ON oc.`id_ts_order_context` = f.`id_ts_order_context`
+               INNER JOIN `' . _DB_PREFIX_ . 'ts_cart_context` cc
+                  ON cc.`id_ts_cart_context` = oc.`id_ts_cart_context`
+               INNER JOIN `' . _DB_PREFIX_ . 'orders` o ON o.`id_order` = f.`id_order`
+               LEFT JOIN `' . _DB_PREFIX_ . 'customer` cu ON cu.`id_customer` = o.`id_customer`
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_sales_point` held
+                  ON held.`id_ts_sales_point` = f.`id_ts_sales_point`
+              WHERE f.`fulfillment_type` = "' . pSQL(FulfillmentType::STORE_PICKUP) . '"
+                AND cc.`origin_sales_point_id` = ' . (int) $idSalesPoint . '
+                AND f.`fulfillment_status` IN ("' . implode('","', array_map('pSQL', $waiting)) . '")
+              ORDER BY f.`created_at` ASC
+              LIMIT ' . max(1, min(200, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * What one waiting order is for.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function pickupLines(int $idFulfillment, int $idLang): array
+    {
+        if ($idFulfillment < 1) {
+            return [];
+        }
+
+        $rows = $this->db->executeS(
+            'SELECT i.`id_product_snapshot` AS `id_product`,
+                    i.`id_product_attribute_snapshot` AS `id_product_attribute`,
+                    i.`planned_quantity`,
+                    pl.`name`
+               FROM `' . _DB_PREFIX_ . 'ts_fulfillment_item` i
+               LEFT JOIN `' . _DB_PREFIX_ . 'product_lang` pl
+                 ON pl.`id_product` = i.`id_product_snapshot`
+                AND pl.`id_lang` = ' . (int) $idLang . '
+              WHERE i.`id_ts_order_fulfillment` = ' . (int) $idFulfillment
         );
 
         return is_array($rows) ? $rows : [];
