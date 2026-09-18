@@ -8,6 +8,10 @@
  *
  * Every action is a POST form with a fixed action value and the admin token.
  *}
+
+{* The module's wrapper, so this screen is styled by the same sheet as
+   the other seven — and so `<code>` renders LTR inside an RTL page. *}
+<div class="ts-admin ts-returns">
 <div class="panel">
 	<div class="panel-heading">
 		<i class="icon-reply"></i> {l s='Cancellations and returns' d='Modules.Twizasolidarity.Admin'}
@@ -581,4 +585,6 @@
 			</p>
 		</form>
 	{/if}
+</div>
+
 </div>

@@ -646,3 +646,21 @@
    button is pressed. */
 .ts-admin .ts-pos-return { border: 1px dashed #9ab4c4; }
 .ts-admin .ts-pos-return > .panel-heading { background: #f2f7fa; color: #34596e; }
+
+/* ── the counter's three screens ──────────────────────────────────────
+   A bar, not a breadcrumb: these are three places one معرض is worked
+   from, and none of them is a step on the way to another. */
+
+.ts-admin .ts-counter-nav { margin-block-end: 16px; }
+
+/* ── the engineering notes, out of the operator's way ─────────────────
+   `describe()` states the rule in the words its authors wrote, in
+   English, naming internal phases. It belongs on the screen for
+   whoever audits it and does not belong in front of whoever runs the
+   معرض, so it now opens on a click.
+
+   It reuses `.ts-details`, which is this module's collapsible and was
+   already styled; this only keeps the table inside it from touching
+   the pill above. */
+
+.ts-admin .ts-policy-notes[open] > summary { margin-block-end: 8px; }

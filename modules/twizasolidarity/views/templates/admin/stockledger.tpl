@@ -78,7 +78,7 @@
           <td>{if $b.cooperative_name}{$b.cooperative_name|escape:'html':'UTF-8'}{else}<span class="ts-badge ts-error">{l s='missing' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
           <td>{if $b.product_found}#{$b.id_product_snapshot|intval} {$b.product_name|escape:'html':'UTF-8'}{else}<span class="ts-badge ts-error">{l s='product missing' d='Modules.Twizasolidarity.Admin'}</span>{/if}</td>
           <td>{if $b.id_product_attribute_snapshot == 0}<span class="ts-badge ts-info">{l s='Whole product' d='Modules.Twizasolidarity.Admin'}</span>{else}#{$b.id_product_attribute_snapshot|intval}{/if}</td>
-          <td>{$b.purchase_price_snapshot|escape:'html':'UTF-8'} {$b.currency_iso_snapshot|escape:'html':'UTF-8'}</td>
+          <td>{$b.purchase_price_display|escape:'html':'UTF-8'} {$b.currency_iso_snapshot|escape:'html':'UTF-8'}</td>
           <td>{$ts_supply_mode_labels[$b.supply_mode_snapshot]|default:$b.supply_mode_snapshot|escape:'html':'UTF-8'}</td>
           <td>{if $b.production_date}{$b.production_date|escape:'html':'UTF-8'}{else}—{/if}</td>
           <td>{if $b.expiry_date}{$b.expiry_date|escape:'html':'UTF-8'}{else}—{/if}</td>
@@ -117,7 +117,7 @@
         <select class="form-control" name="id_ts_cooperative_product_offer" required>
           <option value="">—</option>
           {foreach from=$ts_offers item=o}
-            <option value="{$o.id_ts_cooperative_product_offer|intval}">{$o.code|escape:'html':'UTF-8'} — {$o.purchase_price|escape:'html':'UTF-8'} {$o.currency_iso|escape:'html':'UTF-8'}</option>
+            <option value="{$o.id_ts_cooperative_product_offer|intval}">{$o.code|escape:'html':'UTF-8'} — {$o.purchase_price_display|escape:'html':'UTF-8'} {$o.currency_iso|escape:'html':'UTF-8'}</option>
           {/foreach}
         </select>
       </div>

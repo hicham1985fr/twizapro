@@ -229,9 +229,20 @@ class AdminTsFulfillmentsController extends ModuleAdminController
     }
 
     /** Read-only reconciliation. It is offered as a report, never as a repair here. */
+    /**
+     * The module's own stylesheet, which this screen was never given.
+     *
+     * Seven of the eleven admin screens load it and four did not, so the
+     * same module looked like two. The rule that matters most is not
+     * cosmetic: `.ts-admin code` forces LTR, and every code on this page
+     * — FUL-20260918-083DDDC4, RSV-…, SHOWROOM-MRK-01 — is Latin text
+     * with digits and hyphens sitting inside an RTL document, which is
+     * exactly the bidi reordering this module has met before.
+     */
     public function setMedia($isNewTheme = false)
     {
         parent::setMedia($isNewTheme);
+        $this->addCSS($this->module->assetUri('views/css/admin.css'));
     }
 
     /**

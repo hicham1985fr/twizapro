@@ -10,6 +10,10 @@
  * Movement ids are printed so the plan and the ledger can be compared on the
  * screen rather than in a query.
  *}
+
+{* The module's wrapper, so this screen is styled by the same sheet as
+   the other seven — and so `<code>` renders LTR inside an RTL page. *}
+<div class="ts-admin ts-fulfillments">
 <div class="panel">
 	<div class="panel-heading">
 		<i class="icon-truck"></i> {l s='Fulfillments' d='Modules.Twizasolidarity.Admin'}
@@ -225,6 +229,8 @@
 	<div class="panel-heading">
 		<i class="icon-info"></i> {l s='How a sale is written' d='Modules.Twizasolidarity.Admin'}
 	</div>
+	<details class="ts-details ts-policy-notes">
+		<summary>{l s='The technical rule behind this screen (English)' d='Modules.Twizasolidarity.Admin'}</summary>
 	<table class="table">
 		<tbody>
 			{foreach from=$ts_sale_policy key=k item=v}
@@ -235,4 +241,7 @@
 			{/foreach}
 		</tbody>
 	</table>
+	</details>
+</div>
+
 </div>

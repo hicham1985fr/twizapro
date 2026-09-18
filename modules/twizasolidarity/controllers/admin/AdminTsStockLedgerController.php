@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use Twiza\Solidarity\Domain\Settlement\SettlementPolicy;
 use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Application\Stock\StockLedgerService;
 use Twiza\Solidarity\Domain\Cart\AttachmentFailure;
@@ -506,6 +507,18 @@ class AdminTsStockLedgerController extends ModuleAdminController
 
         $batches = $this->repository->searchBatches($idLang, $filters);
 
+        /* ── SIX DECIMALS ARE HOW IT IS STORED, NOT HOW IT IS READ ──
+           This screen printed `60.000000 MAD` 930 times. Storage stays at
+           six places and nothing here changes that: `forDisplay()` rounds
+           half-up in bcmath AT THE EDGE ONLY, which is the same treatment
+           settlements and credit notes already give every amount they
+           show. No float touches the number on the way. */
+        foreach ($batches as &$batch) {
+            $batch['purchase_price_display'] = SettlementPolicy::forDisplay(
+                (string) ($batch['purchase_price_snapshot'] ?? '0'));
+        }
+        unset($batch);
+
         $view = null;
         $movements = [];
         $balances = [];
@@ -532,7 +545,7 @@ class AdminTsStockLedgerController extends ModuleAdminController
             'ts_token' => $this->token,
             'ts_batches' => $batches,
             'ts_count' => count($batches),
-            'ts_offers' => $this->offers->search($idLang, []),
+            'ts_offers' => $this->pricedOffers($idLang),
             'ts_statuses' => $this->options(BatchStatus::labels()),
             'ts_supply_modes' => $this->options(SupplyMode::labels()),
             'ts_movement_types' => $this->options(MovementType::labels()),
@@ -858,4 +871,22 @@ class AdminTsStockLedgerController extends ModuleAdminController
 
         return $out;
     }
+    /**
+     * The offers a batch may be opened against, priced for reading.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function pricedOffers(int $idLang): array
+    {
+        $offers = $this->offers->search($idLang, []);
+
+        foreach ($offers as &$offer) {
+            $offer['purchase_price_display'] = SettlementPolicy::forDisplay(
+                (string) ($offer['purchase_price'] ?? '0'));
+        }
+        unset($offer);
+
+        return $offers;
+    }
+
 }

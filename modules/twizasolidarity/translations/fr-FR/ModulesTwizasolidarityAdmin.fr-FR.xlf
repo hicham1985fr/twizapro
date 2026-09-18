@@ -11452,6 +11452,10 @@
         <source>Other screens</source>
         <target>Autres écrans</target>
       </trans-unit>
+      <trans-unit id="2bb365e4b31469e074d8cb487f3062fb52e5f0f4" resname="The technical rule behind this screen (English)">
+        <source>The technical rule behind this screen (English)</source>
+        <target>La règle technique derrière cet écran (en anglais)</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

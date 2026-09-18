@@ -36327,9 +36327,61 @@ function (TestRunner $r) use ($moduleDir) {
             }
         }
 
-        if ($used !== []) {
+        if ($used === []) {
+            continue;
+        }
+
+        /* ── A PARTIAL DOES NOT CARRY ITS OWN WRAPPER ──
+           `counter-nav.tpl` is not a page. It is included by the counter
+           and the till, BOTH of which declare the wrapper, so the class
+           is reached — and this guard flagged it because it had no idea
+           partials exist.
+
+           The rule is not relaxed; it MOVES to whoever includes the
+           partial. The controller names the file in the variable it
+           assigns, and the template includes that variable, so the two
+           halves can be joined without resolving anything at runtime. A
+           partial nobody includes stays an offender, because a class
+           nothing can reach is exactly what this test is for. */
+        $variables = [];
+
+        foreach ((array) glob($moduleDir . '/controllers/admin/*.php') as $controller) {
+            $src = (string) file_get_contents($controller);
+
+            if (preg_match_all(
+                "/'(ts_[a-z_]+)'\\s*=>\\s*(?:(?!'ts_[a-z_]+'\\s*=>).)*?"
+                    . "'views\/templates\/admin\/" . preg_quote(basename($path), '/') . "'/s",
+                $src, $found
+            )) {
+                $variables = array_merge($variables, $found[1]);
+            }
+        }
+
+        $includers = [];
+        $unwrapped = [];
+
+        foreach (array_unique($variables) as $variable) {
+            foreach ((array) glob($moduleDir . '/views/templates/admin/*.tpl') as $other) {
+                $markup = (string) file_get_contents($other);
+
+                if (strpos($markup, '{include file="$' . $variable . '"') === false) {
+                    continue;
+                }
+
+                $includers[] = basename($other);
+
+                if (preg_match('/class="[^"]*\\bts-admin\\b/', $markup) !== 1) {
+                    $unwrapped[] = basename($other);
+                }
+            }
+        }
+
+        if ($includers === []) {
             $offenders[] = basename($path) . ' uses ' . implode(', ', array_keys($used))
                 . ' outside the ts-admin wrapper';
+        } elseif ($unwrapped !== []) {
+            $offenders[] = basename($path) . ' is included by '
+                . implode(', ', array_unique($unwrapped)) . ', which has no wrapper';
         }
     }
 

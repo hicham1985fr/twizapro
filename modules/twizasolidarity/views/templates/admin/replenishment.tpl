@@ -5,6 +5,10 @@
  * a fixed action value. There is no stock adjustment, no receipt commit, no
  * supplier payment, and no way to approve without pressing approve.
  *}
+
+{* The module's wrapper, so this screen is styled by the same sheet as
+   the other seven — and so `<code>` renders LTR inside an RTL page. *}
+<div class="ts-admin ts-replenishment">
 <div class="panel">
 	<div class="panel-heading">
 		<i class="icon-refresh"></i> {l s='Replenishment' d='Modules.Twizasolidarity.Admin'}
@@ -334,11 +338,11 @@
 											<td>{if $i.offer_code}<code>{$i.offer_code|escape:'html':'UTF-8'}</code>{else}&mdash;{/if}</td>
 											<td>
 												{if $i.quoted_purchase_price !== null}
-													{$i.quoted_purchase_price|escape:'html':'UTF-8'} {$i.quoted_currency_iso|escape:'html':'UTF-8'}
+													{$i.quoted_purchase_price_display|escape:'html':'UTF-8'} {$i.quoted_currency_iso|escape:'html':'UTF-8'}
 													<br /><small>{l s='frozen at approval' d='Modules.Twizasolidarity.Admin'}</small>
 												{else}&mdash;{/if}
 											</td>
-											<td>{if $i.quoted_supply_mode}{$i.quoted_supply_mode|escape:'html':'UTF-8'}{else}&mdash;{/if}</td>
+											<td>{if $i.quoted_supply_mode}{$ts_supply_mode_labels[$i.quoted_supply_mode]|default:$i.quoted_supply_mode|escape:'html':'UTF-8'}{else}&mdash;{/if}</td>
 											<td>
 												{if $i.quoted_preparation_days_max !== null}
 													{$i.quoted_preparation_days_min|intval}&ndash;{$i.quoted_preparation_days_max|intval} {l s='days' d='Modules.Twizasolidarity.Admin'}
@@ -362,6 +366,8 @@
 	<div class="panel-heading">
 		<i class="icon-info"></i> {l s='How a need and a supplier are decided' d='Modules.Twizasolidarity.Admin'}
 	</div>
+	<details class="ts-details ts-policy-notes">
+		<summary>{l s='The technical rule behind this screen (English)' d='Modules.Twizasolidarity.Admin'}</summary>
 	<table class="table">
 		<tbody>
 			{foreach from=$ts_policy_describe key=k item=v}
@@ -372,4 +378,7 @@
 			{/foreach}
 		</tbody>
 	</table>
+	</details>
+</div>
+
 </div>

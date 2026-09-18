@@ -9,6 +9,10 @@
  * transfers money; the banner at the top says so, and the payment panel says
  * so again beside the button.
  *}
+
+{* The module's wrapper, so this screen is styled by the same sheet as
+   the other seven — and so `<code>` renders LTR inside an RTL page. *}
+<div class="ts-admin ts-settlements">
 <div class="panel">
 	<div class="panel-heading">
 		<i class="icon-money"></i> {l s='Cooperative settlements' d='Modules.Twizasolidarity.Admin'}
@@ -572,3 +576,5 @@
 		{/if}
 	</div>
 {/if}
+
+</div>

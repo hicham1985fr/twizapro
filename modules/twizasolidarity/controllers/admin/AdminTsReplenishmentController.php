@@ -23,6 +23,8 @@
 
 declare(strict_types=1);
 
+use Twiza\Solidarity\Domain\Offer\SupplyMode;
+use Twiza\Solidarity\Domain\Settlement\SettlementPolicy;
 use Twiza\Solidarity\Application\Replenishment\ReplenishmentConversionService;
 use Twiza\Solidarity\Application\Replenishment\ReplenishmentNeedService;
 use Twiza\Solidarity\Application\Replenishment\ReplenishmentOfferSelectionService;
@@ -92,7 +94,19 @@ class AdminTsReplenishmentController extends ModuleAdminController
 
         foreach ($this->repository->searchRequests([], 50) as $row) {
             $id = (int) $row['id_ts_replenishment_request'];
+            /* Priced for reading at the edge, in bcmath — the same
+               `forDisplay()` settlements and the ledger use. Six places
+               is how the price is STORED; it is not a price anybody
+               reads out to a cooperative. */
             $row['items'] = $this->repository->requestItems($id);
+
+            foreach ($row['items'] as &$item) {
+                $item['quoted_purchase_price_display'] = $item['quoted_purchase_price'] === null
+                    ? null
+                    : SettlementPolicy::forDisplay((string) $item['quoted_purchase_price']);
+            }
+            unset($item);
+
             $row['links'] = $this->repository->linksFor($id);
             $status = (string) $row['request_status'];
             $row['can_approve'] = RequestStatus::canTransition($status, RequestStatus::APPROVED);
@@ -128,6 +142,7 @@ class AdminTsReplenishmentController extends ModuleAdminController
             'ts_requests' => $requests,
             'ts_request_statuses' => $this->translated(RequestStatus::labels()),
             'ts_request_sources' => $this->translated(RequestSource::labels()),
+            'ts_supply_mode_labels' => $this->translated(SupplyMode::labels()),
             'ts_policy_describe' => ReplenishmentPolicy::describe(),
             'ts_selection_describe' => OfferSelectionPolicy::describe(),
             'ts_reconciliation' => $this->reconciliation->detect(50),
@@ -300,4 +315,20 @@ class AdminTsReplenishmentController extends ModuleAdminController
 
         return $out;
     }
+    /**
+     * The module's own stylesheet, which this screen was never given.
+     *
+     * Seven of the eleven admin screens load it and four did not, so the
+     * same module looked like two. The rule that matters most is not
+     * cosmetic: `.ts-admin code` forces LTR, and every code on this page
+     * — FUL-20260918-083DDDC4, RSV-…, SHOWROOM-MRK-01 — is Latin text
+     * with digits and hyphens sitting inside an RTL document, which is
+     * exactly the bidi reordering this module has met before.
+     */
+    public function setMedia($isNewTheme = false)
+    {
+        parent::setMedia($isNewTheme);
+        $this->addCSS($this->module->assetUri('views/css/admin.css'));
+    }
+
 }
