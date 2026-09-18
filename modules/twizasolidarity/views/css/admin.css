@@ -664,3 +664,41 @@
    the pill above. */
 
 .ts-admin .ts-policy-notes[open] > summary { margin-block-end: 8px; }
+
+/* ── the counter's foldable panels ───────────────────────────────────
+   The counter carried eight panels stacked open: three a cashier uses
+   with a customer standing there — the drawer, the basket, the shelf —
+   and four they use between customers. The four fold, and the PANEL
+   HEADING is the switch, so nothing is added to the page to close
+   something with.
+
+   Not `.ts-details`: that one is a small pill for a note inside a
+   panel, and this is the panel's own heading. Same idea, different
+   surface. */
+
+.ts-admin .ts-pos-fold > summary {
+	cursor: pointer;
+	/* The default marker sits outside the heading's box and breaks it. */
+	list-style: none;
+}
+
+.ts-admin .ts-pos-fold > summary::-webkit-details-marker { display: none; }
+
+/* The arrow is drawn on the INLINE-END, which is the left of an Arabic
+   page and the right of a French one, without either being named. */
+.ts-admin .ts-pos-fold > summary::after {
+	content: "\25BE";
+	float: inline-end;
+	margin-inline-start: 10px;
+	color: #8aa0ab;
+	transition: transform 120ms ease;
+}
+
+.ts-admin .ts-pos-fold[open] > summary::after { transform: rotate(180deg); }
+
+.ts-admin .ts-pos-fold > summary:hover { background: #eef3f6; }
+
+.ts-admin .ts-pos-fold > summary:focus-visible {
+	outline: 2px solid #f0901c;
+	outline-offset: -2px;
+}

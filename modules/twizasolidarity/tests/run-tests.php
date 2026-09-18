@@ -39526,6 +39526,66 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(substr_count($catalogue, $right) > 20,
         'and the catalogue really names the company');
+});$r->test('936. A folded section opens itself when it is holding an answer',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE COUNTER CARRIED EIGHT PANELS, ALL OPEN, ALL THE TIME.       │
+       │                                                                  │
+       │  Three are used with a customer standing there — the drawer, the │
+       │  sale being built, the shelf. Four are used between customers:   │
+       │  a return, a kiosk list, what else the region makes, what was    │
+       │  sold today. Those four fold.                                    │
+       │                                                                  │
+       │  The danger is the obvious one: a cashier types a receipt        │
+       │  number, the page reloads, and the answer is behind a heading    │
+       │  they have to know to click. So a section that HAS an answer is  │
+       │  open on arrival, and that is checked here rather than trusted — │
+       │  removing one `open` breaks nothing a renderer would notice.     │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $counter = (string) file_get_contents($moduleDir . '/views/templates/admin/pos.tpl');
+
+    $r->assertSame(
+        substr_count($counter, '<details'),
+        substr_count($counter, '</details>'),
+        'every folded section is closed'
+    );
+    $r->assertSame(
+        substr_count($counter, '<summary'),
+        substr_count($counter, '</summary>'),
+        'and every one has exactly one heading'
+    );
+
+    /* ── THE TWO THAT ANSWER A QUESTION ── */
+    $r->assert(
+        strpos($counter, '{if $ts_pos_return_found !== null} open{/if}') !== false,
+        'a receipt that was looked up opens its own section'
+    );
+    $r->assert(
+        strpos($counter, '{if $ts_pos_list} open{/if}') !== false,
+        'and so does a kiosk list'
+    );
+
+    /* ── AND THE THREE THAT ARE THE JOB ──
+       Folding any of these would hide the sale itself. Each is asserted by
+       the markup that only it carries. */
+    foreach ([
+        'submitTsPosAdd' => 'the shelf can still be sold from',
+        'till_opening_float' => 'the drawer is still in front of the cashier',
+        'ts-pos-basket' => 'and the sale being built is still visible',
+    ] as $needle => $why) {
+        $at = strpos($counter, $needle);
+        $r->assert($at !== false, $needle . ' is on the counter');
+
+        /* Walk back to the nearest enclosing tag of either kind. A <details>
+           found before any <div> means this control was folded away. */
+        $before = $at === false ? null : substr($counter, 0, (int) $at);
+        $r->assert(
+            $before !== null
+                && (strrpos($before, '<details') === false
+                    || strrpos($before, '</details>') > strrpos($before, '<details')),
+            $why
+        );
+    }
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(

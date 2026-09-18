@@ -195,10 +195,10 @@
 		   The cashier's two acts are: take the bag, open the case. The panel
 		   says so before they press anything, because a customer standing
 		   there will ask about the money first. *}
-		<div class="panel ts-pos-return">
-			<div class="panel-heading">
+		<details class="panel ts-pos-return ts-pos-fold"{if $ts_pos_return_found !== null} open{/if}>
+			<summary class="panel-heading">
 				<i class="icon-reply"></i> {l s='Something coming back' d='Modules.Twizasolidarity.Admin'}
-			</div>
+			</summary>
 
 			<p class="alert alert-info">
 				{l s='Take the goods and open a case. No money is given back at the counter: what came back has to be inspected first, and the refund is settled after that.' d='Modules.Twizasolidarity.Admin'}
@@ -273,7 +273,7 @@
 					{/if}
 				{/if}
 			{/if}
-		</div>
+		</details>
 
 		{* ── The sale being built ──
 		   Shown only when it has something in it: a counter screen with an
@@ -383,6 +383,11 @@
 		   The cashier types it, sees what is in it, and only then sells it.
 		   Two steps on purpose: pressing a button whose effect you cannot see
 		   is how the wrong list gets served to the right person. *}
+		<details class="panel ts-pos-fold"{if $ts_pos_list} open{/if}>
+			<summary class="panel-heading">
+				<i class="icon-qrcode"></i> {l s='A list booked at the kiosk' d='Modules.Twizasolidarity.Admin'}
+			</summary>
+
 		<form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="form-inline ts-pos-code-form">
 			<input type="hidden" name="controller" value="AdminTsPos">
 			<input type="hidden" name="token" value="{$ts_pos_token|escape:'html':'UTF-8'}">
@@ -466,6 +471,7 @@
 				</div>
 			{/if}
 		{/if}
+		</details>
 
 		{* The search runs over the shelf, never over the availability query:
 		   what may be sold must not depend on what somebody typed. *}
@@ -605,12 +611,15 @@
 				</tbody>
 			</table>
 			{/foreach}
-			<p class="help-block">
-				{l s='Prices come from PrestaShop, for one article, tax included. This module computes no price and no tax — it asks, and shows the answer.' d='Modules.Twizasolidarity.Admin'}
-			</p>
-			<p class="help-block">
-				{l s='"Available" is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.' d='Modules.Twizasolidarity.Admin'}
-			</p>
+			<details class="ts-details">
+				<summary>{l s='What « available » and « each » mean here' d='Modules.Twizasolidarity.Admin'}</summary>
+				<p class="help-block">
+					{l s='Prices come from PrestaShop, for one article, tax included. This module computes no price and no tax — it asks, and shows the answer.' d='Modules.Twizasolidarity.Admin'}
+				</p>
+				<p class="help-block">
+					{l s='"Available" is what the availability policy says may be sold today, not what is physically in the room. The difference is stock in quarantine, blocked, or past its date.' d='Modules.Twizasolidarity.Admin'}
+				</p>
+			</details>
 		{/if}
 
 		{* ── What the region makes, that this shelf does not hold ──
@@ -619,11 +628,12 @@
 		   cannot be promised at all. What the cashier can do is name the
 		   cooperative that makes it, which is the whole of what is true. *}
 		{if $ts_pos_region|@count > 0}
-			<div class="panel ts-pos-region">
-				<div class="panel-heading">
+			<details class="panel ts-pos-region ts-pos-fold">
+				<summary class="panel-heading">
 					<i class="icon-map-marker"></i>
 					{l s='Also made in this region' d='Modules.Twizasolidarity.Admin'}
-				</div>
+					<span class="badge">{$ts_pos_region|@count}</span>
+				</summary>
 				<p class="help-block">
 					{l s='Not on this shelf and not sellable here — the module hands over only what is in the room. What you can tell the customer is who makes it.' d='Modules.Twizasolidarity.Admin'}
 				</p>
@@ -645,15 +655,15 @@
 						{/foreach}
 					</tbody>
 				</table>
-			</div>
+			</details>
 		{/if}
 	</div>
 
-	<div class="panel">
-		<div class="panel-heading">
+	<details class="panel ts-pos-fold">
+		<summary class="panel-heading">
 			<i class="icon-list"></i> {l s='Sold at this counter' d='Modules.Twizasolidarity.Admin'}
 			<span class="badge">{$ts_pos_today.count|intval}</span> {l s='sold today' d='Modules.Twizasolidarity.Admin'}
-		</div>
+		</summary>
 
 		{if $ts_pos_recent|@count == 0}
 			<p class="alert alert-info">{l s='No counter sale has been recorded at this point yet.' d='Modules.Twizasolidarity.Admin'}</p>
@@ -718,7 +728,7 @@
 				{l s='"Value" is the order total, not a receipt. A sale is counted against a drawer only when one was open as it was rung — the drawer panel above says which of those two you are in.' d='Modules.Twizasolidarity.Admin'}
 			</p>
 		{/if}
-	</div>
+	</details>
 {/if}
 
 </div>

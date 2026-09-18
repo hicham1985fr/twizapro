@@ -11456,6 +11456,14 @@
         <source>The technical rule behind this screen (English)</source>
         <target>La règle technique derrière cet écran (en anglais)</target>
       </trans-unit>
+      <trans-unit id="c9738ddd89a1870f9d44cb626094355413b889f2" resname="A list booked at the kiosk">
+        <source>A list booked at the kiosk</source>
+        <target>Une liste réservée à la borne</target>
+      </trans-unit>
+      <trans-unit id="5cd23453c6d3e02a77c0caaefee969ff4fea92ee" resname="What « available » and « each » mean here">
+        <source>What « available » and « each » mean here</source>
+        <target>Ce que « disponible » et « l’unité » veulent dire ici</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
