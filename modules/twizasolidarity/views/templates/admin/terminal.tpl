@@ -267,6 +267,33 @@
 										<span class="ts-term-elsewhere">{l s='another region' d='Modules.Twizasolidarity.Admin'}</span>
 									{/if}
 								</div>
+
+								{* ── ORDER IT, ONLY IF SOMEBODY HAS ONE (D-T4) ──
+								   An approved offer means a cooperative CAN supply it, not
+								   that a unit exists. Twenty of the thirty-five a Casablanca
+								   cashier can point at exist nowhere, and a button on those
+								   would promise what nobody has.
+
+								   The tile is still an <article>: the FORM sits inside it and
+								   holds one named button, so what is tappable is the button
+								   and not the picture. The shelf's tiles are the opposite on
+								   purpose — there the whole tile sells, because a cashier is
+								   aiming at speed; here they are making a promise. *}
+								{if $line.orderable}
+									<form method="post" action="{$ts_form_action|escape:'html':'UTF-8'}"
+									      class="ts-term-order">
+										<input type="hidden" name="point" value="{$ts_point|intval}">
+										<input type="hidden" name="id_product" value="{$line.id_product|intval}">
+										<input type="hidden" name="id_product_attribute" value="0">
+										<button type="submit" name="submitTsTermPickup">
+											{l s='Order for collection' d='Modules.Twizasolidarity.Admin'}
+										</button>
+									</form>
+								{else}
+									<span class="ts-term-nowhere">
+										{l s='nobody has one yet' d='Modules.Twizasolidarity.Admin'}
+									</span>
+								{/if}
 							</article>
 						{/foreach}
 					</div>

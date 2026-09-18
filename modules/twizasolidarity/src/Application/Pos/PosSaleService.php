@@ -92,6 +92,7 @@ use Twiza\Solidarity\Application\Fulfillment\FulfillmentPlanningService;
 use Twiza\Solidarity\Application\Reservation\ReservationLifecycleService;
 use Twiza\Solidarity\Application\Reservation\ReservationService;
 use Twiza\Solidarity\Domain\Cart\CartContextStatus;
+use Twiza\Solidarity\Application\Availability\AvailabilityService;
 use Twiza\Solidarity\Domain\Cart\FulfillmentMode;
 use Twiza\Solidarity\Domain\Cart\FulfillmentPolicy;
 use Twiza\Solidarity\Domain\Cart\PlanToken;
@@ -155,6 +156,9 @@ final class PosSaleService
     /** @var TillSessionService */
     private $till;
 
+    /** @var AvailabilityService|null read-only, and only for T7 */
+    private $availability;
+
     public function __construct(
         ?CartPlanService $plans = null,
         ?OrderAttachmentService $attachments = null,
@@ -176,6 +180,24 @@ final class PosSaleService
         $this->contexts = new CartContextRepository();
         $this->access = $access ?: new SalesPointAccessService();
         $this->till = $till ?: new TillSessionService();
+    }
+
+    /**
+     * Availability, made only when a pickup order actually asks.
+     *
+     * Lazy and not a tenth constructor argument, for the reason
+     * `CartPlanService::deviceRegistry()` gives: every existing caller
+     * builds this service with the arguments it has, and a required one
+     * more would be a change to all of them for a dependency that only
+     * ONE of the four selling paths reaches.
+     */
+    private function availability(): AvailabilityService
+    {
+        if ($this->availability === null) {
+            $this->availability = new AvailabilityService();
+        }
+
+        return $this->availability;
     }
 
     /** @return string[] */
@@ -885,5 +907,255 @@ final class PosSaleService
     private static function refuse(string $step, string $message, array $trace): array
     {
         return ['ok' => false, 'step' => $step, 'message' => $message, 'trace' => $trace];
+    }
+    /* ═══════════════════ T7 · ORDERS COLLECTED LATER ═══════════════════ */
+
+    public const STEP_NOWHERE = 'nowhere';
+    public const STEP_PICKUP = 'pickup';
+
+    /**
+     * Order an article this counter does not hold, for collection later.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THIS IS THE SEVEN-STEP SALE, STOPPED AFTER FIVE.                  │
+     * │                                                                    │
+     * │  Order, reserve, attach, bind, plan — and then nothing. No          │
+     * │  handover, because the goods are in another town; no till, because │
+     * │  the customer pays when they collect (D-T5). A pickup order that   │
+     * │  took money today would be money in a drawer for goods nobody has  │
+     * │  moved yet.                                                        │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * ── THE TWO POINTS ARE NOT THE SAME POINT, AND TODAY IS THE DAY ──
+     *
+     * `PosSaleService::sell()` says of the counter sale: « at a counter they
+     * coincide; naming only one would still work today and break the day a
+     * second point exists » (ADR-093). Here they part:
+     *
+     *   pickup_sales_point_id  the shelf the units are TAKEN FROM
+     *   origin_sales_point_id  the counter where the customer asked
+     *
+     * Get them the wrong way round and the reservation holds stock on a
+     * shelf that never had any, while the shelf that does keeps offering it.
+     *
+     * ── ONLY WHAT EXISTS (D-T4) ──
+     *
+     * An approved offer means a cooperative CAN supply, not that a unit
+     * exists. Measured 2026-09-18: of 35 articles a Casablanca cashier can
+     * point at, 20 exist nowhere at all. Those are refused here by name, and
+     * the screen offers to record the customer's interest instead — a
+     * promise nobody can keep is worse than « we will ask them ».
+     *
+     * @param array{id_product: int, id_product_attribute: int, quantity: int} $line
+     *
+     * @return array<string, mixed>
+     */
+    public function orderForPickup(int $idSalesPoint, int $idEmployee, array $line): array
+    {
+        $trace = [];
+
+        $verdict = $this->access->authorize($idEmployee, $idSalesPoint,
+            SalesPointAuthorization::OPERATION_SELL);
+
+        if (!$verdict['allowed']) {
+            return self::refuse(self::STEP_AUTHORIZE,
+                'This employee may not take an order at that showroom.', $trace);
+        }
+
+        $quantity = max(1, (int) ($line['quantity'] ?? 1));
+        $holder = $this->shelfHolding((int) $line['id_product'], $quantity);
+        $trace['holder'] = $holder;
+
+        if ($holder < 1) {
+            /* Named, not generic: « nowhere » is the one refusal this screen
+               has an answer for, and the caller offers it. */
+            return self::refuse(self::STEP_NOWHERE,
+                'No showroom holds enough of that to promise it.', $trace);
+        }
+
+        $quote = $this->plans->quote([
+            'id_product' => (int) $line['id_product'],
+            'id_product_attribute' => (int) ($line['id_product_attribute'] ?? 0),
+            'quantity' => $quantity,
+            'sales_channel' => SalesChannel::POS_COUNTER,
+            'fulfillment_mode' => FulfillmentMode::STORE_PICKUP,
+            /* IMMEDIATE_ONLY still: the policy is about backordering, and
+               D-T4 says this orders only what already exists. */
+            'fulfillment_policy' => FulfillmentPolicy::IMMEDIATE_ONLY,
+            'pickup_sales_point_id' => $holder,
+            'origin_sales_point_id' => $idSalesPoint,
+        ]);
+
+        $trace['quote'] = $quote;
+
+        if (empty($quote['token'])) {
+            return self::refuse(self::STEP_QUOTE,
+                (string) ($quote['message'] ?? 'That article could not be quoted.'), $trace);
+        }
+
+        $token = (string) $quote['token'];
+        $context = $this->contexts->findByTokenHash(PlanToken::hash($token));
+
+        if ($context === null) {
+            return self::refuse(self::STEP_QUOTE, 'The quote went missing.', $trace);
+        }
+
+        $idContext = (int) $context['id_ts_cart_context'];
+        $lines = [[
+            'id_product' => (int) $line['id_product'],
+            'id_product_attribute' => (int) ($line['id_product_attribute'] ?? 0),
+            'quantity' => $quantity,
+        ]];
+
+        /* THE ORDER IS RUNG AT THE COUNTER THAT TOOK IT, not at the shelf
+           the goods come from: the customer asked here and collects here. */
+        $order = $this->counterCustomer->createOrder($lines, $idSalesPoint, $idEmployee, null);
+        $trace['order'] = $order;
+
+        if (empty($order['id_order'])) {
+            return self::refuse(self::STEP_ORDER,
+                (string) ($order['message'] ?? 'The order could not be created.'), $trace);
+        }
+
+        $reserved = $this->reservations->reserve($idContext, 'pickup:' . $order['id_order']);
+        $trace['reserve'] = $reserved;
+
+        if (empty($reserved['id_ts_stock_reservation'])) {
+            return self::refuse(self::STEP_RESERVE,
+                (string) ($reserved['message'] ?? 'The stock could not be held.'), $trace);
+        }
+
+        $attached = $this->attachments->attach($token, (int) $order['id_order'],
+            (int) $order['id_cart'], SalesChannel::POS_COUNTER);
+
+        $trace['attach'] = $attached;
+
+        if (empty($attached['id_ts_order_context'])) {
+            return self::refuse(self::STEP_ATTACH,
+                (string) ($attached['message'] ?? 'The order could not be attached to its quote.'), $trace);
+        }
+
+        $confirmed = $this->lifecycle->confirm($idContext,
+            (int) $attached['id_ts_order_context']);
+
+        $trace['confirm'] = $confirmed;
+
+        if (empty($confirmed['ok'])) {
+            return self::refuse(self::STEP_RESERVE,
+                (string) ($confirmed['message'] ?? 'The hold could not be bound to the order.'), $trace);
+        }
+
+        /* `FulfillmentType::forDeliveryMode()` reads the context's mode, so
+           this plans a STORE_PICKUP without being told to. The type is
+           declared, mapped and checked already — it had simply never been
+           created by anything. */
+        $planned = $this->planning->plan(
+            (int) $attached['id_ts_order_context'], 'employee', $idEmployee);
+
+        $trace['plan'] = $planned;
+
+        if (empty($planned['id_ts_order_fulfillment'])) {
+            return self::refuse(self::STEP_PLAN,
+                (string) ($planned['message'] ?? 'The order could not be planned.'), $trace);
+        }
+
+        /* AND IT STOPS HERE. Nothing consumed, nothing in the drawer. */
+        return [
+            'ok' => true,
+            'step' => self::STEP_PLAN,
+            'id_order' => (int) $order['id_order'],
+            'id_ts_order_fulfillment' => (int) $planned['id_ts_order_fulfillment'],
+            'held_at' => $holder,
+            'collect_at' => $idSalesPoint,
+            'message' => 'The order is placed and the goods are held.',
+            'trace' => $trace,
+        ];
+    }
+
+    /**
+     * Hand a held order over, and take the money now (D-T5).
+     *
+     * The mirror of `orderForPickup()`: that one stopped before the handover
+     * and the drawer, and this is the two of them. `ConsumptionTransition`
+     * has carried a PICKUP since P10 and nothing had ever used it.
+     *
+     * @param array<int, array<string, mixed>> $tenders
+     *
+     * @return array<string, mixed>
+     */
+    public function collectPickup(int $idFulfillment, int $idSalesPoint, int $idEmployee,
+        array $tenders = []): array
+    {
+        $trace = [];
+
+        $verdict = $this->access->authorize($idEmployee, $idSalesPoint,
+            SalesPointAuthorization::OPERATION_SELL);
+
+        if (!$verdict['allowed']) {
+            return self::refuse(self::STEP_AUTHORIZE,
+                'This employee may not hand an order over at that showroom.', $trace);
+        }
+
+        $consumed = $this->consumption->consume($idFulfillment,
+            ConsumptionTransition::PICKUP, 'employee', $idEmployee,
+            'Collected at sales point ' . $idSalesPoint . '.');
+
+        $trace['pickup'] = $consumed;
+
+        if (empty($consumed['ok'])) {
+            return self::refuse(self::STEP_PICKUP,
+                (string) ($consumed['message'] ?? 'The goods could not be handed over.'), $trace);
+        }
+
+        /* THE DRAWER, AFTER THE GOODS HAVE GONE — the same order the counter
+           sale obeys. A till that refuses does not un-hand the goods; it
+           means this sale is not counted, which is legal (D-2) and said. */
+        $idOrder = (int) ($consumed['id_order'] ?? 0);
+        $trace['till'] = $idOrder > 0
+            ? $this->till->recordSale($idSalesPoint, $idOrder, $idEmployee, $tenders)
+            : null;
+
+        return [
+            'ok' => true,
+            'step' => self::STEP_PICKUP,
+            'id_order' => $idOrder,
+            'counted' => is_array($trace['till']) && !empty($trace['till']['ok']),
+            'message' => 'The order was collected.',
+            'trace' => $trace,
+        ];
+    }
+
+    /**
+     * Which shelf holds enough of an article to promise it.
+     *
+     * The most, then the lowest id — deterministic, because two cashiers
+     * asking the same question a second apart must be sent to the same
+     * shelf or they will both promise the last jar.
+     *
+     * Not a policy class: there is exactly one rule and it is this sentence.
+     * When it grows a second — nearest town, oldest stock, fairest to a
+     * cooperative — it becomes one.
+     */
+    private function shelfHolding(int $idProduct, int $quantity): int
+    {
+        $best = 0;
+        $most = 0;
+
+        foreach ($this->availability()->salesPointSummary($idProduct) as $row) {
+            $sellable = (int) ($row['sellable'] ?? 0);
+
+            if ($sellable < $quantity) {
+                continue;
+            }
+
+            $point = (int) ($row['id_ts_sales_point'] ?? 0);
+
+            if ($sellable > $most || ($sellable === $most && $point < $best)) {
+                $most = $sellable;
+                $best = $point;
+            }
+        }
+
+        return $best;
     }
 }

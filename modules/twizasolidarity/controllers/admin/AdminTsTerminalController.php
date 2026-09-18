@@ -169,7 +169,8 @@ class AdminTsTerminalController extends ModuleAdminController
     {
         $actions = ['submitTsTermAdd', 'submitTsTermQuantity',
             'submitTsTermRemove', 'submitTsTermClear', 'submitTsTermSell',
-            'submitTsTermTillOpen', 'submitTsTermTillClose'];
+            'submitTsTermTillOpen', 'submitTsTermTillClose',
+            'submitTsTermPickup'];
         $acting = false;
 
         foreach ($actions as $action) {
@@ -204,6 +205,8 @@ class AdminTsTerminalController extends ModuleAdminController
             $this->openTill();
         } elseif (Tools::isSubmit('submitTsTermTillClose')) {
             $this->closeTill();
+        } elseif (Tools::isSubmit('submitTsTermPickup')) {
+            $this->orderForPickup();
         } else {
             $this->clearBasket();
         }
@@ -886,6 +889,18 @@ class AdminTsTerminalController extends ModuleAdminController
         }
 
         $covers = $this->pos->coverImagesFor(array_column($rows, 'id_product'), $idLang);
+
+        /* ── WHO ACTUALLY HAS ONE (D-T4) ──
+           An approved offer means a cooperative CAN supply, not that a
+           unit exists: of the 35 articles a Casablanca cashier can point
+           at, 20 exist nowhere at all. ONE read for the whole grid —
+           `summariseProducts` with no point means every point — because
+           asking per tile would be sixty reads before the first one
+           appeared, which is the lesson `coverImagesFor` already
+           carries. */
+        $held = $this->availability->summariseProducts(
+            array_column($rows, 'id_product'), 0);
+
         $out = [];
 
         foreach ($rows as $row) {
@@ -902,6 +917,11 @@ class AdminTsTerminalController extends ModuleAdminController
                    grid every row would carry the same one. */
                 'elsewhere' => $scope === self::SCOPE_COUNTRY
                     && (int) $row['id_ts_geo_region'] !== $this->regionOf($idSalesPoint),
+                /* Orderable means SOMEBODY HAS ONE, not that this counter
+                   does. The one that does is chosen by the service, which
+                   is where that rule belongs — a screen picking a shelf
+                   would be a second rule able to disagree with it. */
+                'orderable' => (int) ($held[$id]['sellable'] ?? 0) > 0,
             ];
         }
 
@@ -956,4 +976,42 @@ class AdminTsTerminalController extends ModuleAdminController
 
         return $found;
     }
+    /**
+     * Order an article this room does not hold (T7, D-T2).
+     *
+     * NOTHING IS DECIDED HERE. `PosSaleService::orderForPickup()` finds
+     * the shelf that holds it, refuses when none does, reserves, orders
+     * and plans — and stops before the handover and the drawer, because
+     * the customer pays on collection (D-T5).
+     *
+     * The refusal that matters is `nowhere`: it is the one this screen
+     * has an answer for, and it says it in the cashier's own words
+     * instead of the service's.
+     */
+    private function orderForPickup(): void
+    {
+        $result = (new PosSaleService())->orderForPickup(
+            (int) Tools::getValue('point'),
+            $this->employeeId(),
+            [
+                'id_product' => (int) Tools::getValue('id_product'),
+                'id_product_attribute' => (int) Tools::getValue('id_product_attribute'),
+                'quantity' => 1,
+            ]
+        );
+
+        if (empty($result['ok'])) {
+            $this->errors[] = (string) $result['step'] === PosSaleService::STEP_NOWHERE
+                ? $this->module->t('No showroom has one to send. Ask the cooperative instead.')
+                : $this->module->t((string) ($result['message'] ?? 'That order could not be placed.'));
+
+            return;
+        }
+
+        $this->confirmations[] = sprintf(
+            $this->module->t('Order %1$s placed. The goods are held and will be collected here — nothing is paid until then.'),
+            (string) $result['id_order']
+        );
+    }
+
 }

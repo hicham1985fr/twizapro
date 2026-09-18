@@ -140,7 +140,7 @@ question louder, not quieter.
 | T4 | The tender pad, and completing a sale without a reload | T3 | built |
 | T5 | The isolated print port, and the receipt through it | T4 | **built** |
 | T6 | The regional and national grids, browse-only | T2 | **built** |
-| T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 | — |
+| T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 | **placing built** |
 | T8 | The local agent: ESC/POS printing and the drawer kick (D-T1) | T5 | — |
 
 T1–T5 make a terminal that sells what is on its own shelf, which is the whole
@@ -227,6 +227,76 @@ inline anyway.
 
 Test 940 reads the tile itself and fails if it grows a form, a button or a
 price. Verified by giving it one.
+
+---
+
+## 6d. T7 as built, 2026-09-18
+
+Two owner decisions were taken first, because the measurement forced them:
+
+**D-T4 · only what exists.** Of the 35 articles a Casablanca cashier can point
+at, **15 exist somewhere and 20 exist nowhere at all** — an approved offer
+means a cooperative CAN supply, not that a unit is on any shelf. Only the 15
+may be ordered. The other 20 say « nobody has one yet ».
+
+**D-T5 · the customer pays on collection.** Nothing enters the drawer when the
+order is placed.
+
+### The seven-step sale, stopped after five
+
+`orderForPickup()` is `complete()` without its last two steps: order, reserve,
+attach, bind, plan — and then nothing. No handover, because the goods are in
+another town; no till, because of D-T5. `collectPickup()` is the two missing
+steps, and it is the first thing in this module's life to use
+`ConsumptionTransition::PICKUP`, which had been declared and mapped since P10.
+
+**The whole lifecycle already existed and had never been created by anything.**
+`FulfillmentType::forDeliveryMode()` maps `store_pickup` → `STORE_PICKUP`, the
+planner reads the context's mode, `FulfillmentStatus::PLANNED` was waiting.
+T7 is orchestration, not machinery.
+
+### ADR-093's day arrived
+
+`PosSaleService::sell()` says of the counter sale: « at a counter they
+coincide; naming only one would still work today and break the day a second
+point exists ». Here they part:
+
+    pickup_sales_point_id  = 273   the shelf the units are TAKEN FROM
+    origin_sales_point_id  = 274   the counter where the customer asked
+
+Backwards, and the reservation holds stock on a shelf that never had any while
+the shelf that does keeps offering it.
+
+Driven end to end: order 5813 placed at Casablanca for goods in Marrakech —
+fulfilment `store_pickup`/`planned`, **Marrakech still holding 25 of 25, zero
+till movements, zero stock movements, one unit reserved**. Then collected:
+Marrakech 24, one movement, status `completed`.
+
+### What T7 does NOT include
+
+1. **No collection screen.** `collectPickup()` works and is proven, but nothing
+   lists the orders waiting at a showroom. Placing is on the terminal;
+   collecting is not yet.
+2. **Nothing moves the goods.** The order holds stock at Marrakech and the
+   customer collects at Casablanca. Somebody must transfer it through the
+   dispatch/receiving path, which exists and is not wired to this.
+3. **No record of interest** for the 20 that exist nowhere. The screen says so
+   honestly and remembers nothing, which is half of D-T4.
+
+### Guards
+
+Test 941 reads `orderForPickup()`'s own body and fails if it grows a
+`consume()` or a `recordSale()` — both are one line away for anybody copying
+`complete()`, and money in a till for goods nobody has moved is exactly what
+D-T5 exists to prevent.
+
+Two standing guards caught this work and both were right to. Test 919 asserted
+« exactly 3 counter entry points ask for authorization » and broke on two new
+doors that DO ask — a guard failing on correct code teaches whoever meets it to
+edit the number, so it now derives the doors from the class instead, and covers
+five where it covered three. Test 940 forbade every button on a browse tile,
+which was right while ordering did not exist; the ban is now on the BASKET,
+which is where D-T2 always drew the line.
 
 ---
 

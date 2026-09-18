@@ -37670,9 +37670,59 @@ function (TestRunner $r) use ($moduleDir) {
     $code = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Application/Pos/PosSaleService.php'));
 
-    $asks = preg_match_all('/authorize\(\s*\$idEmployee,\s*\$idSalesPoint,\s*\R?\s*SalesPointAuthorization::OPERATION_SELL\s*\)/', $code);
+    /* ── DERIVED, NOT COUNTED ──
+       This asserted « exactly 3 » and broke the day T7 added two more
+       doors that DO ask — a guard failing on correct code, which teaches
+       whoever meets it to edit the number. The rule was never three: it
+       is that a method which rings an order or moves goods asks first.
+       Read the doors out of the class instead, so a sixth one is covered
+       the moment it is written. */
+    $doors = [];
 
-    $r->assertSame(3, $asks, 'all three counter entry points ask for authorization');
+    if (preg_match_all('/\n    (public|private|protected) function ([a-zA-Z]+)\(/',
+        $code, $found, PREG_OFFSET_CAPTURE)) {
+        foreach ($found[2] as $index => $hit) {
+            $start = $found[0][$index][1];
+            $stop = $index + 1 < count($found[0])
+                ? $found[0][$index + 1][1] : strlen($code);
+
+            /* A PRIVATE method is not a door: its callers are the doors,
+               and `complete()` is exactly that — it rings and it moves,
+               and every public method that reaches it has already asked. */
+            if ($found[1][$index][0] !== 'public') {
+                continue;
+            }
+
+            $doors[$hit[0]] = substr($code, $start, $stop - $start);
+        }
+    }
+
+    $r->assert(count($doors) > 4, 'the class has public methods to read ('
+        . count($doors) . ')');
+
+    $gated = 0;
+
+    foreach ($doors as $name => $body) {
+        /* A door either rings and moves itself, or reaches the private
+           `complete()` that does. Without the third clause this guard was
+           WEAKER than the count it replaced: sell(), sellBasket() and
+           sellList() all delegate, so none of them would have been read. */
+        $acts = strpos($body, 'createOrder(') !== false
+            || strpos($body, '->consume(') !== false
+            || strpos($body, '$this->complete(') !== false;
+
+        if (!$acts) {
+            continue;
+        }
+
+        $gated += 1;
+
+        $r->assert(strpos($body, 'SalesPointAuthorization::OPERATION_SELL') !== false,
+            $name . '() rings or moves, so it asks for authorization first');
+    }
+
+    $r->assert($gated > 0,
+        'and at least one door was actually examined — an empty loop proves nothing');
 
     /* ── THE FOURTH DOOR, AND WHY IT IS NOT GATED ──
        `addToBasket()` is the fourth caller of `pointMaySellInStore()` and
@@ -39802,12 +39852,23 @@ function (TestRunner $r) use ($moduleDir) {
 
     $tile = substr($markup, (int) $at, (int) $end - (int) $at);
 
-    $r->assert(strpos($tile, '<form') === false,
-        'the browse tile posts nothing');
+    /* ── AND THE RULE MOVED WHEN T7 ARRIVED ──
+       This said « no form, no button of any kind », which was right
+       while ordering did not exist. D-T2 always drew the line where it
+       still is: a browse tile may not be SOLD — that would hand over
+       what is not in the room — and may now be ORDERED, which is the
+       different act the decision named. So the ban is on the basket,
+       not on buttons. */
     $r->assert(strpos($tile, 'submitTsTermAdd') === false,
-        'and carries no add button');
-    $r->assert(strpos($tile, '<button') === false,
-        'and no button at all');
+        'the browse tile cannot be rung into a basket');
+    $r->assert(strpos($tile, 'submitTsTermSell') === false,
+        'and cannot be sold');
+
+    $buttons = preg_match_all('/name="(submitTs[A-Za-z]+)"/', $tile, $named);
+    $allowed = array_diff(array_unique($named[1] ?? []), ['submitTsTermPickup']);
+
+    $r->assertSame([], array_values($allowed),
+        'and the only action it offers is ordering one for collection');
 
     /* ── 2. AND IT SHOWS NO PRICE ──
        A price invites the cashier to quote it, and quoting a price for
@@ -39847,6 +39908,72 @@ function (TestRunner $r) use ($moduleDir) {
        tomorrow for the same jar. */
     $r->assert(strpos($controller, '$onShelf') !== false,
         'the browse grids exclude what the room already holds');
+});$r->test('941. POS-TERMINAL T7: an order held, and not a dirham taken for it',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE SEVEN-STEP SALE, STOPPED AFTER FIVE.                        │
+       │                                                                  │
+       │  D-T5: the customer pays when they collect. So a pickup order    │
+       │  must NOT consume stock and must NOT touch the drawer — money in │
+       │  a till for goods nobody has moved is the thing this decision    │
+       │  exists to prevent. Both are one line away from being added back │
+       │  by anybody copying `complete()`, and nothing else would notice. │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/PosSaleService.php'));
+
+    $at = strpos($source, 'function orderForPickup(');
+    $r->assert($at !== false, 'the service can order for collection');
+
+    $end = strpos($source, 'function collectPickup(', (int) $at);
+    $r->assert($end !== false, 'and can hand one over afterwards');
+
+    $placing = substr($source, (int) $at, (int) $end - (int) $at);
+
+    /* ── 1. IT STOPS BEFORE THE HANDOVER AND THE DRAWER ── */
+    $r->assert(strpos($placing, '->consume(') === false,
+        'placing an order moves no stock');
+    $r->assert(strpos($placing, 'recordSale(') === false,
+        'and puts nothing in the drawer');
+
+    /* ── 2. AND THE COLLECTION IS WHERE BOTH HAPPEN ── */
+    $collecting = substr($source, (int) $end);
+
+    $r->assert(strpos($collecting, 'ConsumptionTransition::PICKUP') !== false,
+        'collecting consumes through the PICKUP transition');
+    $r->assert(strpos($collecting, 'recordSale(') !== false,
+        'and takes the money then');
+
+    /* ── 3. THE TWO POINTS ARE NOT THE SAME POINT ──
+       ADR-093 said « naming only one would still work today and break the
+       day a second point exists ». This is that day: get them the wrong way
+       round and the reservation holds stock on a shelf that never had any. */
+    $r->assert(strpos($placing, "'pickup_sales_point_id' => \$holder") !== false,
+        'the goods are taken from the shelf that holds them');
+    $r->assert(strpos($placing, "'origin_sales_point_id' => \$idSalesPoint") !== false,
+        'and the sale is recorded at the counter that took it');
+    $r->assert(strpos($placing, 'FulfillmentMode::STORE_PICKUP') !== false,
+        'and the context says it is a pickup');
+
+    /* ── 4. ONLY WHAT EXISTS (D-T4) ── */
+    $r->assert(strpos($placing, 'STEP_NOWHERE') !== false,
+        'an article nobody holds is refused by its own name');
+
+    /* ── 5. AND THE SCREEN OFFERS THE BUTTON ONLY THEN ── */
+    $markup = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+
+    $r->assert(strpos($markup, '{if $line.orderable}') !== false,
+        'the tile asks whether anybody has one before offering to order it');
+    $r->assert(strpos($markup, 'submitTsTermPickup') !== false,
+        'and names the action when somebody does');
+
+    /* The button must live INSIDE the orderable branch, not beside it. */
+    $branch = strpos($markup, '{if $line.orderable}');
+    $elseAt = strpos($markup, '{else}', (int) $branch);
+    $buttonAt = strpos($markup, 'submitTsTermPickup', (int) $branch);
+
+    $r->assert($buttonAt !== false && $elseAt !== false && $buttonAt < $elseAt,
+        'and the button is inside that branch, not after it');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(

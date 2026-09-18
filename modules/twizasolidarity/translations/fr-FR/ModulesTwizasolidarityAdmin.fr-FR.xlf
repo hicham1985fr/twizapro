@@ -11520,6 +11520,22 @@
         <source>another region</source>
         <target>autre région</target>
       </trans-unit>
+      <trans-unit id="1fddbdb71e19786da98c527eee0d405377acaf55" resname="Order for collection">
+        <source>Order for collection</source>
+        <target>Commander à retirer</target>
+      </trans-unit>
+      <trans-unit id="268e1b4b168404d5b4519757326c0b23bbb48388" resname="nobody has one yet">
+        <source>nobody has one yet</source>
+        <target>personne n’en a encore</target>
+      </trans-unit>
+      <trans-unit id="b4c0d0a494d47c6139db0ff1685221e161049f5d" resname="No showroom has one to send. Ask the cooperative instead.">
+        <source>No showroom has one to send. Ask the cooperative instead.</source>
+        <target>Aucun showroom n’en a un à envoyer. Demandez plutôt à la coopérative.</target>
+      </trans-unit>
+      <trans-unit id="982a17e6fe709ff28eab3dc6adfc7e47c604e0e3" resname="Order %1$s placed. The goods are held and will be collected here — nothing is paid until then.">
+        <source>Order %1$s placed. The goods are held and will be collected here — nothing is paid until then.</source>
+        <target>Commande %1$s enregistrée. La marchandise est réservée et sera retirée ici — rien n’est payé avant.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

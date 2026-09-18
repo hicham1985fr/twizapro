@@ -728,3 +728,37 @@
 	font-size: 11px;
 	font-weight: 700;
 }
+
+/* ── T7: ordering what the room does not hold ────────────────────────
+   The shelf's tile IS the button because a cashier is aiming at speed.
+   This one is not: ordering is a promise, and a promise deserves a
+   deliberate press rather than a tile that fires when a sleeve brushes
+   it. So the button is its own target, still 44px. */
+
+.ts-terminal .ts-term-order {
+	margin: 0;
+	padding: 0 10px 10px;
+}
+
+.ts-terminal .ts-term-order button {
+	width: 100%;
+	min-height: 44px;
+	border: 1px solid var(--t-accent);
+	border-radius: 6px;
+	background: #fff;
+	color: var(--t-warn);
+	font-size: 14px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.ts-terminal .ts-term-order button:hover { background: rgba(240, 144, 28, .1); }
+
+/* And the ones nobody has say so where the button would have been, so
+   the two cases read as two cases and not as a missing control. */
+.ts-terminal .ts-term-nowhere {
+	display: block;
+	padding: 0 10px 12px;
+	color: var(--t-dim);
+	font-size: 12px;
+}
