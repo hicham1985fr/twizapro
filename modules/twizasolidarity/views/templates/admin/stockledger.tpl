@@ -24,7 +24,7 @@
 
   <form method="get" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-filters">
     <input type="hidden" name="controller" value="AdminTsStockLedger" />
-    <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+    <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
 
     <input type="text" class="form-control" name="ts_search" placeholder="{l s='Batch, lot, offer or product' d='Modules.Twizasolidarity.Admin'}"
            value="{$ts_filters.search|escape:'html':'UTF-8'}" />
@@ -335,7 +335,7 @@
 
   <form method="get" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-filters">
     <input type="hidden" name="controller" value="AdminTsStockLedger" />
-    <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+    <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
 
     <input type="number" min="1" class="form-control" name="ts_av_product" required
            value="{$smarty.get.ts_av_product|intval}"

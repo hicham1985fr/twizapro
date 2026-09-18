@@ -144,7 +144,7 @@
        now, which is how the offers screen has always done it. *}
     <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filter-form">
       <input type="hidden" name="controller" value="AdminTsGeography" />
-      <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+      <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
       <label>{l s='Filter by region' d='Modules.Twizasolidarity.Admin'}</label>
       <select name="filter_region" class="form-control ts-inline-select" onchange="this.form.submit();">
         <option value="0">{l s='All regions' d='Modules.Twizasolidarity.Admin'}</option>
@@ -274,7 +274,7 @@
        scrolling sixty thousand pixels. *}
     <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filters">
       <input type="hidden" name="controller" value="AdminTsGeography" />
-      <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+      <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
       <input type="hidden" name="filter_region" value="{$ts_filter_region|intval}" />
       <input type="hidden" name="filter_province" value="{$ts_filter_province|intval}" />
 

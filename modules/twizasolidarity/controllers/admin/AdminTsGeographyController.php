@@ -556,6 +556,12 @@ class AdminTsGeographyController extends ModuleAdminController
         }
 
         $this->context->smarty->assign([
+            /* THE CONTROLLER'S OWN TOKEN, never `$smarty.get.token`.
+               A GET form must carry it as a field, and the request's echo
+               of it is EMPTY whenever the page was not reached with one in
+               the URL — which posts an empty token and drops the employee
+               on the invalid-token page. */
+            'ts_token' => $this->token,
             'ts_languages' => $languages,
             'ts_default_lang' => $this->defaultLangId,
             'ts_regions' => $regions,

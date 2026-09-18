@@ -27,7 +27,7 @@
 
   <form method="get" action="{$ts_link|escape:'html':'UTF-8'}" class="form-inline ts-filters">
     <input type="hidden" name="controller" value="AdminTsReceiving" />
-    <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+    <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
 
     <input type="text" class="form-control" name="ts_search"
            placeholder="{l s='Code, external reference or cooperative' d='Modules.Twizasolidarity.Admin'}"

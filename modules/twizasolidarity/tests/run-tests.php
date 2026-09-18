@@ -39399,6 +39399,35 @@ function (TestRunner $r) use ($moduleDir) {
         'the bar links to the url the navigation built');
     $r->assert(strpos($partial, '$screen.current') !== false,
         'and the screen you are on is not a link to itself');
+});$r->test('934. No form carries the request\'s echo of the token',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  `terminal.tpl` CARRIES A THREE-LINE COMMENT WARNING ABOUT THIS, │
+       │  AND SEVEN FORMS WERE DOING IT ANYWAY.                           │
+       │                                                                  │
+       │  A GET form's action query string is discarded by the browser,   │
+       │  so the admin token has to travel as a field. `$smarty.get.token`│
+       │  is the REQUEST's echo of it, and it is empty whenever the page  │
+       │  was not reached with one in the URL — so the filter posts an    │
+       │  empty token and drops the employee on the invalid-token page.   │
+       │  `AdminTsPos` learned that by logging one out.                   │
+       │                                                                  │
+       │  The controller's own `$this->token` is always right. The check  │
+       │  is blunt on purpose: there is no correct use of the request's   │
+       │  echo here, so it needs no exceptions and grows none.            │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $templates = glob($moduleDir . '/views/templates/admin/*.tpl');
+
+    $r->assert(count($templates) > 10,
+        'there are templates to scan (the glob is not empty)');
+
+    foreach ($templates as $file) {
+        $markup = (string) file_get_contents($file);
+
+        /* A COMMENT naming it is what fixed this; only a VALUE is the bug. */
+        $r->assert(strpos($markup, "value=\"{\$smarty.get.token") === false,
+            basename($file) . ' carries the controller\'s token, not the request\'s');
+    }
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(

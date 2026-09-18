@@ -195,7 +195,7 @@
        and never a person's name, because granting must stay deliberate. *}
     <form method="get" action="{$ts_form_action|escape:'html':'UTF-8'}" class="ts-filters">
       <input type="hidden" name="controller" value="AdminTsCooperativeUsers" />
-      <input type="hidden" name="token" value="{$smarty.get.token|escape:'html':'UTF-8'}" />
+      <input type="hidden" name="token" value="{$ts_token|escape:'html':'UTF-8'}" />
 
       <input type="text" class="form-control" name="filter_cooperative"
              placeholder="{l s='Cooperative code or name' d='Modules.Twizasolidarity.Admin'}"
