@@ -148,6 +148,25 @@ class AdminTsTerminalController extends ModuleAdminController
 
            T8 replaces THIS LINE, and nothing else: its agent script claims
            the port before this file runs, and this file stands down. */
+        /* ── THE AGENT, ONLY WHERE ONE IS INSTALLED (T8) ──
+           `TS_POS_PRINT_AGENT` is off by default and is off on this
+           installation, which has no printer and no drawer. A shop that
+           has both turns it on, and `print-agent.js` claims the port
+           before the browser fallback runs — the whole of D-T1 being
+           reversible, and not one line of the terminal changes.
+
+           NOT LOADED UNCONDITIONALLY, deliberately: this file makes the
+           only browser request in the module, and shipping an unverified
+           one to every counter that has no agent to answer it would be
+           asking every shop to pay for hardware none of them has yet.
+
+           See docs/POS_PRINT_AGENT.md for the protocol, and for the one
+           part of T8 that is NOT solved: how an agent reads a receipt
+           that sits behind an admin login. */
+        if ((bool) Configuration::get('TS_POS_PRINT_AGENT')) {
+            $this->addJS($this->module->assetUri('views/js/print-agent.js'));
+        }
+
         $this->addJS($this->module->assetUri('views/js/print-port.js'));
         $this->addJS($this->module->assetUri('views/js/terminal.js'));
     }

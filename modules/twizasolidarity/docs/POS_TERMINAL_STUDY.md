@@ -141,7 +141,7 @@ question louder, not quieter.
 | T5 | The isolated print port, and the receipt through it | T4 | **built** |
 | T6 | The regional and national grids, browse-only | T2 | **built** |
 | T7 | Pickup orders from T6 (D-T2), through `STORE_PICKUP` | T6, T4 | **built** |
-| T8 | The local agent: ESC/POS printing and the drawer kick (D-T1) | T5 | — |
+| T8 | The local agent: ESC/POS printing and the drawer kick (D-T1) | T5 | **module half built; hardware untested** |
 
 T1–T5 make a terminal that sells what is on its own shelf, which is the whole
 of what a showroom does most of the time. T6–T7 add the sentence « we do not
@@ -351,6 +351,62 @@ edit the number, so it now derives the doors from the class instead, and covers
 five where it covered three. Test 940 forbade every button on a browse tile,
 which was right while ordering did not exist; the ban is now on the BASKET,
 which is where D-T2 always drew the line.
+
+---
+
+## 6e. T8 as far as it can go without hardware, 2026-09-20
+
+**The finding that shaped it.** ESC/POS text mode cannot print Arabic: it
+writes left to right from a codepage, shapes no letters into their joining
+forms, and reorders no bidirectional line. CP1256 or CP864 produce isolated
+letters in the wrong order. Every receipt here carries Arabic — the
+showroom's own name is «معرض تويزا — الدار البيضاء» — beside French product
+names and Latin figures.
+
+So the agent is handed the receipt's **URL**, renders it as a browser would,
+and sends a **raster** (`GS v 0`). The shaping is then the renderer's
+problem, and the renderer already solved it. The cost is a bigger agent; the
+alternative is a receipt no customer can read.
+
+**The contract grew one method.** `kick()`, and the browser port answers it
+`false` — always, immediately, without throwing. A browser cannot open a cash
+drawer, and answering true would leave somebody waiting for one that was
+never going to move.
+
+**`print-agent.js` claims the port before `print-port.js` runs**, and the
+fallback stands down by the check it has carried since T5. That check was
+written for this file and this is the file arriving. Not one line of the
+terminal changes, and deleting the agent puts the print dialog back.
+
+**It is not loaded by default.** `TS_POS_PRINT_AGENT` is off, and off here.
+This is the only file in the module that makes a browser request; shipping an
+unverified one to every counter with no agent to answer it would ask every
+shop to pay for hardware none of them has.
+
+**The loopback is pinned and tested.** `127.0.0.1:9109` is the only host the
+file names, and test 944 fails if a second one appears: a print port that
+could be pointed at a host on the internet is a receipt leaving the shop.
+
+### Verified here, with no printer
+
+Both files driven in one fake browser, in the order the page loads them: the
+agent claims the port, the fallback stands down, `send()` answers false in
+1 ms when nothing is listening, an agent answering 200 is believed, an agent
+answering anything else is NOT, and the browser port's `kick()` is false.
+
+### Not verified, and it cannot be
+
+No ESC/POS byte has reached a printer. The raster width, the cut and the
+drawer pin are unverified. **Test the Arabic shaping on a real receipt before
+committing to a printer model** — it is the one thing that could make a
+bought printer useless.
+
+### The part of T8 that is NOT solved
+
+The receipt sits behind an admin login, so an agent fetching it needs either
+a copy of the session cookie or a credential of its own — **and that is a
+credential sitting on a counter machine**. `docs/POS_PRINT_AGENT.md` names it
+as the real work left. The rest is mechanical.
 
 ---
 

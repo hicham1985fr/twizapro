@@ -20,6 +20,7 @@
  *
  *   window.tsPrintPort.name            a short word naming the carrier
  *   window.tsPrintPort.send(receipt)   returns a Promise of a boolean
+ *   window.tsPrintPort.kick()          returns a Promise of a boolean
  *
  *   receipt = { url: string, id_order: number }
  *
@@ -59,6 +60,24 @@
 		 * @param {{url: string, id_order: number}} receipt
 		 * @returns {Promise<boolean>} true only if a window actually opened
 		 */
+		/**
+		 * Open the cash drawer. A BROWSER CANNOT.
+		 *
+		 * Not over USB, not over serial. The drawer opens from the
+		 * printer's kick-out port, and reaching that port needs software
+		 * running on the counter's own machine — which is T8's agent.
+		 *
+		 * FALSE, IMMEDIATELY, AND NOT A THROW. The caller reads false as
+		 * « turn the key yourself », which is what the cashier must do.
+		 * A promise that resolved true here would have somebody waiting
+		 * for a drawer that was never going to move.
+		 *
+		 * @returns {Promise<boolean>} always false
+		 */
+		kick: function () {
+			return Promise.resolve(false);
+		},
+
 		send: function (receipt) {
 			return new Promise(function (resolve) {
 				if (!receipt || typeof receipt.url !== 'string' || receipt.url === '') {

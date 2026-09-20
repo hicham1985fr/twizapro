@@ -40106,6 +40106,79 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(strpos($markup, 'nothing here moves it') !== false,
         'and the sentence says plainly that it moves nothing');
+});$r->test('944. POS-TERMINAL T8: the agent reaches the loopback and nowhere else',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  A PRINT PORT THAT COULD BE POINTED AT A HOST ON THE INTERNET    │
+       │  IS A RECEIPT LEAVING THE SHOP.                                  │
+       │                                                                  │
+       │  `print-agent.js` is the ONLY file in this module that makes a   │
+       │  request from the browser. This installation sends nothing       │
+       │  outward, and the one exception must stay pinned to the machine  │
+       │  the cashier is standing at.                                     │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $agent = (string) file_get_contents($moduleDir . '/views/js/print-agent.js');
+    $browser = (string) file_get_contents($moduleDir . '/views/js/print-port.js');
+
+    /* ── 1. THE LOOPBACK, AND ONLY IT ── */
+    $r->assert(strpos($agent, "'http://127.0.0.1:9109'") !== false,
+        'the agent address is the loopback, written out');
+
+    preg_match_all('#https?://([a-zA-Z0-9._-]+)#', $agent, $hosts);
+    $reached = array_values(array_unique($hosts[1] ?? []));
+
+    $r->assertSame(['127.0.0.1'], $reached,
+        'and it is the only host the file names');
+
+    /* ── 2. IT ANSWERS FALSE, IT DOES NOT THROW ──
+       A caller that must catch an exception to learn it should fall back
+       will one day forget to, and then the cashier gets no paper and no
+       message. Same rule the browser port obeys. */
+    $r->assert(strpos($agent, 'catch(function () {') !== false
+        || strpos($agent, '.catch(') !== false,
+        'a refused connection is an answer, not an accident');
+    $r->assert(strpos($agent, 'finish(response.ok === true)') !== false,
+        'and only a 200 counts as the job being taken');
+
+    /* ── 3. IT CLAIMS THE PORT, AND THE FALLBACK STANDS DOWN ── */
+    $r->assert(strpos($agent, 'window.tsPrintPort = {') !== false,
+        'the agent claims the port');
+    $r->assert(strpos($browser, "if (window.tsPrintPort && typeof window.tsPrintPort.send === 'function')") !== false,
+        'and the browser fallback still stands down for it');
+
+    /* ── 4. THE CONTRACT GREW A KICK, AND THE BROWSER REFUSES IT ──
+       A browser cannot open a drawer. Answering true would leave somebody
+       waiting for one that was never going to move. */
+    $r->assert(strpos($agent, 'kick: function') !== false,
+        'the agent offers to open the drawer');
+    $r->assert(strpos($browser, 'kick: function') !== false,
+        'and the browser port answers the same call');
+    $r->assert(strpos($browser, 'return Promise.resolve(false);') !== false,
+        'with false, because a browser cannot open a drawer');
+
+    /* ── 5. AND IT IS NOT LOADED WHERE THERE IS NO AGENT ──
+       Shipping an unverified network request to every counter that has no
+       agent to answer it asks every shop to pay for hardware none of them
+       has. */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsTerminalController.php'));
+
+    $r->assert(strpos($controller, "Configuration::get('TS_POS_PRINT_AGENT')") !== false,
+        'the agent is loaded behind a setting');
+
+    $agentAt = strpos($controller, 'print-agent.js');
+    $portAt = strpos($controller, 'print-port.js');
+
+    $r->assert($agentAt !== false && $portAt !== false && $agentAt < $portAt,
+        'and when it is loaded it comes first, or it would claim nothing');
+
+    /* ── 6. THE PROTOCOL IS WRITTEN DOWN, INCLUDING WHAT IS NOT SOLVED ── */
+    $doc = (string) file_get_contents($moduleDir . '/docs/POS_PRINT_AGENT.md');
+
+    $r->assert(strpos($doc, 'cannot print Arabic') !== false,
+        'the doc records why the agent is handed a URL and not text');
+    $r->assert(strpos($doc, 'behind an admin login') !== false,
+        'and names the part of T8 that is not solved');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
