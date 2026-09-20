@@ -702,3 +702,35 @@
 	outline: 2px solid #f0901c;
 	outline-offset: -2px;
 }
+
+/* ── the move nobody has made yet ────────────────────────────────────
+   A pickup order holds stock in one showroom for a customer waiting in
+   another. ADR-060 refuses to write a cross-point transfer, because
+   the goods are on a lorry belonging to neither — so this is a
+   SENTENCE, not a movement, and it is coloured like the warnings that
+   ask a person to do something rather than like a state. */
+
+.ts-admin .ts-move-owed {
+	display: inline-block;
+	padding: 1px 8px;
+	border-radius: 10px;
+	background: rgba(240, 144, 28, .16);
+	color: #b5651d;
+	font-weight: 700;
+	/* A code is Latin inside an RTL page. */
+	direction: ltr;
+	unicode-bidi: embed;
+}
+
+.ts-admin .ts-move-done {
+	color: #9aa9b1;
+	direction: ltr;
+	unicode-bidi: embed;
+}
+
+.ts-admin .ts-move-note {
+	display: inline-block;
+	margin-block-start: 2px;
+	color: #6c868e;
+	line-height: 1.4;
+}

@@ -123,6 +123,25 @@ class AdminTsFulfillmentsController extends ModuleAdminController
                 && $row['movement_count'] === 0;
             $row['completing_transition'] = FulfillmentType::completingTransition(
                 (string) $row['fulfillment_type']);
+            /* ── A MOVE IS OWED, AND NOTHING HERE PRETENDS IT HAPPENED ──
+               The goods are at `sales_point_code` and the customer is
+               waiting at `needed_at_code`. Between the two is a lorry
+               nobody has driven, and the ledger says so: ADR-060 refuses
+               a cross-point transfer precisely because writing the
+               outflow and the inflow at one instant would be a lie, and
+               availability would then sell goods still in the other town.
+
+               So this flag MOVES NO STOCK and changes no status. It is a
+               sentence for a manager: somebody has to carry this. When
+               they have, they press « ready », which is the transition
+               the model already defines and the screen already offers. */
+            $row['needs_moving'] = (int) $row['needed_at'] > 0
+                && (int) $row['needed_at'] !== (int) $row['id_ts_sales_point']
+                && in_array((string) $row['fulfillment_status'], [
+                    FulfillmentStatus::PLANNED,
+                    FulfillmentStatus::PREPARING,
+                ], true);
+
             $row['failure_label'] = $row['failure_code'] === null
                 ? ''
                 : ($this->module->t(FulfillmentFailure::labels()[(string) $row['failure_code']] ?? (string) $row['failure_code']));

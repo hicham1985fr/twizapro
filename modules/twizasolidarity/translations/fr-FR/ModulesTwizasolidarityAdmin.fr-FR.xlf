@@ -11564,6 +11564,10 @@
         <source>That order could not be handed over.</source>
         <target>Cette commande n’a pas pu être remise.</target>
       </trans-unit>
+      <trans-unit id="83f30b028a284feb9c129145029f3a35f40783de" resname="Waiting to be carried. Press « ready » once it has arrived — nothing here moves it.">
+        <source>Waiting to be carried. Press « ready » once it has arrived — nothing here moves it.</source>
+        <target>En attente d’être transportée. Appuyez sur « prêt » une fois arrivée — rien ici ne la déplace.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

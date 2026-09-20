@@ -303,10 +303,37 @@ went to zero, and Marrakech went from 24 to 22.
 
 ### What T7 still does NOT include
 
-1. **Nothing moves the goods.** The order holds stock at Marrakech and the
-   customer collects at Casablanca. Somebody must transfer it through the
-   dispatch/receiving path, which exists and is not wired to this. The screen
-   says where the goods are rather than pretending they are here.
+1. **Nothing moves the goods, and that is now a decision rather than a gap.**
+   Measured 2026-09-20 before building anything:
+
+   - `StockLedgerService::transfer()` refuses a cross-point move, and
+     **ADR-060 already rejected the shortcut**: « between Casablanca and
+     Agadir it is a lie: the goods are on a lorry, belonging to neither »,
+     and lifting it would have availability selling goods in another town.
+   - `ShipmentType::SALES_POINT_TRANSFER` exists but sits in `reserved()`,
+     not `all()`. `isValid()` refuses it. A named future, not a half-built
+     path.
+   - The receiving path cannot stand in for it: a shipment carries
+     `id_ts_cooperative` NOT NULL and only the DESTINATION point, its items
+     are keyed by cooperative OFFER rather than batch, and
+     `ReceivingCommitService` **creates a new batch from the offer** — so
+     moving already-received units would mint a second batch for them and
+     re-snapshot a price that was frozen, which is what settlements pay from.
+   - There is no transit location: `LocationType` has seven values and none
+     of them is one, and `ts_storage_location.id_ts_sales_point` is NOT NULL.
+
+   So a real inter-showroom transfer is a schema and model change, on the
+   same shelf as D-3. **What was built instead is a sentence a manager can
+   see**: the fulfilment list shows `SHOWROOM-MRK-01 → SHOWROOM-CAS-01` with
+   « waiting to be carried; press ready once it has arrived — nothing here
+   moves it ». It writes no movement, changes no status, and retires itself
+   when the manager marks the order ready, which is a transition the model
+   already defined and the screen already offered.
+
+   Driven: the row appeared, the ledger stayed at Marrakech 22 / Casablanca 0,
+   `markReady()` answered `ledger_changed: false`, and zero movements were
+   written. Test 943 forbids the screen from reaching the ledger at all, and
+   fails if `SALES_POINT_TRANSFER` is ever made valid without the rest.
 2. **No record of interest** for the 20 that exist nowhere. The screen says so
    honestly and remembers nothing, which is half of D-T4.
 

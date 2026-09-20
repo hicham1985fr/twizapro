@@ -40046,6 +40046,66 @@ function (TestRunner $r) use ($moduleDir) {
        cashier must see without clicking. */
     $r->assert(strpos($markup, "{if \$scope == 'waiting'}") !== false,
         'the waiting count is drawn whatever tab is open');
+});$r->test('943. The move a manager can see is a sentence, not a movement',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  ADR-060 REFUSED EXACTLY THE SHORTCUT THIS COULD BECOME.         │
+       │                                                                  │
+       │  « Between Casablanca and Agadir it is a lie: the goods are on   │
+       │  a lorry, belonging to neither. » Writing the outflow and the    │
+       │  inflow at one instant would report stock present at the         │
+       │  destination before it arrived, and P7's availability would      │
+       │  sell it.                                                        │
+       │                                                                  │
+       │  So the manager's « → SHOWROOM-CAS-01 » is a SENTENCE. The one   │
+       │  line that would turn it into a movement is the one this test    │
+       │  exists to refuse, and nothing else in the suite would notice.   │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsFulfillmentsController.php'));
+
+    $r->assert(strpos($controller, "\$row['needs_moving']") !== false,
+        'the manager is told when a move is owed');
+
+    /* ── 1. AND THE SCREEN THAT SAYS IT MOVES NOTHING ── */
+    foreach (['->transfer(', '->adjust(', 'recordMovement(', 'createBatch(',
+              'StockLedgerService'] as $forbidden) {
+        $r->assert(strpos($controller, $forbidden) === false,
+            'the fulfilment screen does not reach the ledger (' . $forbidden . ')');
+    }
+
+    /* ── 2. THE CROSS-POINT TRANSFER IS STILL REFUSED ──
+       If somebody lifts ADR-060's restriction, this flag becomes a lorry
+       nobody drove and availability starts selling goods in another town. */
+    $ledger = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Stock/StockLedgerService.php'));
+
+    $r->assert(
+        strpos($ledger, 'a transfer may only move stock between storage locations of the same sales point') !== false,
+        'a cross-point transfer is still refused, which is what makes the sentence honest');
+
+    /* ── 3. AND THE SHIPMENT TYPE THAT WOULD REPLACE IT IS STILL RESERVED ── */
+    $S = 'Twiza\\Solidarity\\Domain\\Receiving\\ShipmentType';
+
+    $r->assert($S::isReserved($S::SALES_POINT_TRANSFER),
+        'sales_point_transfer is still a reserved name');
+    $r->assert(!$S::isValid($S::SALES_POINT_TRANSFER),
+        'and not a shipment anybody can create');
+
+    /* ── 4. THE FLAG RETIRES ITSELF ──
+       Once the goods have arrived the manager presses « ready », and the
+       sentence must stop being shown or it becomes wallpaper. */
+    $r->assert(strpos($controller, 'FulfillmentStatus::PLANNED') !== false
+        && strpos($controller, 'FulfillmentStatus::PREPARING') !== false,
+        'only a plan or a preparation owes a move');
+    $r->assert(strpos($controller, "\$row['needs_moving'] = (int) \$row['needed_at'] > 0") !== false,
+        'and a fulfilment with no other counter waiting owes none');
+
+    /* ── 5. THE SCREEN SAYS WHAT PRESSING IT DOES NOT DO ── */
+    $markup = (string) file_get_contents($moduleDir . '/views/templates/admin/fulfillments.tpl');
+
+    $r->assert(strpos($markup, 'nothing here moves it') !== false,
+        'and the sentence says plainly that it moves nothing');
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(

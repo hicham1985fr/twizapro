@@ -399,6 +399,14 @@ final class FulfillmentRepository
             'SELECT f.*, oc.`sales_channel`, oc.`fulfillment_mode` AS `context_mode`,
                     r.`code` AS `reservation_code`, r.`reservation_status`,
                     sp.`code` AS `sales_point_code`,
+                    /* ── WHERE THE CUSTOMER IS WAITING ──
+                       `f`.`id_ts_sales_point` is where the goods ARE. For a
+                       store pickup the customer is somewhere else — the
+                       counter that took the order (ADR-093) — and a manager
+                       reading this list needs BOTH, because the gap between
+                       them is the lorry nobody has driven yet. */
+                    cc.`origin_sales_point_id` AS `needed_at`,
+                    origin.`code` AS `needed_at_code`,
                     (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . self::TABLE_ITEM . '` i
                      WHERE i.`id_ts_order_fulfillment` = f.`id_ts_order_fulfillment`) AS `item_count`,
                     (SELECT COALESCE(SUM(i.`planned_quantity`), 0) FROM `' . _DB_PREFIX_ . self::TABLE_ITEM . '` i
@@ -412,6 +420,10 @@ final class FulfillmentRepository
                  ON r.`id_ts_stock_reservation` = f.`id_ts_stock_reservation`
              LEFT JOIN `' . _DB_PREFIX_ . 'ts_sales_point` sp
                  ON sp.`id_ts_sales_point` = f.`id_ts_sales_point`
+             LEFT JOIN `' . _DB_PREFIX_ . 'ts_cart_context` cc
+                 ON cc.`id_ts_cart_context` = oc.`id_ts_cart_context`
+             LEFT JOIN `' . _DB_PREFIX_ . 'ts_sales_point` origin
+                 ON origin.`id_ts_sales_point` = cc.`origin_sales_point_id`
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY f.`id_ts_order_fulfillment` DESC
              LIMIT ' . max(1, min(200, $limit))

@@ -107,7 +107,27 @@
 							{$f.delivery_mode|escape:'html':'UTF-8'}
 							<br /><small>{if isset($ts_types[$f.fulfillment_type])}{$ts_types[$f.fulfillment_type]|escape:'html':'UTF-8'}{else}{$f.fulfillment_type|escape:'html':'UTF-8'}{/if}</small>
 						</td>
-						<td>{$f.sales_point_code|escape:'html':'UTF-8'}</td>
+						<td>
+							{$f.sales_point_code|escape:'html':'UTF-8'}
+
+							{* ── THE MOVE NOBODY HAS MADE ──
+							   Said here and nowhere else, because this column is where
+							   a manager reads « which building ». The arrow is not a
+							   promise that anything travelled: ADR-060 keeps the ledger
+							   honest about where goods physically are, so the stock is
+							   STILL on the left of it until somebody carries it. *}
+							{if $f.needs_moving}
+								<span class="ts-move-owed">
+									→ {$f.needed_at_code|escape:'html':'UTF-8'}
+								</span>
+								<br />
+								<small class="ts-move-note">
+									{l s='Waiting to be carried. Press « ready » once it has arrived — nothing here moves it.' d='Modules.Twizasolidarity.Admin'}
+								</small>
+							{elseif $f.needed_at_code && $f.needed_at != $f.id_ts_sales_point}
+								<span class="ts-move-done">→ {$f.needed_at_code|escape:'html':'UTF-8'}</span>
+							{/if}
+						</td>
 						<td>
 							<code>{$f.reservation_code|escape:'html':'UTF-8'}</code>
 							<br /><small>{$ts_reservation_labels[$f.reservation_status]|default:$f.reservation_status|escape:'html':'UTF-8'}</small>
