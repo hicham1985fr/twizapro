@@ -5,10 +5,14 @@ It is current state, not history. ROADMAP.md holds the history; DECISIONS.md
 holds the reasoning. Nothing here is duplicated from those files beyond the
 minimum needed to be useful on its own.
 
-**Last reconciled:** 2026-09-08, by audit against git, source, migrations, tests,
-diagnostics and live measurement — and, for the first time, by **walking every
-Back Office screen in a browser as an employee**. That last method is why this
-reconciliation is not a formality: see *Defects found by use* below.
+**Last reconciled:** 2026-09-20, by audit against git, source, migrations,
+tests, diagnostics and live measurement, and by rendering every showroom
+screen through its real controller.
+
+The 2026-09-08 reconciliation added a method that keeps paying: **walking
+every Back Office screen as an employee**. This one kept it — see *Defects
+found by use*, and the POS section, where rendering a screen found a page
+shipping with no stylesheet at all while 23 000 assertions passed.
 
 ---
 
@@ -16,12 +20,13 @@ reconciliation is not a formality: see *Defects found by use* below.
 
 | | |
 |---|---|
-| Version / schema | **1.22.0 / 32** |
+| Version / schema | **1.31.0 / 38** |
 | Enabled | yes (1 shop) |
 | Platform | PrestaShop 8.2.0 · PHP 8.1.34 · MariaDB 11.8.8 |
-| Build | 352 classes · 31 migrations · 207 documents · 288 ADRs |
-| Tests | 22 099 assertions / 0 failures |
-| Diagnostics | 816 checks / **0 errors** / 9 findings |
+| Build | 374 classes · 40 migrations · 211 documents · 288 ADRs · 78 tables |
+| Back Office | **16 tabs** |
+| Tests | 23 867 assertions / 0 failures |
+| Diagnostics | 845 checks / **0 errors** / 10 findings |
 
 ## Current milestone
 
@@ -65,11 +70,18 @@ to receive, nothing to fulfil and nothing to settle.
 
 ## Module engineering status
 
-### **ENGINEERING COMPLETE** *(P17-E5 closed 2026-09-04)*
+### **THE PLANNED ROADMAP IS COMPLETE** *(P17-E5 closed 2026-09-04)*
 
-The planned module engineering roadmap is finished. There is no P17-E6, no
-M5 and no hardening phase, and none is needed: what follows is defect repair
-and interface work, not a phase.
+There is no P17-E6, no M5 and no hardening phase, and none is needed.
+
+**But the module did not stop on 2026-09-04, and this heading used to read
+as though it had.** Eleven days later the owner asked for a point of sale,
+and 42 007 lines followed across 168 files: POS-CASH, then POS-TERMINAL in
+eight phases. None of it was planned, all of it shipped, and it is why the
+version above moved from 1.22.0 to 1.31.0.
+
+So: **complete against the plan, and not a synonym for finished.** See the
+POS section below.
 
 **Engineering complete is not global activation.** The allocator is off, the
 rollout scope is empty, and natural calibration is insufficient. All three are
@@ -142,8 +154,95 @@ accumulation, the backup cron registration.
 | ~~**ENV-1**~~ | ~~Isolated Test Environment~~ — **waived as a separate phase by the owner**, 2026-09-04; the current environment is owner-declared DEVELOPMENT |
 | ~~**P17-E4**~~ | ~~Governed Operational Allocator~~ — ✅ **COMPLETE**, see `P17E4_OPERATIONAL_ALLOCATOR.md` |
 | ~~**P17-E5**~~ | ~~Progressive production rollout~~ — ✅ **COMPLETE**, see `P17E5_ROLLOUT_GOVERNANCE.md` |
-| **— none —** | **No further engineering phase is planned.** |
+| **— none —** | **No further engineering phase is PLANNED.** |
+| **POS-CASH** | ✅ **COMPLETE** 2026-09-14 — unplanned; the counter, the till and the Z report |
+| **POS-TERMINAL** | ✅ **T1–T7 COMPLETE** 2026-09-20, T8 waiting on hardware — unplanned |
 
+The last two rows are why this table's own last line needs reading twice.
+Nothing further is *planned*; that is not the same as nothing further being
+*built*. Both arrived because the owner asked for them, which is the only
+way anything gets built here after a roadmap closes.
+
+## The point of sale — POS-CASH and POS-TERMINAL ✅ (2026-09-11 → 2026-09-20)
+
+Not on any roadmap. The owner asked for a counter, then for it to look like
+one in a real shop. **168 files, +42 007 / −1 423 lines**, module 1.22.0 → 1.31.0,
+schema 32 → 38, three new tabs.
+
+### The counter (POS-CASH)
+
+Sells to a customer standing there through the seven-step sale — order,
+reserve, attach, bind, plan, hand over, and only then the drawer. The till
+came with it: sessions, a Z report that will not flatter itself, mixed
+tenders, change, a receipt printing the tax rate as it stood **on the day**,
+an authorized discount with no ceiling, and a counter return that opens a P13
+case and moves no money.
+
+Seven owner decisions, recorded in `POS_CASH_1_STUDY.md` §8.
+
+### The terminal, in eight phases
+
+| # | Phase | State |
+|---|---|---|
+| T1 | The shell: full-screen bare render, RTL layout | **built** |
+| T2 | The product grid with images, from this showroom's shelf | **built** |
+| T3 | The basket pane, with touch quantity controls | **built** |
+| T4 | The tender pad, and a sale completed without a reload | **built** |
+| T5 | The isolated print port, and the receipt through it | **built** |
+| T6 | The regional and national grids, browse-only | **built** |
+| T7 | Pickup orders through `STORE_PICKUP`, placed and collected | **built** |
+| T8 | The local agent: ESC/POS printing and the drawer kick | **module half built; hardware untested** |
+
+Five decisions shaped them: build the interface first and buy hardware later
+(D-T1), show and sell for collection later (D-T2), a standalone full-screen
+page (D-T3), order only what physically exists (D-T4), take the money on
+collection (D-T5). Detail in `POS_TERMINAL_STUDY.md` §6a–6e.
+
+### Two things the lifecycle had been waiting for
+
+`STORE_PICKUP` and `ConsumptionTransition::PICKUP` were declared, mapped and
+integrity-checked since P10 and **nothing had ever created one**. T7 is the
+first caller.
+
+### What the POS does NOT do
+
+**It does not move goods between showrooms.** A pickup order holds stock in
+one while the customer collects in another, and ADR-060 refuses to write that
+transfer: the goods are on a lorry belonging to neither, and availability
+would sell them at the destination before they arrived. The manager's screen
+says `SHOWROOM-MRK-01 → SHOWROOM-CAS-01` and moves nothing. The real thing
+needs goods-in-transit, a source column, shipment items keyed by batch rather
+than offer, and receiving that MOVES a batch instead of minting one — a schema
+and model change, on the shelf with D-3.
+
+**It does not print.** No ESC/POS byte has reached a printer. Test the Arabic
+shaping on a real receipt **before committing to a printer model**: ESC/POS
+text mode cannot render Arabic at all, which is why the agent is handed a URL
+and returns a raster.
+
+**It does not record interest** in what no showroom holds — half of D-T4.
+
+### Open decisions that are not software
+
+- **D-3** — six operations, one boolean per (employee, point). Separating
+  them changes the authorization model, and nobody has asked.
+- **`TillPolicy::sessionIsMandatory()`** — false. It becomes one line and a
+  test when the Z report's uncounted list stays empty for a month at one
+  showroom.
+
+### What rendering the screens found, that 23 000 assertions could not
+
+The lesson of 2026-09-08 held again, harder. **`AdminTsTerminal` shipped with
+no stylesheet and no script at all**: `css_files` reach Smarty in
+`initFooter()` only, and a screen that turns the footer off to lose the admin
+chrome loses its own assets with it. Nothing said so. Rendering it did.
+
+The same pass found seven forms posting an empty security token, 168 table
+cells printing machine tokens beside filters already offering the Arabic word,
+money at six decimals on 930 cells, and the company spelled two ways —
+including in the admin menu the owner clicks daily.
+
+---
 ## What remains, and what kind of thing it is
 
 | | Item | Why it is not a software phase |
@@ -154,7 +253,8 @@ accumulation, the backup cron registration.
 | **Business / data maturity** | **ONBOARD-1** — a second genuine cooperative with eligible offers | Onboarding a real vendor. Faking it would defeat the purpose |
 | **Business / data maturity** | Collect natural 2+ candidate observations | Happens as real demand arrives |
 | **Optional enhancement** | `direct_cooperative` capacity commitment ledger | Rollout limitation, recorded in ADR-281/283. Excluded from rollout by default; `twiza_stock` is unaffected |
-| **Optional enhancement** | Richer dashboards, sophisticated locality, stochastic exploration, POS integration | Future product evolution (P17-F*), never prerequisites |
+| **Optional enhancement** | Richer dashboards, sophisticated locality, stochastic exploration | Future product evolution (P17-F*), never prerequisites |
+| ~~Optional~~ **Built** | ~~POS integration~~ | **Shipped 2026-09-11 → 09-20.** It was listed here as an optional future evolution and is now a counter, a till, a Z report and an eight-phase touch terminal. Left struck through rather than deleted: this row is why the version moved nine minors |
 | **Software — open** | The four **front-office** templates are unreviewed: `list`, `detail`, `cooperativespace`, `_revision-form` | These are the surfaces a customer and a cooperative see. The thirteen Back Office screens have been walked; these have not |
 | **Software — open** | **Translation debt**: 443 of the 847 integrity labels the health page can print, and the 31 governance notes behind "Motif" on the outcome screen (5 231 characters) | Real debt, visible to a French reader, but folded away rather than in the path of work |
 | **Data quality** | 962 of 972 catalogue products carry no `reference`; 13 offers use a flagged tax rules group | The second **blocks settlements**; the first is what 899 offer diagnostics are counting |
@@ -164,6 +264,11 @@ accumulation, the backup cron registration.
 **Software blockers: 0** — again, and this time measured by use rather than
 by reading. The open software items above are interface work and translation
 debt; none of them stops an order from being served.
+
+**Hardware blockers: 1.** T8's agent half is built and its bytes have never
+reached a printer, because there is no printer. A counter can sell, take
+money, count a drawer and print through a browser dialog today; it cannot
+print silently or pop a drawer until one is bought. See the POS section.
 
 ## Critical path
 
@@ -196,6 +301,9 @@ foregone conclusion, which is why the dependency belongs to E3.
 | **GEO-2B** | Incomplete seller geography costs **precision, never eligibility**; two diagnostics | 2026-08-23 |
 | **GEO-2C** | Nearby-offer read model — proximity **orders and never filters**. Read model COMPLETE; **no storefront surface exists** (owner decision, not an engineering gap) | 2026-08-23 |
 | **BACKUP-1** | Verified nightly backup script; **cron not registered** | 2026-08-27 |
+| **POS-CASH** | A counter that sells to somebody standing there, a till, a Z report, mixed tenders, a receipt stating the rate **as charged on the day**, an authorized discount, and a return that opens a P13 case and moves no money | 2026-09-14 |
+| **POS-TERMINAL T1–T7** | A full-screen touch terminal: its own shelf with photographs, a basket a finger changes, a tender pad, an isolated print port, the region and the country browse-only, and orders collected later through `STORE_PICKUP` — **the first caller that lifecycle ever had** | 2026-09-20 |
+| **POS-TERMINAL T8** | The agent's half of the print port, pinned to the loopback and off by default. **No byte has reached a printer** — ESC/POS text mode cannot shape Arabic, so the agent is handed a URL and returns a raster | 2026-09-20 |
 | **ADR-275** | Tax responsibility closed — PrestaShop's, not the marketplace's | 2026-08-27 |
 | **P17-E2** | Read-only bridge: candidate materialisation + governed fact loading. 7 natural opportunities → all ZERO candidates; 1-candidate proven on real facts; N synthetic only | 2026-08-27 |
 | **P17-E3** | Shadow runner + natural replay. 7 opportunities → 7 no-eligible-candidate, 0 competitive. Shadow rows 0 → 7, the only table changed | 2026-09-03 |

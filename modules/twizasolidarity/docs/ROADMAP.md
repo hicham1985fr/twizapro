@@ -2837,10 +2837,16 @@ architecture rather than exemption.
 
 ---
 
-# MODULE ENGINEERING COMPLETE
+# MODULE ENGINEERING COMPLETE — the PLANNED roadmap
 
 The planned roadmap is finished. There is no P17-E6, no M5 and no hardening
 phase.
+
+**Read the section below before quoting this one.** What closed on
+2026-09-04 was everything that had been planned. Eleven days later the
+owner asked for something that had never been on it, and 42 007 lines
+followed. « Engineering complete » is true of the plan and false of the
+module.
 
 At close the allocator is **OFF**, rollout is **not globally enabled**, and
 natural calibration remains **INSUFFICIENT** — all three expected. The
@@ -2851,3 +2857,88 @@ Remaining work is operational (register the backup cron, run a first narrow
 pilot), business/data maturity (ONBOARD-1 — a second genuine cooperative), or
 optional future enhancement (`direct_cooperative` capacity governance, richer
 dashboards). **Software blockers: 0.**
+
+---
+
+# POS-CASH and POS-TERMINAL — unplanned, and shipped ✅ (2026-09-11 → 2026-09-20)
+
+**Status: the counter and the terminal are built. T8 waits on hardware.**
+
+Nothing here was on the roadmap. The owner asked for a point of sale a
+cashier stands at, and then for it to look like one: a touch screen, product
+tiles with photographs, a basket pinned to one side, a thermal printer and a
+cash drawer.
+
+Measured against the close of P17-E5: **168 files, +42 007 / −1 423 lines**.
+Module **1.31.0**, schema **38**, **16** admin tabs, **23 867** assertions,
+**845** integrity checks at **0 errors**.
+
+## What came first: the counter (POS-CASH)
+
+A back-office counter that sells one line to a customer standing there, with
+the seven-step sale — order, reserve, attach, bind, plan, hand over, and only
+then the drawer. Then the till: sessions, a Z report that will not flatter
+itself, mixed tenders, change, a receipt printing the tax rate as it stood on
+the day, an authorized discount with no ceiling, and a counter return that
+opens a P13 case and moves no money.
+
+Seven owner decisions were taken during it and are recorded in
+`POS_CASH_1_STUDY.md` §8.
+
+## Then the terminal, in eight phases
+
+| # | Phase | State |
+|---|---|---|
+| T1 | The shell: full-screen bare render, RTL layout | **built** |
+| T2 | The product grid with images, from this showroom's shelf | **built** |
+| T3 | The basket pane, with touch quantity controls | **built** |
+| T4 | The tender pad, and a sale completed without a reload | **built** |
+| T5 | The isolated print port, and the receipt through it | **built** |
+| T6 | The regional and national grids, browse-only | **built** |
+| T7 | Pickup orders through `STORE_PICKUP`, placed and collected | **built** |
+| T8 | The local agent: ESC/POS printing and the drawer kick | **module half built; hardware untested** |
+
+Three decisions shaped them — build the interface first and buy hardware
+later (D-T1), show and sell for collection later (D-T2), a standalone
+full-screen page (D-T3) — and two more came out of measuring T7: order only
+what physically exists (D-T4), and take the money on collection (D-T5).
+
+Full detail, including what each phase deliberately does not do, is in
+`POS_TERMINAL_STUDY.md` §6a–6e.
+
+## Two things the lifecycle had been waiting for
+
+`STORE_PICKUP` and `ConsumptionTransition::PICKUP` had been declared, mapped
+and integrity-checked since P10, and **nothing had ever created one**. T7 is
+the first caller. The same was true of the fulfilment planner reading the
+context's delivery mode: the machinery was right and unused.
+
+## What this work is NOT
+
+**It does not move goods between showrooms.** A pickup order holds stock in
+one and the customer collects in another, and ADR-060 refuses to write that
+transfer because the goods are on a lorry belonging to neither. The manager's
+screen says `SHOWROOM-MRK-01 → SHOWROOM-CAS-01` and moves nothing. A real
+inter-showroom transfer needs goods-in-transit, a source column, shipment
+items keyed by batch rather than offer, and receiving that MOVES a batch
+instead of minting one — a schema and model change, on the shelf with D-3.
+
+**It does not print.** No ESC/POS byte has reached a printer, and the Arabic
+shaping is the thing to test before committing to a model: ESC/POS text mode
+cannot render it at all, which is why the agent is handed a URL and returns a
+raster.
+
+## Still open, and none of it is software
+
+- **D-3** — six operations, one boolean per (employee, point). Separating
+  them is a change to the authorization model, and nobody has asked.
+- **The VAT rate.** 972 products at 0%, deliberate and temporary. Receipts
+  print the rate that applied on the day, so the switch is safe whenever it
+  comes.
+- **`TillPolicy::sessionIsMandatory()`** — false. It becomes one line and a
+  test when the Z report's uncounted list stays empty for a month at one
+  showroom.
+- **Inter-showroom logistics**, above.
+- **A record of customer interest** in what no showroom holds — half of D-T4.
+
+**Software blockers: 0. Hardware blockers: 1 — a printer and a drawer.**

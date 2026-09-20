@@ -318,3 +318,47 @@ changes nothing the second time, and it touches no stock figure on either side.
 
 No new tab: the coexistence panel is on the existing TWIZA Solidarity health
 screen.
+
+---
+
+## POS-CASH and POS-TERMINAL — the counter, the till and the terminal (modules 1.25.0 → 1.31.0)
+
+**This file's per-version history stops at 1.4.2 / P14.** Everything between
+that and 1.25.0 is in `ROADMAP.md`; what follows is the part that adds tabs
+and tables, because that is what an upgrade has to survive.
+
+| Module | Schema | What it adds |
+|---|---|---|
+| 1.25.0 | — | `AdminTsPos` — the counter. A tab, and no table. |
+| 1.26.0 | 34 → 35 | `ts_kiosk_device` — which machines exist. |
+| 1.27.0 | 35 → 36 | `ts_till_session`, `ts_till_movement` — the drawer. |
+| 1.28.0 | — | `AdminTsTill` — the Z report gets its own door. |
+| 1.29.0 | 36 → 37 | `ts_till_movement_tender` — a sale paid two ways. |
+| 1.30.0 | 37 → 38 | `ts_pos_discount` — a discount is a decision somebody took. |
+| 1.31.0 | — | `AdminTsTerminal` — the terminal gets its own door. |
+
+**Sixteen tabs after this**, not six. The three added here carry their own
+employee permissions like every other child tab, and **only profile 1 holds
+them at install**: a real cashier profile needs the grant, and
+`SalesPointAuthorization` needs it per building as well (a permission on the
+tab is not a permission to sell at a given showroom).
+
+### One configuration key, off by default
+
+`TS_POS_PRINT_AGENT` — when set, the terminal loads `views/js/print-agent.js`
+and a local print agent claims the print port. **Leave it off unless a shop
+has an agent installed**: it is the only file in the module that makes a
+request from the browser, and with nothing listening every receipt waits for
+a refused connection before falling back. See `POS_PRINT_AGENT.md`.
+
+### Upgrading notes
+
+All seven migrations are additive and idempotent, and the tab ones write no
+schema version — a screen needs no table, and bumping the version for one
+would make the registry claim a migration that never touched the database.
+
+`AdminTsTerminal` renders with **no back-office chrome**. If it comes up
+unstyled after an upgrade, the cause is almost certainly the one recorded in
+`POS_TERMINAL_STUDY.md`: `css_files` reach Smarty in `initFooter()` only, and
+a screen that turns the footer off must assign them itself. Test 932 states
+that rule over every controller.
