@@ -40634,4 +40634,114 @@ function (TestRunner $r) {
        that exists AND is not empty. Two guards over one rule drift; the
        older and stricter one keeps it. What 604 cannot see is a state
        printed with no string at all, which is what 1 to 3 above are. */
+});$r->test('947. A cooperative is told the place, and every identifier reads left to right',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  « PILOT-SP-001 » IS NOT AN ANSWER TO « WHERE DID IT GO ».       │
+       │                                                                  │
+       │  The dispatch table's Destination column carried the sales       │
+       │  point's CODE and nothing else, because `search()` aliased       │
+       │  `p.code` and never `p.legal_name`. An operator quotes that code │
+       │  daily; a cooperative has never seen it. Owner, 2026-09-24.      │
+       │                                                                  │
+       │  THE SECOND HALF IS THE ONE THAT FAILS INVISIBLY. `ts-space__    │
+       │  code` is not decoration — it carries `direction: ltr` and       │
+       │  `unicode-bidi: isolate`, and the stylesheet says why: « An      │
+       │  identifier is read left-to-right in every language. » Three     │
+       │  `<code>` elements in these tables had been written without it,  │
+       │  so a reference ending in digits sat in an RTL cell with nothing │
+       │  holding it together. A `<code>` written tomorrow without the    │
+       │  class looks perfectly correct in review and reorders on the     │
+       │  page.                                                           │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $moduleDir = __DIR__ . '/..';
+    $front = $moduleDir . '/views/templates/front';
+
+    /* ── 1. THE NAME TRAVELS WITH THE CODE, FROM THE SAME JOIN ───────
+       Read out of the repository rather than asserted about a row: the
+       join is already there, and the column either rides it or does not. */
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/ShipmentRepository.php');
+
+    $r->assert(strpos($repo, 'p.`code` AS `point_code`') !== false,
+        'the shipment search still names the point code');
+    $r->assert(strpos($repo, 'p.`legal_name` AS `point_name`') !== false,
+        'and its name, out of the join that was already there');
+
+    /* The alias is the one the module already uses for this column. A
+       second name for one thing is how a join gets written twice. */
+    $kiosk = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/KioskDeviceRepository.php');
+    $r->assert(strpos($kiosk, 'AS `point_name`') !== false,
+        'and it is the alias this module had already chosen');
+
+    /* ── 2. AND THE COOPERATIVE'S TABLE PRINTS IT ────────────────────
+       Name first, code kept: both sides quote the code on paper, so it
+       is demoted rather than dropped. */
+    $dispatches = (string) file_get_contents($front . '/space/dispatches.tpl');
+
+    $r->assert(strpos($dispatches, '$row.point_name') !== false,
+        'the destination cell shows the name');
+    $r->assert(strpos($dispatches, '$row.point_code') !== false,
+        'and still carries the code');
+
+    $namePos = strpos($dispatches, '{$row.point_name|escape');
+    $codePos = strpos($dispatches, '{$row.point_code|escape');
+
+    $r->assert($namePos !== false && $codePos !== false && $namePos < $codePos,
+        'the name is read first');
+
+    /* A facility with no name must fall back to the code, not to a
+       blank cell — the exact way `point_code` itself hid for months. */
+    $r->assert(strpos($dispatches, '{elseif $row.point_code}') !== false,
+        'a nameless facility still says which one it is');
+
+    /* ── 3. NO IDENTIFIER IS LEFT TO THE BIDI ALGORITHM ──────────────
+       Every `<code>` in every front template, swept rather than listed. */
+    $files = [];
+    $walk = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($front));
+
+    foreach ($walk as $file) {
+        if ($file->getExtension() === 'tpl') {
+            $files[] = $file->getPathname();
+        }
+    }
+
+    sort($files);
+    $bare = [];
+    $total = 0;
+
+    foreach ($files as $file) {
+        foreach (file($file) as $n => $line) {
+            if (!preg_match_all('/<code(\s[^>]*)?>/', $line, $m, PREG_SET_ORDER)) {
+                continue;
+            }
+
+            foreach ($m as $tag) {
+                ++$total;
+
+                if (strpos((string) ($tag[1] ?? ''), 'ts-space__code') === false) {
+                    $bare[] = basename($file) . ':' . ($n + 1);
+                }
+            }
+        }
+    }
+
+    $r->assert($total >= 3, 'the sweep found the identifiers: ' . $total);
+    $r->assertSame([], $bare,
+        'every one is isolated from the paragraph around it: ' . implode(', ', $bare));
+
+    /* ── 4. AND THE CLASS STILL MEANS THAT ───────────────────────────
+       The templates above are only correct while the rule survives. */
+    $css = (string) file_get_contents($moduleDir . '/views/css/ssp.css');
+    $at = strpos($css, '.ts-space__code {');
+
+    $r->assert($at !== false, 'the class exists');
+
+    $block = substr($css, $at, 400);
+
+    $r->assert(strpos($block, 'direction: ltr') !== false,
+        'and still forces left-to-right');
+    $r->assert(strpos($block, 'unicode-bidi: isolate') !== false,
+        'and still isolates it from the Arabic around it');
 });exit($r->summary());

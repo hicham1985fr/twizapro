@@ -39,10 +39,20 @@
                  why nobody saw it: a missing field printed as an empty cell
                  instead of announcing itself. *}
               <td data-label="{l s='Reference' d='Modules.Twizasolidarity.Shop'}">
-                <code>{$row.code|escape:'html':'UTF-8'}</code>
+                <code class="ts-space__code">{$row.code|escape:'html':'UTF-8'}</code>
               </td>
+              {* The NAME, with the code beneath it. This cell showed the
+                 code alone until 2026-09-24 — « PILOT-SP-001 » to a
+                 cooperative asking where its goods went. The code stays
+                 because it is what both sides quote on paper; it is no
+                 longer the whole answer. A facility with no name falls
+                 back to its code rather than to an empty cell. *}
               <td data-label="{l s='Destination' d='Modules.Twizasolidarity.Shop'}">
-                {if $row.point_code}{$row.point_code|escape:'html':'UTF-8'}{else}&mdash;{/if}
+                {if $row.point_name}
+                  {$row.point_name|escape:'html':'UTF-8'}
+                  {if $row.point_code}<br><code class="ts-space__code">{$row.point_code|escape:'html':'UTF-8'}</code>{/if}
+                {elseif $row.point_code}<code class="ts-space__code">{$row.point_code|escape:'html':'UTF-8'}</code>
+                {else}&mdash;{/if}
               </td>
               <td data-label="{l s='Declared on' d='Modules.Twizasolidarity.Shop'}">
                 {if $row.created_at}{$row.created_at|escape:'html':'UTF-8'}{else}&mdash;{/if}

@@ -145,7 +145,14 @@ final class ShipmentRepository
                     ' . $items . ' AS `item_count`,
                     ' . $sessions . ' AS `session_count`,
                     c.`legal_name` AS `cooperative_name`,
-                    p.`code` AS `point_code`
+                    p.`code` AS `point_code`,
+                    /* The name as well as the code, because a cooperative
+                       reading « where did I send it » knows the place, not
+                       the reference. `point_name` is the alias
+                       `KioskDeviceRepository` already uses for this same
+                       column; a second name for one thing is how a join
+                       gets written twice. Same join, one more column. */
+                    p.`legal_name` AS `point_name`
              FROM `' . $this->t(self::TABLE_SHIPMENT) . '` s
              LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c ON c.`id_ts_cooperative` = s.`id_ts_cooperative`
              LEFT JOIN `' . _DB_PREFIX_ . 'ts_sales_point` p ON p.`id_ts_sales_point` = s.`id_ts_sales_point`
