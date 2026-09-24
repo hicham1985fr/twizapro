@@ -1247,7 +1247,7 @@
       </trans-unit>
       <trans-unit id="c67b037e205210f2b6ffbac074194635b924ec74" resname="No sales point matches these filters.">
         <source>No sales point matches these filters.</source>
-        <target>لا توجد مرفق مطابق لهذه المرشحات.</target>
+        <target>لا يوجد مرفق مطابق لهذه المرشحات.</target>
       </trans-unit>
       <trans-unit id="5a90f23cb7db1ebe0185c2383a83e5b3566122de" resname="No storage location yet.">
         <source>No storage location yet.</source>
@@ -1359,11 +1359,11 @@
       </trans-unit>
       <trans-unit id="1cd79c9fdaebe8fafc5acee307bf1990de6c2d19" resname="Only a sales point whose status is &quot;active&quot; may be active.">
         <source>Only a sales point whose status is "active" may be active.</source>
-        <target>المرفق الذي حالته «مفعَّلة» فقط يمكن أن تكون مفعَّلة.</target>
+        <target>المرفق الذي حالته «مفعَّلة» فقط يمكن أن يكون مفعَّلًا.</target>
       </trans-unit>
       <trans-unit id="63973f88aaa9a44b633b88c11b54eb6e374396ab" resname="Only a sales point whose status is &quot;active&quot; may be activated.">
         <source>Only a sales point whose status is "active" may be activated.</source>
-        <target>المرفق الذي حالته «مفعَّلة» فقط يمكن تفعيلها.</target>
+        <target>المرفق الذي حالته «مفعَّلة» فقط يمكن تفعيله.</target>
       </trans-unit>
       <trans-unit id="180be406b7d15b1102242ba6c64d7aa1ad87a4de" resname="A sales point must have at least one capability enabled.">
         <source>A sales point must have at least one capability enabled.</source>
@@ -1375,11 +1375,11 @@
       </trans-unit>
       <trans-unit id="367dccd35e9575b0ed713ab101e9a2b1b678be7f" resname="This sales point cannot store stock, so it cannot have storage locations.">
         <source>This sales point cannot store stock, so it cannot have storage locations.</source>
-        <target>هذا المرفق لا يمكنه تخزين المخزون، فلا يمكن أن تكون لها مواقع تخزين.</target>
+        <target>هذا المرفق لا يمكنه تخزين المخزون، فلا يمكن أن تكون له مواقع تخزين.</target>
       </trans-unit>
       <trans-unit id="708682c3de8b38f49a382cc366a623c46bdc0aba" resname="An archived sales point cannot receive a new active storage location.">
         <source>An archived sales point cannot receive a new active storage location.</source>
-        <target>مرفق مؤرشف لا يمكنها استقبال موقع تخزين مفعَّل جديد.</target>
+        <target>مرفق مؤرشف لا يمكنه استقبال موقع تخزين مفعَّل جديد.</target>
       </trans-unit>
       <trans-unit id="b79c54e2ca2df246398356ae43e24fac1a052698" resname="A timezone is required.">
         <source>A timezone is required.</source>
@@ -1463,7 +1463,7 @@
       </trans-unit>
       <trans-unit id="551d67172ce1fb05f5de863f3c56c2ecc466a8eb" resname="Storage locations whose sales point is missing">
         <source>Storage locations whose sales point is missing</source>
-        <target>مواقع تخزين مرفقها غير موجودة</target>
+        <target>مواقع تخزين مرفقها غير موجود</target>
       </trans-unit>
       <trans-unit id="a450dcca1d674c25537b6ea175137204c0a56f34" resname="Active storage locations under an archived sales point">
         <source>Active storage locations under an archived sales point</source>
@@ -1475,7 +1475,7 @@
       </trans-unit>
       <trans-unit id="c9a7b5bfdd2ed70367a08c96e299cae04c585a73" resname="Default fulfilment configuration points at a missing sales point">
         <source>Default fulfilment configuration points at a missing sales point</source>
-        <target>الإعداد الافتراضي يشير إلى مرفق غير موجودة</target>
+        <target>الإعداد الافتراضي يشير إلى مرفق غير موجود</target>
       </trans-unit>
       <trans-unit id="3802c4c2ca02efa86584d75400746d50aeffd5fb" resname="Default fulfilment point is not active">
         <source>Default fulfilment point is not active</source>
@@ -1499,7 +1499,7 @@
       </trans-unit>
       <trans-unit id="e855b24197d97a11b001833466e09842b8712222" resname="Configured id points at a sales point that no longer exists">
         <source>Configured id points at a sales point that no longer exists</source>
-        <target>المعرّف المُعَدّ يشير إلى مرفق لم تعد موجودة</target>
+        <target>المعرّف المُعَدّ يشير إلى مرفق لم يعد موجودًا</target>
       </trans-unit>
       <trans-unit id="f48605c01a7ddaac516bf2ddd7d31523ac8ce593" resname="Only an active point that can fulfil orders may be chosen.">
         <source>Only an active point that can fulfil orders may be chosen.</source>
@@ -1507,7 +1507,7 @@
       </trans-unit>
       <trans-unit id="12ffd8f872eb851408edc204bdcf52ad3048dc0d" resname="A sales point is a place: where it is, what it is equipped to do, and where things are stored inside it. It holds no stock quantity and no cooperative or product relationship.">
         <source>A sales point is a place: where it is, what it is equipped to do, and where things are stored inside it. It holds no stock quantity and no cooperative or product relationship.</source>
-        <target>المرفق مكان: أين توجد، وما هي مجهَّزة للقيام به، وأين تُخزَّن الأشياء داخلها. لا تحمل أي كمية مخزون ولا أي علاقة بتعاونية أو منتج.</target>
+        <target>المرفق مكان: أين يوجد، وما هو مجهَّز للقيام به، وأين تُخزَّن الأشياء داخله. لا يحمل أي كمية مخزون ولا أي علاقة بتعاونية أو منتج.</target>
       </trans-unit>
       <trans-unit id="746377648e61a86f4457de69087a43b3c66eaa45" resname="Default fulfilment point only">
         <source>Default fulfilment point only</source>
@@ -1543,7 +1543,7 @@
       </trans-unit>
       <trans-unit id="d5cbb52c5462dcaf2a75d4fd3b26f7d2d5705862" resname="This sales point cannot store stock, so it has no storage locations.">
         <source>This sales point cannot store stock, so it has no storage locations.</source>
-        <target>هذا المرفق لا يمكنه التخزين، لذا ليس لها مواقع تخزين.</target>
+        <target>هذا المرفق لا يمكنه التخزين، لذا ليست له مواقع تخزين.</target>
       </trans-unit>
       <trans-unit id="70ea1c2790de45c25b7f6e186ac41d84dfaa93f0" resname="not eligible yet">
         <source>not eligible yet</source>
@@ -1575,19 +1575,19 @@
       </trans-unit>
       <trans-unit id="46ee2397b9f169bd3c13ef404add5aae80cb7885" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing this.">
         <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing this.</source>
-        <target>هذا المرفق هي نقطة التنفيذ الافتراضية. اختر نقطة افتراضية أخرى أو امسح الإعداد قبل تغيير هذا.</target>
+        <target>هذا المرفق هو نقطة التنفيذ الافتراضية. اختر نقطة افتراضية أخرى أو امسح الإعداد قبل تغيير هذا.</target>
       </trans-unit>
       <trans-unit id="801c4a75dcc0fdca6521f02d681fa1687b51d92f" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before deactivating it.">
         <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before deactivating it.</source>
-        <target>هذا المرفق هي نقطة التنفيذ الافتراضية. اختر نقطة افتراضية أخرى أو امسح الإعداد قبل تعطيلها.</target>
+        <target>هذا المرفق هو نقطة التنفيذ الافتراضية. اختر نقطة افتراضية أخرى أو امسح الإعداد قبل تعطيله.</target>
       </trans-unit>
       <trans-unit id="2feb3d2d9d0405ec57fa7f691ddfef73c7ac120f" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing its status.">
         <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before changing its status.</source>
-        <target>هذا المرفق هي نقطة التنفيذ الافتراضية. اختر نقطة افتراضية أخرى أو امسح الإعداد قبل تغيير حالتها.</target>
+        <target>هذا المرفق هو نقطة التنفيذ الافتراضية. اختر نقطة افتراضية أخرى أو امسح الإعداد قبل تغيير حالته.</target>
       </trans-unit>
       <trans-unit id="95d3551f00b263c5fbd128168ed4533aedeba687" resname="This sales point is the default fulfilment point. Choose another default, or clear the setting, before archiving it.">
         <source>This sales point is the default fulfilment point. Choose another default, or clear the setting, before archiving it.</source>
-        <target>هذا المرفق هي نقطة التنفيذ الافتراضية. اختر نقطة افتراضية أخرى أو امسح الإعداد قبل أرشفتها.</target>
+        <target>هذا المرفق هو نقطة التنفيذ الافتراضية. اختر نقطة افتراضية أخرى أو امسح الإعداد قبل أرشفته.</target>
       </trans-unit>
       <trans-unit id="ba23edc3164ce921a6c32df5ee1f3b6def8ff7d5" resname="Storage location cannot be deleted: it is still referenced by %s. Disable it instead.">
         <source>Storage location cannot be deleted: it is still referenced by %s. Disable it instead.</source>
@@ -2575,7 +2575,7 @@
       </trans-unit>
       <trans-unit id="607f99628f8437b14afd165d2392e8b80e9eab3f" resname="Ledger movements in a sales point that cannot store stock">
         <source>Ledger movements in a sales point that cannot store stock</source>
-        <target>حركات في مرفق لا يمكنها التخزين</target>
+        <target>حركات في مرفق لا يمكنه التخزين</target>
       </trans-unit>
       <trans-unit id="5df3e9ee7d382d7bd95fa3ad68d857b3a8762fb3" resname="Opening balances in an invalid location type">
         <source>Opening balances in an invalid location type</source>
@@ -2715,7 +2715,7 @@
       </trans-unit>
       <trans-unit id="79e137af9d01f9e2f386d8cf4cd38ad9e53cf747" resname="The storage location belongs to a sales point that cannot store stock.">
         <source>The storage location belongs to a sales point that cannot store stock.</source>
-        <target>موقع التخزين تابع لمرفق لا يمكنها التخزين.</target>
+        <target>موقع التخزين تابع لمرفق لا يمكنه التخزين.</target>
       </trans-unit>
       <trans-unit id="7ed2a17961ed32739f7f5cb4a85a49f22e9f533f" resname="The storage location belongs to an archived sales point.">
         <source>The storage location belongs to an archived sales point.</source>
@@ -6607,7 +6607,7 @@
       </trans-unit>
       <trans-unit id="9f80b3f54f7d55decbf0e22ed8db9c2d51b0fd4d" resname="The receiving path judges a sales point the request chose rather than the one on the shipment">
         <source>The receiving path judges a sales point the request chose rather than the one on the shipment</source>
-        <target>مسار الاستلام يحكم على مرفق اختارها الطلب بدل النقطة المذكورة في الشحنة</target>
+        <target>مسار الاستلام يحكم على مرفق اختاره الطلب بدل المرفق المذكور في الإرسالية</target>
       </trans-unit>
       <trans-unit id="c745f30b496a0dbeeea9b201fd1b1d4bb40b6040" resname="Reception no longer checks that the employee may operate the destination">
         <source>Reception no longer checks that the employee may operate the destination</source>
@@ -6623,7 +6623,7 @@
       </trans-unit>
       <trans-unit id="546b18e53231ce8373adc8d956e5926f57da0a19" resname="A live sales-point authorization for a sales point that no longer exists">
         <source>A live sales-point authorization for a sales point that no longer exists</source>
-        <target>تصريح ساري لمرفق لم تعد موجودة</target>
+        <target>تصريح ساري لمرفق لم يعد موجودًا</target>
       </trans-unit>
       <trans-unit id="14ff2c2bf08f6c17c77c4dc71d02a86220b57d78" resname="A sales-point authorization that names nobody as having granted it">
         <source>A sales-point authorization that names nobody as having granted it</source>
@@ -6675,7 +6675,7 @@
       </trans-unit>
       <trans-unit id="7be04721ab45d5a81a3bf59494cc0215c24965e9" resname="Committing a receipt into stock no longer authorizes the employee for that sales point">
         <source>Committing a receipt into stock no longer authorizes the employee for that sales point</source>
-        <target>لم تعد ترحيل الاستلام إلى المخزون تتحقق من أهلية الموظف للمرفق</target>
+        <target>لم يعد ترحيل الاستلام إلى المخزون يتحقق من أهلية الموظف للمرفق</target>
       </trans-unit>
       <trans-unit id="05ba3c748065b36e2d0661739bd89717b36988a8" resname="The dispatch path takes a cooperative identity from the request">
         <source>The dispatch path takes a cooperative identity from the request</source>
@@ -6715,7 +6715,7 @@
       </trans-unit>
       <trans-unit id="b420b87ca8dc5b6be425d44b2f93c969327506a9" resname="An inventory query no longer scopes to one cooperative or one sales point">
         <source>An inventory query no longer scopes to one cooperative or one sales point</source>
-        <target>استعلام الجرد لم يعد محصورًا في تعاونية واحدة أو مرفق واحدة</target>
+        <target>استعلام الجرد لم يعد محصورًا في تعاونية واحدة أو مرفق واحد</target>
       </trans-unit>
       <trans-unit id="99e4097972221d2fede55261655d84a3a593807e" resname="Units declared as sent are counted as stock nobody has counted">
         <source>Units declared as sent are counted as stock nobody has counted</source>
@@ -7323,11 +7323,11 @@
       </trans-unit>
       <trans-unit id="029cd150064f57a2090a1e0fa7acfe10810d2141" resname="Stock sitting under an inactive sales point">
         <source>Stock sitting under an inactive sales point</source>
-        <target>مخزون تابع لمرفق غير مفعّلة</target>
+        <target>مخزون تابع لمرفق غير مفعّل</target>
       </trans-unit>
       <trans-unit id="bf1bb27d94b8106676d9438e724c9cdda6d83508" resname="Stock at a sales point that cannot store stock">
         <source>Stock at a sales point that cannot store stock</source>
-        <target>مخزون في مرفق لا يمكنها تخزين المخزون</target>
+        <target>مخزون في مرفق لا يمكنه تخزين المخزون</target>
       </trans-unit>
       <trans-unit id="9b08b3aa2d529f51df854ad42505f7a2379a0620" resname="Stock whose product no longer exists in the catalogue">
         <source>Stock whose product no longer exists in the catalogue</source>
@@ -8123,7 +8123,7 @@
       </trans-unit>
       <trans-unit id="c4806c16aaac981c29546e386b6d409dc47ed2fb" resname="Replenishment policies whose sales point is missing">
         <source>Replenishment policies whose sales point is missing</source>
-        <target>سياسات تموين مرفقها غير موجودة</target>
+        <target>سياسات تموين مرفقها غير موجود</target>
       </trans-unit>
       <trans-unit id="7d02f3fb7f5b4e5210d077b20829baac5c53406f" resname="More than one active policy for the same product and sales point">
         <source>More than one active policy for the same product and sales point</source>
@@ -8183,7 +8183,7 @@
       </trans-unit>
       <trans-unit id="e92e103c92f47f582dfd083d28c89d8340321b65" resname="Requests whose sales point is missing">
         <source>Requests whose sales point is missing</source>
-        <target>طلبات مرفقها غير موجودة</target>
+        <target>طلبات مرفقها غير موجود</target>
       </trans-unit>
       <trans-unit id="fe48878a0bacc836a5f59bffb82df95d3ba01924" resname="Requests with no lines">
         <source>Requests with no lines</source>
@@ -8663,7 +8663,7 @@
       </trans-unit>
       <trans-unit id="a7d1b01c0dbe923d6a0c3623804fa3f32a30a941" resname="Live allocations at a sales point that is no longer active">
         <source>Live allocations at a sales point that is no longer active</source>
-        <target>توزيعات حيّة في مرفق لم تعد نشطة</target>
+        <target>توزيعات حيّة في مرفق لم يعد نشطًا</target>
       </trans-unit>
       <trans-unit id="ac945571c5031e26148c3123dc3ba6e259ab1250" resname="Allocations outside the sales point the customer asked for">
         <source>Allocations outside the sales point the customer asked for</source>
@@ -9511,7 +9511,7 @@
       </trans-unit>
       <trans-unit id="fff243afb581bd9fb226e7f81395a023f199bca4" resname="A counter sale must name its sales point.">
         <source>A counter sale must name its sales point.</source>
-        <target>يجب أن يحدّد البيعُ على المنضدة نقطةَ بيعه.</target>
+        <target>يجب أن يحدّد البيعُ على المنضدة مرفقه.</target>
       </trans-unit>
       <trans-unit id="555bf72f7c177d9d6afbf098154dbb7038bfe92f" resname="That sales point is not allowed to sell over a counter.">
         <source>That sales point is not allowed to sell over a counter.</source>
@@ -9551,7 +9551,7 @@
       </trans-unit>
       <trans-unit id="db9b2160f97ef4e3388d87d3dda8cafeb4491790" resname="The sales point has no usable address.">
         <source>The sales point has no usable address.</source>
-        <target>لا تملك المرفق عنوانًا صالحًا للاستعمال.</target>
+        <target>لا يملك المرفق عنوانًا صالحًا للاستعمال.</target>
       </trans-unit>
       <trans-unit id="734de91b8d122788fc24249df146d660815017a8" resname="The counter cart could not be created.">
         <source>The counter cart could not be created.</source>
@@ -9727,7 +9727,7 @@
       </trans-unit>
       <trans-unit id="55080a36db4c232f5e46a7682187eb5f65a765ab" resname="A kiosk quote must say which sales point it is standing in.">
         <source>A kiosk quote must say which sales point it is standing in.</source>
-        <target>يجب أن يذكر عرضُ الكشك نقطةَ البيع التي يقوم فيها.</target>
+        <target>يجب أن يذكر عرضُ الكشك المرفقَ الذي يقوم فيه.</target>
       </trans-unit>
       <trans-unit id="10c3734271ab373bcd6f4661f8313d62d9897c86" resname="Uncategorised">
         <source>Uncategorised</source>

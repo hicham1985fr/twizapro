@@ -40810,25 +40810,143 @@ function (TestRunner $r) {
     $r->assert(strpos($block, 'unicode-bidi:') !== false,
         'and still overrides the surrounding direction');
 
-    /* ── 4. THE NOUN AND ITS ADJECTIVE AGREE ─────────────────────────
-       « المرفق » is masculine and « نقطة البيع », which it replaced, was
-       feminine. The 2026-09-16 unification changed the noun and left the
-       agreements behind; « المرفق المستقبِلة » is what that looks like.
-       NARROW ON PURPOSE: these two strings live on this screen. The
-       general rule — no masculine « مرفق » followed by a feminine form,
-       anywhere in either catalogue — cannot be asserted yet because
-       roughly twenty more targets still fail it. When that sweep lands,
-       this limb is replaced by that rule, not added to. */
-    $xlf = (string) file_get_contents($moduleDir
-        . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+    /* ── ITS FOURTH LIMB IS NOW TOPIC 949 ────────────────────────────
+       This test used to name « المرفق المستقبِلة » and its twin,
+       because twenty-five more targets still failed the general rule
+       and the general rule could not be written. The sweep landed on
+       2026-09-24; 949 asserts the rule over both catalogues, so the
+       two literals are not named here any more. Replaced, not
+       added to — which is what the note in their place promised. */
+});$r->test('949. « مرفق » is masculine, and every word that points back at it knows',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  A FIND-AND-REPLACE CHANGED THE NOUN AND NOTHING ELSE.           │
+       │                                                                  │
+       │  « نقطة البيع » is FEMININE. « مرفق », which replaced it on      │
+       │  2026-09-16, is MASCULINE. Every verb in front of it, every      │
+       │  adjective behind it and every pronoun pointing back at it kept  │
+       │  the gender of a word that is no longer there — « مرفق غير       │
+       │  موجودة », « هذا المرفق هي نقطة التنفيذ », « لا تملك المرفق      │
+       │  عنوانًا ». Twenty-seven targets, in prose nobody rereads         │
+       │  because the words in it are all correct on their own.           │
+       │                                                                  │
+       │  THIS IS NOT A « NO FEMININE NEAR مرفق » RULE, and it must not   │
+       │  become one. The PLURAL « مرافق » is a broken plural of a        │
+       │  non-human noun and takes feminine-singular agreement: « مرافق   │
+       │  متباعدة » is right. So is « حالته «مفعَّلة» », where the        │
+       │  feminine belongs to « حالة ». The patterns below each name one  │
+       │  singular construction, and the plural is excluded by matching   │
+       │  « مرفق » not followed by « ا ».                                 │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $moduleDir = __DIR__ . '/..';
 
-    foreach (['المرفق المستقبِلة', 'إرساليات بلا مرفق مستقبِلة'] as $broken) {
-        $r->assert(mb_strpos($xlf, $broken) === false,
-            'the feminine left over from « نقطة » is gone: ' . $broken);
+    /* ── THE GAP IS THE WHOLE DESIGN ─────────────────────────────────
+       A first draft required the agreement to sit NEXT to the noun, and
+       « مرفق مؤرشف لا يمكنها » walked straight past it: one adjective
+       between them was enough. Mutation caught that — the pronoun rule
+       was the only one of seven that did not fire.
+
+       Widening it to « any two words » then accused a CORRECT sentence:
+       « يجب أن تكون للمرفق قدرة واحدة مفعَّلة », where the feminine
+       belongs to « قدرة ». So the gap is allowed to cross two words but
+       NOT a word ending in « ة » — if a feminine noun stands between,
+       it is the likelier owner of the agreement and the guard says
+       nothing. Measured, not guessed: eleven repaired shapes are caught
+       and seven correct ones stay clear. */
+    $gap = '\S*((\s+[^\sة]+){0,2})';
+
+    $rules = [
+        'an adjective behind it' =>
+            '/مرفق' . $gap . '\s+(غير\s+)?(موجودة|نشطة|مفعّلة|مفعَّلة|مؤرشفة|واحدة|صالحة|معروفة|جديدة)\b/u',
+        'a pronoun pointing back at it' =>
+            '/مرفق' . $gap . '\s+(لا\s+)?(يمكنها|تمكنها|اختارها|تخصها|تتبعها)\b/u',
+        'a tense agreeing with it' =>
+            '/مرفق' . $gap . '\s+لم\s+تعد\b/u',
+        'a verb in front of it' =>
+            '/(لا\s+)?(توجد|تملك|تحمل|تستطيع)\s+(ال)?مرفق/u',
+        'a copula for it' =>
+            '/مرفق' . $gap . '\s+هي\b/u',
+    ];
+
+    $found = [];
+    $scanned = 0;
+
+    foreach (['Admin', 'Shop'] as $catalogue) {
+        $path = $moduleDir . '/translations/ar-SA/ModulesTwizasolidarity'
+            . $catalogue . '.ar-SA.xlf';
+
+        $r->assert(is_file($path), $catalogue . ' catalogue is where this looks');
+
+        $document = new DOMDocument();
+        $document->load($path);
+
+        foreach ($document->getElementsByTagName('trans-unit') as $unit) {
+            $target = $unit->getElementsByTagName('target')->item(0);
+
+            if ($target === null) {
+                continue;
+            }
+
+            $text = trim($target->textContent);
+
+            if (mb_strpos($text, 'مرفق') === false) {
+                continue;
+            }
+
+            ++$scanned;
+
+            foreach ($rules as $what => $pattern) {
+                if (preg_match($pattern, $text)) {
+                    $found[] = $catalogue . '/' . $what . ': ' . mb_substr($text, 0, 50);
+
+                    break;
+                }
+            }
+        }
     }
 
-    foreach (['المرفق المستقبِل', 'إرساليات بلا مرفق مستقبِل'] as $right) {
-        $r->assert(mb_strpos($xlf, $right) !== false,
-            'and the masculine is what the screen says: ' . $right);
+    /* The sweep must actually be looking at something. 83 targets mentioned
+       the noun when this was written; a refactor that empties the catalogues
+       would otherwise pass in silence — the dormant-test shape. */
+    $r->assert($scanned >= 60,
+        'the sweep read the targets that use the word: ' . $scanned);
+
+    $r->assertSame([], $found,
+        'every one agrees with a masculine noun: ' . implode(' | ', $found));
+
+    /* ── AND THE PLURAL IS STILL ALLOWED TO BE FEMININE ──────────────
+       Proof that the rule above is about the singular: this phrase is
+       correct Arabic and the patterns must not touch it. */
+    foreach ([
+        /* the broken plural, which legitimately takes the feminine */
+        'مرافق متباعدة',
+        /* a feminine that belongs to « حالة », not to the facility */
+        'حالته «مفعَّلة»',
+        /* THE STRING THAT SHAPED THE GAP: « واحدة مفعَّلة » is
+           « قدرة »'s, and a window that crossed it accused this. */
+        'يجب أن تكون للمرفق قدرة واحدة مفعَّلة على الأقل.',
+    ] as $correct) {
+        $offending = null;
+
+        foreach ($rules as $what => $pattern) {
+            if (preg_match($pattern, $correct)) {
+                $offending = $what;
+            }
+        }
+
+        $r->assertSame(null, $offending,
+            '« ' . $correct .' » is not accused by any pattern');
+    }
+
+    /* ── AND THE RETIRED NOUN IS GONE IN EVERY SHAPE ─────────────────
+       Two survivors of the 2026-09-16 pass carried no « ال » — « نقطةَ
+       بيعه », « نقطةَ البيع التي » — which is why guard 928, whose
+       needles all begin « نقطة البيع », never saw them. */
+    foreach (['Admin', 'Shop'] as $catalogue) {
+        $xlf = (string) file_get_contents($moduleDir
+            . '/translations/ar-SA/ModulesTwizasolidarity' . $catalogue . '.ar-SA.xlf');
+
+        $r->assertSame(0, preg_match_all('/نقط(ة|ت|ةَ|ات|تي)\S*\s+(ال)?بيع/u', $xlf),
+            $catalogue . ' names no sales point in any inflection');
     }
 });exit($r->summary());
