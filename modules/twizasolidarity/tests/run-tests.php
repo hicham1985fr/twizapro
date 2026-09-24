@@ -40534,4 +40534,104 @@ function (TestRunner $r) use ($moduleDir) {
         'the endpoint comes from the markup');
     $r->assert(strpos($script, 'getAttribute(\'data-endpoint\')') !== false,
         'and the script only reads it');
+});$r->test('946. No front-office screen prints a state in the words the ledger uses',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  A COOPERATIVE READ « completed » IN AN ARABIC PAGE.             │
+       │                                                                  │
+       │  Found on 2026-09-24 by rendering the space, not by reading it.  │
+       │  `dispatches.tpl` printed `{$row.status}` straight out of        │
+       │  `ShipmentStatus`, so nine ledger words were shown to the people │
+       │  furthest from the ledger.                                       │
+       │                                                                  │
+       │  The shape matters more than the one cell: the two SIBLING       │
+       │  tables — offers and proposals — had each already been written   │
+       │  as a chain of translated sentences. The module knew, twice, and │
+       │  nothing checked the third. That is the same failure recorded    │
+       │  for the enum `labels()` maps, one floor lower down.             │
+       │                                                                  │
+       │  SCOPED TO THE FRONT ON PURPOSE. The back office reads the       │
+       │  ledger for a living and prints a status into `data-` attributes │
+       │  and CSS classes as well as into cells; a guard that could not   │
+       │  tell those apart would cry about fifty correct lines. A         │
+       │  cooperative is not an operator, and this is their side.         │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $root = __DIR__ . '/../views/templates/front';
+
+    $r->assert(is_dir($root), 'the front templates are where this looks');
+
+    $files = [];
+    $walk = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root));
+
+    foreach ($walk as $file) {
+        if ($file->getExtension() === 'tpl') {
+            $files[] = $file->getPathname();
+        }
+    }
+
+    sort($files);
+
+    $r->assert(count($files) >= 10,
+        'the sweep found the templates: ' . count($files));
+
+    /* ── 1. NOT ONE OF THEM PRINTS A STATUS AS TEXT ──────────────────
+       An OUTPUT is `{$…}`; `{if $x.status == …}` is a QUESTION and is
+       exactly how the correct templates are written. `…_label` is a
+       value someone already translated. */
+    $printed = [];
+
+    foreach ($files as $file) {
+        foreach (file($file) as $n => $line) {
+            if (!preg_match_all('/\{\$[A-Za-z_][A-Za-z0-9_.]*status[A-Za-z0-9_]*[^}]*\}/', $line, $m)) {
+                continue;
+            }
+
+            foreach ($m[0] as $tag) {
+                if (strpos($tag, '_label') !== false) {
+                    continue;
+                }
+
+                $printed[] = basename($file) . ':' . ($n + 1) . ' ' . trim($tag);
+            }
+        }
+    }
+
+    $r->assertSame([], $printed,
+        'no front template prints a raw status: ' . implode(' | ', $printed));
+
+    /* ── 2. AND THE DISPATCH TABLE SAYS ALL NINE ─────────────────────
+       Derived from the enum, so a tenth state added tomorrow fails here
+       rather than printing itself to a cooperative. */
+    $dispatches = (string) file_get_contents($root . '/space/dispatches.tpl');
+    $statuses = array_keys(\Twiza\Solidarity\Domain\Receiving\ShipmentStatus::labels());
+
+    $r->assert(count($statuses) >= 9, 'the enum still declares its states');
+
+    $missing = [];
+
+    foreach ($statuses as $status) {
+        if (strpos($dispatches, "\$row.status == '" . $status . "'") === false) {
+            $missing[] = $status;
+        }
+    }
+
+    $r->assertSame([], $missing,
+        'every shipment state has its own sentence: ' . implode(', ', $missing));
+
+    /* ── 3. AND AN UNKNOWN STATE ANNOUNCES ITSELF ────────────────────
+       The sibling templates fold their last case into `{else}`, which
+       would quietly mislabel a state nobody wrote. A shipment has nine;
+       one more is likelier than the blank cell it would hide behind. */
+    $r->assert(strpos($dispatches, "{elseif \$row.status}") !== false,
+        'a state with no sentence is still distinguished from an empty one');
+    $r->assert(strpos($dispatches, 'State not recognised') !== false,
+        'and it says so');
+
+    /* ── AND NOT A FOURTH LIMB, DELIBERATELY ─────────────────────────
+       A first draft of this test also read the `{l s='…'}` sources out
+       of the template and demanded a unit in both catalogues. Topic 604
+       already sweeps this whole surface and asks MORE of it — a target
+       that exists AND is not empty. Two guards over one rule drift; the
+       older and stricter one keeps it. What 604 cannot see is a state
+       printed with no string at all, which is what 1 to 3 above are. */
 });exit($r->summary());

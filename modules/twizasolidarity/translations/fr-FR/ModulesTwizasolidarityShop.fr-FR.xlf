@@ -999,6 +999,46 @@
         <source>Next</source>
         <target>Suivant</target>
       </trans-unit>
+      <trans-unit id="f511c3d63000fe3607c75d7c6c87c8ee918262f8" resname="Draft — not yet declared to TWIZA">
+        <source>Draft — not yet declared to TWIZA</source>
+        <target>Brouillon — pas encore déclaré à TWIZA</target>
+      </trans-unit>
+      <trans-unit id="750851eccc0c61ae4c7e70028d322138d2dc918a" resname="Declared — TWIZA is expecting it">
+        <source>Declared — TWIZA is expecting it</source>
+        <target>Déclaré — TWIZA l’attend</target>
+      </trans-unit>
+      <trans-unit id="5e56e8a852b9beae2c85b9013708db9db3358bb0" resname="On its way">
+        <source>On its way</source>
+        <target>En route</target>
+      </trans-unit>
+      <trans-unit id="fca437f2f298a7a524316dc2a4939ce1e1f15e80" resname="Arrived at TWIZA, not yet counted">
+        <source>Arrived at TWIZA, not yet counted</source>
+        <target>Arrivé chez TWIZA, pas encore compté</target>
+      </trans-unit>
+      <trans-unit id="2fba902a6397d7d1a3714647fe6384de7d8b4366" resname="TWIZA is counting it">
+        <source>TWIZA is counting it</source>
+        <target>TWIZA est en train de le compter</target>
+      </trans-unit>
+      <trans-unit id="c7939c83b0a0bf0a28a5c2e3cd72e98b9df37129" resname="Counted in part">
+        <source>Counted in part</source>
+        <target>Compté en partie</target>
+      </trans-unit>
+      <trans-unit id="0361f4a96a22e7fe2c877199d6073de638802fc5" resname="Received and counted in full">
+        <source>Received and counted in full</source>
+        <target>Reçu et compté en totalité</target>
+      </trans-unit>
+      <trans-unit id="a1bf92eff40dd4adea2328f9e0f7c938ae031dec" resname="Cancelled">
+        <source>Cancelled</source>
+        <target>Annulé</target>
+      </trans-unit>
+      <trans-unit id="eddc813f35b12589c4e5493a8a8e500ddb10c57e" resname="Archived">
+        <source>Archived</source>
+        <target>Archivé</target>
+      </trans-unit>
+      <trans-unit id="4cb39b424f20e78ab05fd97a16a82b3c44cfb94c" resname="State not recognised">
+        <source>State not recognised</source>
+        <target>État non reconnu</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

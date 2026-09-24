@@ -47,8 +47,25 @@
               <td data-label="{l s='Declared on' d='Modules.Twizasolidarity.Shop'}">
                 {if $row.created_at}{$row.created_at|escape:'html':'UTF-8'}{else}&mdash;{/if}
               </td>
+              {* The nine states of `ShipmentStatus`, said as the COOPERATIVE
+                 experiences them rather than as the ledger names them. This
+                 cell printed `$row.status` raw until 2026-09-24, so a
+                 cooperative read « completed » in a page that is otherwise
+                 entirely in Arabic. The two sibling tables — offers and
+                 proposals — had each already been written this way; nothing
+                 checked the third. *}
               <td data-label="{l s='State' d='Modules.Twizasolidarity.Shop'}">
-                {if $row.status}{$row.status|escape:'html':'UTF-8'}{else}&mdash;{/if}
+                {if $row.status == 'draft'}{l s='Draft — not yet declared to TWIZA' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status == 'expected'}{l s='Declared — TWIZA is expecting it' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status == 'in_transit'}{l s='On its way' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status == 'arrived'}{l s='Arrived at TWIZA, not yet counted' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status == 'receiving'}{l s='TWIZA is counting it' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status == 'partially_received'}{l s='Counted in part' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status == 'completed'}{l s='Received and counted in full' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status == 'cancelled'}{l s='Cancelled' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status == 'archived'}{l s='Archived' d='Modules.Twizasolidarity.Shop'}
+                {elseif $row.status}{l s='State not recognised' d='Modules.Twizasolidarity.Shop'}
+                {else}&mdash;{/if}
               </td>
             </tr>
           {/foreach}
