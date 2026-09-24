@@ -57,6 +57,19 @@ class TabInstaller
         IS the counter. */
     public const TERMINAL_TAB_CLASS = 'AdminTsTerminal';
 
+    /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
+       `AdminParentOrders`, `AdminParentCustomer` and the rest of the
+       core's groups have no file on disk either: a group tab is a row
+       that holds children, and PrestaShop's menu renders three levels
+       — the group gets a collapse arrow and its children sit under it.
+
+       Sixteen tabs listed flat in the order they happened to be built
+       is what « I feel lost » looks like. Nobody uses sixteen: a
+       cashier opens one, a showroom manager five, the owner six. */
+    public const SHOWROOM_GROUP_CLASS = 'AdminTsParentShowroom';
+    public const PARTNERS_GROUP_CLASS = 'AdminTsParentPartners';
+    public const SETUP_GROUP_CLASS = 'AdminTsParentSetup';
+
     /** @var string */
     private $moduleName;
 
@@ -83,21 +96,35 @@ class TabInstaller
     {
         return [
             ['class' => self::PARENT_TAB_CLASS, 'parent' => null, 'icon' => 'store'],
-            ['class' => self::COOPERATIVES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'groups'],
-            ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'public'],
-            ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'storefront'],
-            ['class' => self::OFFERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'local_offer'],
-            ['class' => self::LEDGER_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'inventory'],
-            ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'local_shipping'],
-            ['class' => self::FULFILLMENTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'assignment_turned_in'],
-            ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'autorenew'],
-            ['class' => self::SETTLEMENTS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'account_balance_wallet'],
-            ['class' => self::RETURNS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'assignment_return'],
-            ['class' => self::COOPERATIVE_USERS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'badge'],
-            ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'fact_check'],
-            ['class' => self::POS_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'point_of_sale'],
-            ['class' => self::TILL_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'savings'],
-            ['class' => self::TERMINAL_TAB_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'storefront'],
+
+            /* ── THE GROUPS, CREATED BEFORE ANYTHING POINTS AT THEM ── */
+            ['class' => self::SHOWROOM_GROUP_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'storefront'],
+            ['class' => self::PARTNERS_GROUP_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'groups'],
+            ['class' => self::SETUP_GROUP_CLASS, 'parent' => self::PARENT_TAB_CLASS, 'icon' => 'tune'],
+
+            /* ── المعرض · what happens in a building with goods in it ──
+               In the order a day runs: sell, count the drawer, look at the
+               shelf, take delivery, serve what was ordered, take something
+               back. */
+            ['class' => self::TERMINAL_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'storefront'],
+            ['class' => self::POS_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'point_of_sale'],
+            ['class' => self::TILL_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'savings'],
+            ['class' => self::LEDGER_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'inventory'],
+            ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'local_shipping'],
+            ['class' => self::FULFILLMENTS_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'assignment_turned_in'],
+            ['class' => self::RETURNS_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'assignment_return'],
+
+            /* ── التعاونيات · the people who supply, and what they are owed ── */
+            ['class' => self::COOPERATIVES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'groups'],
+            ['class' => self::OFFERS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'local_offer'],
+            ['class' => self::COOPERATIVE_USERS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'badge'],
+            ['class' => self::SETTLEMENTS_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'account_balance_wallet'],
+            ['class' => self::REPLENISHMENT_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'autorenew'],
+
+            /* ── الإعداد · set once, read rarely ── */
+            ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'store'],
+            ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'public'],
+            ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'fact_check'],
         ];
     }
 
@@ -126,6 +153,27 @@ class TabInstaller
                 'ar' => 'تويزا للتضامن',
                 'en' => 'TWIZA Solidarity',
             ],
+            /* ── THE THREE GROUPS ──
+               Named for what a person is DOING, not for the tables
+               underneath. « المعرض » is where goods and customers are;
+               « التعاونيات » is the supply relationship; « الإعداد » is
+               what you set once and rarely open again. */
+            self::SHOWROOM_GROUP_CLASS => [
+                'fr' => 'Le showroom',
+                'ar' => 'المعرض',
+                'en' => 'The showroom',
+            ],
+            self::PARTNERS_GROUP_CLASS => [
+                'fr' => 'Les coopératives',
+                'ar' => 'التعاونيات',
+                'en' => 'The cooperatives',
+            ],
+            self::SETUP_GROUP_CLASS => [
+                'fr' => 'Configuration',
+                'ar' => 'الإعداد',
+                'en' => 'Setup',
+            ],
+
             self::COOPERATIVES_TAB_CLASS => [
                 'fr' => 'Coopératives',
                 'ar' => 'التعاونيات',

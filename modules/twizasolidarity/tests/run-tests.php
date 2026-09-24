@@ -318,10 +318,27 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
         $r->assert(isset($labels[$iso]) && $labels[$iso] !== '', 'tab label defined for ' . $iso);
     }
     $r->assertSame(TabInstaller::labels(), TabInstaller::labels(), 'labels() is deterministic across calls');
-    $r->assertSame(16, count(TabInstaller::tabs()), 'sixteen tabs: parent + cooperatives + geography + sales points + offers + stock ledger + receiving + fulfillments + replenishment + settlements + returns + cooperative users + order outcomes + counter + till + terminal');
+    /* NINETEEN: the root, THREE GROUPS, and fifteen screens. It was
+       sixteen until 2026-09-24, when the owner said a flat list of
+       sixteen was why the project felt lost. The number is not the
+       point — the list below is, and it is checked whole. */
+    $r->assertSame(19, count(TabInstaller::tabs()),
+        'nineteen tabs: the root, three groups, and fifteen screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
-        ['AdminTwizaSolidarity', 'AdminTsCooperatives', 'AdminTsGeography', 'AdminTsSalesPoints', 'AdminTsCooperativeOffers', 'AdminTsStockLedger', 'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReplenishment', 'AdminTsSettlements', 'AdminTsReturns', 'AdminTsCooperativeUsers', 'AdminTsOrderOutcomes', 'AdminTsPos', 'AdminTsTill', 'AdminTsTerminal'],
+        [
+            'AdminTwizaSolidarity',
+            /* the three doors, before anything points at them */
+            'AdminTsParentShowroom', 'AdminTsParentPartners', 'AdminTsParentSetup',
+            /* المعرض — in the order a day runs */
+            'AdminTsTerminal', 'AdminTsPos', 'AdminTsTill', 'AdminTsStockLedger',
+            'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReturns',
+            /* التعاونيات */
+            'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
+            'AdminTsSettlements', 'AdminTsReplenishment',
+            /* الإعداد */
+            'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsOrderOutcomes',
+        ],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
     );
@@ -5539,7 +5556,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(16, count(TabInstaller::tabs()), 'sixteen tabs after POS-TERMINAL T1');
+    $r->assertSame(19, count(TabInstaller::tabs()),
+        'nineteen tabs: fifteen screens, three groups and the root');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -7125,7 +7143,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(16, count(TabInstaller::tabs()), 'sixteen tabs after POS-TERMINAL T1');
+    $r->assertSame(19, count(TabInstaller::tabs()),
+        'nineteen tabs: fifteen screens, three groups and the root');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -18013,7 +18032,9 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(16, count(TabInstaller::tabs()), 'P15 adds no tab; the last four belong to P17-B.1, P18, POS-CASH-4 and POS-TERMINAL');
+    $r->assertSame(19, count(TabInstaller::tabs()),
+        'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
+        . ' and POS-TERMINAL, and the three groups to the 2026-09-24 regrouping');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -40179,6 +40200,101 @@ function (TestRunner $r) use ($moduleDir) {
         'the doc records why the agent is handed a URL and not text');
     $r->assert(strpos($doc, 'behind an admin login') !== false,
         'and names the part of T8 that is not solved');
+});$r->test('945. The menu is three doors, and every tab is behind one of them',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  SIXTEEN TABS LISTED FLAT IS WHAT « I FEEL LOST » LOOKS LIKE.    │
+       │                                                                  │
+       │  Owner, 2026-09-24. And the flat list was never the truth:       │
+       │  nobody uses sixteen — a cashier opens one, a showroom manager   │
+       │  five, the owner six. Only the menu claimed otherwise.           │
+       │                                                                  │
+       │  The failure this guards against is a NEW tab added later with   │
+       │  `parent => PARENT_TAB_CLASS` out of habit. One such tab sits    │
+       │  beside the three groups instead of inside one, the menu is      │
+       │  four things again, and nothing else notices.                    │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $T = 'Twiza\\Solidarity\\Infrastructure\\Installation\\TabInstaller';
+
+    $groups = [$T::SHOWROOM_GROUP_CLASS, $T::PARTNERS_GROUP_CLASS, $T::SETUP_GROUP_CLASS];
+    $tabs = $T::tabs();
+
+    $r->assertSame(3, count($groups), 'there are three groups');
+
+    /* ── 1. EVERY TAB IS THE ROOT, A GROUP, OR INSIDE A GROUP ── */
+    $loose = [];
+    $byGroup = array_fill_keys($groups, 0);
+
+    foreach ($tabs as $tab) {
+        $class = $tab['class'];
+        $parent = $tab['parent'];
+
+        if ($parent === null) {
+            $r->assertSame($T::PARENT_TAB_CLASS, $class, 'only the root has no parent');
+
+            continue;
+        }
+
+        if (in_array($class, $groups, true)) {
+            $r->assertSame($T::PARENT_TAB_CLASS, $parent, $class . ' hangs off the root');
+
+            continue;
+        }
+
+        if (!in_array($parent, $groups, true)) {
+            $loose[] = $class . ' (under ' . $parent . ')';
+
+            continue;
+        }
+
+        $byGroup[$parent] += 1;
+    }
+
+    $r->assertSame([], $loose,
+        'every screen sits inside a group, not beside them');
+
+    /* ── 2. AND NO GROUP IS EMPTY ──
+       A door with nothing behind it is worse than no door. */
+    foreach ($byGroup as $group => $count) {
+        $r->assert($count > 0, $group . ' actually holds screens (' . $count . ')');
+    }
+
+    $r->assertSame(15, array_sum($byGroup),
+        'and all fifteen screens are accounted for');
+
+    /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
+       `installOne()` resolves the parent by class name, so a child listed
+       first would find nothing and refuse. */
+    $order = array_column($tabs, 'class');
+
+    foreach ($tabs as $tab) {
+        if ($tab['parent'] === null || !in_array($tab['parent'], $groups, true)) {
+            continue;
+        }
+
+        $r->assert(
+            array_search($tab['parent'], $order, true) < array_search($tab['class'], $order, true),
+            $tab['class'] . ' is listed after the group it belongs to'
+        );
+    }
+
+    /* ── 4. EVERY GROUP IS NAMED IN ALL THREE LANGUAGES ── */
+    $labels = $T::labelsByTab();
+
+    foreach ($groups as $group) {
+        foreach (['fr', 'ar', 'en'] as $iso) {
+            $r->assert(isset($labels[$group][$iso]) && trim($labels[$group][$iso]) !== '',
+                $group . ' is named in ' . $iso);
+        }
+    }
+
+    /* ── 5. AND A GROUP HAS NO CONTROLLER, WHICH IS THE CORE'S OWN SHAPE ──
+       `AdminParentOrders` has no file either. A file here would be a screen
+       nobody asked for, sitting between a person and the one they wanted. */
+    foreach ($groups as $group) {
+        $r->assert(!is_file(__DIR__ . '/../controllers/admin/' . $group . 'Controller.php'),
+            $group . ' is a grouping row, not a screen');
+    }
 });$r->test('930. POS-TERMINAL T4: the tender pad sells, and the script decides nothing',
 function (TestRunner $r) use ($moduleDir) {
     $controller = strip_php_comments((string) file_get_contents(
