@@ -330,14 +330,16 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTwizaSolidarity',
             /* the three doors, before anything points at them */
             'AdminTsParentShowroom', 'AdminTsParentPartners', 'AdminTsParentSetup',
-            /* المعرض — in the order a day runs */
+            /* المعرض — in the order a day runs: sell, count, shelf,
+               receive, fulfil, take back, and then look at what happened */
             'AdminTsTerminal', 'AdminTsPos', 'AdminTsTill', 'AdminTsStockLedger',
             'AdminTsReceiving', 'AdminTsFulfillments', 'AdminTsReturns',
+            'AdminTsOrderOutcomes',
             /* التعاونيات */
             'AdminTsCooperatives', 'AdminTsCooperativeOffers', 'AdminTsCooperativeUsers',
             'AdminTsSettlements', 'AdminTsReplenishment',
             /* الإعداد */
-            'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsOrderOutcomes',
+            'AdminTsSalesPoints', 'AdminTsGeography',
         ],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'

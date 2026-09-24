@@ -113,6 +113,7 @@ class TabInstaller
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'local_shipping'],
             ['class' => self::FULFILLMENTS_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'assignment_turned_in'],
             ['class' => self::RETURNS_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'assignment_return'],
+            ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'fact_check'],
 
             /* ── التعاونيات · the people who supply, and what they are owed ── */
             ['class' => self::COOPERATIVES_TAB_CLASS, 'parent' => self::PARTNERS_GROUP_CLASS, 'icon' => 'groups'],
@@ -124,7 +125,6 @@ class TabInstaller
             /* ── الإعداد · set once, read rarely ── */
             ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'store'],
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'public'],
-            ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'fact_check'],
         ];
     }
 
