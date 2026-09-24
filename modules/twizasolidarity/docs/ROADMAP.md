@@ -2942,3 +2942,28 @@ raster.
 - **A record of customer interest** in what no showroom holds — half of D-T4.
 
 **Software blockers: 0. Hardware blockers: 1 — a printer and a drawer.**
+
+---
+
+# The menu — three doors ✅ (2026-09-24, modules 1.32.0 → 1.34.0)
+
+The owner said the project had begun to feel lost and named the menu among
+the reasons. Sixteen tabs listed flat, in the order they happened to be
+built — and the list was never the truth: a cashier opens ONE screen, a
+showroom manager five, the owner six.
+
+**المعرض** (7) · **التعاونيات** (5) · **الإعداد** (3).
+
+PrestaShop renders three levels natively, so the groups are the menu's own
+shape; they carry no controller, as the core's own `AdminParent*` tabs do
+not. No schema change, no permission change, no data touched — 76
+authorization roles across 19 tab rows after it, all granted.
+
+Two placements were wrong and the owner corrected both, one line and one
+migration each: « نتائج الطلبات » is a showroom's day and not its setup,
+and « الاستلامات » is an office act and not a counter one.
+
+**And the declaration order turned out to be a mirror, not a cause.**
+`tabs()` governs creation — a parent before its children — while
+PrestaShop assigns `position` by arrival, so a moved tab renders last
+whatever the table says. Position management was deliberately not added.

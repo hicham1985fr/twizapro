@@ -337,7 +337,8 @@ and tables, because that is what an upgrade has to survive.
 | 1.30.0 | 37 → 38 | `ts_pos_discount` — a discount is a decision somebody took. |
 | 1.31.0 | — | `AdminTsTerminal` — the terminal gets its own door. |
 
-**Sixteen tabs after this**, not six. The three added here carry their own
+**Sixteen tabs after this**, not six — and see the regrouping below, which
+turns them into three doors. The three added here carry their own
 employee permissions like every other child tab, and **only profile 1 holds
 them at install**: a real cashier profile needs the grant, and
 `SalesPointAuthorization` needs it per building as well (a permission on the
@@ -362,3 +363,44 @@ unstyled after an upgrade, the cause is almost certainly the one recorded in
 `POS_TERMINAL_STUDY.md`: `css_files` reach Smarty in `initFooter()` only, and
 a screen that turns the footer off must assign them itself. Test 932 states
 that rule over every controller.
+
+---
+
+## The menu regrouping (modules 1.32.0 → 1.34.0)
+
+| Module | What it does |
+|---|---|
+| 1.32.0 | Adds three group tabs and moves all fifteen screens under them |
+| 1.33.0 | `AdminTsOrderOutcomes` → المعرض |
+| 1.34.0 | `AdminTsReceiving` → الإعداد |
+
+**No schema change in any of the three.** Each moves `id_parent` on rows that
+already exist; 1.32.0 also adds three rows that hold no data.
+
+The groups — `AdminTsParentShowroom`, `AdminTsParentPartners`,
+`AdminTsParentSetup` — have **no controller file**, exactly as the core's own
+`AdminParentOrders` and `AdminParentCustomer` have none. Do not create one:
+it would be a screen nobody asked for, standing between a person and the one
+they wanted.
+
+### What an upgrade must survive
+
+**Permissions are untouched.** A tab is still the unit, each child keeps its
+own `authorization_role` rows, and a profile granted the terminal still has
+exactly the terminal. Measured after 1.32.0: 76 roles across 19 tab rows, all
+granted.
+
+**Bookmarks keep working.** A tab's URL is its controller name and its token;
+neither is touched by a reparenting.
+
+**Each migration verifies its own work** rather than trusting the installer's
+return value. A child left pointing at the old parent produces a menu that
+looks unchanged, which is the failure that would go unnoticed longest.
+
+### One thing that will surprise you
+
+`TabInstaller::tabs()` governs **creation** order — a parent must exist before
+a child names it — and **not display** order. PrestaShop assigns `position` by
+arrival, so a tab moved into a group renders at the END of it however the
+table reads. The table is kept in the order the menu actually shows so that
+reading it is not misleading, but it is a mirror and not a cause.

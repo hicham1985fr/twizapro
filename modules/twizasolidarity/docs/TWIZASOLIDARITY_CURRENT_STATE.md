@@ -20,11 +20,11 @@ shipping with no stylesheet at all while 23 000 assertions passed.
 
 | | |
 |---|---|
-| Version / schema | **1.31.0 / 38** |
+| Version / schema | **1.34.0 / 38** |
 | Enabled | yes (1 shop) |
 | Platform | PrestaShop 8.2.0 · PHP 8.1.34 · MariaDB 11.8.8 |
-| Build | 374 classes · 40 migrations · 211 documents · 288 ADRs · 78 tables |
-| Back Office | **16 tabs** |
+| Build | 374 classes · 43 migrations · 211 documents · 288 ADRs · 78 tables |
+| Back Office | **three groups · 15 screens** (19 tab rows) |
 | Tests | 23 867 assertions / 0 failures |
 | Diagnostics | 845 checks / **0 errors** / 10 findings |
 
@@ -241,6 +241,54 @@ The same pass found seven forms posting an empty security token, 168 table
 cells printing machine tokens beside filters already offering the Arabic word,
 money at six decimals on 930 cells, and the company spelled two ways —
 including in the admin menu the owner clicks daily.
+
+---
+## The menu — three doors, not sixteen tabs ✅ (2026-09-24)
+
+The owner said the project had begun to feel lost, and named the menu among
+the reasons. **The flat list was never the truth:** nobody uses sixteen tabs.
+A cashier opens ONE — the terminal, which since 2026-09-18 also opens the
+drawer, takes orders and hands them over. A showroom manager opens five. The
+owner opens six. Only the menu claimed otherwise, and it listed them in the
+order they happened to be built.
+
+```
+▼ تويزا للتضامن
+   ▼ المعرض        طرفية البيع · البيع على المنضدة · الصندوق · سجل المخزون
+                   تنفيذ الطلبات · الإلغاءات والمرتجعات · نتائج الطلبات
+   ▼ التعاونيات    التعاونيات · عروضها · حساباتها · تسوياتها · إعادة التموين
+   ▼ الإعداد       مرافق تويزا · الجغرافيا · الاستلامات
+```
+
+PrestaShop renders three levels natively, so this is the menu's own shape and
+not a trick — verified by reading `nav.tpl` before building anything. The
+three groups have **no controller**, which is the core's own pattern:
+`AdminParentOrders` and `AdminParentCustomer` have no file on disk either.
+
+**Nothing else moved.** No schema, no table, no business row. A tab is still
+the unit of permission and every child keeps its own roles: measured after
+the migration, 76 roles across 19 tab rows, all granted, none lost.
+Bookmarks keep working — a tab's URL is its controller and its token.
+
+### Two placements were wrong, and the owner said so
+
+`نتائج الطلبات` went to الإعداد because an order-state MAP is configuration;
+it belongs to المعرض, because the screen is read to find out **what became of
+orders**, and that is a showroom's day. `الاستلامات` went to المعرض because
+receiving is how goods enter a shelf; it belongs to الإعداد, because in these
+showrooms **taking delivery is an office act, not a counter one**.
+
+Both are one line and one migration each. A menu is judged by the person
+using it, not by the person who built the tables underneath.
+
+### And the declaration order is a mirror, not a cause
+
+Declaring receiving first in الإعداد made it render **last**. PrestaShop
+assigns `position` by arrival, so a tab moved into a group lands at the end
+of it: `TabInstaller::tabs()` governs CREATION order — a parent must exist
+before a child names it — and nothing else. Position management was
+deliberately **not** added: it would renumber a menu somebody may have
+arranged by hand, to solve a problem nobody reported.
 
 ---
 ## What remains, and what kind of thing it is
