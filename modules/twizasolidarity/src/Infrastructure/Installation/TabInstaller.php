@@ -90,6 +90,16 @@ class TabInstaller
     /**
      * Every tab this module owns, in creation order (parent first).
      *
+     * ── THIS ORDER GOVERNS CREATION, NOT DISPLAY ──
+     * A parent must exist before a child names it, which is what the
+     * order is for. Inside a group PrestaShop orders by `position`, and
+     * it assigns those by ARRIVAL: a tab moved into a group lands at the
+     * end of it regardless of where it sits here. Found on 2026-09-24,
+     * by declaring receiving first in الإعداد and watching it render
+     * last. The list below is kept in the order the menu actually
+     * shows, so reading it is not misleading — but it is a mirror, not
+     * a cause.
+     *
      * @return array<int, array{class:string, parent:string|null, icon:string}>
      */
     public static function tabs(): array
@@ -110,7 +120,6 @@ class TabInstaller
             ['class' => self::POS_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'point_of_sale'],
             ['class' => self::TILL_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'savings'],
             ['class' => self::LEDGER_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'inventory'],
-            ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'local_shipping'],
             ['class' => self::FULFILLMENTS_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'assignment_turned_in'],
             ['class' => self::RETURNS_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'assignment_return'],
             ['class' => self::ORDER_OUTCOMES_TAB_CLASS, 'parent' => self::SHOWROOM_GROUP_CLASS, 'icon' => 'fact_check'],
@@ -125,6 +134,7 @@ class TabInstaller
             /* ── الإعداد · set once, read rarely ── */
             ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'store'],
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'public'],
+            ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_shipping'],
         ];
     }
 
