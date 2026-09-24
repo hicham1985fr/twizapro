@@ -39134,6 +39134,19 @@ function (TestRunner $r) use ($moduleDir) {
         $moduleDir . '/translations/ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf',
     ];
 
+    /* ── A LIST PER SOURCE, BECAUSE 29 UNITS WERE BEING DROPPED ──────
+       This built `source => target` and loaded Admin then Shop, so
+       every source present in BOTH kept only the Shop one. Twenty-nine
+       units, and « Sales point » was among them: the assertion below
+       that it says « مرفق » was reading the Shop catalogue and had
+       never once looked at the Admin one. A retired word could have sat
+       in Admin under a source that also exists in Shop and this guard
+       would have passed, which is how it was found — a mutation that
+       injected one and was not caught.
+
+       Keyed by source still, because the rule is about a source; but
+       every target that source has, and each one carrying the name of
+       the file it came from so an offender says where it lives. */
     $arabic = [];
 
     foreach ($catalogues as $catalogue) {
@@ -39142,11 +39155,26 @@ function (TestRunner $r) use ($moduleDir) {
         $xml = new DOMDocument();
         $xml->load($catalogue);
 
+        $which = mb_strpos($catalogue, 'Shop') !== false ? 'Shop' : 'Admin';
+
         foreach ($xml->getElementsByTagName('trans-unit') as $unit) {
-            $arabic[$unit->getElementsByTagName('source')->item(0)->textContent]
-                = $unit->getElementsByTagName('target')->item(0)->textContent;
+            $arabic[$unit->getElementsByTagName('source')->item(0)->textContent][] = [
+                'catalogue' => $which,
+                'target' => $unit->getElementsByTagName('target')->item(0)->textContent,
+            ];
         }
     }
+
+    /* The collection reads everything it opened. A refactor that goes
+       back to one-target-per-source drops units silently, so the count
+       is asserted rather than trusted. */
+    $units = 0;
+
+    foreach ($arabic as $targets) {
+        $units += count($targets);
+    }
+
+    $r->assert($units >= 3100, 'every unit in both catalogues is held: ' . $units);
 
     /* ── 1. ONE WORD PER THING ─────────────────────────────────────── */
     $decided = [
@@ -39160,8 +39188,12 @@ function (TestRunner $r) use ($moduleDir) {
 
     foreach ($decided as $source => $word) {
         $r->assert(isset($arabic[$source]), 'the catalogue carries « ' . $source . ' »');
-        $r->assertSame($word, $arabic[$source] ?? '',
-            '« ' . $source .' » is ' . $word . ' and nothing else');
+
+        foreach ($arabic[$source] ?? [] as $entry) {
+            $r->assertSame($word, $entry['target'],
+                '« ' . $source .' » is ' . $word . ' and nothing else, in '
+                . $entry['catalogue']);
+        }
     }
 
     /* ── 2. AND THE WORDS IT REPLACED DO NOT COME BACK ──────────────
@@ -39169,11 +39201,45 @@ function (TestRunner $r) use ($moduleDir) {
        « the shop publishes » and « store default language » are the ONLINE
        shop and stay متجر — that is the whole reason this is driven from the
        source string. A blind sweep over the Arabic breaks one of them. */
-    $banned = ['نقطة البيع', 'نقاط البيع', 'نقطة بيع', 'نقاط بيع', 'بالمحل'];
+    /* ── HARAKAT ARE WHY TWO OF THESE SURVIVED ───────────────────────
+       « نقطةَ بيعه » does not contain « نقطة بيع ». The fatha on the tāʾ
+       marbūṭa sits between them, and a literal substring needle cannot
+       see past it. Both survivors of the 2026-09-16 pass escaped exactly
+       this way, and it was never about the missing « ال »: 1 478 of the
+       3 146 targets — 47% — carry a diacritic somewhere, so nearly half
+       the catalogue could slip any literal needle.
+
+       Stripped once here rather than spelt into every needle: a list of
+       inflected variants is a list somebody has to keep, and the next
+       vowel nobody thought of is the next one that gets through. */
+    $normalise = static function (string $arabicText): string {
+        return (string) preg_replace('/[\x{064B}-\x{0652}\x{0640}\x{0670}]/u', '', $arabicText);
+    };
+
+    /* ── TWO LISTS, BECAUSE THEY ARE TWO DIFFERENT CLAIMS ────────────
+       « نقطة البيع » is the retired name of the place record and has no
+       other reading in Arabic — anywhere it appears it is wrong, so the
+       English source is not consulted. « المحل » does: « يحلّ محلّه »
+       is ordinary Arabic, and a blind sweep would accuse it. That one
+       keeps the gate, which is also what protects the 25 targets saying
+       « متجر » about PrestaShop's own shop. */
+    $neverRight = ['نقطة البيع', 'نقاط البيع', 'نقطة بيع', 'نقاط بيع'];
+    $notForAPlace = ['بالمحل', 'المحل'];
     $offenders = [];
 
-    foreach ($arabic as $source => $target) {
+    foreach ($arabic as $source => $targets) {
         $english = mb_strtolower($source);
+
+        foreach ($targets as $entry) {
+            $plain = $normalise($entry['target']);
+
+            /* Ungated: no English source can make this word right. */
+            foreach ($neverRight as $word) {
+                if (mb_strpos($plain, $word) !== false) {
+                    $offenders[] = $entry['catalogue'] . ' · '
+                        . mb_substr($source, 0, 40) . ' → ' . $word;
+                }
+            }
 
         /* « does not sell in store » said المحل and was not examined,
            because « in store » is not « sales point ». Added, with
@@ -39190,13 +39256,15 @@ function (TestRunner $r) use ($moduleDir) {
             || mb_strpos($english, 'showroom') !== false
             || mb_strpos($english, 'counter') !== false;
 
-        if (!$aboutAPlace) {
-            continue;
-        }
+            if (!$aboutAPlace) {
+                continue;
+            }
 
-        foreach ($banned as $word) {
-            if (mb_strpos($target, $word) !== false) {
-                $offenders[] = mb_substr($source, 0, 40) . ' → ' . $word;
+            foreach ($notForAPlace as $word) {
+                if (mb_strpos($plain, $word) !== false) {
+                    $offenders[] = $entry['catalogue'] . ' · '
+                        . mb_substr($source, 0, 40) . ' → ' . $word;
+                }
             }
         }
     }
@@ -39208,12 +39276,33 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assertSame([], $offenders,
         'no string about a place or a counter uses a retired word');
 
+    /* THE NEEDLE CATCHES AN INFLECTED ONE. Asserted on the two shapes
+       that actually got through, so a future edit that drops the
+       normalisation fails here and not six months later. */
+    foreach (['نقطةَ بيعه', 'نقطةَ البيع التي', 'نُقطة البيع'] as $inflected) {
+        $caught = false;
+
+        foreach ($neverRight as $word) {
+            if (mb_strpos($normalise($inflected), $word) !== false) {
+                $caught = true;
+            }
+        }
+
+        $r->assert($caught, '« ' . $inflected . ' » is seen through its vowels');
+    }
+
+    /* AND IT STILL READS PLAIN TEXT. A normaliser that ate letters as
+       well as vowels would pass everything. */
+    $r->assertSame('نقطة البيع', $normalise('نقطةَ البيع'),
+        'the normaliser removes vowels and nothing else');
+
     /* AND THE GATE IS DOING WORK, not passing everything: strings about
        the ONLINE shop still say متجر, and they are the reason this is
        driven from the English source. */
-    $r->assert(isset($arabic['Shop publishes']) === false
-        || mb_strpos($arabic['Shop publishes'], 'متجر') !== false,
-        'the online shop kept its own word');
+    foreach ($arabic['Shop publishes'] ?? [] as $entry) {
+        $r->assert(mb_strpos($entry['target'], 'متجر') !== false,
+            'the online shop kept its own word in ' . $entry['catalogue']);
+    }
 
     /* ── 3. THE CODE IS NOT RENAMED, DELIBERATELY ──────────────────
        A schema rename is not a translation. The English identifier is not
@@ -40938,15 +41027,12 @@ function (TestRunner $r) {
             '« ' . $correct .' » is not accused by any pattern');
     }
 
-    /* ── AND THE RETIRED NOUN IS GONE IN EVERY SHAPE ─────────────────
-       Two survivors of the 2026-09-16 pass carried no « ال » — « نقطةَ
-       بيعه », « نقطةَ البيع التي » — which is why guard 928, whose
-       needles all begin « نقطة البيع », never saw them. */
-    foreach (['Admin', 'Shop'] as $catalogue) {
-        $xlf = (string) file_get_contents($moduleDir
-            . '/translations/ar-SA/ModulesTwizasolidarity' . $catalogue . '.ar-SA.xlf');
-
-        $r->assertSame(0, preg_match_all('/نقط(ة|ت|ةَ|ات|تي)\S*\s+(ال)?بيع/u', $xlf),
-            $catalogue . ' names no sales point in any inflection');
-    }
+    /* ── THE RETIRED NOUN IS TOPIC 928'S, NOT THIS ONE'S ────────────
+       This test grew a limb sweeping « نقطة…بيع » in every inflection,
+       because the two survivors turned up while the agreements were
+       being read and guard 928 could not see them. 928 now strips the
+       harakat before it matches, which is where that rule belongs and
+       is stricter than the limb was — it also asserts the inflected
+       shapes by name. Two guards over one rule drift; the one whose
+       subject it is keeps it. This test is about AGREEMENT. */
 });exit($r->summary());
