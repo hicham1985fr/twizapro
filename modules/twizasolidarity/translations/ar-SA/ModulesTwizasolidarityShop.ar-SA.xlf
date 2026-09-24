@@ -507,7 +507,7 @@
       </trans-unit>
       <trans-unit id="959dcdae33632230ffe15affff13df7c16b71e6b" resname="%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.">
         <source>%physical% units counted at TWIZA across %points% sales point(s). %transit% units declared as sent and not yet counted.</source>
-        <target>المعدود لدى تويزا %physical% من الوحدات، في %points% من نقاط البيع. و%transit% من الوحدات مصرَّح بإرسالها ولم تُعدّ بعد.</target>
+        <target>المعدود لدى تويزا %physical% من الوحدات، في %points% من مرافق تويزا. و%transit% من الوحدات مصرَّح بإرسالها ولم تُعدّ بعد.</target>
       </trans-unit>
       <trans-unit id="bf3744b61342668ddc2f23c01f292c342038dbb6" resname="One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.">
         <source>One of these balances is negative. That is a stock-record problem at TWIZA, not something you need to correct — please tell us about it.</source>
@@ -515,7 +515,7 @@
       </trans-unit>
       <trans-unit id="71f6ce4f1f79edbf6f68609c3ff4ec0e637ba624" resname="Sales point">
         <source>Sales point</source>
-        <target>نقطة البيع</target>
+        <target>مرفق</target>
       </trans-unit>
       <trans-unit id="ff16142888ef3a14a19c12c023c3dba8a78525b0" resname="Counted at TWIZA">
         <source>Counted at TWIZA</source>
@@ -607,7 +607,7 @@
       </trans-unit>
       <trans-unit id="c6f7491469a8c9cdff2f1fe86f789acac43bb0d8" resname="A member of staff can register or re-activate this machine on the sales point page in the back office.">
         <source>A member of staff can register or re-activate this machine on the sales point page in the back office.</source>
-        <target>بإمكان أحد العاملين تسجيل هذه الآلة أو إعادة تفعيلها من صفحة نقطة البيع في لوحة الإدارة.</target>
+        <target>بإمكان أحد العاملين تسجيل هذه الآلة أو إعادة تفعيلها من صفحة «مرافق تويزا» في لوحة الإدارة.</target>
       </trans-unit>
       <trans-unit id="1a1ea0051b725da70ecc64261a13e614fd713b9a" resname="Choose what you like. Take the code to the counter to pay and collect.">
         <source>Choose what you like. Take the code to the counter to pay and collect.</source>

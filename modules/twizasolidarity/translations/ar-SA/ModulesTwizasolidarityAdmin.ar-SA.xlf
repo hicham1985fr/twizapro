@@ -9403,7 +9403,7 @@
       </trans-unit>
       <trans-unit id="a1aad82dff700284149ac0f693dbb46ee42ee845" resname="No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares &quot;can sell in store&quot;.">
         <source>No sales point may open a counter. A point can sell over a counter only when it is active, its status is active, and it declares "can sell in store".</source>
-        <target>لا يمكن لأي مرفق أن تفتح محلًّا. لا تبيع النقطة في عين المكان إلا إذا كانت مفعَّلة وحالتها «مفعَّلة» وتُصرِّح بأنها «تبيع في المحل».</target>
+        <target>لا يمكن لأيّ مرفق أن يفتح منضدة. ولا يبيع المرفق على منضدة إلّا إذا كان مفعَّلًا وحالته «مفعَّلة» وصرّح بأنّه «يبيع في المعرض».</target>
       </trans-unit>
       <trans-unit id="feb43c690d0fa1ef1b3588bde6e41c8c9b2608e5" resname="Why not">
         <source>Why not</source>
@@ -9411,7 +9411,7 @@
       </trans-unit>
       <trans-unit id="41dbb310b22ffc5d1908685061bc375beb28f0cb" resname="does not sell in store">
         <source>does not sell in store</source>
-        <target>لا تبيع في المحل</target>
+        <target>لا يبيع في المعرض</target>
       </trans-unit>
       <trans-unit id="d436a3f40e3ecce896010be99dcf00a577b909aa" resname="inactive">
         <source>inactive</source>
@@ -9419,7 +9419,7 @@
       </trans-unit>
       <trans-unit id="4b264d6036431070420cacbcec8e137895d5665b" resname="These points hold stock but are not shops. Granting &quot;can sell in store&quot; is a decision about the place, taken on its own page, not here.">
         <source>These points hold stock but are not shops. Granting "can sell in store" is a decision about the place, taken on its own page, not here.</source>
-        <target>هذه النقاط تحتفظ بالمخزون لكنها ليست محلّات. منح صفة «تبيع في المحل» قرار يخصّ المكان، يُتَّخذ في صفحته الخاصة لا هنا.</target>
+        <target>هذه المرافق تحتفظ بالمخزون وليست معارض. ومنح صفة «يبيع في المعرض» قرارٌ يخصّ المكان، يُتَّخذ في صفحته الخاصّة لا هنا.</target>
       </trans-unit>
       <trans-unit id="1a007b2f89b5d4835d3e456e4d535159e37af348" resname="— choose a counter —">
         <source>— choose a counter —</source>
@@ -9515,7 +9515,7 @@
       </trans-unit>
       <trans-unit id="555bf72f7c177d9d6afbf098154dbb7038bfe92f" resname="That sales point is not allowed to sell over a counter.">
         <source>That sales point is not allowed to sell over a counter.</source>
-        <target>هذه النقطة غير مأذون لها بالبيع في المحل.</target>
+        <target>هذا المرفق غير مأذونٍ له بالبيع على المنضدة.</target>
       </trans-unit>
       <trans-unit id="4076e5f77f5d25c3106462fff237999ba4de7b6d" resname="The shelf cannot serve this now.">
         <source>The shelf cannot serve this now.</source>
@@ -9547,7 +9547,7 @@
       </trans-unit>
       <trans-unit id="4b9a971e1d4edf87f4bb845c04f02eb8db251b9e" resname="The counter customer record could not be created.">
         <source>The counter customer record could not be created.</source>
-        <target>تعذّر إنشاء بطاقة زبون المحل.</target>
+        <target>تعذّر إنشاء بطاقة زبون المنضدة.</target>
       </trans-unit>
       <trans-unit id="db9b2160f97ef4e3388d87d3dda8cafeb4491790" resname="The sales point has no usable address.">
         <source>The sales point has no usable address.</source>
@@ -9555,11 +9555,11 @@
       </trans-unit>
       <trans-unit id="734de91b8d122788fc24249df146d660815017a8" resname="The counter cart could not be created.">
         <source>The counter cart could not be created.</source>
-        <target>تعذّر إنشاء سلّة المحل.</target>
+        <target>تعذّر إنشاء سلّة المنضدة.</target>
       </trans-unit>
       <trans-unit id="6f9c9fbb549f89cc30f8d6cda78393bc1168bc95" resname="That product could not be added to the counter cart.">
         <source>That product could not be added to the counter cart.</source>
-        <target>تعذّرت إضافة هذا المنتج إلى سلّة المحل.</target>
+        <target>تعذّرت إضافة هذا المنتج إلى سلّة المنضدة.</target>
       </trans-unit>
       <trans-unit id="200a9490016910ef6ac1422d2adf96018eb6ab24" resname="The cash-on-delivery module is not available to book the order against.">
         <source>The cash-on-delivery module is not available to book the order against.</source>
@@ -9567,11 +9567,11 @@
       </trans-unit>
       <trans-unit id="1958cbec4df450c2fdac771f46c01fd32bf1bbbe" resname="PrestaShop refused the counter order.">
         <source>PrestaShop refused the counter order.</source>
-        <target>رفض بريستاشوب طلبَ المحل.</target>
+        <target>رفض بريستاشوب طلبَ المنضدة.</target>
       </trans-unit>
       <trans-unit id="816703331d98327d60cbdf4f20c4e3dff2a8ef50" resname="The order was not created from the counter cart.">
         <source>The order was not created from the counter cart.</source>
-        <target>لم يُنشأ الطلب انطلاقًا من سلّة المحل.</target>
+        <target>لم يُنشأ الطلب انطلاقًا من سلّة المنضدة.</target>
       </trans-unit>
       <trans-unit id="7cfd0e2fd38eb6799abac7fca97d45d61eaccf80" resname="No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.">
         <source>No price is shown here. PrestaShop prices the cart and the order carries the amount — this module computes no price and no tax.</source>
@@ -11354,7 +11354,7 @@
       </trans-unit>
       <trans-unit id="ddc25237c367fb8c14494b9c8ed26d684f0a93ee" resname="No showroom may open a counter. A place can sell over a counter only when it is active and declares that it sells in store.">
         <source>No showroom may open a counter. A place can sell over a counter only when it is active and declares that it sells in store.</source>
-        <target>لا معرض يستطيع فتح منضدة. والمكان لا يبيع على منضدة إلا إن كان مفعَّلًا وأعلن أنّه يبيع في المحلّ.</target>
+        <target>لا معرض يستطيع فتح منضدة. والمكان لا يبيع على منضدة إلّا إن كان مفعَّلًا وأعلن أنّه يبيع في المعرض.</target>
       </trans-unit>
       <trans-unit id="cab7622c92b325fee0840aea3c5e1db00ba37306" resname="The basket and the payment pad are being built. This screen shows the shelf; it does not sell yet.">
         <source>The basket and the payment pad are being built. This screen shows the shelf; it does not sell yet.</source>

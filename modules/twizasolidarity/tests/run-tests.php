@@ -37114,7 +37114,11 @@ function (TestRunner $r) use ($moduleDir) {
     $shop = (string) file_get_contents(
         $moduleDir . '/translations/ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf');
 
-    foreach (['من الدفعات', 'من مواقع التخزين', 'من نقاط البيع', 'من الوحدات'] as $form) {
+    /* « من نقاط البيع » until 2026-09-24: the SHAPE was always right and
+       still is — « من » plus a plural takes any number in front of it —
+       but the noun was the retired one, and test 928 now scans this
+       catalogue too. Two guards, two different rules, one string. */
+    foreach (['من الدفعات', 'من مواقع التخزين', 'من مرافق تويزا', 'من الوحدات'] as $form) {
         $r->assert(mb_strpos($shop, $form) !== false,
             'the space uses « ' . $form . ' », which any number can precede');
     }
@@ -39118,15 +39122,30 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(is_file($doc), 'the vocabulary is written down, not remembered');
 
-    $catalogue = $moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf';
-    $xml = new DOMDocument();
-    $xml->load($catalogue);
+    /* ── BOTH CATALOGUES ──
+       This read the Admin one only, and the Shop one — the strings a
+       CUSTOMER sees — was never scanned. It carried « نقطة البيع » on the
+       kiosk's own empty state until 2026-09-24, when the front templates
+       were walked for the first time. A vocabulary the owner adopted
+       because they could not find their own showroom was being broken on
+       the screen a visitor stands at. */
+    $catalogues = [
+        $moduleDir . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf',
+        $moduleDir . '/translations/ar-SA/ModulesTwizasolidarityShop.ar-SA.xlf',
+    ];
 
     $arabic = [];
 
-    foreach ($xml->getElementsByTagName('trans-unit') as $unit) {
-        $arabic[$unit->getElementsByTagName('source')->item(0)->textContent]
-            = $unit->getElementsByTagName('target')->item(0)->textContent;
+    foreach ($catalogues as $catalogue) {
+        $r->assert(is_file($catalogue), basename($catalogue) . ' is there to scan');
+
+        $xml = new DOMDocument();
+        $xml->load($catalogue);
+
+        foreach ($xml->getElementsByTagName('trans-unit') as $unit) {
+            $arabic[$unit->getElementsByTagName('source')->item(0)->textContent]
+                = $unit->getElementsByTagName('target')->item(0)->textContent;
+        }
     }
 
     /* ── 1. ONE WORD PER THING ─────────────────────────────────────── */
@@ -39156,8 +39175,19 @@ function (TestRunner $r) use ($moduleDir) {
     foreach ($arabic as $source => $target) {
         $english = mb_strtolower($source);
 
+        /* « does not sell in store » said المحل and was not examined,
+           because « in store » is not « sales point ». Added, with
+           « showroom » beside it.
+
+           BARE « shop » AND « store » ARE DELIBERATELY ABSENT. The
+           vocabulary document is explicit: « the shop publishes » is
+           PrestaShop's own store and is المتجر, legitimately. Adding
+           them would flag correct strings, and a guard that cries at
+           correct work teaches people to silence it. */
         $aboutAPlace = mb_strpos($english, 'sales point') !== false
             || mb_strpos($english, 'sales-point') !== false
+            || mb_strpos($english, 'in store') !== false
+            || mb_strpos($english, 'showroom') !== false
             || mb_strpos($english, 'counter') !== false;
 
         if (!$aboutAPlace) {
