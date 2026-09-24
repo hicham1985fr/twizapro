@@ -40744,4 +40744,91 @@ function (TestRunner $r) {
         'and still forces left-to-right');
     $r->assert(strpos($block, 'unicode-bidi: isolate') !== false,
         'and still isolates it from the Arabic around it');
+});$r->test('948. The receiving screen names the place it is sending goods to',
+function (TestRunner $r) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE SAME TABLE ANSWERED « WHICH PARTNER » WITH A NAME AND       │
+       │  « WHICH PLACE » WITH A REFERENCE.                               │
+       │                                                                  │
+       │  `cooperative_name` in one cell, `PILOT-SP-001` in the next.     │
+       │  And nine lines below, the COOPERATIVE select read               │
+       │  `code — legal_name` while the DESTINATION select beside it      │
+       │  listed bare codes: an operator one keystroke from sending goods │
+       │  to the wrong place, choosing between three strings that differ  │
+       │  by two characters. Owner, 2026-09-24.                           │
+       │                                                                  │
+       │  THIS SCREEN NEEDS NO CLASS ON ITS IDENTIFIERS, and that is the  │
+       │  part worth pinning. The back office isolates by ELEMENT —       │
+       │  `.ts-admin code` — where the front isolates by class. Both are  │
+       │  correct; a reviewer moving markup between the two and carrying  │
+       │  the habit across is not.                                        │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $moduleDir = __DIR__ . '/..';
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/receiving.tpl');
+
+    /* ── 1. THE TABLE SAYS WHERE, NOT ONLY WHICH ─────────────────────
+       The name is kept above the code rather than replacing it: the code
+       is what the paperwork on both sides quotes. */
+    $r->assert(strpos($tpl, '$s.point_name') !== false,
+        'the destination cell shows the name');
+    $r->assert(strpos($tpl, '$s.point_code') !== false,
+        'and still carries the code');
+
+    $namePos = strpos($tpl, '{$s.point_name|escape');
+    $codePos = strpos($tpl, '{$s.point_code|escape');
+
+    $r->assert($namePos !== false && $codePos !== false && $namePos < $codePos,
+        'the name is read first');
+
+    /* A shipment whose destination has no name must still print the code
+       rather than an em dash — the fallback is the code, not nothing. */
+    $r->assert(strpos($tpl, '{elseif !$s.point_name}') !== false,
+        'the dash is reached only when BOTH are missing');
+
+    /* ── 2. AND THE SELECT READS LIKE THE ONE ABOVE IT ───────────────
+       Derived by comparing the two selects rather than asserting a
+       literal, because the cooperative select is the standard here. */
+    $coop = strpos($tpl, '{$c.code|escape:\'html\':\'UTF-8\'} — {$c.legal_name|escape:\'html\':\'UTF-8\'}');
+    $r->assert($coop !== false,
+        'the cooperative select still names what it lists');
+
+    $r->assert(strpos($tpl, '{$p.code|escape:\'html\':\'UTF-8\'}{if $p.legal_name} — {$p.legal_name|escape:\'html\':\'UTF-8\'}{/if}') !== false,
+        'and the destination select now reads the same way');
+
+    /* ── 3. THE ELEMENT RULE THIS TEMPLATE LEANS ON ──────────────────
+       No class is written on the `<code>` here, so the rule must be on
+       the element or the identifier is loose in an RTL cell. */
+    $css = (string) file_get_contents($moduleDir . '/views/css/admin.css');
+    $at = strpos($css, '.ts-admin code {');
+
+    $r->assert($at !== false, 'the back office isolates identifiers by element');
+
+    $block = substr($css, $at, 300);
+
+    $r->assert(strpos($block, 'direction: ltr') !== false,
+        'and still forces left-to-right');
+    $r->assert(strpos($block, 'unicode-bidi:') !== false,
+        'and still overrides the surrounding direction');
+
+    /* ── 4. THE NOUN AND ITS ADJECTIVE AGREE ─────────────────────────
+       « المرفق » is masculine and « نقطة البيع », which it replaced, was
+       feminine. The 2026-09-16 unification changed the noun and left the
+       agreements behind; « المرفق المستقبِلة » is what that looks like.
+       NARROW ON PURPOSE: these two strings live on this screen. The
+       general rule — no masculine « مرفق » followed by a feminine form,
+       anywhere in either catalogue — cannot be asserted yet because
+       roughly twenty more targets still fail it. When that sweep lands,
+       this limb is replaced by that rule, not added to. */
+    $xlf = (string) file_get_contents($moduleDir
+        . '/translations/ar-SA/ModulesTwizasolidarityAdmin.ar-SA.xlf');
+
+    foreach (['المرفق المستقبِلة', 'إرساليات بلا مرفق مستقبِلة'] as $broken) {
+        $r->assert(mb_strpos($xlf, $broken) === false,
+            'the feminine left over from « نقطة » is gone: ' . $broken);
+    }
+
+    foreach (['المرفق المستقبِل', 'إرساليات بلا مرفق مستقبِل'] as $right) {
+        $r->assert(mb_strpos($xlf, $right) !== false,
+            'and the masculine is what the screen says: ' . $right);
+    }
 });exit($r->summary());

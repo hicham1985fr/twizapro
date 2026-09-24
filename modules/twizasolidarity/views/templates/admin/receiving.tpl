@@ -74,7 +74,18 @@
         <tr>
           <td><strong>{$s.code|escape:'html':'UTF-8'}</strong></td>
           <td>{if $s.cooperative_name}{$s.cooperative_name|escape:'html':'UTF-8'}{else}—{/if}</td>
-          <td>{if $s.point_code}{$s.point_code|escape:'html':'UTF-8'}{else}—{/if}</td>
+          {* The name above the code, the way the cooperative's own
+             dispatch table reads since 2026-09-24. This cell showed the
+             code alone, and the CELL BESIDE IT has always shown
+             `cooperative_name` — the same table answered « which
+             partner » with a name and « which place » with a
+             reference. `.ts-admin code` already forces LTR, so the
+             identifier needs no class here. *}
+          <td>
+            {if $s.point_name}{$s.point_name|escape:'html':'UTF-8'}<br>{/if}
+            {if $s.point_code}<code>{$s.point_code|escape:'html':'UTF-8'}</code>
+            {elseif !$s.point_name}—{/if}
+          </td>
           <td>{$ts_shipment_status_labels[$s.status]|default:$s.status|escape:'html':'UTF-8'}</td>
           <td>{if $s.expected_at}{$s.expected_at|escape:'html':'UTF-8'}{else}—{/if}</td>
           <td>{$s.item_count|intval}</td>
@@ -118,7 +129,11 @@
       <option value="">{l s='Destination sales point' d='Modules.Twizasolidarity.Admin'}</option>
       {foreach from=$ts_points item=p}
         {if $p.can_store_stock}
-          <option value="{$p.id_ts_sales_point|intval}">{$p.code|escape:'html':'UTF-8'}</option>
+          {* `code — legal_name`, which is exactly how the COOPERATIVE
+             select nine lines above this one has always read. An
+             operator choosing a destination from a list of bare codes
+             is one keystroke from sending goods to the wrong place. *}
+          <option value="{$p.id_ts_sales_point|intval}">{$p.code|escape:'html':'UTF-8'}{if $p.legal_name} — {$p.legal_name|escape:'html':'UTF-8'}{/if}</option>
         {/if}
       {/foreach}
     </select>

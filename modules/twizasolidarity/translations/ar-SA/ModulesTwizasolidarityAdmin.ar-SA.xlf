@@ -2879,7 +2879,7 @@
       </trans-unit>
       <trans-unit id="0dc6c7cad9cde907528402e51d6263aac2a7852f" resname="Destination sales point">
         <source>Destination sales point</source>
-        <target>المرفق المستقبِلة</target>
+        <target>المرفق المستقبِل</target>
       </trans-unit>
       <trans-unit id="29b910815a0a4ce707a15efcdc4957fafcc75337" resname="Delivery note reference">
         <source>Delivery note reference</source>
@@ -3339,7 +3339,7 @@
       </trans-unit>
       <trans-unit id="1b5284845e01c301b55be2185a3f7ec3797fe3df" resname="Shipments without a destination sales point">
         <source>Shipments without a destination sales point</source>
-        <target>إرساليات بلا مرفق مستقبِلة</target>
+        <target>إرساليات بلا مرفق مستقبِل</target>
       </trans-unit>
       <trans-unit id="6785a1328fecb3366ad6f7e055fe974d7df0fb6a" resname="Shipment items whose offer is missing">
         <source>Shipment items whose offer is missing</source>
