@@ -57,8 +57,19 @@ final class BadgesStep implements DemoStep
     /** The marker every assignment carries, so all of this is findable. */
     private const NOTE = 'TWIZA-DEMO-2026';
 
-    /** How many products of one category are sampled. */
-    private const PRODUCTS_PER_CATEGORY = 6;
+    /**
+     * How many products of one category are sampled.
+     *
+     * Twenty-four covers the two small craft categories entirely and the
+     * first page of `فن المغرب`, which holds 887 — so a visitor who opens
+     * any category meets badges rather than a rumour of them. Sweeping all
+     * 887 would be this seeder deciding something about a catalogue it has
+     * not read.
+     */
+    private const PRODUCTS_PER_CATEGORY = 24;
+
+    /** Of those, how many carry the scarcity badge. See `productTargets()`. */
+    private const LIMITED_PER_CATEGORY = 2;
 
     private const AR = 3;
     private const FR = 2;
@@ -123,6 +134,15 @@ final class BadgesStep implements DemoStep
                 'icon' => BadgeIcon::BOX,
                 'ar' => ['كمية محدودة', 'قطع معدودة لا تُعاد'],
                 'fr' => ['Série limitée', 'Quelques pièces, non renouvelées'],
+            ],
+            [
+                'code' => 'DEMO-PROD-COOP',
+                'scope' => ['product'],
+                'semantics' => BadgeSemantics::DESCRIPTIVE,
+                'tone' => BadgeTone::NEUTRAL,
+                'icon' => BadgeIcon::GROUP,
+                'ar' => ['من تعاونية شريكة', 'تعرضه تعاونيةٌ شريكةٌ بعرضٍ معتمد'],
+                'fr' => ['D’une coopérative partenaire', 'Proposé par une coopérative partenaire, sur une offre approuvée'],
             ],
             [
                 'code' => 'DEMO-SEASONAL',
@@ -532,12 +552,39 @@ final class BadgesStep implements DemoStep
                 }
 
                 $seen[$id] = true;
+
+                /* « كمية محدودة » asserts scarcity about a real product, and
+                   nothing in this database knows whether it is true. Two per
+                   category, so the badge exists on a page somebody can look
+                   at, and not one more. The rest carry « صناعة يدوية », which
+                   is what the shop's own category copy already says of these
+                   shelves. */
                 $targets[] = [
                     'id' => $id,
-                    'code' => $index % 3 === 2 ? 'DEMO-LIMITED' : 'DEMO-HANDMADE',
+                    'code' => $index < self::LIMITED_PER_CATEGORY
+                        ? 'DEMO-LIMITED' : 'DEMO-HANDMADE',
                 ];
                 ++$index;
             }
+        }
+
+        /* ── DERIVED, AND SCATTERED THROUGH THE WHOLE CATALOGUE ──
+           « من تعاونية شريكة » is read from the offers table, not decided:
+           38 of the 910 active products carry an approved, active
+           cooperative offer. Not limited per category, because the fact is
+           not a sample — it is either true of a product or it is not. */
+        $supplied = (array) $this->db->executeS(
+            'SELECT DISTINCT o.`id_product`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+               JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = o.`id_product`
+              WHERE o.`active` = 1 AND o.`status` = \'approved\'
+                AND p.`active` = 1
+              ORDER BY o.`id_product` ASC'
+        );
+
+
+        foreach ($supplied as $row) {
+            $targets[] = ['id' => (int) $row['id_product'], 'code' => 'DEMO-PROD-COOP'];
         }
 
         return $targets;
