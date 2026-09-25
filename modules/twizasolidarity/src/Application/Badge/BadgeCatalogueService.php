@@ -84,7 +84,7 @@ final class BadgeCatalogueService
         $clash = $this->repository->byCode($code);
 
         if ($clash !== null && (int) $clash['id_ts_badge'] !== $existingId) {
-            return 'Another badge already uses the code ' . $code . '.';
+            return 'Another badge already uses that code.';
         }
 
         $why = BadgeScope::refusalFor((int) ($input['entity_scope'] ?? 0));
@@ -146,17 +146,17 @@ final class BadgeCatalogueService
 
         if (BadgeSemantics::requiresAttestation($was)
             && !BadgeSemantics::requiresAttestation($now)) {
-            return 'This badge is a claim carried by ' . $carried . ' thing(s).'
-                . ' Making it descriptive would publish all of them without verification.'
-                . ' Remove the assignments first if that is really the intent.';
+            return 'Things already carry this claim. Making it a description would publish'
+                . ' every one of them without verification. Take them off first if that is'
+                . ' really the intent.';
         }
 
         $scope = (int) ($input['entity_scope'] ?? 0);
 
         foreach ($this->repository->assignedEntityTypes($id) as $type) {
             if (!BadgeScope::admits($scope, $type)) {
-                return 'This badge is already assigned to at least one ' . $type
-                    . ', so it cannot stop applying to that kind of thing.';
+                return 'This badge is already on something of a kind you are removing,'
+                    . ' so it cannot stop applying to it.';
             }
         }
 
@@ -254,8 +254,8 @@ final class BadgeCatalogueService
         if ($carried > 0) {
             return [
                 'ok' => false,
-                'message' => 'This badge is carried by ' . $carried . ' thing(s).'
-                    . ' Switch it off to hide it; deleting it would erase what was said.',
+                'message' => 'Something carries this badge. Switch it off to hide it;'
+                    . ' deleting it would erase what was said.',
             ];
         }
 

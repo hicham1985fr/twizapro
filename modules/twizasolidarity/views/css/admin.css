@@ -734,3 +734,47 @@
 	color: #6c868e;
 	line-height: 1.4;
 }
+
+/* ── BADGE-1: the badge chip, on the admin side ──────────────────────────
+   The tone is a NAME in the database and a class here, so the palette can
+   be re-themed and its contrast audited in one file. Every chip prints its
+   own text: none of these rules is load-bearing, and the screen still reads
+   correctly with the stylesheet missing, in greyscale, and to a screen
+   reader — which is the only way a badge means anything to the people most
+   likely to need it.
+
+   Logical properties throughout (`margin-inline`, `padding-inline`), because
+   this admin renders right-to-left by default. */
+
+.ts-admin .tw-badge {
+	display: inline-block;
+	padding-block: 2px;
+	padding-inline: 8px;
+	border-radius: 11px;
+	border: 1px solid #d5dde2;
+	background: #f4f7f9;
+	color: #40555e;
+	font-size: 12px;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.ts-admin .tw-badge--neutral { }
+
+.ts-admin .tw-badge--craft {
+	border-color: #e0d3bd;
+	background: #faf4ea;
+	color: #79603a;
+}
+
+.ts-admin .tw-badge--verified {
+	border-color: #bcd9c6;
+	background: #eef7f1;
+	color: #33684a;
+}
+
+.ts-admin .tw-badge--seasonal {
+	border-color: #cbd6e6;
+	background: #eef2f9;
+	color: #3e5680;
+}

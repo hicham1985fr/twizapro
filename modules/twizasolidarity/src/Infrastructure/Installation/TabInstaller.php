@@ -57,6 +57,13 @@ class TabInstaller
         IS the counter. */
     public const TERMINAL_TAB_CLASS = 'AdminTsTerminal';
 
+    /** BADGE-1. What TWIZA says about a product, a cooperative or a
+        category, and who stood behind the claims. It sits in الإعداد
+        because the catalogue is written once and read often, not edited
+        daily — and its four permission rows do real work here:
+        `add` assigns a badge, `edit` verifies what it claims. */
+    public const BADGES_TAB_CLASS = 'AdminTsBadges';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -135,6 +142,7 @@ class TabInstaller
             ['class' => self::SALES_POINTS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'store'],
             ['class' => self::GEOGRAPHY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'public'],
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_shipping'],
+            ['class' => self::BADGES_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'sell'],
         ];
     }
 
@@ -213,6 +221,14 @@ class TabInstaller
                 'fr' => 'Réceptions',
                 'ar' => 'الاستلامات',
                 'en' => 'Receiving',
+            ],
+            /* « Vignettes » rather than « Badges »: a badge in French is
+               what a person wears, and the coopérative accounts tab already
+               carries that icon. These are labels on a shelf. */
+            self::BADGES_TAB_CLASS => [
+                'fr' => 'Vignettes produits',
+                'ar' => 'أوسمة المنتجات',
+                'en' => 'Product badges',
             ],
             self::FULFILLMENTS_TAB_CLASS => [
                 'fr' => 'Exécutions de commande',

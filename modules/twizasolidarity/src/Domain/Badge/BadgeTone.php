@@ -37,7 +37,17 @@ final class BadgeTone
     /** A property of how the thing was made or is supplied. */
     public const CRAFT = 'craft';
 
-    /** Something TWIZA has verified. Reserved for claims by convention. */
+    /**
+     * The look a verified claim wears. Reserved for claims by convention.
+     *
+     * ITS LABEL IS « Trust », NOT « Verified », and the difference is not
+     * cosmetic. « Verified » is already a source string in this catalogue —
+     * `VerificationStatus` uses it for a COOPERATIVE, and XLIFF keys on the
+     * source, so both would share one Arabic translation. That translation is
+     * « مُتحقَّق منها », feminine, agreeing with تعاونية; a وسم is masculine and
+     * would read wrong. Naming the tone for what it SIGNALS also keeps the
+     * rule straight: a tone is emphasis, and never the claim itself.
+     */
     public const VERIFIED = 'verified';
 
     /** Time-bound: a season, a limited run. */
@@ -60,7 +70,7 @@ final class BadgeTone
         return [
             self::NEUTRAL => 'Neutral',
             self::CRAFT => 'Craft',
-            self::VERIFIED => 'Verified',
+            self::VERIFIED => 'Trust',
             self::SEASONAL => 'Seasonal',
         ];
     }

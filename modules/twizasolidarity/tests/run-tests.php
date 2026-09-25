@@ -322,7 +322,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
        sixteen until 2026-09-24, when the owner said a flat list of
        sixteen was why the project felt lost. The number is not the
        point — the list below is, and it is checked whole. */
-    $r->assertSame(19, count(TabInstaller::tabs()),
+    $r->assertSame(20, count(TabInstaller::tabs()),
         'nineteen tabs: the root, three groups, and fifteen screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
@@ -340,6 +340,7 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             'AdminTsSettlements', 'AdminTsReplenishment',
             /* الإعداد */
             'AdminTsSalesPoints', 'AdminTsGeography', 'AdminTsReceiving',
+            'AdminTsBadges',
         ],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
@@ -5558,7 +5559,7 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(19, count(TabInstaller::tabs()),
+    $r->assertSame(20, count(TabInstaller::tabs()),
         'nineteen tabs: fifteen screens, three groups and the root');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
@@ -7145,7 +7146,7 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(19, count(TabInstaller::tabs()),
+    $r->assertSame(20, count(TabInstaller::tabs()),
         'nineteen tabs: fifteen screens, three groups and the root');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
@@ -18034,9 +18035,10 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(19, count(TabInstaller::tabs()),
+    $r->assertSame(20, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
-        . ' and POS-TERMINAL, and the three groups to the 2026-09-24 regrouping');
+        . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, and'
+        . ' the twentieth to BADGE-1 — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -40380,8 +40382,8 @@ function (TestRunner $r) {
         $r->assert($count > 0, $group . ' actually holds screens (' . $count . ')');
     }
 
-    $r->assertSame(15, array_sum($byGroup),
-        'and all fifteen screens are accounted for');
+    $r->assertSame(16, array_sum($byGroup),
+        'and all sixteen screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -42320,4 +42322,140 @@ function (TestRunner $r) use ($moduleDir) {
                 $name . ' is display only, and never touches "' . $needle . '"');
         }
     }
+});$r->test('962. Assigning a badge and publishing a claim are two permissions',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE TWO-PERSON RULE IS BUILT OUT OF ROWS THE SHOP ALREADY HAS.  │
+       │                                                                  │
+       │  PrestaShop gives a tab four permissions. This screen uses them  │
+       │  to split one job: `add` puts a badge on something, `edit`       │
+       │  VERIFIES what it claims. An employee can then be trusted to     │
+       │  tag products without being trusted to make « تعاونية موثَّقة »   │
+       │  appear — and assigned-but-unverified is exactly the invisible,  │
+       │  correct state the claim path exists to produce.                 │
+       │                                                                  │
+       │  Collapse the two onto one permission and the rule is gone, with │
+       │  nothing on any screen to show it went.                          │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $controllerPath = $moduleDir . '/controllers/admin/AdminTsBadgesController.php';
+    $templatePath = $moduleDir . '/views/templates/admin/badges.tpl';
+
+    $r->assert(is_file($controllerPath), 'the badge screen has a controller');
+    $r->assert(is_file($templatePath), 'and a template');
+
+    $controller = strip_php_comments((string) file_get_contents($controllerPath));
+    $template = (string) file_get_contents($templatePath);
+
+    $r->assert(strlen($controller) > 3000, 'the controller was actually read');
+    $r->assert(strlen($template) > 3000, 'and the template was actually read');
+
+    /* ── 1. THE SPLIT ITSELF ───────────────────────────────────────────*/
+    $r->assert(strpos($controller, "'assign' => 'add'") !== false,
+        'putting a badge on something needs `add`');
+    $r->assert(strpos($controller, "'attest' => 'edit'") !== false,
+        'and verifying what it claims needs `edit`');
+    $r->assert(strpos($controller, "'withdraw' => 'edit'") !== false,
+        'as does taking that verification back');
+    $r->assert(strpos($controller, "'unassign' => 'delete'") !== false,
+        'while taking a badge off needs `delete`');
+
+    /* The screen must OFFER the two separately too, or a template that
+       checks one flag re-merges what the controller split. */
+    foreach (['ts_can_assign', 'ts_can_verify', 'ts_can_remove'] as $flag) {
+        $r->assert(strpos($template, $flag) !== false,
+            'the template asks about ' . $flag . ' on its own');
+    }
+
+    /* ── 2. POST ONLY ──────────────────────────────────────────────────
+       A GET that verified a claim would fire when a browser prefetched a
+       link, and a certification would publish itself because somebody
+       hovered over a button. */
+    $r->assert(strpos($controller, "\$_SERVER['REQUEST_METHOD'] !== 'POST'") !== false,
+        'no action runs on a GET');
+
+    /* ── 3. THE EMPLOYEE COMES FROM THE SESSION ────────────────────────
+       An attestation's whole value is whose name is on it. A posted
+       employee id would let one person sign in another's name. */
+    $r->assert(strpos($controller, '$this->context->employee->id') !== false,
+        'the employee is read from the session');
+    $r->assert(stripos($controller, "getValue('ts_employee") === false
+        && stripos($controller, "getValue('employee") === false,
+        'and never from the form');
+
+    /* ── 4. NO SQL, AND NO SECOND OPINION ABOUT PUBLISHING ─────────────
+       The controller stamps rows through the display service rather than
+       reading the attestation columns itself: three lines copied into a
+       controller is how a second interpretation of one rule is born. */
+    foreach (['_DB_PREFIX_', 'Db::getInstance', 'SELECT ', 'INSERT INTO'] as $needle)
+    {
+        $r->assert(strpos($controller, $needle) === false,
+            'the controller contains no SQL ("' . $needle . '")');
+    }
+
+    $r->assert(strpos($controller, '->stamp(') !== false,
+        'the status is stamped by the display service');
+    $r->assert(strpos($controller, 'BadgePublication::status(') === false,
+        'and the controller never decides it a second time');
+
+    /* ── 5. AND NEITHER DOES THE TEMPLATE ──────────────────────────────
+       `{if $row.semantics == 'claim'}` would be a fifth copy of the
+       publishing rule, in the one file nobody unit-tests.
+
+       Banning the WORD was the first attempt and it was wrong: `semantics`
+       is the form field an employee picks a badge's kind with, and « claim »
+       is a word in the prose that explains the rule to them. What must not
+       exist is a COMPARISON against a stored value — in the MARKUP. The
+       template's own header quotes the forbidden line to explain why it is
+       forbidden, so the Smarty comments come out first, exactly as the PHP
+       ones do for the domain files. */
+    $markup = (string) preg_replace('~\{\*.*?\*\}~s', '', $template);
+
+    $r->assert(strlen($markup) > 3000 && strlen($markup) < strlen($template),
+        'the Smarty comments were stripped, and something was left');
+
+    foreach (["== 'claim'", "== 'descriptive'", "eq 'claim'", "eq 'descriptive'",
+              "== \"claim\"", 'expires_at <', 'expires_at >'] as $needle) {
+        $r->assert(stripos($markup, $needle) === false,
+            'the template never decides publication with ' . $needle);
+    }
+
+    /* What it prints in the customers column is the answer it was given. */
+    $r->assert(strpos($template, 'status_label') !== false,
+        'and « seen by customers » is a label the controller handed it');
+
+    /* ── 6. IT SHOWS NAMES, NOT IDS ────────────────────────────────────
+       « product 1137 » is a row a person cannot recognise and cannot
+       check — the same defect the destination column carried on two
+       other screens this month. */
+    $r->assert(strpos($controller, 'labelsFor(') !== false,
+        'the controller resolves what each assignment sits on');
+    $r->assert(strpos($template, 'entity_label') !== false,
+        'and the screen prints the name');
+
+    /* ── 7. A BADGE SCREEN TELLS NOBODY ANYTHING ───────────────────────
+       This store sends nothing outward and the capability is not built. */
+    foreach (['Mail::', 'whatsapp', 'curl_', 'Notifier', 'sendMessage'] as $needle) {
+        $r->assert(stripos($controller, $needle) === false,
+            'the controller sends nothing ("' . $needle . '")');
+        $r->assert(stripos($template, $needle) === false,
+            'and neither does the template ("' . $needle . '")');
+    }
+
+    /* ── 8. THE TAB EXISTS, AND IS NAMED IN BOTH LANGUAGES ─────────────
+       A controller with no tab is a screen nobody can open. */
+    $r->assert(in_array(TabInstaller::BADGES_TAB_CLASS, TabInstaller::tabClasses(), true),
+        'the badge tab is installed');
+    $r->assertSame('AdminTsBadges', TabInstaller::BADGES_TAB_CLASS,
+        'under the class name its permission rows are attached to');
+
+    $labels = TabInstaller::labelsByTab()[TabInstaller::BADGES_TAB_CLASS] ?? [];
+
+    foreach (['fr', 'ar', 'en'] as $iso) {
+        $r->assert(!empty($labels[$iso]), 'the tab is named in ' . $iso);
+    }
+
+    /* And its Arabic name is not the cooperative-accounts one, which the
+       menu already carries an icon for. */
+    $r->assert($labels['ar'] !== (TabInstaller::labelsByTab()[TabInstaller::COOPERATIVE_USERS_TAB_CLASS]['ar'] ?? ''),
+        'and is not the same word as another tab in the same menu');
 });exit($r->summary());

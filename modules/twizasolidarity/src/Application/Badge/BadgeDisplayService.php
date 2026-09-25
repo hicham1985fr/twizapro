@@ -103,6 +103,43 @@ final class BadgeDisplayService
     }
 
     /**
+     * Stamp rows fetched from the repository with what a customer makes of
+     * them.
+     *
+     * ONE MAPPING, USED BY EVERY CALLER. The rows carry the attestation
+     * columns flat, and turning them into the shape `BadgePublication` reads
+     * is exactly the kind of three-line translation that gets copied into a
+     * controller and then drifts. `BadgePublication` was always going to be
+     * the only judge; this makes it the only INTERPRETER too.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function stamp(array $rows): array
+    {
+        $now = date('Y-m-d H:i:s');
+
+        foreach ($rows as &$row) {
+            $attestation = ($row['id_ts_badge_attestation'] ?? null) === null ? null : [
+                'withdrawn_at' => $row['withdrawn_at'] ?? null,
+                'expires_at' => $row['expires_at'] ?? null,
+            ];
+
+            $row['status'] = BadgePublication::status(
+                (int) $row['active'] === 1,
+                (string) $row['semantics'],
+                $attestation,
+                $now
+            );
+            $row['published'] = $row['status'] === BadgePublication::PUBLISHED;
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    /**
      * The state of every badge on a thing, published or not, with the reason.
      *
      * For the admin screen and for a cooperative looking at its own page —
@@ -113,26 +150,13 @@ final class BadgeDisplayService
      */
     public function statusOn(string $entityType, int $entityId, int $idLang): array
     {
-        $now = date('Y-m-d H:i:s');
         $out = [];
 
-        foreach ($this->repository->forEntity($entityType, $entityId, $idLang, false) as $row) {
-            $attestation = $row['id_ts_badge_attestation'] === null
-                ? null
-                : [
-                    'withdrawn_at' => $row['withdrawn_at'],
-                    'expires_at' => $row['expires_at'],
-                ];
-
+        foreach ($this->stamp($this->repository->forEntity($entityType, $entityId, $idLang, false)) as $row) {
             $badge = $this->present($row);
             $badge['id_assignment'] = (int) $row['id_ts_badge_assignment'];
-            $badge['status'] = BadgePublication::status(
-                (int) $row['active'] === 1,
-                (string) $row['semantics'],
-                $attestation,
-                $now
-            );
-            $badge['published'] = $badge['status'] === BadgePublication::PUBLISHED;
+            $badge['status'] = (string) $row['status'];
+            $badge['published'] = (bool) $row['published'];
 
             $out[] = $badge;
         }

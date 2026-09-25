@@ -73,8 +73,7 @@ final class BadgeAttestationService
            verification record for something nobody verified, and the next
            person to read the table would have no way to tell the two apart. */
         if (!BadgeSemantics::requiresAttestation((string) $badge['semantics'])) {
-            return 'The badge ' . (string) $badge['code']
-                . ' describes something rather than claiming it, so there is'
+            return 'That badge describes something rather than claiming it, so there is'
                 . ' nothing to verify.';
         }
 

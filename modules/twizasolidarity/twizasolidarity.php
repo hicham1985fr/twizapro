@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.35.0';
+    public const MODULE_VERSION = '1.36.0';
 
     /**
      * Schema version — the database structure revision.

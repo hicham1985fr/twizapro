@@ -209,7 +209,15 @@ final class BadgeRepository
                 'id_lang' => (int) $idLang,
                 'name' => pSQL($name),
                 'short_description' => pSQL(trim((string) ($values['short_description'] ?? ''))),
-            ], true);
+            ]);
+            /* NO THIRD ARGUMENT. `Db::insert()`'s third parameter is
+               $null_values, not $use_cache — passing true turns every empty
+               string into NULL, and `short_description` is NOT NULL. It was
+               copied here from `CooperativeRepository`, whose column IS
+               nullable and which converts to null on purpose. The result was
+               a fatal on any badge somebody named without describing, which
+               is most of them, and no probe that supplied a description
+               could ever have met it. */
         }
     }
 
@@ -420,6 +428,106 @@ final class BadgeRepository
         return $out;
     }
 
+    /**
+     * The newest assignments, with everything a screen needs to judge them.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recentAssignments(string $entityType, int $idLang, int $limit = 100): array
+    {
+        $where = BadgeEntityType::isValid($entityType)
+            ? " WHERE a.`entity_type` = '" . pSQL($entityType) . "'"
+            : '';
+
+        $rows = $this->db->executeS(
+            'SELECT a.`id_ts_badge_assignment`, a.`entity_type`, a.`entity_id`,
+                    a.`note_internal`, a.`assigned_by_employee`, a.`created_at`,
+                    b.`id_ts_badge`, b.`code`, b.`active`, b.`semantics`,
+                    b.`display_tone`, b.`display_icon`,
+                    l.`name`,
+                    t.`id_ts_badge_attestation`, t.`basis`, t.`evidence_reference`,
+                    t.`approved_at`, t.`approved_by_employee`, t.`expires_at`,
+                    t.`withdrawn_at`, t.`withdrawn_reason`
+               FROM `' . _DB_PREFIX_ . self::TABLE_ASSIGNMENT . '` a
+               INNER JOIN `' . _DB_PREFIX_ . self::TABLE . '` b
+                       ON b.`id_ts_badge` = a.`id_ts_badge`
+               LEFT JOIN `' . _DB_PREFIX_ . self::TABLE_LANG . '` l
+                      ON l.`id_ts_badge` = b.`id_ts_badge` AND l.`id_lang` = ' . (int) $idLang . '
+               LEFT JOIN `' . _DB_PREFIX_ . self::TABLE_ATTESTATION . '` t
+                      ON t.`id_ts_badge_attestation` = (
+                           SELECT MAX(x.`id_ts_badge_attestation`)
+                             FROM `' . _DB_PREFIX_ . self::TABLE_ATTESTATION . '` x
+                            WHERE x.`id_ts_badge_assignment` = a.`id_ts_badge_assignment`)'
+            . $where
+            . ' ORDER BY a.`id_ts_badge_assignment` DESC'
+            . ' LIMIT ' . max(1, min(500, $limit))
+        );
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * What these things are CALLED, so a screen never shows « product 1137 ».
+     *
+     * An id is what the table stores and the worst thing a person can be
+     * asked to recognise. Three tables, three name columns, one method — and
+     * a missing row simply has no entry, so the caller falls back visibly
+     * rather than printing an empty cell.
+     *
+     * @param array<int, int> $entityIds
+     *
+     * @return array<int, string> keyed by entity id
+     */
+    public function labelsFor(string $entityType, array $entityIds, int $idLang): array
+    {
+        $ids = [];
+
+        foreach ($entityIds as $entityId) {
+            $entityId = (int) $entityId;
+
+            if ($entityId > 0) {
+                $ids[$entityId] = $entityId;
+            }
+        }
+
+        if ($ids === [] || !BadgeEntityType::isValid($entityType)) {
+            return [];
+        }
+
+        $key = BadgeEntityType::keyFor($entityType);
+        $list = implode(',', $ids);
+
+        if ($entityType === BadgeEntityType::COOPERATIVE) {
+            $sql = 'SELECT c.`id_ts_cooperative` AS `id`, COALESCE(l.`display_name`, c.`code`) AS `label`
+                      FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
+                      LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` l
+                             ON l.`id_ts_cooperative` = c.`id_ts_cooperative`
+                            AND l.`id_lang` = ' . (int) $idLang . '
+                     WHERE c.`id_ts_cooperative` IN (' . $list . ')';
+        } else {
+            $table = BadgeEntityType::tableFor($entityType);
+            $sql = 'SELECT e.`' . bqSQL($key) . '` AS `id`, l.`name` AS `label`
+                      FROM `' . _DB_PREFIX_ . bqSQL($table) . '` e
+                      LEFT JOIN `' . _DB_PREFIX_ . bqSQL($table) . '_lang` l
+                             ON l.`' . bqSQL($key) . '` = e.`' . bqSQL($key) . '`
+                            AND l.`id_lang` = ' . (int) $idLang . '
+                     WHERE e.`' . bqSQL($key) . '` IN (' . $list . ')';
+        }
+
+        $rows = $this->db->executeS($sql);
+        $out = [];
+
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $label = trim((string) $row['label']);
+
+            if ($label !== '') {
+                $out[(int) $row['id']] = $label;
+            }
+        }
+
+        return $out;
+    }
+
     /* ── attestations ─────────────────────────────────────────────────── */
 
     /**
@@ -486,16 +594,28 @@ final class BadgeRepository
     ): int {
         $now = date('Y-m-d H:i:s');
 
-        $ok = $this->db->insert(self::TABLE_ATTESTATION, [
+        $values = [
             'id_ts_badge_assignment' => $idAssignment,
             'basis' => pSQL($basis),
             'evidence_reference' => pSQL($evidenceReference),
             'approved_by_employee' => $employee,
             'approved_at' => $now,
-            'expires_at' => $expiresAt !== null && $expiresAt !== '' ? pSQL($expiresAt) : null,
             'created_at' => $now,
             'updated_at' => $now,
-        ]);
+        ];
+
+        /* OMITTED, NOT NULL. Passing null here writes `0000-00-00 00:00:00`
+           into a nullable DATETIME, and a zero date is not « no expiry » —
+           it is an expiry in the year zero. `BadgePublication` happens to
+           refuse zero dates, which is why nothing broke when this was first
+           written that way; relying on that would have made the guard the
+           only thing between a verification and expiring on the day it was
+           granted. The column's own default is NULL. */
+        if ($expiresAt !== null && $expiresAt !== '') {
+            $values['expires_at'] = pSQL($expiresAt);
+        }
+
+        $ok = $this->db->insert(self::TABLE_ATTESTATION, $values);
 
         return $ok ? (int) $this->db->Insert_ID() : 0;
     }

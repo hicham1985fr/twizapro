@@ -58,12 +58,11 @@ final class BadgeAssignmentService
         }
 
         if (!BadgeScope::admits((int) $badge['entity_scope'], $entityType)) {
-            return 'The badge ' . (string) $badge['code']
-                . ' is not meant for a ' . $entityType . '.';
+            return 'That badge is not meant for that kind of thing.';
         }
 
         if (!$this->repository->entityExists($entityType, $entityId)) {
-            return 'There is no ' . $entityType . ' with that id.';
+            return 'Nothing exists with that id.';
         }
 
         if ($this->repository->assignmentOf($idBadge, $entityType, $entityId) !== null) {

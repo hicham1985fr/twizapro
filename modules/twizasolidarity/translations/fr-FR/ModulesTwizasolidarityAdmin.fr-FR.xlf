@@ -11604,6 +11604,374 @@
         <source>Badge switched off</source>
         <target>Vignette désactivée</target>
       </trans-unit>
+      <trans-unit id="2c578dc888bc9805915a1839502adddce2592af7" resname="Badges">
+        <source>Badges</source>
+        <target>Vignettes</target>
+      </trans-unit>
+      <trans-unit id="dc2942be8f170e85bd667cd079e3c4873702dfbe" resname="A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.">
+        <source>A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.</source>
+        <target>Une vignette est un mot court montré aux clients sur un produit, une coopérative ou une catégorie. Elle organise et explique ; elle ne change jamais un prix, un stock ni qui est payé.</target>
+      </trans-unit>
+      <trans-unit id="7ffe92219890f7f43f8b353b27951f26c2b09d57" resname="A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.">
+        <source>A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.</source>
+        <target>Un DESCRIPTIF est publié dès que vous l&apos;attribuez. Une ALLÉGATION, non : c&apos;est quelque chose dont TWIZA peut être appelée à fournir la preuve, elle reste donc invisible jusqu&apos;à ce que quelqu&apos;un la vérifie ici et consigne ce sur quoi cette vérification repose.</target>
+      </trans-unit>
+      <trans-unit id="7c2a647eaa24da521c8c2cc9daf60eb9f66f510c" resname="Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.">
+        <source>Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.</source>
+        <target>Rien n&apos;est hérité. Une vignette sur une catégorie parle de la catégorie, une vignette sur une coopérative parle de la coopérative — aucune n&apos;apparaît sur un produit. TWIZA est le vendeur ; une coopérative est un fournisseur montré par son nom.</target>
+      </trans-unit>
+      <trans-unit id="1de078d5a807d7256eb7dea3ae746252d8dd1f06" resname="You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.">
+        <source>You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.</source>
+        <target>Vous pouvez créer et attribuer des vignettes. Faire apparaître une allégation aux clients demande la permission de vérification, que vous n&apos;avez pas ici.</target>
+      </trans-unit>
+      <trans-unit id="03c3b2439ebe2281eafacbd0a01d5eeaaf78b586" resname="The catalogue">
+        <source>The catalogue</source>
+        <target>Le catalogue</target>
+      </trans-unit>
+      <trans-unit id="0c9d314d2bc393e3f1f05e8d542e041cf9231697" resname="Applies to">
+        <source>Applies to</source>
+        <target>S&apos;applique à</target>
+      </trans-unit>
+      <trans-unit id="376990dbb495e279e5f310e03b2ca591277110a1" resname="Tone">
+        <source>Tone</source>
+        <target>Ton</target>
+      </trans-unit>
+      <trans-unit id="33a579ffc0dccbff15be01734ea4138ea4e7635c" resname="Trust">
+        <source>Trust</source>
+        <target>Confiance</target>
+      </trans-unit>
+      <trans-unit id="be0569cd2d498332ae2af072a6d8075f909bb7df" resname="Carried by">
+        <source>Carried by</source>
+        <target>Porté par</target>
+      </trans-unit>
+      <trans-unit id="69deaf7434dee12cfdfd81111f9c73724e8f3935" resname="Not named in your language">
+        <source>Not named in your language</source>
+        <target>Pas de nom dans votre langue</target>
+      </trans-unit>
+      <trans-unit id="bf868649f19f0e95aed7e8425528f997a2923ea4" resname="No name in:">
+        <source>No name in:</source>
+        <target>Aucun nom en :</target>
+      </trans-unit>
+      <trans-unit id="525468ffaccfbfd3707ea8b3b31520fe5eb50216" resname="it will not appear on those pages.">
+        <source>it will not appear on those pages.</source>
+        <target>il n&apos;apparaîtra pas sur ces pages.</target>
+      </trans-unit>
+      <trans-unit id="d61b7f2364ca1a8f5d26413c9e6be87808adf244" resname="Switch off">
+        <source>Switch off</source>
+        <target>Désactiver</target>
+      </trans-unit>
+      <trans-unit id="bcdb919b512be22272f481fa467f5202992e87c4" resname="Switch on">
+        <source>Switch on</source>
+        <target>Activer</target>
+      </trans-unit>
+      <trans-unit id="01668b149c370f583f3cb3a9df27c624804f3006" resname="No badge has been created. This module ships none: what TWIZA says about its own catalogue is a decision, not a default.">
+        <source>No badge has been created. This module ships none: what TWIZA says about its own catalogue is a decision, not a default.</source>
+        <target>Aucune vignette n&apos;a été créée. Ce module n&apos;en livre aucune : ce que TWIZA dit de son propre catalogue est une décision, pas une valeur par défaut.</target>
+      </trans-unit>
+      <trans-unit id="94246fdebcf74c86b59dd033047590d61c29399b" resname="Edit this badge">
+        <source>Edit this badge</source>
+        <target>Modifier cette vignette</target>
+      </trans-unit>
+      <trans-unit id="45c51bd2818d4b34c3aa94423f6e30b663a539b8" resname="Create a badge">
+        <source>Create a badge</source>
+        <target>Créer une vignette</target>
+      </trans-unit>
+      <trans-unit id="051e82e065eef7fdca24789352d94f98639d1c4d" resname="Never shown to a customer. Templates and data name the badge by this, so it keeps working when the wording is improved.">
+        <source>Never shown to a customer. Templates and data name the badge by this, so it keeps working when the wording is improved.</source>
+        <target>Jamais montré à un client. Les gabarits et les données désignent la vignette par ce code, qui continue de fonctionner quand la formulation est améliorée.</target>
+      </trans-unit>
+      <trans-unit id="1bfe40003ab54f66599fad73ba5121a40fc3924c" resname="A claim carried by something cannot be turned back into a description: every waiting assignment would publish at once, unverified.">
+        <source>A claim carried by something cannot be turned back into a description: every waiting assignment would publish at once, unverified.</source>
+        <target>Une allégation déjà portée ne peut pas redevenir un descriptif : toutes les attributions en attente seraient publiées d&apos;un coup, sans vérification.</target>
+      </trans-unit>
+      <trans-unit id="5361a5f3cf2ca12c064455279737d0b90ae753cd" resname="Emphasis only. Every badge shows its name, so it still reads correctly in greyscale and to a screen reader.">
+        <source>Emphasis only. Every badge shows its name, so it still reads correctly in greyscale and to a screen reader.</source>
+        <target>Emphase seulement. Chaque vignette affiche son nom : elle se lit correctement en niveaux de gris et pour un lecteur d&apos;écran.</target>
+      </trans-unit>
+      <trans-unit id="716f63b96e0c263222949a3b8a00cdb4f46d3183" resname="Icon">
+        <source>Icon</source>
+        <target>Icône</target>
+      </trans-unit>
+      <trans-unit id="7eb313ae3ba3839a53a338de94b9c766de8f3af8" resname="Shown wherever it is assigned">
+        <source>Shown wherever it is assigned</source>
+        <target>Montré partout où il est attribué</target>
+      </trans-unit>
+      <trans-unit id="6c641665db20e1d16b8cb5d8bf4ef2ebb140c645" resname="Save the badge">
+        <source>Save the badge</source>
+        <target>Enregistrer la vignette</target>
+      </trans-unit>
+      <trans-unit id="8b5ca959c0881ab0ff7a774d46bbb401c005c018" resname="Put a badge on something">
+        <source>Put a badge on something</source>
+        <target>Poser une vignette sur quelque chose</target>
+      </trans-unit>
+      <trans-unit id="6d12c8adbefeaeacac0d48274df3a195ca9a1d17" resname="Badge">
+        <source>Badge</source>
+        <target>Vignette</target>
+      </trans-unit>
+      <trans-unit id="ffac6043c63ea7b264dd91f0ae18a853501f1623" resname="On a">
+        <source>On a</source>
+        <target>Sur un</target>
+      </trans-unit>
+      <trans-unit id="aed798cb7985aedeefc3c0aaf5ad4e16764594a2" resname="Its id">
+        <source>Its id</source>
+        <target>Son identifiant</target>
+      </trans-unit>
+      <trans-unit id="2444928438f54ef4414cddff39193096c12629aa" resname="Assign">
+        <source>Assign</source>
+        <target>Attribuer</target>
+      </trans-unit>
+      <trans-unit id="6dc09d6efc8c527a4732b9435a6a7803641fbd9a" resname="The badge is checked against what it is meant for, and against the thing actually existing. The name of what you chose appears in the list below, so a wrong id is visible immediately.">
+        <source>The badge is checked against what it is meant for, and against the thing actually existing. The name of what you chose appears in the list below, so a wrong id is visible immediately.</source>
+        <target>La vignette est vérifiée contre ce à quoi elle est destinée, et contre l&apos;existence réelle de la chose. Le nom de ce que vous avez choisi apparaît dans la liste ci-dessous : un mauvais identifiant se voit immédiatement.</target>
+      </trans-unit>
+      <trans-unit id="3e244f8c863be595d955978bb1268d4055eca757" resname="What carries what">
+        <source>What carries what</source>
+        <target>Qui porte quoi</target>
+      </trans-unit>
+      <trans-unit id="e0049a66519cae71159800bb77a35007bc2d76d3" resname="On">
+        <source>On</source>
+        <target>Sur</target>
+      </trans-unit>
+      <trans-unit id="5e9d6582efdc5fdcec099cebf22dd5cb0dc1174d" resname="Seen by customers">
+        <source>Seen by customers</source>
+        <target>Vu par les clients</target>
+      </trans-unit>
+      <trans-unit id="826c24b184c62ea4a03903c999338b46a904e450" resname="Not a claim — nothing to verify">
+        <source>Not a claim — nothing to verify</source>
+        <target>Pas une allégation — rien à vérifier</target>
+      </trans-unit>
+      <trans-unit id="a3875597950005a8e5d11f5af60ed06cbc95b7fb" resname="Verified on">
+        <source>Verified on</source>
+        <target>Vérifié le</target>
+      </trans-unit>
+      <trans-unit id="b310f4d4d89b8570184b9777ad7d90fc1df20457" resname="until">
+        <source>until</source>
+        <target>jusqu&apos;au</target>
+      </trans-unit>
+      <trans-unit id="87ec0b2bedeabb411c1af5a0441e49347198581f" resname="Withdrawn on">
+        <source>Withdrawn on</source>
+        <target>Retiré le</target>
+      </trans-unit>
+      <trans-unit id="cca910241ce4236fcf5e883cfc966ad811550196" resname="Nobody has verified this yet">
+        <source>Nobody has verified this yet</source>
+        <target>Personne ne l&apos;a encore vérifié</target>
+      </trans-unit>
+      <trans-unit id="b5c9367d6211ee258274d9350ccc795f5c45bcd9" resname="What does this rest on?">
+        <source>What does this rest on?</source>
+        <target>Sur quoi cela repose-t-il ?</target>
+      </trans-unit>
+      <trans-unit id="ca8ba5264764eacaf67457d78d391a92b31a672a" resname="Where the document is">
+        <source>Where the document is</source>
+        <target>Où se trouve le document</target>
+      </trans-unit>
+      <trans-unit id="dda6ac27b9d3b234a68e8b2c412e90ab5a03a4e1" resname="Verify">
+        <source>Verify</source>
+        <target>Vérifier</target>
+      </trans-unit>
+      <trans-unit id="f254722a711ee8dd40ba2b2bd35a3cdd5f21b33d" resname="Why is it being withdrawn?">
+        <source>Why is it being withdrawn?</source>
+        <target>Pourquoi est-il retiré ?</target>
+      </trans-unit>
+      <trans-unit id="54b96fa4a10a8f7970daba3b621c46b4119554c1" resname="Take it off">
+        <source>Take it off</source>
+        <target>Le retirer</target>
+      </trans-unit>
+      <trans-unit id="6d05ac3b912da98bb5795fa4f4cfe2aa1eeb3582" resname="Verified once — withdraw instead, so the record survives">
+        <source>Verified once — withdraw instead, so the record survives</source>
+        <target>Vérifié au moins une fois — retirez la vérification plutôt, pour que la trace subsiste</target>
+      </trans-unit>
+      <trans-unit id="70f3e75da24e19bfd313b28eff10f7c68977c1e5" resname="Nothing carries a badge yet.">
+        <source>Nothing carries a badge yet.</source>
+        <target>Rien ne porte encore de vignette.</target>
+      </trans-unit>
+      <trans-unit id="3a04a2d2d263a24c60bf0ce32e9a9172ebb033f6" resname="This no longer exists">
+        <source>This no longer exists</source>
+        <target>Ceci n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="a3c686e711e4720f99b4562bb3dbaae7ab658cf2" resname="Category">
+        <source>Category</source>
+        <target>Catégorie</target>
+      </trans-unit>
+      <trans-unit id="4f712be2849e1250578d52f96dffcb807cd33015" resname="You may assign badges, but not verify what they claim.">
+        <source>You may assign badges, but not verify what they claim.</source>
+        <target>Vous pouvez attribuer des vignettes, mais pas vérifier ce qu&apos;elles affirment.</target>
+      </trans-unit>
+      <trans-unit id="22f7f062a19a5b61deb1101cdcbd2574dd93a528" resname="You do not have permission to do that here.">
+        <source>You do not have permission to do that here.</source>
+        <target>Vous n&apos;avez pas la permission de faire cela ici.</target>
+      </trans-unit>
+      <trans-unit id="82be70101da37e37e712110a808f1088fb8e97c7" resname="A badge either describes something or claims something.">
+        <source>A badge either describes something or claims something.</source>
+        <target>Une vignette décrit quelque chose ou l&apos;affirme.</target>
+      </trans-unit>
+      <trans-unit id="5c83c26c5d1e36781ade8779c02a3f31b8e0e906" resname="A badge goes on a product, a cooperative or a category.">
+        <source>A badge goes on a product, a cooperative or a category.</source>
+        <target>Une vignette se pose sur un produit, une coopérative ou une catégorie.</target>
+      </trans-unit>
+      <trans-unit id="002ae36eebb3d208670946e3d23883d95516dbff" resname="A badge needs a name in at least one language.">
+        <source>A badge needs a name in at least one language.</source>
+        <target>Une vignette a besoin d&apos;un nom dans au moins une langue.</target>
+      </trans-unit>
+      <trans-unit id="e9f2b5d2a84dcbf7dc1a7603f6f0b5b286360c98" resname="A badge needs a code, so templates and data can name it.">
+        <source>A badge needs a code, so templates and data can name it.</source>
+        <target>Une vignette a besoin d&apos;un code, pour que gabarits et données puissent la désigner.</target>
+      </trans-unit>
+      <trans-unit id="6b94fbbcf8698941f03a4aac336d7f1d71ebfe3e" resname="A badge code is A–Z, 0–9, - and _, starting with a letter.">
+        <source>A badge code is A–Z, 0–9, - and _, starting with a letter.</source>
+        <target>Un code de vignette est A–Z, 0–9, - et _, commençant par une lettre.</target>
+      </trans-unit>
+      <trans-unit id="5abc18304e967db72aa6678bbd3b47ea08554d9a" resname="A verification records the employee who made it.">
+        <source>A verification records the employee who made it.</source>
+        <target>Une vérification consigne l&apos;employé qui l&apos;a faite.</target>
+      </trans-unit>
+      <trans-unit id="6729dd9da12a20fa132a88968be1d9224688a525" resname="A withdrawal records who made it.">
+        <source>A withdrawal records who made it.</source>
+        <target>Un retrait consigne qui l&apos;a fait.</target>
+      </trans-unit>
+      <trans-unit id="13426753334f4c6a5e567d1d27cdbe79435cb8fc" resname="An assignment records who made it.">
+        <source>An assignment records who made it.</source>
+        <target>Une attribution consigne qui l&apos;a faite.</target>
+      </trans-unit>
+      <trans-unit id="aeeaaf0874d5e7a6fa4adaf093a5b2299c6336a7" resname="Another badge already uses that code.">
+        <source>Another badge already uses that code.</source>
+        <target>Une autre vignette utilise déjà ce code.</target>
+      </trans-unit>
+      <trans-unit id="20660760d6372c537441853a7f698a378eb708ed" resname="Assigned, and visible to customers now.">
+        <source>Assigned, and visible to customers now.</source>
+        <target>Attribué, et visible par les clients dès maintenant.</target>
+      </trans-unit>
+      <trans-unit id="3ac7be69d03f68989616cc52be55403377aa151b" resname="Assigned. It stays invisible to customers until somebody verifies it.">
+        <source>Assigned. It stays invisible to customers until somebody verifies it.</source>
+        <target>Attribué. Il reste invisible pour les clients jusqu&apos;à ce que quelqu&apos;un le vérifie.</target>
+      </trans-unit>
+      <trans-unit id="798c996e88150e222f4f1134016210521640a0e9" resname="Badge created.">
+        <source>Badge created.</source>
+        <target>Vignette créée.</target>
+      </trans-unit>
+      <trans-unit id="be0988b56196c4d2f402395245d23d8bb8764f04" resname="Badge saved.">
+        <source>Badge saved.</source>
+        <target>Vignette enregistrée.</target>
+      </trans-unit>
+      <trans-unit id="90f39ca94d79c021f370c125266851326db0c337" resname="Badge removed.">
+        <source>Badge removed.</source>
+        <target>Vignette supprimée.</target>
+      </trans-unit>
+      <trans-unit id="a41bb62219cac9fa079e8337d4c84053f1cfc137" resname="Badge removed from it.">
+        <source>Badge removed from it.</source>
+        <target>Vignette retirée.</target>
+      </trans-unit>
+      <trans-unit id="b8387962ce2ef4ea45b3418957a56aadd3640c0d" resname="Badge switched off everywhere.">
+        <source>Badge switched off everywhere.</source>
+        <target>Vignette désactivée partout.</target>
+      </trans-unit>
+      <trans-unit id="9ea46f3b1d19869078dc3bcec9c5800233137d8e" resname="Badge switched on.">
+        <source>Badge switched on.</source>
+        <target>Vignette activée.</target>
+      </trans-unit>
+      <trans-unit id="51698c06c52f90b7f78d7d6f87fb99125d31e01e" resname="Nothing exists with that id.">
+        <source>Nothing exists with that id.</source>
+        <target>Rien n&apos;existe avec cet identifiant.</target>
+      </trans-unit>
+      <trans-unit id="f465ee43d326e4ef45a82ccb1226fd950c197d6f" resname="Say what this verification rests on.">
+        <source>Say what this verification rests on.</source>
+        <target>Dites sur quoi repose cette vérification.</target>
+      </trans-unit>
+      <trans-unit id="4d89d7d2d50b139f94cb84483316dad4d19597e7" resname="Say why the verification is being withdrawn.">
+        <source>Say why the verification is being withdrawn.</source>
+        <target>Dites pourquoi la vérification est retirée.</target>
+      </trans-unit>
+      <trans-unit id="7661c0cd4737d6f5c6a81c8defc5f689cace13cc" resname="Something carries this badge. Switch it off to hide it; deleting it would erase what was said.">
+        <source>Something carries this badge. Switch it off to hide it; deleting it would erase what was said.</source>
+        <target>Quelque chose porte cette vignette. Désactivez-la pour la masquer ; la supprimer effacerait ce qui a été dit.</target>
+      </trans-unit>
+      <trans-unit id="b1c48bd65ee730618174b643a17b3bee9e72f2a8" resname="That assignment no longer exists.">
+        <source>That assignment no longer exists.</source>
+        <target>Cette attribution n&apos;existe plus.</target>
+      </trans-unit>
+      <trans-unit id="a131cfc948f6d7eaf1313ca65323504ff30cb231" resname="That badge describes something rather than claiming it, so there is nothing to verify.">
+        <source>That badge describes something rather than claiming it, so there is nothing to verify.</source>
+        <target>Cette vignette décrit quelque chose au lieu de l&apos;affirmer : il n&apos;y a rien à vérifier.</target>
+      </trans-unit>
+      <trans-unit id="332f0a8c13c18926328c926c955638054c61013b" resname="That badge does not exist.">
+        <source>That badge does not exist.</source>
+        <target>Cette vignette n&apos;existe pas.</target>
+      </trans-unit>
+      <trans-unit id="c4ebbf172e28fb83b77e0b76f2a87d5176f27bf7" resname="That badge is already on it.">
+        <source>That badge is already on it.</source>
+        <target>Cette vignette y est déjà.</target>
+      </trans-unit>
+      <trans-unit id="2735d9889a5e56acb1c715dec54f58ba2e459c07" resname="That badge is not meant for that kind of thing.">
+        <source>That badge is not meant for that kind of thing.</source>
+        <target>Cette vignette n&apos;est pas destinée à ce genre de chose.</target>
+      </trans-unit>
+      <trans-unit id="280b6fca1dad85fd00d8f22702dcf71cd53ce248" resname="That badge no longer exists.">
+        <source>That badge no longer exists.</source>
+        <target>Cette vignette n&apos;existe plus.</target>
+      </trans-unit>
+      <trans-unit id="eb31d7345ccd24d23ff6b323e954a8907cd2c1a1" resname="That expiry date has already passed.">
+        <source>That expiry date has already passed.</source>
+        <target>Cette date d&apos;expiration est déjà passée.</target>
+      </trans-unit>
+      <trans-unit id="ec8cd228b9c8d4c4a7bb177aa8814bd848ca2e38" resname="That tone is not one the theme knows how to draw.">
+        <source>That tone is not one the theme knows how to draw.</source>
+        <target>Ce ton n&apos;est pas un ton que le thème sait dessiner.</target>
+      </trans-unit>
+      <trans-unit id="06ea94f5d668c4d2d2358f50c1149ed6673e2375" resname="The assignment could not be removed.">
+        <source>The assignment could not be removed.</source>
+        <target>L&apos;attribution n&apos;a pas pu être retirée.</target>
+      </trans-unit>
+      <trans-unit id="f9f763c6ba60a117b5a210750eaeb3f392563bdb" resname="The assignment could not be written.">
+        <source>The assignment could not be written.</source>
+        <target>L&apos;attribution n&apos;a pas pu être écrite.</target>
+      </trans-unit>
+      <trans-unit id="8826c726e0e1375f837b29fa0dcc050e0c3f4909" resname="The badge could not be removed.">
+        <source>The badge could not be removed.</source>
+        <target>La vignette n&apos;a pas pu être supprimée.</target>
+      </trans-unit>
+      <trans-unit id="8eea8551cd5e45ee335d338c1d5a19073ceccd0a" resname="The badge could not be written.">
+        <source>The badge could not be written.</source>
+        <target>La vignette n&apos;a pas pu être écrite.</target>
+      </trans-unit>
+      <trans-unit id="087108e846746ded17941df5af013a7ac201347f" resname="The verification could not be written.">
+        <source>The verification could not be written.</source>
+        <target>La vérification n&apos;a pas pu être écrite.</target>
+      </trans-unit>
+      <trans-unit id="e224ec82d15927de39cf4825f0fe19e46e49d579" resname="The withdrawal could not be written.">
+        <source>The withdrawal could not be written.</source>
+        <target>Le retrait n&apos;a pas pu être écrit.</target>
+      </trans-unit>
+      <trans-unit id="d71c4e471f91bf098af6b6810a69bd8983974385" resname="There is no live verification to withdraw.">
+        <source>There is no live verification to withdraw.</source>
+        <target>Il n&apos;y a aucune vérification en vigueur à retirer.</target>
+      </trans-unit>
+      <trans-unit id="b7bd4147b773aab4a6c13a761b91c8b59030d8db" resname="Things already carry this claim. Making it a description would publish every one of them without verification. Take them off first if that is really the intent.">
+        <source>Things already carry this claim. Making it a description would publish every one of them without verification. Take them off first if that is really the intent.</source>
+        <target>Des choses portent déjà cette allégation. En faire un descriptif les publierait toutes sans vérification. Retirez-les d&apos;abord si telle est vraiment l&apos;intention.</target>
+      </trans-unit>
+      <trans-unit id="1e2de0400e9920227f98c6234d332d6a3c3e787d" resname="This badge is already on something of a kind you are removing, so it cannot stop applying to it.">
+        <source>This badge is already on something of a kind you are removing, so it cannot stop applying to it.</source>
+        <target>Cette vignette est déjà posée sur une chose du genre que vous retirez : elle ne peut pas cesser de s&apos;y appliquer.</target>
+      </trans-unit>
+      <trans-unit id="ed2eb14422e56a3d574791d277274e1ab8010f19" resname="This claim has been verified at least once. Withdraw the verification to stop showing it; the record of who verified it, and who withdrew it, has to survive.">
+        <source>This claim has been verified at least once. Withdraw the verification to stop showing it; the record of who verified it, and who withdrew it, has to survive.</source>
+        <target>Cette allégation a été vérifiée au moins une fois. Retirez la vérification pour cesser de l&apos;afficher : la trace de qui l&apos;a vérifiée, et de qui l&apos;a retirée, doit subsister.</target>
+      </trans-unit>
+      <trans-unit id="9fd2fc7396f381758a0360b41f75114a97ae8239" resname="This one is already verified. Withdraw that first.">
+        <source>This one is already verified. Withdraw that first.</source>
+        <target>Celle-ci est déjà vérifiée. Retirez d&apos;abord cette vérification.</target>
+      </trans-unit>
+      <trans-unit id="57a3c0acc39042558efd5cb11448d599040e58d5" resname="Verified, and visible to customers now.">
+        <source>Verified, and visible to customers now.</source>
+        <target>Vérifié, et visible par les clients dès maintenant.</target>
+      </trans-unit>
+      <trans-unit id="47c37ec7f31a4d466dbf23e2cb62c0dac032ea36" resname="Withdrawn. The badge has stopped showing and the record stays.">
+        <source>Withdrawn. The badge has stopped showing and the record stays.</source>
+        <target>Retiré. La vignette a cessé de s&apos;afficher et la trace demeure.</target>
+      </trans-unit>
+      <trans-unit id="63d01b6a20f5f1188df6d88997f6b4b594c277ca" resname="A badge code is at most 48 characters.">
+        <source>A badge code is at most 48 characters.</source>
+        <target>Un code de vignette fait au plus 48 caractères.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
