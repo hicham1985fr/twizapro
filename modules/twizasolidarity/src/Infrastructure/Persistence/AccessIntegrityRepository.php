@@ -28,6 +28,7 @@ namespace Twiza\Solidarity\Infrastructure\Persistence;
 
 use Twiza\Solidarity\Domain\Access\CooperativeRole;
 use Twiza\Solidarity\Domain\Cooperative\CooperativeStatus;
+use Twiza\Solidarity\Domain\Cooperative\ExternalLink;
 use Twiza\Solidarity\Domain\Cooperative\VerificationStatus;
 
 final class AccessIntegrityRepository
@@ -378,18 +379,36 @@ final class AccessIntegrityRepository
      * A WARNING and not an error. Nothing is corrupt — this is work that
      * has not been done yet, and it goes down by one every time somebody
      * is invited.
+     *
+     * A DEMO ACCOUNT IS NOT COUNTED, and the reason is in the query.
      */
     private function membershipNotReachable(): array
     {
+        /* ── AN UNREACHABLE MAILBOX IS NOT ALWAYS AN UNREACHABLE ACCOUNT ──
+           This reported three memberships that had just been signed in to.
+           The 193 real ones are `.invalid` AND `active = 0` and nobody can
+           reach them; the demo's three are `.invalid` because nothing must
+           ever be deliverable from this environment, and their password is
+           handed over by `cli/demo-seed.php --credentials` rather than by
+           mail. For those, an address that cannot receive is the point.
+
+           Named rather than exempted: the condition is the demo mark on the
+           customer, which is a deliberate act somebody had to perform. A
+           membership that is genuinely unreachable still counts, demo or
+           not, when the CUSTOMER is inactive — so that half of the test is
+           left applying to everybody. */
+        $demo = '\'' . pSQL(ExternalLink::SOURCE_DEMO) . '\'';
+
         $from = 'FROM `' . _DB_PREFIX_ . CooperativeUserRepository::TABLE . '` u
                  INNER JOIN `' . _DB_PREFIX_ . 'customer` c ON c.`id_customer` = u.`id_customer`
                  WHERE u.`active` = 1 AND u.`revoked_at` IS NULL
                    AND c.`deleted` = 0
                    AND (c.`active` = 0
-                        OR c.`email` LIKE \'%.invalid\'
-                        OR c.`email` LIKE \'%.test\'
-                        OR c.`email` LIKE \'%.example\'
-                        OR c.`email` LIKE \'%.localhost\')';
+                        OR ((c.`email` LIKE \'%.invalid\'
+                             OR c.`email` LIKE \'%.test\'
+                             OR c.`email` LIKE \'%.example\'
+                             OR c.`email` LIKE \'%.localhost\')
+                            AND COALESCE(c.`company`, \'\') <> ' . $demo . '))';
 
         return $this->result(
             'access_membership_not_reachable', self::SEVERITY_WARNING,

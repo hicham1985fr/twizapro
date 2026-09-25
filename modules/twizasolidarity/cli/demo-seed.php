@@ -41,9 +41,10 @@ require dirname(__DIR__, 3) . '/config/config.inc.php';
 require_once dirname(__DIR__) . '/twizasolidarity.php';
 
 use Twiza\Solidarity\Demo\DemoSeedGuard;
+use Twiza\Solidarity\Demo\Step\AccountsStep;
 use Twiza\Solidarity\Demo\Step\CooperativesStep;
 
-$opts = getopt('', ['status', 'allow', 'forbid', 'dry-run', 'apply', 'only:', 'help']);
+$opts = getopt('', ['status', 'allow', 'forbid', 'dry-run', 'apply', 'only:', 'credentials:', 'help']);
 
 /* ── A FATAL MUST NOT LOOK LIKE A SHORT REPORT ──
    The first run of this file died inside a step and printed a header
@@ -64,6 +65,7 @@ register_shutdown_function(static function (): void {
 /** Every step, in the order the story happens. */
 $steps = [
     new CooperativesStep(),
+    new AccountsStep(),
 ];
 
 /* ── the modes that are not seeding ───────────────────────────────────────── */
@@ -130,6 +132,24 @@ if (isset($opts['status'])) {
 if ($state['refusal'] !== '') {
     printf("\nREFUSED\n  %s\n\n", $state['refusal']);
     exit(1);
+}
+
+/* ── one credential, handed over once ─────────────────────────────────────
+   Separate from --apply on purpose. Seeding and handing out a password
+   are two different acts, and only one of them should happen because
+   somebody typed --apply. Nothing is stored and nothing is logged: the
+   password exists in this terminal and nowhere else. */
+if (isset($opts['credentials'])) {
+    $minted = (new AccountsStep())->mintPassword((string) $opts['credentials']);
+
+    if (empty($minted['ok'])) {
+        printf("\nREFUSED\n  %s\n\n", $minted['message']);
+        exit(1);
+    }
+
+    printf("\nNEW PASSWORD — shown once\n  account  : %s\n  password : %s\n\n  %s\n\n",
+        $minted['email'], $minted['password'], $minted['message']);
+    exit(0);
 }
 
 /* ── seeding ──────────────────────────────────────────────────────────────── */

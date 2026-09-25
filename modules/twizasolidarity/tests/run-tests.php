@@ -41263,4 +41263,98 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(strpos($stepSource, $forbidden) === false,
             'nor does the step: ' . $forbidden);
     }
+});$r->test('952. A demo sign-in is a real sign-in, and the demo mark opens nothing else',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE CHECK SAID « NOBODY CAN SIGN IN TO THIS » ABOUT AN ACCOUNT  │
+       │  THAT HAD JUST BEEN SIGNED IN TO.                                │
+       │                                                                  │
+       │  `access_membership_not_reachable` counts a membership whose     │
+       │  customer is inactive OR whose address ends in a TLD that can    │
+       │  never resolve. For the 193 migrated ones both are true and the  │
+       │  warning is exactly right. The demo's three are `.invalid`       │
+       │  BECAUSE nothing may ever be deliverable from this environment,  │
+       │  and their password is handed over by the CLI rather than by     │
+       │  mail — so for them an unreachable mailbox is the point, not a   │
+       │  defect.                                                         │
+       │                                                                  │
+       │  A warning that is FALSE is worse than a noisy one: it teaches   │
+       │  people to silence the check. So the case is named — and this    │
+       │  test exists to stop the naming from becoming a door.            │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $source = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/AccessIntegrityRepository.php');
+
+    /* ── 1. THE MARK EXCUSES THE MAILBOX AND NOTHING ELSE ────────────
+       `active = 0` still counts for everybody. A demo account somebody
+       has switched off is as unreachable as any other. */
+    $r->assert(strpos($source, 'ExternalLink::SOURCE_DEMO') !== false,
+        'the exception is the demo mark, not a hard-coded address');
+    $r->assert(preg_match('/AND \(c\.`active` = 0\s*\n\s*OR \(\(/', $source) === 1,
+        'an inactive customer is still counted, demo or not');
+    /* The SQL lives in a single-quoted PHP string, so its own quotes are
+       escaped in the file. Matching the escaped form would be matching the
+       escaping rather than the rule. */
+    $r->assert(strpos($source, 'COALESCE(c.`company`') !== false,
+        'and the mark is read off the customer row');
+
+    /* ── 2. IT IS ONE CHECK, NOT A HABIT ─────────────────────────────
+       Counted across the whole integrity layer: the demo must not become
+       a token that quietens checks generally. If a second one ever needs
+       it, that is a decision somebody should have to make on purpose. */
+    $exempting = [];
+    $walk = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($moduleDir . '/src/Infrastructure/Persistence'));
+
+    foreach ($walk as $file) {
+        if ($file->getExtension() !== 'php') {
+            continue;
+        }
+
+        $code = (string) file_get_contents($file->getPathname());
+
+        if (strpos($code, 'SOURCE_DEMO') !== false) {
+            $exempting[] = $file->getFilename();
+        }
+    }
+
+    $r->assertSame(['AccessIntegrityRepository.php'], $exempting,
+        'exactly one check knows about the demo: ' . implode(', ', $exempting));
+
+    /* ── 3. AND THE ACCOUNTS ARE REACHABLE IN THE WAY THAT MATTERS ───
+       The step hands a password over on request and stores none. Read off
+       the step, because a comment promising it is not the promise. */
+    $step = (string) file_get_contents($moduleDir . '/src/Demo/Step/AccountsStep.php');
+
+    $r->assert(strpos($step, 'function mintPassword(') !== false,
+        'a credential can be obtained');
+    $r->assert(strpos($step, 'random_bytes(') !== false,
+        'and it is not guessable from a clock');
+    $r->assert(strpos($step, '.invalid') !== false,
+        'while the address stays undeliverable on purpose');
+
+    /* Nothing in the step writes a password anywhere but the customer row. */
+    /* CALLS, not occurrences — the declaration is a third mention, and
+       counting it made this read 3 where the rule is about 2. */
+    $r->assertSame(2, substr_count($step, 'self::randomPassword()'),
+        'a password is minted in exactly two places: creation and reset');
+    $r->assert(strpos($step, 'Logger') === false && strpos($step, 'error_log') === false,
+        'and never logged');
+
+    /* ── 4. THE GRANT IS THE SERVICE'S DECISION ──────────────────────
+       A demo that wrote the membership row itself would be demonstrating
+       a rule it had just walked around. */
+    $r->assert(strpos($step, '$this->memberships->grant(') !== false,
+        'the membership is granted through the service');
+    $r->assert(preg_match('/INSERT\s+INTO/i', $step) !== 1,
+        'and the step inserts nothing itself');
+
+    /* ── 5. AND IT MARKS ITS CUSTOMERS ───────────────────────────────
+       A demo sign-in must be tellable from the real ones without knowing
+       this file exists. */
+    $r->assert(strpos($step, '$customer->company = DemoSeedGuard::TOKEN;') !== false,
+        'a demo customer says so on its own row');
+    $r->assert(strpos($step, '$customer->newsletter = 0;') !== false
+        && strpos($step, '$customer->optin = 0;') !== false,
+        'and is opted out of everything this shop could send');
 });exit($r->summary());
