@@ -41608,4 +41608,123 @@ function (TestRunner $r) use ($moduleDir) {
         'the ledger is reached through the commit service');
     $r->assert(strpos($source, 'ReceivingCommitService::ALREADY_COMMITTED') !== false,
         'and a replay is read as success, not as a refusal');
+});$r->test('955. The demo sells without anything leaving, and settles without touching what it did not sell',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  TWO RULES, AND BOTH OF THEM ARE ABOUT WHAT MUST *NOT* HAPPEN.   │
+       │                                                                  │
+       │  1. NOTHING LEAVES. Placing an order fires `actionValidateOrder`,│
+       │     which on this shop reaches a WhatsApp alarm that IS          │
+       │     configured — live token, a real Moroccan number, curl_exec.  │
+       │     The owner authorised disabling the notifiers; measuring found│
+       │     a better instrument and the authorisation was not spent.     │
+       │     `Hook::disableHooksForModule()` is the core's own API and is │
+       │     PROCESS-LOCAL: no row, no configuration, nothing to restore, │
+       │     because nothing was moved.                                   │
+       │                                                                  │
+       │  2. THE WINDOW IS THE ISOLATION. `calculate()` sweeps every      │
+       │     unsettled `sale_out` in its period, not only the demo's.     │
+       │     Three real ones from PILOT-001 sit in the ledger dated       │
+       │     16–18 September, genuinely owed for. A period over           │
+       │     « September » would have priced them, and a demonstration    │
+       │     would have created a real financial record for a real        │
+       │     cooperative as a side effect.                                │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $sales = 'Twiza\\Solidarity\\Demo\\Step\\SalesStep';
+    $settlement = 'Twiza\\Solidarity\\Demo\\Step\\SettlementStep';
+    $silence = 'Twiza\\Solidarity\\Demo\\NotifierSilence';
+
+    foreach ([$sales, $settlement, $silence] as $class) {
+        $r->assert(class_exists($class), $class . ' exists');
+    }
+
+    $salesSource = (string) file_get_contents($moduleDir . '/src/Demo/Step/SalesStep.php');
+    $silenceSource = (string) file_get_contents($moduleDir . '/src/Demo/NotifierSilence.php');
+    $settlementSource = (string) file_get_contents($moduleDir . '/src/Demo/Step/SettlementStep.php');
+
+    /* ── 1. THE SILENCE IS ENGAGED BEFORE THE FIRST ORDER ────────────
+       Position, not presence: engaging after the sale would be a comment
+       rather than a protection. */
+    $engaged = strpos($salesSource, 'NotifierSilence::engage()');
+    $sold = strpos($salesSource, '$this->sales->sell(');
+
+    $r->assert($engaged !== false && $sold !== false && $engaged < $sold,
+        'the notifiers are silenced before anything is sold');
+
+    /* ── 2. AND IT LEAVES NOTHING TO RESTORE ─────────────────────────
+       `Module::disable()` DELETES the module_shop row and uninstalls the
+       module's overrides. A seeder that removes a module's overrides to
+       place an order is not borrowing a setting, it is editing the shop. */
+    $r->assert(strpos($silenceSource, 'Hook::disableHooksForModule(') !== false,
+        'the silence uses the core\'s process-local API');
+
+    foreach (['->disable(', '->enable(', 'UPDATE', 'module_shop`,', 'Configuration::updateValue'] as $persistent) {
+        $r->assert(strpos($silenceSource, $persistent) === false,
+            'and writes nothing persistent: ' . $persistent);
+    }
+
+    /* ── 3. THE CLAIM IS CHECKED, NOT MADE ───────────────────────────
+       A run that moves either witness count has broken the rule whatever
+       the code believes it did. */
+    $r->assert(strpos($salesSource, 'NotifierSilence::witness()') !== false,
+        'the step counts what the notifiers wrote');
+    $r->assert(substr_count($salesSource, 'NotifierSilence::witness()') >= 2,
+        'before AND after — one measurement proves nothing');
+    $r->assert(strpos($salesSource, 'A NOTIFIER FIRED') !== false,
+        'and says so loudly if one did');
+    $r->assert(strpos($salesSource, 'NotifierSilence::fingerprint()') !== false,
+        'and checks the modules themselves were not altered');
+
+    /* ── 4. THE WINDOW STARTS AFTER THE LAST REAL UNSETTLED SALE ─────
+       Read off the class so moving the constant fails here rather than in
+       somebody's財務 record. The three real movements are dated
+       2026-09-16 to 2026-09-18. */
+    $reflection = new ReflectionClass($settlement);
+    $start = (string) $reflection->getConstant('START');
+    $end = (string) $reflection->getConstant('END');
+
+    $r->assert($start !== '' && $end !== '', 'the period names its own window');
+    $r->assert(strtotime($start) < strtotime($end), 'and the window is not inverted');
+    $r->assert(strtotime($start) >= strtotime('2026-09-19 00:00:00'),
+        'and it opens after the last real unsettled sale (2026-09-18): ' . $start);
+
+    /* ── 5. AND THE STEP NEVER PRICES ANYTHING ITSELF ────────────────
+       Money is the module's arithmetic: decimal strings at scale 6 through
+       bcmath. A seeder that computed a total would be a second opinion. */
+    foreach (['round(', '(float)', 'floatval', 'number_format'] as $forbidden) {
+        $r->assert(strpos($settlementSource, $forbidden) === false,
+            'the settlement step does no arithmetic of its own: ' . $forbidden);
+    }
+
+    $r->assert(strpos($settlementSource, '$this->calculation->calculate(') !== false,
+        'the figures come from the calculation service');
+    $r->assert(strpos($settlementSource, '$this->approval->approve(') !== false,
+        'the approval from the approval service');
+    $r->assert(strpos($settlementSource, '$this->payments->record(') !== false,
+        'and the payment record from the recording service');
+
+    /* ── 6. RECORDING IS NOT PAYING, AND THE STEP SAYS SO ────────────
+       The word matters: « bank transfer » on its own is exactly the phrase
+       that would let somebody believe TWIZA had made one. */
+    $r->assert(strpos($settlementSource, 'recorded, not paid') !== false
+        || strpos($settlementSource, 'a note, not a transfer') !== false,
+        'the payment is described as a record, never as a transfer');
+
+    /* ── 7. NO AMOUNT IS WRITTEN AS A FLOAT ──────────────────────────
+       A first version of this accepted the file if SOME scale-6 string was
+       present anywhere, so replacing the one that mattered with `60.00`
+       sailed past — the needle was satisfied by a different line. A float
+       literal IS the defect, so the absence of float literals is the
+       assertion.
+
+       A settlements screen where everything is either untouched or settled
+       in full cannot show the state in between, which is why the recorded
+       amount is a part of the statement rather than all of it. */
+    preg_match_all('/[(,=]\s*\d+\.\d+\s*[,;)]/', $settlementSource, $bare);
+
+    $r->assertSame([], $bare[0],
+        'no amount is written as a float literal: ' . implode(' ', $bare[0]));
+
+    $r->assert(strpos($settlementSource, "'60.000000'") !== false,
+        'and the recorded amount is a decimal string at scale 6');
 });exit($r->summary());

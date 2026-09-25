@@ -40,11 +40,29 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__, 3) . '/config/config.inc.php';
 require_once dirname(__DIR__) . '/twizasolidarity.php';
 
+/* ── THE CONTAINER, BECAUSE ONE STEP PLACES A REAL ORDER ──
+   `validateOrder()` reaches services that live in the Symfony container,
+   and a CLI process has none: the sale was refused with « Kernel
+   Container is not available » AFTER the quote had already succeeded and
+   reserved nothing. Booted here rather than inside the step, because it
+   is a property of running outside a request and not of selling.
+   The employee is set for the same reason — PrestaShop's own stock
+   movement inside `validateOrder` has a NOT NULL `id_employee`. */
+$kernel = new \AppKernel('prod', false);
+$kernel->boot();
+$demoContext = \Context::getContext();
+$demoContext->container = $kernel->getContainer();
+$demoContext->employee = new \Employee(1);
+$demoContext->currency = new \Currency((int) \Configuration::get('PS_CURRENCY_DEFAULT'));
+$demoContext->language = new \Language((int) \Configuration::get('PS_LANG_DEFAULT'));
+
 use Twiza\Solidarity\Demo\DemoSeedGuard;
 use Twiza\Solidarity\Demo\Step\AccountsStep;
 use Twiza\Solidarity\Demo\Step\CapabilitiesStep;
 use Twiza\Solidarity\Demo\Step\CooperativesStep;
 use Twiza\Solidarity\Demo\Step\OffersStep;
+use Twiza\Solidarity\Demo\Step\SalesStep;
+use Twiza\Solidarity\Demo\Step\SettlementStep;
 use Twiza\Solidarity\Demo\Step\ShipmentsStep;
 
 $opts = getopt('', ['status', 'allow', 'forbid', 'dry-run', 'apply', 'only:', 'credentials:', 'help']);
@@ -72,6 +90,8 @@ $steps = [
     new OffersStep(),
     new CapabilitiesStep(),
     new ShipmentsStep(),
+    new SalesStep(),
+    new SettlementStep(),
 ];
 
 /* ── the modes that are not seeding ───────────────────────────────────────── */
