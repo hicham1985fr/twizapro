@@ -115,6 +115,9 @@ final class BadgeAttestationService
             $employee
         );
 
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
+
         if ($id < 1) {
             return ['ok' => false, 'message' => 'The verification could not be written.'];
         }
@@ -144,6 +147,9 @@ final class BadgeAttestationService
             mb_substr(trim($reason), 0, 255),
             $employee
         );
+
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
 
         if (!$ok) {
             return ['ok' => false, 'message' => 'The withdrawal could not be written.'];

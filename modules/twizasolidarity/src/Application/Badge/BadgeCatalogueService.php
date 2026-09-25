@@ -190,6 +190,9 @@ final class BadgeCatalogueService
             return ['ok' => false, 'message' => 'The badge could not be written.'];
         }
 
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
+
         $this->repository->saveTranslations($id, (array) ($input['translations'] ?? []));
 
         return ['ok' => true, 'message' => 'Badge created.', 'id' => $id];
@@ -222,6 +225,9 @@ final class BadgeCatalogueService
             'active' => !empty($input['active']),
         ], $employee);
 
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
+
         $this->repository->saveTranslations($id, (array) ($input['translations'] ?? []));
 
         return ['ok' => true, 'message' => 'Badge saved.', 'id' => $id];
@@ -233,6 +239,9 @@ final class BadgeCatalogueService
         if ($id < 1 || $this->repository->byId($id) === null) {
             return ['ok' => false, 'message' => 'That badge no longer exists.'];
         }
+
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
 
         $this->repository->update($id, ['active' => $active], $employee);
 
@@ -258,6 +267,9 @@ final class BadgeCatalogueService
                     . ' deleting it would erase what was said.',
             ];
         }
+
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
 
         if (!$this->repository->delete($id)) {
             return ['ok' => false, 'message' => 'The badge could not be removed.'];

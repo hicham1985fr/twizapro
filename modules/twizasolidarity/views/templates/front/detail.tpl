@@ -70,6 +70,24 @@
             <span class="cd-chip">{$cd_pin nofilter}{$cooperative.territoire_name|escape:'html':'UTF-8'}</span>
           {/if}
 
+          {* TWIZA badges FOR THIS COOPERATIVE — the one surface where a
+             cooperative badge describes the thing it is standing next to.
+             Introduced in words, because « تعاونية موثَّقة » on its own does
+             not say WHO verified it, and the answer is TWIZA rather than the
+             cooperative: nobody here can publish a claim about themselves.
+
+             THE HEADING NAMES THE SPEAKER, NOT THE ACT. « Vérifié par TWIZA »
+             was written here first and was wrong: this list also carries
+             DESCRIPTIONS — « coopérative féminine » is a fact, not something
+             anybody certified — and one heading over both would have turned
+             every description into a claim of verification. Whether a
+             particular badge was verified is `BadgePublication`'s answer and
+             is already why it is on the page at all. *}
+          {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+                   badges=$ts_cooperative_badges|default:[]
+                   heading={l s='Ce que TWIZA dit de cette coopérative' d='Modules.Twizasolidarity.Shop'}
+                   label={l s='Ce que TWIZA dit de cette coopérative' d='Modules.Twizasolidarity.Shop'}}
+
           {if !empty($cooperative.description)}
             <div class="cd-id__prose">{$cooperative.description nofilter}</div>
           {/if}

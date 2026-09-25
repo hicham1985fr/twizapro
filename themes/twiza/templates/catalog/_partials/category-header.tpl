@@ -28,6 +28,15 @@
                 {if $category.description}
                     <div class="tw-cat-hero__desc" id="category-description">{$category.description nofilter}</div>
                 {/if}
+                {* TWIZA badges for the CATEGORY, and for nothing inside it.
+                 * « منتجات موسمية » here is a statement about this shelf;
+                 * repeated on a jar it would become a statement about the jar
+                 * that nobody checked. The module assigns this variable only
+                 * on a category page, and only with what is published. *}
+                {if $twIsRTL}{assign var=twBadgeLabel value='ما تقوله تويزا عن هذه الفئة'}
+                {else}{assign var=twBadgeLabel value='Ce que TWIZA dit de cette catégorie'}{/if}
+                {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+                         badges=$ts_category_badges|default:[] label=$twBadgeLabel}
             </div>
         </div>
     {/if}

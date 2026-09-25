@@ -794,7 +794,14 @@ $r->test('13. P1 contains no business behaviour', function (TestRunner $r) use (
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
         ['hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
-            'hookActionPresentProductListing', 'hookActionQuickOrderBeforeValidateOrder',
+            'hookActionPresentProductListing',
+            /* BADGE-1 adds the seventh, and it was argued for: a listing hook
+               that fires once per product would read badges one card at a
+               time, so this one fires with the whole result set before any
+               of them. It READS, and if it never fires the same badges show
+               anyway. */
+            'hookActionProductSearchProviderRunQueryAfter',
+            'hookActionQuickOrderBeforeValidateOrder',
             'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
             'hookDisplayCooperativesHome', 'hookDisplayCustomerAccount',
             'hookDisplayHeader', 'hookDisplayProductAdditionalInfo'],
@@ -1753,7 +1760,14 @@ $r->test('36. No P6 entity, hook or front-office output has appeared', function 
            shippable without modifying PrestaShop core or the third-party
            workflow module. It renders a panel and blocks nothing. */
         ['hookActionOrderStatusPostUpdate', 'hookActionPresentProduct',
-            'hookActionPresentProductListing', 'hookActionQuickOrderBeforeValidateOrder',
+            'hookActionPresentProductListing',
+            /* BADGE-1 adds the seventh, and it was argued for: a listing hook
+               that fires once per product would read badges one card at a
+               time, so this one fires with the whole result set before any
+               of them. It READS, and if it never fires the same badges show
+               anyway. */
+            'hookActionProductSearchProviderRunQueryAfter',
+            'hookActionQuickOrderBeforeValidateOrder',
             'hookActionValidateOrder', 'hookDisplayAdminOrderMainBottom',
             'hookDisplayCooperativesHome', 'hookDisplayCustomerAccount',
             'hookDisplayHeader', 'hookDisplayProductAdditionalInfo'],
@@ -1905,7 +1919,12 @@ function p85_declared_hooks(): array
         'displayHeader',
         'displayCooperativesHome',
         'actionPresentProduct',
-        'actionPresentProductListing'];
+        'actionPresentProductListing',
+
+        /* BADGE-1. A PREFETCH, not a display hook: it fires with a whole
+           result set before any product is presented, so one query answers
+           a page of badges instead of one per card. It reads. */
+        'actionProductSearchProviderRunQueryAfter'];
 }
 
 function p85_registers_only_declared_hooks(string $path, string $code): bool
@@ -2246,6 +2265,14 @@ function accepted_module_hooks(): array
            nowhere near a template. */
         'actionPresentProduct',
         'actionPresentProductListing',
+
+        /* BADGE-1. A PREFETCH. `actionPresentProductListing` fires once per
+           product, so reading badges there alone is a query per card; this
+           one fires with the whole result set before any of them. It READS,
+           and a surface that never reaches it shows exactly the same badges
+           — one query at a time. Sorted position matters: the callers sort()
+           before comparing. */
+        'actionProductSearchProviderRunQueryAfter',
 
         'actionQuickOrderBeforeValidateOrder',
         'actionValidateOrder',
@@ -7745,7 +7772,13 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
        renders a hidden input and a listener, and publishes no availability —
        not a number, not a badge (ADR-114). Anything else on the front is
        still a boundary crossing. */
-    $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl',
+    $r->assertSame(['_revision-form.tpl',
+            /* BADGE-1. One partial, drawn on four surfaces. It renders words
+               TWIZA chose about a product, a category or a cooperative — and
+               still publishes no availability: not a number, not a stock
+               figure, not a hint of one. */
+            'badges.tpl',
+            'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
             'kiosk.tpl', 'list.tpl', 'product_badge.tpl'],
         p85_front_office_templates($moduleDir),
@@ -8215,7 +8248,13 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
 
     /* The module still produces no front-office output. */
     $module = strip_php_comments((string) file_get_contents($moduleDir . '/twizasolidarity.php'));
-    $r->assertSame(['_revision-form.tpl', 'contract.tpl', 'cooperativespace.tpl',
+    $r->assertSame(['_revision-form.tpl',
+            /* BADGE-1. One partial, drawn on four surfaces. It renders words
+               TWIZA chose about a product, a category or a cooperative — and
+               still publishes no availability: not a number, not a stock
+               figure, not a hint of one. */
+            'badges.tpl',
+            'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
             'kiosk.tpl', 'list.tpl', 'product_badge.tpl'],
         p85_front_office_templates($moduleDir),
@@ -13840,7 +13879,10 @@ $r->test('361. P10 stays inside its boundaries', function (TestRunner $r) use ($
     $handled = array_values(array_unique($h[1]));
     sort($handled);
     $r->assertSame(['ActionOrderStatusPostUpdate', 'ActionPresentProduct',
-            'ActionPresentProductListing', 'ActionQuickOrderBeforeValidateOrder',
+            'ActionPresentProductListing',
+            /* BADGE-1: the prefetch, sorted into place. */
+            'ActionProductSearchProviderRunQueryAfter',
+            'ActionQuickOrderBeforeValidateOrder',
             'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
             'DisplayCooperativesHome', 'DisplayCustomerAccount',
             'DisplayHeader', 'DisplayProductAdditionalInfo'],
@@ -20482,7 +20524,10 @@ function (TestRunner $r) use ($moduleDir) {
     sort($matches[1]);
     $r->assertSame(
         ['ActionOrderStatusPostUpdate', 'ActionPresentProduct',
-            'ActionPresentProductListing', 'ActionQuickOrderBeforeValidateOrder',
+            'ActionPresentProductListing',
+            /* BADGE-1: the prefetch, sorted into place. */
+            'ActionProductSearchProviderRunQueryAfter',
+            'ActionQuickOrderBeforeValidateOrder',
             'ActionValidateOrder', 'DisplayAdminOrderMainBottom',
             'DisplayCooperativesHome', 'DisplayCustomerAccount',
             'DisplayHeader', 'DisplayProductAdditionalInfo'],
@@ -42408,7 +42453,7 @@ function (TestRunner $r) use ($moduleDir) {
        template's own header quotes the forbidden line to explain why it is
        forbidden, so the Smarty comments come out first, exactly as the PHP
        ones do for the domain files. */
-    $markup = (string) preg_replace('~\{\*.*?\*\}~s', '', $template);
+    $markup = strip_smarty_comments($template);
 
     $r->assert(strlen($markup) > 3000 && strlen($markup) < strlen($template),
         'the Smarty comments were stripped, and something was left');
@@ -42458,4 +42503,122 @@ function (TestRunner $r) use ($moduleDir) {
        menu already carries an icon for. */
     $r->assert($labels['ar'] !== (TabInstaller::labelsByTab()[TabInstaller::COOPERATIVE_USERS_TAB_CLASS]['ar'] ?? ''),
         'and is not the same word as another tab in the same menu');
+});$r->test('963. A product shows its own badges, and there is no path to anyone else\'s',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE STOREFRONT IS WHERE INHERITANCE WOULD ARRIVE BY ACCIDENT.   │
+       │                                                                  │
+       │  The module already injects a LIST of cooperatives into every    │
+       │  presented product, because a product here can have two. Adding  │
+       │  « the cooperative's badges » one line below would have been the │
+       │  natural next edit, and it would have put a verification TWIZA   │
+       │  granted to a supplier next to a price, reading as « this        │
+       │  product is verified » — a different claim, that nobody made,    │
+       │  and wrong whichever of the two suppliers it picked.             │
+       │                                                                  │
+       │  So the injection takes a product id and asks about a PRODUCT.   │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $modulePath = $moduleDir . '/twizasolidarity.php';
+    $partialPath = $moduleDir . '/views/templates/hook/badges.tpl';
+
+    $r->assert(is_file($partialPath), 'there is one badge partial');
+
+    $module = strip_php_comments((string) file_get_contents($modulePath));
+    $partial = (string) file_get_contents($partialPath);
+    $markup = strip_smarty_comments($partial);
+
+    $r->assert(strlen($module) > 20000, 'the module file was actually read');
+    $r->assert(strlen($markup) > 300 && strlen($markup) < strlen($partial),
+        'and the partial, with its Smarty comments stripped');
+
+    /* ── 1. THE INJECTION ASKS ABOUT THE PRODUCT, AND ONLY THAT ────────*/
+    $r->assert(strpos($module, 'addBadgesToPresentedProduct') !== false,
+        'badges are injected into a presented product');
+    $r->assert(strpos($module, 'BadgeEntityType::PRODUCT') !== false,
+        'by product');
+
+    $at = strpos($module, 'protected function addBadgesToPresentedProduct');
+    $r->assert($at !== false, 'and the method is where it says it is');
+
+    /* The method BODY, not a fixed slice of the file: a 1600-character
+       window ran straight into \`addCooperativeToPresentedProduct\` next door
+       and failed on ITS \`suppliersOf\`, which is the one call that is
+       supposed to be there. */
+    $next = strpos($module, 'function ', $at + 40);
+    $body = substr($module, $at, $next === false ? 1600 : $next - $at);
+
+    $r->assert(strlen($body) > 300, 'and its body was isolated from its neighbours');
+
+    foreach (['COOPERATIVE', 'CATEGORY', 'suppliersOf', 'id_category'] as $needle) {
+        $r->assert(strpos($body, $needle) === false,
+            'the product injection cannot reach a ' . $needle);
+    }
+
+    /* ── 2. ONE PARTIAL, FOUR SURFACES ─────────────────────────────────
+       Four copies of a pill is how one badge ends up with four paddings,
+       and how a fix to the RTL rule reaches three of them. */
+    $callers = [
+        '/../../themes/twiza/templates/_partials/tw-product-card.tpl',
+        '/../../themes/twiza/templates/catalog/product.tpl',
+        '/../../themes/twiza/templates/catalog/_partials/category-header.tpl',
+        '/views/templates/front/detail.tpl',
+    ];
+
+    $found = 0;
+
+    foreach ($callers as $relative) {
+        $path = $moduleDir . $relative;
+
+        if (!is_file($path)) {
+            continue;
+        }
+
+        ++$found;
+        $source = (string) file_get_contents($path);
+
+        $r->assert(strpos($source, 'views/templates/hook/badges.tpl') !== false,
+            basename($path) . ' draws badges through the one partial');
+    }
+
+    $r->assertSame(4, $found, 'all four surfaces were found and read');
+
+    /* ── 3. THE PARTIAL DECIDES NOTHING ────────────────────────────────
+       `semantics` is not even handed to it, so no `{if}` could branch on
+       it — `BadgePublication` made that call once, server-side. */
+    foreach (['semantics', 'claim', 'withdrawn', 'expires', 'published'] as $needle) {
+        $r->assert(stripos($markup, $needle) === false,
+            'the badge partial never sees "' . $needle . '"');
+    }
+
+    /* Every pill prints its NAME, so it reads in greyscale and to a
+       screen reader — and the list says what it IS. */
+    $r->assert(strpos($markup, 'tsBadge.name') !== false, 'every pill prints its name');
+    $r->assert(strpos($markup, 'aria-label') !== false, 'and the list is announced');
+    $r->assert(strpos($markup, 'tone_class') !== false,
+        'the tone arrives as the class the stylesheet defines');
+    $r->assert(strpos($markup, 'display_tone') === false,
+        'never as the value the database stores');
+
+    /* ── 4. THE PREFETCH IS AN OPTIMISATION, NEVER A REQUIREMENT ───────
+       `actionPresentProductListing` fires once per product, so reading
+       badges there alone would be a query per card. The prefetch hook
+       fires before all of them — and if it never fires, every badge
+       still shows, one query at a time. */
+    $r->assert(strpos($module, 'hookActionProductSearchProviderRunQueryAfter') !== false,
+        'the module primes a whole listing before it is presented');
+    $installer = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/Installer.php'));
+
+    $r->assert(strpos($installer, 'actionProductSearchProviderRunQueryAfter') !== false,
+        'and the installer registers it');
+    $r->assert(in_array('actionProductSearchProviderRunQueryAfter', p85_declared_hooks(), true),
+        'and it is on the accepted hook list, not registered behind the suite');
+
+    $display = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Badge/BadgeDisplayService.php'));
+
+    $r->assert(strpos($display, 'private static $cache') !== false,
+        'the cache lives for one request');
+    $r->assert(strpos($display, 'public static function forget()') !== false,
+        'and can be dropped by a probe that writes and reads back');
 });exit($r->summary());

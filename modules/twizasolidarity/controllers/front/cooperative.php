@@ -93,9 +93,37 @@ class TwizasolidarityCooperativeModuleFrontController extends ModuleFrontControl
                because Soufiane Bronze is not in the top four by offer count. */
             'related_coops' => $this->getRelatedCooperatives($idCooperative),
             'list_url' => $directory->getListUrl(),
+            /* BADGE-1. What TWIZA says about THIS COOPERATIVE, on the
+               cooperative's own page — the one surface where a cooperative
+               badge describes its own subject. Nothing here reaches the
+               products above it. */
+            'ts_cooperative_badges' => $this->cooperativeBadges($idCooperative),
         ]);
 
         $this->setTemplate('module:twizasolidarity/views/templates/front/detail.tpl');
+    }
+
+    /**
+     * The badges this cooperative carries, and only the published ones.
+     *
+     * A cooperative can SEE its own waiting claims in its own space; a
+     * visitor sees what TWIZA has verified, or nothing. The difference is
+     * `BadgePublication`'s and is made in one place.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function cooperativeBadges(int $idCooperative)
+    {
+        try {
+            return (new \Twiza\Solidarity\Application\Badge\BadgeDisplayService())->forEntity(
+                \Twiza\Solidarity\Domain\Badge\BadgeEntityType::COOPERATIVE,
+                $idCooperative,
+                (int) $this->context->language->id
+            );
+        } catch (\Throwable $e) {
+            /* The page is about the cooperative, not about its badges. */
+            return [];
+        }
     }
 
     /**

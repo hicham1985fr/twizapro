@@ -101,6 +101,9 @@ final class BadgeAssignmentService
             return ['ok' => false, 'message' => 'The assignment could not be written.'];
         }
 
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
+
         $awaits = BadgeSemantics::requiresAttestation((string) $badge['semantics']);
 
         return [
@@ -132,6 +135,9 @@ final class BadgeAssignmentService
                     . ' who verified it, and who withdrew it, has to survive.',
             ];
         }
+
+        /* Anything read before this write is now a lie. */
+        BadgeDisplayService::forget();
 
         if (!$this->repository->removeAssignment($idAssignment)) {
             return ['ok' => false, 'message' => 'The assignment could not be removed.'];

@@ -39,6 +39,20 @@ use Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository;
 
 final class BadgeDisplayService
 {
+    /**
+     * What this request has already read, as {type:lang => {id => badges}}.
+     *
+     * STATIC, AND THAT IS THE POINT: the presentation hooks build a new
+     * service on every call, so an instance field would cache nothing. A PHP
+     * request ends and the process forgets, which is the only invalidation a
+     * page needs — and the reason this must never be used to cache anything
+     * a WRITE could invalidate mid-request. It caches what a customer sees,
+     * on a page that is already being drawn.
+     *
+     * @var array<string, array<int, array<int, array<string, mixed>>>>
+     */
+    private static $cache = [];
+
     /** @var BadgeRepository */
     private $repository;
 
@@ -72,34 +86,98 @@ final class BadgeDisplayService
             return [];
         }
 
-        $now = date('Y-m-d H:i:s');
+        $bucket = $entityType . ':' . $idLang;
+        $wanted = [];
         $out = [];
 
-        foreach ($this->repository->forEntities($entityType, $entityIds, $idLang) as $id => $rows) {
-            foreach ($rows as $row) {
-                $attestation = $row['id_ts_badge_attestation'] === null
-                    ? null
-                    : [
-                        'withdrawn_at' => $row['withdrawn_at'],
-                        'expires_at' => $row['expires_at'],
-                    ];
+        foreach ($entityIds as $entityId) {
+            $entityId = (int) $entityId;
 
-                $published = BadgePublication::isPublished(
-                    (int) $row['active'] === 1,
-                    (string) $row['semantics'],
-                    $attestation,
-                    $now
-                );
+            if ($entityId < 1) {
+                continue;
+            }
 
-                if (!$published) {
+            if (array_key_exists($entityId, self::$cache[$bucket] ?? [])) {
+                $out[$entityId] = self::$cache[$bucket][$entityId];
+
+                continue;
+            }
+
+            $wanted[$entityId] = $entityId;
+        }
+
+        if ($wanted === []) {
+            return $out;
+        }
+
+        /* Every id asked for gets an answer in the cache, including the empty
+           one. A product with no badges is the common case, and leaving it
+           out would send the next caller back to the database for it — which
+           is the N+1 this method exists to prevent, arriving by the back
+           door. */
+        foreach ($wanted as $entityId) {
+            self::$cache[$bucket][$entityId] = [];
+            $out[$entityId] = [];
+        }
+
+        /* STAMPED PER GROUP. The repository answers with a MAP of entity
+           id to rows, and handing that whole map to `stamp()` — which reads
+           a flat list — makes it stamp the groups instead of the rows. Every
+           badge then failed the `published` test and four surfaces rendered
+           nothing at all, silently. Caught by fetching the real pages. */
+        foreach ($this->repository->forEntities($entityType, $wanted, $idLang) as $id => $rows) {
+            foreach ($this->stamp($rows) as $row) {
+                if (empty($row['published'])) {
                     continue;
                 }
 
-                $out[(int) $id][] = $this->present($row);
+                $presented = $this->present($row);
+
+                self::$cache[$bucket][(int) $id][] = $presented;
+                $out[(int) $id][] = $presented;
             }
         }
 
         return $out;
+    }
+
+    /**
+     * Load a whole page's worth of badges before anything asks for one.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  THE LISTING HOOK FIRES ONCE PER PRODUCT, WHICH IS TOO LATE.     │
+     * │                                                                  │
+     * │  `actionPresentProductListing` hands over one product at a time, │
+     * │  so a category page of twelve would be twelve queries — the      │
+     * │  exact shape `forEntities()` was written to avoid, rebuilt by    │
+     * │  the hook that calls it.                                         │
+     * │                                                                  │
+     * │  `actionProductSearchProviderRunQueryAfter` fires BEFORE any of  │
+     * │  them, holding the whole result set. One call here and the       │
+     * │  twelve that follow are answered from memory.                    │
+     * │                                                                  │
+     * │  Priming is an optimisation and never a requirement: a surface   │
+     * │  that does not prime still gets the right badges, one query at   │
+     * │  a time. Nothing reads differently because of it.                │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<int, int> $entityIds
+     */
+    public function prime(string $entityType, array $entityIds, int $idLang): void
+    {
+        $this->forEntities($entityType, $entityIds, $idLang);
+    }
+
+    /**
+     * Forget everything read so far.
+     *
+     * For a probe or a long-running CLI that writes a badge and then reads it
+     * back. A web request ends and the process dies, which is the only
+     * invalidation a page ever needs.
+     */
+    public static function forget(): void
+    {
+        self::$cache = [];
     }
 
     /**

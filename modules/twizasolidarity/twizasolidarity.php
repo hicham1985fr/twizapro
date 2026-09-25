@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.36.0';
+    public const MODULE_VERSION = '1.37.0';
 
     /**
      * Schema version — the database structure revision.
@@ -1090,11 +1090,56 @@ class TwizaSolidarity extends Module
      */
     public function hookDisplayHeader()
     {
+        $this->assignCategoryBadges();
+
         $file = _PS_MODULE_DIR_ . $this->name . '/views/css/directory.css';
         $href = $this->getPathUri() . 'views/css/directory.css?v=' . (int) @filemtime($file);
 
         return '<link rel="stylesheet" href="'
             . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" media="all">';
+    }
+
+    /**
+     * A category's own badges, for the category header.
+     *
+     * Assigned from `displayHeader` because that is the one hook this module
+     * already holds that runs before the content templates do, and a category
+     * page has no hook of its own that carries the category. Registering a
+     * new hook for one variable would mean a template nobody can move and a
+     * position an administrator can drag away.
+     *
+     * IT SAYS SOMETHING ABOUT THE CATEGORY, AND STOPS THERE. Nothing reads
+     * this down onto the products inside it: « منتجات موسمية » on a shelf is
+     * a statement about the shelf, and repeated on a jar it becomes a
+     * statement about the jar that nobody checked.
+     */
+    protected function assignCategoryBadges()
+    {
+        try {
+            if (!($this->context->controller instanceof CategoryController)) {
+                return;
+            }
+
+            $idCategory = (int) Tools::getValue('id_category');
+
+            if ($idCategory < 1) {
+                return;
+            }
+
+            $badges = (new \Twiza\Solidarity\Application\Badge\BadgeDisplayService())->forEntity(
+                \Twiza\Solidarity\Domain\Badge\BadgeEntityType::CATEGORY,
+                $idCategory,
+                (int) $this->context->language->id
+            );
+
+            if ($badges === []) {
+                return;
+            }
+
+            $this->context->smarty->assign('ts_category_badges', $badges);
+        } catch (\Throwable $e) {
+            /* A category page must render. */
+        }
     }
 
     /**
@@ -1127,14 +1172,116 @@ class TwizaSolidarity extends Module
         return $this->display(__FILE__, 'views/templates/hook/home_cooperatives.tpl');
     }
 
+    /**
+     * One query for a whole page of badges, before anything asks for one.
+     *
+     * `actionPresentProductListing` fires once per product, so reading badges
+     * there would be twelve queries on a category page. This hook fires with
+     * the whole result set BEFORE any of them, so the twelve that follow are
+     * answered from memory.
+     *
+     * Priming is an optimisation and never a requirement. A surface that does
+     * not reach this hook still shows exactly the same badges, one query at a
+     * time — nothing READS differently because of it.
+     */
+    public function hookActionProductSearchProviderRunQueryAfter($params)
+    {
+        try {
+            $result = $params['result'] ?? null;
+
+            if (!is_object($result) || !method_exists($result, 'getProducts')) {
+                return;
+            }
+
+            $ids = [];
+
+            foreach ((array) $result->getProducts() as $product) {
+                $id = 0;
+
+                if (is_array($product)) {
+                    $id = (int) ($product['id_product'] ?? $product['id'] ?? 0);
+                } elseif (is_object($product)) {
+                    $id = (int) ($product->id_product ?? $product->id ?? 0);
+                }
+
+                if ($id > 0) {
+                    $ids[$id] = $id;
+                }
+            }
+
+            if ($ids === []) {
+                return;
+            }
+
+            (new \Twiza\Solidarity\Application\Badge\BadgeDisplayService())->prime(
+                \Twiza\Solidarity\Domain\Badge\BadgeEntityType::PRODUCT,
+                $ids,
+                (int) $this->context->language->id
+            );
+        } catch (\Throwable $e) {
+            /* A listing must render. The badges will simply be read one at a
+               time, which is slower and identical. */
+        }
+    }
+
     public function hookActionPresentProductListing($params)
     {
         $this->addCooperativeToPresentedProduct($params);
+        $this->addBadgesToPresentedProduct($params);
     }
 
     public function hookActionPresentProduct($params)
     {
         $this->addCooperativeToPresentedProduct($params);
+        $this->addBadgesToPresentedProduct($params);
+    }
+
+    /**
+     * The badges assigned TO THIS PRODUCT, and to nothing else.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  NOT THE CATEGORY'S, AND NOT THE COOPERATIVE'S.                    │
+     * │                                                                    │
+     * │  The line directly above this one attaches a LIST of cooperatives  │
+     * │  to the product, because a product here can have more than one.    │
+     * │  That is exactly why a cooperative's badge cannot ride along: one  │
+     * │  « تعاونية موثَّقة » beside a price would have to pick one of them   │
+     * │  and would be wrong either way — and even with a single supplier   │
+     * │  it says « this product is verified », which is a different claim  │
+     * │  and one nobody made. TWIZA is the seller; the cooperative is a    │
+     * │  supplier shown by name.                                           │
+     * │                                                                    │
+     * │  A cooperative's badges render where the COOPERATIVE is.           │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    protected function addBadgesToPresentedProduct(&$params)
+    {
+        if (empty($params['presentedProduct'])) {
+            return;
+        }
+
+        $idProduct = (int) ($params['presentedProduct']['id_product']
+            ?? $params['presentedProduct']['id'] ?? 0);
+
+        if ($idProduct < 1) {
+            return;
+        }
+
+        try {
+            $badges = (new \Twiza\Solidarity\Application\Badge\BadgeDisplayService())->forEntity(
+                \Twiza\Solidarity\Domain\Badge\BadgeEntityType::PRODUCT,
+                $idProduct,
+                (int) $this->context->language->id
+            );
+        } catch (\Throwable $e) {
+            return;
+        }
+
+        if ($badges === []) {
+            return;
+        }
+
+        $params['presentedProduct']['ts_badges'] = $badges;
     }
 
     /**

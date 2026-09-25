@@ -160,7 +160,14 @@ class Installer
                     'displayHeader',
                     'displayCooperativesHome',
                     'actionPresentProduct',
-                    'actionPresentProductListing'];
+                    'actionPresentProductListing',
+
+                    /* BADGE-1. Not a display hook: it fires with a whole
+                       result set BEFORE any product is presented, so one
+                       query answers a page of badges instead of twelve.
+                       Priming is an optimisation — a surface that never
+                       reaches this hook shows exactly the same badges. */
+                    'actionProductSearchProviderRunQueryAfter'];
                 $registered = [];
 
                 foreach ($wanted as $hook) {

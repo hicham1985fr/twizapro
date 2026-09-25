@@ -5218,3 +5218,72 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   #product .tw-product-more #product-details dl.data-sheet{ grid-template-columns:1fr; }
   #product .tw-product-more #product-details dl.data-sheet dt{ padding-bottom:0; border-bottom:0; }
 }
+
+/* ============================================================
+   TWIZA badges — product card, product page, category, coopérative
+   ============================================================
+   One list, one pill, four surfaces. The markup comes from a single
+   module partial, so these rules are the only place a badge's size,
+   colour and direction are decided.
+
+   COLOUR IS NEVER THE MESSAGE. Every pill prints its own name; the tone
+   is emphasis on a line that already reads correctly in greyscale and
+   to a screen reader. A badge that means something only in green means
+   nothing to the people most likely to need it.
+
+   Logical properties throughout — this shop's default language is
+   Arabic and the page is RTL. `padding-inline` and `margin-inline`
+   mirror by themselves, which is the whole reason rtl.css exists. */
+
+.tw-badges{ margin:10px 0 0; }
+.tw-badges__heading{
+  display:block;
+  font-size:12px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+.tw-badges__list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.tw-badge{
+  display:inline-flex;
+  align-items:center;
+  padding-block:3px;
+  padding-inline:10px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--cream);
+  color:var(--ink);
+  font-size:12px;
+  line-height:1.5;
+  white-space:nowrap;
+  max-width:100%;
+}
+.tw-badge__name{ overflow:hidden; text-overflow:ellipsis; }
+
+.tw-badge--craft{ border-color:var(--orange-soft); background:var(--orange-tint); color:var(--orange-deep); }
+.tw-badge--verified{ border-color:var(--green-soft); background:var(--green-soft); color:var(--green-deep); }
+.tw-badge--seasonal{ border-color:var(--line-2); background:var(--cream-2); color:var(--muted); }
+
+/* On a card the row must not push the price out of alignment: one line,
+   and whatever does not fit is simply not drawn. A card is a summary. */
+.product .tw-badges{ margin:6px 0 0; }
+.product .tw-badges__list{ flex-wrap:nowrap; overflow:hidden; }
+
+/* The category hero draws on a photo, so the pills need their own ground
+   rather than the band's. */
+.tw-cat-hero .tw-badges{ margin-top:14px; }
+.tw-cat-hero .tw-badge{ background:rgba(255,255,255,.92); border-color:rgba(255,255,255,.6); }
+
+@media (max-width: 575px){
+  /* A phone card is ~46vw wide. Two pills do not fit beside a price, and
+     a truncated pill says less than one whole one. */
+  .product .tw-badges__list .tw-badge:nth-child(n+2){ display:none; }
+}

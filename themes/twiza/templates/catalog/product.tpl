@@ -28,6 +28,23 @@
 
 {block name='product_tabs'}{/block}
 
+{* TWIZA badges, directly under the product name and above the price — the
+ * two things a visitor reads before deciding to care. `page_header_container`
+ * is classic's own block, so this is an append rather than a rewrite: a
+ * PrestaShop upgrade that changes the heading is a visible diff.
+ *
+ * WHAT IS *NOT* HERE: the cooperative's badges. The right column of this page
+ * already carries a cooperative card, and that is where a cooperative's
+ * verification belongs — beside the cooperative it describes. Repeated here
+ * it would read as a statement about the product, which is a different claim
+ * and one nobody made. This product may also have two cooperatives. *}
+{block name='page_header_container' append}
+  {if $language.iso_code == 'ar'}{assign var=twBadgeLabel value='ما تقوله تويزا عن هذا المنتج'}
+  {else}{assign var=twBadgeLabel value='Ce que TWIZA dit de ce produit'}{/if}
+  {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+           badges=$product.ts_badges|default:[] label=$twBadgeLabel}
+{/block}
+
 {block name='product_accessories' prepend}
   <div class="tw-product-more">
     <div class="tabs">

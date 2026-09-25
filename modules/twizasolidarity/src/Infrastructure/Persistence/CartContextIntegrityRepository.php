@@ -802,9 +802,18 @@ final class CartContextIntegrityRepository
            machine bound to one showroom, showing that showroom's shelf
            and nothing else. It is named here for the same reason as the
            seven above it: the list widens, the check does not weaken. */
+        /* BADGE-1 adds the tenth, and it is ONE partial drawn on four
+           surfaces: the product card, the product page, the category header
+           and the cooperative page. Four copies of a pill is how one badge
+           ends up with four paddings; one partial is also one place for this
+           check to look. It prints words TWIZA chose — a name and a
+           description — and publishes no availability: not a number, not a
+           stock figure, not a hint of one. The list widens, the check does
+           not weaken, and it fired on the day the file appeared. */
         $allowed = ['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl',
             '_revision-form.tpl', 'list.tpl', 'detail.tpl',
-            'home_cooperatives.tpl', 'product_badge.tpl', 'kiosk.tpl'];
+            'home_cooperatives.tpl', 'product_badge.tpl', 'kiosk.tpl',
+            'badges.tpl'];
         $unexpected = [];
 
         foreach ([_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/front',

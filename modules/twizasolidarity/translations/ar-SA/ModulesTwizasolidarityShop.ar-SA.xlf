@@ -1051,6 +1051,10 @@
         <source>This kiosk cannot serve this screen.</source>
         <target>هذا الكشك لا يستطيع خدمة هذه الشاشة.</target>
       </trans-unit>
+      <trans-unit id="984b3852c2a0b944f1c73dd6707af8937e295dad" resname="Ce que TWIZA dit de cette coopérative">
+        <source>Ce que TWIZA dit de cette coopérative</source>
+        <target>ما تقوله تويزا عن هذه التعاونية</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

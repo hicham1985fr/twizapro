@@ -182,6 +182,18 @@
        name — « …Mug en cuivre élégant » instead of « Mug en cuivre élégant… ». *}
     <h3 class="product__name"><a href="{$product.url}" dir="auto">{$product.name|truncate:42:'…'}</a></h3>
 
+    {* TWIZA badges: what TWIZA says about THIS PRODUCT.
+     *
+     * Not its category's and not its cooperative's — the card already carries
+     * a LIST of cooperatives ($product.cooperatives), and one « تعاونية
+     * موثَّقة » beside this price would have to pick one of them. The module
+     * hands over only what is published, already named in the page's
+     * language, so this line cannot show an unverified claim by accident. *}
+    {if $twcIsRTL}{assign var=twcBadgeLabel value='ما تقوله تويزا عن هذا المنتج'}
+    {else}{assign var=twcBadgeLabel value='Ce que TWIZA dit de ce produit'}{/if}
+    {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+             badges=$product.ts_badges|default:[] label=$twcBadgeLabel}
+
     <div class="product__foot">
       {if $product.show_price}
         <div class="product__price">
