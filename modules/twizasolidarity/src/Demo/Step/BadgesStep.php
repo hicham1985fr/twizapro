@@ -170,6 +170,15 @@ final class BadgesStep implements DemoStep
                 'fr' => ['Coopérative vérifiée', 'TWIZA a vérifié ses documents d’enregistrement'],
             ],
             [
+                'code' => 'DEMO-COOP-SUPPLIER',
+                'scope' => ['cooperative'],
+                'semantics' => BadgeSemantics::DESCRIPTIVE,
+                'tone' => BadgeTone::NEUTRAL,
+                'icon' => BadgeIcon::BOX,
+                'ar' => ['تزوّد تويزا اليوم', 'لها عرضٌ معتمدٌ ونشِط في الكتالوج'],
+                'fr' => ['Fournit TWIZA aujourd’hui', 'Une offre approuvée et active au catalogue'],
+            ],
+            [
                 'code' => 'DEMO-COOP-WOMEN',
                 'scope' => ['cooperative'],
                 'semantics' => BadgeSemantics::DESCRIPTIVE,
@@ -259,6 +268,12 @@ final class BadgesStep implements DemoStep
             }
         }
 
+        foreach ($this->cooperativeTargets() as $target) {
+            if (!$this->alreadyOn($target['code'], BadgeEntityType::COOPERATIVE, $target['id'])) {
+                $plan[] = 'put ' . $target['code'] . ' on the cooperative ' . $target['id'];
+            }
+        }
+
         return $plan;
     }
 
@@ -314,6 +329,13 @@ final class BadgesStep implements DemoStep
             $written = array_merge($written, $this->put(
                 $target['code'], BadgeEntityType::PRODUCT, $target['id'],
                 'product ' . $target['id'], $refused));
+        }
+
+        /* ── and the people who supply them ── */
+        foreach ($this->cooperativeTargets() as $target) {
+            $written = array_merge($written, $this->put(
+                $target['code'], BadgeEntityType::COOPERATIVE, $target['id'],
+                'cooperative ' . $target['id'], $refused));
         }
 
         return ['written' => $written, 'refused' => $refused];
@@ -395,6 +417,80 @@ final class BadgesStep implements DemoStep
             }
 
             $targets[] = ['id' => $id, 'name' => (string) $name, 'codes' => $codes];
+        }
+
+        return $targets;
+    }
+
+    /**
+     * Which badge goes on which cooperative — and why each one is allowed to.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  A DESCRIPTION IS A STATEMENT ABOUT A REAL ORGANISATION.         │
+     * │                                                                  │
+     * │  These are 199 actual Moroccan cooperatives with public pages.   │
+     * │  Putting « تعاونية نسائية » on one because a seeder needed        │
+     * │  variety would be TWIZA asserting something about it that nobody │
+     * │  checked — in its own name, on its page. That a badge is         │
+     * │  DESCRIPTIVE rather than a CLAIM does not make it free to        │
+     * │  invent; it only means nobody has to sign it.                     │
+     * │                                                                  │
+     * │  So there are exactly two sources here:                           │
+     * │                                                                  │
+     * │   · DERIVED — « تزوّد تويزا اليوم » is true of a cooperative with  │
+     * │     an approved, active offer, and is read from the offers        │
+     * │     table rather than decided. Twelve of the 199 qualify, which   │
+     * │     is also what makes it worth showing.                          │
+     * │                                                                  │
+     * │   · DEMO RECORDS — « تعاونية نسائية » goes only on the three      │
+     * │     `DEMO-` cooperatives, which exist for this demo. Saying      │
+     * │     something about them costs nobody anything.                   │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * AND THE CLAIM IS ASSIGNED WIDELY BUT ATTESTED ALMOST NOWHERE. Every
+     * supplier gets « تعاونية موثَّقة » and none of them shows it: that is
+     * the queue an employee is meant to work through, visible in the admin
+     * and invisible to a customer, which is the whole point of the state.
+     * All 199 records happen to read `verification_status = verified`, so
+     * attesting from that column would be citing a field that distinguishes
+     * nothing — a circle, not evidence.
+     *
+     * @return array<int, array{id: int, code: string}>
+     */
+    private function cooperativeTargets(): array
+    {
+        $targets = [];
+
+        /* DERIVED: it supplies, therefore it supplies. */
+        $suppliers = (array) $this->db->executeS(
+            'SELECT DISTINCT o.`id_ts_cooperative`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+               JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                    ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+              WHERE o.`active` = 1 AND o.`status` = \'approved\'
+                AND c.`active` = 1
+              ORDER BY o.`id_ts_cooperative` ASC'
+        );
+
+        foreach ($suppliers as $row) {
+            $id = (int) $row['id_ts_cooperative'];
+
+            $targets[] = ['id' => $id, 'code' => 'DEMO-COOP-SUPPLIER'];
+
+            /* Assigned, and left waiting. An employee verifies it or it
+               never shows — which is the queue this demo is illustrating. */
+            $targets[] = ['id' => $id, 'code' => 'DEMO-COOP-VERIFIED'];
+        }
+
+        /* DEMO RECORDS: anything may be said about a cooperative invented
+           for a demo, and nothing invented may be said about the others. */
+        $demo = (array) $this->db->executeS(
+            'SELECT `id_ts_cooperative` FROM `' . _DB_PREFIX_ . 'ts_cooperative`
+              WHERE `code` LIKE \'DEMO-%\' ORDER BY `id_ts_cooperative` ASC'
+        );
+
+        foreach ($demo as $row) {
+            $targets[] = ['id' => (int) $row['id_ts_cooperative'], 'code' => 'DEMO-COOP-WOMEN'];
         }
 
         return $targets;
