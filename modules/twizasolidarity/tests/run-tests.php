@@ -42090,10 +42090,18 @@ function (TestRunner $r) use ($moduleDir) {
 
     /* THE NAME DECIDES NOTHING. Read off the domain: no file in it may
        match a word to work out whether something is a claim. */
+    $domainFiles = glob($moduleDir . '/src/Domain/Badge/*.php') ?: [];
+
+    /* A list written by hand stops covering the file somebody adds next
+       week, and an empty glob would make every assertion below pass by
+       looking at nothing. */
+    $r->assert(count($domainFiles) >= 6,
+        'the badge domain is read off the directory, not off a list that can go stale');
+
     foreach (['organic', 'bio', 'certif', 'fair', 'عضوي', 'معتمد'] as $word) {
-        foreach (['BadgeSemantics', 'BadgeScope', 'BadgeEntityType', 'BadgeTone'] as $file) {
-            $source = (string) file_get_contents(
-                $moduleDir . '/src/Domain/Badge/' . $file . '.php');
+        foreach ($domainFiles as $path) {
+            $file = basename($path, '.php');
+            $source = (string) file_get_contents($path);
 
             /* Comments explain the rule using these words; code must not
                branch on them. Stripped, so the explanation is allowed. */
@@ -42140,4 +42148,176 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($sql, 'evidence_blob') === false
         && strpos($sql, 'evidence_file') === false,
         'and never the evidence itself');
+});$r->test('961. One place decides what publishes, and the queries are not it',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE FAILURE THIS GUARDS AGAINST IS A WHERE CLAUSE.              │
+       │                                                                  │
+       │  Five surfaces read badges: the product card, the product page,  │
+       │  the cooperative page, the category page and the cooperative's   │
+       │  own view. The natural way to write each is a query that filters │
+       │  out unverified claims — and then there are five copies of the   │
+       │  publishing rule, and the day an expiry is added four of them    │
+       │  still show an expired certificate to a customer.                │
+       │                                                                  │
+       │  So `BadgePublication` decides and nothing else does. This reads │
+       │  the repository to make sure no SQL in it has an opinion.        │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $publication = 'Twiza\\Solidarity\\Domain\\Badge\\BadgePublication';
+    $code = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeCode';
+    $semantics = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeSemantics';
+
+    foreach ([
+        $publication,
+        $code,
+        'Twiza\\Solidarity\\Infrastructure\\Persistence\\BadgeRepository',
+        'Twiza\\Solidarity\\Application\\Badge\\BadgeCatalogueService',
+        'Twiza\\Solidarity\\Application\\Badge\\BadgeAssignmentService',
+        'Twiza\\Solidarity\\Application\\Badge\\BadgeAttestationService',
+        'Twiza\\Solidarity\\Application\\Badge\\BadgeDisplayService',
+    ] as $class) {
+        $r->assert(class_exists($class), $class . ' exists');
+    }
+
+    /* ── 1. FIVE STATES, AND « NOT PUBLISHED » IS FOUR OF THEM ─────────
+       A boolean would make the admin screen impossible to write honestly:
+       the employee who assigned a badge and cannot find it on the page
+       needs to know WHICH of the four it is. */
+    $now = '2026-09-25 12:00:00';
+    $live = ['withdrawn_at' => null, 'expires_at' => null];
+
+    $r->assertSame($publication::PUBLISHED,
+        $publication::status(true, $semantics::DESCRIPTIVE, null, $now),
+        'a description publishes with no attestation at all');
+
+    $r->assertSame($publication::AWAITING_ATTESTATION,
+        $publication::status(true, $semantics::CLAIM, null, $now),
+        'and a claim assigned to something does NOT');
+
+    $r->assertSame($publication::PUBLISHED,
+        $publication::status(true, $semantics::CLAIM, $live, $now),
+        'until somebody verifies it');
+
+    $r->assertSame($publication::WITHDRAWN,
+        $publication::status(true, $semantics::CLAIM,
+            ['withdrawn_at' => '2026-09-01 08:00:00', 'expires_at' => null], $now),
+        'and it stops the moment that is withdrawn');
+
+    /* AN EXPIRY IS A REAL DATE ON A REAL CERTIFICATE. A verification that
+       ran out is not a verification, and nothing has to be withdrawn by
+       hand for it to stop showing. */
+    $r->assertSame($publication::EXPIRED,
+        $publication::status(true, $semantics::CLAIM,
+            ['withdrawn_at' => null, 'expires_at' => '2026-09-24 23:59:59'], $now),
+        'an expired verification publishes nothing');
+
+    $r->assertSame($publication::PUBLISHED,
+        $publication::status(true, $semantics::CLAIM,
+            ['withdrawn_at' => null, 'expires_at' => '2026-12-31 23:59:59'], $now),
+        'while one that has not run out still does');
+
+    /* THE CATALOGUE SWITCH BEATS EVERYTHING. It is the emergency brake:
+       one field, and the badge is gone from every surface at once. It
+       would be a poor brake if a live attestation could override it. */
+    $r->assertSame($publication::BADGE_INACTIVE,
+        $publication::status(false, $semantics::CLAIM, $live, $now),
+        'switching the badge off beats a live verification');
+    $r->assertSame($publication::BADGE_INACTIVE,
+        $publication::status(false, $semantics::DESCRIPTIVE, null, $now),
+        'and beats a description too');
+
+    $r->assert(!$publication::isPublished(true, $semantics::CLAIM, null, $now),
+        'and the boolean is built out of the state, not beside it');
+
+    /* ── 2. A CODE IS NEVER TRANSLATED, SO IT IS NEVER AMBIGUOUS ───────
+       The collation here is case-insensitive: `bio` and `BIO` would
+       collide inside the unique index and surface as an engine error at
+       INSERT. Refusing lowercase turns that into a sentence. */
+    $r->assertSame('', $code::refusalFor('HANDMADE'), 'a plain code is accepted');
+    $r->assertSame('', $code::refusalFor('COOP_VERIFIED-2026'), 'and so are - and _');
+    $r->assert($code::refusalFor('') !== '', 'an empty code is refused');
+
+    /* NORMALISING AND VALIDATING LIVE IN ONE CLASS. They did not at first —
+       this class refused `handmade` while the service quietly uppercased it,
+       and a probe caught the two giving different answers to one question.
+       `bio` and `BIO` are the same code, which the case-insensitive
+       collation was going to decide anyway; deciding it here means the
+       duplicate check names the badge that already holds it. */
+    $r->assertSame('HANDMADE', $code::normalise('  handmade  '),
+        'a code has exactly one stored form');
+    $r->assertSame('', $code::refusalFor('handmade'),
+        'so lowercase is normalised, not refused');
+    $r->assert($code::refusalFor('HAS SPACE') !== '', 'a code has no spaces in it');
+
+    /* And the service does not keep its own copy of that rule. */
+    $catalogueSource = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Badge/BadgeCatalogueService.php'));
+
+    $r->assert(strlen($catalogueSource) > 1000, 'the catalogue service was actually read');
+    $r->assert(stripos($catalogueSource, 'strtoupper') === false,
+        'BadgeCatalogueService normalises through BadgeCode, never beside it');
+    $r->assert($code::refusalFor('2026BADGE') !== '', 'and one starting with a digit');
+    $r->assert($code::refusalFor('صناعة يدوية') !== '',
+        'a code is not a name — the name is the translated field');
+    $r->assert($code::refusalFor(str_repeat('A', $code::MAX_LENGTH + 1)) !== '',
+        'and one wider than its column');
+
+    /* ── 3. THE REPOSITORY HAS NO OPINION ABOUT PUBLISHING ─────────────*/
+    $repository = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/BadgeRepository.php'));
+
+    $r->assert(strlen($repository) > 2000, 'the repository was actually read');
+
+    foreach (['descriptive', 'claim', 'BadgeSemantics', 'BadgePublication'] as $needle) {
+        $r->assert(strpos($repository, $needle) === false,
+            'no query in BadgeRepository decides anything by "' . $needle . '"');
+    }
+
+    /* ── 4. AND THE DISPLAY SERVICE INHERITS NOTHING ───────────────────
+       A product shows the badges assigned to THAT PRODUCT. Not its
+       category's, and not its cooperative's — TWIZA is the seller and the
+       cooperative is a visible supplier, so « تعاونية موثقة » beside a
+       price is a claim nobody made. Worse when a product has two
+       cooperatives, which this catalogue already has.
+
+       Read off the file: it cannot walk anywhere, because it never names
+       anywhere to walk to. */
+    $display = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Badge/BadgeDisplayService.php'));
+
+    $r->assert(strlen($display) > 1000, 'the display service was actually read');
+
+    foreach (['categor', 'cooperativ', 'id_product', 'getParent', 'JOIN', 'Product', 'Category'] as $needle) {
+        $r->assert(stripos($display, $needle) === false,
+            'BadgeDisplayService has no way to reach a "' . $needle . '"');
+    }
+
+    /* ── 5. A BADGE IS A WORD ON A PAGE ────────────────────────────────
+       Not an input to stock, price, allocation or settlement — and not a
+       reason to send anybody anything. This store sends nothing outward
+       and the capability is not built, not even behind a flag. */
+    $services = glob($moduleDir . '/src/Application/Badge/*.php') ?: [];
+
+    $r->assert(count($services) >= 4, 'every badge service is read, off the directory');
+
+    foreach ($services as $path) {
+        $source = strip_php_comments((string) file_get_contents($path));
+        $name = basename($path);
+
+        foreach ([
+            'Mail::', 'mail(', 'whatsapp', 'curl_', 'file_get_contents(\'http',
+            'Notifier', 'sendMessage',
+        ] as $needle) {
+            $r->assert(stripos($source, $needle) === false,
+                $name . ' sends nothing outward ("' . $needle . '")');
+        }
+
+        foreach ([
+            'StockAvailable', 'ts_stock_movement', 'ts_ledger', 'Allocation',
+            'price', 'Settlement',
+        ] as $needle) {
+            $r->assert(stripos($source, $needle) === false,
+                $name . ' is display only, and never touches "' . $needle . '"');
+        }
+    }
 });exit($r->summary());

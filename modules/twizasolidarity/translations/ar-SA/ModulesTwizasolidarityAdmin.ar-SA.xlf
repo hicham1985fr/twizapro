@@ -11588,6 +11588,22 @@
         <source>Seasonal</source>
         <target>موسميّ</target>
       </trans-unit>
+      <trans-unit id="89b5cb2082081bde8afd551bbef02d1b50a07d9d" resname="Visible to customers">
+        <source>Visible to customers</source>
+        <target>ظاهر للزبناء</target>
+      </trans-unit>
+      <trans-unit id="3241894c40ddbea20c5a2ad39e810e03de424728" resname="Waiting for verification">
+        <source>Waiting for verification</source>
+        <target>في انتظار التحقّق</target>
+      </trans-unit>
+      <trans-unit id="7c02db552aa01e36f077cbea3eab4db0aa9e8d60" resname="Verification withdrawn">
+        <source>Verification withdrawn</source>
+        <target>سُحب التحقّق</target>
+      </trans-unit>
+      <trans-unit id="f2c6cb5ff9ffe9aed46d65eeb906ec0c1a502549" resname="Badge switched off">
+        <source>Badge switched off</source>
+        <target>الوسم مُعطَّل</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
