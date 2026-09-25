@@ -146,7 +146,7 @@ final class CooperativeDispatchService
            must find the declaration it already made rather than making a
            second one. The key is the caller's, and the code derived from it is
            unique in the database. */
-        $code = $this->codeFor($operationKey);
+        $code = self::codeFor($operationKey);
         $existing = $this->shipments->idByCode($code);
 
         if ($existing > 0) {
@@ -312,8 +312,16 @@ final class CooperativeDispatchService
      * The shipment table already carries a UNIQUE `code`, so the database
      * refuses a duplicate declaration even if two requests race past the
      * lookup above — the check is the fast path, the index is the guarantee.
+     *
+     * PUBLIC AND STATIC, because a caller that holds an operation key has
+     * a legitimate need to ask « did I already declare this » WITHOUT
+     * declaring it to find out. `declare()` answers that question by
+     * returning `already_declared`, which is no use to a read-only path
+     * such as a dry run. The alternative was for the caller to rebuild
+     * `sha1(...)` itself, and a formula copied into a second file is a
+     * formula that will one day disagree with itself.
      */
-    private function codeFor(string $operationKey): string
+    public static function codeFor(string $operationKey): string
     {
         return 'COOP-' . strtoupper(substr(sha1(trim($operationKey)), 0, 16));
     }

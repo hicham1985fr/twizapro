@@ -41489,4 +41489,123 @@ function (TestRunner $r) use ($moduleDir) {
         'ownership is decided by the triple, not by a code');
     $r->assert(preg_match('/INSERT\s+INTO/i', $source) !== 1,
         'and the step writes no SQL of its own');
+});$r->test('954. The demo receives goods the way a bench does, and the module keeps refusing it',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE MODULE REFUSED THIS STEP FOUR TIMES, AND WAS RIGHT EVERY    │
+       │  TIME.                                                           │
+       │                                                                  │
+       │  1. `refused_no_capability` — the cooperative had not been given │
+       │     permission to dispatch. A capability step was written; the   │
+       │     shipment row was NOT written directly.                       │
+       │  2. « the session has no line to count » — `saveLine()` takes a  │
+       │     SHIPMENT ITEM id and creates the line. A session opens with  │
+       │     no lines, because a line is the record of somebody counting. │
+       │  3. « a session in status counting cannot be committed » —       │
+       │     counting → inspection → ready_to_commit is the route, and    │
+       │     each stop is a real decision at a real bench.                │
+       │  4. « a stable idempotency key … is required » — the commit      │
+       │     DERIVES every ledger movement key from the session key, and  │
+       │     `IdempotencyKey::PATTERN` has no slash in it.                │
+       │                                                                  │
+       │  Each refusal was answered by doing the thing properly. None was │
+       │  answered by writing a row.                                      │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $class = 'Twiza\\Solidarity\\Demo\\Step\\ShipmentsStep';
+
+    $r->assert(class_exists($class), 'the shipments step exists');
+
+    $definitions = $class::definitions();
+    $source = (string) file_get_contents($moduleDir . '/src/Demo/Step/ShipmentsStep.php');
+
+    /* ── 1. ONE OF THEM MUST GO BADLY ────────────────────────────────
+       A demo where everything arrives is not a demo of receiving. */
+    $short = 0;
+    $quarantined = 0;
+
+    foreach ($definitions as $definition) {
+        if ((int) $definition['received'] < (int) $definition['declared']) {
+            ++$short;
+        }
+
+        if ((int) $definition['quarantined'] > 0) {
+            ++$quarantined;
+        }
+    }
+
+    $r->assert($short >= 1, 'at least one consignment arrives short');
+    $r->assert($quarantined >= 1, 'and at least one has goods set aside');
+
+    /* ── 2. AND THE ARITHMETIC MUST BE HONEST ────────────────────────
+       accepted + quarantined + rejected = received, or the bench is
+       describing something that did not happen. */
+    foreach ($definitions as $definition) {
+        $sum = (int) $definition['accepted'] + (int) $definition['quarantined']
+            + (int) $definition['rejected'];
+
+        $r->assertSame((int) $definition['received'], $sum,
+            $definition['cooperative'] . ' disposes of everything it received');
+        $r->assert((int) $definition['received'] <= (int) $definition['declared'],
+            $definition['cooperative'] . ' cannot receive more than was declared');
+    }
+
+    /* ── 3. QUARANTINE NEEDS SOMEWHERE TO PUT IT ─────────────────────
+       Only the depot has a quarantine location; the showrooms have MAIN
+       and nothing else. A definition that quarantines into a point with
+       no quarantine bin would commit nothing and say little. */
+    foreach ($definitions as $definition) {
+        if ((int) $definition['quarantined'] === 0) {
+            continue;
+        }
+
+        $r->assert((int) $definition['location_quarantine'] > 0,
+            $definition['cooperative'] . ' names a quarantine location for what it sets aside');
+    }
+
+    /* ── 4. THE KEYS SURVIVE THE LEDGER ──────────────────────────────
+       Not a style rule: the commit derives every movement's key from the
+       session's, and an invalid character there fails at the very last
+       step, after the shipment, the session, the count and the
+       inspection have all been written. */
+    $key = 'Twiza\\Solidarity\\Domain\\Stock\\IdempotencyKey';
+
+    foreach ($definitions as $definition) {
+        $r->assert($key::isValid((string) $definition['key']),
+            $definition['key'] . ' is usable as an operation key');
+        $r->assert($key::isValid((string) $definition['key'] . '.session'),
+            'and so is the session key derived from it');
+    }
+
+    /* ── 5. ONE PLACE DECIDES THE SESSION KEY ────────────────────────
+       `existing()` read `…/session` while `apply()` wrote `….session`,
+       so the step did the work and then reported it outstanding, for
+       ever. A seeder whose read and write disagree about a key is worse
+       than one that is not re-runnable: it looks like it is trying. */
+    $r->assert(strpos($source, 'function sessionKeyFor(') !== false,
+        'the session key is derived in one method');
+    $r->assertSame(2, substr_count($source, 'self::sessionKeyFor('),
+        'and both the read and the write call it');
+
+    /* ── 6. AND NOTHING HERE WRITES A ROW THE SERVICES OWN ───────────
+       The ledger is reached only through `commit()`. */
+    /* VERBS, NOT TABLE NAMES. A first version banned the strings
+       `ts_receiving_line` and `ts_stock_shipment_item`, and failed on a
+       step that only READS `id_ts_receiving_line` out of a repository
+       result. The rule is about writing, so it is written about writing
+       — the same correction topic 19 needed. */
+    foreach (['INSERT INTO', 'DELETE FROM', 'UPDATE `', 'TRUNCATE'] as $verb) {
+        $r->assert(stripos($source, $verb) === false,
+            'the step issues no ' . $verb);
+    }
+
+    /* And what SQL it does have is a read. */
+    preg_match_all('/->(getValue|getRow|executeS|execute)\(/', $source, $calls);
+
+    $r->assert(!in_array('execute', $calls[1] ?? [], true),
+        'and never calls execute(), which is how a statement that changes something is run');
+
+    $r->assert(strpos($source, '$this->commits->commit(') !== false,
+        'the ledger is reached through the commit service');
+    $r->assert(strpos($source, 'ReceivingCommitService::ALREADY_COMMITTED') !== false,
+        'and a replay is read as success, not as a refusal');
 });exit($r->summary());

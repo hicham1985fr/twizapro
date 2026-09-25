@@ -42,8 +42,10 @@ require_once dirname(__DIR__) . '/twizasolidarity.php';
 
 use Twiza\Solidarity\Demo\DemoSeedGuard;
 use Twiza\Solidarity\Demo\Step\AccountsStep;
+use Twiza\Solidarity\Demo\Step\CapabilitiesStep;
 use Twiza\Solidarity\Demo\Step\CooperativesStep;
 use Twiza\Solidarity\Demo\Step\OffersStep;
+use Twiza\Solidarity\Demo\Step\ShipmentsStep;
 
 $opts = getopt('', ['status', 'allow', 'forbid', 'dry-run', 'apply', 'only:', 'credentials:', 'help']);
 
@@ -68,6 +70,8 @@ $steps = [
     new CooperativesStep(),
     new AccountsStep(),
     new OffersStep(),
+    new CapabilitiesStep(),
+    new ShipmentsStep(),
 ];
 
 /* ── the modes that are not seeding ───────────────────────────────────────── */
