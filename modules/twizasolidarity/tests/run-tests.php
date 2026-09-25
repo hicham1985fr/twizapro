@@ -41120,4 +41120,147 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assertSame([], $absent,
             $locale . ' answers in its own language: ' . implode(' | ', $absent));
     }
+});$r->test('951. The demo seeder cannot run where it was not invited, and cannot run twice',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THIS ENVIRONMENT IS DEVELOPMENT BY DECLARATION, NOT DETECTION.  │
+       │                                                                  │
+       │  `_PS_MODE_DEV_` is false here permanently and says nothing      │
+       │  about which shop this is, so a seeder that tries to WORK OUT    │
+       │  where it is running is guessing. The gate is therefore created  │
+       │  rather than inferred — and it names the database it was granted │
+       │  for, so a dump restored elsewhere carries an opt-in that no     │
+       │  longer matches and the copy refuses.                            │
+       │                                                                  │
+       │  THE SECOND HALF IS THE ONE THAT BIT. A step that answers        │
+       │  « complete » because three rows EXIST is idempotent and useless │
+       │  in the same breath: adding a province to the definitions        │
+       │  changed nothing, because nothing compared. A seeder converges   │
+       │  or it is a one-shot script with a safety label on it.           │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $guard = 'Twiza\\Solidarity\\Demo\\DemoSeedGuard';
+    $step = 'Twiza\\Solidarity\\Demo\\Step\\CooperativesStep';
+
+    $r->assert(class_exists($guard), 'the gate exists');
+    $r->assert(interface_exists('Twiza\\Solidarity\\Demo\\DemoStep'), 'a step has a contract');
+    $r->assert(class_exists($step), 'the first step exists');
+
+    /* ── 1. THE GATE NAMES A DATABASE, NOT ONLY A TOKEN ──────────────
+       A token alone travels with a dump and licenses wherever it lands. */
+    $source = (string) file_get_contents($moduleDir . '/src/Demo/DemoSeedGuard.php');
+
+    $r->assert(strpos($source, 'KEY_DATABASE') !== false,
+        'the opt-in records a database');
+    $r->assert(strpos($source, '$granted !== $current') !== false,
+        'and refuses when the database is not the one it was granted for');
+    $r->assert(strpos($source, "PHP_SAPI !== 'cli'") !== false,
+        'and nothing about it is reachable from a request');
+
+    /* ── 2. THE SEEDER NEVER WRITES BY DEFAULT ───────────────────────
+       A script whose no-argument behaviour is « write » is one arrow key
+       away from writing when somebody meant to look. */
+    $cli = (string) file_get_contents($moduleDir . '/cli/demo-seed.php');
+
+    $r->assert(strpos($cli, "isset(\$opts['dry-run'])") !== false,
+        'it can be asked to look');
+    $r->assert(strpos($cli, "!\$dryRun && !isset(\$opts['apply'])") !== false,
+        'and writes only when explicitly told to');
+    $r->assert(strpos($cli, 'DemoSeedGuard::state()') !== false,
+        'and consults the gate before any of it');
+
+    /* ── 3. A STEP COMPARES, IT DOES NOT COUNT ───────────────────────
+       Derived from the interface so a second step written tomorrow is
+       held to the same shape. */
+    $contract = new ReflectionClass('Twiza\\Solidarity\\Demo\\DemoStep');
+    $methods = [];
+
+    foreach ($contract->getMethods() as $method) {
+        $methods[] = $method->getName();
+    }
+
+    sort($methods);
+
+    $r->assertSame(['apply', 'existing', 'key', 'plan', 'title'], $methods,
+        'a step reads, plans, then writes — in that order');
+
+    $stepSource = (string) file_get_contents($moduleDir . '/src/Demo/Step/CooperativesStep.php');
+
+    /* DRIVEN, NOT READ. A first version of this asserted that the source
+       CONTAINS `differencesFrom(`, and a mutation that gutted the call site
+       while leaving the method behind sailed past it — the needle was still
+       in the file, in the declaration of the thing that had stopped being
+       used. The step takes its repository in the constructor, so the
+       comparison can be made to happen instead of looked for. */
+    $stub = new class () extends \Twiza\Solidarity\Infrastructure\Persistence\CooperativeRepository {
+        /** Every definition resolves to the same row, and that row is wrong. */
+        public function idByExternalLink(?string $source, $externalId): int
+        {
+            return 4242;
+        }
+
+        public function find(int $id): ?array
+        {
+            return [
+                'id_ts_cooperative' => 4242,
+                'code' => 'DEMO-C01',
+                'legal_name' => 'something else entirely',
+                'partner_kind' => 'unspecified',
+                'status' => 'draft',
+                'verification_status' => 'unverified',
+                'id_ts_geo_region' => 0,
+                'id_ts_geo_province' => null,
+                'id_ts_geo_city' => null,
+                'active' => 0,
+            ];
+        }
+    };
+
+    $drifted = new $step($stub);
+    $state = $drifted->existing();
+
+    $r->assertSame(3, count($state['cooperatives']),
+        'the stub answers for all three');
+    $r->assertSame(3, count($state['stale']),
+        'and all three are reported as drifted, because they are');
+
+    $planned = $drifted->plan();
+
+    $r->assertSame(3, count($planned),
+        'a drifted row is planned work, not silence: ' . count($planned));
+
+    foreach ($planned as $line) {
+        $r->assert(strpos($line, 'bring up to date') !== false,
+            'and the plan says so: ' . $line);
+    }
+
+    /* ── 4. AND IT NEVER ADOPTS A ROW THAT IS NOT ITS OWN ────────────
+       The 196 cooperatives on record are not demo material because a code
+       happens to match. */
+    $r->assert(strpos($stepSource, 'is not marked as ours') !== false,
+        'a code collision is refused, not overwritten');
+    $r->assert(strpos($stepSource, 'idByExternalLink(') !== false,
+        'and ownership is read from the mark, never from the code');
+
+    /* ── 5. THE MARK IS A DECLARED SOURCE, NOT A SILENCED WARNING ────
+       `external_source_unknown` fired on the first three rows and it was
+       right: something had written rows without saying who. Registering
+       the seeder answers the question; suppressing the check would not.
+       The two constants are compared because the domain deliberately does
+       NOT import the seeder, so nothing else keeps them equal. */
+    $link = 'Twiza\\Solidarity\\Domain\\Cooperative\\ExternalLink';
+
+    $r->assertSame($guard::TOKEN, $link::SOURCE_DEMO,
+        'the domain and the seeder name the same source');
+    $r->assert($link::isKnownSource($guard::TOKEN),
+        'and the diagnostic knows it');
+
+    /* ── 6. IT SENDS NOTHING AND OPENS NOTHING ───────────────────────
+       Read out of the file rather than promised in a comment. */
+    foreach (['mail(', 'Mail::', 'curl_exec', 'file_get_contents(\'http',
+              'TS_ALLOCATION_OPERATIONAL_ENABLED'] as $forbidden) {
+        $r->assert(strpos($cli, $forbidden) === false,
+            'the seeder contains no ' . $forbidden);
+        $r->assert(strpos($stepSource, $forbidden) === false,
+            'nor does the step: ' . $forbidden);
+    }
 });exit($r->summary());

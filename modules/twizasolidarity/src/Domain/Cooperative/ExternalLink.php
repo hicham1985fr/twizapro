@@ -27,16 +27,32 @@ if (!defined('_PS_VERSION_')) {
 
 final class ExternalLink
 {
-    /** The only source this project knows about today. */
+    /** The legacy module every real cooperative on record came from. */
     public const SOURCE_COOPERATIVEMAKER = 'cooperativemaker';
 
     /** A record typed in directly, with no legacy origin. */
     public const SOURCE_MANUAL = 'manual';
 
+    /**
+     * The demo seeder.
+     *
+     * NOT a courtesy to stop a diagnostic complaining — it is the
+     * answer the diagnostic was asking for. `external_source_unknown`
+     * means « something wrote rows and did not say who », and the demo
+     * seeder is a known writer with a stable name. Left out of this
+     * list, the warning would be true and useless: three rows whose
+     * origin is perfectly well known, reported forever.
+     *
+     * The value is `DemoSeedGuard::TOKEN`, repeated here rather than
+     * imported: this class is domain and must not reach up into the
+     * seeder. Topic 951 asserts the two stay equal.
+     */
+    public const SOURCE_DEMO = 'TWIZA-DEMO-2026';
+
     /** @return string[] */
     public static function knownSources(): array
     {
-        return [self::SOURCE_COOPERATIVEMAKER, self::SOURCE_MANUAL];
+        return [self::SOURCE_COOPERATIVEMAKER, self::SOURCE_MANUAL, self::SOURCE_DEMO];
     }
 
     public static function isKnownSource(?string $source): bool
