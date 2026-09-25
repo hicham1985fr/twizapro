@@ -123,7 +123,17 @@ if ($pending !== []) {
     $module->database_version = $registered;
 
     if (Module::initUpgradeModule($module)) {
-        $instance = Module::getInstanceByName($name);
+        /* THE SAME OBJECT, and that is the fix.
+           This used to build a second instance here and run the upgrade on
+           it — but the three fields above (`id`, `installed`,
+           `database_version`) were set on $module, and a bare CLI bootstrap
+           leaves them null on anything else, which is the whole reason this
+           file sets them at all. The upgrade still RAN and still succeeded;
+           what was wrong was the report, which read the half-initialised
+           object and printed success=false over a clean upgrade. A file
+           that exists to stop a misleading version report should not have
+           been producing one. Found on 1.37.0. */
+        $instance = $module;
         $instance->runUpgradeModule();
 
         /* What ModuleManager::upgradeMigration() does next, and for the same
