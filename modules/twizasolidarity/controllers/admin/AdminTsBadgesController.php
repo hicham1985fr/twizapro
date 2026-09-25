@@ -39,6 +39,7 @@ use Twiza\Solidarity\Application\Badge\BadgeAttestationService;
 use Twiza\Solidarity\Application\Badge\BadgeCatalogueService;
 use Twiza\Solidarity\Application\Badge\BadgeDisplayService;
 use Twiza\Solidarity\Domain\Badge\BadgeEntityType;
+use Twiza\Solidarity\Domain\Badge\BadgeIcon;
 use Twiza\Solidarity\Domain\Badge\BadgePublication;
 use Twiza\Solidarity\Domain\Badge\BadgeScope;
 use Twiza\Solidarity\Domain\Badge\BadgeSemantics;
@@ -99,6 +100,7 @@ class AdminTsBadgesController extends ModuleAdminController
                unknown tone falls back rather than emitting itself into
                markup as a class nothing draws. */
             $badge['tone_class'] = BadgeTone::cssModifier((string) $badge['display_tone']);
+            $badge['icon_class'] = BadgeIcon::cssModifier((string) $badge['display_icon']);
             $badge['translations'] = $this->repository->translationsFor((int) $badge['id_ts_badge']);
             /* The screen must show which languages are still missing: a badge
                with no Arabic name simply does not render on the Arabic site,
@@ -122,6 +124,7 @@ class AdminTsBadgesController extends ModuleAdminController
             'ts_scope_bits' => BadgeScope::bits(),
             'ts_semantics' => $this->translated(BadgeSemantics::labels()),
             'ts_tones' => $this->translated(BadgeTone::labels()),
+            'ts_icons' => $this->translated(BadgeIcon::labels()),
             'ts_statuses' => $this->translated(BadgePublication::labels()),
             'ts_edit' => $this->editedBadge(),
             /* Three separate answers, because they authorise three different

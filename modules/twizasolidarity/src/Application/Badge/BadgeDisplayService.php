@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Application\Badge;
 
 use Twiza\Solidarity\Domain\Badge\BadgeEntityType;
+use Twiza\Solidarity\Domain\Badge\BadgeIcon;
 use Twiza\Solidarity\Domain\Badge\BadgePublication;
 use Twiza\Solidarity\Domain\Badge\BadgeSemantics;
 use Twiza\Solidarity\Domain\Badge\BadgeTone;
@@ -247,6 +248,11 @@ final class BadgeDisplayService
                Neutral until published, and the state beside it says why. */
             $badge['tone_class'] = BadgeTone::cssModifierWhen(
                 (string) $row['display_tone'], $badge['published']);
+            /* And the shape waits with it: a check mark beside a badge
+               nobody verified asserts a verification in a glyph, where it is
+               harder to notice and impossible to translate away. */
+            $badge['icon_class'] = BadgeIcon::cssModifierWhen(
+                (string) $row['display_icon'], $badge['published']);
             $badge['pending_class'] = $badge['published'] ? '' : 'tw-badge--pending';
 
             $out[] = $badge;
@@ -270,7 +276,10 @@ final class BadgeDisplayService
             'name' => (string) ($row['name'] ?? ''),
             'description' => (string) ($row['short_description'] ?? ''),
             'tone_class' => BadgeTone::cssModifier((string) $row['display_tone']),
-            'icon' => (string) $row['display_icon'],
+            /* The CLASS the theme draws, never the key the database holds —
+               and '' when there is nothing to draw, so a template needs no
+               opinion about what an empty icon means. */
+            'icon_class' => BadgeIcon::cssModifier((string) $row['display_icon']),
             /* Already the answer, so no template ever has to work it out. */
             'is_verified_claim' => BadgeSemantics::requiresAttestation($semantics),
         ];

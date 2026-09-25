@@ -42847,4 +42847,127 @@ function (TestRunner $r) use ($moduleDir) {
         $r->assert(substr_count($diagnostics, "'" . $key . "'") >= 1,
             $key . ' is named in words for whoever reads the screen');
     }
+});$r->test('966. A shape is a closed key, and it waits for the words to be true',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  A FREE TEXT FIELD CANNOT SAFELY BECOME AN ICON.                 │
+       │                                                                  │
+       │  `display_icon` was a VARCHAR(32) nothing drew, for one reason:  │
+       │  whatever an employee types either prints as its own text or has │
+       │  to be turned into markup, and turning a catalogue field into    │
+       │  markup is how a catalogue becomes an injection point.           │
+       │                                                                  │
+       │  AND A SHAPE MUST NEVER SAY WHAT THE NAME DOES NOT. A check mark │
+       │  beside a badge nobody verified asserts a verification in a      │
+       │  glyph — harder to notice than a colour and impossible to        │
+       │  translate away. It waits, exactly as the colour does.           │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $icon = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeIcon';
+    $r->assert(class_exists($icon), 'the icon vocabulary exists');
+
+    /* ── 1. CLOSED, AND THE EMPTY ONE IS IN IT ─────────────────────────
+       Every row already stores '', so the absence of an icon has to be a
+       member of the list rather than a special case beside it. */
+    $r->assertSame('', $icon::NONE, 'no icon is the empty key');
+    $r->assert(in_array($icon::NONE, $icon::all(), true), 'and it is in the list');
+    $r->assert($icon::isValid(''), 'so an existing row validates');
+    $r->assert(!$icon::isValid('<svg onload=alert(1)>'), 'and markup does not');
+    $r->assert(!$icon::isValid('rocket'), 'nor a shape nobody drew');
+
+    $r->assertSame(count($icon::all()), count(array_unique($icon::all())),
+        'no key appears twice');
+
+    /* ── 2. NOTHING STORED EVER BECOMES MARKUP ─────────────────────────*/
+    foreach ($icon::all() as $key) {
+        $modifier = $icon::cssModifier($key);
+
+        if ($key === $icon::NONE) {
+            $r->assertSame('', $modifier, 'the empty key draws nothing');
+
+            continue;
+        }
+
+        $r->assert(preg_match('/^tw-badge__icon--[a-z]+$/', $modifier) === 1,
+            $key . ' maps to a class and to nothing else');
+    }
+
+    $r->assertSame('', $icon::cssModifier('rocket'),
+        'an unknown key falls back to nothing rather than emitting itself');
+
+    /* ── 3. IT WAITS FOR THE WORDS ─────────────────────────────────────*/
+    foreach ($icon::all() as $key) {
+        $r->assertSame('', $icon::cssModifierWhen($key, false),
+            $key . ' draws nothing until the badge is published');
+        $r->assertSame($icon::cssModifier($key), $icon::cssModifierWhen($key, true),
+            'and is itself once it is');
+    }
+
+    /* ── 4. EVERY KEY IS ACTUALLY DRAWN, IN ALL THREE STYLESHEETS ──────
+       A key the stylesheet has never heard of renders an empty box that
+       nobody notices — the shape is decorative, so its absence is silent.
+       The three files are the storefront, the Back Office and the
+       cooperative space, and a badge looks the same in all three. */
+    $sheets = [
+        '/../../themes/twiza/assets/css/twiza.4.css',
+        '/views/css/admin.css',
+        '/views/css/ssp.css',
+    ];
+
+    $read = 0;
+
+    foreach ($sheets as $relative) {
+        $path = $moduleDir . $relative;
+
+        if (!is_file($path)) {
+            continue;
+        }
+
+        ++$read;
+        $css = (string) file_get_contents($path);
+
+        $r->assert(strpos($css, '.tw-badge__icon {') !== false,
+            basename($path) . ' sizes the shape');
+        $r->assert(strpos($css, 'currentColor') !== false,
+            basename($path) . ' lets it take the pill\'s own colour');
+
+        foreach ($icon::all() as $key) {
+            if ($key === $icon::NONE) {
+                continue;
+            }
+
+            /* The rule's OPENING, not the substring: `--group` is inside
+               `--groupX`, so a renamed rule passed a plain strpos while
+               drawing nothing at all. */
+            $r->assert(strpos($css, '.tw-badge__icon--' . $key . ' {') !== false,
+                basename($path) . ' draws ' . $key);
+        }
+    }
+
+    $r->assertSame(3, $read, 'all three stylesheets were found and read');
+
+    /* ── 5. THE SCREEN OFFERS THE LIST, NOT A TEXT BOX ─────────────────*/
+    $admin = (string) file_get_contents($moduleDir . '/views/templates/admin/badges.tpl');
+
+    $r->assert(strpos($admin, 'name="ts_icon"') !== false, 'the form has an icon field');
+    $r->assert(strpos($admin, '<input type="text" class="form-control" name="ts_icon"') === false,
+        'and it is not a free text box');
+    $r->assert(strpos($admin, 'ts_icons') !== false, 'it offers the closed list');
+
+    /* ── 6. AND THE TEMPLATES DRAW THE CLASS, NEVER THE STORED KEY ─────*/
+    $partial = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/hook/badges.tpl'));
+
+    $r->assert(strpos($partial, 'icon_class') !== false,
+        'the partial draws the class the service handed it');
+    $r->assert(strpos($partial, 'display_icon') === false,
+        'and never the value the database holds');
+    $r->assert(strpos($partial, 'aria-hidden') !== false,
+        'the shape is decorative — the NAME beside it is the message');
+
+    /* And the catalogue refuses anything that is not a key. */
+    $catalogue = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Badge/BadgeCatalogueService.php'));
+
+    $r->assert(strpos($catalogue, 'BadgeIcon::isValid(') !== false,
+        'the catalogue refuses an icon the theme cannot draw');
 });exit($r->summary());

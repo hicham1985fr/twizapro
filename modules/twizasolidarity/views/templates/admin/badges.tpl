@@ -72,7 +72,12 @@
             {foreach from=$b.scope_types item=t name=st}{$ts_entity_type_labels[$t]|escape:'html':'UTF-8'}{if !$smarty.foreach.st.last} · {/if}{/foreach}
           </td>
           <td>{$ts_semantics[$b.semantics]|escape:'html':'UTF-8'}</td>
-          <td><span class="tw-badge {$b.tone_class|escape:'html':'UTF-8'}">{$ts_tones[$b.display_tone]|escape:'html':'UTF-8'}</span></td>
+          <td>
+            <span class="tw-badge {$b.tone_class|escape:'html':'UTF-8'}">
+              {if $b.icon_class}<span class="tw-badge__icon {$b.icon_class|escape:'html':'UTF-8'}" aria-hidden="true"></span>{/if}
+              {$ts_tones[$b.display_tone]|escape:'html':'UTF-8'}
+            </span>
+          </td>
           <td>{$b.assignment_count|intval}</td>
           <td>
             {if $b.active}<i class="icon-check"></i>{else}<i class="icon-remove ts-muted"></i>{/if}
@@ -202,8 +207,15 @@
         </div>
         <div class="col-lg-3">
           <label>{l s='Icon' d='Modules.Twizasolidarity.Admin'}</label>
-          <input type="text" class="form-control" name="ts_icon" dir="ltr" maxlength="32"
-                 value="{if $ts_edit}{$ts_edit.display_icon|escape:'html':'UTF-8'}{/if}" />
+          <select class="form-control" name="ts_icon">
+            {foreach from=$ts_icons key=value item=label}
+              <option value="{$value|escape:'html':'UTF-8'}"
+                {if $ts_edit && $ts_edit.display_icon == $value}selected="selected"{/if}>{$label|escape:'html':'UTF-8'}</option>
+            {/foreach}
+          </select>
+          <p class="ts-note">
+            {l s='A closed list. A shape must never say what the name does not, so it appears only once the badge is published.' d='Modules.Twizasolidarity.Admin'}
+          </p>
         </div>
         <div class="col-lg-3">
           <label>{l s='Active' d='Modules.Twizasolidarity.Admin'}</label>

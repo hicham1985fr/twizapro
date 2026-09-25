@@ -34,6 +34,7 @@ declare(strict_types=1);
 namespace Twiza\Solidarity\Application\Badge;
 
 use Twiza\Solidarity\Domain\Badge\BadgeCode;
+use Twiza\Solidarity\Domain\Badge\BadgeIcon;
 use Twiza\Solidarity\Domain\Badge\BadgeScope;
 use Twiza\Solidarity\Domain\Badge\BadgeSemantics;
 use Twiza\Solidarity\Domain\Badge\BadgeTone;
@@ -99,6 +100,14 @@ final class BadgeCatalogueService
 
         if (!BadgeTone::isValid((string) ($input['display_tone'] ?? ''))) {
             return 'That tone is not one the theme knows how to draw.';
+        }
+
+        /* The icon is a KEY from a closed list, and the empty one is in it.
+           Stored free text would either print as itself or have to be turned
+           into markup, and turning a catalogue field into markup is how a
+           catalogue becomes an injection point. */
+        if (!BadgeIcon::isValid((string) ($input['display_icon'] ?? ''))) {
+            return 'That icon is not one the theme knows how to draw.';
         }
 
         /* A badge with no name in any language is a pill with nothing in it.

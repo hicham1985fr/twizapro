@@ -29,6 +29,12 @@
       {foreach from=$badges item="tsBadge"}
         <li class="tw-badge {$tsBadge.tone_class|escape:'html':'UTF-8'}"
             {if !empty($tsBadge.description)}title="{$tsBadge.description|escape:'html':'UTF-8'}"{/if}>
+          {* Decorative, and only when the badge is published — the service
+             hands over '' otherwise, so this template needs no opinion about
+             it. `aria-hidden` because the NAME beside it is the message: the
+             pill reads correctly with no stylesheet, in greyscale, and to a
+             screen reader. *}
+          {if $tsBadge.icon_class}<span class="tw-badge__icon {$tsBadge.icon_class|escape:'html':'UTF-8'}" aria-hidden="true"></span>{/if}
           <span class="tw-badge__name">{$tsBadge.name|escape:'html':'UTF-8'}</span>
         </li>
       {/foreach}

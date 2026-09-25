@@ -12016,6 +12016,42 @@
         <source>A kind of thing badges can sit on with no orphan check watching it</source>
         <target>نوعٌ يمكن أن يحمل أوسمةً ولا يراقبه فحصُ أيتام</target>
       </trans-unit>
+      <trans-unit id="95553ba8a4056a6f9817d2dbbf0be4c66d9eacd7" resname="No icon">
+        <source>No icon</source>
+        <target>بلا أيقونة</target>
+      </trans-unit>
+      <trans-unit id="c65d489c9e64ec071a65ea2983cc50df6979d1c8" resname="Hand">
+        <source>Hand</source>
+        <target>يد</target>
+      </trans-unit>
+      <trans-unit id="00fe42c277c791c1af0a26beeb86d0033cae571e" resname="Leaf">
+        <source>Leaf</source>
+        <target>ورقة</target>
+      </trans-unit>
+      <trans-unit id="04f6b3ea183eb9d70981161c4424a6cf525afd9f" resname="Clock">
+        <source>Clock</source>
+        <target>ساعة</target>
+      </trans-unit>
+      <trans-unit id="b37554f695b15005fd23907b9488e0a8ad4bca5f" resname="People">
+        <source>People</source>
+        <target>أشخاص</target>
+      </trans-unit>
+      <trans-unit id="7431e3df243c5be33cffa0b28ca2a76b93f0538c" resname="Package">
+        <source>Package</source>
+        <target>صندوق</target>
+      </trans-unit>
+      <trans-unit id="e43912c47784bce787ac46208ef645cf2229123a" resname="A closed list. A shape must never say what the name does not, so it appears only once the badge is published.">
+        <source>A closed list. A shape must never say what the name does not, so it appears only once the badge is published.</source>
+        <target>قائمةٌ مغلقة. والشكلُ لا يقول ما لا يقوله الاسم، فلا يظهر إلّا بعد نشر الوسم.</target>
+      </trans-unit>
+      <trans-unit id="26b846c22775632300a1c237f946288caa46f2ed" resname="That icon is not one the theme knows how to draw.">
+        <source>That icon is not one the theme knows how to draw.</source>
+        <target>هذه الأيقونة لا يعرف القالبُ رسمَها.</target>
+      </trans-unit>
+      <trans-unit id="37abb998ea3398730905f53d62ec54eeb516ae90" resname="Check mark">
+        <source>Check mark</source>
+        <target>علامة صحّ</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -46,7 +46,7 @@
     <ul class="ts-space__badgelist">
       {foreach from=$ts_view.badges.rows item="tsb"}
         <li class="ts-space__badgerow">
-          <span class="tw-badge {$tsb.tone_class|escape:'html':'UTF-8'} {$tsb.pending_class|escape:'html':'UTF-8'}">{$tsb.name|escape:'html':'UTF-8'}</span>
+          <span class="tw-badge {$tsb.tone_class|escape:'html':'UTF-8'} {$tsb.pending_class|escape:'html':'UTF-8'}">{if $tsb.icon_class}<span class="tw-badge__icon {$tsb.icon_class|escape:'html':'UTF-8'}" aria-hidden="true"></span>{/if}{$tsb.name|escape:'html':'UTF-8'}</span>
           <span class="ts-space__badgestate{if $tsb.published} is-ok{/if}">{$ts_badge_states[$tsb.status]|escape:'html':'UTF-8'}</span>
           {if $tsb.description}<span class="ts-space__badgedesc">{$tsb.description|escape:'html':'UTF-8'}</span>{/if}
         </li>
