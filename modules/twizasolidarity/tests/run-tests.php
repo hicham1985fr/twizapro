@@ -41357,4 +41357,136 @@ function (TestRunner $r) use ($moduleDir) {
     $r->assert(strpos($step, '$customer->newsletter = 0;') !== false
         && strpos($step, '$customer->optin = 0;') !== false,
         'and is opted out of everything this shop could send');
+});$r->test('953. The demo poses the allocator a question it cannot currently be asked',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  ONE SUPPLIER PER PRODUCT SHOWS AN ALLOCATOR THAT CANNOT BE SEEN.│
+       │                                                                  │
+       │  P17-E1 measured it: on a uniform world the V1 policy is         │
+       │  metric-for-metric identical to round robin. Its machinery earns │
+       │  its place only where cooperatives DIFFER. Today one cooperative │
+       │  can supply, so every competitive decision is hypothetical — and │
+       │  a demo that seeded one offer per product would have reproduced  │
+       │  exactly that and called it a demonstration.                     │
+       │                                                                  │
+       │  So two demo offers sit on the same product on deliberately      │
+       │  different terms. THE QUESTION, NOT THE ANSWER: nothing here     │
+       │  enables anything, and this test checks that too.                │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $class = 'Twiza\\Solidarity\\Demo\\Step\\OffersStep';
+
+    $r->assert(class_exists($class), 'the offers step exists');
+
+    $definitions = $class::definitions();
+
+    $r->assert(count($definitions) >= 6, 'it defines enough rows to show a screen');
+
+    /* ── 1. TWO COOPERATIVES, ONE PRODUCT, DIFFERENT TERMS ───────────
+       Derived from the definitions rather than named, so rewriting them
+       without keeping a competition fails here. */
+    $byProduct = [];
+
+    foreach ($definitions as $definition) {
+        $byProduct[(int) $definition['id_product']][] = $definition;
+    }
+
+    $contested = [];
+
+    foreach ($byProduct as $idProduct => $offers) {
+        if (count($offers) < 2) {
+            continue;
+        }
+
+        $cooperatives = [];
+        $prices = [];
+        $leads = [];
+
+        foreach ($offers as $offer) {
+            $cooperatives[] = $offer['cooperative'];
+            $prices[] = (string) $offer['purchase_price'];
+            $leads[] = (int) $offer['preparation_days_min'];
+        }
+
+        $contested[$idProduct] = [
+            'cooperatives' => count(array_unique($cooperatives)),
+            'prices' => count(array_unique($prices)),
+            'leads' => count(array_unique($leads)),
+        ];
+    }
+
+    $r->assert($contested !== [],
+        'at least one product is offered more than once');
+
+    foreach ($contested as $idProduct => $shape) {
+        $r->assert($shape['cooperatives'] >= 2,
+            'product ' . $idProduct . ' is contested by different cooperatives');
+        $r->assert($shape['prices'] >= 2,
+            'and they do not ask the same price — otherwise the policy has nothing to weigh');
+        $r->assert($shape['leads'] >= 2,
+            'and they do not promise the same delay');
+    }
+
+    /* ── 2. EVERY CONTESTED OFFER IS ACTUALLY USABLE ─────────────────
+       Two rows on one product prove nothing if one of them could never be
+       chosen. */
+    foreach ($contested as $idProduct => $ignored) {
+        foreach ($byProduct[$idProduct] as $offer) {
+            $r->assertSame('approved', $offer['status'],
+                'a contested offer is approved');
+            $r->assertSame('eligible', $offer['eligibility_status'],
+                'and eligible');
+            $r->assertSame(1, (int) $offer['active'],
+                'and live');
+            $r->assert(!empty($offer['fulfilment_execution_mode']),
+                'and declares how it would be fulfilled — the allocator refuses one that does not');
+        }
+    }
+
+    /* ── 3. ACTIVE MEANS SERVABLE, NOT « A ROW I CARE ABOUT » ────────
+       Two ERRORS were raised by seeding a pending_review offer with
+       active = 1: `offer_active_not_approved` and
+       `offer_active_not_eligible`. The data was wrong; the rules were
+       not. Asserted here so the correction cannot quietly come undone. */
+    foreach ($definitions as $definition) {
+        if ((int) $definition['active'] !== 1) {
+            continue;
+        }
+
+        $r->assertSame('approved', $definition['status'],
+            $definition['code'] . ' is live only if approved');
+        $r->assertSame('eligible', $definition['eligibility_status'],
+            $definition['code'] . ' is live only if eligible');
+    }
+
+    /* ── 4. MONEY IS A STRING AND STAYS ONE ──────────────────────────
+       P12: decimal strings at scale 6, never a float. A literal 18.00 in
+       the definitions would be a float the moment PHP read the file. */
+    foreach ($definitions as $definition) {
+        $r->assert(is_string($definition['purchase_price']),
+            $definition['code'] . ' carries its price as a string');
+        $r->assert(preg_match('/^\d+\.\d{6}$/', $definition['purchase_price']) === 1,
+            $definition['code'] . ' is at scale 6: ' . $definition['purchase_price']);
+    }
+
+    $source = (string) file_get_contents($moduleDir . '/src/Demo/Step/OffersStep.php');
+
+    $r->assert(strpos($source, 'round(') === false, 'the step rounds nothing');
+    $r->assert(strpos($source, '(float)') === false, 'and casts nothing to float');
+
+    /* ── 5. AND IT OPENS NOTHING ─────────────────────────────────────
+       Posing the question must not answer it. */
+    foreach (['TS_ALLOCATION_OPERATIONAL_ENABLED', 'TS_ALLOCATION_OPERATIONAL_PILOT',
+              'TS_ALLOCATION_SHADOW_POLICIES', 'RolloutControlService'] as $switch) {
+        $r->assert(strpos($source, $switch) === false,
+            'the step never touches ' . $switch);
+    }
+
+    /* ── 6. AND IT CANNOT ADOPT SOMEBODY ELSE'S OFFER ────────────────
+       Product 1347 already carries a real offer from CM-0031. The demo's
+       rows are keyed by (cooperative, product, combination), so they sit
+       beside it and can never be it. */
+    $r->assert(strpos($source, 'idByTriple(') !== false,
+        'ownership is decided by the triple, not by a code');
+    $r->assert(preg_match('/INSERT\s+INTO/i', $source) !== 1,
+        'and the step writes no SQL of its own');
 });exit($r->summary());
