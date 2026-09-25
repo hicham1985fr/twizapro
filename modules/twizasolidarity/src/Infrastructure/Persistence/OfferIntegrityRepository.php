@@ -1055,6 +1055,21 @@ final class OfferIntegrityRepository
      */
     private function revisionBaseMoved(): array
     {
+        /* ── EIGHT COLUMNS FOR A NINE-FIELD FINGERPRINT ──
+           `fulfilment_execution_mode` was added to
+           `OfferTermsFingerprint::fields()` by P17-D6.1 — its own comment
+           says the fingerprint is what detects a stale base and that
+           leaving the mode out would let two concurrent revisions each
+           change it while the conflict guard reported agreement. The
+           SELECT below was not updated, so `extract()` read NULL for it
+           and EVERY open revision fingerprinted differently from its own
+           base. The first revision this module ever received was
+           therefore reported as « the base moved » while nothing had
+           moved at all.
+
+           A list of the fingerprint's fields, spelt in a query that does
+           not own it. The same shape as the batch-opening origins, two
+           files apart. */
         if (!$this->tableExists(OfferRevisionRepository::TABLE)) {
             return $this->staticResult('revision_base_moved', self::SEVERITY_WARNING, 0, '');
         }
@@ -1064,7 +1079,7 @@ final class OfferIntegrityRepository
                     o.`purchase_price`, o.`minimum_quantity`, o.`maximum_quantity`,
                     o.`preparation_days_min`, o.`preparation_days_max`,
                     o.`production_capacity_quantity`, o.`production_capacity_period`,
-                    o.`default_supply_mode`
+                    o.`default_supply_mode`, o.`fulfilment_execution_mode`
              FROM `' . _DB_PREFIX_ . OfferRevisionRepository::TABLE . '` r
              INNER JOIN `' . _DB_PREFIX_ . OfferRepository::TABLE . '` o
                  ON o.`id_ts_cooperative_product_offer` = r.`id_ts_cooperative_product_offer`

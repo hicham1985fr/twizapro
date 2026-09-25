@@ -41921,4 +41921,83 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(in_array('approved', $outcomes, true), 'one request is approved');
     $r->assert(in_array('cancelled', $outcomes, true), 'and one is withdrawn');
+});$r->test('959. A fingerprint is checked against every field it is made of',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  EIGHT COLUMNS FOR A NINE-FIELD FINGERPRINT.                     │
+       │                                                                  │
+       │  P17-D6.1 added `fulfilment_execution_mode` to                   │
+       │  `OfferTermsFingerprint::fields()`, and said why in the domain:   │
+       │  the fingerprint is what detects a stale base, and leaving the    │
+       │  mode out would let two concurrent revisions each change it       │
+       │  while the conflict guard reported agreement.                     │
+       │                                                                  │
+       │  `revision_base_moved` selected the OTHER eight, so `extract()`  │
+       │  read NULL for the ninth and every open revision fingerprinted    │
+       │  differently from its own base. The first revision this module    │
+       │  ever received was reported as « the base moved » while nothing   │
+       │  had moved — measured: recorded 1ce8ba45…, computed from the      │
+       │  query's columns bb1c6831…, computed from all nine 1ce8ba45….     │
+       │                                                                  │
+       │  THE SAME SHAPE AS THE BATCH-OPENING ORIGINS, TWO FILES APART: a  │
+       │  list spelt in a query that does not own it.                      │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $integrity = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/OfferIntegrityRepository.php');
+
+    /* ── 1. EVERY FINGERPRINT FIELD IS SELECTED ──────────────────────
+       Derived from the domain, so a tenth added tomorrow fails here
+       rather than silently making every revision look stale. */
+    $fields = 'Twiza\\Solidarity\\Domain\\Offer\\OfferTermsFingerprint';
+
+    $r->assert(class_exists($fields), 'the fingerprint names its own fields');
+
+    $at = strpos($integrity, "WHERE r.`revision_status` IN (\"draft\",\"submitted\")");
+
+    $r->assert($at !== false, 'the stale-base check is where this looks');
+
+    /* The query is the ~900 characters before that WHERE. */
+    $query = substr($integrity, max(0, $at - 900), 900);
+    $absent = [];
+
+    foreach ($fields::fields() as $field) {
+        if (strpos($query, 'o.`' . $field . '`') === false) {
+            $absent[] = $field;
+        }
+    }
+
+    $r->assertSame([], $absent,
+        'the stale-base query reads every field the fingerprint is made of: '
+        . implode(', ', $absent));
+
+    /* ── 2. AND THE FINGERPRINT REALLY DOES DEPEND ON ALL OF THEM ────
+       Driven, not read: drop a field from the row and the fingerprint
+       must change, or selecting it would not have mattered. */
+    $complete = [];
+
+    foreach ($fields::fields() as $index => $field) {
+        $complete[$field] = 'v' . $index;
+    }
+
+    $whole = $fields::of($fields::extract($complete));
+
+    foreach ($fields::fields() as $field) {
+        $missing = $complete;
+        unset($missing[$field]);
+
+        $r->assert($fields::of($fields::extract($missing)) !== $whole,
+            'dropping ' . $field . ' changes the fingerprint');
+    }
+
+    /* ── 3. AND A BATCH STILL OPENS THREE WAYS ───────────────────────
+       The other list that had drifted out of its domain, asserted here
+       beside it because they are one mistake made twice. */
+    $movement = 'Twiza\\Solidarity\\Domain\\Stock\\MovementType';
+    $stock = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockIntegrityRepository.php');
+
+    $r->assert(strpos($stock, 'MovementType::batchOpening()') !== false,
+        'the batch-opening origins are read from the domain too');
+    $r->assert(count($movement::batchOpening()) >= 5,
+        'and there are still five of them');
 });exit($r->summary());

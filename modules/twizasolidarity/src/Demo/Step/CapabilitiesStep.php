@@ -14,10 +14,12 @@
  * │  walked around.                                                        │
  * └────────────────────────────────────────────────────────────────────────┘
  *
- * ONLY WHAT THE STORY NEEDS. `describeFor()` lists every delegable
- * capability this module knows; this step enables four of them, on two
- * cooperatives, and leaves the rest at their default. A demo where every
- * partner may do everything shows nothing about a permission model.
+ * ONLY WHAT THE STORY NEEDS, AND THAT TURNED OUT TO BE ONE THING.
+ * `describeFor()` lists every delegable capability this module knows, and
+ * an approved, verified cooperative already holds almost all of them by
+ * default — proposals, revisions, its own profile. The single capability
+ * that must be granted deliberately is the right to declare a dispatch,
+ * and this step grants it to two of the three.
  *
  * C03 IS GIVEN NOTHING BEYOND ITS DEFAULTS, deliberately: it is the new
  * cooperative, and the difference between it and the other two is what the
@@ -65,7 +67,7 @@ final class CapabilitiesStep implements DemoStep
 
     public function title(): string
     {
-        return 'The four permissions the story needs, on two cooperatives';
+        return 'The one permission that is not granted by default, on two cooperatives';
     }
 
     /**
@@ -87,12 +89,21 @@ final class CapabilitiesStep implements DemoStep
             ['cooperative' => 'DEMO-C02',
              'capability' => MarketplaceCapability::STOCK_DISPATCH_CREATE,
              'why' => 'declares the consignment that arrives intact'],
-            ['cooperative' => 'DEMO-C03',
-             'capability' => MarketplaceCapability::OFFER_REVISION_CREATE,
-             'why' => 'asks TWIZA to change its terms'],
-            ['cooperative' => 'DEMO-C03',
-             'capability' => MarketplaceCapability::OFFER_REVISION_SUBMIT,
-             'why' => 'and sends that request for review'],
+            /* ── AND NOTHING FOR C03, WHICH IS THE POINT ──────────────────
+               C03 was first given the two OFFER REVISION capabilities, then
+               the two PRODUCT PROPOSAL ones. Both pairs were no-ops, and
+               measuring is the only reason that is known: every approved,
+               verified cooperative already holds all four by DEFAULT. The
+               ONE capability that is actually an override on this shop is
+               `ts_stock_shipment:create` — three rows in the whole table,
+               one of them the pilot's from 2026-08.
+
+               So C03 is given nothing, and its inability to declare a
+               dispatch is the contrast the capability screen exists to
+               draw: two cooperatives that may send stock and one that may
+               not, with the reason recorded beside each grant. A demo where
+               every partner may do everything shows nothing about a
+               permission model. */
         ];
     }
 
