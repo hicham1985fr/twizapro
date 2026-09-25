@@ -239,7 +239,33 @@ class TwizasolidarityKioskModuleFrontController extends ModuleFrontController
             return $this->module->tShop('No kiosk is registered under that key.');
         }
 
-        return $this->module->tShop('That kiosk is registered but not in service.');
+        /* ── ASK WHY, DO NOT ASSUME ──
+           This used to return « registered but not in service » for every
+           remaining case. The registry separates FOUR refusals on purpose —
+           its own comment says they are « four different jobs for whoever is
+           standing in front of the dark screen » — and collapsing them back
+           into one sends that person to fix the wrong thing. A kiosk placed
+           in no showroom at all is an integrity ERROR the module already
+           counts (`kiosk_device_without_sales_point`), and it was being
+           reported here as a machine somebody forgot to switch on. */
+        $refusal = $this->devices->refusalFor($key, (int) $device['id_ts_sales_point']);
+
+        if ($refusal === KioskDeviceRepository::REFUSAL_NO_POINT) {
+            return $this->module->tShop('This kiosk is not placed in any showroom. A member of staff must attach it to one.');
+        }
+
+        if ($refusal === KioskDeviceRepository::REFUSAL_OTHER_POINT) {
+            return $this->module->tShop('This kiosk belongs to a different showroom from the one it is asking about.');
+        }
+
+        if ($refusal === KioskDeviceRepository::REFUSAL_NOT_IN_SERVICE) {
+            return $this->module->tShop('That kiosk is registered but not in service.');
+        }
+
+        /* A refusal nobody has written a sentence for. Saying « not in
+           service » here would be the same guess this method was built
+           to stop making, so it says what it knows and no more. */
+        return $this->module->tShop('This kiosk cannot serve this screen.');
     }
 
     /* ═══════════════════════════ The list ═══════════════════════════ */

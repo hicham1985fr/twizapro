@@ -41035,4 +41035,89 @@ function (TestRunner $r) {
        is stricter than the limb was — it also asserts the inflected
        shapes by name. Two guards over one rule drift; the one whose
        subject it is keeps it. This test is about AGREEMENT. */
+});$r->test('950. A dark kiosk names the job in front of it, not the likeliest one',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  FOUR REFUSALS WENT IN AND ONE SENTENCE CAME OUT.                │
+       │                                                                  │
+       │  `KioskDeviceRepository` separates them deliberately, and says   │
+       │  why in its own comment: « four different jobs for whoever is    │
+       │  standing in front of the dark screen » — register the machine,  │
+       │  commission it, move it back to its own showroom, or stop using  │
+       │  a retired one.                                                  │
+       │                                                                  │
+       │  `deviceProblem()` then returned « registered but not in         │
+       │  service » for everything that was not an unknown key. A kiosk   │
+       │  placed in NO showroom — an integrity ERROR this module already  │
+       │  counts as `kiosk_device_without_sales_point` — told the person  │
+       │  standing at it to switch it on, which is the wrong job and      │
+       │  leaves the real one invisible.                                  │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $tpl = (string) file_get_contents($moduleDir . '/controllers/front/kiosk.php');
+
+    /* ── 1. IT ASKS, RATHER THAN ASSUMING ── */
+    $r->assert(strpos($tpl, '$this->devices->refusalFor(') !== false,
+        'the screen asks the registry why');
+
+    /* ── 2. AND HAS A BRANCH PER REASON, NAMED BY THE CONSTANT ──
+       Read off the repository so a fifth refusal added tomorrow fails here
+       instead of being folded into the catch-all the way these were. */
+    $repo = 'Twiza\\Solidarity\\Infrastructure\\Persistence\\KioskDeviceRepository';
+    $reflection = new ReflectionClass($repo);
+    $refusals = [];
+
+    foreach ($reflection->getConstants() as $name => $value) {
+        if (strpos($name, 'REFUSAL_') === 0) {
+            $refusals[$name] = $value;
+        }
+    }
+
+    $r->assert(count($refusals) >= 4,
+        'the registry still separates its refusals: ' . count($refusals));
+
+    /* UNKNOWN is answered before the row is read, so it is the one reason
+       the screen handles without naming the constant. The rest must be. */
+    $unnamed = [];
+
+    foreach ($refusals as $name => $value) {
+        if ($name === 'REFUSAL_UNKNOWN') {
+            continue;
+        }
+
+        if (strpos($tpl, 'KioskDeviceRepository::' . $name) === false) {
+            $unnamed[] = $name;
+        }
+    }
+
+    $r->assertSame([], $unnamed,
+        'every refusal the screen can reach has its own answer: ' . implode(', ', $unnamed));
+
+    /* ── 3. FOUR DIFFERENT SENTENCES, NOT FOUR CALLS TO ONE ──────────
+       Counted rather than listed: the defect was one sentence serving
+       several reasons, so the count is the thing that must not fall. */
+    preg_match_all('/tShop\(\'((?:[^\'\\\\]|\\\\.)*kiosk[^\']*)\'\)/i', $tpl, $said);
+
+    $sentences = array_values(array_unique($said[1]));
+
+    $r->assert(count($sentences) >= 4,
+        'the screen has a sentence for each: ' . count($sentences));
+
+    /* ── 4. AND EACH IS TRANSLATED IN BOTH ─────────────────────────── */
+    foreach (['fr-FR', 'ar-SA'] as $locale) {
+        $xlf = (string) file_get_contents($moduleDir . '/translations/' . $locale
+            . '/ModulesTwizasolidarityShop.' . $locale . '.xlf');
+
+        $absent = [];
+
+        foreach ($sentences as $source) {
+            $source = str_replace(['\\\'', '\\\\'], ['\'', '\\'], $source);
+
+            if (strpos($xlf, 'id="' . sha1($source) . '"') === false) {
+                $absent[] = mb_substr($source, 0, 40);
+            }
+        }
+
+        $r->assertSame([], $absent,
+            $locale . ' answers in its own language: ' . implode(' | ', $absent));
+    }
 });exit($r->summary());

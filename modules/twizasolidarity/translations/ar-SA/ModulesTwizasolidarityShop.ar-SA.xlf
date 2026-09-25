@@ -1039,6 +1039,18 @@
         <source>State not recognised</source>
         <target>حالة غير معروفة</target>
       </trans-unit>
+      <trans-unit id="9b643eda51c295c6de9bff0eda66bf515c084fbb" resname="This kiosk is not placed in any showroom. A member of staff must attach it to one.">
+        <source>This kiosk is not placed in any showroom. A member of staff must attach it to one.</source>
+        <target>هذا الكشك غير مرتبط بأيّ معرض. على أحد العاملين ربطه بواحد.</target>
+      </trans-unit>
+      <trans-unit id="8a9fbf93a071828c6bf4d6b9701301011d3b7a14" resname="This kiosk belongs to a different showroom from the one it is asking about.">
+        <source>This kiosk belongs to a different showroom from the one it is asking about.</source>
+        <target>هذا الكشك يتبع معرضًا غير الذي يسأل عنه.</target>
+      </trans-unit>
+      <trans-unit id="0cdb385fce602af1669d1fa94e977394012bc336" resname="This kiosk cannot serve this screen.">
+        <source>This kiosk cannot serve this screen.</source>
+        <target>هذا الكشك لا يستطيع خدمة هذه الشاشة.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
