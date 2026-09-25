@@ -11568,6 +11568,26 @@
         <source>Waiting to be carried. Press « ready » once it has arrived — nothing here moves it.</source>
         <target>تنتظر مَن ينقلها. اضغط «جاهز» متى وصلت — ولا شيء هنا يحرّكها.</target>
       </trans-unit>
+      <trans-unit id="5807e495d922e4655763072f2f3c4d96e7a44e8c" resname="Descriptive — published as soon as it is assigned">
+        <source>Descriptive — published as soon as it is assigned</source>
+        <target>وصفيّ — يُنشَر بمجرّد إسناده</target>
+      </trans-unit>
+      <trans-unit id="56b28c45cfd0d3612e3001471e02898c57f02465" resname="Claim — published only once TWIZA has verified it">
+        <source>Claim — published only once TWIZA has verified it</source>
+        <target>ادّعاء — لا يُنشَر إلّا بعد تحقّق تويزا منه</target>
+      </trans-unit>
+      <trans-unit id="4bd29139454399c996a8b055dee941aca7053b89" resname="Neutral">
+        <source>Neutral</source>
+        <target>محايد</target>
+      </trans-unit>
+      <trans-unit id="99adcab2872548992d578dae47c285cfdb1eb128" resname="Craft">
+        <source>Craft</source>
+        <target>حِرَفيّ</target>
+      </trans-unit>
+      <trans-unit id="8925f0bef8175fe97a0f260503120ef53778d905" resname="Seasonal">
+        <source>Seasonal</source>
+        <target>موسميّ</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

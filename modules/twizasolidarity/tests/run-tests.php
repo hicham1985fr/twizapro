@@ -42000,4 +42000,144 @@ function (TestRunner $r) use ($moduleDir) {
         'the batch-opening origins are read from the domain too');
     $r->assert(count($movement::batchOpening()) >= 5,
         'and there are still five of them');
+});$r->test('960. A badge names what it may sit on, and a claim never publishes itself',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE NAME OF A BADGE NEVER DECIDES WHETHER IT IS A CLAIM.        │
+       │                                                                  │
+       │  « عضوي », « معتمد », « تجارة عادلة » are assertions somebody     │
+       │  can be asked to prove. Deciding that by matching the NAME would  │
+       │  mean renaming a descriptive badge to « Certifié bio » publishes  │
+       │  a certification nobody checked — and a claim written in a        │
+       │  language the matcher does not read publishes itself. So it is a  │
+       │  column, chosen when the badge is created, and the publishing     │
+       │  rule reads the column.                                           │
+       │                                                                  │
+       │  AND A COOPERATIVE BADGE IS NOT A PRODUCT PROPERTY. TWIZA is the │
+       │  seller; the cooperative is a visible supplier. A verified-       │
+       │  cooperative badge beside a price reads as « this product is      │
+       │  verified », which is a different claim — and worse when a        │
+       │  product has TWO cooperatives, which this catalogue already has.  │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $entity = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeEntityType';
+    $scope = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeScope';
+    $semantics = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeSemantics';
+    $tone = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeTone';
+
+    foreach ([$entity, $scope, $semantics, $tone] as $class) {
+        $r->assert(class_exists($class), $class . ' exists');
+    }
+
+    /* ── 1. THREE KINDS OF THING, AND THE LIST IS CLOSED ──────────────*/
+    $r->assertSame(['product', 'cooperative', 'category'], $entity::all(),
+        'a badge sits on a product, a cooperative or a category');
+
+    foreach ($entity::all() as $type) {
+        $r->assert($entity::tableFor($type) !== '', $type . ' names its table');
+        $r->assert($entity::keyFor($type) !== '', $type . ' names its key');
+    }
+
+    $r->assert(!$entity::isValid('offer'),
+        'an offer is not a thing a badge sits on — it is a private commercial term');
+
+    /* ── 2. THE COOPERATIVE IS THE ONE THAT DOES NOT SPEAK FOR ITS
+           PRODUCTS ────────────────────────────────────────────────────*/
+    $r->assert(!$entity::describesItsOwnSubject($entity::COOPERATIVE),
+        'a cooperative badge does not describe the products it supplies');
+    $r->assert($entity::describesItsOwnSubject($entity::PRODUCT),
+        'a product badge describes the product');
+    $r->assert($entity::describesItsOwnSubject($entity::CATEGORY),
+        'and a category badge describes the category');
+
+    /* ── 3. THE SCOPE IS A BIT SET, AND ITS BITS NEVER MOVE ───────────
+       A stored scope is data. Renumbering would re-scope every badge in
+       the table without touching a row. */
+    $r->assertSame(1, $scope::PRODUCT, 'product is bit 1');
+    $r->assertSame(2, $scope::COOPERATIVE, 'cooperative is bit 2');
+    $r->assertSame(4, $scope::CATEGORY, 'category is bit 4');
+
+    $r->assertSame(7, $scope::known(), 'and there are three of them');
+
+    $both = $scope::of([$entity::PRODUCT, $entity::CATEGORY]);
+
+    $r->assert($scope::admits($both, $entity::PRODUCT), 'a product+category scope admits a product');
+    $r->assert($scope::admits($both, $entity::CATEGORY), 'and a category');
+    $r->assert(!$scope::admits($both, $entity::COOPERATIVE), 'and refuses a cooperative');
+
+    $r->assertSame([$entity::PRODUCT, $entity::CATEGORY], $scope::typesOf($both),
+        'and can say what it admits');
+
+    /* A scope nobody can use is refused rather than stored. */
+    $r->assert($scope::refusalFor($scope::NONE) !== '',
+        'a badge usable on nothing is refused');
+    $r->assert($scope::refusalFor($scope::known() + 8) !== '',
+        'and so is a bit this module does not define');
+    $r->assertSame('', $scope::refusalFor($scope::PRODUCT),
+        'while a real scope is accepted');
+
+    /* ── 4. TWO SEMANTICS, AND THE RULE IS A COLUMN ───────────────────*/
+    $r->assertSame(['descriptive', 'claim'], $semantics::all(),
+        'a badge describes or it claims, and there is no third');
+
+    $r->assert($semantics::publishesOnAssignment($semantics::DESCRIPTIVE),
+        'a description publishes when somebody assigns it');
+    $r->assert(!$semantics::publishesOnAssignment($semantics::CLAIM),
+        'a CLAIM does not');
+    $r->assert($semantics::requiresAttestation($semantics::CLAIM),
+        'a claim waits for an attestation');
+    $r->assert(!$semantics::requiresAttestation($semantics::DESCRIPTIVE),
+        'and a description does not');
+
+    /* THE NAME DECIDES NOTHING. Read off the domain: no file in it may
+       match a word to work out whether something is a claim. */
+    foreach (['organic', 'bio', 'certif', 'fair', 'عضوي', 'معتمد'] as $word) {
+        foreach (['BadgeSemantics', 'BadgeScope', 'BadgeEntityType', 'BadgeTone'] as $file) {
+            $source = (string) file_get_contents(
+                $moduleDir . '/src/Domain/Badge/' . $file . '.php');
+
+            /* Comments explain the rule using these words; code must not
+               branch on them. Stripped, so the explanation is allowed. */
+            $code = strip_php_comments($source);
+
+            $r->assert(stripos($code, $word) === false,
+                $file . ' does not decide anything by the word "' . $word . '"');
+        }
+    }
+
+    /* ── 5. COLOUR IS NEVER THE MESSAGE ───────────────────────────────
+       A tone is a palette KEY. A hex in the database is a colour nobody
+       can re-theme and a contrast nobody can audit. */
+    foreach ($tone::all() as $value) {
+        $r->assert(preg_match('/^#|rgb|hsl/i', $value) !== 1,
+            $value . ' is a name, not a colour');
+        $r->assert(strpos($tone::cssModifier($value), 'tw-badge--') === 0,
+            $value . ' maps to a class the theme defines');
+    }
+
+    $r->assertSame('tw-badge--neutral', $tone::cssModifier('whatever-this-is'),
+        'and an unknown tone falls back rather than emitting itself into markup');
+
+    /* ── 6. THE SCHEMA SAYS ALL OF IT ─────────────────────────────────*/
+    $sql = strip_sql_comments((string) file_get_contents($moduleDir . '/sql/install.sql'));
+
+    foreach (['ts_badge', 'ts_badge_lang', 'ts_badge_assignment', 'ts_badge_attestation'] as $table) {
+        $r->assert(strpos($sql, 'PREFIX_' . $table . '`') !== false,
+            $table . ' is declared in the schema');
+    }
+
+    /* No duplicate assignment, and no second LIVE attestation: both are made
+       impossible by an index rather than checked by a service. */
+    $r->assert(strpos($sql, 'uq_ts_badge_assignment') !== false,
+        'one badge on one thing, once, enforced by the engine');
+    $r->assert(strpos($sql, 'live_assignment_key') !== false,
+        'and one live attestation per assignment, by a generated column');
+    $r->assert(strpos($sql, 'withdrawn_at` IS NULL') !== false,
+        'which is NULL once withdrawn, so the history survives the withdrawal');
+
+    /* AND THE EVIDENCE IS A POINTER, NEVER A DOCUMENT. */
+    $r->assert(strpos($sql, 'evidence_reference') !== false,
+        'the attestation records where the evidence is');
+    $r->assert(strpos($sql, 'evidence_blob') === false
+        && strpos($sql, 'evidence_file') === false,
+        'and never the evidence itself');
 });exit($r->summary());

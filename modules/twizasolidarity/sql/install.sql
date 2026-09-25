@@ -3341,3 +3341,150 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_pos_discount` (
   KEY `idx_ts_pos_discount_order` (`id_order`),
   KEY `idx_ts_pos_discount_authorizer` (`authorized_by_employee`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── v39 — badges ─────────────────────────────────────────────────────────
+
+   A BADGE IS A SENTENCE TWIZA PRINTS ABOUT SOMETHING IT SELLS, AND THAT IS
+   WHY IT NEEDS ITS OWN TABLES.
+
+   PrestaShop already has two mechanisms that look like this and neither can
+   carry it. `ps_tag` holds 0 rows and attaches only to products. `ps_feature`
+   holds 3 definitions used on 0 products and also attaches only to products —
+   no cooperative, no category, and nothing anywhere that distinguishes « this
+   is handmade », which is a description, from « this is certified organic »,
+   which is a claim somebody must stand behind.
+
+   THE DISTINCTION IS THE WHOLE POINT. A descriptive badge is published the
+   moment it is assigned. A CLAIM is invisible to every customer-facing path
+   until an employee has recorded what they saw and approved it, and it
+   disappears again the moment that approval is withdrawn. The catalogue
+   decides which kind a badge is; its NAME never does.
+*/
+
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge` (
+  `id_ts_badge` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* The stable technical identity. Referenced by code in fixtures, in tests
+     and in any later filter, so it is unique and it never changes — the
+     display name is what changes. */
+  `code` VARCHAR(48) NOT NULL,
+
+  /* ── What it may be put on ──
+     A bit set rather than a row per type: a badge that is valid for a product
+     AND a category is ONE badge, and two rows would be two badges that drift.
+     Read through BadgeScope, which owns the bits. */
+  `entity_scope` INT UNSIGNED NOT NULL DEFAULT 0,
+
+  /* ── What kind of sentence it is ──
+     `descriptive` publishes on assignment. `claim` does not publish at all
+     until an attestation approves it. There is no third kind, and adding one
+     is a decision rather than a value. */
+  `semantics` VARCHAR(16) NOT NULL DEFAULT 'descriptive',
+
+  /* ── How it looks ──
+     A palette KEY, not a colour: a hex in the database is a hex nobody can
+     re-theme, and a contrast nobody can audit. The theme maps the key. */
+  `display_tone` VARCHAR(24) NOT NULL DEFAULT 'neutral',
+  /* An icon NAME from the theme's own set, or empty. Never a path, never
+     markup — a badge must never be able to inject either. */
+  `display_icon` VARCHAR(32) NOT NULL DEFAULT '',
+
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+
+  `created_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `updated_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_badge`),
+  UNIQUE KEY `uq_ts_badge_code` (`code`),
+  KEY `idx_ts_badge_active` (`active`, `position`),
+  KEY `idx_ts_badge_semantics` (`semantics`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* The words a customer reads. Arabic and French, and a missing translation is
+   an ABSENT ROW rather than an empty string — so the read path can fall back
+   deliberately instead of printing nothing and calling it a name. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_lang` (
+  `id_ts_badge` INT UNSIGNED NOT NULL,
+  `id_lang` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(64) NOT NULL,
+  `short_description` VARCHAR(255) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id_ts_badge`, `id_lang`),
+  KEY `idx_ts_badge_lang_name` (`id_lang`, `name`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── One badge on one thing ──
+
+   `entity_type` is a word from BadgeEntityType and `entity_id` is an id in
+   PrestaShop's table for products and categories, or in `ts_cooperative` for
+   cooperatives. NOT a foreign key, deliberately: this module declares none
+   anywhere (topic 19), and an assignment must survive a product being
+   archived so the history of what was claimed remains readable.
+
+   The unique key is the rule « no duplicates » made impossible rather than
+   checked. Whether the TYPE is allowed at all is `entity_scope`'s job, and
+   the service asks before it writes — an index cannot read a bit set. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_assignment` (
+  `id_ts_badge_assignment` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_badge` INT UNSIGNED NOT NULL,
+  `entity_type` VARCHAR(16) NOT NULL,
+  `entity_id` INT UNSIGNED NOT NULL,
+
+  /* Why this thing carries this badge. Read by an employee reviewing the
+     assignment, never by a customer. */
+  `note_internal` VARCHAR(255) NOT NULL DEFAULT '',
+
+  `assigned_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_badge_assignment`),
+  UNIQUE KEY `uq_ts_badge_assignment` (`id_ts_badge`, `entity_type`, `entity_id`),
+  KEY `idx_ts_badge_assignment_entity` (`entity_type`, `entity_id`),
+  KEY `idx_ts_badge_assignment_badge` (`id_ts_badge`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── What somebody actually saw ──
+
+   An attestation is the reason a CLAIM may be shown. It names the employee
+   who approved it, when, and what they looked at — and `evidence_reference`
+   is a POINTER (a file reference, a certificate number, a register entry),
+   never a document and never anything a customer-facing path reads. SSP-2's
+   rule holds: the trail is auditable without the evidence being publishable.
+
+   Withdrawal does not delete it. `withdrawn_at` makes the claim stop being
+   published while the record of it having once been approved survives, which
+   is the only version of this that can be audited afterwards.
+
+   ONE LIVE ATTESTATION PER ASSIGNMENT, by the same generated-column trick
+   ADR-211 proved for membership: the column carries the assignment id while
+   the attestation is live and NULL once it is withdrawn, so any number of
+   withdrawn ones coexist under a unique index. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_attestation` (
+  `id_ts_badge_attestation` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_ts_badge_assignment` INT UNSIGNED NOT NULL,
+
+  `basis` VARCHAR(255) NOT NULL,
+  `evidence_reference` VARCHAR(128) NOT NULL DEFAULT '',
+
+  `approved_by_employee` INT UNSIGNED NOT NULL,
+  `approved_at` DATETIME NOT NULL,
+  `expires_at` DATETIME NULL DEFAULT NULL,
+
+  `withdrawn_by_employee` INT UNSIGNED NULL DEFAULT NULL,
+  `withdrawn_at` DATETIME NULL DEFAULT NULL,
+  `withdrawn_reason` VARCHAR(255) NOT NULL DEFAULT '',
+
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  `live_assignment_key` INT UNSIGNED
+      GENERATED ALWAYS AS (IF(`withdrawn_at` IS NULL, `id_ts_badge_assignment`, NULL)) STORED,
+
+  PRIMARY KEY (`id_ts_badge_attestation`),
+  UNIQUE KEY `uq_ts_badge_attestation_live` (`live_assignment_key`),
+  KEY `idx_ts_badge_attestation_assignment` (`id_ts_badge_assignment`),
+  KEY `idx_ts_badge_attestation_expiry` (`expires_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

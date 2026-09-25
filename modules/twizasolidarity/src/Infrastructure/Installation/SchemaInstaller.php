@@ -173,6 +173,15 @@ class SchemaInstaller
         'ts_till_movement',
         'ts_till_tender',
         'ts_pos_discount',
+
+        /* v39 — badges. Business data: an assignment records that TWIZA
+           said something about a product, and an attestation records who
+           stood behind a claim and when it was withdrawn. Dropping either
+           would erase the answer to « who said this was certified ». */
+        'ts_badge',
+        'ts_badge_lang',
+        'ts_badge_assignment',
+        'ts_badge_attestation',
     ];
 
     /**
@@ -319,6 +328,15 @@ class SchemaInstaller
         'ts_till_movement',
         'ts_till_tender',
         'ts_pos_discount',
+
+        /* v39 — badges. Business data: an assignment records that TWIZA
+           said something about a product, and an attestation records who
+           stood behind a claim and when it was withdrawn. Dropping either
+           would erase the answer to « who said this was certified ». */
+        'ts_badge',
+        'ts_badge_lang',
+        'ts_badge_assignment',
+        'ts_badge_attestation',
     ];
 
     /**
@@ -563,6 +581,14 @@ class SchemaInstaller
            the order charge less; this makes it attributable. */
         '38' => [
             'ts_pos_discount',
+        ],
+        /* Badges. A catalogue, its words, what carries what, and the
+           attestation a claim needs before a customer sees it. */
+        '39' => [
+            'ts_badge',
+            'ts_badge_lang',
+            'ts_badge_assignment',
+            'ts_badge_attestation',
         ],
     ];
 
