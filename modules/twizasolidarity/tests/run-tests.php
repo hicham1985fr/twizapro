@@ -42740,4 +42740,111 @@ function (TestRunner $r) use ($moduleDir) {
         'the panel names who sets these');
     $r->assert(strpos($readModel, "'read_only' => true") !== false,
         'and says so in the view it hands over');
+});$r->test('965. A badge link has no foreign key, so something has to notice',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  THE LOOSENESS IS DELIBERATE. THE SILENCE WOULD NOT BE.          │
+       │                                                                  │
+       │  An assignment points at `product` and `category`, which are     │
+       │  PrestaShop's. A real foreign key onto them would make deleting  │
+       │  a product depend on this module — and a module that can block a │
+       │  catalogue deletion is a module somebody uninstalls.             │
+       │                                                                  │
+       │  So the link is loose and these checks are what make it          │
+       │  accountable. An orphan is a WARNING: deleting a product is a    │
+       │  normal act and the row it leaves renders nowhere. It is not     │
+       │  nothing either — a restore or an import can put a DIFFERENT     │
+       │  product at that id, and TWIZA would then be saying « صناعة       │
+       │  يدوية » about something nobody looked at, in its own name.      │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $class = 'Twiza\\Solidarity\\Infrastructure\\Persistence\\BadgeIntegrityRepository';
+    $r->assert(class_exists($class), 'the badge integrity repository exists');
+
+    $source = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/BadgeIntegrityRepository.php'));
+
+    $r->assert(strlen($source) > 4000, 'and was actually read');
+
+    /* ── 1. ONE ORPHAN CHECK PER KIND OF THING ─────────────────────────
+       « 4 orphans » sends somebody looking in three tables. « 4 orphan
+       PRODUCT assignments » sends them to one. The list is built from
+       `BadgeEntityType`, so a fourth kind cannot be added without one. */
+    /* INSIDE runAll(), not merely somewhere in the file. Asserting the
+       needle anywhere let a mutation replace the loop with one hard-coded
+       call and stay green, because `unknownEntityType()` builds its own
+       list from the same method. */
+    $runAt = strpos($source, 'public function runAll()');
+    $r->assert($runAt !== false, 'runAll() was found');
+
+    $runEnd = strpos($source, 'private function orphanFor', $runAt);
+    $r->assert($runEnd !== false, 'and its end');
+
+    $runBody = substr($source, $runAt, $runEnd - $runAt);
+
+    $r->assert(strpos($runBody, 'foreach (BadgeEntityType::all() as') !== false,
+        'the orphan checks are built from the closed list of entity types');
+
+    foreach (\Twiza\Solidarity\Domain\Badge\BadgeEntityType::all() as $type) {
+        $r->assert(strpos($source, "'badge_assignment_orphan_" . $type . "'") !== false,
+            'and ' . $type . ' has an orphan check of its own');
+    }
+    $r->assert(strpos($source, "'badge_assignment_orphan_' . \$entityType") === false,
+        'and each key is written in full, not assembled from a prefix nobody can grep for');
+    $r->assert(strpos($source, 'badge_orphan_check_missing') !== false,
+        'and a kind with no check of its own says so rather than going unwatched');
+
+    /* ── 2. THE FOUR THAT MEAN A SERVICE WAS BYPASSED ──────────────────*/
+    foreach ([
+        'badge_assignment_unknown_entity_type',
+        'badge_assignment_outside_scope',
+        'badge_attestation_orphan',
+        'badge_attestation_on_description',
+        'badge_live_attestation_duplicated',
+    ] as $key) {
+        $r->assert(strpos($source, $key) !== false, $key . ' is checked');
+    }
+
+    /* Severity is not decided twice. `DiagnosticsService` already turns a
+       count of zero into « ok » for every check in this module. */
+    $r->assert(strpos($source, "\$count > 0 ? \$severity") === false,
+        'the repository does not re-decide what a count of zero means');
+
+    /* ── 3. IT COUNTS AND IT NAMES. IT NEVER REPAIRS ───────────────────
+       An integrity check that deleted an orphan would be destroying the
+       only evidence that something bypassed a service. */
+    foreach (['DELETE', 'UPDATE ', 'INSERT', 'ALTER', 'TRUNCATE'] as $verb) {
+        $r->assert(strpos($source, $verb) === false,
+            'the badge checks never write (' . $verb . ')');
+    }
+
+    /* ── 4. AND THEY DO NOT FIRE ON A SHOP THAT HAS NOT UPGRADED ───────
+       A check that errored on a missing table would fire everywhere the
+       badge tables do not exist yet, which is every shop below schema 39. */
+    $r->assert(strpos($source, 'tableExists(') !== false,
+        'every check asks whether its table exists first');
+
+    /* ── 5. DIAGNOSTICS RUNS THEM, AND NAMES THEM IN WORDS ─────────────
+       A key nobody labelled prints as a key, which is a check nobody will
+       read. */
+    $diagnostics = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Service/DiagnosticsService.php'));
+
+    $r->assert(strpos($diagnostics, 'BadgeIntegrityRepository') !== false,
+        'the diagnostics screen runs them');
+
+    foreach ([
+        'badge_assignment_orphan_product',
+        'badge_assignment_orphan_cooperative',
+        'badge_assignment_orphan_category',
+        'badge_assignment_unknown_entity_type',
+        'badge_assignment_outside_scope',
+        'badge_active_without_any_name',
+        'badge_translation_orphan',
+        'badge_attestation_orphan',
+        'badge_attestation_on_description',
+        'badge_live_attestation_duplicated',
+    ] as $key) {
+        $r->assert(substr_count($diagnostics, "'" . $key . "'") >= 1,
+            $key . ' is named in words for whoever reads the screen');
+    }
 });exit($r->summary());

@@ -960,6 +960,18 @@ class DiagnosticsService
             'order_context_transport_not_post' => 'Order contexts not bound through the POST transport',
             'prevalidation_hook_unavailable' => 'Quick Order exposes no pre-validation hook',
             'front_office_beyond_contract_block' => 'Front-office output beyond the contract block',
+            /* BADGE-1 — what a badge points at, and whether it still exists. */
+            'badge_assignment_orphan_product' => 'Badges assigned to a product that is no longer in the catalogue',
+            'badge_assignment_orphan_cooperative' => 'Badges assigned to a cooperative that no longer exists',
+            'badge_assignment_orphan_category' => 'Badges assigned to a category that no longer exists',
+            'badge_assignment_unknown_entity_type' => 'Badge assignments naming a kind of thing this module does not define',
+            'badge_assignment_outside_scope' => 'Badges sitting on a kind of thing their own scope excludes',
+            'badge_active_without_any_name' => 'Active badges nobody has named in any language',
+            'badge_translation_orphan' => 'Badge names whose badge is missing',
+            'badge_attestation_orphan' => 'Verifications whose assignment is gone',
+            'badge_attestation_on_description' => 'Verifications recorded against a descriptive badge',
+            'badge_live_attestation_duplicated' => 'More than one live verification on one assignment',
+            'badge_orphan_check_missing' => 'A kind of thing badges can sit on with no orphan check watching it',
             /* P9 — reservations and batch allocation. */
             /* P12 — money owed because goods left. */
             'settlement_period_invalid_dates' => 'Settlement periods whose start is not before their end',
@@ -1579,6 +1591,15 @@ class DiagnosticsService
            something entering the total that was never on it. */
         $quoteChecks = new \Twiza\Solidarity\Infrastructure\Persistence\PosQuoteIntegrityRepository();
         $checks = array_merge($checks, $quoteChecks->runAll());
+
+        /* BADGE-1. An assignment is a link table with no foreign key — on
+           purpose: a module that can block a catalogue deletion is a module
+           somebody uninstalls. These checks are what make that looseness
+           accountable. An orphan is a WARNING because it is litter rather
+           than damage; the four that mean a service was bypassed are
+           errors. */
+        $badgeChecks = new \Twiza\Solidarity\Infrastructure\Persistence\BadgeIntegrityRepository();
+        $checks = array_merge($checks, $badgeChecks->runAll());
 
         /* P17-D6.1 checks. An UNDECLARED mode is not a fault — every offer
            here is undeclared, deliberately — so none of these warn about

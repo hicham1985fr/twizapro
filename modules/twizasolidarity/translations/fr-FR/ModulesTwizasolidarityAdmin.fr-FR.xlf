@@ -11972,6 +11972,50 @@
         <source>A badge code is at most 48 characters.</source>
         <target>Un code de vignette fait au plus 48 caractères.</target>
       </trans-unit>
+      <trans-unit id="3d5a8491c73c5fbe83247ea3d6e43c577ca287ce" resname="Badges assigned to a product that is no longer in the catalogue">
+        <source>Badges assigned to a product that is no longer in the catalogue</source>
+        <target>Vignettes attribuées à un produit qui n&apos;est plus au catalogue</target>
+      </trans-unit>
+      <trans-unit id="9d190ad39f06eb4608fa73fed17b333cf9a3e89a" resname="Badges assigned to a cooperative that no longer exists">
+        <source>Badges assigned to a cooperative that no longer exists</source>
+        <target>Vignettes attribuées à une coopérative qui n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="1f61bf37e359e03dba3f86e9b65d394ea245f2f5" resname="Badges assigned to a category that no longer exists">
+        <source>Badges assigned to a category that no longer exists</source>
+        <target>Vignettes attribuées à une catégorie qui n&apos;existe plus</target>
+      </trans-unit>
+      <trans-unit id="47a1e6a4ef16210adeff82bb54573b3555a51799" resname="Badge assignments naming a kind of thing this module does not define">
+        <source>Badge assignments naming a kind of thing this module does not define</source>
+        <target>Attributions de vignettes désignant un type d&apos;objet que ce module ne définit pas</target>
+      </trans-unit>
+      <trans-unit id="457ee3f499062a22bd03d031925c2a7309b5a2de" resname="Badges sitting on a kind of thing their own scope excludes">
+        <source>Badges sitting on a kind of thing their own scope excludes</source>
+        <target>Vignettes posées sur un type d&apos;objet que leur propre portée exclut</target>
+      </trans-unit>
+      <trans-unit id="6817abccf493fd3d53f503cc539ceca8bcbdd9f5" resname="Active badges nobody has named in any language">
+        <source>Active badges nobody has named in any language</source>
+        <target>Vignettes actives que personne n&apos;a nommées dans aucune langue</target>
+      </trans-unit>
+      <trans-unit id="8eec77f88a6bcd80469424c27bac1ea4e0d84636" resname="Badge names whose badge is missing">
+        <source>Badge names whose badge is missing</source>
+        <target>Noms de vignettes dont la vignette est absente</target>
+      </trans-unit>
+      <trans-unit id="53d1cb7e1dc989c9db77833cb99ded9cb3a5e09f" resname="Verifications whose assignment is gone">
+        <source>Verifications whose assignment is gone</source>
+        <target>Vérifications dont l&apos;attribution a disparu</target>
+      </trans-unit>
+      <trans-unit id="75c46c647bba89fc223f816e798a7306c4d07628" resname="Verifications recorded against a descriptive badge">
+        <source>Verifications recorded against a descriptive badge</source>
+        <target>Vérifications consignées sur une vignette descriptive</target>
+      </trans-unit>
+      <trans-unit id="8f318ec2948d772771688279ae8b9088e8c3099c" resname="More than one live verification on one assignment">
+        <source>More than one live verification on one assignment</source>
+        <target>Plus d&apos;une vérification en vigueur sur une même attribution</target>
+      </trans-unit>
+      <trans-unit id="90344afc358c67ff267b5553059e8531508c53c6" resname="A kind of thing badges can sit on with no orphan check watching it">
+        <source>A kind of thing badges can sit on with no orphan check watching it</source>
+        <target>Un type d&apos;objet pouvant porter des vignettes qu&apos;aucun contrôle d&apos;orphelins ne surveille</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
