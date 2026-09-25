@@ -80,4 +80,26 @@ final class BadgeTone
     {
         return 'tw-badge--' . (self::isValid($tone) ? $tone : self::NEUTRAL);
     }
+
+    /**
+     * The modifier a badge may wear GIVEN whether anybody has published it.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  A PILL DOES NOT WEAR ITS COLOUR UNTIL IT IS REAL.               │
+     * │                                                                  │
+     * │  Customers only ever see published badges, so on the storefront  │
+     * │  the question never arises. The cooperative's own page shows the │
+     * │  waiting ones too — and the first version showed « تعاونية       │
+     * │  موثَّقة » in verified green beside the words « in waiting ». A    │
+     * │  screenshot of that pill is indistinguishable from a granted     │
+     * │  verification. The words were right and the colour was lying.    │
+     * │                                                                  │
+     * │  Neutral until published. The state beside it carries the        │
+     * │  meaning, as it must, because colour never does.                 │
+     * └──────────────────────────────────────────────────────────────────┘
+     */
+    public static function cssModifierWhen(string $tone, bool $published): string
+    {
+        return self::cssModifier($published ? $tone : self::NEUTRAL);
+    }
 }

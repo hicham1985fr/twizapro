@@ -32,6 +32,32 @@
   {l s='"Ready to supply today" counts your offers that could serve a customer right now. It is not a stock figure, and production capacity is never counted as stock.' d='Modules.Twizasolidarity.Shop'}
 </p>
 
+{* ─────────────── What TWIZA says about you ───────────────
+ *
+ * Read-only, and complete: the claims nobody has verified yet are here too,
+ * named as waiting. Hiding them would mean the only honest answer to « why
+ * is my badge not on my page » lived in an employee's screen.
+ *
+ * There is no button, and the paragraph says why rather than leaving the
+ * absence to be read as a feature somebody forgot. *}
+{if $ts_view.badges.loaded && $ts_view.badges.total > 0}
+  <div class="ts-space__note">
+    <h3 class="ts-space__note-title">{l s='What TWIZA says about your cooperative' d='Modules.Twizasolidarity.Shop'}</h3>
+    <ul class="ts-space__badgelist">
+      {foreach from=$ts_view.badges.rows item="tsb"}
+        <li class="ts-space__badgerow">
+          <span class="tw-badge {$tsb.tone_class|escape:'html':'UTF-8'} {$tsb.pending_class|escape:'html':'UTF-8'}">{$tsb.name|escape:'html':'UTF-8'}</span>
+          <span class="ts-space__badgestate{if $tsb.published} is-ok{/if}">{$ts_badge_states[$tsb.status]|escape:'html':'UTF-8'}</span>
+          {if $tsb.description}<span class="ts-space__badgedesc">{$tsb.description|escape:'html':'UTF-8'}</span>{/if}
+        </li>
+      {/foreach}
+    </ul>
+    <p class="ts-space__footnote">
+      {l s='These are set by TWIZA. A badge that makes a claim is only shown to customers once TWIZA has verified it and recorded what that verification rests on — ask your TWIZA contact.' d='Modules.Twizasolidarity.Shop'}
+    </p>
+  </div>
+{/if}
+
 <div class="ts-space__note ts-space__note--muted">
   <h3 class="ts-space__note-title">{l s='What you can do here' d='Modules.Twizasolidarity.Shop'}</h3>
   <p>{l s='Everything else is arranged with your TWIZA contact.' d='Modules.Twizasolidarity.Shop'}</p>

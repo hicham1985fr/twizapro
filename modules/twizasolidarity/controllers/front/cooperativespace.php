@@ -544,6 +544,12 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         $this->context->smarty->assign([
             'ts_granted' => true,
 
+            /* BADGE-1. The five states a badge can be in, translated once
+               here rather than branched on in a template. The KEY is stored
+               data and is never translated; only what a person reads is. */
+            'ts_badge_states' => $this->translatedStates(),
+
+
             /* ── THE CSRF TOKEN AND THE FORM TARGET ──────────────────────
 
                Both were referenced by the SSP revision and proposal forms
@@ -587,6 +593,26 @@ class TwizasolidarityCooperativespaceModuleFrontController extends ModuleFrontCo
         ]);
 
         $this->setTemplate('module:twizasolidarity/views/templates/front/cooperativespace.tpl');
+    }
+
+    /**
+     * The badge states an operator reads, put through the SHOP translator.
+     *
+     * `tShop()` and not `t()`: these are read by a cooperative, and a
+     * visitor-facing string resolved against the admin catalogue falls back
+     * to English on an Arabic page.
+     *
+     * @return array<string, string>
+     */
+    private function translatedStates(): array
+    {
+        $out = [];
+
+        foreach (\Twiza\Solidarity\Domain\Badge\BadgePublication::labels() as $key => $label) {
+            $out[$key] = $this->module->tShop($label);
+        }
+
+        return $out;
     }
 
     /**

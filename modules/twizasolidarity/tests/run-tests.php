@@ -42621,4 +42621,123 @@ function (TestRunner $r) use ($moduleDir) {
         'the cache lives for one request');
     $r->assert(strpos($display, 'public static function forget()') !== false,
         'and can be dropped by a probe that writes and reads back');
+});$r->test('964. A cooperative sees its badges, including the ones nobody has verified',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  IT READS. THERE IS NO WRITE PATH FROM HERE, AND NONE TO ADD.    │
+       │                                                                  │
+       │  A cooperative that could publish « تعاونية موثَّقة » about itself │
+       │  would be certifying itself, and the word would then mean        │
+       │  nothing on any page of this shop. The prevention is not a check │
+       │  somebody could forget: `BadgeAttestationService` takes an       │
+       │  EMPLOYEE id, and the space has no route to it at all.           │
+       │                                                                  │
+       │  So the cooperative SEES — including what is waiting, because    │
+       │  otherwise the only honest answer to « why is my badge not on    │
+       │  my page » lives in an employee's screen — and asks a person.    │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $tone = 'Twiza\\Solidarity\\Domain\\Badge\\BadgeTone';
+
+    /* ── 1. THE COLOUR DOES NOT ARRIVE BEFORE THE DECISION ─────────────
+       Customers only ever see published badges, so this question never
+       arises on the storefront. The cooperative's own page shows the
+       waiting ones too, and the first version drew « تعاونية موثَّقة » in
+       verified green beside the words « waiting for verification ». A
+       screenshot of that pill is a granted verification. */
+    $r->assertSame('tw-badge--verified',
+        $tone::cssModifierWhen($tone::VERIFIED, true),
+        'a published badge wears its own tone');
+    $r->assertSame('tw-badge--neutral',
+        $tone::cssModifierWhen($tone::VERIFIED, false),
+        'and one nobody has published wears none of it');
+
+    foreach ($tone::all() as $value) {
+        $r->assertSame('tw-badge--neutral', $tone::cssModifierWhen($value, false),
+            $value . ' is neutral until it is real');
+        $r->assertSame($tone::cssModifier($value), $tone::cssModifierWhen($value, true),
+            'and is itself once it is');
+    }
+
+    /* ── 2. THE SPACE READS, AND CANNOT WRITE ──────────────────────────*/
+    $readModel = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Application/Access/CooperativeSpaceReadModel.php'));
+    $controller = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/controllers/front/cooperativespace.php'));
+
+    $r->assert(strlen($readModel) > 20000, 'the read model was actually read');
+    $r->assert(strlen($controller) > 8000, 'and the space controller');
+
+    foreach ([$readModel, $controller] as $index => $source) {
+        $where = $index === 0 ? 'the read model' : 'the space controller';
+
+        /* The CLASS NAMES, not method names. `->withdraw(` was tried
+           first and matched the cooperative withdrawing its own offer
+           revision — a different feature it is entitled to — and
+           `->assign(` matched Smarty. The three services are the precise
+           gate: there is no way to approve or withdraw an attestation
+           without `BadgeAttestationService`, and no way to create or
+           remove an assignment without the other two.
+
+           `BadgeRepository` is banned as well, so the space cannot go
+           around the display service and read raw rows — which is how a
+           surface ends up with its own opinion of what is published. */
+        foreach ([
+            'BadgeAttestationService', 'BadgeAssignmentService',
+            'BadgeCatalogueService', 'BadgeRepository',
+        ] as $needle) {
+            $r->assert(strpos($source, $needle) === false,
+                $where . ' has no way to reach ' . $needle);
+        }
+    }
+
+    $r->assert(strpos($readModel, 'BadgeDisplayService') !== false,
+        'it reads through the display service');
+    $r->assert(strpos($readModel, 'statusOn(') !== false,
+        'and asks for the STATE, so a waiting claim is visible rather than absent');
+
+    /* ── 3. ONE QUERY FOR A PAGE OF OFFERS ─────────────────────────────
+       This page was rewritten once already because it cost 83 queries a
+       load. Reading a badge inside the row loop would have put 25 back. */
+    /* THE CALL SITE, not the method. Asserting the method exists let a
+       mutation delete the only call to it and still pass — the code then
+       compiled, the guard was green, and no offer row showed a badge. */
+    $r->assert(strpos($readModel, '$this->withProductBadges($lines, $rows, $idLang)') !== false,
+        'product badges are attached to the page, not to each row');
+    $r->assertSame(2, substr_count($readModel, 'withProductBadges'),
+        'declared once and called once');
+
+    /* And not from inside the row loop, which is where 25 queries would
+       come from on a page that was rewritten to stop costing 83. */
+    $loopAt = strpos($readModel, 'foreach ($rows as $row) {');
+    $r->assert($loopAt !== false, 'the offer row loop was found');
+
+    $afterLoop = strpos($readModel, '$pending = 0;', $loopAt);
+    $r->assert($afterLoop !== false, 'and so was its end');
+    $r->assert(stripos(substr($readModel, $loopAt, $afterLoop - $loopAt), 'badge') === false,
+        'and it reads no badge inside the loop');
+    $r->assert(strpos($readModel, 'forEntities(') !== false,
+        'in one batched call');
+    $r->assert(strpos($readModel, '->forEntity(') === false,
+        'and never one product at a time');
+
+    /* ── 4. THE STATE IS A WORD, NOT A COLOUR ──────────────────────────*/
+    $overview = strip_smarty_comments((string) file_get_contents(
+        $moduleDir . '/views/templates/front/space/overview.tpl'));
+
+    $r->assert(strpos($overview, 'ts_badge_states') !== false,
+        'the overview prints the state in words');
+    $r->assert(strpos($overview, 'pending_class') !== false,
+        'and marks a waiting pill so it differs in greyscale too');
+    $r->assert(strpos($controller, 'ts_badge_states') !== false,
+        'and those words came through the translator');
+    $r->assert(strpos($controller, 'tShop(') !== false,
+        'the SHOP one — a visitor string on the admin catalogue falls back to English');
+
+    /* ── 5. AND IT SAYS WHOSE DECISION IT IS ───────────────────────────
+       A read-only panel with no explanation reads as one whose buttons
+       have not been built yet. */
+    $r->assert(stripos($overview, 'TWIZA') !== false,
+        'the panel names who sets these');
+    $r->assert(strpos($readModel, "'read_only' => true") !== false,
+        'and says so in the view it hands over');
 });exit($r->summary());

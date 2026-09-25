@@ -1051,6 +1051,38 @@
         <source>This kiosk cannot serve this screen.</source>
         <target>Ce kiosque ne peut pas servir cet écran.</target>
       </trans-unit>
+      <trans-unit id="a3f7504485d98444fefb115f76731ec7fd597398" resname="What TWIZA says about your cooperative">
+        <source>What TWIZA says about your cooperative</source>
+        <target>Ce que TWIZA dit de votre coopérative</target>
+      </trans-unit>
+      <trans-unit id="3f3731029a7a2899f239c7020094ee2ccd835472" resname="These are set by TWIZA. A badge that makes a claim is only shown to customers once TWIZA has verified it and recorded what that verification rests on — ask your TWIZA contact.">
+        <source>These are set by TWIZA. A badge that makes a claim is only shown to customers once TWIZA has verified it and recorded what that verification rests on — ask your TWIZA contact.</source>
+        <target>Elles sont définies par TWIZA. Une vignette qui affirme quelque chose n&apos;est montrée aux clients qu&apos;une fois vérifiée par TWIZA, avec la consignation de ce sur quoi repose cette vérification — adressez-vous à votre contact TWIZA.</target>
+      </trans-unit>
+      <trans-unit id="2d4d3d21429b1c544a37cbe2e2f6226eed7944da" resname="What TWIZA says about this product">
+        <source>What TWIZA says about this product</source>
+        <target>Ce que TWIZA dit de ce produit</target>
+      </trans-unit>
+      <trans-unit id="89b5cb2082081bde8afd551bbef02d1b50a07d9d" resname="Visible to customers">
+        <source>Visible to customers</source>
+        <target>Visible par les clients</target>
+      </trans-unit>
+      <trans-unit id="3241894c40ddbea20c5a2ad39e810e03de424728" resname="Waiting for verification">
+        <source>Waiting for verification</source>
+        <target>En attente de vérification</target>
+      </trans-unit>
+      <trans-unit id="7c02db552aa01e36f077cbea3eab4db0aa9e8d60" resname="Verification withdrawn">
+        <source>Verification withdrawn</source>
+        <target>Vérification retirée</target>
+      </trans-unit>
+      <trans-unit id="f08605a1639da1e426ca505efff4e647e37c1608" resname="Verification expired">
+        <source>Verification expired</source>
+        <target>Vérification expirée</target>
+      </trans-unit>
+      <trans-unit id="f2c6cb5ff9ffe9aed46d65eeb906ec0c1a502549" resname="Badge switched off">
+        <source>Badge switched off</source>
+        <target>Vignette désactivée</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

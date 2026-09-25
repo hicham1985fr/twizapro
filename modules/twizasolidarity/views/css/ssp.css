@@ -789,3 +789,50 @@
     transition: background-color .12s ease, border-color .12s ease;
   }
 }
+
+/* ── BADGE-1 · what TWIZA says, read-only ───────────────────────────────
+   The pill itself is `.tw-badge`, defined once in the theme and shared with
+   the storefront — so a cooperative sees the SAME object a customer sees,
+   and the two cannot drift into looking like different things.
+
+   What is added here is the state beside it, which exists only on this page:
+   a customer never sees « waiting for verification », and a cooperative must. */
+
+.ts-space__badgelist {
+  list-style: none;
+  margin: .75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: .6rem;
+}
+
+.ts-space__badgerow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem;
+}
+
+.ts-space__badgestate {
+  font-size: .82rem;
+  color: var(--ts-muted);
+}
+
+/* Not colour alone: the state is a WORD, and this only emphasises it. */
+.ts-space__badgestate.is-ok { color: var(--ts-accent); }
+
+.ts-space__badgedesc {
+  flex-basis: 100%;
+  color: var(--ts-muted);
+  font-size: .85rem;
+  line-height: 1.45;
+}
+
+/* A badge nobody has published yet. Dashed, so it differs from a real pill
+   even in greyscale and even to somebody who cannot see the difference
+   between two greys — the border is the signal, the word beside it is the
+   message, and the colour is neither. */
+.ts-space__badgerow .tw-badge--pending {
+  border-style: dashed;
+  opacity: .85;
+}

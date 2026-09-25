@@ -236,6 +236,19 @@ final class BadgeDisplayService
             $badge['status'] = (string) $row['status'];
             $badge['published'] = (bool) $row['published'];
 
+            /* ── A PILL DOES NOT WEAR ITS COLOUR UNTIL IT IS REAL ──
+               This is the ONE method that returns badges nobody has
+               published, and the first version returned them wearing their
+               own tone. « تعاونية موثَّقة » then sat in verified green beside
+               the words « in انتظار التحقّق », and a screenshot of that pill
+               is indistinguishable from a granted verification. The words
+               were right and the colour was lying.
+
+               Neutral until published, and the state beside it says why. */
+            $badge['tone_class'] = BadgeTone::cssModifierWhen(
+                (string) $row['display_tone'], $badge['published']);
+            $badge['pending_class'] = $badge['published'] ? '' : 'tw-badge--pending';
+
             $out[] = $badge;
         }
 

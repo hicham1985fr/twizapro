@@ -34,6 +34,8 @@ use Twiza\Solidarity\Domain\Access\CooperativeContext;
 use Twiza\Solidarity\Domain\Access\OwnedResource;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\OfferRevisionStatus;
+use Twiza\Solidarity\Application\Badge\BadgeDisplayService;
+use Twiza\Solidarity\Domain\Badge\BadgeEntityType;
 use Twiza\Solidarity\Domain\Offer\OfferRevisionValidator;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferTermsFingerprint;
@@ -160,6 +162,10 @@ final class CooperativeSpaceReadModel
                 + ['loaded' => false],
             'orders' => ['available' => true, 'open' => $openRequests, 'lines' => [],
                 'loaded' => false],
+            /* Unloaded here, loaded by the overview — the same shape
+               either way, so a template never finds a key missing on the
+               page that does not load it. */
+            'badges' => ['rows' => [], 'loaded' => false],
             'capabilities' => self::capabilities(),
         ];
 
@@ -178,6 +184,7 @@ final class CooperativeSpaceReadModel
                 $view['offers'] = $this->offerView(
                     $this->repository->offers($id, $idLang,
                         SpaceSection::PAGE_SIZE, SpaceSection::offsetFor($page)),
+                    $idLang,
                     $context
                 ) + ['loaded' => true];
 
@@ -206,6 +213,16 @@ final class CooperativeSpaceReadModel
                 break;
 
             case SpaceSection::OVERVIEW:
+                /* BADGE-1. What TWIZA says about this cooperative, read-only
+                   and complete — including the claims nobody has verified
+                   yet. « Assigned, waiting for verification » is a state a
+                   cooperative is entitled to see; hiding it would mean the
+                   only honest answer to « why is my badge not on my page »
+                   lived in an employee's screen. One query, paid for by the
+                   visitor who opened the overview. */
+                $view['badges'] = $this->badgeView($id, $idLang) + ['loaded' => true];
+                break;
+
             case SpaceSection::TEAM:
             default:
                 /* Both are entirely shell. Kept as named cases rather than
@@ -451,6 +468,49 @@ final class CooperativeSpaceReadModel
      *
      * @return array<string, mixed>
      */
+    /**
+     * What TWIZA says about this cooperative, exactly as it stands.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  IT READS. THERE IS NO WRITE PATH FROM HERE, AND NONE TO ADD.    │
+     * │                                                                  │
+     * │  Self-attestation is the failure the whole badge design is built │
+     * │  against: a cooperative that could publish « تعاونية موثَّقة »     │
+     * │  about itself would be certifying itself, and the word would     │
+     * │  mean nothing on any page of this shop. The prevention is not a  │
+     * │  check — it is that `BadgeAttestationService` takes an EMPLOYEE   │
+     * │  id and this space has no route to it at all.                    │
+     * │                                                                  │
+     * │  So the cooperative SEES, including what is waiting, and asks a  │
+     * │  person to act.                                                  │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * @return array<string, mixed>
+     */
+    private function badgeView(int $idCooperative, int $idLang): array
+    {
+        $rows = (new BadgeDisplayService())->statusOn(
+            BadgeEntityType::COOPERATIVE, $idCooperative, $idLang);
+
+        $published = 0;
+
+        foreach ($rows as $row) {
+            if (!empty($row['published'])) {
+                ++$published;
+            }
+        }
+
+        return [
+            'rows' => $rows,
+            'total' => count($rows),
+            'published' => $published,
+            /* Said out loud rather than implied by the absence of a button:
+               a read-only panel with no explanation reads as one whose
+               buttons have not been built yet. */
+            'read_only' => true,
+        ];
+    }
+
     private function identity(array $profile): array
     {
         $display = (string) ($profile['display_name'] ?? '');
@@ -474,7 +534,7 @@ final class CooperativeSpaceReadModel
      *
      * @return array<string, mixed>
      */
-    private function offerView(array $rows, ?CooperativeContext $context = null): array
+    private function offerView(array $rows, int $idLang, ?CooperativeContext $context = null): array
     {
         $byStatus = array_fill_keys(OfferStatus::all(), 0);
         $lines = [];
@@ -558,6 +618,13 @@ final class CooperativeSpaceReadModel
             }
         }
 
+        /* BADGE-1. What TWIZA says about the PRODUCTS this cooperative
+           supplies — one query for the whole page, not one per row.
+           Attached after the loop for exactly that reason: reading badges
+           inside it would be twenty-five queries on a page that was
+           rewritten to stop costing eighty-three. */
+        $lines = $this->withProductBadges($lines, $rows, $idLang);
+
         return [
             'total' => count($lines),
             'by_status' => $byStatus,
@@ -565,6 +632,58 @@ final class CooperativeSpaceReadModel
             'pending_revisions' => $pending,
             'lines' => $lines,
         ];
+    }
+
+    /**
+     * The badges on the products behind these offers, in one query.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  A PRODUCT BADGE IS NOT THIS COOPERATIVE'S PROPERTY EITHER.      │
+     * │                                                                  │
+     * │  « صناعة يدوية » on a jar is TWIZA's statement about the jar, and │
+     * │  a jar can be supplied by two cooperatives. So this shows the    │
+     * │  cooperative what is written on the products it supplies — which │
+     * │  is information it is entitled to — and claims nothing about who │
+     * │  earned it.                                                      │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * `$lines` and `$rows` are index-aligned by construction: the loop above
+     * appends one line per row and skips none.
+     *
+     * @param array<int, array<string, mixed>> $lines
+     * @param array<int, array<string, mixed>> $rows
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function withProductBadges(array $lines, array $rows, int $idLang): array
+    {
+        $ids = [];
+
+        foreach ($rows as $row) {
+            $id = (int) ($row['id_product'] ?? 0);
+
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        if ($ids === []) {
+            foreach ($lines as $index => $line) {
+                $lines[$index]['badges'] = [];
+            }
+
+            return $lines;
+        }
+
+        $display = new BadgeDisplayService();
+        $byProduct = $display->forEntities(BadgeEntityType::PRODUCT, $ids, $idLang);
+
+        foreach ($lines as $index => $line) {
+            $idProduct = (int) ($rows[$index]['id_product'] ?? 0);
+            $lines[$index]['badges'] = $byProduct[$idProduct] ?? [];
+        }
+
+        return $lines;
     }
 
     /**

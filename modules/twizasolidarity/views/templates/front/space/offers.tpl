@@ -46,6 +46,13 @@
               {else}
                 {$line.product_name|escape:'html':'UTF-8'}
               {/if}
+              {* BADGE-1. What TWIZA says about the PRODUCT, not about this
+                 cooperative — a product here can be supplied by two, and the
+                 badge belongs to the jar. Only what a customer actually sees
+                 is shown, so this row and the storefront never disagree. *}
+              {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
+                       badges=$line.badges|default:[]
+                       label={l s='What TWIZA says about this product' d='Modules.Twizasolidarity.Shop'}}
             </td>
             <td data-label="{l s='Your price' d='Modules.Twizasolidarity.Shop'}">
               {$line.purchase_price|string_format:"%.2f"} {$line.currency|escape:'html':'UTF-8'}
