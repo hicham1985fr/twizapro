@@ -424,7 +424,14 @@ final class StockIntegrityRepository
            administrative opening (P5.5) or a committed receipt (P6). Before P6
            this check knew only the first, so every received batch would have
            been flagged forever (ADR-078). */
-        $origins = '\'' . pSQL(MovementType::OPENING_IN) . '\',\'' . pSQL(MovementType::RECEIPT_IN) . '\'';
+        /* Read off the domain, not spelt here. This was `OPENING_IN` and
+           `RECEIPT_IN`, and a committed customer return — which mints a
+           batch of its own — was therefore « open without an opening ».
+           An ERROR, on correct work, on the first return this module ever
+           committed. */
+        $origins = implode(',', array_map(static function (string $type): string {
+            return '\'' . pSQL($type) . '\'';
+        }, MovementType::batchOpening()));
 
         /* reference_type → the only actor_type allowed to declare it. */
         $mismatch = [];

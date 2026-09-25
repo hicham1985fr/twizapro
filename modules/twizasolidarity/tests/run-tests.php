@@ -41727,4 +41727,89 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(strpos($settlementSource, "'60.000000'") !== false,
         'and the recorded amount is a decimal string at scale 6');
+});$r->test('957. A returned unit opens a batch, and a credit needs a physical event',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  A BATCH STARTS THREE WAYS, AND THE CHECK KNEW TWO.              │
+       │                                                                  │
+       │  `CustomerReturnCommitService` mints a batch of its own for what │
+       │  comes back — rightly: a returned unit is not the one that left, │
+       │  it has been somewhere else and may be sellable, quarantined or  │
+       │  damaged, and putting it back in its original batch would erase  │
+       │  that. `stock_batch_open_without_opening` listed `opening_in`    │
+       │  and `receipt_in` and raised an ERROR on the first return this   │
+       │  module ever committed. P13 was written after the check, and     │
+       │  nothing had exercised it until a demo did.                      │
+       │                                                                  │
+       │  The ledger DID say how that batch started. The check did not    │
+       │  know the word.                                                  │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $type = 'Twiza\\Solidarity\\Domain\\Stock\\MovementType';
+
+    /* ── 1. THE RULE IS NAMED IN THE DOMAIN ──────────────────────────
+       Not spelt into an integrity query, where it drifted for two phases. */
+    $r->assert(method_exists($type, 'batchOpening'),
+        'the domain says which movements may start a batch');
+
+    $opening = $type::batchOpening();
+
+    foreach ([$type::OPENING_IN, $type::RECEIPT_IN] as $expected) {
+        $r->assert(in_array($expected, $opening, true),
+            $expected . ' still opens a batch');
+    }
+
+    /* ── 2. AND EVERY RETURN DISPOSITION IS ONE ──────────────────────
+       Derived from `returnTypes()`, so a fourth disposition added later is
+       an opening without anybody remembering to say so. */
+    foreach ($type::returnTypes() as $returnType) {
+        $r->assert(in_array($returnType, $opening, true),
+            $returnType . ' opens the batch a return mints');
+    }
+
+    $r->assertSame(count($type::returnTypes()) + 2, count($opening),
+        'and nothing else was quietly added: ' . implode(', ', $opening));
+
+    /* ── 3. THE CHECK READS IT RATHER THAN REPEATING IT ──────────────*/
+    $integrity = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/StockIntegrityRepository.php');
+
+    $r->assert(strpos($integrity, 'MovementType::batchOpening()') !== false,
+        'the integrity check asks the domain');
+    $r->assert(strpos($integrity, "pSQL(MovementType::RECEIPT_IN) . '\\''") === false,
+        'and no longer spells the list itself');
+
+    /* ── 4. A CREDIT IS PERMITTED BY A PHYSICAL EVENT, NOT BY A WISH ─
+       `permitFinancialReversal()` asks for a committed return or an
+       approved cancellation and nothing else. The demo passed 0 for the
+       return movement and was told `no_committed_return_or_approved_
+       cancellation`, which is the correct reply to « credit this because
+       I say so ». */
+    $step = (string) file_get_contents($moduleDir . '/src/Demo/Step/ReturnStep.php');
+
+    $r->assert(strpos($step, '$this->returnMovementId()') !== false,
+        'the demo names the movement its return wrote');
+    $r->assert(strpos($step, "reference_type` = \\'customer_return\\'") !== false,
+        'and finds it in the ledger rather than remembering it');
+
+    /* ── 5. AND THE STAGES ARE WALKED IN ORDER ───────────────────────
+       Position, not presence: a credit raised before the goods are back is
+       exactly what the policy exists to refuse. */
+    $received = strpos($step, '$this->returns->receive(');
+    $committed = strpos($step, '$this->commits->commit(');
+    $credited = strpos($step, '$this->reversals->create(');
+
+    $r->assert($received !== false && $committed !== false && $credited !== false,
+        'all three stages are present');
+    $r->assert($received < $committed && $committed < $credited,
+        'goods in, then the ledger, then the credit — in that order');
+
+    /* ── 6. AND THE REVERSAL VOCABULARY IS THE REVERSAL'S OWN ────────
+       A returning jar is not « accepted »; it is RESTOCKED SELLABLE, or
+       quarantined, or damaged, or refused. Receiving asks « is this
+       sound »; a return asks « where does it go now ». The two enums look
+       alike and the service refused the wrong one by name. */
+    $r->assert(strpos($step, 'Domain\\Reversal\\InspectionDecision') !== false,
+        'the demo inspects with the reversal decisions');
+    $r->assert(strpos($step, 'Domain\\Receiving\\InspectionDecision') === false,
+        'and not with receiving\'s, which mean something else');
 });exit($r->summary());

@@ -179,6 +179,35 @@ final class MovementType
      *
      * @return string[]
      */
+    /**
+     * The movement types that may be the FIRST thing in a batch.
+     *
+     * ┌──────────────────────────────────────────────────────────────────┐
+     * │  A BATCH STARTS THREE WAYS, NOT TWO.                             │
+     * │                                                                  │
+     * │  Stock is opened, or received from a cooperative, or HANDED BACK │
+     * │  BY A CUSTOMER — and the third mints a batch of its own, because │
+     * │  a returned unit is not the one that left: it has been somewhere │
+     * │  else, it may be sellable or quarantined or damaged, and putting │
+     * │  it back into its original batch would erase that.               │
+     * │                                                                  │
+     * │  `stock_batch_open_without_opening` listed only the first two    │
+     * │  and raised an ERROR on the first return this module ever        │
+     * │  committed — P13 was written after the check and nothing had     │
+     * │  exercised it until a demo did. The ledger DID say how that      │
+     * │  batch started; the check did not know the word.                 │
+     * └──────────────────────────────────────────────────────────────────┘
+     *
+     * Derived from `returnTypes()` rather than listed, so a fourth return
+     * disposition added later is an opening here without anybody
+     * remembering to say so.
+     *
+     * @return string[]
+     */
+    public static function batchOpening(): array
+    {
+        return array_merge([self::OPENING_IN, self::RECEIPT_IN], self::returnTypes());
+    }
     public static function returnTypes(): array
     {
         return [self::CUSTOMER_RETURN_IN, self::RETURN_QUARANTINE_IN, self::RETURN_DAMAGED_IN];
