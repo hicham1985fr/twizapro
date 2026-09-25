@@ -41812,4 +41812,113 @@ function (TestRunner $r) use ($moduleDir) {
         'the demo inspects with the reversal decisions');
     $r->assert(strpos($step, 'Domain\\Receiving\\InspectionDecision') === false,
         'and not with receiving\'s, which mean something else');
+});$r->test('958. The demo asks the shelf what it is short of, and never answers for it',
+function (TestRunner $r) use ($moduleDir) {
+    /* ┌──────────────────────────────────────────────────────────────────┐
+       │  AN ABANDONED SHIPMENT IS NOT HARMLESS. IT IS PROMISED SUPPLY.   │
+       │                                                                  │
+       │  Two shipments were left `arrived` with cancelled sessions after │
+       │  an operation-key mistake, and documented as harmless residue —  │
+       │  a cancelled session is a legitimate state, after all. The        │
+       │  replenishment step proved otherwise: the need calculation       │
+       │  counted their 24 declared units as EXPECTED INBOUND, so a shelf │
+       │  holding 19 against a reorder point of 24 projected 43 and       │
+       │  suggested nothing.                                              │
+       │                                                                  │
+       │      before   sellable 19 · inbound 24 · projected 43 → 0        │
+       │      after    sellable 19 · inbound  0 · projected 19 → 29       │
+       │                                                                  │
+       │  « Harmless » and « nobody is looking at it » are not the same   │
+       │  sentence. A shipment that arrived and will never be received is │
+       │  promised supply that does not exist, and that is exactly what   │
+       │  makes an empty shelf look full.                                 │
+       └──────────────────────────────────────────────────────────────────┘ */
+    $class = 'Twiza\\Solidarity\\Demo\\Step\\ReplenishmentStep';
+
+    $r->assert(class_exists($class), 'the replenishment step exists');
+
+    $source = (string) file_get_contents($moduleDir . '/src/Demo/Step/ReplenishmentStep.php');
+
+    /* ── 1. THE NEED IS CALCULATED, NEVER TYPED ──────────────────────
+       A demo that wrote a suggested quantity would be demonstrating its
+       own arithmetic. */
+    $r->assert(strpos($source, '$this->needs->calculateAndRecord(') !== false,
+        'the shortfall comes from the need service');
+    $r->assert(strpos($source, "'suggested_quantity' =>") === false,
+        'and the step never writes one itself');
+
+    /* ── 2. THE SUPPLIER IS THE MODULE'S RANKING, NOT A HARD-CODED ID ─
+       Choosing a supplier for a replenishment demand is decision R4 and
+       is explicitly OPEN. The module will not make it; the demo must, and
+       it does so with `OfferSelectionPolicy::rank()` rather than an id
+       somebody typed. `recommend()` says `is_decision => false` in its own
+       return value, and taking its first candidate is therefore the DEMO's
+       decision — recorded as such. */
+    $r->assert(strpos($source, 'ReplenishmentOfferSelectionService') !== false,
+        'the supplier is recommended by the module');
+    $r->assert(strpos($source, '->recommend(') !== false,
+        'and asked for, not assumed');
+    /* TRACED END TO END, not sniffed for a literal. A first version
+       looked for a number next to the KEY name, and a mutation that
+       assigned `$idOffer = 2610` a few lines earlier walked past it —
+       the id was hard-coded somewhere the pattern was not looking. What
+       matters is that the value the line carries came from the
+       recommendation. */
+    $r->assert(strpos($source, "'id_ts_cooperative_product_offer' => \$idOffer") !== false,
+        'the line carries whatever the recommendation returned');
+    $r->assert(strpos($source, '$idOffer = $this->recommendedOffer(') !== false,
+        'and that is where the value comes from');
+    $r->assert(preg_match('/\$idOffer\s*=\s*\d/', $source) !== 1,
+        'no offer id is assigned as a literal');
+
+    /* ── 3. APPROVAL IS NEVER FORCED ─────────────────────────────────
+       `approve()` takes `overrideZeroNeed`. Passing true would let the demo
+       approve a request for a shelf that is not short — which is the one
+       thing this screen exists to prevent. */
+    /* THE CALL, NOT THE WORD. A first version banned the string
+       `overrideZeroNeed` and failed on the step's own COMMENT explaining
+       that it stays false — the explanation of a rule is not a breach of
+       it. What matters is the third argument. */
+    $r->assert(preg_match('/->approve\([^)]*,\s*true/', $source) !== 1,
+        'the demo never overrides a zero need');
+
+    /* ── 4. A DRAFT THAT CANNOT BE APPROVED IS WITHDRAWN, NOT LEFT ───
+       `createDraft()` is idempotent on its payload, so a draft raised
+       before the step knew to name a supplier comes back unchanged for
+       ever and `approve()` refuses it for ever, for the right reason. */
+    /* THE CALL THAT RUNS, not any call. `cancel()` appears twice in this
+       step — once to withdraw a stuck draft and once because one demo
+       request is cancelled by design — so asserting « cancel is called
+       somewhere » is satisfied by the wrong one, and a mutation that
+       removed the withdrawal sailed past. */
+    $r->assert(strpos($source, 'foreach ($this->unapprovableDrafts() as $idStuck)') !== false,
+        'the step walks the drafts it can never approve');
+    $r->assert(strpos($source, '$this->requests->cancel($idStuck,') !== false,
+        'and withdraws each of THEM through the service');
+
+    /* ── 5. AND THE QUANTITY IS NOT REUSED ───────────────────────────
+       `payloadHash()` covers the point, the product and the QUANTITY, and
+       deliberately not the offer: re-typing the same list is not a new
+       request. So a quantity already raised at a point can never be
+       raised again, in any status — which is a rule, not an obstacle. */
+    $quantities = [];
+
+    foreach ($class::definitions() as $definition) {
+        $quantities[] = (int) $definition['quantity'];
+    }
+
+    $r->assertSame(count($quantities), count(array_unique($quantities)),
+        'no two demo requests share a quantity: ' . implode(', ', $quantities));
+
+    /* ── 6. AND ONE OF THEM IS WITHDRAWN ON PURPOSE ──────────────────
+       A screen where every request is alive cannot show what a withdrawn
+       one looks like. */
+    $outcomes = [];
+
+    foreach ($class::definitions() as $definition) {
+        $outcomes[] = (string) $definition['outcome'];
+    }
+
+    $r->assert(in_array('approved', $outcomes, true), 'one request is approved');
+    $r->assert(in_array('cancelled', $outcomes, true), 'and one is withdrawn');
 });exit($r->summary());

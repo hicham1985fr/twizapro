@@ -61,6 +61,7 @@ use Twiza\Solidarity\Demo\Step\AccountsStep;
 use Twiza\Solidarity\Demo\Step\CapabilitiesStep;
 use Twiza\Solidarity\Demo\Step\CooperativesStep;
 use Twiza\Solidarity\Demo\Step\OffersStep;
+use Twiza\Solidarity\Demo\Step\ReplenishmentStep;
 use Twiza\Solidarity\Demo\Step\ReturnStep;
 use Twiza\Solidarity\Demo\Step\SalesStep;
 use Twiza\Solidarity\Demo\Step\SettlementStep;
@@ -94,6 +95,7 @@ $steps = [
     new SalesStep(),
     new SettlementStep(),
     new ReturnStep(),
+    new ReplenishmentStep(),
 ];
 
 /* ── the modes that are not seeding ───────────────────────────────────────── */
