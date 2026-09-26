@@ -1,0 +1,3155 @@
+{
+    "1240": {
+        "Matière": "Cuivre",
+        "Style": "Traditionnel",
+        "Type": "Gourde"
+    },
+    "1242": {
+        "Matière": "Cuivre",
+        "Type": "Bracelet"
+    },
+    "1244": {
+        "Technique": "Tissé à la main",
+        "Origine": "Boujaad",
+        "Type": "Tapis"
+    },
+    "1245": {
+        "Matière": "Laine",
+        "Technique": "Tissé",
+        "Origine": "Khémisset",
+        "Style": "Traditionnel",
+        "Type": "Tapis"
+    },
+    "1248": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Théière"
+    },
+    "1249": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Style": "Traditionnel",
+        "Type": "Théière"
+    },
+    "1250": {
+        "Matière": "Textile recyclé",
+        "Technique": "Tissé à la main",
+        "Type": "Boucherouite"
+    },
+    "1251": {
+        "Technique": "Tissé à la main",
+        "Origine": "Azilal",
+        "Type": "Tapis"
+    },
+    "1252": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Style": "Traditionnel",
+        "Type": "Gourde"
+    },
+    "1253": {
+        "Matière": "Cuivre",
+        "Type": "Bracelet"
+    },
+    "1254": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Mug"
+    },
+    "1255": {
+        "Matière": "Cuivre",
+        "Style": "Traditionnel",
+        "Type": "Bracelet"
+    },
+    "1256": {
+        "Matière": "Laine",
+        "Technique": "Tissé à la main",
+        "Origine": "Beni Ouarain",
+        "Type": "Tapis"
+    },
+    "1257": {
+        "Matière": "Laine",
+        "Technique": "Tissé à la main",
+        "Origine": "Taznakht",
+        "Type": "Tapis"
+    },
+    "1258": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Coffret"
+    },
+    "1260": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Gobelet"
+    },
+    "1261": {
+        "Style": "Traditionnel",
+        "Type": "Tapis"
+    },
+    "1262": {
+        "Type": "Tapis"
+    },
+    "1263": {
+        "Type": "Tapis"
+    },
+    "1264": {
+        "Style": "Contemporain",
+        "Type": "Tapis"
+    },
+    "1265": {
+        "Type": "Tapis"
+    },
+    "1266": {
+        "Type": "Tapis"
+    },
+    "1267": {
+        "Type": "Tapis"
+    },
+    "1281": {
+        "Type": "Crème"
+    },
+    "1282": {
+        "Type": "Sérum"
+    },
+    "1283": {
+        "Type": "Eau florale"
+    },
+    "1284": {
+        "Type": "Eau florale"
+    },
+    "1285": {
+        "Type": "Épices"
+    },
+    "1286": {
+        "Type": "Huile"
+    },
+    "1287": {
+        "Type": "Huile"
+    },
+    "1288": {
+        "Style": "Traditionnel",
+        "Type": "Plantes séchées"
+    },
+    "1289": {
+        "Type": "Couscous"
+    },
+    "1290": {
+        "Type": "Couscous"
+    },
+    "1291": {
+        "Type": "Eau florale"
+    },
+    "1292": {
+        "Type": "Thé"
+    },
+    "1293": {
+        "Type": "Plantes séchées"
+    },
+    "1294": {
+        "Type": "Dattes"
+    },
+    "1295": {
+        "Type": "Épices"
+    },
+    "1296": {
+        "Type": "Henné"
+    },
+    "1297": {
+        "Type": "Couscous"
+    },
+    "1298": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1299": {
+        "Matière": "Argent",
+        "Type": "Chaîne"
+    },
+    "1300": {
+        "Matière": "Argent",
+        "Type": "Chaîne"
+    },
+    "1301": {
+        "Matière": "Argent",
+        "Type": "Chaîne"
+    },
+    "1302": {
+        "Technique": "Tissé à la main",
+        "Type": "Tapis"
+    },
+    "1303": {
+        "Technique": "Tissé à la main",
+        "Type": "Tapis"
+    },
+    "1304": {
+        "Type": "Épices"
+    },
+    "1307": {
+        "Type": "Plantes séchées"
+    },
+    "1308": {
+        "Type": "Poudre"
+    },
+    "1309": {
+        "Type": "Couscous"
+    },
+    "1310": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1311": {
+        "Type": "Couscous"
+    },
+    "1312": {
+        "Type": "Dattes"
+    },
+    "1313": {
+        "Type": "Eau florale"
+    },
+    "1314": {
+        "Type": "Eau florale"
+    },
+    "1315": {
+        "Type": "Eau florale"
+    },
+    "1316": {
+        "Type": "Épices"
+    },
+    "1319": {
+        "Type": "Miel"
+    },
+    "1320": {
+        "Type": "Eau florale"
+    },
+    "1321": {
+        "Type": "Plantes séchées"
+    },
+    "1322": {
+        "Type": "Plantes séchées"
+    },
+    "1323": {
+        "Type": "Crème"
+    },
+    "1324": {
+        "Type": "Crème"
+    },
+    "1325": {
+        "Type": "Crème"
+    },
+    "1326": {
+        "Type": "Eau florale"
+    },
+    "1327": {
+        "Type": "Eau florale"
+    },
+    "1328": {
+        "Type": "Eau florale"
+    },
+    "1329": {
+        "Type": "Eau florale"
+    },
+    "1330": {
+        "Type": "Eau florale"
+    },
+    "1331": {
+        "Type": "Eau florale"
+    },
+    "1332": {
+        "Type": "Épices"
+    },
+    "1333": {
+        "Type": "Épices"
+    },
+    "1334": {
+        "Type": "Henné"
+    },
+    "1335": {
+        "Type": "Épices"
+    },
+    "1336": {
+        "Type": "Plantes séchées"
+    },
+    "1337": {
+        "Type": "Eau florale"
+    },
+    "1338": {
+        "Type": "Café"
+    },
+    "1339": {
+        "Type": "Eau florale"
+    },
+    "1340": {
+        "Style": "Traditionnel",
+        "Type": "Eau florale"
+    },
+    "1341": {
+        "Matière": "Verre",
+        "Style": "Traditionnel",
+        "Type": "Eau florale"
+    },
+    "1342": {
+        "Type": "Eau florale"
+    },
+    "1343": {
+        "Type": "Eau florale"
+    },
+    "1344": {
+        "Type": "Thé"
+    },
+    "1345": {
+        "Type": "Crème"
+    },
+    "1346": {
+        "Type": "Huile"
+    },
+    "1347": {
+        "Type": "Huile"
+    },
+    "1348": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1349": {
+        "Type": "Caftan"
+    },
+    "1350": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1351": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1352": {
+        "Style": "Traditionnel",
+        "Type": "Qamis"
+    },
+    "1353": {
+        "Style": "Traditionnel",
+        "Type": "Qamis"
+    },
+    "1354": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1355": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1356": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1357": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1358": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1359": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1360": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1361": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1362": {
+        "Type": "Robe"
+    },
+    "1363": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1364": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Robe"
+    },
+    "1365": {
+        "Style": "Traditionnel",
+        "Type": "Robe"
+    },
+    "1366": {
+        "Type": "Tissu"
+    },
+    "1367": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1368": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1369": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1370": {
+        "Style": "Traditionnel",
+        "Type": "Robe"
+    },
+    "1371": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1372": {
+        "Type": "Djellaba"
+    },
+    "1373": {
+        "Type": "Djellaba"
+    },
+    "1374": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1375": {
+        "Matière": "Coton",
+        "Technique": "Tissé",
+        "Type": "Couverture"
+    },
+    "1376": {
+        "Style": "Traditionnel"
+    },
+    "1377": {
+        "Type": "Shampoing"
+    },
+    "1378": {
+        "Matière": "Terre cuite",
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1379": {
+        "Type": "Parfum"
+    },
+    "1380": {
+        "Type": "Savon"
+    },
+    "1381": {
+        "Type": "Épices"
+    },
+    "1382": {
+        "Type": "Épices"
+    },
+    "1383": {
+        "Type": "Shampoing"
+    },
+    "1384": {
+        "Type": "Shampoing"
+    },
+    "1385": {
+        "Type": "Shampoing"
+    },
+    "1386": {
+        "Type": "Shampoing"
+    },
+    "1387": {
+        "Type": "Huile"
+    },
+    "1388": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1389": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1390": {
+        "Type": "Djellaba"
+    },
+    "1391": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1392": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Gandoura"
+    },
+    "1393": {
+        "Type": "Babouche"
+    },
+    "1394": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1395": {
+        "Technique": "Fait main",
+        "Type": "Nappe"
+    },
+    "1396": {
+        "Matière": "Laine",
+        "Technique": "Tissé à la main",
+        "Style": "Vintage",
+        "Type": "Tapis"
+    },
+    "1397": {
+        "Matière": "Laine",
+        "Style": "Vintage",
+        "Type": "Coussin"
+    },
+    "1398": {
+        "Matière": "Laine",
+        "Style": "Vintage",
+        "Type": "Coussin"
+    },
+    "1399": {
+        "Technique": "Brodé",
+        "Type": "Gandoura"
+    },
+    "1400": {
+        "Style": "Traditionnel",
+        "Type": "Hayk"
+    },
+    "1401": {
+        "Matière": "Laine",
+        "Type": "Sac"
+    },
+    "1402": {
+        "Technique": "Tissé à la main",
+        "Type": "Hayk"
+    },
+    "1403": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Robe"
+    },
+    "1404": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Gandoura"
+    },
+    "1405": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Gandoura"
+    },
+    "1406": {
+        "Type": "Foulard"
+    },
+    "1407": {
+        "Matière": "Coton",
+        "Technique": "Brodé",
+        "Type": "Couverture"
+    },
+    "1408": {
+        "Matière": "Coton",
+        "Technique": "Tissé",
+        "Type": "Couverture"
+    },
+    "1409": {
+        "Matière": "Coton",
+        "Technique": "Tissé",
+        "Type": "Couverture"
+    },
+    "1410": {
+        "Matière": "Coton",
+        "Technique": "Tissé",
+        "Type": "Tissu"
+    },
+    "1411": {
+        "Matière": "Coton",
+        "Technique": "Tissé",
+        "Type": "Couverture"
+    },
+    "1412": {
+        "Matière": "Lin",
+        "Technique": "Fait main",
+        "Type": "Tissu"
+    },
+    "1413": {
+        "Technique": "Fait main",
+        "Type": "Tissu"
+    },
+    "1414": {
+        "Technique": "Fait main",
+        "Type": "Tissu"
+    },
+    "1415": {
+        "Matière": "Lin",
+        "Type": "Couverture"
+    },
+    "1416": {
+        "Technique": "Fait main",
+        "Type": "Coussin"
+    },
+    "1417": {
+        "Technique": "Brodé",
+        "Type": "Robe"
+    },
+    "1418": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Robe"
+    },
+    "1419": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Robe"
+    },
+    "1420": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1421": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1422": {
+        "Style": "Traditionnel",
+        "Type": "Foulard"
+    },
+    "1423": {
+        "Style": "Traditionnel",
+        "Type": "Foulard"
+    },
+    "1424": {
+        "Style": "Traditionnel",
+        "Type": "Foulard"
+    },
+    "1425": {
+        "Style": "Traditionnel",
+        "Type": "Gandoura"
+    },
+    "1427": {
+        "Type": "Plantes séchées"
+    },
+    "1428": {
+        "Type": "Eau florale"
+    },
+    "1429": {
+        "Style": "Traditionnel",
+        "Type": "Épices"
+    },
+    "1430": {
+        "Technique": "Tissé",
+        "Type": "Foulard"
+    },
+    "1431": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1433": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1434": {
+        "Type": "Bracelet"
+    },
+    "1435": {
+        "Style": "Traditionnel",
+        "Type": "Bague"
+    },
+    "1436": {
+        "Matière": "Argent",
+        "Type": "Bracelet"
+    },
+    "1437": {
+        "Type": "Ceinture"
+    },
+    "1438": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1439": {
+        "Technique": "Brodé",
+        "Type": "Gandoura"
+    },
+    "1440": {
+        "Technique": "Fait main",
+        "Type": "Tapis"
+    },
+    "1441": {
+        "Type": "Eau florale"
+    },
+    "1442": {
+        "Type": "Huile"
+    },
+    "1443": {
+        "Type": "Thé"
+    },
+    "1444": {
+        "Type": "Poudre"
+    },
+    "1445": {
+        "Type": "Céréales"
+    },
+    "1446": {
+        "Type": "Masque"
+    },
+    "1447": {
+        "Type": "Gel"
+    },
+    "1448": {
+        "Type": "Huile"
+    },
+    "1451": {
+        "Type": "Gel"
+    },
+    "1452": {
+        "Matière": "Cuir",
+        "Type": "Huile"
+    },
+    "1453": {
+        "Matière": "Cuir",
+        "Type": "Shampoing"
+    },
+    "1454": {
+        "Type": "Gel"
+    },
+    "1455": {
+        "Style": "Contemporain"
+    },
+    "1456": {
+        "Technique": "Fait main",
+        "Style": "Traditionnel",
+        "Type": "Collier"
+    },
+    "1457": {
+        "Technique": "Fait main",
+        "Style": "Traditionnel",
+        "Type": "Collier"
+    },
+    "1458": {
+        "Technique": "Tressé",
+        "Style": "Traditionnel",
+        "Type": "Collier"
+    },
+    "1459": {
+        "Type": "Bijou"
+    },
+    "1460": {
+        "Type": "Bijou"
+    },
+    "1461": {
+        "Type": "Bracelet"
+    },
+    "1462": {
+        "Matière": "Cuivre",
+        "Technique": "Fait main",
+        "Type": "Collier"
+    },
+    "1463": {
+        "Style": "Traditionnel",
+        "Type": "Eau florale"
+    },
+    "1464": {
+        "Type": "Sérum"
+    },
+    "1466": {
+        "Type": "Poudre"
+    },
+    "1467": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Takchita"
+    },
+    "1468": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1469": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1470": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1471": {
+        "Matière": "Coton",
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1472": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1473": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1474": {
+        "Type": "Épices"
+    },
+    "1475": {
+        "Type": "Miel"
+    },
+    "1476": {
+        "Style": "Traditionnel",
+        "Type": "Pâte à tartiner"
+    },
+    "1477": {
+        "Type": "Miel"
+    },
+    "1478": {
+        "Type": "Pâte à tartiner"
+    },
+    "1479": {
+        "Matière": "Argent",
+        "Technique": "Gravé",
+        "Type": "Bijou"
+    },
+    "1480": {
+        "Matière": "Argent",
+        "Technique": "Gravé",
+        "Style": "Traditionnel",
+        "Type": "Bague"
+    },
+    "1481": {
+        "Matière": "Argent",
+        "Technique": "Gravé",
+        "Style": "Contemporain",
+        "Type": "Collier"
+    },
+    "1482": {
+        "Matière": "Argent",
+        "Technique": "Gravé",
+        "Style": "Contemporain",
+        "Type": "Bracelet"
+    },
+    "1483": {
+        "Matière": "Argent",
+        "Style": "Traditionnel",
+        "Type": "Collier"
+    },
+    "1484": {
+        "Type": "Huile"
+    },
+    "1485": {
+        "Type": "Déodorant"
+    },
+    "1487": {
+        "Type": "Spray"
+    },
+    "1488": {
+        "Type": "Sérum"
+    },
+    "1490": {
+        "Type": "Huile"
+    },
+    "1491": {
+        "Type": "Savon"
+    },
+    "1492": {
+        "Type": "Savon"
+    },
+    "1493": {
+        "Type": "Savon"
+    },
+    "1494": {
+        "Type": "Savon"
+    },
+    "1495": {
+        "Type": "Miel"
+    },
+    "1496": {
+        "Type": "Épices"
+    },
+    "1497": {
+        "Type": "Miel"
+    },
+    "1498": {
+        "Type": "Miel"
+    },
+    "1499": {
+        "Type": "Miel"
+    },
+    "1505": {
+        "Type": "Gommage"
+    },
+    "1506": {
+        "Type": "Gommage"
+    },
+    "1507": {
+        "Type": "Déodorant"
+    },
+    "1508": {
+        "Type": "Sérum"
+    },
+    "1509": {
+        "Type": "Huile"
+    },
+    "1510": {
+        "Type": "Sérum"
+    },
+    "1511": {
+        "Type": "Gommage"
+    },
+    "1513": {
+        "Type": "Gommage"
+    },
+    "1514": {
+        "Type": "Déodorant"
+    },
+    "1515": {
+        "Type": "Crème"
+    },
+    "1516": {
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1517": {
+        "Matière": "Cuir",
+        "Type": "Crème"
+    },
+    "1518": {
+        "Type": "Eau florale"
+    },
+    "1519": {
+        "Type": "Robe"
+    },
+    "1520": {
+        "Type": "Gandoura"
+    },
+    "1521": {
+        "Type": "Gandoura"
+    },
+    "1522": {
+        "Type": "Robe"
+    },
+    "1523": {
+        "Style": "Contemporain",
+        "Type": "Robe"
+    },
+    "1524": {
+        "Type": "Masque"
+    },
+    "1525": {
+        "Matière": "Cuir",
+        "Type": "Huile"
+    },
+    "1526": {
+        "Matière": "Verre"
+    },
+    "1527": {
+        "Type": "Huile"
+    },
+    "1528": {
+        "Type": "Poudre"
+    },
+    "1529": {
+        "Type": "Huile"
+    },
+    "1530": {
+        "Style": "Traditionnel"
+    },
+    "1531": {
+        "Style": "Traditionnel"
+    },
+    "1533": {
+        "Style": "Traditionnel",
+        "Type": "Café"
+    },
+    "1534": {
+        "Type": "Shampoing"
+    },
+    "1535": {
+        "Type": "Masque"
+    },
+    "1536": {
+        "Matière": "Cuir",
+        "Type": "Spray"
+    },
+    "1538": {
+        "Type": "Huile"
+    },
+    "1544": {
+        "Technique": "Brodé",
+        "Type": "Gandoura"
+    },
+    "1545": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1546": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Qamis"
+    },
+    "1547": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1548": {
+        "Type": "Caftan"
+    },
+    "1549": {
+        "Type": "Plantes séchées"
+    },
+    "1550": {
+        "Type": "Eau florale"
+    },
+    "1551": {
+        "Style": "Traditionnel",
+        "Type": "Eau florale"
+    },
+    "1552": {
+        "Type": "Eau florale"
+    },
+    "1553": {
+        "Technique": "Brodé",
+        "Type": "Sac"
+    },
+    "1554": {
+        "Technique": "Brodé",
+        "Type": "Nappe"
+    },
+    "1555": {
+        "Technique": "Tissé à la main",
+        "Style": "Traditionnel",
+        "Type": "Nappe"
+    },
+    "1556": {
+        "Technique": "Tissé à la main"
+    },
+    "1557": {
+        "Matière": "Coton",
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Pochette"
+    },
+    "1558": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Ensemble"
+    },
+    "1559": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Ensemble"
+    },
+    "1560": {
+        "Technique": "Brodé",
+        "Type": "Ensemble"
+    },
+    "1561": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Ensemble"
+    },
+    "1562": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1563": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1564": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1565": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1566": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1567": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1568": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1569": {
+        "Technique": "Brodé"
+    },
+    "1570": {
+        "Technique": "Brodé"
+    },
+    "1572": {
+        "Technique": "Brodé"
+    },
+    "1573": {
+        "Style": "Contemporain",
+        "Type": "Sac"
+    },
+    "1574": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Sac"
+    },
+    "1575": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Sac"
+    },
+    "1576": {
+        "Style": "Contemporain",
+        "Type": "Sac"
+    },
+    "1577": {
+        "Style": "Contemporain",
+        "Type": "Sac"
+    },
+    "1578": {
+        "Style": "Contemporain",
+        "Type": "Sac"
+    },
+    "1579": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Nappe"
+    },
+    "1580": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Nappe"
+    },
+    "1581": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1582": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1583": {
+        "Technique": "Brodé",
+        "Type": "Plateau"
+    },
+    "1584": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1585": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1586": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1587": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1588": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1589": {
+        "Type": "Sérum"
+    },
+    "1591": {
+        "Matière": "Soie",
+        "Style": "Traditionnel"
+    },
+    "1592": {
+        "Type": "Crème"
+    },
+    "1594": {
+        "Technique": "Tissé à la main",
+        "Style": "Contemporain",
+        "Type": "Sac"
+    },
+    "1595": {
+        "Matière": "Cuir",
+        "Technique": "Tressé",
+        "Style": "Contemporain",
+        "Type": "Sac"
+    },
+    "1596": {
+        "Matière": "Cuir",
+        "Technique": "Tressé",
+        "Type": "Sac"
+    },
+    "1597": {
+        "Technique": "Fait main",
+        "Type": "Sac"
+    },
+    "1598": {
+        "Matière": "Cuir",
+        "Technique": "Tissé",
+        "Type": "Sac"
+    },
+    "1599": {
+        "Matière": "Cuir",
+        "Technique": "Tressé",
+        "Type": "Sac"
+    },
+    "1600": {
+        "Matière": "Fibre végétale",
+        "Technique": "Tissé à la main",
+        "Type": "Panier"
+    },
+    "1601": {
+        "Technique": "Tressé",
+        "Type": "Panier"
+    },
+    "1602": {
+        "Technique": "Brodé"
+    },
+    "1603": {
+        "Type": "Gommage"
+    },
+    "1604": {
+        "Type": "Eau florale"
+    },
+    "1605": {
+        "Type": "Thé"
+    },
+    "1606": {
+        "Type": "Vinaigre"
+    },
+    "1609": {
+        "Type": "Shampoing"
+    },
+    "1610": {
+        "Type": "Huile"
+    },
+    "1611": {
+        "Type": "Huile"
+    },
+    "1614": {
+        "Type": "Thé"
+    },
+    "1615": {
+        "Technique": "Tissé"
+    },
+    "1616": {
+        "Technique": "Tressé",
+        "Style": "Traditionnel",
+        "Type": "Pochette"
+    },
+    "1617": {
+        "Matière": "Cuir",
+        "Technique": "Tissé",
+        "Style": "Traditionnel",
+        "Type": "Pochette"
+    },
+    "1618": {
+        "Technique": "Tissé à la main",
+        "Style": "Traditionnel",
+        "Type": "Pochette"
+    },
+    "1619": {
+        "Matière": "Laine",
+        "Technique": "Tissé"
+    },
+    "1620": {
+        "Matière": "Cuir",
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "1621": {
+        "Matière": "Cuir",
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "1622": {
+        "Matière": "Cuir",
+        "Technique": "Gravé",
+        "Type": "Sac"
+    },
+    "1623": {
+        "Matière": "Cuir",
+        "Technique": "Tanné",
+        "Style": "Vintage",
+        "Type": "Sac"
+    },
+    "1624": {
+        "Matière": "Cuir"
+    },
+    "1625": {
+        "Matière": "Cuir",
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "1626": {
+        "Matière": "Cuir",
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "1627": {
+        "Type": "Huile"
+    },
+    "1628": {
+        "Type": "Huile"
+    },
+    "1629": {
+        "Type": "Huile"
+    },
+    "1630": {
+        "Type": "Huile"
+    },
+    "1631": {
+        "Type": "Huile"
+    },
+    "1632": {
+        "Type": "Déodorant"
+    },
+    "1634": {
+        "Style": "Traditionnel",
+        "Type": "Pâte à tartiner"
+    },
+    "1635": {
+        "Type": "Poudre"
+    },
+    "1636": {
+        "Type": "Sérum"
+    },
+    "1637": {
+        "Type": "Couscous"
+    },
+    "1638": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1640": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1641": {
+        "Type": "Couscous"
+    },
+    "1645": {
+        "Type": "Baume"
+    },
+    "1646": {
+        "Matière": "Terre cuite"
+    },
+    "1647": {
+        "Technique": "Sculpté",
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1648": {
+        "Technique": "Fait main",
+        "Type": "Baume"
+    },
+    "1649": {
+        "Technique": "Fait main",
+        "Type": "Gommage"
+    },
+    "1650": {
+        "Matière": "Coton",
+        "Type": "Sac"
+    },
+    "1651": {
+        "Type": "Ensemble"
+    },
+    "1652": {
+        "Type": "Ensemble"
+    },
+    "1653": {
+        "Technique": "Brodé",
+        "Type": "Ensemble"
+    },
+    "1654": {
+        "Style": "Contemporain"
+    },
+    "1655": {
+        "Type": "Djellaba"
+    },
+    "1656": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Takchita"
+    },
+    "1657": {
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1658": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1659": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1660": {
+        "Type": "Savon"
+    },
+    "1661": {
+        "Type": "Vinaigre"
+    },
+    "1662": {
+        "Type": "Crème"
+    },
+    "1663": {
+        "Technique": "Fait main",
+        "Type": "Savon"
+    },
+    "1664": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1665": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1666": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Takchita"
+    },
+    "1667": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1668": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Ensemble"
+    },
+    "1669": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1670": {
+        "Matière": "Soie",
+        "Type": "Djellaba"
+    },
+    "1671": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1672": {
+        "Matière": "Coton",
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1673": {
+        "Type": "Eau florale"
+    },
+    "1674": {
+        "Style": "Traditionnel"
+    },
+    "1676": {
+        "Matière": "Cuir",
+        "Type": "Poudre"
+    },
+    "1677": {
+        "Type": "Masque"
+    },
+    "1678": {
+        "Matière": "Cuir",
+        "Technique": "Brodé"
+    },
+    "1679": {
+        "Matière": "Cuir",
+        "Technique": "Tissé",
+        "Style": "Traditionnel"
+    },
+    "1680": {
+        "Matière": "Cuir"
+    },
+    "1681": {
+        "Matière": "Cuir"
+    },
+    "1682": {
+        "Technique": "Brodé"
+    },
+    "1683": {
+        "Technique": "Brodé",
+        "Type": "Kimono"
+    },
+    "1684": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Kimono"
+    },
+    "1685": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1686": {
+        "Matière": "Soie",
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Kimono"
+    },
+    "1687": {
+        "Matière": "Soie",
+        "Technique": "Brodé",
+        "Type": "Ensemble"
+    },
+    "1688": {
+        "Type": "Crème"
+    },
+    "1689": {
+        "Matière": "Cuir",
+        "Type": "Sérum"
+    },
+    "1690": {
+        "Matière": "Cuir",
+        "Type": "Huile"
+    },
+    "1691": {
+        "Type": "Masque"
+    },
+    "1692": {
+        "Type": "Gel"
+    },
+    "1693": {
+        "Technique": "Brodé",
+        "Type": "Kimono"
+    },
+    "1694": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1695": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Ensemble"
+    },
+    "1696": {
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1697": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Ensemble"
+    },
+    "1698": {
+        "Type": "Ensemble"
+    },
+    "1699": {
+        "Type": "Ensemble"
+    },
+    "1700": {
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "1702": {
+        "Type": "Ensemble"
+    },
+    "1703": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Takchita"
+    },
+    "1704": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1705": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1706": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1707": {
+        "Technique": "Tissé",
+        "Style": "Traditionnel"
+    },
+    "1708": {
+        "Matière": "Bois",
+        "Technique": "Sculpté",
+        "Style": "Contemporain"
+    },
+    "1709": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1710": {
+        "Style": "Traditionnel"
+    },
+    "1711": {
+        "Type": "Robe"
+    },
+    "1712": {
+        "Style": "Contemporain",
+        "Type": "Ensemble"
+    },
+    "1713": {
+        "Style": "Contemporain",
+        "Type": "Ensemble"
+    },
+    "1714": {
+        "Type": "Ensemble"
+    },
+    "1715": {
+        "Matière": "Laine",
+        "Type": "Veste"
+    },
+    "1716": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Kimono"
+    },
+    "1717": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Ensemble"
+    },
+    "1718": {
+        "Style": "Traditionnel",
+        "Type": "Ceinture"
+    },
+    "1719": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1720": {
+        "Type": "Caftan"
+    },
+    "1721": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1722": {
+        "Technique": "Fait main",
+        "Type": "Djellaba"
+    },
+    "1723": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1724": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1725": {
+        "Type": "Djellaba"
+    },
+    "1726": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1727": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Kimono"
+    },
+    "1728": {
+        "Technique": "Brodé",
+        "Type": "Kimono"
+    },
+    "1729": {
+        "Technique": "Brodé",
+        "Type": "Takchita"
+    },
+    "1730": {
+        "Matière": "Coton",
+        "Type": "Eau florale"
+    },
+    "1731": {
+        "Type": "Épices"
+    },
+    "1733": {
+        "Style": "Traditionnel"
+    },
+    "1734": {
+        "Style": "Traditionnel"
+    },
+    "1735": {
+        "Matière": "Argent",
+        "Type": "Bracelet"
+    },
+    "1736": {
+        "Matière": "Argent",
+        "Type": "Bracelet"
+    },
+    "1737": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Crème"
+    },
+    "1738": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Crème"
+    },
+    "1739": {
+        "Matière": "Fibre végétale",
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1740": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1741": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1743": {
+        "Style": "Traditionnel"
+    },
+    "1746": {
+        "Matière": "Verre",
+        "Type": "Plateau"
+    },
+    "1750": {
+        "Style": "Traditionnel"
+    },
+    "1751": {
+        "Type": "Poudre"
+    },
+    "1752": {
+        "Style": "Traditionnel"
+    },
+    "1753": {
+        "Type": "Confiture"
+    },
+    "1754": {
+        "Type": "Poudre"
+    },
+    "1755": {
+        "Type": "Épices"
+    },
+    "1756": {
+        "Type": "Parfum"
+    },
+    "1757": {
+        "Matière": "Cuir",
+        "Type": "Eau florale"
+    },
+    "1758": {
+        "Matière": "Cuir"
+    },
+    "1759": {
+        "Matière": "Cuir"
+    },
+    "1760": {
+        "Matière": "Cuir"
+    },
+    "1764": {
+        "Type": "Miel"
+    },
+    "1765": {
+        "Type": "Miel"
+    },
+    "1766": {
+        "Type": "Miel"
+    },
+    "1767": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1768": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1769": {
+        "Matière": "Soie",
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1770": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1771": {
+        "Technique": "Brodé"
+    },
+    "1772": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1773": {
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1774": {
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1775": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1776": {
+        "Matière": "Laine",
+        "Type": "Djellaba"
+    },
+    "1777": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Gandoura"
+    },
+    "1778": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1779": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Ceinture"
+    },
+    "1780": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Ceinture"
+    },
+    "1781": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1782": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Gandoura"
+    },
+    "1783": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1784": {
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1785": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1786": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1787": {
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1788": {
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1789": {
+        "Technique": "Fait main",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1790": {
+        "Type": "Couscous"
+    },
+    "1791": {
+        "Type": "Couscous"
+    },
+    "1792": {
+        "Type": "Couscous"
+    },
+    "1793": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1794": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1796": {
+        "Type": "Miel"
+    },
+    "1797": {
+        "Type": "Miel"
+    },
+    "1798": {
+        "Type": "Miel"
+    },
+    "1799": {
+        "Matière": "Verre",
+        "Type": "Miel"
+    },
+    "1800": {
+        "Type": "Poudre"
+    },
+    "1801": {
+        "Type": "Huile"
+    },
+    "1802": {
+        "Type": "Savon"
+    },
+    "1803": {
+        "Type": "Robe"
+    },
+    "1804": {
+        "Type": "Robe"
+    },
+    "1806": {
+        "Style": "Contemporain"
+    },
+    "1807": {
+        "Matière": "Fibre végétale",
+        "Technique": "Tressé",
+        "Style": "Traditionnel",
+        "Type": "Panier"
+    },
+    "1808": {
+        "Technique": "Brodé",
+        "Type": "Panier"
+    },
+    "1809": {
+        "Technique": "Brodé",
+        "Type": "Panier"
+    },
+    "1810": {
+        "Technique": "Brodé",
+        "Type": "Panier"
+    },
+    "1811": {
+        "Style": "Vintage",
+        "Type": "Collier"
+    },
+    "1812": {
+        "Style": "Contemporain",
+        "Type": "Bracelet"
+    },
+    "1813": {
+        "Type": "Bijou"
+    },
+    "1814": {
+        "Matière": "Argent",
+        "Technique": "Fait main",
+        "Style": "Traditionnel",
+        "Type": "Collier"
+    },
+    "1815": {
+        "Matière": "Argent",
+        "Style": "Contemporain",
+        "Type": "Collier"
+    },
+    "1816": {
+        "Type": "Miel"
+    },
+    "1817": {
+        "Type": "Miel"
+    },
+    "1818": {
+        "Style": "Traditionnel",
+        "Type": "Miel"
+    },
+    "1819": {
+        "Type": "Épices"
+    },
+    "1820": {
+        "Type": "Miel"
+    },
+    "1821": {
+        "Type": "Miel"
+    },
+    "1822": {
+        "Type": "Robe"
+    },
+    "1823": {
+        "Style": "Contemporain"
+    },
+    "1824": {
+        "Style": "Contemporain"
+    },
+    "1827": {
+        "Type": "Gommage"
+    },
+    "1828": {
+        "Type": "Huile"
+    },
+    "1829": {
+        "Type": "Huile"
+    },
+    "1830": {
+        "Type": "Gommage"
+    },
+    "1831": {
+        "Style": "Contemporain",
+        "Type": "Parfum"
+    },
+    "1832": {
+        "Type": "Miel"
+    },
+    "1833": {
+        "Type": "Miel"
+    },
+    "1834": {
+        "Type": "Miel"
+    },
+    "1835": {
+        "Type": "Épices"
+    },
+    "1836": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1837": {
+        "Technique": "Brodé",
+        "Type": "Kimono"
+    },
+    "1838": {
+        "Matière": "Lin",
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Kimono"
+    },
+    "1839": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Ensemble"
+    },
+    "1840": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1841": {
+        "Type": "Crème"
+    },
+    "1842": {
+        "Type": "Savon"
+    },
+    "1843": {
+        "Matière": "Cuir",
+        "Style": "Traditionnel",
+        "Type": "Huile"
+    },
+    "1844": {
+        "Type": "Sérum"
+    },
+    "1845": {
+        "Type": "Coffret"
+    },
+    "1847": {
+        "Type": "Henné"
+    },
+    "1848": {
+        "Style": "Traditionnel"
+    },
+    "1849": {
+        "Type": "Masque"
+    },
+    "1850": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Ensemble"
+    },
+    "1851": {
+        "Style": "Traditionnel",
+        "Type": "Poudre"
+    },
+    "1852": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1853": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1854": {
+        "Type": "Couscous"
+    },
+    "1855": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1856": {
+        "Type": "Céréales"
+    },
+    "1857": {
+        "Type": "Miel"
+    },
+    "1858": {
+        "Type": "Miel"
+    },
+    "1859": {
+        "Type": "Miel"
+    },
+    "1860": {
+        "Type": "Épices"
+    },
+    "1861": {
+        "Type": "Miel"
+    },
+    "1862": {
+        "Style": "Traditionnel",
+        "Type": "Spray"
+    },
+    "1863": {
+        "Matière": "Cuir",
+        "Type": "Huile"
+    },
+    "1864": {
+        "Type": "Huile"
+    },
+    "1865": {
+        "Type": "Huile"
+    },
+    "1866": {
+        "Matière": "Cuir",
+        "Style": "Traditionnel",
+        "Type": "Poudre"
+    },
+    "1867": {
+        "Type": "Huile"
+    },
+    "1868": {
+        "Style": "Traditionnel"
+    },
+    "1869": {
+        "Style": "Contemporain"
+    },
+    "1870": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "1871": {
+        "Matière": "Bois",
+        "Style": "Contemporain"
+    },
+    "1873": {
+        "Matière": "Bois",
+        "Style": "Contemporain"
+    },
+    "1874": {
+        "Matière": "Soie",
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1875": {
+        "Matière": "Soie",
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1876": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1877": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1878": {
+        "Matière": "Argent",
+        "Style": "Contemporain",
+        "Type": "Collier"
+    },
+    "1879": {
+        "Type": "Collier"
+    },
+    "1880": {
+        "Type": "Collier"
+    },
+    "1881": {
+        "Type": "Collier"
+    },
+    "1882": {
+        "Type": "Collier"
+    },
+    "1883": {
+        "Matière": "Bois",
+        "Technique": "Sculpté"
+    },
+    "1884": {
+        "Matière": "Bois",
+        "Technique": "Sculpté"
+    },
+    "1885": {
+        "Matière": "Bois",
+        "Technique": "Sculpté",
+        "Type": "Sculpture"
+    },
+    "1886": {
+        "Type": "Crème"
+    },
+    "1887": {
+        "Type": "Crème"
+    },
+    "1888": {
+        "Type": "Gel"
+    },
+    "1889": {
+        "Matière": "Verre",
+        "Type": "Vinaigre"
+    },
+    "1890": {
+        "Type": "Parfum"
+    },
+    "1891": {
+        "Type": "Savon"
+    },
+    "1892": {
+        "Technique": "Tanné",
+        "Type": "Sac"
+    },
+    "1893": {
+        "Matière": "Cuir",
+        "Technique": "Tissé à la main",
+        "Style": "Traditionnel",
+        "Type": "Sac"
+    },
+    "1894": {
+        "Matière": "Cuir",
+        "Technique": "Fait main",
+        "Type": "Sac"
+    },
+    "1895": {
+        "Matière": "Cuir",
+        "Technique": "Fait main",
+        "Type": "Sac"
+    },
+    "1896": {
+        "Matière": "Cuir",
+        "Technique": "Fait main",
+        "Type": "Pochette"
+    },
+    "1897": {
+        "Type": "Huile"
+    },
+    "1898": {
+        "Type": "Huile"
+    },
+    "1900": {
+        "Style": "Traditionnel"
+    },
+    "1901": {
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1902": {
+        "Type": "Miel"
+    },
+    "1903": {
+        "Type": "Miel"
+    },
+    "1904": {
+        "Type": "Épices"
+    },
+    "1905": {
+        "Type": "Miel"
+    },
+    "1906": {
+        "Type": "Miel"
+    },
+    "1907": {
+        "Type": "Shampoing"
+    },
+    "1908": {
+        "Type": "Savon"
+    },
+    "1909": {
+        "Type": "Huile"
+    },
+    "1912": {
+        "Matière": "Cuir"
+    },
+    "1913": {
+        "Matière": "Cuir",
+        "Style": "Contemporain",
+        "Type": "Coffret"
+    },
+    "1914": {
+        "Matière": "Cuir",
+        "Style": "Contemporain",
+        "Type": "Coffret"
+    },
+    "1916": {
+        "Style": "Contemporain"
+    },
+    "1917": {
+        "Style": "Traditionnel",
+        "Type": "Café"
+    },
+    "1918": {
+        "Type": "Épices"
+    },
+    "1919": {
+        "Type": "Épices"
+    },
+    "1921": {
+        "Type": "Huile"
+    },
+    "1922": {
+        "Type": "Huile"
+    },
+    "1923": {
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1925": {
+        "Type": "Shampoing"
+    },
+    "1926": {
+        "Matière": "Cuir",
+        "Technique": "Fait main",
+        "Type": "Sac"
+    },
+    "1927": {
+        "Matière": "Cuir",
+        "Technique": "Tanné",
+        "Type": "Pochette"
+    },
+    "1928": {
+        "Matière": "Cuir",
+        "Style": "Contemporain",
+        "Type": "Sac"
+    },
+    "1929": {
+        "Matière": "Cuir"
+    },
+    "1930": {
+        "Matière": "Cuir",
+        "Technique": "Fait main",
+        "Type": "Tapis"
+    },
+    "1931": {
+        "Matière": "Coton",
+        "Type": "Coffret"
+    },
+    "1932": {
+        "Matière": "Bois",
+        "Technique": "Fait main"
+    },
+    "1933": {
+        "Matière": "Bois"
+    },
+    "1934": {
+        "Matière": "Verre"
+    },
+    "1935": {
+        "Matière": "Cuir",
+        "Type": "Huile"
+    },
+    "1936": {
+        "Type": "Huile"
+    },
+    "1937": {
+        "Style": "Traditionnel",
+        "Type": "Poudre"
+    },
+    "1938": {
+        "Matière": "Cuir"
+    },
+    "1939": {
+        "Matière": "Terre cuite",
+        "Type": "Savon"
+    },
+    "1940": {
+        "Type": "Savon"
+    },
+    "1941": {
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1942": {
+        "Type": "Savon"
+    },
+    "1943": {
+        "Type": "Savon"
+    },
+    "1944": {
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "1946": {
+        "Type": "Djellaba"
+    },
+    "1947": {
+        "Type": "Djellaba"
+    },
+    "1948": {
+        "Matière": "Laine",
+        "Technique": "Tissé à la main",
+        "Type": "Tapis"
+    },
+    "1949": {
+        "Matière": "Laine",
+        "Technique": "Tissé à la main",
+        "Style": "Traditionnel",
+        "Type": "Tapis"
+    },
+    "1950": {
+        "Technique": "Brodé"
+    },
+    "1951": {
+        "Matière": "Laine",
+        "Technique": "Brodé",
+        "Type": "Sac"
+    },
+    "1952": {
+        "Matière": "Laine",
+        "Technique": "Tissé à la main",
+        "Type": "Sac"
+    },
+    "1953": {
+        "Style": "Traditionnel",
+        "Type": "Couverture"
+    },
+    "1954": {
+        "Technique": "Fait main",
+        "Type": "Veste"
+    },
+    "1955": {
+        "Technique": "Tissé à la main",
+        "Style": "Traditionnel",
+        "Type": "Sac"
+    },
+    "1956": {
+        "Type": "Couscous"
+    },
+    "1957": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1959": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "1960": {
+        "Style": "Traditionnel"
+    },
+    "1961": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "1962": {
+        "Technique": "Brodé",
+        "Type": "Djellaba"
+    },
+    "1963": {
+        "Technique": "Tressé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1964": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1965": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Caftan"
+    },
+    "1966": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Caftan"
+    },
+    "1967": {
+        "Type": "Poudre"
+    },
+    "1968": {
+        "Type": "Poudre"
+    },
+    "1970": {
+        "Type": "Poudre"
+    },
+    "1971": {
+        "Type": "Poudre"
+    },
+    "1972": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1973": {
+        "Matière": "Cuir",
+        "Style": "Contemporain"
+    },
+    "1974": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1975": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1976": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1977": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1978": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1979": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1980": {
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "1982": {
+        "Matière": "Coton",
+        "Technique": "Tissé à la main",
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "1983": {
+        "Technique": "Tissé à la main",
+        "Style": "Contemporain",
+        "Type": "Ensemble"
+    },
+    "1984": {
+        "Matière": "Laine",
+        "Technique": "Tissé à la main",
+        "Type": "Veste"
+    },
+    "1985": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "1989": {
+        "Type": "Crème"
+    },
+    "1990": {
+        "Type": "Crème"
+    },
+    "1991": {
+        "Style": "Traditionnel"
+    },
+    "1992": {
+        "Type": "Épices"
+    },
+    "1993": {
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1994": {
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1995": {
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "1998": {
+        "Matière": "Bois",
+        "Type": "Panier"
+    },
+    "2000": {
+        "Type": "Miel"
+    },
+    "2001": {
+        "Type": "Miel"
+    },
+    "2002": {
+        "Type": "Miel"
+    },
+    "2003": {
+        "Type": "Miel"
+    },
+    "2004": {
+        "Origine": "Azilal",
+        "Type": "Miel"
+    },
+    "2006": {
+        "Type": "Shampoing"
+    },
+    "2007": {
+        "Type": "Crème"
+    },
+    "2008": {
+        "Type": "Crème"
+    },
+    "2009": {
+        "Type": "Savon"
+    },
+    "2010": {
+        "Type": "Huile"
+    },
+    "2011": {
+        "Type": "Huile"
+    },
+    "2012": {
+        "Type": "Eau florale"
+    },
+    "2014": {
+        "Type": "Huile"
+    },
+    "2015": {
+        "Style": "Traditionnel",
+        "Type": "Babouche"
+    },
+    "2017": {
+        "Technique": "Tressé",
+        "Style": "Traditionnel",
+        "Type": "Dattes"
+    },
+    "2018": {
+        "Type": "Dattes"
+    },
+    "2019": {
+        "Type": "Dattes"
+    },
+    "2020": {
+        "Type": "Dattes"
+    },
+    "2021": {
+        "Style": "Contemporain",
+        "Type": "Tapis"
+    },
+    "2022": {
+        "Style": "Contemporain",
+        "Type": "Tapis"
+    },
+    "2023": {
+        "Style": "Contemporain",
+        "Type": "Tapis"
+    },
+    "2024": {
+        "Type": "Tapis"
+    },
+    "2025": {
+        "Style": "Contemporain",
+        "Type": "Tapis"
+    },
+    "2026": {
+        "Style": "Traditionnel",
+        "Type": "Épices"
+    },
+    "2027": {
+        "Type": "Henné"
+    },
+    "2028": {
+        "Type": "Épices"
+    },
+    "2029": {
+        "Type": "Poudre"
+    },
+    "2032": {
+        "Matière": "Fibre végétale",
+        "Technique": "Tressé"
+    },
+    "2033": {
+        "Style": "Contemporain",
+        "Type": "Lampe"
+    },
+    "2034": {
+        "Technique": "Tressé"
+    },
+    "2035": {
+        "Matière": "Coton",
+        "Technique": "Sculpté"
+    },
+    "2037": {
+        "Style": "Contemporain"
+    },
+    "2038": {
+        "Style": "Contemporain"
+    },
+    "2039": {
+        "Matière": "Bois"
+    },
+    "2040": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2041": {
+        "Style": "Traditionnel"
+    },
+    "2043": {
+        "Style": "Traditionnel",
+        "Type": "Céréales"
+    },
+    "2044": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2045": {
+        "Type": "Miel"
+    },
+    "2046": {
+        "Style": "Traditionnel",
+        "Type": "Coffret"
+    },
+    "2047": {
+        "Type": "Miel"
+    },
+    "2048": {
+        "Style": "Traditionnel",
+        "Type": "Pâte à tartiner"
+    },
+    "2049": {
+        "Style": "Traditionnel",
+        "Type": "Miel"
+    },
+    "2050": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Djellaba"
+    },
+    "2051": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Djellaba"
+    },
+    "2052": {
+        "Technique": "Fait main",
+        "Type": "Djellaba"
+    },
+    "2053": {
+        "Technique": "Brodé",
+        "Style": "Traditionnel",
+        "Type": "Ceinture"
+    },
+    "2054": {
+        "Technique": "Brodé"
+    },
+    "2055": {
+        "Technique": "Tissé",
+        "Style": "Contemporain"
+    },
+    "2056": {
+        "Matière": "Laine",
+        "Technique": "Brodé",
+        "Style": "Traditionnel"
+    },
+    "2057": {
+        "Type": "Sac"
+    },
+    "2058": {
+        "Matière": "Argent",
+        "Technique": "Tissé",
+        "Style": "Traditionnel",
+        "Type": "Ensemble"
+    },
+    "2059": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Sac"
+    },
+    "2060": {
+        "Technique": "Brodé",
+        "Style": "Contemporain",
+        "Type": "Caftan"
+    },
+    "2061": {
+        "Technique": "Brodé",
+        "Type": "Caftan"
+    },
+    "2062": {
+        "Type": "Pyjama"
+    },
+    "2063": {
+        "Type": "Caftan"
+    },
+    "2064": {
+        "Type": "Ceinture"
+    },
+    "2065": {
+        "Matière": "Zellige",
+        "Style": "Traditionnel"
+    },
+    "2066": {
+        "Matière": "Zellige",
+        "Style": "Traditionnel"
+    },
+    "2067": {
+        "Matière": "Terre cuite"
+    },
+    "2068": {
+        "Matière": "Zellige",
+        "Style": "Traditionnel"
+    },
+    "2069": {
+        "Matière": "Zellige",
+        "Technique": "Fait main"
+    },
+    "2075": {
+        "Style": "Traditionnel"
+    },
+    "2078": {
+        "Matière": "Cuir",
+        "Type": "Huile"
+    },
+    "2079": {
+        "Type": "Épices"
+    },
+    "2080": {
+        "Type": "Pâte à tartiner"
+    },
+    "2081": {
+        "Type": "Miel"
+    },
+    "2082": {
+        "Technique": "Tissé"
+    },
+    "2083": {
+        "Type": "Huile"
+    },
+    "2084": {
+        "Type": "Épices"
+    },
+    "2090": {
+        "Type": "Miel"
+    },
+    "2091": {
+        "Type": "Miel"
+    },
+    "2092": {
+        "Type": "Miel"
+    },
+    "2093": {
+        "Type": "Miel"
+    },
+    "2094": {
+        "Type": "Épices"
+    },
+    "2095": {
+        "Technique": "Peint à la main",
+        "Style": "Traditionnel",
+        "Type": "Poterie"
+    },
+    "2096": {
+        "Matière": "Céramique",
+        "Technique": "Peint à la main",
+        "Type": "Bol"
+    },
+    "2097": {
+        "Matière": "Céramique",
+        "Technique": "Peint à la main",
+        "Type": "Plateau"
+    },
+    "2098": {
+        "Matière": "Terre cuite",
+        "Technique": "Fait main",
+        "Style": "Traditionnel",
+        "Type": "Mug"
+    },
+    "2099": {
+        "Type": "Masque"
+    },
+    "2100": {
+        "Type": "Sérum"
+    },
+    "2101": {
+        "Type": "Crème"
+    },
+    "2102": {
+        "Type": "Crème"
+    },
+    "2103": {
+        "Style": "Traditionnel"
+    },
+    "2104": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2105": {
+        "Technique": "Fait main",
+        "Type": "Couscous"
+    },
+    "2106": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2107": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2108": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2109": {
+        "Type": "Huile"
+    },
+    "2110": {
+        "Type": "Pâte à tartiner"
+    },
+    "2111": {
+        "Technique": "Fait main",
+        "Style": "Traditionnel",
+        "Type": "Savon"
+    },
+    "2112": {
+        "Matière": "Verre",
+        "Type": "Huile"
+    },
+    "2113": {
+        "Type": "Huile"
+    },
+    "2114": {
+        "Type": "Robe"
+    },
+    "2115": {
+        "Type": "Robe"
+    },
+    "2116": {
+        "Type": "Robe"
+    },
+    "2117": {
+        "Type": "Robe"
+    },
+    "2118": {
+        "Type": "Veste"
+    },
+    "2119": {
+        "Type": "Pâte à tartiner"
+    },
+    "2120": {
+        "Style": "Traditionnel",
+        "Type": "Pâte à tartiner"
+    },
+    "2121": {
+        "Style": "Traditionnel",
+        "Type": "Crème"
+    },
+    "2122": {
+        "Type": "Sérum"
+    },
+    "2123": {
+        "Type": "Huile"
+    },
+    "2124": {
+        "Style": "Traditionnel"
+    },
+    "2125": {
+        "Type": "Épices"
+    },
+    "2126": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2127": {
+        "Style": "Traditionnel",
+        "Type": "Épices"
+    },
+    "2129": {
+        "Type": "Crème"
+    },
+    "2130": {
+        "Type": "Huile"
+    },
+    "2131": {
+        "Matière": "Verre",
+        "Type": "Huile"
+    },
+    "2132": {
+        "Matière": "Argent",
+        "Technique": "Gravé",
+        "Style": "Traditionnel",
+        "Type": "Théière"
+    },
+    "2133": {
+        "Technique": "Ciselé",
+        "Type": "Plateau"
+    },
+    "2134": {
+        "Technique": "Ciselé"
+    },
+    "2135": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé"
+    },
+    "2136": {
+        "Matière": "Laiton",
+        "Style": "Traditionnel",
+        "Type": "Théière"
+    },
+    "2137": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé"
+    },
+    "2138": {
+        "Style": "Traditionnel",
+        "Type": "Eau florale"
+    },
+    "2139": {
+        "Type": "Gel"
+    },
+    "2140": {
+        "Type": "Crème"
+    },
+    "2141": {
+        "Type": "Crème"
+    },
+    "2142": {
+        "Type": "Gommage"
+    },
+    "2143": {
+        "Type": "Huile"
+    },
+    "2144": {
+        "Type": "Spray"
+    },
+    "2145": {
+        "Type": "Eau florale"
+    },
+    "2146": {
+        "Style": "Traditionnel",
+        "Type": "Pâte à tartiner"
+    },
+    "2147": {
+        "Style": "Traditionnel",
+        "Type": "Huile"
+    },
+    "2148": {
+        "Type": "Huile"
+    },
+    "2149": {
+        "Type": "Huile"
+    },
+    "2150": {
+        "Type": "Confiture"
+    },
+    "2151": {
+        "Type": "Confiture"
+    },
+    "2152": {
+        "Type": "Confiture"
+    },
+    "2153": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2154": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2155": {
+        "Type": "Miel"
+    },
+    "2158": {
+        "Type": "Baume"
+    },
+    "2159": {
+        "Type": "Miel"
+    },
+    "2160": {
+        "Type": "Épices"
+    },
+    "2161": {
+        "Style": "Traditionnel",
+        "Type": "Couscous"
+    },
+    "2162": {
+        "Style": "Traditionnel",
+        "Type": "Épices"
+    },
+    "2163": {
+        "Style": "Traditionnel",
+        "Type": "Épices"
+    },
+    "2164": {
+        "Type": "Couscous"
+    },
+    "2165": {
+        "Type": "Couscous"
+    },
+    "2171": {
+        "Style": "Traditionnel",
+        "Type": "Pâte à tartiner"
+    },
+    "2172": {
+        "Type": "Miel"
+    },
+    "2173": {
+        "Type": "Miel"
+    },
+    "2174": {
+        "Type": "Épices"
+    },
+    "2175": {
+        "Type": "Miel"
+    },
+    "2176": {
+        "Type": "Épices"
+    },
+    "2177": {
+        "Type": "Miel"
+    },
+    "2178": {
+        "Type": "Miel"
+    },
+    "2179": {
+        "Type": "Miel"
+    },
+    "2180": {
+        "Type": "Épices"
+    },
+    "2181": {
+        "Type": "Miel"
+    },
+    "2182": {
+        "Type": "Miel"
+    },
+    "2183": {
+        "Type": "Miel"
+    },
+    "2185": {
+        "Type": "Huile"
+    },
+    "2186": {
+        "Type": "Huile"
+    },
+    "2187": {
+        "Type": "Sculpture"
+    },
+    "2188": {
+        "Matière": "Bois",
+        "Technique": "Sculpté",
+        "Type": "Sculpture"
+    },
+    "2190": {
+        "Type": "Épices"
+    },
+    "2194": {
+        "Type": "Miel"
+    },
+    "2195": {
+        "Type": "Miel"
+    },
+    "2198": {
+        "Type": "Huile"
+    },
+    "2199": {
+        "Type": "Épices"
+    },
+    "2200": {
+        "Technique": "Brodé",
+        "Type": "Veste"
+    },
+    "2201": {
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "2202": {
+        "Style": "Contemporain",
+        "Type": "Veste"
+    },
+    "2203": {
+        "Style": "Traditionnel",
+        "Type": "Veste"
+    },
+    "2204": {
+        "Type": "Thé"
+    }
+}
