@@ -1,0 +1,77 @@
+{
+    "1240": {
+        "Matière": "Cuivre",
+        "Type": "Gourde"
+    },
+    "1242": {
+        "Matière": "Cuivre",
+        "Type": "Bracelet"
+    },
+    "1248": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Théière"
+    },
+    "1249": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Théière"
+    },
+    "1252": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Gourde"
+    },
+    "1253": {
+        "Matière": "Cuivre",
+        "Type": "Bracelet"
+    },
+    "1254": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Mug"
+    },
+    "1255": {
+        "Matière": "Cuivre",
+        "Type": "Bracelet"
+    },
+    "1258": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Coffret"
+    },
+    "1260": {
+        "Matière": "Cuivre",
+        "Technique": "Martelé",
+        "Type": "Gobelet"
+    },
+    "1244": {
+        "Technique": "Tissé à la main",
+        "Origine": "Boujaad",
+        "Type": "Tapis"
+    },
+    "1245": {
+        "Origine": "Khémisset",
+        "Type": "Tapis"
+    },
+    "1250": {
+        "Matière": "Textile recyclé",
+        "Technique": "Tissé à la main",
+        "Type": "Boucherouite"
+    },
+    "1251": {
+        "Technique": "Tissé à la main",
+        "Origine": "Azilal",
+        "Type": "Tapis"
+    },
+    "1256": {
+        "Technique": "Tissé à la main",
+        "Origine": "Beni Ouarain",
+        "Type": "Tapis"
+    },
+    "1257": {
+        "Technique": "Tissé à la main",
+        "Origine": "Taznakht",
+        "Type": "Tapis"
+    }
+}
