@@ -90,7 +90,17 @@ class AdminTsBadgesController extends ModuleAdminController
         $this->handleActions();
 
         $idLang = (int) $this->context->language->id;
+
+        /* TOUTES les langues pour le FORMULAIRE : on doit pouvoir préparer le
+           nom d'une langue pas encore ouverte au public. */
         $languages = Language::getLanguages(false);
+
+        /* Les langues ACTIVES seulement pour l'AVERTISSEMENT. L'anglais est
+           installé et éteint sur cette boutique, et « Aucun nom en : en »
+           s'affichait sur les dix vignettes — un manque que personne ne peut
+           voir, répété dix fois, qui apprend à ignorer l'encadré jaune où
+           tiendra un jour un manque réel. */
+        $publicLanguages = Language::getLanguages(true);
 
         $catalogue = $this->catalogue->catalogue($idLang);
 
@@ -107,7 +117,7 @@ class AdminTsBadgesController extends ModuleAdminController
                and an absence is not something anybody notices by itself. */
             $badge['missing_languages'] = [];
 
-            foreach ($languages as $language) {
+            foreach ($publicLanguages as $language) {
                 if (!isset($badge['translations'][(int) $language['id_lang']])) {
                     $badge['missing_languages'][] = (string) $language['iso_code'];
                 }

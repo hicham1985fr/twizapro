@@ -116,6 +116,13 @@ Thumbs.db
 # le dépôt ne porte pas est une liste que personne ne retrouve.
 !modules/twizasolidarity/bin/taxonomy/a-trancher.csv
 
+# Exception, pour la même raison : les vignettes « Fait main » devenues des
+# AFFIRMATIONS en 1.39.0. Chacune attend une attestation nommant sa base de
+# vérification, et 19 des 40 portent sur des dattes, du cumin, du couscous.
+# Identifiant, nom public, rayon, type — aucune donnée personnelle, et une
+# décision par ligne qu'un humain doit prendre.
+!modules/twizasolidarity/bin/badges/review-handmade.csv
+
 # ── 6. REPRODUCIBLE DEPENDENCIES ────────────────────────────────────────────
 /node_modules/
 **/node_modules/

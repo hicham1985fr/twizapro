@@ -43240,4 +43240,83 @@ $r->test('969. A badge that guarantees something is a claim, and the migration c
     $r->assertSame(2, preg_match_all('~public const (DESCRIPTIVE|CLAIM) =~', $semantics),
         'descriptive and claim are the only two');
 });
+
+$r->test('970. A warning about a language nobody reads is noise, and a claim is withdrawn, not deleted', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE A — A5.
+
+       (c) The badge screen printed « Aucun nom en : en » on all ten badges.
+       English is installed and switched off on this shop, so that is a gap no
+       customer can see, repeated ten times, in the yellow box where a real gap
+       will one day have to be noticed. Ten warnings, zero of them actionable —
+       measured before and after: 10 → 0.
+
+       The form still offers every installed language, because preparing a name
+       for a language that is not open yet is legitimate work. Only the WARNING
+       is filtered. */
+    $controller = (string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsBadgesController.php');
+
+    $r->assert(strpos($controller, 'Language::getLanguages(true)') !== false,
+        'the screen asks for the ACTIVE languages');
+    $r->assert(strpos($controller, '$publicLanguages') !== false,
+        'under a name that says what they are');
+    $r->assert(preg_match('~foreach \(\$publicLanguages as \$language\) \{\s*\n\s*if \(!isset\(\$badge\[\x27translations\x27\]~', $controller) === 1,
+        'and the missing-name warning is computed from those only');
+    $r->assert(strpos($controller, "'ts_languages' => \$languages") !== false,
+        'while the form still receives every installed language');
+
+    /* (a) The demo attestation on the pilot cooperative was WITHDRAWN through
+           the withdrawal path, never deleted: what was published, and who took
+           it back, is the record this system exists to keep. So no code path in
+           the module may delete an attestation row. */
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($moduleDir . '/src', FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        if ($file->isFile() && $file->getExtension() === 'php') {
+            $files[] = $file->getPathname();
+        }
+    }
+
+    $r->assert(count($files) > 200, 'the source tree was actually walked');
+
+    $deleters = [];
+
+    foreach ($files as $file) {
+        $code = strip_php_comments((string) file_get_contents($file));
+
+        if (preg_match('~delete\(\s*\x27ts_badge_attestation\x27~', $code) === 1
+            || preg_match('~DELETE\s+FROM\s+`?\{?\$?\w*\}?ts_badge_attestation~i', $code) === 1) {
+            $deleters[] = basename($file);
+        }
+    }
+
+    $r->assertSame([], $deleters, 'nothing in the module deletes an attestation');
+
+    /* The withdrawal itself records who and why, and refuses without either. */
+    $service = (string) file_get_contents(
+        $moduleDir . '/src/Application/Badge/BadgeAttestationService.php');
+
+    $r->assert(strpos($service, 'A withdrawal records who made it.') !== false,
+        'a withdrawal without an employee is refused');
+    $r->assert(strpos($service, 'Say why the verification is being withdrawn.') !== false,
+        'and one without a reason is refused');
+
+    /* (b) The review list is a LIST. It must not be able to decide anything. */
+    $script = $moduleDir . '/bin/badges/review-handmade.php';
+    $r->assert(is_file($script), 'the handmade review script exists');
+
+    $body = strip_php_comments((string) file_get_contents($script));
+
+    foreach (['->update(', '->insert(', '->delete(', 'UPDATE ', 'DELETE ', 'INSERT '] as $write) {
+        $r->assert(stripos($body, $write) === false,
+            'the review script never writes: ' . trim($write));
+    }
+
+    $r->assert(strpos($body, "'DEMO-HANDMADE'") !== false,
+        'it reads the badge it is about');
+    $r->assert(strpos($body, 'implausible') !== false,
+        'and marks the implausible rows rather than removing them');
+});
 exit($r->summary());
