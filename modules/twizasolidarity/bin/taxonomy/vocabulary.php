@@ -425,6 +425,112 @@ return [
         'Contemporain'     => ['contemporain', 'moderne', 'عصري', 'contemporary', 'modern'],
         'Vintage'          => ['vintage', 'عتيق', 'ancien'],
     ],
+
+    /* ── L'HÉRITAGE PAR CATÉGORIE (§7, R4) ──────────────────────────────
+       Les synonymes d'une catégorie descendent sur ses produits. C'est le
+       niveau « Category / Universe / SuperTag » de l'héritage du CPS, et
+       c'est la seule chose que la couche produit ne pouvait pas dire.
+
+       RIEN QUI AFFIRME. Pas de « bio », pas de « naturel », pas d'« équitable » :
+       un mot qu'un client cherche n'est pas un mot qu'on peut promettre. Ces
+       listes ne contiennent que des noms de rayon et leurs équivalents. */
+    'category_synonyms' => [
+        /* les six métiers */
+        211 => ['cosmétique', 'soin', 'beauté', 'مستحضرات', 'عناية', 'تجميل', 'cosmetics', 'skincare'],
+        212 => ['habillement', 'vêtement traditionnel', 'ملابس', 'لباس تقليدي', 'traditional clothing'],
+        213 => ['artisanat', 'objet artisanal', 'صناعة تقليدية', 'حرف', 'handicraft'],
+        192 => ['terroir', 'produit du terroir', 'alimentaire', 'منتجات مجالية', 'أغذية', 'food'],
+        190 => ['maroquinerie', 'cuir', 'جلد', 'جلدية', 'leather goods'],
+        191 => ['bijouterie', 'bijou', 'مجوهرات', 'حلي', 'jewellery'],
+
+        /* les deux catégories de lancement du §17 */
+        133 => ['dinanderie', 'métal', 'cuivre', 'نحاس', 'معادن', 'metalwork'],
+        134 => ['tapis', 'zerbia', 'زربية', 'زرابي', 'rug', 'carpet'],
+
+        /* les univers territoriaux — le lieu descend sur ses produits */
+        195 => ['Boujaad', 'Boujad', 'بجعد', 'tapis de Bejaad'],
+        196 => ['Zemmour', 'Khemisset', 'الخميسات', 'زمور'],
+        197 => ['Azilal', 'أزيلال'],
+        198 => ['Beni Ouarain', 'Beni Ourain', 'بني وارين'],
+        199 => ['Taznakht', 'Taznaght', 'تازناخت'],
+
+        /* les familles commerciales du §5 */
+        203 => ['tapis & textile', 'textile', 'نسيج', 'زرابي'],
+        204 => ['maison', 'décoration', 'بيت', 'ديكور', 'home decor'],
+        205 => ['art de la table', 'فن المائدة', 'tableware'],
+        206 => ['luminaire', 'إنارة', 'lighting'],
+        207 => ['mode', 'accessoire', 'أزياء', 'إكسسوارات', 'fashion'],
+        208 => ['mobilier', 'أثاث', 'furniture'],
+        209 => ['cadeau', 'coffret', 'هدايا', 'gift'],
+        210 => ['pièce signature', 'قطع مميزة', 'signature piece'],
+    ],
+
+    /* ── EXCLUSIONS D'HÉRITAGE (R8) ─────────────────────────────────────
+       Un mot que ce produit précis ne doit PAS recevoir, quoi qu'en dise sa
+       catégorie ou ses valeurs. Vide aujourd'hui : le mécanisme existe parce
+       que le CPS le demande, et se remplit quand un cas réel se présente.
+       `id_product => [mots]`. */
+    'inherit_exclude' => [
+    ],
+
+    /* ── LE SCHÉMA D'ATTRIBUTS PAR CATÉGORIE (R7, §16-5, §13 étape 2) ────
+       « La catégorie choisie détermine les attributs proposés. » Déclaré ici,
+       et pas dans une table : une table vide est une dette, et ce schéma est
+       du référentiel, pas de la donnée client.
+
+       `features` : les caractéristiques qui ont un sens dans ce rayon.
+       `types`    : les valeurs de Type qui y appartiennent.
+
+       Ce que ça achète tout de suite : `audit-schema.php` lit le catalogue
+       contre ce schéma et sort la liste des produits dont le Type n'appartient
+       pas à leur rayon — c'est-à-dire les erreurs de classement, trouvées par
+       recoupement de deux mesures indépendantes. */
+    'category_schema' => [
+        211 => [ /* العناية والجمال — Beauté & Soin */
+            'features' => ['Type'],
+            'types' => ['Savon', 'Crème', 'Sérum', 'Shampoing', 'Masque', 'Baume', 'Gel',
+                        'Gommage', 'Spray', 'Parfum', 'Déodorant', 'Poudre', 'Henné',
+                        'Eau florale', 'Huile', 'Coffret', 'Plantes séchées'],
+        ],
+        192 => [ /* المنتجات المجالية — Terroir */
+            'features' => ['Type'],
+            /* Poudre est ici ET en beauté : « Gingembre en poudre » et le
+               ghassoul sont deux poudres, et aucun rayon ne ment. */
+            'types' => ['Miel', 'Huile', 'Épices', 'Couscous', 'Céréales', 'Dattes', 'Thé',
+                        'Café', 'Confiture', 'Vinaigre', 'Pâte à tartiner', 'Plantes séchées',
+                        'Poudre', 'Coffret'],
+        ],
+        212 => [ /* الأزياء التقليدية — Habillement traditionnel */
+            'features' => ['Type', 'Matière', 'Technique', 'Style'],
+            'types' => ['Djellaba', 'Caftan', 'Takchita', 'Gandoura', 'Hayk', 'Qamis',
+                        'Kimono', 'Robe', 'Veste', 'Foulard', 'Babouche', 'Ensemble',
+                        'Pyjama', 'Tissu', 'Ceinture'],
+        ],
+        190 => [ /* الجلد — Cuir */
+            'features' => ['Type', 'Matière', 'Technique', 'Style'],
+            'types' => ['Sac', 'Pochette', 'Ceinture', 'Babouche', 'Coffret'],
+        ],
+        191 => [ /* المجوهرات — Bijoux */
+            'features' => ['Type', 'Matière', 'Technique', 'Style'],
+            'types' => ['Bracelet', 'Collier', 'Chaîne', 'Bague', 'Boucles d’oreilles', 'Bijou'],
+        ],
+        213 => [ /* صناعة تقليدية — Artisanat & Objets */
+            'features' => ['Type', 'Matière', 'Technique', 'Style', 'Origine'],
+            'types' => ['Tapis', 'Boucherouite', 'Coussin', 'Couverture', 'Nappe', 'Plateau',
+                        'Miroir', 'Lampe', 'Applique', 'Mug', 'Gobelet', 'Gourde', 'Bol',
+                        'Poterie', 'Sculpture', 'Panier', 'Théière', 'Coffret'],
+        ],
+        /* les deux catégories de lancement du §17 */
+        133 => [ /* فن المعادن — Dinanderie */
+            'features' => ['Type', 'Matière', 'Technique', 'Origine', 'Style'],
+            'types' => ['Théière', 'Plateau', 'Mug', 'Gobelet', 'Gourde', 'Miroir', 'Lampe',
+                        'Applique', 'Bol', 'Coffret', 'Bracelet'],
+        ],
+        134 => [ /* فن الزربية — Tapis */
+            'features' => ['Type', 'Matière', 'Technique', 'Origine', 'Style'],
+            'types' => ['Tapis', 'Boucherouite', 'Couverture', 'Coussin'],
+        ],
+    ],
     /* ── ÉCARTÉS, ET POURQUOI. À relire avant d'ajouter un motif. ────────
        `or`          16 produits, tous « doré à l'or », « plaqué or »,
                      « particules d'or ». Écrire Matière = Or sur un argent
