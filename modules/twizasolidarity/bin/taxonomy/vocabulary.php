@@ -454,6 +454,10 @@ return [
         198 => ['Beni Ouarain', 'Beni Ourain', 'بني وارين'],
         199 => ['Taznakht', 'Taznaght', 'تازناخت'],
 
+        /* les deux familles que le §17 n'a pas — phase 8 */
+        214 => ['bain', 'hammam', 'حمّام', 'bath'],
+        215 => ['épicerie', 'saveurs', 'مأكولات', 'أطعمة', 'grocery'],
+
         /* les familles commerciales du §5 */
         203 => ['tapis & textile', 'textile', 'نسيج', 'زرابي'],
         204 => ['maison', 'décoration', 'بيت', 'ديكور', 'home decor'],
