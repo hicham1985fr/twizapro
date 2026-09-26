@@ -21,7 +21,7 @@
  * where that changes and it changes for one reason: a terminal that reloads
  * the page between two articles is not a terminal.
  *}
-<div class="ts-terminal" dir="rtl"
+<div class="ts-terminal" dir="{$ts_dir|default:'rtl'|escape:'html':'UTF-8'}"
      data-endpoint="{$ts_form_action|escape:'html':'UTF-8'}"
      data-point="{$ts_point|intval}">
 

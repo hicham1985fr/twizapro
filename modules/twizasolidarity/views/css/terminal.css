@@ -21,6 +21,26 @@
  */
 
 .ts-terminal {
+	/* ── LA POLICE, PARCE QUE CE GABARIT N'EN HÉRITE AUCUNE ──
+	   Cet écran rend avec `display_header = false` : il n'a ni le <body> de
+	   l'admin ni sa feuille de style, donc aucune famille n'était déclarée et
+	   le navigateur retombait sur sa police à empattements par défaut — du
+	   Times New Roman sur un écran tactile de caisse. Constaté en salle.
+
+	   Une PILE SYSTÈME, pas une police web : une caisse ne doit pas attendre
+	   un téléchargement pour afficher un prix, et le tablette du comptoir peut
+	   être hors ligne. Les familles arabes sont nommées explicitement parce
+	   que l'écran rend aussi en arabe et que la pile latine seule laisse le
+	   navigateur choisir n'importe quel repli. */
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+		Arial, "Noto Sans Arabic", "Segoe UI Arabic", "Geeza Pro",
+		"Droid Arabic Kufi", "Tahoma", sans-serif;
+
+	/* Des chiffres de largeur fixe : sur un écran de caisse un total qui
+	   change de largeur en changeant de valeur fait sauter la colonne, et le
+	   caissier lit un montant qui bouge pendant qu'il encaisse. */
+	font-variant-numeric: tabular-nums;
+
 	--t-ink: #16232b;
 	--t-dim: #5b6f75;
 	--t-line: #d4dde0;

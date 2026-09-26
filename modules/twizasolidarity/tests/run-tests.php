@@ -39527,7 +39527,13 @@ function (TestRunner $r) use ($moduleDir) {
        This module's RTL history is a list of float grids nobody mirrored. */
     $css = (string) file_get_contents($moduleDir . '/views/css/terminal.css');
 
-    $r->assert(strpos($template, 'dir="rtl"') !== false, 'the terminal is RTL');
+    /* La direction est DÉRIVÉE depuis la vague B, plus écrite : `dir="rtl"` en
+       dur retournait la ponctuation d'une session française. Ce qui doit rester
+       vrai est que l'écran en porte une, et qu'elle vient de la langue. */
+    $r->assert(strpos($template, 'dir="') !== false, 'the terminal declares a direction');
+    $r->assert(strpos($template, 'dir="rtl"') === false,
+        'and it is not hardcoded — see test 975');
+    $r->assert(strpos($template, '$ts_dir') !== false, 'it comes from the screen language');
 
     foreach ([' left:', ' right:', 'margin-left', 'margin-right',
               'padding-left', 'padding-right', 'border-left:', 'border-right:'] as $physical) {
@@ -43530,5 +43536,93 @@ $r->test('974. A number the shop states is a number the shop can prove, and the 
         'it looks for the wording that makes the supplier the seller');
     $r->assert(strpos($detector, 'suggested_replacement') !== false,
         'and proposes a replacement instead of applying one');
+});
+
+$r->test('975. A cashier reads one language, in one direction, in a font that exists', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE B — B1, B2, B3.
+
+       Three defects on the same screen, and the first one was not a
+       translation problem at all: CounterCustomer borrowed the SHOP language
+       to build a counter cart — Cart::updateQty() and validateOrder() read the
+       ambient context — and never gave it back. The cashier's French screen
+       turned Arabic mid-sale, product names included, and turned back on the
+       next request. Measured: without the restore the context goes 2 → 3. */
+    $counter = (string) file_get_contents(
+        $moduleDir . '/src/Application/Pos/CounterCustomer.php');
+    $code = strip_php_comments($counter);
+
+    /* 1 · borrowed and returned, whatever the exit. Eight returns plus
+           exceptions live in there, so only finally covers them all. */
+    $r->assert(strpos($code, '$borrowed = [') !== false,
+        'the borrowed context fields are captured');
+    $r->assert(preg_match('~\} finally \{~', $code) === 1,
+        'and returned in a finally');
+
+    foreach (['language', 'customer', 'currency', 'employee'] as $field) {
+        $r->assert(strpos($code, "\$context->" . $field . " = \$borrowed['" . $field . "'];") !== false,
+            'the ' . $field . ' is put back');
+    }
+
+    $r->assert(strpos($code, 'private function buildAndValidate(') !== false,
+        'the borrowing body is a method of its own, so the wrapper stays readable');
+
+    /* 2 · the screens no longer trust the ambient language for their DATA. */
+    foreach (['AdminTsTerminalController', 'AdminTsPosController', 'AdminTsTillController'] as $name) {
+        $controller = (string) file_get_contents(
+            $moduleDir . '/controllers/admin/' . $name . '.php');
+
+        $r->assert(strpos($controller, 'EmployeeLanguage::id($this->context)') !== false,
+            $name . ' reads the employee language');
+        /* La seule lecture tolérée de la langue ambiante est la comparaison
+           faite DANS init() pour l'aligner. Interdire toute lecture
+           interdirait le correctif lui-même — première version de cette
+           assertion, qui échouait sur du code correct. */
+        $outsideInit = preg_replace('~public function init\(\).*?\n    \}~s', '', $controller);
+
+        $r->assert(strpos((string) $outsideInit, '$this->context->language->id') === false,
+            $name . ' reads the ambient language nowhere but in init()');
+
+        /* And align it ONCE, at the door, so the translator agrees with the
+           data — otherwise the screen renders dir=rtl around English words. */
+        $r->assert(strpos($controller, 'public function init()') !== false,
+            $name . ' overrides init()');
+        $r->assert(preg_match('~public function init\(\).*?parent::init\(\);.*?EmployeeLanguage::id~s', $controller) === 1,
+            $name . ' aligns the request language after parent::init()');
+    }
+
+    /* 3 · the fallback rule, written where it applies: an employee whose
+           language is installed but switched off gets the shop's language,
+           not a half-translated screen. */
+    $helper = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/PrestaShop/EmployeeLanguage.php');
+
+    $r->assert(strpos($helper, 'PS_LANG_DEFAULT') !== false,
+        'the helper falls back to the shop language');
+    $r->assert(strpos($helper, 'getLanguages(true)') !== false,
+        'and decides by asking which languages are ACTIVE');
+    $r->assert(strpos($helper, 'is_rtl') !== false,
+        'direction comes from the language record, not a list of codes');
+
+    /* 4 · B2 — the direction is derived, never written. */
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/admin/terminal.tpl');
+
+    $r->assert(strpos($tpl, 'dir="rtl"') === false,
+        'the terminal template no longer hardcodes rtl');
+    $r->assert(strpos($tpl, '$ts_dir') !== false,
+        'it prints the direction it was handed');
+
+    /* 5 · B3 — a screen that owns the viewport must name its own font, or the
+           browser picks its serif default: measured in a real browser, the
+           computed family was literally « Times New Roman » on a touch till. */
+    $css = (string) file_get_contents($moduleDir . '/views/css/terminal.css');
+
+    $r->assert(preg_match('~\.ts-terminal \{[^}]*font-family:~s', $css) === 1,
+        'the terminal declares a font family on its root');
+    $r->assert(strpos($css, 'system-ui') !== false,
+        'a system stack, so a till never waits on a download');
+    $r->assert(strpos($css, 'Noto Sans Arabic') !== false,
+        'with Arabic families named explicitly, because the screen renders in Arabic');
+    $r->assert(preg_match('~\.ts-terminal \{[^}]*tabular-nums~s', $css) === 1,
+        'and figures that do not change width while the cashier reads them');
 });
 exit($r->summary());

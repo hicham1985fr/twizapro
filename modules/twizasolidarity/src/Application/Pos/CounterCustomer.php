@@ -203,7 +203,62 @@ final class CounterCustomer
             return ['message' => 'The sales point has no usable address.'];
         }
 
+        /* ── LA LANGUE DU CONTEXTE EST EMPRUNTÉE, PAS PRISE ──
+           La suite doit basculer le contexte partagé sur la langue de la
+           BOUTIQUE : `Cart::updateQty()` et `validateOrder()` lisent le
+           contexte ambiant, et une commande appartient à la langue de la
+           boutique, pas à celle du caissier.
+
+           Mais ce contexte est celui de la REQUÊTE, et il n'était jamais
+           rendu. Constaté en salle : l'écran du caissier en français, puis
+           l'écran de confirmation entièrement en arabe — nom du produit
+           compris — puis le français de retour à la requête suivante. Ce
+           n'était pas un défaut de traduction : c'était cette ligne, et tout
+           ce qui se rendait après elle dans la même requête.
+
+           D'où la délégation : huit sorties possibles plus les exceptions, et
+           `finally` est la seule forme qui les couvre toutes. */
         $context = \Context::getContext();
+
+        /* Les quatre champs que la suite emprunte, et qu'elle empruntait sans
+           les rendre. La langue est celle qui s'est vue en salle ; le client
+           « comptoir » et l'employé comptaient tout autant, puisque ce qui se
+           rend après la vente dans la MÊME requête les lit. */
+        $borrowed = [
+            'language' => $context->language,
+            'customer' => $context->customer,
+            'currency' => $context->currency,
+            'employee' => $context->employee,
+        ];
+
+        try {
+            return $this->buildAndValidate($context, $lines, $idSalesPoint, $idEmployee, $discount, $idCustomer, $idAddress);
+        } finally {
+            $context->language = $borrowed['language'];
+            $context->customer = $borrowed['customer'];
+            $context->currency = $borrowed['currency'];
+            $context->employee = $borrowed['employee'];
+        }
+    }
+
+    /**
+     * Le panier, la commande, et le contexte que PrestaShop exige pour les
+     * construire. Appelé UNIQUEMENT par `createOrder()`, qui rend la langue du
+     * contexte quoi qu'il arrive ici.
+     *
+     * @param array<int, array<string, mixed>> $lines
+     *
+     * @return array<string, mixed>
+     */
+    private function buildAndValidate(
+        \Context $context,
+        array $lines,
+        int $idSalesPoint,
+        int $idEmployee,
+        ?string $discount,
+        int $idCustomer,
+        int $idAddress
+    ): array {
 
         /* ── THE CONTEXT IS BUILT BEFORE THE CART, NOT AFTER ──
            `Cart::updateQty()` fires `actionCartUpdateQuantityBefore`, and the

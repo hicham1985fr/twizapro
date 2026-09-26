@@ -33,6 +33,7 @@
  * @license Proprietary
  */
 
+use Twiza\Solidarity\Infrastructure\PrestaShop\EmployeeLanguage;
 use Twiza\Solidarity\Application\Till\TillSentence;
 use Twiza\Solidarity\Domain\Till\PostedTender;
 use Twiza\Solidarity\Domain\Pos\CounterScreen;
@@ -79,6 +80,36 @@ class AdminTsTerminalController extends ModuleAdminController
         $this->pos = new PosRepository();
         $this->availability = new AvailabilityService();
         $this->meta_title = $this->module->t('Terminal');
+    }
+    /**
+     * ONE LANGUAGE PER SCREEN, decided once, at the door.
+     *
+     * A point-of-sale screen has TWO language channels and they were answering
+     * separately: the DATA (product names, shelf labels, till figures) which
+     * this module reads with an explicit id, and the INTERFACE STRINGS, which
+     * PrestaShop's translator takes from the ambient context language. Render
+     * the screen for an employee whose own language is switched off and the
+     * result was « dir=rtl » around English words.
+     *
+     * Aligning the ambient language here — at the outermost layer of the
+     * request, before anything renders — makes the two agree. It is the same
+     * value `EmployeeLanguage::id()` hands the queries, so the screen cannot
+     * end up half in one language.
+     *
+     * NOT the same mistake `CounterCustomer` made: that one borrowed the shop
+     * language in the MIDDLE of a request and never gave it back. This is the
+     * controller setting the language of its own request, which is exactly
+     * what PrestaShop does for every other admin screen.
+     */
+    public function init()
+    {
+        parent::init();
+
+        $idLang = EmployeeLanguage::id($this->context);
+
+        if ((int) $this->context->language->id !== $idLang) {
+            $this->context->language = new \Language($idLang);
+        }
     }
 
     /**
@@ -472,7 +503,7 @@ class AdminTsTerminalController extends ModuleAdminController
     /** The basket pane alone, from the partial the page uses. */
     private function renderBasket(int $point): string
     {
-        $idLang = (int) $this->context->language->id;
+        $idLang = EmployeeLanguage::id($this->context);
         $basket = $this->basket($point, $idLang);
 
         $this->context->smarty->assign([
@@ -531,7 +562,7 @@ class AdminTsTerminalController extends ModuleAdminController
 
     private function renderTerminal(): string
     {
-        $idLang = (int) $this->context->language->id;
+        $idLang = EmployeeLanguage::id($this->context);
         $points = $this->pos->counterPoints($idLang);
 
         $selected = (int) Tools::getValue('point', 0);
@@ -618,6 +649,13 @@ class AdminTsTerminalController extends ModuleAdminController
             /* The controller's own token. `$smarty.get.token` is empty the
                first time this page is opened, and a GET form carrying an empty
                one logs the employee out — `AdminTsPos` found that the hard way. */
+            /* LA DIRECTION EST DÉRIVÉE, PAS ÉCRITE. Le gabarit portait
+               `dir="rtl"` en dur : sur une session française la ponctuation
+               partait à l'envers — « Compte juste » devenait « Compte juste. »
+               avec le point à gauche — et personne ne l'avait signalé parce
+               qu'un écran de caisse se lit vite. */
+            'ts_dir' => EmployeeLanguage::direction($idLang),
+            'ts_rtl' => EmployeeLanguage::isRtl($idLang),
             'ts_token' => $this->token,
             'ts_form_action' => self::$currentIndex . '&token=' . $this->token,
             'ts_back' => $this->context->link->getAdminLink('AdminTsPos'),
