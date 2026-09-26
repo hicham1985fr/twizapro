@@ -137,7 +137,27 @@ foreach ($dirs as $dir) {
         continue;
     }
 
-    $out = [];
-    exec('grep -rl "product\.tags" ' . escapeshellarg($path) . ' 2>/dev/null', $out);
-    printf("  %-28s %s\n", $dir, $out === [] ? 'aucun' : implode(', ', array_map('basename', $out)));
+    /* `exec` est DÉSACTIVÉE sur cet hôte (comme passthru, shell_exec et
+       system). La première version de ce contrôle l'appelait : il ne renvoyait
+       rien, l'écran affichait « aucun », et j'en ai tiré une preuve dans le
+       rapport de la phase 6. Un contrôle qui ne peut pas échouer ne prouve
+       rien. Il marche donc en PHP, et compte les fichiers qu'il a lus. */
+    $hits = [];
+    $seen = 0;
+    $walk = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS));
+
+    foreach ($walk as $file) {
+        if (!$file->isFile() || $file->getExtension() !== 'tpl') {
+            continue;
+        }
+
+        ++$seen;
+
+        if (strpos((string) file_get_contents($file->getPathname()), 'product.tags') !== false) {
+            $hits[] = $file->getFilename();
+        }
+    }
+
+    printf("  %-28s %d gabarit(s) lus · %s\n", $dir, $seen,
+        $hits === [] ? 'aucun ne rend product.tags' : implode(', ', $hits));
 }

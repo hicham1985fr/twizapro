@@ -43645,4 +43645,98 @@ $r->test('975. A cashier reads one language, in one direction, in a font that ex
     $r->assert(preg_match('~\.ts-terminal \{[^}]*tabular-nums~s', $css) === 1,
         'and figures that do not change width while the cashier reads them');
 });
+
+$r->test('976. Search answers the question asked, and an ingredient is not a type', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE D. Three separate problems, and the ugliest one was mine.
+
+       D2. Fuzzy matching returned products for words that are not in the index
+       at all: « mnbvcx » brought back 200 products, a quarter of the catalogue.
+       Measured across four settings, only switching it off reaches 0 of 10
+       nonsense words — capping the retry loop does not, because the cap limits
+       RETRIES and the first attempt already finds a closest word.
+
+       D4. « argan » and « أركان » lived in the synonyms of the TYPE « Huile »,
+       so they landed on all 56 oils: a coconut oil was findable as argan, and
+       searching argan ranked apricot-kernel oil above the real thing. An
+       ingredient is not a type. */
+    $vocab = (string) file_get_contents($moduleDir . '/bin/taxonomy/vocabulary.php');
+
+    /* 1 · the false blanket tag is gone, and the reason is written where it was. */
+    $r->assert(preg_match("~'Huile'\s*=> \['huile', 'زيت', 'oil'\],~u", $vocab) === 1,
+        'the Huile synonyms no longer claim argan');
+    $r->assert(strpos($vocab, 'name_synonyms') !== false,
+        'a name-derived source exists instead');
+    $r->assert(strpos($vocab, "'argan' => ['argan', 'arkan'") !== false,
+        'and argan is attached by what the NAME says');
+
+    /* 2 · T06 no longer depends on fuzzy: the transliteration the CPS names is
+           a real tag now, so the engine can be strict without losing the test. */
+    $r->assert(strpos($vocab, "'hanbal'") !== false,
+        'hanbal is an indexed synonym, not a fuzzy accident');
+
+    /* 3 · the engine reads the name source, with word boundaries — « set » once
+           matched inside « Khemisset », and that lesson is not re-learnt here. */
+    $engine = (string) file_get_contents($moduleDir . '/bin/taxonomy/inherit.php');
+
+    $r->assert(strpos($engine, "\$V['name_synonyms']") !== false,
+        'the engine reads the name-derived source');
+    $r->assert(substr_count($engine, '(?<![\p{L}\p{N}])') >= 1,
+        'and matches on word boundaries');
+    $r->assert(preg_match("~name_synonyms.*?\\\$managed\[~s", $engine) === 1,
+        'those words are managed, so the engine can retire them too');
+
+    /* 4 · D3 — the empty search offers a way out, and degrades to the old
+           message if the module never ran. */
+    $tpl = $moduleDir . '/../../themes/twiza/templates/catalog/listing/search.tpl';
+
+    if (is_file($tpl)) {
+        $body = (string) file_get_contents($tpl);
+
+        $r->assert(strpos($body, 'ts_families') !== false,
+            'the no-results page offers the families');
+        $r->assert(strpos($body, '{if !empty($ts_families)}') !== false,
+            'and renders nothing extra when the module has not spoken');
+        $r->assert(strpos($body, 'name="s"') !== false,
+            'with a field to try again');
+    }
+
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+
+    $r->assert(strpos($main, 'assignCommercialFamilies') !== false,
+        'the families are assigned on every front page');
+    $r->assert(preg_match('~assignCommercialFamilies.*?id_parent` = 202~s', $main) === 1,
+        'from the commercial families branch');
+    $r->assert(preg_match('~assignCommercialFamilies.*?catch \(\\\\Throwable~s', $main) === 1,
+        'and a failure there never takes a page down');
+
+    /* 5 · THE HOST LESSON, kept where it will be read: four process functions
+           are disabled here, so a probe that shells out dies without a word.
+           No script in this module may depend on them. */
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($moduleDir . '/bin', FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        if ($file->isFile() && $file->getExtension() === 'php') {
+            $files[] = $file->getPathname();
+        }
+    }
+
+    $r->assert(count($files) >= 10, 'the bin scripts were walked');
+
+    $shellers = [];
+
+    foreach ($files as $file) {
+        $code = strip_php_comments((string) file_get_contents($file));
+
+        foreach (['exec(', 'passthru(', 'shell_exec(', 'system('] as $fn) {
+            if (preg_match('~(?<![a-z_])' . preg_quote($fn, '~') . '~i', $code) === 1) {
+                $shellers[] = basename($file) . ' → ' . rtrim($fn, '(');
+            }
+        }
+    }
+
+    $r->assertSame([], $shellers,
+        'no bin script calls a process function this host has disabled');
+});
 exit($r->summary());

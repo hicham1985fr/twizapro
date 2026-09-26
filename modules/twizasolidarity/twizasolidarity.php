@@ -1092,6 +1092,7 @@ class TwizaSolidarity extends Module
     {
         $this->assignCategoryBadges();
         $this->assignPublicFigures();
+        $this->assignCommercialFamilies();
 
         $file = _PS_MODULE_DIR_ . $this->name . '/views/css/directory.css';
         $href = $this->getPathUri() . 'views/css/directory.css?v=' . (int) @filemtime($file);
@@ -1122,6 +1123,52 @@ class TwizaSolidarity extends Module
             );
         } catch (\Throwable $e) {
             /* silence: see the docblock */
+        }
+    }
+
+    /**
+     * The commercial families, for any page that needs to offer a way out.
+     *
+     * Branch 202 — the §5 families — with the empty ones left out: offering a
+     * customer a shelf with nothing on it is worse than offering nothing. The
+     * search page uses it when a query matches nothing, and it is the same
+     * list the Marketplace page will show.
+     *
+     * Silent on failure, like the figures: a page must not fall over a list of
+     * links.
+     */
+    protected function assignCommercialFamilies()
+    {
+        try {
+            $idLang = (int) $this->context->language->id;
+            $rows = \Db::getInstance()->executeS(
+                'SELECT c.`id_category`, cl.`name`, cl.`link_rewrite`,
+                        COUNT(DISTINCT cp.`id_product`) AS total
+                   FROM `' . _DB_PREFIX_ . 'category` c
+                   JOIN `' . _DB_PREFIX_ . 'category_lang` cl
+                        ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . $idLang . '
+                   JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_category` = c.`id_category`
+                   JOIN `' . _DB_PREFIX_ . 'product` p
+                        ON p.`id_product` = cp.`id_product` AND p.`active` = 1
+                  WHERE c.`id_parent` = 202 AND c.`active` = 1
+                  GROUP BY c.`id_category`
+                  ORDER BY total DESC');
+
+            $families = [];
+
+            foreach ((array) $rows as $row) {
+                $families[] = [
+                    'id' => (int) $row['id_category'],
+                    'name' => (string) $row['name'],
+                    'count' => (int) $row['total'],
+                    'url' => $this->context->link->getCategoryLink(
+                        (int) $row['id_category'], (string) $row['link_rewrite'], $idLang),
+                ];
+            }
+
+            $this->context->smarty->assign('ts_families', $families);
+        } catch (\Throwable $e) {
+            /* silence: a list of links is not worth a 500 */
         }
     }
 

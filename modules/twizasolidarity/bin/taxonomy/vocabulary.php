@@ -327,7 +327,11 @@ return [
         'Tapis'            => ['tapis', 'zerbia', 'zarbia', 'زربية', 'rug', 'carpet', 'Moroccan rug'],
         'Boucherouite'     => ['Boucherouite', 'Boucharouite', 'Bouchrouit', 'بوشرويط'],
         'Coussin'          => ['coussin', 'وسادة', 'مخدة', 'cushion'],
-        'Couverture'       => ['couverture', 'plaid', 'hanbel', 'غطاء', 'حنبل', 'blanket'],
+        /* « hanbal » est l'exemple du T06 lui-même : le client tape une
+           translittération que la fiche ne porte pas. Il était trouvé par le
+           moteur approximatif ; il est maintenant INDEXÉ, ce qui permet
+           d'éteindre l'approximatif sans perdre le test. */
+        'Couverture'       => ['couverture', 'plaid', 'hanbel', 'hanbal', 'hambel', 'غطاء', 'حنبل', 'blanket'],
         'Nappe'            => ['nappe', 'مفرش', 'مفرش طاولة', 'tablecloth'],
         'Théière'          => ['théière', 'theiere', 'cafetière', 'براد', 'إبريق', 'teapot'],
         'Plateau'          => ['plateau', 'صينية', 'tray', 'plateau marocain'],
@@ -355,7 +359,15 @@ return [
         /* Type — beauté */
         'Savon'            => ['savon', 'savon beldi', 'beldi', 'صابون', 'صابون بلدي', 'soap', 'black soap'],
         'Gommage'          => ['gommage', 'exfoliant', 'kessa', 'مقشر', 'كيس', 'scrub'],
-        'Huile'            => ['huile', 'زيت', 'oil', 'argan', 'أركان'],
+        /* « argan » et « أركان » ONT ÉTÉ RETIRÉS d'ici, et c'était mon erreur.
+           Ce sont des synonymes du TYPE « Huile », donc ils tombaient sur les
+           56 huiles du catalogue : une huile de coco devenait trouvable comme
+           argan, et chercher « argan » rendait les huiles de noyau d'abricot
+           avant les vraies. 28 produits seulement disent argan dans leur nom.
+           Un ingrédient n'est pas un type, et un tag qui affirme un
+           ingrédient que le produit ne contient pas est la même faute que la
+           vague A a passé sa journée à retirer. */
+        'Huile'            => ['huile', 'زيت', 'oil'],
         'Crème'            => ['crème', 'creme', 'كريم', 'cream'],
         'Sérum'            => ['sérum', 'serum', 'سيروم'],
         'Shampoing'        => ['shampoing', 'shampooing', 'شامبو', 'shampoo'],
@@ -426,6 +438,28 @@ return [
         'Vintage'          => ['vintage', 'عتيق', 'ancien'],
     ],
 
+
+    /* ── SYNONYMES DÉRIVÉS DU NOM (D4) ──────────────────────────────────
+       Une matière première n'est pas un type. « argan » vivait dans les
+       synonymes du type « Huile » et tombait donc sur les 56 huiles du
+       catalogue : une huile de coco était trouvable comme argan, et chercher
+       « argan » rendait des noyaux d'abricot avant les vraies. Retiré.
+
+       Mais un client arabophone tape « أركان », que l'index translittère en
+       `arkan`, quand la fiche s'appelle « Huile d'Argan » — donc `argan`. Deux
+       chaînes différentes pour le même produit, et zéro résultat.
+
+       D'où cette source : la clé doit apparaître DANS LE NOM du produit, à
+       limites de mot, et alors seulement les mots de la liste lui sont
+       attachés. C'est la même règle que l'extraction des caractéristiques —
+       n'écrire que ce que le produit dit de lui-même — appliquée à la couche
+       invisible.
+
+       UNE SEULE ENTRÉE POUR L'INSTANT, et c'est délibéré : le motif est écrit,
+       et chaque ajout demande de vérifier ce qu'il ramasse. */
+    'name_synonyms' => [
+        'argan' => ['argan', 'arkan', 'أركان', 'argane'],
+    ],
     /* ── L'HÉRITAGE PAR CATÉGORIE (§7, R4) ──────────────────────────────
        Les synonymes d'une catégorie descendent sur ses produits. C'est le
        niveau « Category / Universe / SuperTag » de l'héritage du CPS, et

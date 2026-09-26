@@ -72,6 +72,12 @@ foreach ($V['category_synonyms'] as $words) {
     }
 }
 
+foreach ($V['name_synonyms'] ?? [] as $words) {
+    foreach ($words as $word) {
+        $managed[$norm($word)] = true;
+    }
+}
+
 /* LE REGISTRE — et la raison pour laquelle il existe.
    La règle « ne retirer que des mots du vocabulaire » protège le travail
    humain, mais elle empêchait le moteur de RETIRER un synonyme : à peine
@@ -127,6 +133,32 @@ foreach ((array) $db->executeS(
     }
 }
 
+/* ── TROISIÈME SOURCE : LE NOM DU PRODUIT (D4) ──────────────────────────
+   Une matière première n'est pas un type, et « argan » attaché au type
+   « Huile » tombait sur les 56 huiles du catalogue. Ici la clé doit
+   apparaître dans le NOM, à limites de mot — la règle de l'extraction des
+   caractéristiques, appliquée à la couche invisible.
+
+   Le nom est lu dans TOUTES les langues : la fiche s'appelle « Huile
+   d'Argan » en français et le client arabophone tape « أركان », que l'index
+   translittère en `arkan`. Deux chaînes, un produit. */
+foreach ($V['name_synonyms'] ?? [] as $needle => $words) {
+    $re = '~(?<![\p{L}\p{N}])' . preg_quote(mb_strtolower($needle), '~') . '(?![\p{L}\p{N}])~u';
+
+    foreach ((array) $db->executeS(
+        "SELECT pl.id_product, pl.name
+           FROM `{$P}product_lang` pl
+           JOIN `{$P}product` p ON p.id_product = pl.id_product AND p.active = 1
+          WHERE 1 $where") as $row) {
+        if (preg_match($re, mb_strtolower((string) $row['name'])) !== 1) {
+            continue;
+        }
+
+        foreach ($words as $word) {
+            $expected[(int) $row['id_product']][$norm($word)] = $word;
+        }
+    }
+}
 /* R8 — les exclusions, appliquées en dernier pour qu'aucune source ne passe outre. */
 $excluded = 0;
 
