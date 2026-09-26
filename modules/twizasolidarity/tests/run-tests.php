@@ -42970,4 +42970,130 @@ function (TestRunner $r) use ($moduleDir) {
 
     $r->assert(strpos($catalogue, 'BadgeIcon::isValid(') !== false,
         'the catalogue refuses an icon the theme cannot draw');
-});exit($r->summary());
+});
+$r->test('967. A claim the shop cannot support is removed from the page, not hidden', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE A — A1 and A2. Two third-party templates were printing statements
+       nobody could support, on real customer pages:
+         · quickorder      « Offre limitée — Commandez maintenant avant
+                             rupture de stock ! »
+         · landingpagecod  « Qualité Garantie / Produits testés et approuvés »
+
+       Both now render through a CHILD-THEME OVERRIDE with the claim removed.
+       The module files are untouched, so they stay upgradable — and that is
+       exactly what makes this test necessary: an override is a COPY, and a
+       copy is a lie the day upstream changes. The guard watches the upstream
+       fingerprint and fails with instructions rather than letting the two
+       drift apart in silence.
+
+       CSS was not an option. `display:none` leaves the sentence in the HTML,
+       so it stays in the source, in the SEO and in a screen reader — hidden
+       from the one person who was reading it carefully. */
+    $root = dirname(dirname($moduleDir));
+
+    $pairs = [
+        'quickorder' => [
+            'upstream' => '/modules/quickorder/views/templates/hook/quickorder_form.tpl',
+            'override' => '/themes/twiza/modules/quickorder/views/templates/hook/quickorder_form.tpl',
+            'sha1'     => '6906c9e3e39ad26d7cdc593f5bdaf26fd7a0425e',
+            'gone'     => ['qo-urgency', 'نفاذ الكمية'],
+            'kept'     => ['qo-price-current', 'qo_hid_product', 'qo-f'],
+            'hidden_selector' => '.qo-urgency',
+        ],
+        'landingpagecod' => [
+            'upstream' => '/modules/landingpagecod/views/templates/hook/trust_badges.tpl',
+            'override' => '/themes/twiza/modules/landingpagecod/views/templates/hook/trust_badges.tpl',
+            'sha1'     => '5c6dd979eb45eb5877dbaf05edff8448cb437a00',
+            'gone'     => ['ps-landing-trust-title">{l s=\'Qualité Garantie\''],
+            'kept'     => ['Livraison Gratuite', 'Paiement à la livraison', 'ps-landing-trust-grid'],
+            /* la carte retirée partageait les classes des deux qui restent */
+            'hidden_selector' => null,
+        ],
+    ];
+
+    foreach ($pairs as $module => $pair) {
+        $upstream = $root . $pair['upstream'];
+        $override = $root . $pair['override'];
+
+        $r->assert(is_file($override), $module . ': the child-theme override exists');
+
+        if (!is_file($override)) {
+            continue;
+        }
+
+        $body = (string) file_get_contents($override);
+
+        /* 1 · the claim is ABSENT from the markup, not merely styled away. */
+        foreach ($pair['gone'] as $claim) {
+            $r->assert(strpos($body, $claim) === false,
+                $module . ': the override no longer prints ' . $claim);
+        }
+
+        /* « Retiré, pas masqué » ne s'atteste ni en bannissant display:none —
+           le module s'en sert pour son bloc de variantes, basculé par JS — ni
+           en interdisant le sélecteur du bloc quand ce sélecteur est PARTAGÉ
+           avec les cartes qui restent. D'où un sélecteur nommé, et seulement
+           quand le bloc retiré en avait un à lui. */
+        if ($pair['hidden_selector'] !== null) {
+            $r->assert(strpos($body, $pair['hidden_selector']) === false,
+                $module . ': and no rule keeps the removed block alive, hidden');
+        }
+
+        /* 2 · nothing ELSE was removed. A template that also lost its form or
+               its true statements would pass a naive "claim is gone" check. */
+        foreach ($pair['kept'] as $keep) {
+            $r->assert(strpos($body, $keep) !== false,
+                $module . ': the override still carries ' . $keep);
+        }
+
+        /* 3 · the override says which file it copies and why. */
+        $r->assert(strpos($body, $pair['upstream']) !== false
+            || strpos($body, basename($pair['upstream'])) !== false,
+            $module . ': the override names the file it copies');
+        $r->assert(strpos($body, 'ADR-126') !== false || strpos($body, 'attestation') !== false,
+            $module . ': and the reason is written down, not left to memory');
+
+        /* 4 · THE DIVERGENCE GUARD. Upstream is pinned by fingerprint. When a
+               module update changes it, this fails — and failing here is the
+               point: the copy must then be re-synced block by block. */
+        if (!is_file($upstream)) {
+            $r->assert(false, $module . ': the upstream template still exists');
+
+            continue;
+        }
+
+        $r->assertSame($pair['sha1'], sha1_file($upstream),
+            $module . ': upstream template unchanged — re-sync the override if this fails');
+    }
+
+    /* 5 · the two claims are not reintroduced anywhere else in the theme. */
+    $themeFiles = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($root . '/themes/twiza', FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        if ($file->isFile() && in_array($file->getExtension(), ['tpl', 'js'], true)) {
+            $themeFiles[] = $file->getPathname();
+        }
+    }
+
+    $r->assert(count($themeFiles) >= 30, 'the theme was actually walked (48 .tpl + 1 .js measured)');
+
+    foreach (['rupture de stock', 'Produits testés et approuvés'] as $claim) {
+        $offenders = [];
+
+        foreach ($themeFiles as $file) {
+            $contents = (string) file_get_contents($file);
+
+            /* A Smarty comment is not rendered, and the overrides explain
+               themselves in one. Only live markup counts. */
+            $live = preg_replace('~\{\*.*?\*\}~su', '', $contents);
+
+            if (strpos((string) $live, $claim) !== false) {
+                $offenders[] = basename($file);
+            }
+        }
+
+        $r->assertSame([], $offenders, 'no theme template prints « ' . $claim . ' »');
+    }
+});
+exit($r->summary());
