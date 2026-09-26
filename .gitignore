@@ -129,6 +129,13 @@ Thumbs.db
 # de remplacement — du contenu public, et une décision par ligne.
 !modules/twizasolidarity/bin/content/seller-wording.csv
 
+# Exception, même raison : le travail de traduction arabe. L arabe est la langue
+# PAR DÉFAUT de cette boutique et 889 des 910 noms de produits y sont le texte
+# français recopié. Ce fichier porte la proposition ligne par ligne, et personne
+# ne l ecrit dans le catalogue tant qu un humain ne l a pas passee a approved.
+# Identifiant, champ, texte public — aucune donnee personnelle.
+!modules/twizasolidarity/bin/i18n/translate-ar.csv
+
 # ── 6. REPRODUCIBLE DEPENDENCIES ────────────────────────────────────────────
 /node_modules/
 **/node_modules/

@@ -43818,4 +43818,88 @@ $r->test('977. The entrance offers a way in, and the menu leads where it says', 
         'a link that no longer holds the expected value is reported, not overwritten');
     $r->assert(preg_match('~DELETE\s+FROM~i', $body) !== 1, 'nothing is deleted');
 });
+
+$r->test('978. A translation reaches the catalogue only when a human approved it', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE E. Arabic is this shop's DEFAULT language and 889 of 910 product
+       names in the Arabic row are the FRENCH string. The row exists and is
+       full, so any audit that counts rows reports « translated » — which is
+       why measure-ar.php compares the two languages and looks for an actual
+       Arabic character instead of counting. */
+    $measure = (string) file_get_contents($moduleDir . '/bin/i18n/measure-ar.php');
+    $code = strip_php_comments($measure);
+
+    foreach (['->update(', '->insert(', '->delete(', 'UPDATE ', 'DELETE ', 'INSERT '] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the measure never writes: ' . trim($write));
+    }
+
+    $r->assert(strpos($code, "'sansArabe'") !== false && strpos($code, "'meme'") !== false,
+        'it distinguishes « empty » from « the French text » from « no Arabic character »');
+
+    /* FOUR backslashes: PHP leaves two, MySQL's string parser eats one, and the
+       regex engine finally sees \x{0600}. With two, MariaDB answers « range out
+       of order in character class » — an error that never mentions Arabic. */
+    $r->assert(strpos($measure, '[\\\\\\\\x{0600}-\\\\\\\\x{06FF}]') !== false,
+        'the Arabic class survives both parsers');
+
+    /* PrestaShop turns display_errors off: a fatal leaves nothing on screen,
+       and a probe that dies silently costs more than the defect it looks for. */
+    foreach (['measure-ar.php', 'export-ar.php', 'import-ar.php'] as $script) {
+        $body = (string) file_get_contents($moduleDir . '/bin/i18n/' . $script);
+        $r->assert(strpos($body, 'register_shutdown_function') !== false,
+            $script . ' prints a fatal instead of dying silently');
+    }
+
+    /* The export ranks by what customers actually open, and writes nothing. */
+    $export = strip_php_comments((string) file_get_contents($moduleDir . '/bin/i18n/export-ar.php'));
+
+    $r->assert(strpos($export, 'order_detail') !== false, 'the export ranks by real sales');
+    $r->assert(strpos($export, 'ORDER BY ventes DESC') !== false, 'most ordered first');
+
+    foreach (['->update(', 'UPDATE ', 'DELETE '] as $write) {
+        $r->assert(stripos($export, $write) === false, 'the export never writes: ' . trim($write));
+    }
+
+    /* THE IMPORT IS THE GATE. */
+    $import = (string) file_get_contents($moduleDir . '/bin/i18n/import-ar.php');
+    $importCode = strip_php_comments($import);
+
+    $r->assert(strpos($importCode, "\$status !== 'approved'") !== false,
+        'only approved lines are considered');
+    $r->assert(strpos($importCode, "in_array('--apply', \$argv, true)") !== false,
+        'and it writes only with --apply');
+    $r->assert(preg_match('~if \(!\$apply\) \{.*?exit;~s', $importCode) === 1,
+        'simulation is the default path out');
+    $r->assert(strpos($importCode, "\$autorises = ['name' => true") !== false,
+        'the writable fields are a whitelist, so a « price » row cannot become a price write');
+    $r->assert(strpos($importCode, '[\x{0600}-\x{06FF}]') !== false,
+        'an approved line with no Arabic character is refused');
+    $r->assert(strpos($importCode, 'Search::indexation(false, (int) $idProduct)') !== false,
+        'and it reindexes product by product — the wave D lesson, applied here');
+
+    /* Nothing in the module may promote a line to approved by itself. */
+    $files = [];
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($moduleDir . '/bin', FilesystemIterator::SKIP_DOTS));
+
+    foreach ($iterator as $file) {
+        if ($file->isFile() && $file->getExtension() === 'php') {
+            $files[] = $file->getPathname();
+        }
+    }
+
+    $promoters = [];
+
+    foreach ($files as $file) {
+        $body = strip_php_comments((string) file_get_contents($file));
+
+        /* Une AFFECTATION, pas une comparaison : `$status !== 'approved'`
+           se termine aussi par un `=`, et la première version de cette garde
+           dénonçait l'importateur pour avoir lu la valeur qu'il doit lire. */
+        if (preg_match("~(?<![=!<>])=\s*'approved'~", $body) === 1) {
+            $promoters[] = basename($file);
+        }
+    }
+
+    $r->assertSame([], $promoters, 'no script writes « approved » — only a human does');
+});
 exit($r->summary());
