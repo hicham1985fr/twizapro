@@ -192,7 +192,7 @@
     {if $twcIsRTL}{assign var=twcBadgeLabel value='ما تقوله تويزا عن هذا المنتج'}
     {else}{assign var=twcBadgeLabel value='Ce que TWIZA dit de ce produit'}{/if}
     {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
-             badges=$product.ts_badges|default:[] label=$twcBadgeLabel}
+             badges=$product.ts_badges_card|default:$product.ts_badges|default:[] label=$twcBadgeLabel}
 
     <div class="product__foot">
       {if $product.show_price}

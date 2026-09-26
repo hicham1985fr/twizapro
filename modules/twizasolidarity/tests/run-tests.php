@@ -43319,4 +43319,79 @@ $r->test('970. A warning about a language nobody reads is noise, and a claim is 
     $r->assert(strpos($body, 'implausible') !== false,
         'and marks the implausible rows rather than removing them');
 });
+
+$r->test('971. A card draws at most two pills, and the page draws them all', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE A — A6, the CPS's T10. Three products were drawing three pills on
+       their card. Three wrap onto a second line, push the price down and turn
+       a signal into wallpaper — so a card takes two and the product page takes
+       everything, because someone reading a sheet asked for detail.
+
+       Proven by EXECUTION against an in-memory Db, so no database is touched:
+       forCard() is pure, and a test that only grepped for « array_slice »
+       would pass on a slice of the wrong length or the wrong end. */
+    require_once $moduleDir . '/tests/InMemoryDb.php';
+
+    $display = new \Twiza\Solidarity\Application\Badge\BadgeDisplayService(
+        new \Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository(new InMemoryDb([])));
+
+    $r->assertSame(2, \Twiza\Solidarity\Application\Badge\BadgeDisplayService::CARD_MAX,
+        'a card takes two');
+
+    $four = [
+        ['name' => 'first'], ['name' => 'second'], ['name' => 'third'], ['name' => 'fourth'],
+    ];
+
+    $capped = $display->forCard($four);
+
+    $r->assertSame(2, count($capped), 'four badges become two on a card');
+    $r->assertSame('first', $capped[0]['name'], 'and they are the FIRST two');
+    $r->assertSame('second', $capped[1]['name'], 'in the order they arrived');
+
+    /* Fewer than the limit passes through untouched, and none stays none —
+       the card must not invent an empty pill row. */
+    $r->assertSame(1, count($display->forCard([['name' => 'only']])), 'one stays one');
+    $r->assertSame([], $display->forCard([]), 'none stays none');
+
+    /* Keys are re-indexed: a list handed to Smarty with holes iterates oddly. */
+    $sparse = [7 => ['name' => 'a'], 9 => ['name' => 'b'], 11 => ['name' => 'c']];
+    $r->assertSame([0, 1], array_keys($display->forCard($sparse)),
+        'and the result is a list, not a map with holes');
+
+    /* The ORDER the slice depends on is the repository's, and it has a
+       tiebreak. Every badge carries position 0 today, so without the id the
+       « first two » would be whatever the database felt like returning and the
+       card would change between page loads. */
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/BadgeRepository.php');
+    $r->assert(strpos($repo, 'ORDER BY b.`position` ASC, b.`id_ts_badge` ASC') !== false,
+        'the batch read orders by position AND id');
+
+    /* The limit is applied in PHP, once, and handed to the card as its own
+       list — four surfaces include the same partial, so a limit written in a
+       template is a limit the other three do not have. */
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(strpos($main, "['ts_badges_card'] =") !== false,
+        'the presented product carries a separate card list');
+    $r->assert(strpos($main, '->forCard($badges)') !== false,
+        'built by the service that owns the number');
+    $r->assert(strpos($main, "['ts_badges'] = \$badges") !== false,
+        'while the full list stays for the page');
+
+    $partial = (string) file_get_contents(
+        $moduleDir . '/views/templates/hook/badges.tpl');
+    $r->assert(strpos($partial, 'CARD_MAX') === false
+        && strpos($partial, 'array_slice') === false
+        && strpos($partial, '|slice') === false,
+        'and the shared partial still decides nothing');
+
+    $card = $moduleDir . '/../../themes/twiza/templates/_partials/tw-product-card.tpl';
+
+    if (is_file($card)) {
+        $cardBody = (string) file_get_contents($card);
+        $r->assert(strpos($cardBody, 'ts_badges_card') !== false,
+            'the card reads the capped list');
+        $r->assert(strpos($cardBody, 'default:$product.ts_badges') !== false,
+            'and falls back to the full list if the hook never ran, rather than showing nothing');
+    }
+});
 exit($r->summary());

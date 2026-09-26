@@ -1281,7 +1281,13 @@ class TwizaSolidarity extends Module
             return;
         }
 
+        /* DEUX listes, et la différence est le sujet de T10 : la fiche montre
+           tout, la carte au plus CARD_MAX. Le découpage est fait ici, en PHP,
+           parce que les quatre surfaces incluent le même partial — une limite
+           écrite dans un gabarit est une limite que les trois autres n'ont pas. */
         $params['presentedProduct']['ts_badges'] = $badges;
+        $params['presentedProduct']['ts_badges_card'] =
+            (new \Twiza\Solidarity\Application\Badge\BadgeDisplayService())->forCard($badges);
     }
 
     /**

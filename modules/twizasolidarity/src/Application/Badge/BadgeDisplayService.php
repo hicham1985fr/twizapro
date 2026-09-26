@@ -57,6 +57,38 @@ final class BadgeDisplayService
     /** @var BadgeRepository */
     private $repository;
 
+    /**
+     * How many pills a PRODUCT CARD may draw.
+     *
+     * The CPS asks for it (T10: « Maximum 1–2 badges marketing ») and a card
+     * makes the reason obvious: three pills wrap onto a second line, push the
+     * price down and turn a signal into wallpaper. The FULL PAGE draws them
+     * all, because someone reading a product sheet has asked for detail.
+     *
+     * Two, not three, and the number lives HERE rather than in a template:
+     * four surfaces include the same partial, and a limit written in one of
+     * them is a limit the other three do not have.
+     */
+    public const CARD_MAX = 2;
+
+    /**
+     * The first CARD_MAX badges, in the catalogue's own order.
+     *
+     * The order is already deterministic before it arrives: the repository
+     * sorts by `position` then `id_ts_badge`. That matters more than it looks
+     * — every badge currently carries position 0, so without the id tiebreak
+     * « the first two » would be whatever the database felt like returning,
+     * and the card would quietly change between two page loads.
+     *
+     * @param array<int, array<string, mixed>> $badges
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function forCard(array $badges): array
+    {
+        return array_slice(array_values($badges), 0, self::CARD_MAX);
+    }
+
     public function __construct(?BadgeRepository $repository = null)
     {
         $this->repository = $repository ?: new BadgeRepository();
