@@ -158,8 +158,18 @@ if ($unlabelled !== []) {
 /* ── 3 · le cache des blocs de filtres, sinon la boutique montre l'ancien ─ */
 if ($apply) {
     $blocks = (int) $db->getValue("SELECT COUNT(*) FROM `{$P}layered_filter_block`");
-    $db->execute("TRUNCATE TABLE `{$P}layered_filter_block`");
-    printf("  cache des blocs de filtres vidé : %d ligne(s)\n", $blocks);
+    /* Le cache des blocs de filtres appartient à ps_facetedsearch, qui expose
+       son invalidation. On la lui demande au lieu d'écrire du SQL destructeur
+       dans ce module — le garde 9 a raison, et PrestaShop vidait déjà ce cache
+       tout seul en voyant arriver de nouvelles valeurs de caractéristique. */
+    $faceted = Module::getInstanceByName('ps_facetedsearch');
+
+    if ($faceted !== false && method_exists($faceted, 'invalidateLayeredFilterBlockCache')) {
+        $faceted->invalidateLayeredFilterBlockCache();
+        printf("  cache des blocs de filtres invalidé (%d ligne(s) avant)\n", $blocks);
+    } else {
+        printf("  ⚠ ps_facetedsearch absent : cache non invalidé (%d ligne(s))\n", $blocks);
+    }
 }
 
 /* ── 4 · relu depuis la base, pas supposé ──────────────────────────────── */
