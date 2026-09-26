@@ -290,6 +290,141 @@ return [
         ],
     ],
 
+
+    /* ── LES SYNONYMES INVISIBLES (§6, R9, T05, T06) ─────────────────────
+       Une liste par VALEUR de caractéristique, et seulement là où le mot que
+       tape le client peut différer de celui que porte la fiche. Une valeur
+       dont le synonyme ne ferait que répéter le mot n'en a pas : elle est
+       déjà trouvable, et un tag de plus n'est pas un tag utile.
+
+       Mesuré et à retenir : l'index de recherche de PrestaShop TRANSLITTÈRE
+       l'arabe (بجعد devient `bjʿd`, zéro caractère arabe dans tout l'index).
+       Les variantes arabes sont donc écrites — elles ne coûtent rien et
+       servent l'export — mais c'est la variante LATINE qui fait trouver le
+       produit à un visiteur du site arabe. */
+    'synonyms' => [
+        /* Origine — translittérations, latines et arabes */
+        'Boujaad'          => ['Boujaad', 'Boujad', 'Bouajaad', 'Boujâd', 'بجعد', 'بوجعد'],
+        'Khémisset'        => ['Khemisset', 'Khémisset', 'Khmisset', 'الخميسات', 'خميسات', 'Zemmour', 'زمور'],
+        'Azilal'           => ['Azilal', 'Azilale', 'أزيلال'],
+        'Beni Ouarain'     => ['Beni Ouarain', 'Beni Ourain', 'Béni Ouarain', 'Beniourain', 'بني وارين', 'بني ورين'],
+        'Taznakht'         => ['Taznakht', 'Taznaght', 'Tazenakht', 'تازناخت'],
+
+        /* Type — vêtement */
+        'Djellaba'         => ['djellaba', 'jellaba', 'jelaba', 'jalaba', 'djelaba', 'جلابة', 'جلابية'],
+        'Caftan'           => ['caftan', 'kaftan', 'qaftan', 'قفطان'],
+        'Takchita'         => ['takchita', 'takshita', 'tekchita', 'تكشيطة'],
+        'Gandoura'         => ['gandoura', 'gandora', 'قندورة', 'gandoura marocaine'],
+        'Hayk'             => ['hayk', 'haik', 'haïk', 'حايك', 'حايك أمازيغي'],
+        'Qamis'            => ['qamis', 'quemisse', 'kamis', 'قميص'],
+        'Babouche'         => ['babouche', 'babouches', 'balgha', 'belgha', 'بلغة', 'slippers'],
+        'Foulard'          => ['foulard', 'châle', 'chale', 'écharpe', 'وشاح', 'شال', 'scarf'],
+        'Kimono'           => ['kimono', 'كيمونو', 'caftan kimono'],
+        'Ensemble'         => ['ensemble', 'tenue', 'طقم', 'outfit'],
+        'Ceinture'         => ['ceinture', 'mdamma', 'حزام', 'belt'],
+
+        /* Type — maison et table */
+        'Tapis'            => ['tapis', 'zerbia', 'zarbia', 'زربية', 'rug', 'carpet', 'Moroccan rug'],
+        'Boucherouite'     => ['Boucherouite', 'Boucharouite', 'Bouchrouit', 'بوشرويط'],
+        'Coussin'          => ['coussin', 'وسادة', 'مخدة', 'cushion'],
+        'Couverture'       => ['couverture', 'plaid', 'hanbel', 'غطاء', 'حنبل', 'blanket'],
+        'Nappe'            => ['nappe', 'مفرش', 'مفرش طاولة', 'tablecloth'],
+        'Théière'          => ['théière', 'theiere', 'cafetière', 'براد', 'إبريق', 'teapot'],
+        'Plateau'          => ['plateau', 'صينية', 'tray', 'plateau marocain'],
+        'Miroir'           => ['miroir', 'مرآة', 'mirror'],
+        'Lampe'            => ['lampe', 'lanterne', 'fanar', 'مصباح', 'فانوس', 'lantern'],
+        'Mug'              => ['mug', 'tasse', 'كوب', 'كأس'],
+        'Gobelet'          => ['gobelet', 'قدح', 'cup'],
+        'Gourde'           => ['gourde', 'bouteille', 'قنينة', 'قارورة', 'flask', 'water bottle'],
+        'Bol'              => ['bol', 'زبدية', 'bowl'],
+        'Poterie'          => ['poterie', 'tajine', 'طاجين', 'فخار', 'pottery'],
+        'Panier'           => ['panier', 'couffin', 'سلة', 'قفة', 'basket'],
+        'Sculpture'        => ['sculpture', 'منحوتة', 'carving'],
+        'Coffret'          => ['coffret', 'set', 'pack', 'طقم', 'gift set'],
+
+        /* Type — bijoux et maroquinerie */
+        'Bracelet'         => ['bracelet', 'سوار', 'cuff bracelet'],
+        'Collier'          => ['collier', 'choker', 'عقد', 'necklace'],
+        'Chaîne'           => ['chaîne', 'chaine', 'سلسلة', 'chain'],
+        'Bague'            => ['bague', 'خاتم', 'ring'],
+        'Boucles d’oreilles' => ['boucles d’oreilles', 'boucles d oreilles', 'أقراط', 'earrings'],
+        'Bijou'            => ['bijou', 'bijoux', 'parure', 'مجوهرات', 'jewellery', 'jewelry'],
+        'Sac'              => ['sac', 'حقيبة', 'bag', 'sac marocain'],
+        'Pochette'         => ['pochette', 'محفظة', 'pouch', 'clutch'],
+
+        /* Type — beauté */
+        'Savon'            => ['savon', 'savon beldi', 'beldi', 'صابون', 'صابون بلدي', 'soap', 'black soap'],
+        'Gommage'          => ['gommage', 'exfoliant', 'kessa', 'مقشر', 'كيس', 'scrub'],
+        'Huile'            => ['huile', 'زيت', 'oil', 'argan', 'أركان'],
+        'Crème'            => ['crème', 'creme', 'كريم', 'cream'],
+        'Sérum'            => ['sérum', 'serum', 'سيروم'],
+        'Shampoing'        => ['shampoing', 'shampooing', 'شامبو', 'shampoo'],
+        'Masque'           => ['masque', 'قناع', 'ماسك', 'mask'],
+        'Baume'            => ['baume', 'بلسم', 'balm'],
+        'Poudre'           => ['poudre', 'ghassoul', 'rhassoul', 'مسحوق', 'غاسول', 'powder'],
+        'Henné'            => ['henné', 'henne', 'henna', 'حناء'],
+        'Eau florale'      => ['eau florale', 'eau de rose', 'ماء الورد', 'ماء الزهر', 'rose water'],
+        'Parfum'           => ['parfum', 'عطر', 'perfume', 'musc', 'مسك'],
+        'Déodorant'        => ['déodorant', 'deodorant', 'مزيل العرق'],
+
+        /* Type — terroir */
+        'Miel'             => ['miel', 'عسل', 'honey', 'miel beldi'],
+        'Couscous'         => ['couscous', 'kesksou', 'berkoukes', 'belboula', 'كسكس', 'بركوكس'],
+        'Épices'           => ['épices', 'safran', 'زعفران', 'توابل', 'spices', 'saffron'],
+        'Pâte à tartiner'  => ['amlou', 'أملو', 'pâte à tartiner', 'spread'],
+        'Dattes'           => ['dattes', 'تمر', 'dates', 'deglet nour'],
+        'Thé'              => ['thé', 'tisane', 'شاي', 'أتاي', 'tea'],
+        'Café'             => ['café', 'قهوة', 'coffee'],
+        'Confiture'        => ['confiture', 'مربى', 'jam'],
+        'Vinaigre'         => ['vinaigre', 'خل', 'vinegar'],
+        'Céréales'         => ['céréales', 'granola', 'semoule', 'حبوب', 'cereals'],
+        'Plantes séchées'  => ['plantes séchées', 'roses séchées', 'armoise', 'شيبة', 'نباتات مجففة'],
+
+        /* Matière */
+        'Cuivre'           => ['cuivre', 'نحاس', 'copper', 'dinanderie'],
+        'Laiton'           => ['laiton', 'نحاس أصفر', 'brass'],
+        'Argent'           => ['argent', 'فضة', 'silver', 'argent 925'],
+        'Cuir'             => ['cuir', 'جلد', 'leather'],
+        'Laine'            => ['laine', 'صوف', 'wool'],
+        'Coton'            => ['coton', 'قطن', 'cotton'],
+        'Soie'             => ['soie', 'حرير', 'silk', 'sabra'],
+        'Lin'              => ['lin', 'كتان', 'linen'],
+        'Bois'             => ['bois', 'thuya', 'خشب', 'عرعار', 'wood'],
+        'Céramique'        => ['céramique', 'خزف', 'ceramic'],
+        'Terre cuite'      => ['terre cuite', 'argile', 'طين', 'terracotta'],
+        'Verre'            => ['verre', 'زجاج', 'glass'],
+        'Zellige'          => ['zellige', 'zelige', 'زليج', 'mosaic'],
+        'Fibre végétale'   => ['doum', 'raphia', 'osier', 'دوم', 'palm leaf', 'vannerie'],
+        'Textile recyclé'  => ['tissus recyclés', 'نسيج معاد تدويره', 'recycled textile'],
+
+        /* Technique */
+        'Martelé'          => ['martelé', 'martelee', 'مطروق', 'hammered'],
+        'Ciselé'           => ['ciselé', 'منقوش', 'chiselled'],
+        'Gravé'            => ['gravé', 'محفور', 'engraved'],
+        'Brodé'            => ['brodé', 'broderie', 'randa', 'مطرز', 'طرز', 'embroidered'],
+        'Tissé à la main'  => ['tissé à la main', 'منسوج يدويا', 'hand woven', 'handwoven'],
+        'Tissé'            => ['tissé', 'منسوج', 'woven'],
+        'Tressé'           => ['tressé', 'مضفور', 'braided', 'vannerie'],
+        'Sculpté'          => ['sculpté', 'منحوت', 'carved'],
+        'Peint à la main'  => ['peint à la main', 'مرسوم يدويا', 'hand painted'],
+        'Tanné'            => ['tanné', 'مدبوغ', 'tanned'],
+        'Cousu à la main'  => ['cousu à la main', 'مخيط يدويا', 'hand stitched'],
+        'Fait main'        => ['fait main', 'صناعة يدوية', 'handmade', 'artisanal'],
+
+        /* Valeurs dont le mot français EST le mot cherché : seules les
+           variantes arabe et anglaise ajoutent quelque chose. */
+        'Robe'             => ['robe', 'فستان', 'dress'],
+        'Veste'            => ['veste', 'manteau', 'سترة', 'jacket'],
+        'Gel'              => ['gel', 'جل'],
+        'Tissu'            => ['tissu', 'قماش', 'fabric'],
+        'Spray'            => ['spray', 'بخاخ'],
+        'Pyjama'           => ['pyjama', 'بيجامة', 'pyjamas'],
+
+        /* Style */
+        'Traditionnel'     => ['traditionnel', 'تقليدي', 'traditional', 'beldi'],
+        'Contemporain'     => ['contemporain', 'moderne', 'عصري', 'contemporary', 'modern'],
+        'Vintage'          => ['vintage', 'عتيق', 'ancien'],
+    ],
     /* ── ÉCARTÉS, ET POURQUOI. À relire avant d'ajouter un motif. ────────
        `or`          16 produits, tous « doré à l'or », « plaqué or »,
                      « particules d'or ». Écrire Matière = Or sur un argent
