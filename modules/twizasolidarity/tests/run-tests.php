@@ -43167,9 +43167,77 @@ $r->test('968. T09 is refused in writing, and the refusal is wired to the code t
 
     /* And the module version moved with the migration. */
     $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
-    $r->assert(strpos($main, "MODULE_VERSION = '1.38.0'") !== false,
-        'the declared module version is 1.38.0');
+    /* « Au moins 1.38.0 », pas « exactement » : épingler un numéro qui monde
+       à chaque vague fait échouer une garde sur du code correct. Ce qui compte
+       est que la migration existe et que la version l'ait dépassée. */
+    $r->assert(preg_match("~MODULE_VERSION = '([0-9.]+)'~", $main, $v) === 1,
+        'the module declares a version');
+    $r->assert(version_compare($v[1], '1.38.0', '>='),
+        'and it is at least 1.38.0, the release that removed the filter');
     $r->assert(strpos($main, "SCHEMA_VERSION = '39'") !== false,
         'and the schema version did not move, because no structure changed');
+});
+
+$r->test('969. A badge that guarantees something is a claim, and the migration can only tighten', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE A — A4. « Fait main » and « Série limitée » shipped as descriptive,
+       which publishes on assignment with nothing to verify. Both are
+       assertions a customer can hold TWIZA to — one about how an object was
+       made, one about how many exist — so both are claims.
+
+       The DIRECTION is the whole safety property:
+         descriptive → claim   hides 52 assignments until each is verified
+         claim → descriptive   would publish 52 unverified assertions at once
+
+       BadgeCatalogueService::refuse() blocks the dangerous direction in the
+       admin screen. A migration must not be the hole in that rule, so this
+       test pins that the migration only ever writes CLAIM. */
+    $migration = $moduleDir . '/upgrade/upgrade-1.39.0.php';
+    $r->assert(is_file($migration), 'migration 1.39.0 exists');
+
+    $body = (string) file_get_contents($migration);
+    $code = strip_php_comments($body);
+
+    /* 1 · it writes the tightening direction and no other. */
+    $r->assert(strpos($code, 'BadgeSemantics::CLAIM') !== false,
+        'it writes CLAIM');
+    $r->assert(preg_match('~\$db->update\(\s*\x27ts_badge\x27~', $code) === 1,
+        'through one update on ts_badge');
+    $r->assert(preg_match('~update\([^;]*BadgeSemantics::DESCRIPTIVE~s', $code) !== 1,
+        'and never writes DESCRIPTIVE — a migration cannot loosen a claim');
+
+    /* 2 · it names its two badges rather than pattern-matching names. A sweep
+           over « badges whose name sounds like a claim » would decide in a
+           human's place. */
+    foreach (['DEMO-HANDMADE', 'DEMO-LIMITED'] as $badgeCode) {
+        $r->assert(strpos($code, $badgeCode) !== false, $badgeCode . ' is named explicitly');
+    }
+
+    $r->assert(strpos($code, 'LIKE') === false,
+        'and no LIKE decides which badges are claims');
+
+    /* 3 · it reports what the database says afterwards, not what it believes. */
+    $r->assert(strpos($code, 'return $claims === count($codes);') !== false,
+        'success is re-read from the database');
+
+    /* 4 · an unexpected value stops the migration instead of being overwritten. */
+    $r->assert(strpos($code, 'unknown semantics') !== false
+        || strpos($body, 'unknown semantics') !== false,
+        'an unrecognised semantics is refused, not coerced');
+
+    /* 5 · the rule it relies on still exists in the service. Without this, the
+           migration would be tightening into a door that no longer locks. */
+    $service = (string) file_get_contents(
+        $moduleDir . '/src/Application/Badge/BadgeCatalogueService.php');
+
+    $r->assert(strpos($service, 'BadgeSemantics::requiresAttestation($was)') !== false,
+        'the service still compares the outgoing semantics');
+    $r->assert(strpos($service, 'Making it a description would publish') !== false,
+        'and still refuses to turn a carried claim into a description');
+
+    /* 6 · and the two semantics remain a closed pair, so « tightening » has a
+           single meaning. */
+    $semantics = (string) file_get_contents($moduleDir . '/src/Domain/Badge/BadgeSemantics.php');
+    $r->assertSame(2, preg_match_all('~public const (DESCRIPTIVE|CLAIM) =~', $semantics),
+        'descriptive and claim are the only two');
 });
 exit($r->summary());
