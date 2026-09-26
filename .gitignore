@@ -109,6 +109,13 @@ Thumbs.db
 !modules/twizasolidarity/sql/geography/*.template.csv
 !modules/twizasolidarity/sql/geography/crosswalk-city-province.csv
 
+# Exception: la liste des produits que le classement automatique n'a pas su
+# trancher. Deux colonnes — id de produit et nom public — donc aucune donnée
+# personnelle, et c'est un LIVRABLE : quelqu'un doit la relire ligne à ligne
+# pour dire à quel métier chaque produit appartient. Une liste de travail que
+# le dépôt ne porte pas est une liste que personne ne retrouve.
+!modules/twizasolidarity/bin/taxonomy/a-trancher.csv
+
 # ── 6. REPRODUCIBLE DEPENDENCIES ────────────────────────────────────────────
 /node_modules/
 **/node_modules/
