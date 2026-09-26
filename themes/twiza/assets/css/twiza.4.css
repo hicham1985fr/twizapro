@@ -5281,7 +5281,11 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
 
    One is deterministic: the card never grows a second line, never clips,
    and never pushes the price out of alignment. The product page shows the
-   whole list, which is where somebody has come to read. */
+   whole list, which is where somebody has come to read.
+
+   The module sends the card one pill too (BadgeDisplayService::CARD_MAX = 1).
+   This rule is the second guard, and the module's test 971 fails if the two
+   ever disagree again. */
 .product .tw-badges{ margin:6px 0 0; }
 .product .tw-badges__list{ flex-wrap:nowrap; overflow:hidden; }
 .product .tw-badges__list .tw-badge:nth-child(n+2){ display:none; }

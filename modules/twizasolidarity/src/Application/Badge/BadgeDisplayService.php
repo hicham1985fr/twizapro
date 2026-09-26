@@ -61,15 +61,23 @@ final class BadgeDisplayService
      * How many pills a PRODUCT CARD may draw.
      *
      * The CPS asks for it (T10: « Maximum 1–2 badges marketing ») and a card
-     * makes the reason obvious: three pills wrap onto a second line, push the
+     * makes the reason obvious: more pills wrap onto a second line, push the
      * price down and turn a signal into wallpaper. The FULL PAGE draws them
      * all, because someone reading a product sheet has asked for detail.
      *
-     * Two, not three, and the number lives HERE rather than in a template:
-     * four surfaces include the same partial, and a limit written in one of
-     * them is a limit the other three do not have.
+     * ONE, not two — measured, not chosen. Two fit in Arabic, but in French
+     * « D’une coopérative partenaire » (204px) beside « Série limitée »
+     * (109px) is wider than a card at 1200, 768, 390 and 360px, and the
+     * second pill is clipped mid-word. The theme already hid it
+     * (`.product .tw-badges__list .tw-badge:nth-child(n+2)` in twiza.4.css),
+     * so a limit of two here sent a pill nobody ever saw. The number and the
+     * stylesheet now say the same thing, and test 971 holds them to it.
+     *
+     * The number lives HERE rather than in a template: four surfaces include
+     * the same partial, and a limit written in one of them is a limit the
+     * other three do not have.
      */
-    public const CARD_MAX = 2;
+    public const CARD_MAX = 1;
 
     /**
      * The first CARD_MAX badges, in the catalogue's own order.
@@ -77,7 +85,7 @@ final class BadgeDisplayService
      * The order is already deterministic before it arrives: the repository
      * sorts by `position` then `id_ts_badge`. That matters more than it looks
      * — every badge currently carries position 0, so without the id tiebreak
-     * « the first two » would be whatever the database felt like returning,
+     * « the first one » would be whatever the database felt like returning,
      * and the card would quietly change between two page loads.
      *
      * @param array<int, array<string, mixed>> $badges

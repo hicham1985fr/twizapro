@@ -43326,11 +43326,17 @@ $r->test('970. A warning about a language nobody reads is noise, and a claim is 
         'and marks the implausible rows rather than removing them');
 });
 
-$r->test('971. A card draws at most two pills, and the page draws them all', function (TestRunner $r) use ($moduleDir) {
+$r->test('971. A card draws one pill, and the page draws them all', function (TestRunner $r) use ($moduleDir) {
     /* WAVE A — A6, the CPS's T10. Three products were drawing three pills on
-       their card. Three wrap onto a second line, push the price down and turn
-       a signal into wallpaper — so a card takes two and the product page takes
+       their card. More than one wraps or clips, pushes the price down and turns
+       a signal into wallpaper — so a card takes ONE and the product page takes
        everything, because someone reading a sheet asked for detail.
+
+       A6 first set the limit to two, while the theme already hid every pill
+       after the first: the markup counted two, the screen showed one. Two
+       measured: in French « D’une coopérative partenaire » + « Série limitée »
+       overflow the card at 1200, 768, 390 and 360px. So the limit is one, and
+       the last assertion below ties it to the stylesheet's rule.
 
        Proven by EXECUTION against an in-memory Db, so no database is touched:
        forCard() is pure, and a test that only grepped for « array_slice »
@@ -43340,8 +43346,8 @@ $r->test('971. A card draws at most two pills, and the page draws them all', fun
     $display = new \Twiza\Solidarity\Application\Badge\BadgeDisplayService(
         new \Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository(new InMemoryDb([])));
 
-    $r->assertSame(2, \Twiza\Solidarity\Application\Badge\BadgeDisplayService::CARD_MAX,
-        'a card takes two');
+    $r->assertSame(1, \Twiza\Solidarity\Application\Badge\BadgeDisplayService::CARD_MAX,
+        'a card takes one');
 
     $four = [
         ['name' => 'first'], ['name' => 'second'], ['name' => 'third'], ['name' => 'fourth'],
@@ -43349,9 +43355,8 @@ $r->test('971. A card draws at most two pills, and the page draws them all', fun
 
     $capped = $display->forCard($four);
 
-    $r->assertSame(2, count($capped), 'four badges become two on a card');
-    $r->assertSame('first', $capped[0]['name'], 'and they are the FIRST two');
-    $r->assertSame('second', $capped[1]['name'], 'in the order they arrived');
+    $r->assertSame(1, count($capped), 'four badges become one on a card');
+    $r->assertSame('first', $capped[0]['name'], 'and it is the FIRST one, in the order they arrived');
 
     /* Fewer than the limit passes through untouched, and none stays none —
        the card must not invent an empty pill row. */
@@ -43360,12 +43365,14 @@ $r->test('971. A card draws at most two pills, and the page draws them all', fun
 
     /* Keys are re-indexed: a list handed to Smarty with holes iterates oddly. */
     $sparse = [7 => ['name' => 'a'], 9 => ['name' => 'b'], 11 => ['name' => 'c']];
-    $r->assertSame([0, 1], array_keys($display->forCard($sparse)),
+    $r->assertSame([0], array_keys($display->forCard($sparse)),
         'and the result is a list, not a map with holes');
+    $r->assertSame('a', $display->forCard($sparse)[0]['name'],
+        'whose one entry is the first that arrived');
 
     /* The ORDER the slice depends on is the repository's, and it has a
        tiebreak. Every badge carries position 0 today, so without the id the
-       « first two » would be whatever the database felt like returning and the
+       « first one » would be whatever the database felt like returning and the
        card would change between page loads. */
     $repo = (string) file_get_contents(
         $moduleDir . '/src/Infrastructure/Persistence/BadgeRepository.php');
@@ -43398,6 +43405,19 @@ $r->test('971. A card draws at most two pills, and the page draws them all', fun
             'the card reads the capped list');
         $r->assert(strpos($cardBody, 'default:$product.ts_badges') !== false,
             'and falls back to the full list if the hook never ran, rather than showing nothing');
+    }
+
+    /* The stylesheet hides every card pill after the Nth. That N must be
+       CARD_MAX: a smaller one hides pills the module sent (what A6 shipped),
+       a larger one lets through pills the card has no room for. */
+    $css = $moduleDir . '/../../themes/twiza/assets/css/twiza.4.css';
+
+    if (is_file($css)) {
+        $cssBody = (string) file_get_contents($css);
+        $hideFrom = \Twiza\Solidarity\Application\Badge\BadgeDisplayService::CARD_MAX + 1;
+        $r->assert(preg_match('/\.product \.tw-badges__list \.tw-badge:nth-child\(n\+(\d+)\)/', $cssBody, $m) === 1
+            && (int) $m[1] === $hideFrom,
+            'and the theme hides card pills from exactly CARD_MAX + 1');
     }
 });
 
