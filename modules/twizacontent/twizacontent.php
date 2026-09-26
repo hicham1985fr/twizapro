@@ -1249,6 +1249,54 @@ class Twizacontent extends Module
         $iso = $this->isoOf($idLang);
         $data = $this->getUniversStored($idLang);
         $out = $data;
+
+        /* CHIFFRES MESURÉS — même règle que l'accueil et Territoires. Les trois
+           valeurs de ce bandeau étaient « +8 عوالم · +600 حرفي · +4 مناطق » ;
+           la base en compte sept univers et huit provinces, et ne compte aucune
+           personne. Le compteur « artisans » sort donc, il ne se corrige pas, et
+           les deux autres deviennent exacts — donc sans « + ». */
+        $measured = $this->measuredNumbers();
+
+        if ($measured !== [] && !empty($out['stats']) && is_array($out['stats'])) {
+            $universes = '';
+
+            if (class_exists('\\Twiza\\Solidarity\\Application\\Directory\\PublicFiguresService')) {
+                try {
+                    $universes = (string) (new \Twiza\Solidarity\Application\Directory\PublicFiguresService())
+                        ->figures()['universes'];
+                } catch (\Throwable $e) {
+                    $universes = '';
+                }
+            }
+
+            /* Position par position, comme le gabarit les lit : univers, puis
+               artisans (retiré), puis territoires. */
+            $rebuilt = [];
+
+            foreach (array_values((array) $out['stats']) as $i => $row) {
+                $label = isset($row['l']) ? $row['l'] : '';
+
+                if ($i === 0 && $universes !== '') {
+                    $rebuilt[] = ['n' => $universes, 'l' => $label];
+
+                    continue;
+                }
+
+                if ($i === 1) {
+                    continue;   /* « artisans » : aucune source, aucun nombre */
+                }
+
+                if ($i === 2 && isset($measured['n_territoires'])) {
+                    $rebuilt[] = ['n' => $measured['n_territoires'], 'l' => $label];
+
+                    continue;
+                }
+
+                $rebuilt[] = $row;
+            }
+
+            $out['stats'] = $rebuilt;
+        }
         // `trust` is a flat list of strings in the template → unwrap {v} rows.
         $out['trust'] = [];
         if (!empty($data['trust']) && is_array($data['trust'])) {
@@ -2344,14 +2392,35 @@ class Twizacontent extends Module
 
         // hero figures: numbers from the homepage record, labels from this page
         $numbers = $this->sharedNumbers($idLang);
+        $measured = $this->measuredNumbers();
         $order = ['n_territoires', 'n_filieres', 'n_artisans', 'n_products'];
         $iso = $this->isoOf($idLang);
         $stats = [];
         foreach (array_values((array) $data['stats']) as $i => $row) {
-            $value = isset($order[$i], $numbers[$order[$i]]) ? $numbers[$order[$i]] : '';
+            $key = isset($order[$i]) ? $order[$i] : '';
+
+            /* « Artisans & coopératives » SORT du bandeau, il ne se corrige pas :
+               rien dans cette base ne compte une personne, donc aucun nombre ne
+               peut être juste ici. Son libellé part avec lui — un compteur sans
+               nombre est pire qu'un compteur absent. */
+            if ($key === 'n_artisans') {
+                continue;
+            }
+
+            $value = ($key !== '' && isset($numbers[$key])) ? $numbers[$key] : '';
+
+            if ($value === '') {
+                continue;
+            }
+
+            /* Un chiffre MESURÉ est exact, donc sans « + » : « 8+ territoires »
+               quand on en compte huit annonce un neuvième qui n'existe pas. Le
+               « + » ne reste que sur une valeur saisie à la main. */
             $stats[] = [
-                // Arabic reads the sign before the figure
-                'n' => ($value === '') ? '' : ($iso === 'ar' ? '+' . $value : $value . '+'),
+                'n' => isset($measured[$key])
+                    ? $value
+                    // Arabic reads the sign before the figure
+                    : ($iso === 'ar' ? '+' . $value : $value . '+'),
                 'l' => isset($row['l']) ? $row['l'] : '',
             ];
         }
@@ -2395,6 +2464,55 @@ class Twizacontent extends Module
      *
      * @return array<string,string>
      */
+    /**
+     * Les chiffres que la BOUTIQUE peut prouver, s'ils sont disponibles.
+     *
+     * Les cinq n_* sont saisis à la main depuis toujours, et ils ont dérivé :
+     * « 25+ coopératives » en accueil, « 800+ » sur la page modèle, « 600+
+     * artisans » sur trois pages, pendant que la base en comptait dix avec une
+     * offre active. Le module twizasolidarity possède les coopératives et les
+     * offres, donc il possède la réponse ; ce module l'affiche.
+     *
+     * n_artisans ne revient PAS d'ici, et c'est délibéré : rien dans cette base
+     * ne compte une personne. La valeur saisie reste ce qu'elle est — un
+     * nombre sans source — et c'est au gabarit de ne plus l'afficher.
+     *
+     * Silencieux si le module est absent ou désactivé : une page d'accueil ne
+     * doit pas tomber parce qu'un compteur manque.
+     *
+     * @return array<string,string>
+     */
+    private function measuredNumbers()
+    {
+        if (!class_exists('\\Twiza\\Solidarity\\Application\\Directory\\PublicFiguresService')) {
+            /* L ordre de chargement des modules n est pas garanti : sur une vraie
+               page cette classe manquait et les vieux chiffres passaient sans un
+               mot. Elle ne depend que de \Db, donc on la charge. */
+            $file = _PS_MODULE_DIR_ . 'twizasolidarity/src/Application/Directory/PublicFiguresService.php';
+
+            if (is_file($file)) {
+                require_once $file;
+            }
+        }
+
+        if (!class_exists('\\Twiza\\Solidarity\\Application\\Directory\\PublicFiguresService')) {
+            return [];
+        }
+
+        try {
+            $f = (new \Twiza\Solidarity\Application\Directory\PublicFiguresService())->figures();
+        } catch (\Throwable $e) {
+            return [];
+        }
+
+        return [
+            'n_coops' => (string) $f['cooperatives'],
+            'n_territoires' => (string) $f['territories'],
+            'n_products' => (string) $f['products'],
+            'n_filieres' => (string) $f['trades'],
+        ];
+    }
+
     private function sharedNumbers($idLang)
     {
         $keys = ['n_coops', 'n_artisans', 'n_territoires', 'n_products', 'n_filieres'];
@@ -2417,6 +2535,12 @@ class Twizacontent extends Module
                 }
             }
         }
+        /* Le mesuré passe EN DERNIER et gagne : une valeur saisie à la main
+           qui contredit la base est une valeur périmée, pas une préférence. */
+        foreach ($this->measuredNumbers() as $key => $value) {
+            $out[$key] = $value;
+        }
+
         return $out;
     }
 
@@ -5155,6 +5279,13 @@ class Twizacontent extends Module
                 $stored = $this->pruneEmpty($stored);
                 $data = array_replace_recursive($data, $stored);
             }
+        }
+
+        /* Les chiffres mesurés écrasent le saisi, ici comme sur la page
+           Territoires — sinon l'accueil et Territoires se contrediraient
+           encore, ce qui était le défaut de départ. */
+        foreach ($this->measuredNumbers() as $key => $value) {
+            $data[$key] = $value;
         }
 
         // images (steps/values/coops arrays already in the template's shape)

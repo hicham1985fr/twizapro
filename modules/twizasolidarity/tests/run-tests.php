@@ -43459,4 +43459,76 @@ $r->test('972. Demonstration cooperatives are hidden by a flag the storefront ac
     $r->assert(strpos($controller, "'active' => (bool) Tools::getValue('active')") !== false,
         'the admin form carries the flag back');
 });
+
+$r->test('974. A number the shop states is a number the shop can prove, and the rest are removed', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE A — A8 and A9.
+
+       The storefront stated five different answers to two questions: « 25+
+       coopératives » on the home page, « 800+ » on the model page, « 600+
+       artisans » on three pages, « 4+ territoires », « 12+ filières » — all
+       typed by hand, none of them from the database, which counted ten
+       cooperatives with an active offer.
+
+       PublicFiguresService is the single source, and each figure carries its
+       definition in the class: cooperatives = those with AT LEAST ONE ACTIVE
+       OFFER, because 196 are registered but 875 of their offers still carry
+       purchase price 0 — a supplier with nothing to sell is not a partner to
+       count in public. Territories = the PROVINCES of those cooperatives:
+       « régions » answers 1, which is true and tells a visitor nothing. */
+    $service = $moduleDir . '/src/Application/Directory/PublicFiguresService.php';
+    $r->assert(is_file($service), 'PublicFiguresService exists');
+
+    $body = (string) file_get_contents($service);
+    $code = strip_php_comments($body);
+
+    /* 1 · the definitions are in the query, not in a comment. */
+    $r->assert(strpos($code, "o.`active` = 1") !== false,
+        'cooperatives are counted through an ACTIVE offer');
+    $r->assert(strpos($code, "c.`active` = 1") !== false,
+        'and only active cooperatives count');
+    $r->assert(strpos($code, 'id_ts_geo_province') !== false,
+        'territories are provinces');
+
+    foreach (['cooperatives', 'territories', 'regions', 'products', 'trades', 'universes'] as $key)
+    {
+        $r->assert(strpos($code, "'" . $key . "' =>") !== false, $key . ' is answered');
+    }
+
+    /* 2 · ARTISANS ARE ABSENT, and that is the decision: nothing in this
+           database counts a person, so no figure here can be right. */
+    $r->assert(stripos($code, 'artisan') === false,
+        'the service states no artisan figure');
+    $r->assert(stripos($body, 'ARTISANS ARE NOT HERE') !== false,
+        'and says in writing why it never will until a source exists');
+
+    /* 3 · read-only. A figures service that can write is a figures service
+           that will one day be blamed for a data change. */
+    foreach (['->update(', '->insert(', '->delete(', 'UPDATE ', 'DELETE ', 'INSERT '] as $write) {
+        $r->assert(stripos($code, $write) === false, 'the service never writes: ' . trim($write));
+    }
+
+    /* 4 · it reaches every front page, and a failure there must not 500. */
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(strpos($main, 'assignPublicFigures') !== false, 'the figures are assigned');
+    $r->assert(strpos($main, "'ts_figures'") !== false, 'under ts_figures');
+    $r->assert(preg_match('~assignPublicFigures\(\).*?catch \(\\\\Throwable~s', $main) === 1,
+        'and a failure is swallowed — a front page must not fall over a counter');
+
+    /* 5 · A9: the wording detector finds, and cannot rewrite. Editorial prose
+           is not something a script should touch. */
+    $script = $moduleDir . '/bin/content/seller-wording.php';
+    $r->assert(is_file($script), 'the seller-wording detector exists');
+
+    $detector = strip_php_comments((string) file_get_contents($script));
+
+    foreach (['->update(', 'UPDATE ', 'DELETE ', 'INSERT '] as $write) {
+        $r->assert(stripos($detector, $write) === false,
+            'the detector never writes: ' . trim($write));
+    }
+
+    $r->assert(strpos($detector, 'proposé par') !== false,
+        'it looks for the wording that makes the supplier the seller');
+    $r->assert(strpos($detector, 'suggested_replacement') !== false,
+        'and proposes a replacement instead of applying one');
+});
 exit($r->summary());

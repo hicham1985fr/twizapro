@@ -319,12 +319,19 @@
           <a class="btn btn--solid" href="{$link->getCategoryLink($twiza_map.marketplace|default:2)}">{$T.hero_cta_shop}</a>
           <a class="btn btn--ghost" href="{$link->getCMSLink($twiza_map.modele|default:10)}">{$T.hero_cta1}</a>
         </div>
+        {* LES CHIFFRES SONT MESURÉS, DONC EXACTS, DONC SANS « + ».
+           `ts_figures` vient de PublicFiguresService : coopératives ayant au
+           moins une offre active, et les provinces de ces coopératives. Le
+           « + » et la valeur saisie à la main ne servent plus que de repli si
+           le hook n'a pas tourné.
+
+           LE COMPTEUR « ARTISANS » A ÉTÉ RETIRÉ, pas corrigé : rien dans cette
+           base ne compte une personne — ni table, ni colonne, ni import. Un
+           nombre sans source ne se corrige pas, il se retire. *}
         <div class="hero__trust">
-          <div class="t"><b>{$nPre}{$T.n_coops}{$nSuf}</b> {$T.trust1}</div>
+          <div class="t"><b>{if isset($ts_figures.cooperatives)}{$ts_figures.cooperatives}{else}{$nPre}{$T.n_coops}{$nSuf}{/if}</b> {$T.trust1}</div>
           <span class="sep"></span>
-          <div class="t"><b>{$nPre}{$T.n_artisans}{$nSuf}</b> {$T.trust2}</div>
-          <span class="sep"></span>
-          <div class="t"><b>{$nPre}{$T.n_territoires}{$nSuf}</b> {$T.trust3}</div>
+          <div class="t"><b>{if isset($ts_figures.territories)}{$ts_figures.territories}{else}{$nPre}{$T.n_territoires}{$nSuf}{/if}</b> {$T.trust3}</div>
         </div>
       </div>
       <div class="hero__media">
@@ -750,10 +757,13 @@
       <div class="impact__card tw-impact-inline">
         {if $T.impact_p}<p class="impact__lead">{$T.impact_p}</p>{/if}
         <div class="stats">
-          <div class="stat"><div class="stat__n" data-count="{$T.n_coops}" data-prefix="{$nPre}" data-suffix="{$nSuf}">{$nPre}{$T.n_coops}{$nSuf}</div><div class="stat__l">{$T.impact_l1}</div></div>
-          <div class="stat"><div class="stat__n" data-count="{$T.n_artisans}" data-prefix="{$nPre}" data-suffix="{$nSuf}">{$nPre}{$T.n_artisans}{$nSuf}</div><div class="stat__l">{$T.impact_l2}</div></div>
-          <div class="stat"><div class="stat__n" data-count="{$T.n_territoires}" data-prefix="{$nPre}" data-suffix="{$nSuf}">{$nPre}{$T.n_territoires}{$nSuf}</div><div class="stat__l">{$T.impact_l3}</div></div>
-          <div class="stat"><div class="stat__n" data-count="{$T.n_products}" data-prefix="{$nPre}" data-suffix="{$nSuf}">{$nPre}{$T.n_products}{$nSuf}</div><div class="stat__l">{$T.impact_l4}</div></div>
+          {* Mesurés : pas de « + », et le compteur animé part du vrai nombre. *}
+          {assign var=fCoops value=$ts_figures.cooperatives|default:null}
+          {assign var=fTerr value=$ts_figures.territories|default:null}
+          {assign var=fProd value=$ts_figures.products|default:null}
+          <div class="stat"><div class="stat__n" data-count="{if $fCoops !== null}{$fCoops}{else}{$T.n_coops}{/if}" data-prefix="{if $fCoops !== null}{else}{$nPre}{/if}" data-suffix="{if $fCoops !== null}{else}{$nSuf}{/if}">{if $fCoops !== null}{$fCoops}{else}{$nPre}{$T.n_coops}{$nSuf}{/if}</div><div class="stat__l">{$T.impact_l1}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{if $fTerr !== null}{$fTerr}{else}{$T.n_territoires}{/if}" data-prefix="{if $fTerr !== null}{else}{$nPre}{/if}" data-suffix="{if $fTerr !== null}{else}{$nSuf}{/if}">{if $fTerr !== null}{$fTerr}{else}{$nPre}{$T.n_territoires}{$nSuf}{/if}</div><div class="stat__l">{$T.impact_l3}</div></div>
+          <div class="stat"><div class="stat__n" data-count="{if $fProd !== null}{$fProd}{else}{$T.n_products}{/if}" data-prefix="{if $fProd !== null}{else}{$nPre}{/if}" data-suffix="{if $fProd !== null}{else}{$nSuf}{/if}">{if $fProd !== null}{$fProd}{else}{$nPre}{$T.n_products}{$nSuf}{/if}</div><div class="stat__l">{$T.impact_l4}</div></div>
         </div>
       </div>
     </div>

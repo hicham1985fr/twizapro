@@ -123,6 +123,12 @@ Thumbs.db
 # décision par ligne qu'un humain doit prendre.
 !modules/twizasolidarity/bin/badges/review-handmade.csv
 
+# Exception, même raison : les fiches dont le texte fait de la coopérative le
+# VENDEUR (« proposé par la Coopérative X »), alors que TWIZA vend et que la
+# coopérative fournit. Identifiant, langue, champ, phrase trouvée, proposition
+# de remplacement — du contenu public, et une décision par ligne.
+!modules/twizasolidarity/bin/content/seller-wording.csv
+
 # ── 6. REPRODUCIBLE DEPENDENCIES ────────────────────────────────────────────
 /node_modules/
 **/node_modules/

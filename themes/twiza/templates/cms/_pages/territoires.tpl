@@ -26,6 +26,14 @@
  * components live under `.twiza-territoires` (.tx-*) in twiza.4.css (incl. RTL).
  *}
 
+{* CHIFFRES MESURÉS — PublicFiguresService (module twizasolidarity).
+   `ts_figures` est posé sur chaque page front par hookDisplayHeader : des
+   nombres exacts, donc sans « + », et la valeur écrite en dur ne sert plus
+   que de repli si le hook n'a pas tourné.
+
+   LES COMPTEURS « ARTISANS » ONT ÉTÉ RETIRÉS, pas corrigés : rien dans cette
+   base ne compte une personne — ni table, ni colonne, ni import — et un
+   nombre sans source ne se corrige pas, il se retire. *}
 {* ---- asset base (child theme) ---- *}
 {if isset($urls.child_theme_assets)}
   {assign var=img value="`$urls.child_theme_assets`img/twiza/"}
@@ -103,10 +111,9 @@
     'hero_cta1'=>'استكشف المناطق', 'hero_cta2'=>'اكتشف الشُّعَب',
     'hero_map_alt'=>'خريطةُ المغرب مؤلَّفةٌ من صورِ مناظرَ ومنتجاتٍ حرفية من كل منطقة.',
     'stats'=>[
-      ['n'=>'+4', 'l'=>'منطقةً شريكة'],
-      ['n'=>'+12', 'l'=>'شُعبةً حِرفية'],
-      ['n'=>'+600', 'l'=>'حرفيًّا وتعاونية'],
-      ['n'=>'+500', 'l'=>'منتَجًا مُدرَجًا']
+      ['n'=>$ts_figures.territories|default:'4', 'l'=>'منطقةً شريكة'],
+      ['n'=>$ts_figures.trades|default:'12', 'l'=>'شُعبةً حِرفية'],
+      ['n'=>$ts_figures.products|default:'500', 'l'=>'منتَجًا مُدرَجًا']
     ],
 
     'off_num'=>'02', 'off_eyebrow'=>'عرضُنا للمناطق',
@@ -197,10 +204,9 @@
     'hero_cta1'=>'Explorer les territoires', 'hero_cta2'=>'Découvrir les filières',
     'hero_map_alt'=>'Carte du Maroc composée de photographies de paysages et de créations artisanales de chaque territoire.',
     'stats'=>[
-      ['n'=>'4+', 'l'=>'Territoires partenaires'],
-      ['n'=>'12+', 'l'=>'Filières artisanales'],
-      ['n'=>'600+', 'l'=>'Artisans & coopératives'],
-      ['n'=>'500+', 'l'=>'Produits référencés']
+      ['n'=>$ts_figures.territories|default:'4', 'l'=>'Territoires partenaires'],
+      ['n'=>$ts_figures.trades|default:'12', 'l'=>'Filières artisanales'],
+      ['n'=>$ts_figures.products|default:'500', 'l'=>'Produits référencés']
     ],
 
     'off_num'=>'02', 'off_eyebrow'=>'Notre offre aux territoires',

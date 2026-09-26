@@ -1091,12 +1091,38 @@ class TwizaSolidarity extends Module
     public function hookDisplayHeader()
     {
         $this->assignCategoryBadges();
+        $this->assignPublicFigures();
 
         $file = _PS_MODULE_DIR_ . $this->name . '/views/css/directory.css';
         $href = $this->getPathUri() . 'views/css/directory.css?v=' . (int) @filemtime($file);
 
         return '<link rel="stylesheet" href="'
             . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" media="all">';
+    }
+
+    /**
+     * The figures the storefront may state, measured, on every page.
+     *
+     * They were typed by hand in five places and disagreed with each other and
+     * with the database: « 25+ coopératives » on the home page, « 800+ » on the
+     * model page, « 600+ artisans » on three pages. One variable now answers
+     * for all of them, and a template that wants a number asks for it instead
+     * of remembering one.
+     *
+     * Assigned even when it fails: a missing figure makes a template fall back
+     * to what it used to print, which is wrong but not broken. A front page
+     * must not 500 over a marketing counter.
+     */
+    protected function assignPublicFigures()
+    {
+        try {
+            $this->context->smarty->assign(
+                'ts_figures',
+                (new \Twiza\Solidarity\Application\Directory\PublicFiguresService())->figures()
+            );
+        } catch (\Throwable $e) {
+            /* silence: see the docblock */
+        }
     }
 
     /**
