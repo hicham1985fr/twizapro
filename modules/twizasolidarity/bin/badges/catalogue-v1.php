@@ -86,7 +86,18 @@ if ($rollback) {
         $deleted[] = $code . ($result['ok'] ? '' : ' (gardé : ' . $result['message'] . ')');
     }
 
+    foreach ((array) ($done['positions'] ?? []) as $code => $position) {
+        $badge = $repository->byCode((string) $code);
+
+        if ($badge !== null) {
+            $repository->update((int) $badge['id_ts_badge'], ['position' => (int) $position], EMPLOYEE);
+        }
+    }
+
+    \Twiza\Solidarity\Application\Badge\BadgeDisplayService::forget();
+
     printf("%d assignation(s) retirée(s), %d gardée(s) (attestée(s) entre-temps).\n", $removed, $kept);
+    printf("positions remises : %s\n", implode(', ', array_keys((array) ($done['positions'] ?? []))) ?: 'aucune');
     printf("badges : %s\n", implode(', ', $deleted) ?: 'aucun créé par ce script');
     rename($ledger, $ledger . '.rolled-back-' . date('Ymd-His'));
     exit(0);
@@ -271,6 +282,36 @@ foreach ($claims as $code => [$tone, $icon, $position, $fr, $ar, $descFr, $descA
     $totals[$code] = [$fr, 0, 0];
 }
 
+/* ── les badges de démonstration passent APRÈS ───────────────────────────── */
+/* Ils étaient tous en position 0, donc devant tout ce qui précède : la carte
+   (CARD_MAX = 1) montrait « D’une coopérative partenaire » plutôt que
+   « Martelé ». Décision du propriétaire, 2026-09-26 : le catalogue réel
+   d'abord. Seuls les badges qui peuvent aller sur un PRODUIT sont concernés ;
+   les anciennes positions sont notées, et --rollback les remet. */
+$demoAfter = ['DEMO-PROD-COOP' => 50, 'DEMO-HANDMADE' => 51, 'DEMO-LIMITED' => 52];
+$moved = [];
+
+foreach ($demoAfter as $code => $position) {
+    $badge = $repository->byCode($code);
+
+    if ($badge === null || (int) $badge['position'] === $position) {
+        continue;
+    }
+
+    $moved[] = sprintf('%s %d → %d', $code, (int) $badge['position'], $position);
+
+    if (!$apply) {
+        continue;
+    }
+
+    $created['positions'][$code] = $created['positions'][$code] ?? (int) $badge['position'];
+    $repository->update((int) $badge['id_ts_badge'], ['position' => $position], EMPLOYEE);
+}
+
+if ($apply && $moved !== []) {
+    \Twiza\Solidarity\Application\Badge\BadgeDisplayService::forget();
+}
+
 if ($apply) {
     file_put_contents($ledger, json_encode($created, JSON_PRETTY_PRINT) . "\n");
 }
@@ -290,4 +331,5 @@ foreach ($histogram as $count => $products) {
     printf("  %d badge(s) : %d produit(s)\n", $count, $products);
 }
 
+printf("\npositions des badges de démonstration : %s\n", $moved !== [] ? implode(', ', $moved) : 'déjà après le catalogue');
 echo "\nCERT-ONSSA et CERT-BIO : créés, assignés à rien, invisibles tant qu'une attestation n'est pas enregistrée.\n";

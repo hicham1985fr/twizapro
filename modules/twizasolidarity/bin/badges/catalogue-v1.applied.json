@@ -763,5 +763,10 @@
         986,
         987,
         988
-    ]
+    ],
+    "positions": {
+        "DEMO-PROD-COOP": 0,
+        "DEMO-HANDMADE": 0,
+        "DEMO-LIMITED": 0
+    }
 }
