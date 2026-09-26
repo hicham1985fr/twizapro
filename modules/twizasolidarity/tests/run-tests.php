@@ -43704,8 +43704,14 @@ $r->test('976. Search answers the question asked, and an ingredient is not a typ
 
     $r->assert(strpos($main, 'assignCommercialFamilies') !== false,
         'the families are assigned on every front page');
-    $r->assert(preg_match('~assignCommercialFamilies.*?id_parent` = 202~s', $main) === 1,
+    /* La vague C a sorti la requête dans `branchChildren()`, partagée avec
+       « Nos Univers » : le 202 est passé en argument. La garde suit la règle
+       — les familles viennent de la branche 202 — et non l'ancienne forme. */
+    $r->assert(strpos($main, '$this->branchChildren(202, $idLang)') !== false,
         'from the commercial families branch');
+    $r->assert(preg_match('~branchChildren.*?id_parent` = ' . '' . '~s', $main) === 1
+        || strpos($main, 'WHERE c.`id_parent` = ') !== false,
+        'through one shared reader of a branch');
     $r->assert(preg_match('~assignCommercialFamilies.*?catch \(\\\\Throwable~s', $main) === 1,
         'and a failure there never takes a page down');
 
@@ -43738,5 +43744,78 @@ $r->test('976. Search answers the question asked, and an ingredient is not a typ
 
     $r->assertSame([], $shellers,
         'no bin script calls a process function this host has disabled');
+});
+
+$r->test('977. The entrance offers a way in, and the menu leads where it says', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE C — §11.1. The Marketplace page listed the catalogue behind the old
+       tree and four legacy filters; « Nos Univers » and the families existed
+       and appeared nowhere. */
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+
+    /* 1 · both §11.1 blocks come from ONE reader, and empty branches are out:
+           TWIZA Design and TWIZA Gift exist on purpose with nothing in them,
+           and a card leading to an empty shelf is worse than no card. */
+    $r->assert(strpos($main, 'branchChildren(202, $idLang)') !== false, 'families come from 202');
+    $r->assert(strpos($main, 'branchChildren(194, $idLang)') !== false, 'universes come from 194');
+    $r->assert(preg_match('~branchChildren.*?JOIN `.*?category_product`~s', $main) === 1,
+        'the reader joins products, so an empty branch cannot be listed');
+
+    /* 2 · the theme carries NO category id. The module compares the current
+           category to PS_HOME_CATEGORY and hands over a flag. */
+    $r->assert(strpos($main, "PS_HOME_CATEGORY") !== false,
+        'the entrance page is recognised by configuration, not by a number');
+    $r->assert(strpos($main, "'ts_is_marketplace'") !== false, 'and published as a flag');
+
+    $tpl = $moduleDir . '/../../themes/twiza/templates/catalog/_partials/tw-entry-blocks.tpl';
+
+    if (is_file($tpl)) {
+        $body = (string) file_get_contents($tpl);
+
+        $r->assert(preg_match('~\b(2|194|202)\b~', preg_replace('~\{\*.*?\*\}~su', '', $body)) !== 1,
+            'the entry partial hardcodes no category id');
+        $r->assert(strpos($body, 'ts_families') !== false && strpos($body, 'ts_universes') !== false,
+            'it draws both blocks');
+    }
+
+    $listing = $moduleDir . '/../../themes/twiza/templates/catalog/listing/category.tpl';
+
+    if (is_file($listing)) {
+        $body = (string) file_get_contents($listing);
+        $r->assert(strpos($body, 'ts_is_marketplace') !== false,
+            'and they render on the entrance page only');
+    }
+
+    /* 3 · C4/C5 — the facet script measures the PAGE, not the row. A branch has
+           no products of its own and its page lists its children's: measuring
+           the row left « Nos Univers » and « Familles » with no filter at all,
+           and worse, the pruning step then removed what the adding step had
+           just written, because the two measured differently. */
+    $facets = (string) file_get_contents($moduleDir . '/bin/taxonomy/facets-all.php');
+
+    /* Les trois endroits qui suivent les enfants, comptés sur le motif tel
+       qu'il est écrit — sans les accents graves que ma première version
+       attendait et que le fichier ne porte pas. */
+    $r->assertSame(3, substr_count($facets, 'c.id_parent = '),
+        'three places follow the children: features, price and pruning');
+    $r->assert(strpos($facets, "'price'") !== false, 'price is attached');
+    $r->assert(strpos($facets, "\$vides = ['manufacturer', 'weight', 'condition']") !== false,
+        'and the filters that filter nothing are named');
+    $r->assert(strpos($facets, 'filter_show_limit') !== false,
+        'an oversized filter is capped rather than dumped');
+
+    /* 4 · C3 — the menu migration moves only links that still hold the value it
+           expects, so a link somebody else changed is left alone. */
+    $migration = $moduleDir . '/upgrade/upgrade-1.41.0.php';
+    $r->assert(is_file($migration), 'migration 1.41.0 exists');
+
+    $body = strip_php_comments((string) file_get_contents($migration));
+
+    $r->assert(strpos($body, '194-nos-univers') !== false,
+        'the Univers link points at the universes branch');
+    $r->assert(strpos($body, 'twizasolidarity/cooperatives') !== false,
+        'the Artisans link skips the 301');
+    $r->assert(strpos($body, '$unexpected[]') !== false,
+        'a link that no longer holds the expected value is reported, not overwritten');
+    $r->assert(preg_match('~DELETE\s+FROM~i', $body) !== 1, 'nothing is deleted');
 });
 exit($r->summary());

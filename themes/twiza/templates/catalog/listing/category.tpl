@@ -26,7 +26,14 @@
     {include file='catalog/_partials/category-header.tpl' listing=$listing category=$category}
 {/block}
 
-{block name='product_list_header'}{/block}
+{block name='product_list_header'}
+    {* §11.1 : sur la page d'entrée seulement, les deux blocs d'accès. Le
+       drapeau vient du module, qui compare la catégorie courante à
+       PS_HOME_CATEGORY — le thème ne porte aucun identifiant. *}
+    {if !empty($ts_is_marketplace)}
+        {include file='catalog/_partials/tw-entry-blocks.tpl'}
+    {/if}
+{/block}
 
 {block name='product_list_footer'}
     {include file='catalog/_partials/category-footer.tpl' listing=$listing category=$category}

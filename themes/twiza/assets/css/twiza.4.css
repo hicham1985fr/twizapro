@@ -5454,3 +5454,83 @@ body.lp-chrome-hidden .tw-product-more{ display:none !important; }
   color: #8a8279;
   font-variant-numeric: tabular-nums;   /* un compte ne doit pas sauter */
 }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   PAGE D'ENTRÉE — familles et univers (§11.1, vague C).
+
+   Deux rangées de cartes au-dessus de la grille produits : « par quoi je
+   commence », avant « voici tout le catalogue ». Le cahier demande
+   explicitement de NE PAS déverser tous les types au chargement.
+
+   Propriétés logiques uniquement — cette page se rend en arabe par défaut.
+   ───────────────────────────────────────────────────────────────────────── */
+.tw-entry {
+  margin-block: 1.5rem 2.25rem;
+}
+
+.tw-entry__block + .tw-entry__block {
+  margin-block-start: 1.75rem;
+}
+
+.tw-entry__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #232323;
+  margin-block-end: .85rem;
+  padding-inline-start: .15rem;
+}
+
+.tw-entry__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: .7rem;
+}
+
+.tw-entry__card a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 56px;            /* confortable au doigt, lisible à l'œil */
+  padding: .7rem .95rem;
+  border: 1px solid #e6ded2;
+  border-radius: 12px;
+  background: #fff;
+  color: #232323;
+  text-decoration: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.tw-entry__card a:hover,
+.tw-entry__card a:focus-visible {
+  border-color: #e67e22;
+  box-shadow: 0 2px 10px rgba(230, 126, 34, .12);
+}
+
+.tw-entry__name {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.tw-entry__count {
+  flex: 0 0 auto;
+  font-size: .8rem;
+  color: #8a8279;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Les univers portent la teinte chaude de la marque : ce sont des lieux,
+   pas des rayons. */
+.tw-entry__block--universes .tw-entry__card a {
+  background: #fdf7ef;
+  border-color: #efe0cc;
+}
+
+@media (max-width: 575px) {
+  .tw-entry__grid {
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  }
+}

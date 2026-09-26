@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.40.0';
+    public const MODULE_VERSION = '1.41.0';
 
     /**
      * Schema version — the database structure revision.
@@ -1141,35 +1141,59 @@ class TwizaSolidarity extends Module
     {
         try {
             $idLang = (int) $this->context->language->id;
-            $rows = \Db::getInstance()->executeS(
-                'SELECT c.`id_category`, cl.`name`, cl.`link_rewrite`,
-                        COUNT(DISTINCT cp.`id_product`) AS total
-                   FROM `' . _DB_PREFIX_ . 'category` c
-                   JOIN `' . _DB_PREFIX_ . 'category_lang` cl
-                        ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . $idLang . '
-                   JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_category` = c.`id_category`
-                   JOIN `' . _DB_PREFIX_ . 'product` p
-                        ON p.`id_product` = cp.`id_product` AND p.`active` = 1
-                  WHERE c.`id_parent` = 202 AND c.`active` = 1
-                  GROUP BY c.`id_category`
-                  ORDER BY total DESC');
 
-            $families = [];
+            /* La page d'entrée du §11.1 : la racine de la boutique. Le thème ne
+               connaît aucun identifiant en dur — il lit ce drapeau. */
+            $this->context->smarty->assign('ts_is_marketplace',
+                (int) Tools::getValue('id_category') === (int) Configuration::get('PS_HOME_CATEGORY')
+                && Tools::getValue('controller') === 'category');
 
-            foreach ((array) $rows as $row) {
-                $families[] = [
-                    'id' => (int) $row['id_category'],
-                    'name' => (string) $row['name'],
-                    'count' => (int) $row['total'],
-                    'url' => $this->context->link->getCategoryLink(
-                        (int) $row['id_category'], (string) $row['link_rewrite'], $idLang),
-                ];
-            }
-
-            $this->context->smarty->assign('ts_families', $families);
+            $this->context->smarty->assign('ts_universes',
+                $this->branchChildren(194, $idLang));
+            $this->context->smarty->assign('ts_families', $this->branchChildren(202, $idLang));
         } catch (\Throwable $e) {
             /* silence: a list of links is not worth a 500 */
         }
+    }
+
+    /**
+     * The non-empty, active children of a branch, with their counts and links.
+     *
+     * Used for both §11.1 blocks: the commercial families (202) and « Nos
+     * Univers » (194). EMPTY ONES ARE LEFT OUT — TWIZA Design and TWIZA Gift
+     * exist on purpose with nothing in them yet, and a card leading to an
+     * empty shelf is worse than no card.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    protected function branchChildren(int $idParent, int $idLang): array
+    {
+        $rows = \Db::getInstance()->executeS(
+            'SELECT c.`id_category`, cl.`name`, cl.`link_rewrite`,
+                    COUNT(DISTINCT cp.`id_product`) AS total
+               FROM `' . _DB_PREFIX_ . 'category` c
+               JOIN `' . _DB_PREFIX_ . 'category_lang` cl
+                    ON cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . (int) $idLang . '
+               JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_category` = c.`id_category`
+               JOIN `' . _DB_PREFIX_ . 'product` p
+                    ON p.`id_product` = cp.`id_product` AND p.`active` = 1
+              WHERE c.`id_parent` = ' . (int) $idParent . ' AND c.`active` = 1
+              GROUP BY c.`id_category`
+              ORDER BY total DESC');
+
+        $out = [];
+
+        foreach ((array) $rows as $row) {
+            $out[] = [
+                'id' => (int) $row['id_category'],
+                'name' => (string) $row['name'],
+                'count' => (int) $row['total'],
+                'url' => $this->context->link->getCategoryLink(
+                    (int) $row['id_category'], (string) $row['link_rewrite'], $idLang),
+            ];
+        }
+
+        return $out;
     }
 
     /**

@@ -25,6 +25,14 @@ const SEUIL_VALEURS = 2;
 
 /* Les branches construites aux phases 1 à 5, plus le fourre-tout d'origine. */
 $categories = [
+    /* La page d'entrée et les deux branches : elles n'ont AUCUN filtre
+       aujourd'hui alors que leurs pages listent les produits de leurs enfants
+       (§11.1 et §11.3–11.4 du cahier). */
+    2 => 'Marketplace',
+    194 => 'عوالمنا · branche',
+    202 => 'العائلات التجارية · branche',
+    195 => 'زرابي بجعد', 196 => 'نسيج زمّور', 197 => 'زرابي أزيلال',
+    198 => 'زرابي بني وارين', 199 => 'زرابي تازناخت',
     186 => 'فن المغرب',
     211 => 'العناية والجمال', 212 => 'الأزياء التقليدية', 213 => 'صناعة تقليدية',
     192 => 'المنتجات المجالية', 190 => 'الجلد', 191 => 'المجوهرات',
@@ -88,6 +96,26 @@ foreach ($categories as $idCategory => $label) {
 
         $produits = (int) ($row['produits'] ?? 0);
         $valeurs = (int) ($row['valeurs'] ?? 0);
+
+        /* UNE BRANCHE N'A PAS DE PRODUITS À ELLE, et sa page liste pourtant
+           ceux de ses enfants — 202 en affichait douze quand la requête
+           ci-dessus en comptait zéro. Mesurer la ligne plutôt que la page
+           laissait « Nos Univers » et « Familles commerciales » sans un seul
+           filtre. */
+        if ($produits === 0) {
+            $row = $db->getRow(
+                "SELECT COUNT(DISTINCT fp.id_product) AS produits,
+                        COUNT(DISTINCT fp.id_feature_value) AS valeurs
+                   FROM `{$P}feature_product` fp
+                   JOIN `{$P}category_product` cp ON cp.id_product = fp.id_product
+                   JOIN `{$P}category` c ON c.id_category = cp.id_category
+                        AND c.id_parent = $idCategory AND c.active = 1
+                   JOIN `{$P}product` p ON p.id_product = fp.id_product AND p.active = 1
+                  WHERE fp.id_feature = $id");
+
+            $produits = (int) ($row['produits'] ?? 0);
+            $valeurs = (int) ($row['valeurs'] ?? 0);
+        }
         $mérite = $produits >= SEUIL_PRODUITS && $valeurs >= SEUIL_VALEURS;
 
         $exists = (int) $db->getValue(
@@ -129,6 +157,132 @@ foreach ($categories as $idCategory => $label) {
     printf("  %-5s %-24s %s\n", $idCategory, $label, implode(' · ', $line));
 }
 
+/* ── 2 bis · LE PRIX, sur toute catégorie qui a des produits ─────────────
+   Le cahier le demande dès l'état initial (§11.1-3), et il manquait partout
+   sauf sur trois pages héritées. Un prix ne se mesure pas comme une
+   caractéristique : il existe dès qu'il y a un produit. */
+$prix = 0;
+
+foreach ($categories as $idCategory => $label) {
+    $produits = (int) $db->getValue(
+        "SELECT COUNT(*) FROM `{$P}category_product` cp
+           JOIN `{$P}product` p ON p.id_product = cp.id_product AND p.active = 1
+          WHERE cp.id_category = " . (int) $idCategory);
+
+    /* Une branche n'a pas de produits À ELLE : ses enfants en ont, et sa page
+       les liste. Le filtre doit donc suivre les enfants, pas la ligne. */
+    if ($produits === 0) {
+        $produits = (int) $db->getValue(
+            "SELECT COUNT(*) FROM `{$P}category_product` cp
+               JOIN `{$P}product` p ON p.id_product = cp.id_product AND p.active = 1
+               JOIN `{$P}category` c ON c.id_category = cp.id_category
+                    AND c.id_parent = " . (int) $idCategory . " AND c.active = 1");
+    }
+
+    if ($produits === 0) {
+        continue;
+    }
+
+    $exists = (int) $db->getValue(
+        "SELECT COUNT(*) FROM `{$P}layered_category`
+          WHERE id_category = " . (int) $idCategory . " AND id_shop = $idShop AND type = 'price'");
+
+    if ($exists > 0) {
+        continue;
+    }
+
+    if ($apply) {
+        $position = (int) $db->getValue(
+            "SELECT MAX(position) FROM `{$P}layered_category`
+              WHERE id_category = " . (int) $idCategory . " AND id_shop = $idShop");
+
+        $db->insert('layered_category', [
+            'id_shop' => $idShop,
+            'controller' => 'category',
+            'id_category' => (int) $idCategory,
+            'id_value' => 0,
+            'type' => 'price',
+            'position' => $position + 1,
+            'filter_type' => 0,
+            'filter_show_limit' => 0,
+        ]);
+    }
+
+    ++$prix;
+}
+
+printf("\n%s : %d filtre(s) prix %s\n", $apply ? 'ÉCRIT' : 'SIMULATION', $prix,
+    $apply ? 'ajoutés' : 'à ajouter');
+
+/* ── 2 ter · CE QUI NE FILTRE RIEN S'EN VA ──────────────────────────────
+   Mesuré sur ce catalogue : zéro produit a un fabricant, zéro a un poids, et
+   `condition` n'a qu'une valeur — « new ». Les caractéristiques 1 et 2
+   (Composition, Property) sont portées par zéro produit. Quatre filtres qui
+   n'ont jamais trié quoi que ce soit, sur la page d'entrée et les deux pages
+   de lancement. La règle est celle de la phase 1, appliquée à l'hérité. */
+$inutiles = 0;
+$vides = ['manufacturer', 'weight', 'condition'];
+
+foreach ($categories as $idCategory => $label) {
+    foreach ($vides as $type) {
+        $has = (int) $db->getValue(
+            "SELECT COUNT(*) FROM `{$P}layered_category`
+              WHERE id_category = " . (int) $idCategory . " AND type = '" . pSQL($type) . "'");
+
+        if ($has === 0) {
+            continue;
+        }
+
+        if ($apply) {
+            $db->delete('layered_category',
+                'id_category = ' . (int) $idCategory . " AND type = '" . pSQL($type) . "'");
+        }
+
+        ++$inutiles;
+    }
+
+    /* Une caractéristique portée par AUCUN produit de cette catégorie. */
+    foreach ((array) $db->executeS(
+        "SELECT id_value FROM `{$P}layered_category`
+          WHERE id_category = " . (int) $idCategory . " AND type = 'id_feature'") as $row) {
+        $carried = (int) $db->getValue(
+            "SELECT COUNT(DISTINCT fp.id_product)
+               FROM `{$P}feature_product` fp
+               JOIN `{$P}category_product` cp ON cp.id_product = fp.id_product
+                    AND cp.id_category = " . (int) $idCategory . "
+               JOIN `{$P}product` p ON p.id_product = fp.id_product AND p.active = 1
+              WHERE fp.id_feature = " . (int) $row['id_value']);
+
+        /* LA MÊME MESURE QUE L'AJOUT, sinon les deux se contredisent dans le
+           même script : la première version comptait la ligne ici et la page
+           plus haut, si bien que l'élagage retirait aussitôt les filtres que
+           l'ajout venait de poser sur « Nos Univers » et « Familles ». */
+        if ($carried === 0) {
+            $carried = (int) $db->getValue(
+                "SELECT COUNT(DISTINCT fp.id_product)
+                   FROM `{$P}feature_product` fp
+                   JOIN `{$P}category_product` cp ON cp.id_product = fp.id_product
+                   JOIN `{$P}category` c ON c.id_category = cp.id_category
+                        AND c.id_parent = " . (int) $idCategory . " AND c.active = 1
+                   JOIN `{$P}product` p ON p.id_product = fp.id_product AND p.active = 1
+                  WHERE fp.id_feature = " . (int) $row['id_value']);
+        }
+
+        if ($carried > 0) {
+            continue;
+        }
+
+        if ($apply) {
+            $db->delete('layered_category',
+                'id_category = ' . (int) $idCategory . ' AND type = \'id_feature\' AND id_value = ' . (int) $row['id_value']);
+        }
+
+        ++$inutiles;
+    }
+}
+
+printf("%s : %d filtre(s) qui ne filtraient rien %s\n", $apply ? 'ÉCRIT' : 'SIMULATION',
+    $inutiles, $apply ? 'retirés' : 'à retirer');
 printf("\n%s : %d filtre(s) %s · %d écarté(s) faute de matière\n",
     $apply ? 'ÉCRIT' : 'SIMULATION', $added, $apply ? 'ajoutés' : 'à ajouter', $skipped);
 
@@ -160,4 +314,40 @@ foreach (array_keys($categories) as $idCategory) {
           ORDER BY lc.position");
 
     printf("  %-5s %s\n", $idCategory, implode(' · ', array_column($rows, 'name')) ?: '—');
+}
+
+/* ── 5 · C6 — UN FILTRE À SOIXANTE ET UNE VALEURS N'EN EST PAS UN ───────
+   Le §11.1-4 le dit à sa façon : ne pas déverser tous les types au
+   chargement. Sur « فن المغرب » le filtre Type en affichait 61 d'un coup —
+   une colonne plus haute que la page, que personne ne lit jusqu'au bout.
+
+   `filter_show_limit` est la colonne que ps_facetedsearch lit pour n'en
+   montrer qu'une partie et offrir « voir plus ». Huit, parce que c'est ce
+   qu'un œil parcourt sans défiler, et seulement là où il y en a plus de dix :
+   un filtre à neuf valeurs n'a rien à cacher. */
+if ($apply) {
+    $limites = 0;
+
+    foreach ((array) $db->executeS(
+        "SELECT lc.id_category, lc.id_value, COUNT(DISTINCT fp.id_feature_value) AS valeurs
+           FROM `{$P}layered_category` lc
+           JOIN `{$P}category_product` cp ON cp.id_category = lc.id_category
+           JOIN `{$P}product` p ON p.id_product = cp.id_product AND p.active = 1
+           JOIN `{$P}feature_product` fp ON fp.id_product = cp.id_product AND fp.id_feature = lc.id_value
+          WHERE lc.type = 'id_feature' AND lc.filter_show_limit = 0
+          GROUP BY lc.id_category, lc.id_value
+         HAVING valeurs > 10") as $row) {
+        $db->update('layered_category', ['filter_show_limit' => 8],
+            'id_category = ' . (int) $row['id_category']
+            . " AND type = 'id_feature' AND id_value = " . (int) $row['id_value']);
+        ++$limites;
+    }
+
+    printf("ÉCRIT : %d filtre(s) plafonné(s) à 8 valeurs affichées\n", $limites);
+
+    $faceted = Module::getInstanceByName('ps_facetedsearch');
+
+    if ($faceted !== false && method_exists($faceted, 'invalidateLayeredFilterBlockCache')) {
+        $faceted->invalidateLayeredFilterBlockCache();
+    }
 }
