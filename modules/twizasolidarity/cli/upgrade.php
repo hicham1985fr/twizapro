@@ -144,9 +144,37 @@ if ($pending !== []) {
             printf("      lifecycle error: %s\n", strip_tags((string) $error));
         }
 
-        printf("  lifecycle          : ran %s, success=%s\n",
+        /* THE FLAG IS NOT EVIDENCE, AND HERE IS WHY — measured, 2026-09-26.
+           `Module::getUpgradeStatus()` reads `Module::$modules_cache[name]['upgrade']`,
+           and `Module::getInstanceByName()` REBUILDS that whole cache, dropping
+           the 'upgrade' key. So any migration that instantiates another module
+           — 1.38.0 asks ps_facetedsearch to drop its filter-block cache —
+           destroys its own success flag on the way out. Reproduced in
+           isolation: set success=true, call getInstanceByName('ps_facetedsearch'),
+           and the flag reads false with the key gone.
+
+           1.38.0 therefore printed success=false over a migration that had run,
+           returned true and deleted every row it targeted. This file exists to
+           stop a misleading version report; it should not relay one. So the
+           verdict below is MEASURED — the registered version reached the
+           declared one and nothing is pending — and the raw flag is printed
+           beside it, labelled for what it is. */
+        $registeredNow = (string) Db::getInstance()->getValue(
+            'SELECT version FROM `' . _DB_PREFIX_ . 'module` WHERE name = "' . pSQL($name) . '"');
+        /* Et pas `Module::needUpgrade($module)` : elle compare le champ EN MÉMOIRE
+           `database_version`, fixé à l'ancienne version au début de ce script, donc
+           elle répond « encore en attente » juste après une migration réussie.
+           Première version de ce correctif : elle affichait applied=false pour
+           exactement la raison qu'elle prétendait corriger — une lecture périmée.
+           Le fait qui tranche est en base, et le bloc de cohérence en fin de
+           script le réimprime. */
+        $applied = $registeredNow === $declared;
+
+        printf("  lifecycle          : ran %s, applied=%s  (raw cache flag: %s%s)\n",
             implode(', ', $pending),
-            Module::getUpgradeStatus($name) ? 'true' : 'false');
+            $applied ? 'true' : 'false',
+            Module::getUpgradeStatus($name) ? 'true' : 'false',
+            Module::getUpgradeStatus($name) ? '' : ' — unreliable if a migration instantiated another module');
     } else {
         echo "  lifecycle          : PrestaShop reported nothing to upgrade\n";
     }
