@@ -43394,4 +43394,69 @@ $r->test('971. A card draws at most two pills, and the page draws them all', fun
             'and falls back to the full list if the hook never ran, rather than showing nothing');
     }
 });
+
+$r->test('972. Demonstration cooperatives are hidden by a flag the storefront actually reads', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE A — A7. Three cooperatives carry « (démo) » in their legal name and
+       their public pages answered HTTP 200 to anybody with the link. They are
+       hidden with active = 0 and NOT deleted: deleting them would destroy the
+       fixtures the demonstration data is made of, including the badge
+       assignments used to prove the attestation path.
+
+       Hiding by flag only works while the storefront still filters on that
+       flag, so this test pins BOTH halves. Drop the filter and the demo pages
+       come back without anybody touching the demo rows. */
+    $migration = $moduleDir . '/upgrade/upgrade-1.40.0.php';
+    $r->assert(is_file($migration), 'migration 1.40.0 exists');
+
+    $body = (string) file_get_contents($migration);
+    $code = strip_php_comments($body);
+
+    /* 1 · a flag, not a delete. */
+    $r->assert(preg_match("~update\(\s*'ts_cooperative',\s*\['active' => 0\]~", $code) === 1,
+        'it sets active = 0');
+    $r->assert(preg_match('~DELETE\s+FROM\s+`?\{?\$?\w*\}?ts_cooperative~i', $code) !== 1,
+        'and deletes no cooperative');
+    $r->assert(strpos($code, 'ts_cooperative_product_offer') === false,
+        'it does not touch their offers');
+    $r->assert(strpos($code, 'ts_badge_assignment') === false,
+        'nor their badge assignments');
+
+    /* 2 · three ids, named. A sweep over « name contains démo » would hide a
+           real cooperative called Démo-Sud the day one exists. */
+    foreach ([1686, 1687, 1688] as $id) {
+        $r->assert(strpos($code, (string) $id) !== false, $id . ' is named explicitly');
+    }
+
+    $r->assert(strpos($code, 'LIKE') === false,
+        'and no LIKE decides which cooperatives are demonstrations');
+    $r->assert(strpos($code, '303') === false,
+        'the pilot cooperative is not in the list');
+
+    /* 3 · it still checks the marker before hiding, so a wrong id cannot
+           silently hide a real supplier. */
+    $r->assert(strpos($code, "stripos((string) \$row['legal_name'], 'démo')") !== false,
+        'the demonstration marker is verified on the row itself');
+    $r->assert(strpos($code, 'return false;') !== false,
+        'and a row without it stops the migration');
+
+    /* 4 · success is re-read. */
+    $r->assert(strpos($code, 'return $stillVisible === 0;') !== false,
+        'success is measured, not assumed');
+
+    /* 5 · THE OTHER HALF: the storefront must keep filtering on active. */
+    $directory = (string) file_get_contents(
+        $moduleDir . '/src/Application/Directory/CooperativeDirectoryService.php');
+
+    $r->assertSame(2, preg_match_all('~`active` = 1~', $directory),
+        'both storefront reads filter on active — the list and the supplier naming');
+    $r->assert(strpos($directory, 'WHERE o.`id_product` = \' . (int) $idProduct . \' AND c.`active` = 1') !== false,
+        'naming a supplier skips an inactive cooperative');
+
+    /* 6 · and the Back Office can turn them back on, or hiding is a one-way
+           door nobody can reopen. */
+    $controller = (string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsCooperativesController.php');
+    $r->assert(strpos($controller, "'active' => (bool) Tools::getValue('active')") !== false,
+        'the admin form carries the flag back');
+});
 exit($r->summary());
