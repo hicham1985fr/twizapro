@@ -43096,4 +43096,80 @@ $r->test('967. A claim the shop cannot support is removed from the page, not hid
         $r->assertSame([], $offenders, 'no theme template prints « ' . $claim . ' »');
     }
 });
+
+$r->test('968. T09 is refused in writing, and the refusal is wired to the code that enforces it', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE A — A3. The CPS asks for an availability filter twice (§11.1, and
+       §15's T09). It is REFUSED, because ADR-126 keeps stock_available
+       unpublished on purpose — so the column the filter would sort by is
+       maintained by nobody, and « En stock » would be offered to a customer as
+       a fact that is not one.
+
+       A refusal is only durable if three things agree: the decision is written,
+       the migration removes the rows, and the script that attaches filters
+       never puts them back. This test is what keeps them agreeing — no database
+       is touched here (the harness never opens one); the live state is measured
+       in the QA report instead. */
+    $decisions = (string) file_get_contents($moduleDir . '/docs/DECISIONS.md');
+
+    $r->assert(strpos($decisions, '### ADR-289') !== false, 'ADR-289 is recorded');
+    $r->assert(strpos($decisions, 'T09 is refused') !== false,
+        'and it says T09 is refused rather than pending');
+    $r->assert(strpos($decisions, 'ADR-126') !== false,
+        'and it cites the decision that actually keeps availability unpublished');
+
+    /* The citation correction is part of the record: two ADR numbers were
+       wrong in PROJECT_OVERVIEW and had already reached a work brief. */
+    $r->assert(strpos($decisions, 'two ADR numbers this project has been citing wrongly') !== false,
+        'the wrong citations are corrected on the record, not edited away');
+
+    $overview = (string) file_get_contents($moduleDir . '/docs/PROJECT_OVERVIEW.md');
+
+    $r->assert(strpos($overview, 'ADR‑114') === false,
+        'PROJECT_OVERVIEW no longer attributes the availability rule to ADR-114');
+    $r->assert(strpos($overview, 'ADR‑020') === false,
+        'nor the pricing rule to ADR-020');
+    $r->assert(strpos($overview, 'ADR‑224') !== false, 'ADR-224 is cited for pricing');
+    $r->assert(strpos($overview, 'ADR‑126') !== false, 'ADR-126 is cited for availability');
+
+    /* The migration exists, deletes, and is honest about what it is. */
+    $migration = $moduleDir . '/upgrade/upgrade-1.38.0.php';
+    $r->assert(is_file($migration), 'migration 1.38.0 exists');
+
+    $body = (string) file_get_contents($migration);
+
+    $r->assert(strpos($body, "type` = 'availability'") !== false,
+        'it removes the availability filter rows');
+    $r->assert(strpos($body, 'return $after === 0;') !== false,
+        'and it succeeds only if they are actually gone');
+    $r->assert(strpos($body, 'ADR-289') !== false, 'it points at the decision');
+    $r->assert(strpos($body, 'SCHEMA STAYS AT 39') !== false,
+        'and says out loud that it changes data, not structure');
+
+    /* No TRUNCATE on a table this module does not own: guard 9 already bans it
+       module-wide, and this migration asks ps_facetedsearch instead. */
+    $r->assert(strpos($body, 'invalidateLayeredFilterBlockCache') !== false,
+        'the filter-block cache is dropped through its owner');
+    /* Sur le CODE, pas sur la prose : l'en-tête de la migration explique
+       justement pourquoi elle ne truncate pas, et une garde qui lit les
+       commentaires échoue sur du code correct. Guard 575 utilise déjà ce
+       helper pour la même raison. */
+    $r->assert(stripos(strip_php_comments($body), 'TRUNCATE') === false,
+        'and not with a TRUNCATE from here');
+
+    /* The taxonomy script must never re-attach what the migration removed. */
+    $facets = (string) file_get_contents($moduleDir . '/bin/taxonomy/facets-all.php');
+
+    $r->assert(strpos($facets, "'availability'") === false
+        && strpos($facets, '"availability"') === false,
+        'facets-all.php never attaches an availability filter');
+    $r->assert(strpos($facets, "'id_feature'") !== false,
+        'it attaches feature filters and only those');
+
+    /* And the module version moved with the migration. */
+    $main = (string) file_get_contents($moduleDir . '/twizasolidarity.php');
+    $r->assert(strpos($main, "MODULE_VERSION = '1.38.0'") !== false,
+        'the declared module version is 1.38.0');
+    $r->assert(strpos($main, "SCHEMA_VERSION = '39'") !== false,
+        'and the schema version did not move, because no structure changed');
+});
 exit($r->summary());

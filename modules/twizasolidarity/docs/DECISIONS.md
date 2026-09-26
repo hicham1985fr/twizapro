@@ -7018,3 +7018,62 @@ weakens no guard.
 **What was rejected.** Exempting the harnesses by filename, which would have
 put a hole in four guards to hold code that is not production code; and
 leaving them external, which P17-E4 already flagged as a durability risk.
+
+### ADR-289 — The storefront offers no availability filter, and T09 is refused
+
+- **Date.** 2026-09-26 (WAVE A / A3). **Status.** **accepted.**
+- **Context.** The CPS asks for it twice: §11.1 lists « Disponibilité » among
+  the general filters, and §15 makes it an acceptance test — **T09: a product
+  with stock = 0 must not answer the « Disponible immédiatement » filter.** The
+  filter existed: 22 rows of `type = 'availability'` in `layered_category`, four
+  of them on active categories, and « Catégories · **Disponibilité** ·
+  Sélections · Prix » rendered on the Marketplace page a customer reaches from
+  the main menu.
+- **Decision.** **Refused, and removed.** Migration 1.38.0 deletes every
+  availability filter row; no category offers the facet.
+- **Why, and it is not that the filter is hard.** ADR-097 then ADR-126 decided
+  this module never writes `stock_available`, and ADR-126 gave the reason in
+  full: publishing `free_to_reserve` would make the storefront figure fall when
+  somebody starts a checkout and rise again when their reservation expires — *a
+  number that moves for reasons nobody can see*. The column is therefore not
+  maintained as truth by anybody: the module refuses to write it, and the
+  ledger it would be derived from (ADR-086) is never projected into it.
+  A filter over that column sorts the catalogue by a figure the shop has
+  deliberately chosen not to keep. « En stock » and « Non disponible » are
+  offered to the customer as facts, and neither is one.
+- **This is a refusal, not an omission.** T09 stays red on purpose. Written down
+  because the next reader will otherwise re-open it as an oversight and
+  implement it — which is exactly how a shop ends up promising availability it
+  cannot honour.
+- **What would make it right.** Not a filter: a `sale_out` ledger movement
+  feeding a published figure, which ADR-126 already names as the condition.
+  Until stock actually leaves the ledger and that leaving is published,
+  availability is not something this storefront knows.
+- **Alternatives rejected.** (a) Leave the filter and accept it is approximate —
+  approximate availability is the one kind a customer treats as a promise.
+  (b) Show it only where TWIZA holds real stock: that is four products today,
+  and a filter that appears on some categories and not others teaches nothing
+  except that the shop is inconsistent. (c) Hide it with CSS — the facet would
+  still be in the markup and in the filter URLs.
+- **Consequences.** The CPS conformance table records T09 as **refused by
+  documented decision** rather than failed. `bin/taxonomy/facets-all.php` never
+  adds an availability row, so the refusal survives a re-run of the taxonomy
+  scripts. Test 968 keeps the migration and this decision from drifting apart.
+
+### Correction — two ADR numbers this project has been citing wrongly
+
+- **Date.** 2026-09-26. **Status.** **correction of record, no decision changed.**
+- `PROJECT_OVERVIEW.md` §8 shipped on 2026-09-25 with two wrong citations, and
+  they were then quoted back into a work brief:
+  - « the storefront publishes no availability (ADR-114) » — **ADR-114 is the
+    opt-in TWIZA contract and its second enforcement switch**, an unrelated
+    decision. The correct references are **ADR-126**, with ADR-086 and ADR-097
+    behind it.
+  - « prices belong to PrestaShop (ADR-020) » — **ADR-020 freezes acquisition
+    cost on `StockBatch`**. The correct reference is **ADR-224**, « Native
+    PrestaShop pricing and tax are authoritative; this module owns supply, not
+    the customer price ».
+- Both corrected in `PROJECT_OVERVIEW.md`. Recorded here rather than silently
+  edited, because a wrong citation propagates: it had already reached a brief,
+  and ADR-289 was very nearly written as a reference to a decision that says
+  nothing about availability.
