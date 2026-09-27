@@ -1087,6 +1087,18 @@
         <source>Badge switched off</source>
         <target>الشارة مُعطَّلة</target>
       </trans-unit>
+      <trans-unit id="ac2d479b7fdd5b7768fcc9e60c3a8f5389ad2ab5" resname="Browse by tag">
+        <source>Browse by tag</source>
+        <target>تصفّح حسب الوسم</target>
+      </trans-unit>
+      <trans-unit id="aef36502d67b0520654deb764dd055a7e905cfdd" resname="In">
+        <source>In</source>
+        <target>في</target>
+      </trans-unit>
+      <trans-unit id="4bd5d03ace62096c22a97831f2da9b0717d0e82b" resname="See the whole tag">
+        <source>See the whole tag</source>
+        <target>عرض كل منتجات الوسم</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

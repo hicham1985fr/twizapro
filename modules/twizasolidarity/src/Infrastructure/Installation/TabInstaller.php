@@ -74,6 +74,11 @@ class TabInstaller
        `TaxonomyWordPolicy::flags()`). */
     public const TAXONOMY_TAB_CLASS = 'AdminTsTaxonomy';
 
+    /* The main tags (أوسمة, CPS §5 Super Tags): which exist, where each one is
+       offered as a door, and which products carry it. In الإعداد beside the
+       badges and the keywords — the three ways the catalogue is described. */
+    public const TAGS_TAB_CLASS = 'AdminTsTags';
+
     /* ── THREE GROUPS, AND NO CONTROLLER BEHIND ANY OF THEM ──
        `AdminParentOrders`, `AdminParentCustomer` and the rest of the
        core's groups have no file on disk either: a group tab is a row
@@ -154,6 +159,7 @@ class TabInstaller
             ['class' => self::RECEIVING_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_shipping'],
             ['class' => self::BADGES_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'sell'],
             ['class' => self::TAXONOMY_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'label'],
+            ['class' => self::TAGS_TAB_CLASS, 'parent' => self::SETUP_GROUP_CLASS, 'icon' => 'local_offer'],
         ];
     }
 
@@ -251,6 +257,11 @@ class TabInstaller
                 'fr' => 'Mots-clés et héritage',
                 'ar' => 'الكلماتُ المفتاحيّة والتوارث',
                 'en' => 'Keywords and inheritance',
+            ],
+            self::TAGS_TAB_CLASS => [
+                'fr' => 'Tags principaux',
+                'ar' => 'الأوسمة الرئيسية',
+                'en' => 'Main tags',
             ],
             self::FULFILLMENTS_TAB_CLASS => [
                 'fr' => 'Exécutions de commande',

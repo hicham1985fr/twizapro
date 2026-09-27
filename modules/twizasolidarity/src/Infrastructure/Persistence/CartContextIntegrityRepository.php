@@ -813,7 +813,10 @@ final class CartContextIntegrityRepository
         $allowed = ['contract.tpl', 'cooperativespace.tpl', 'customer_account.tpl',
             '_revision-form.tpl', 'list.tpl', 'detail.tpl',
             'home_cooperatives.tpl', 'product_badge.tpl', 'kiosk.tpl',
-            'badges.tpl'];
+            'badges.tpl',
+            /* The main tags: one tag within one category, and the row of
+               doors — catalogue names and counts only. */
+            'tag.tpl', 'tag_strip.tpl'];
         $unexpected = [];
 
         foreach ([_PS_MODULE_DIR_ . 'twizasolidarity/views/templates/front',

@@ -323,8 +323,10 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
        sixteen was why the project felt lost; BADGE-1 made the twentieth,
        and CPS §16-2 makes the twenty-first. The number is not the point —
        the list below is, and it is checked whole. */
-    $r->assertSame(21, count(TabInstaller::tabs()),
-        'twenty-one tabs: the root, three groups, and seventeen screens');
+    /* TWENTY-TWO since the main tags (1.48.0) added « الأوسمة الرئيسية » in
+       الإعداد beside the badges and the keywords. */
+    $r->assertSame(22, count(TabInstaller::tabs()),
+        'twenty-two tabs: the root, three groups, and eighteen screens');
     $r->assertSame(TabInstaller::tabs(), TabInstaller::tabs(), 'tabs() is deterministic');
     $r->assertSame(
         [
@@ -345,6 +347,9 @@ $r->test('6. Tab definition is deterministic', function (TestRunner $r) {
             /* CPS §16-2 — the vocabulary the search inherits. Beside the badge
                catalogue for the same reason: decided rarely, read constantly. */
             'AdminTsTaxonomy',
+            /* The main tags (أوسمة): which exist, where each is a door, what
+               each holds — the third way the catalogue is described. */
+            'AdminTsTags',
         ],
         TabInstaller::tabClasses(),
         'tab classes are stable and ordered parent-first'
@@ -2130,7 +2135,11 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
        no stock, books no order and touches no catalogue row — it ends by
        handing the visitor a code to carry to the counter. Topic 909 asserts
        each of those separately, which is the price of the fourth door. */
-    if ($controllers !== ['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php']) {
+    /* The main tags (1.48.0) add the fifth door, `tag`: one main tag within one
+       category, read-only, listing active catalogue products through the shop's
+       own listing controller. It takes no account, reads no price or stock
+       figure and writes nothing. */
+    if ($controllers !== ['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php', 'tag.php']) {
         return false;
     }
 
@@ -2148,7 +2157,7 @@ function front_office_surface_is_ssp2_only(string $moduleDir): bool
        and reports a template nobody named. Two places say it because they
        answer to different readers: this one to whoever changes the tests, that
        one to whoever opens the health screen. */
-    $pages = ['cooperativespace.tpl', 'list.tpl', 'detail.tpl', 'kiosk.tpl'];
+    $pages = ['cooperativespace.tpl', 'list.tpl', 'detail.tpl', 'kiosk.tpl', 'tag.tpl'];
 
     /* SSP-8 adds ONE directory, `space/`, and it is not a second surface: it
        holds the sections `cooperativespace.tpl` includes, one file each. The
@@ -5590,8 +5599,8 @@ $r->test('123. The offers tab is labelled in French, Arabic and English', functi
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(21, count(TabInstaller::tabs()),
-        'twenty-one tabs: seventeen screens, three groups and the root');
+    $r->assertSame(22, count(TabInstaller::tabs()),
+        'twenty-two tabs: eighteen screens, three groups and the root');
     $r->assert(
         in_array('AdminTsCooperativeOffers', TabInstaller::tabClasses(), true),
         'and the offers tab is registered'
@@ -5772,6 +5781,9 @@ $r->test('127. The selector endpoints are Back Office actions, not an API', func
        P4.5 SELECTOR endpoints stayed in the back office — is untouched: the
        kiosk exposes no selector, no allocation and no availability figure
        beyond the count on a card. */
+    /* `tag.php` (the main tags, 1.48.0) extends ProductListingFrontController,
+       not ModuleFrontController, so it is not counted here — and it exposes no
+       selector either: it lists catalogue products through the core listing. */
     $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php'], $offenders,
         'and no front controller exposes a selector endpoint');
 
@@ -7177,8 +7189,8 @@ $r->test('161. The stock ledger tab is labelled in French, Arabic and English', 
         'the Arabic label is in Arabic script'
     );
 
-    $r->assertSame(21, count(TabInstaller::tabs()),
-        'twenty-one tabs: seventeen screens, three groups and the root');
+    $r->assertSame(22, count(TabInstaller::tabs()),
+        'twenty-two tabs: eighteen screens, three groups and the root');
     $r->assert(in_array('AdminTsStockLedger', TabInstaller::tabClasses(), true), 'and the ledger tab is registered');
     $r->assert(in_array('AdminTsReceiving', TabInstaller::tabClasses(), true), 'and so is the receiving tab');
     $r->assert(
@@ -7784,7 +7796,10 @@ $r->test('179. P5.5 adds no receiving, no availability and no stock_available wr
             'badges.tpl',
             'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
-            'kiosk.tpl', 'list.tpl', 'product_badge.tpl'],
+            'kiosk.tpl', 'list.tpl', 'product_badge.tpl',
+            /* The main tags: the listing page and the row of doors. Names and
+               counts of catalogue products — no stock figure, no price. */
+            'tag.tpl', 'tag_strip.tpl'],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -8260,7 +8275,10 @@ $r->test('190. P5.75 touches no business data, no hook and no front office', fun
             'badges.tpl',
             'contract.tpl', 'cooperativespace.tpl',
             'customer_account.tpl', 'detail.tpl', 'home_cooperatives.tpl',
-            'kiosk.tpl', 'list.tpl', 'product_badge.tpl'],
+            'kiosk.tpl', 'list.tpl', 'product_badge.tpl',
+            /* The main tags: the listing page and the row of doors. Names and
+               counts of catalogue products — no stock figure, no price. */
+            'tag.tpl', 'tag_strip.tpl'],
         p85_front_office_templates($moduleDir),
         'the storefront templates are the contract block, SSP-2\'s two and SSP-3B\'s form partial');
     $r->assert(p85_contract_block_publishes_no_availability($moduleDir),
@@ -18081,11 +18099,11 @@ $r->test('530. P14 changed no frozen rule, and P15 is unbuilt', function (TestRu
        and to 16 when POS-TERMINAL T1 added the terminal: different phases,
        different surfaces, and the point of this assertion is that NONE of them
        is P15's. */
-    $r->assertSame(21, count(TabInstaller::tabs()),
+    $r->assertSame(22, count(TabInstaller::tabs()),
         'P15 adds no tab; the last four screens belong to P17-B.1, P18, POS-CASH-4'
         . ' and POS-TERMINAL, the three groups to the 2026-09-24 regrouping, the'
-        . ' twentieth to BADGE-1 and the twenty-first to CPS §16-2 — and none of'
-        . ' them to P15');
+        . ' twentieth to BADGE-1, the twenty-first to CPS §16-2 and the twenty-second'
+        . ' to the main tags — and none of them to P15');
 
     /* Still exactly the three accepted hooks. P14 registers none: a hook on a
        stock update is how a coexistence phase becomes a synchronisation one by
@@ -20504,7 +20522,7 @@ function (TestRunner $r) use ($moduleDir) {
        reasons. This assertion keeps its own wording because it answers a
        different question — what SSP-1 shipped — and the answer is still
        « nothing ». */
-    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php'], $real,
+    $r->assertSame(['cooperative.php', 'cooperatives.php', 'cooperativespace.php', 'kiosk.php', 'tag.php'], $real,
         'SSP ships no front controller of its own beyond the cooperative space');
 
     /* No cooperative-facing template either.
@@ -20515,7 +20533,7 @@ function (TestRunner $r) use ($moduleDir) {
        `SpaceSection` rather than against a second list nobody would keep in
        step. */
     $templates = (array) glob($moduleDir . '/views/templates/front/*');
-    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'kiosk.tpl', 'list.tpl', 'space'], array_values(array_map('basename',
+    $r->assertSame(['_revision-form.tpl', 'cooperativespace.tpl', 'detail.tpl', 'kiosk.tpl', 'list.tpl', 'space', 'tag.tpl'], array_values(array_map('basename',
         array_filter($templates, static function (string $p): bool {
             return basename($p) !== 'index.php';
         }))), 'the cooperative space is the page, its form partial and its sections');
@@ -40495,8 +40513,8 @@ function (TestRunner $r) {
        badge catalogue in الإعداد. The sum is checked rather than each door,
        because a screen that slipped out of every group is the defect — and
        part 1 above already proves none is loose. */
-    $r->assertSame(17, array_sum($byGroup),
-        'and all seventeen screens are accounted for');
+    $r->assertSame(18, array_sum($byGroup),
+        'and all eighteen screens are accounted for');
 
     /* ── 3. A GROUP IS CREATED BEFORE ANYTHING POINTS AT IT ──
        `installOne()` resolves the parent by class name, so a child listed
@@ -44925,6 +44943,100 @@ $r->test('985. A supplier is a partner — no screen calls one a coopérative', 
     $r->assert(strpos((string) file_get_contents($moduleDir . '/upgrade/upgrade-1.47.0.php'),
         'TabInstaller::COOPERATIVE_USERS_TAB_CLASS') !== false,
         'and the migration renames the tabs a shop already has');
+});
+
+$r->test('986. The main tags (أوسمة) — doors that open their products within a place', function (TestRunner $r) use ($moduleDir) {
+    /* Owner, 2026-09-27: a وسم helps a visitor browse and filter, and may
+       stand on the home page, a rayon, a commercial family or a univers. The
+       eight Super Tags of CPS §5 are those tags; 1.48.0 gives them places. */
+    $ctx = \Twiza\Solidarity\Domain\Tag\TagContext::class;
+
+    /* ── the kind of a place is READ from the tree, never stored ── */
+    $r->assertSame('home', $ctx::kindOf(0, 0, 202, 194), '0 is the home page');
+    $r->assertSame('family', $ctx::kindOf(205, 202, 202, 194), 'a child of the tag branch is a family');
+    $r->assertSame('universe', $ctx::kindOf(195, 194, 202, 194), 'a child of Nos Univers is a univers');
+    $r->assertSame('rayon', $ctx::kindOf(190, 186, 202, 194), 'anything else is a rayon');
+
+    /* ── what cannot be a door ── */
+    $r->assert($ctx::refusal(209, 209, 202, 194) !== '', 'a tag is never placed inside itself');
+    $r->assert($ctx::refusal(209, 202, 202, 194) !== '', 'nor on the branch that only groups the tags');
+    $r->assert($ctx::refusal(209, 194, 202, 194) !== '', 'nor on Nos Univers itself');
+    $r->assert($ctx::refusal(0, 190, 202, 194) !== '', 'and a placement names a tag');
+    $r->assertSame('', $ctx::refusal(209, 0, 202, 194), 'the home page is a place');
+    $r->assertSame('', $ctx::refusal(209, 195, 202, 194), 'and so is a univers');
+
+    /* ── a door onto an empty shelf is never drawn ── */
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/TagRepository.php');
+    $r->assert(preg_match('~function stripFor.*?HAVING `products` > 0~s', $repo) === 1,
+        'the strip leaves out a tag holding nothing in that place');
+    $r->assert(preg_match('~function stripFor.*?tp\.`active` = 1~s', $repo) === 1
+        && preg_match('~function stripFor.*?c\.`active` = 1~s', $repo) === 1,
+        'and a switched-off door or tag');
+
+    /* ── a door is switched off, never deleted ── */
+    $r->assert(strpos(strip_php_comments($repo), '->delete(') === false
+        && stripos(strip_php_comments($repo), 'DELETE ') === false,
+        'the placement table is never deleted from');
+    $r->assert(preg_match('~function place\(.*?`id_ts_tag_placement` FROM.*?->update\(~s', $repo) === 1,
+        'bringing a door back updates its row rather than adding a second');
+
+    /* ── membership through PrestaShop's own objects, never SQL ── */
+    $svc = strip_php_comments((string) file_get_contents($moduleDir . '/src/Application/Tag/TagCatalogueService.php'));
+    $r->assert(strpos($svc, '->addToCategories(') !== false && strpos($svc, '->deleteCategory(') !== false,
+        'a product is put on a tag by Product::addToCategories and taken off by deleteCategory');
+    $r->assert(strpos($svc, "insert('category_product'") === false && strpos($svc, 'category_product') === false,
+        'and never by writing category_product directly');
+    $r->assert(strpos($svc, '(int) $product->id_category_default !== $idTag') !== false,
+        'a product never loses its DEFAULT category through the tag screen');
+
+    /* ── the intersection page is the shop's own listing, and reads no price ── */
+    $front = (string) file_get_contents($moduleDir . '/controllers/front/tag.php');
+    $r->assert(strpos($front, 'extends ProductListingFrontController') !== false,
+        'the tag page extends the same base as a category page');
+    $r->assert(strpos(strip_php_comments($front), "'price'") === false,
+        'and offers no price sort — the module never reads a selling price');
+    $r->assert(strpos($front, "\$page['meta']['robots'] = 'noindex'") !== false,
+        'an intersection is not indexed: the tag and the place each have their own page');
+
+    /* ── the migration: eight doors by slug, into an empty table only ── */
+    $mig = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.48.0.php');
+    foreach (['tapis-textile', 'maison-deco', 'art-de-la-table', 'luminaires',
+              'mode-accessoires', 'mobilier', 'cadeaux-coffrets', 'pieces-signature'] as $slug) {
+        $r->assert(strpos($mig, "'" . $slug . "'") !== false, 'the migration seeds ' . $slug);
+    }
+    $r->assert(preg_match("~getValue\('SELECT COUNT\(\*\) FROM `' \. \\\$table \. '`'\) === 0~", $mig) === 1,
+        'and seeds only an empty table — a decision somebody took is never overwritten');
+    $r->assert(strpos($mig, "\$bySlug('familles-commerciales')") !== false
+        && strpos($mig, "\$bySlug('nos-univers')") !== false,
+        'the branch roots are found by slug, not by id');
+
+    /* ── every word the new screens print has FR and AR ── */
+    $sources = [];
+    foreach (['views/templates/admin/tags.tpl' => 'Admin', 'views/templates/hook/tag_strip.tpl' => 'Shop',
+              'views/templates/front/tag.tpl' => 'Shop'] as $tpl => $domain) {
+        preg_match_all("~\\{l s='((?:[^'\\\\]|\\\\.)*)' d='Modules\\.Twizasolidarity\\." . $domain . "'~",
+            (string) file_get_contents($moduleDir . '/' . $tpl), $m);
+        foreach ($m[1] as $source) {
+            $sources[$domain][stripslashes($source)] = true;
+        }
+    }
+    foreach (\Twiza\Solidarity\Domain\Tag\TagContext::labels() as $label) {
+        $sources['Admin'][$label] = true;
+    }
+    $missing = [];
+    foreach ($sources as $domain => $list) {
+        foreach (['fr-FR', 'ar-SA'] as $loc) {
+            $xlf = (string) file_get_contents($moduleDir . '/translations/' . $loc . '/ModulesTwizasolidarity'
+                . $domain . '.' . $loc . '.xlf');
+            foreach (array_keys($list) as $source) {
+                if (strpos($xlf, 'id="' . sha1($source) . '"') === false) {
+                    $missing[] = $loc . ': ' . $source;
+                }
+            }
+        }
+    }
+    $r->assert(count($sources['Admin'] ?? []) > 30, 'the tag screen\'s strings are read');
+    $r->assertSame([], $missing, 'and every one has a unit in French and in Arabic');
 });
 
 exit($r->summary());

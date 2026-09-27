@@ -193,6 +193,10 @@ class SchemaInstaller
            uninstall. */
         'ts_taxonomy_word',
         'ts_taxonomy_exclusion',
+        /* v43 — where each main tag (وسم) stands as a door. A merchandising
+           decision somebody took; switched off, never deleted, and kept
+           across an uninstall like the badges it sits beside. */
+        'ts_tag_placement',
     ];
 
     /**
@@ -359,6 +363,10 @@ class SchemaInstaller
            uninstall. */
         'ts_taxonomy_word',
         'ts_taxonomy_exclusion',
+        /* v43 — where each main tag (وسم) stands as a door. A merchandising
+           decision somebody took; switched off, never deleted, and kept
+           across an uninstall like the badges it sits beside. */
+        'ts_tag_placement',
     ];
 
     /**
@@ -629,6 +637,11 @@ class SchemaInstaller
         '42' => [
             'ts_taxonomy_word',
             'ts_taxonomy_exclusion',
+        ],
+
+        /* The main tags (أوسمة) — where each one is offered. */
+        '43' => [
+            'ts_tag_placement',
         ],
     ];
 

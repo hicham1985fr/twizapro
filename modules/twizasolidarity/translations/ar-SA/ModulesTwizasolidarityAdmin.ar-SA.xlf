@@ -12204,6 +12204,186 @@
         <source>The word is allowed here again, and the record that it was refused is kept. Run the inheritance pass to apply it.</source>
         <target>الكلمةُ مسموحٌ بها هنا مرّةً أخرى، وأثرُ رفضِها محفوظ. شغّل جولةَ التوارث لتطبيقه.</target>
       </trans-unit>
+      <trans-unit id="f2eec028618740767aa80165059bb6ad8e35819f" resname="The tag branch is not configured. Run the module upgrade.">
+        <source>The tag branch is not configured. Run the module upgrade.</source>
+        <target>فرع الأوسمة غير مُعَدّ. شغّل ترقية الوحدة.</target>
+      </trans-unit>
+      <trans-unit id="d8885284739ea404769b778d80ebfc29451fbcb5" resname="Main tags">
+        <source>Main tags</source>
+        <target>الأوسمة الرئيسية</target>
+      </trans-unit>
+      <trans-unit id="44ed9ed82f86472d20790cc5fa57bcd907a6a771" resname="A main tag helps a visitor browse and filter — « Gifts » shows everything that makes a present. Each tag is a category under « Familles commerciales », so its page, image and description are edited in Catalogue ▸ Categories.">
+        <source>A main tag helps a visitor browse and filter — « Gifts » shows everything that makes a present. Each tag is a category under « Familles commerciales », so its page, image and description are edited in Catalogue ▸ Categories.</source>
+        <target>الوسم الرئيسي يساعد الزائر على التصفّح والفلترة — «هدايا» يعرض كل ما يصلح هدية. كل وسم فئةٌ تحت «Familles commerciales»، فتُعدَّل صفحته وصورته ووصفه من الكتالوج ▸ الفئات.</target>
+      </trans-unit>
+      <trans-unit id="982963c1c41cbed8cab073724749592fe35c532b" resname="Tag">
+        <source>Tag</source>
+        <target>الوسم</target>
+      </trans-unit>
+      <trans-unit id="bf58d17e561b1b858e35f9202f811297dac2e9db" resname="Manage">
+        <source>Manage</source>
+        <target>إدارة</target>
+      </trans-unit>
+      <trans-unit id="bca3c2352bb36258757724579694e4a9911475c2" resname="Page, image &amp; description">
+        <source>Page, image &amp; description</source>
+        <target>الصفحة والصورة والوصف</target>
+      </trans-unit>
+      <trans-unit id="0a6181aadd01a4373127752b43ea9b3e66d9fa24" resname="New tag">
+        <source>New tag</source>
+        <target>وسم جديد</target>
+      </trans-unit>
+      <trans-unit id="f37b517ac6fb7228d497ce72a8f347cf36a5e54b" resname="Name and state">
+        <source>Name and state</source>
+        <target>الاسم والحالة</target>
+      </trans-unit>
+      <trans-unit id="efc007a393f66cdb14d57d385822a3d9e36ef873" resname="Save">
+        <source>Save</source>
+        <target>حفظ</target>
+      </trans-unit>
+      <trans-unit id="de777a7fc659e01e3e4116d7a86e776b41f2d399" resname="Where this tag is shown">
+        <source>Where this tag is shown</source>
+        <target>أين يظهر هذا الوسم</target>
+      </trans-unit>
+      <trans-unit id="dea0a06b3ab8c4d7a4ecedc5714133120b005928" resname="A tag that holds nothing in a place is never drawn there, even when it is placed — so it is safe to place a tag widely.">
+        <source>A tag that holds nothing in a place is never drawn there, even when it is placed — so it is safe to place a tag widely.</source>
+        <target>الوسم الذي لا يضمّ أي منتج في مكانٍ ما لا يُعرض فيه أبدًا، حتى لو وُضع فيه — فلا ضرر من وضعه في أماكن كثيرة.</target>
+      </trans-unit>
+      <trans-unit id="c32a0147f2e47a52e082fe2dd4b6aaa36084a4cb" resname="Place">
+        <source>Place</source>
+        <target>المكان</target>
+      </trans-unit>
+      <trans-unit id="8f96f4a0bc85f922fd7c4d858cd46095cf7c9dab" resname="Products there">
+        <source>Products there</source>
+        <target>المنتجات هناك</target>
+      </trans-unit>
+      <trans-unit id="a70f2efcefa60414dbb64c021f32aa77010ef049" resname="Shown">
+        <source>Shown</source>
+        <target>ظاهر</target>
+      </trans-unit>
+      <trans-unit id="e850376461b24b652abe98cb5417dc3b063d8cba" resname="empty here">
+        <source>empty here</source>
+        <target>فارغ هنا</target>
+      </trans-unit>
+      <trans-unit id="520466752b71305b3a156a729943c99b0842ce40" resname="Stop showing">
+        <source>Stop showing</source>
+        <target>إيقاف العرض</target>
+      </trans-unit>
+      <trans-unit id="60174b8740a1361540ebce19cc8878408b88880c" resname="Show again">
+        <source>Show again</source>
+        <target>إعادة العرض</target>
+      </trans-unit>
+      <trans-unit id="9521dba25709a79ede4a34b50471419774c41099" resname="Home page">
+        <source>Home page</source>
+        <target>الصفحة الرئيسية</target>
+      </trans-unit>
+      <trans-unit id="a228043fe42884a29c6af83c1d39b5312d06445b" resname="Show it there">
+        <source>Show it there</source>
+        <target>اعرضه هناك</target>
+      </trans-unit>
+      <trans-unit id="8611879dff405748b5ea3c70c99cd7015988fe6c" resname="Products carrying this tag">
+        <source>Products carrying this tag</source>
+        <target>المنتجات التي تحمل هذا الوسم</target>
+      </trans-unit>
+      <trans-unit id="5f319de0e3f887b16926b96bfb8a7031387fa444" resname="Any category">
+        <source>Any category</source>
+        <target>كل الفئات</target>
+      </trans-unit>
+      <trans-unit id="63c0fe8e4bb2402bd0b0308f7bd3f9944fd2fadd" resname="Product name">
+        <source>Product name</source>
+        <target>اسم المنتج</target>
+      </trans-unit>
+      <trans-unit id="0879ebc580dfd6cb1bb53fab8b6b08cd7f15adfa" resname="Carries it">
+        <source>Carries it</source>
+        <target>يحمله</target>
+      </trans-unit>
+      <trans-unit id="af261b1774d7e29e5b874b7f2e0f142a37aae9e7" resname="Add the tag to the selected products">
+        <source>Add the tag to the selected products</source>
+        <target>أضِف الوسم إلى المنتجات المحدَّدة</target>
+      </trans-unit>
+      <trans-unit id="ca9014f2c0f4c0e64ff006be6458490694614b25" resname="Remove the tag from the selected products">
+        <source>Remove the tag from the selected products</source>
+        <target>انزع الوسم عن المنتجات المحدَّدة</target>
+      </trans-unit>
+      <trans-unit id="394b34e67c77a20fad21301e9f72f1cb08365872" resname="No product matches.">
+        <source>No product matches.</source>
+        <target>لا يطابق أي منتج.</target>
+      </trans-unit>
+      <trans-unit id="7f71379761db7467647439e7705bc0f1f1cfaca1" resname="Choose a category or type a name to list products.">
+        <source>Choose a category or type a name to list products.</source>
+        <target>اختر فئةً أو اكتب اسمًا لعرض المنتجات.</target>
+      </trans-unit>
+      <trans-unit id="8d3f084bef46768767bc4402ee82b8fb4c716d3a" resname="%count% product(s) changed.">
+        <source>%count% product(s) changed.</source>
+        <target>عدد المنتجات المعدَّلة: %count%.</target>
+      </trans-unit>
+      <trans-unit id="8c6f403450ee9bb9ecb6bc3673d2d1df295d1c27" resname="The tag is no longer shown there.">
+        <source>The tag is no longer shown there.</source>
+        <target>لم يعد الوسم يظهر هناك.</target>
+      </trans-unit>
+      <trans-unit id="502c4660b8e4703161f94a5de20e227c39765878" resname="The placement could not be saved.">
+        <source>The placement could not be saved.</source>
+        <target>تعذّر حفظ مكان العرض.</target>
+      </trans-unit>
+      <trans-unit id="183d6ef5c2885243d9269d4ab408c9aa002e295f" resname="The tag is shown there.">
+        <source>The tag is shown there.</source>
+        <target>الوسم يظهر هناك الآن.</target>
+      </trans-unit>
+      <trans-unit id="d86325d982827a3cc5d552615f26d1b861c507f4" resname="The tag branch is not configured.">
+        <source>The tag branch is not configured.</source>
+        <target>فرع الأوسمة غير مُعَدّ.</target>
+      </trans-unit>
+      <trans-unit id="5aa9886c6d76c7acd7949243b4e38e9c3f467727" resname="A tag needs a name in at least one language.">
+        <source>A tag needs a name in at least one language.</source>
+        <target>يحتاج الوسم اسمًا بلغةٍ واحدةٍ على الأقل.</target>
+      </trans-unit>
+      <trans-unit id="c14618c26704295050d100dd858cb74fddad6894" resname="The tag could not be created.">
+        <source>The tag could not be created.</source>
+        <target>تعذّر إنشاء الوسم.</target>
+      </trans-unit>
+      <trans-unit id="a6dcc586fd3bd3bddc76c35b1f1abfda9e581007" resname="Tag created.">
+        <source>Tag created.</source>
+        <target>أُنشئ الوسم.</target>
+      </trans-unit>
+      <trans-unit id="e42dff56630071ec4242cd2eb4ac49100373fcf5" resname="That is not a tag.">
+        <source>That is not a tag.</source>
+        <target>هذا ليس وسمًا.</target>
+      </trans-unit>
+      <trans-unit id="e84ae111e5c0ece2b203e1114721d3324de2f7af" resname="Tag saved.">
+        <source>Tag saved.</source>
+        <target>حُفظ الوسم.</target>
+      </trans-unit>
+      <trans-unit id="0fc996af09e589c579c700f96de692cbb5f8e8c3" resname="The tag could not be saved.">
+        <source>The tag could not be saved.</source>
+        <target>تعذّر حفظ الوسم.</target>
+      </trans-unit>
+      <trans-unit id="cbc855b06606fc4c74c59bf58cbc8760317d10e4" resname="Choose a tag.">
+        <source>Choose a tag.</source>
+        <target>اختر وسمًا.</target>
+      </trans-unit>
+      <trans-unit id="d96798b49c1450999911765dc2429ed01b01ffd6" resname="Choose where the tag is shown.">
+        <source>Choose where the tag is shown.</source>
+        <target>اختر أين يظهر الوسم.</target>
+      </trans-unit>
+      <trans-unit id="6b4f82e7ec848d6c095c8f0391cad0629e6a1e5b" resname="A tag cannot be shown inside itself.">
+        <source>A tag cannot be shown inside itself.</source>
+        <target>لا يمكن أن يظهر الوسم داخل نفسه.</target>
+      </trans-unit>
+      <trans-unit id="391550c39476b3f57b132df7fc06ab0e53611b56" resname="That category only groups others; place the tag in one of them.">
+        <source>That category only groups others; place the tag in one of them.</source>
+        <target>هذه الفئة تجمع غيرها فقط؛ ضع الوسم في إحداها.</target>
+      </trans-unit>
+      <trans-unit id="3d06ec48be55db0a6e956a9427125caa68ea38ce" resname="Rayon">
+        <source>Rayon</source>
+        <target>قسم</target>
+      </trans-unit>
+      <trans-unit id="288fb08e8de9ae5d2c1e9fee7af50df63cb39603" resname="Commercial family">
+        <source>Commercial family</source>
+        <target>عائلة تجارية</target>
+      </trans-unit>
+      <trans-unit id="08771266c907021de086fb4d8ef4b4f70c5d6541" resname="Univers">
+        <source>Univers</source>
+        <target>عالم</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

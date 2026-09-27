@@ -171,6 +171,5 @@ printf("\ncadeaux : %d par Type Coffret, %d par le nom, %d par Type et prix (%d�
 if ($apply) {
     file_put_contents($ledger, json_encode($done) . "\n");
     Category::regenerateEntireNtree();
-    Hook::exec('actionCategoryUpdate', ['category' => new Category($family['cadeaux-coffrets'])]);
     echo "arbre régénéré ; ledger : $ledger\n";
 }

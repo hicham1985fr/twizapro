@@ -3659,3 +3659,30 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_taxonomy_exclusion` (
   UNIQUE KEY `uq_ts_taxonomy_exclusion` (`live_product_key`, `word`),
   KEY `idx_ts_taxonomy_exclusion_word` (`word`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── Schema 43 — WHERE a main tag (وسم) is offered as a door ──
+
+   A main tag is a PrestaShop category under « Familles commerciales » (CPS §5
+   Super Tags): membership is `category_product`, and a category already gives
+   it a URL, SEO and filters. What a category cannot say is WHERE the tag is
+   shown as a door — the home page (id_context 0), a rayon, a commercial family
+   or a univers — and in what order. The KIND of place is not stored: it is
+   read from the context category's parent (TagContext::kindOf), so it cannot
+   disagree with the tree.
+
+   One row per (tag, place). A door is switched off (`active` = 0), never
+   deleted: which door stood where is merchandising history. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_tag_placement` (
+  `id_ts_tag_placement` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_category_tag` INT UNSIGNED NOT NULL,
+  `id_context` INT UNSIGNED NOT NULL DEFAULT 0,
+  `position` INT UNSIGNED NOT NULL DEFAULT 0,
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_by_employee` INT UNSIGNED NOT NULL,
+  `updated_by_employee` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id_ts_tag_placement`),
+  UNIQUE KEY `uq_ts_tag_placement` (`id_category_tag`, `id_context`),
+  KEY `idx_ts_tag_placement_context` (`id_context`, `active`, `position`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

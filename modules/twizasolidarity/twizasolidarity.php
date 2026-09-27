@@ -60,7 +60,7 @@ class TwizaSolidarity extends Module
      * Kept deliberately separate from SCHEMA_VERSION: code can change without
      * the database changing, and vice versa.
      */
-    public const MODULE_VERSION = '1.47.0';
+    public const MODULE_VERSION = '1.48.0';
 
     /**
      * Schema version — the database structure revision.
@@ -68,7 +68,7 @@ class TwizaSolidarity extends Module
      * ts_schema_version (authoritative) and mirrored in TS_SCHEMA_VERSION
      * configuration (fallback). See ADR-022.
      */
-    public const SCHEMA_VERSION = '42';
+    public const SCHEMA_VERSION = '43';
 
     /** @var Installer|null */
     private $installer;
@@ -1093,6 +1093,7 @@ class TwizaSolidarity extends Module
         $this->assignCategoryBadges();
         $this->assignPublicFigures();
         $this->assignCommercialFamilies();
+        $this->assignTagStrip();
 
         $file = _PS_MODULE_DIR_ . $this->name . '/views/css/directory.css';
         $href = $this->getPathUri() . 'views/css/directory.css?v=' . (int) @filemtime($file);
@@ -1124,6 +1125,62 @@ class TwizaSolidarity extends Module
         } catch (\Throwable $e) {
             /* silence: see the docblock */
         }
+    }
+
+    /**
+     * The main tags (أوسمة) offered on this page, as a row of doors.
+     *
+     * Home page: the tags placed on the home page, each opening the tag's own
+     * category page. A category page: the tags placed THERE, each opening the
+     * tag within that category (« هدايا » inside « زرابي بجعد »). A tag holding
+     * nothing in a place is not offered there — see TagRepository::stripFor().
+     *
+     * Silent on failure: a row of links is not worth a 500.
+     */
+    protected function assignTagStrip()
+    {
+        try {
+            $controller = (string) Tools::getValue('controller');
+            $idContext = -1;
+
+            if ($controller === 'index') {
+                $idContext = 0;
+            } elseif ($controller === 'category') {
+                $idContext = (int) Tools::getValue('id_category');
+            }
+
+            $this->context->smarty->assign('ts_tag_strip',
+                $idContext >= 0 ? $this->tagStripFor($idContext) : []);
+        } catch (\Throwable $e) {
+            /* silence: see the docblock */
+        }
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, url: string, products: int, current: bool}>
+     */
+    public function tagStripFor(int $idContext, int $currentTag = 0): array
+    {
+        $idLang = (int) $this->context->language->id;
+        $link = $this->context->link;
+        $out = [];
+
+        foreach ((new \Twiza\Solidarity\Infrastructure\Persistence\TagRepository())
+                     ->stripFor($idContext, $idLang) as $row) {
+            $idTag = (int) $row['id_category_tag'];
+            $out[] = [
+                'id' => $idTag,
+                'name' => (string) $row['name'],
+                'products' => (int) $row['products'],
+                'current' => $idTag === $currentTag,
+                'url' => $idContext === 0
+                    ? $link->getCategoryLink($idTag, (string) $row['link_rewrite'], $idLang)
+                    : $link->getModuleLink($this->name, 'tag',
+                        ['id_tag' => $idTag, 'id_context' => $idContext], null, $idLang),
+            ];
+        }
+
+        return $out;
     }
 
     /**
