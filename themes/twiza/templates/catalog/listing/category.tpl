@@ -33,6 +33,11 @@
     {if !empty($ts_is_marketplace)}
         {include file='catalog/_partials/tw-entry-blocks.tpl'}
     {/if}
+    {* The main tags placed in THIS category, each opening the tag within it.
+       Outside #js-product-list-header on purpose: the faceted search re-renders
+       that element without the module's header hook, and the row would vanish
+       at the first filter click. *}
+    {include file='module:twizasolidarity/views/templates/hook/tag_strip.tpl' tags=$ts_tag_strip|default:[]}
 {/block}
 
 {block name='product_list_footer'}
