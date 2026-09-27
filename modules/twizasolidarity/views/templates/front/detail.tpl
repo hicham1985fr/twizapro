@@ -55,16 +55,44 @@
                width="132" height="132" loading="eager">
           <span class="cd-id__count">
             <b>{$products_count|intval}</b>
-            <span>{if $products_count == 1}{l s='création en vente' mod='twizasolidarity'}{else}{l s='créations en vente' mod='twizasolidarity'}{/if}</span>
+            <span>{if $cooperative.partner_makes_it}{if $products_count == 1}{l s='création en vente' mod='twizasolidarity'}{else}{l s='créations en vente' mod='twizasolidarity'}{/if}{else}{if $products_count == 1}{l s='produit en vente' mod='twizasolidarity'}{else}{l s='produits en vente' mod='twizasolidarity'}{/if}{/if}</span>
           </span>
         </aside>
 
         <div class="cd-id__text">
+          {* « cette coopérative » was a literal here too, and for the one
+             reseller in the directory it is simply false. Assigned once,
+             because the include takes it twice. *}
+          {* Smarty cannot nest {if} inside an attribute value: the one-line
+             form of this assign returned HTTP 500 on every partner page. Two
+             assigns, one per branch, is the form that compiles. *}
+          {if $cooperative.partner_makes_it}
+            {assign var=ts_partner_badge_heading value={l s='Ce que TWIZA dit de cette coopérative' d='Modules.Twizasolidarity.Shop'}}
+          {else}
+            {assign var=ts_partner_badge_heading value={l s='Ce que TWIZA dit de ce partenaire' d='Modules.Twizasolidarity.Shop'}}
+          {/if}
           {* The eyebrow used to be this literal, on all 196 pages. 76 of those
              partners never declared they were a cooperative — the label now
              follows what the record says, and says nothing when nobody has. *}
           <span class="eyebrow cd-diamond">{$cooperative.partner_label|escape:'html':'UTF-8'}</span>
           <h1>{$cooperative.name|escape:'html':'UTF-8'}</h1>
+
+          {* F6 — WHO MADE IT, when this partner did not.
+
+             Printed only for a declared intermediary with a producer on
+             record. A partner that makes its own goods never reaches here:
+             « fabriqué par » under a cooperative that made the thing itself
+             would suggest somebody else was involved.
+
+             And an intermediary with NOTHING on record prints nothing —
+             which is the honest state, and the one ADR-291 now stops from
+             reaching an approved offer in the first place. *}
+          {if !empty($cooperative.partner_producer_name)}
+            <p class="cd-id__maker">
+              {l s='Produits fabriqués par' mod='twizasolidarity'}
+              <strong>{$cooperative.partner_producer_name|escape:'html':'UTF-8'}</strong>
+            </p>
+          {/if}
 
           {if !empty($cooperative.territoire_name)}
             <span class="cd-chip">{$cd_pin nofilter}{$cooperative.territoire_name|escape:'html':'UTF-8'}</span>
@@ -85,8 +113,8 @@
              is already why it is on the page at all. *}
           {include file='module:twizasolidarity/views/templates/hook/badges.tpl'
                    badges=$ts_cooperative_badges|default:[]
-                   heading={l s='Ce que TWIZA dit de cette coopérative' d='Modules.Twizasolidarity.Shop'}
-                   label={l s='Ce que TWIZA dit de cette coopérative' d='Modules.Twizasolidarity.Shop'}}
+                   heading=$ts_partner_badge_heading
+                   label=$ts_partner_badge_heading}
 
           {if !empty($cooperative.description)}
             <div class="cd-id__prose">{$cooperative.description nofilter}</div>
@@ -94,7 +122,7 @@
 
           <div class="cd-id__cta">
             {if $products_count}
-              <a class="btn btn--solid" href="#cd-creations">{$cd_bag nofilter}<span>{l s='Voir ses créations' mod='twizasolidarity'}</span></a>
+              <a class="btn btn--solid" href="#cd-creations">{$cd_bag nofilter}<span>{if $cooperative.partner_makes_it}{l s='Voir ses créations' mod='twizasolidarity'}{else}{l s='Voir ses produits' mod='twizasolidarity'}{/if}</span></a>
             {/if}
             <a class="btn btn--ghost" href="{$list_url|escape:'html':'UTF-8'}"><span>{l s='Toutes les coopératives' mod='twizasolidarity'}</span>{$cd_arrow nofilter}</a>
           </div>
@@ -110,9 +138,9 @@
 
       <div class="section-head center">
         <span class="eyebrow cd-diamond center">{l s='Son savoir-faire' mod='twizasolidarity'}</span>
-        <h2>{l s='Ses créations' mod='twizasolidarity'}</h2>
+        <h2>{if $cooperative.partner_makes_it}{l s='Ses créations' mod='twizasolidarity'}{else}{l s='Ses produits' mod='twizasolidarity'}{/if}</h2>
         {if $products_count}
-          <p>{l s='Les pièces que cette coopérative propose aujourd\'hui sur TWIZA.' mod='twizasolidarity'}</p>
+          <p>{if $cooperative.partner_makes_it}{l s='Les pièces que cette coopérative propose aujourd\'hui sur TWIZA.' mod='twizasolidarity'}{else}{l s='Les pièces que ce partenaire propose aujourd\'hui sur TWIZA.' mod='twizasolidarity'}{/if}</p>
         {/if}
       </div>
 
@@ -129,7 +157,7 @@
         <div class="cd-empty">
           {$cd_bag nofilter}
           <p>{l s='Aucun produit assigné pour le moment.' mod='twizasolidarity'}</p>
-          <a class="btn btn--ghost" href="{$list_url|escape:'html':'UTF-8'}"><span>{l s='Découvrir les autres coopératives' mod='twizasolidarity'}</span>{$cd_arrow nofilter}</a>
+          <a class="btn btn--ghost" href="{$list_url|escape:'html':'UTF-8'}"><span>{if $cooperative.partner_makes_it}{l s='Découvrir les autres coopératives' mod='twizasolidarity'}{else}{l s='Découvrir nos coopératives' mod='twizasolidarity'}{/if}</span>{$cd_arrow nofilter}</a>
         </div>
       {/if}
 
@@ -144,7 +172,7 @@
         <div class="cd-more__head">
           <div class="section-head">
             <span class="eyebrow cd-diamond">{l s='Continuer' mod='twizasolidarity'}</span>
-            <h2>{l s='D\'autres coopératives' mod='twizasolidarity'}</h2>
+            <h2>{if $cooperative.partner_makes_it}{l s='D\'autres coopératives' mod='twizasolidarity'}{else}{l s='Nos coopératives' mod='twizasolidarity'}{/if}</h2>
           </div>
           <a class="tlink" href="{$list_url|escape:'html':'UTF-8'}">
             <span>{l s='Voir toutes les coopératives' mod='twizasolidarity'}</span>{$cd_arrow nofilter}

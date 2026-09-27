@@ -191,6 +191,41 @@ final class ProducerDisclosure
     }
 
     /**
+     * May a badge that states WHO MADE the object be DRAWN on this product?
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  NARROWER THAN THE ATTESTATION RULE, AND DELIBERATELY SO.           │
+     * │                                                                    │
+     * │  `refuseMakerClaim()` refuses a claim with NO supplier at all,      │
+     * │  because a verification needs somebody to verify. Display does not  │
+     * │  refuse that case: a data gap is the attestation rule's business,   │
+     * │  and blanking a card because a product's paperwork is thin would    │
+     * │  hide descriptions that contradict nothing.                        │
+     * │                                                                    │
+     * │  What display stops is a CONTRADICTION: a partner that has declared │
+     * │  it does not make the goods, with nobody named in its place, under  │
+     * │  a badge saying the goods come from a maker. Measured 2026-09-27,    │
+     * │  that is exactly 5 of the 38 « من تعاونية شريكة » assignments —      │
+     * │  Changuiti Market's, « Eau de Parfum Sauvage » among them.          │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<string, mixed>|null $cooperative the product's supplier, or
+     *                                               null when there is none
+     */
+    public static function mayDrawMakerBadge(?array $cooperative): bool
+    {
+        if ($cooperative === null || $cooperative === []) {
+            return true;
+        }
+
+        if (!self::requiresDeclaration((string) ($cooperative['partner_kind'] ?? ''))) {
+            return true;
+        }
+
+        return self::hasDeclaration($cooperative);
+    }
+
+    /**
      * Why a maker-asserting claim may not be attested — or '' when it may.
      *
      * ┌────────────────────────────────────────────────────────────────────┐

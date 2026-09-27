@@ -121,6 +121,70 @@ final class ProducerDisclosureGate
         return ProducerDisclosure::refuseMakerClaim($cooperative, $enforcement);
     }
 
+    /**
+     * Which of these products may carry a badge that states who made them.
+     *
+     * ONE QUERY FOR THE WHOLE BATCH. `BadgeDisplayService::forEntities()`
+     * exists to stop an N+1 on a listing page; answering this per card would
+     * rebuild the very thing it prevents, by the back door — the same mistake
+     * its own comment records about the listing hook.
+     *
+     * @param array<int, int> $productIds
+     *
+     * @return array<int, bool> product id => may draw
+     */
+    public function mayDrawMakerBadge(array $productIds): array
+    {
+        $ids = [];
+
+        foreach ($productIds as $id) {
+            $id = (int) $id;
+
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        /* Absent from the result means no supplier, which `mayDrawMakerBadge()`
+           answers true for — a data gap is the attestation rule's business. */
+        $out = array_fill_keys(array_keys($ids), true);
+
+        $intermediaries = array_map(
+            static function (string $kind): string {
+                return '\'' . pSQL($kind) . '\'';
+            },
+            PartnerKind::intermediary()
+        );
+
+        /* Only the offending shape is selected: a declared intermediary with
+           nothing named in its place. Everything else keeps its badge, so the
+           query answers the question instead of listing the catalogue. */
+        $rows = $this->db->executeS(
+            'SELECT DISTINCT o.`id_product`
+               FROM `' . _DB_PREFIX_ . 'ts_cooperative_product_offer` o
+               JOIN `' . _DB_PREFIX_ . 'ts_cooperative` c
+                 ON c.`id_ts_cooperative` = o.`id_ts_cooperative`
+              WHERE o.`id_product` IN (' . implode(', ', array_map('intval', $ids)) . ')
+                AND o.`active` = 1
+                AND o.`status` = \'' . pSQL(OfferStatus::APPROVED) . '\'
+                AND c.`partner_kind` IN (' . implode(', ', $intermediaries) . ')
+                AND c.`actual_producer_name` = \'\'
+                AND (c.`actual_producer_partner_id` IS NULL
+                     OR c.`actual_producer_partner_id` = 0)');
+
+        if (is_array($rows)) {
+            foreach ($rows as $row) {
+                $out[(int) $row['id_product']] = false;
+            }
+        }
+
+        return $out;
+    }
+
     /** @return array<string, mixed>|null */
     private function cooperative(int $id): ?array
     {

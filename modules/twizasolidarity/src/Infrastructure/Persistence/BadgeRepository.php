@@ -400,6 +400,7 @@ final class BadgeRepository
         $rows = $this->db->executeS(
             'SELECT a.`id_ts_badge_assignment`, a.`entity_id`, a.`note_internal`,
                     b.`id_ts_badge`, b.`code`, b.`active`, b.`semantics`,
+                    b.`asserts_maker`,
                     b.`display_tone`, b.`display_icon`, b.`position`,
                     l.`name`, l.`short_description`,
                     t.`id_ts_badge_attestation`, t.`basis`, t.`approved_at`,
@@ -443,6 +444,7 @@ final class BadgeRepository
             'SELECT a.`id_ts_badge_assignment`, a.`entity_type`, a.`entity_id`,
                     a.`note_internal`, a.`assigned_by_employee`, a.`created_at`,
                     b.`id_ts_badge`, b.`code`, b.`active`, b.`semantics`,
+                    b.`asserts_maker`,
                     b.`display_tone`, b.`display_icon`,
                     l.`name`,
                     t.`id_ts_badge_attestation`, t.`basis`, t.`evidence_reference`,

@@ -42353,17 +42353,58 @@ function (TestRunner $r) use ($moduleDir) {
        price is a claim nobody made. Worse when a product has two
        cooperatives, which this catalogue already has.
 
-       Read off the file: it cannot walk anywhere, because it never names
-       anywhere to walk to. */
-    $display = strip_php_comments((string) file_get_contents(
+       THE INVARIANT IS « NEVER ADDS », AND F6 MADE THE DIFFERENCE MATTER.
+
+       This was a flat word ban, and the word ban WAS the guarantee: a file
+       that never names anywhere to walk to cannot walk. F6 needed the
+       service to REMOVE a badge — « من تعاونية شريكة » drawn on five products
+       of a reseller — which required naming the product entity type and one
+       gate. Suppression is the opposite of inheritance, but a word ban cannot
+       tell them apart.
+
+       So the ban stays, at full breadth, over the file with those two lines
+       REMOVED — the pattern topic 630 already uses for the repositories that
+       must name a catalogue write in order to look for one. And the two
+       exempt lines are then asserted positively: the gate may only be read in
+       a boolean position, and the ONLY thing appended to the output is a row
+       that came back from this entity's own assignments. */
+    $displayRaw = strip_php_comments((string) file_get_contents(
         $moduleDir . '/src/Application/Badge/BadgeDisplayService.php'));
 
-    $r->assert(strlen($display) > 1000, 'the display service was actually read');
+    $r->assert(strlen($displayRaw) > 1000, 'the display service was actually read');
+
+    /* The two lines F6 added, named here so the ban below cannot be widened by
+       accident: if either disappears, `$exempt` stops matching and the ban
+       reports the word it was hiding. */
+    $exempt = [
+        '$entityType === BadgeEntityType::PRODUCT',
+        '(new ProducerDisclosureGate())->mayDrawMakerBadge($wanted)',
+        'use Twiza\Solidarity\Application\Offer\ProducerDisclosureGate;',
+        'use Twiza\Solidarity\Domain\Badge\BadgeEntityType;',
+    ];
+
+    $display = $displayRaw;
+
+    foreach ($exempt as $line) {
+        $r->assert(strpos($display, $line) !== false,
+            'the exemption is still load-bearing: ' . $line);
+        $display = str_replace($line, '', $display);
+    }
 
     foreach (['categor', 'cooperativ', 'id_product', 'getParent', 'JOIN', 'Product', 'Category'] as $needle) {
         $r->assert(stripos($display, $needle) === false,
             'BadgeDisplayService has no way to reach a "' . $needle . '"');
     }
+
+    /* NEVER ADDS. Everything appended to a product's badge list comes from the
+       repository call for that product's own assignments — one append site,
+       and the suppression is a `continue` rather than a second source. */
+    $r->assertSame(1, substr_count($displayRaw, 'self::$cache[$bucket][(int) $id][] ='),
+        'exactly one place appends a badge, and it is this entity own assignments');
+    $r->assert(preg_match('~mayDrawMakerBadge\(\$wanted\)~', $displayRaw) === 1,
+        'the gate is called once, for the batch');
+    $r->assert(preg_match('~\$mayDrawMaker\[[^]]+\] \?\? true\) === false\s*\)\s*\{\s*continue;~s', $displayRaw) === 1,
+        'and its answer can only skip a row — never introduce one');
 
     /* ── 5. A BADGE IS A WORD ON A PAGE ────────────────────────────────
        Not an input to stock, price, allocation or settlement — and not a
@@ -44127,7 +44168,29 @@ $r->test('979. A middleman is not a maker, and the shop now refuses to say other
     $r->assert(strpos($migration, 'is absent after ALTER') !== false,
         'the same for every column it adds');
     $r->assert(preg_match('~UPDATE[^;]*asserts_maker. = 1[^;]*`semantics`~s', $migration) === 1,
-        'asserts_maker is only set on a CLAIM — a descriptive badge would publish with the rule never consulted');
+        'in 1.42.0 the flag is set on a CLAIM, because attestation was its only reader then');
+
+    /* ── THE REASON I GAVE HERE AN HOUR EARLIER WAS WRONG (F6) ──
+
+       This assertion's message read « a descriptive badge would publish with
+       the rule never consulted ». That was true while `asserts_maker` had ONE
+       reader — the attestation gate, which descriptive badges never reach.
+
+       F6 fetched the real pages and found the second reader: « من تعاونية شريكة »
+       is DESCRIPTIVE, publishes on assignment, and sat on all five products of
+       a RESELLER. So 1.43.0 marks it deliberately, and the flag now means
+       « this badge states who made the object » at BOTH gates.
+
+       The 1.42.0 assertion above still holds for 1.42.0. What changed is the
+       reason, and a guard whose stated reason has expired is a guard that will
+       be obeyed for the wrong cause. */
+    $m43 = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.43.0.php');
+
+    $r->assert(strpos($m43, 'DEMO-PROD-COOP') !== false,
+        'and 1.43.0 marks a DESCRIPTIVE badge, because display is the second reader');
+    $r->assert(strpos($m43, 'asserts_maker') !== false
+        && strpos($m43, 'run 1.42.0 first') !== false,
+        'and it refuses to run before the column exists rather than UPDATE nothing');
     $r->assert(strpos($migration, 'rule(s) present') !== false,
         'and the seed is read back, because a missing rule answers block and would look exactly like success');
 
@@ -44144,6 +44207,139 @@ $r->test('979. A middleman is not a maker, and the shop now refuses to say other
                 'F1 introduces no money: ' . $money);
         }
     }
+});
+
+$r->test('980. The page tells the truth about who made the thing, or says nothing', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE F6. Wave A stopped the EYEBROW from calling every partner a
+       cooperative. Fetching the real pages showed how much of the page it had
+       left behind: for Changuiti Market — the one reseller in the directory —
+       eleven strings still presumed it made what it sells, and five product
+       cards carried « من تعاونية شريكة » under a heading that called them
+       « إبداعاتها », its creations. « Eau de Parfum Sauvage » among them.
+
+       None of that is a badge nobody verified: DEMO-PROD-COOP is DESCRIPTIVE,
+       so it publishes on assignment with nothing to check. The defect is not a
+       missing verification — it is a sentence that contradicts the partner's
+       own declaration. */
+
+    $rule = \Twiza\Solidarity\Domain\Cooperative\ProducerDisclosure::class;
+
+    /* ── the display rule, and why it is NARROWER than the attestation one ── */
+    $silent = ['partner_kind' => 'reseller', 'actual_producer_name' => '',
+        'actual_producer_partner_id' => null];
+    $spoken = ['partner_kind' => 'reseller', 'actual_producer_name' => 'Atelier Aït Bouguemez'];
+
+    $r->assert(!$rule::mayDrawMakerBadge($silent),
+        'a silent intermediary contradicts a badge about the maker, so it is not drawn');
+    $r->assert($rule::mayDrawMakerBadge($spoken), 'a declared one does not contradict it');
+    $r->assert($rule::mayDrawMakerBadge(['partner_kind' => 'production_unit']),
+        'and a maker never contradicts it');
+    $r->assert($rule::mayDrawMakerBadge(['partner_kind' => 'unspecified']),
+        'nor does a partner nobody classified — 2 of the 38 assignments ride on this');
+
+    /* THE ONE PLACE THE TWO RULES DIVERGE, and it is deliberate: attestation
+       refuses a claim with NO supplier, display allows it. A data gap is the
+       attestation rule's business; blanking a card over thin paperwork would
+       hide a description that contradicts nothing. */
+    $r->assert($rule::mayDrawMakerBadge(null),
+        'display allows a product with no supplier at all…');
+    $r->assert($rule::makerClaimConcern(null) !== '',
+        '…while attestation still refuses to verify one');
+
+    /* ── the batched lookup, because a listing page must not ask per card ── */
+    $gate = (string) file_get_contents($moduleDir . '/src/Application/Offer/ProducerDisclosureGate.php');
+
+    $r->assert(strpos($gate, 'public function mayDrawMakerBadge(array $productIds)') !== false,
+        'the gate answers for a whole batch of products, not for one');
+    $r->assert(strpos($gate, 'array_fill_keys') !== false,
+        'and every id asked for gets an answer, defaulting to « draws »');
+    $r->assert(preg_match('~SELECT DISTINCT o\.`id_product`.{0,600}IN \(\' \. implode~s', $gate) === 1,
+        'in ONE query over the batch');
+    /* Mutation 3 survived the first version of this: asserting that
+       `PartnerKind::intermediary()` is CALLED says nothing about whether its
+       answer reaches the WHERE clause. Rewriting the clause to
+       `partner_kind <> 'production_unit'` left the call in place and swept in
+       the two `unspecified` partners. The guard now follows the value. */
+    $r->assert(strpos($gate, 'PartnerKind::intermediary()') !== false,
+        'it builds the kind list from the one place that owns it');
+    $r->assert(preg_match("~AND c\.`partner_kind` IN \(' \. implode\(', ', \\\$intermediaries\)~", $gate) === 1,
+        'and the WHERE filters on exactly that list — not on a hand-written exclusion');
+    $r->assert(preg_match('~AND c\.`actual_producer_name` = .{0,6}\s+AND \(c\.`actual_producer_partner_id` IS NULL~s', $gate) === 1,
+        'and only a partner that named nobody at all is suppressed — both forms empty');
+
+    /* ── the display service consults it, once per batch ── */
+    $display = (string) file_get_contents($moduleDir . '/src/Application/Badge/BadgeDisplayService.php');
+
+    $r->assert(substr_count($display, 'mayDrawMakerBadge($wanted)') === 1,
+        'the display service asks once for the page — the N+1 it exists to prevent');
+    $r->assert(strpos($display, "BadgeEntityType::PRODUCT") !== false,
+        'and only for products: « who made this » is a question about an object');
+    $r->assert(preg_match("~!empty\(\\\$row\['asserts_maker'\]\)~", $display) === 1,
+        'a badge that asserts nothing about the maker is never filtered');
+    $r->assert(preg_match("~\\\$mayDrawMaker\[\(int\) \\\$id\] \?\? true\) === false~", $display) === 1,
+        'and an id missing from the verdict draws, rather than vanishing');
+
+    /* The flag must reach the row, or every badge draws whatever it asserts. */
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/BadgeRepository.php');
+    $r->assertSame(2, substr_count($repo, '`asserts_maker`'),
+        'both badge selects carry the flag — one without it would draw everything');
+
+    /* ── the decoration, which mutations 11 and 12 walked straight through ──
+
+       11: `suppliesWhatOthersMake()` swapped for `!makesWhatItSells()` gives a
+       maker line to `unspecified` partners — the 297-offer over-breadth again,
+       arriving on the front this time.
+       12: dropping the `unset()` hands the raw joined columns to Smarty, so a
+       template could print an unresolved producer the rule never approved. */
+    $svc = (string) file_get_contents(
+        $moduleDir . '/src/Application/Directory/CooperativeDirectoryService.php');
+
+    $r->assert(strpos($svc, "PartnerKind::suppliesWhatOthersMake(\$row['partner_kind'])") !== false,
+        'only a DECLARED intermediary gets a producer name on its page');
+    $r->assert(strpos($svc, '!PartnerKind::makesWhatItSells') === false,
+        'and never the negation, which would sweep in every unclassified partner');
+    $r->assert(strpos($svc, "unset(\$row['producer_partner_name'], \$row['producer_text']);") !== false,
+        'the raw joined columns never reach the template');
+    $r->assert(strpos($svc, 'producer_partner_name') !== false
+        && strpos($svc, 'LEFT JOIN `\' . _DB_PREFIX_ . \'ts_cooperative` p') !== false,
+        'a declared partner id is resolved to a name in the same query, not per card');
+    /* ── the page's own words ── */
+    $tpl = (string) file_get_contents($moduleDir . '/views/templates/front/detail.tpl');
+
+    $r->assert(strpos($tpl, 'cd-id__maker') !== false, 'the page has a line for the real producer');
+    $r->assert(strpos($tpl, 'partner_producer_name') !== false, 'and it prints the resolved name');
+
+    /* Printed only when there IS one. An intermediary with nothing on record
+       prints nothing — the honest state, and the one ADR-291 stops from
+       reaching an approved offer at all. */
+    $r->assert(preg_match('~\{if !empty\(\$cooperative\.partner_producer_name\)\}~', $tpl) === 1,
+        'and nothing at all when nobody has said');
+
+    /* Every string that presumed this partner made the goods now branches. */
+    foreach (['Voir ses produits', 'Ses produits', 'produits en vente',
+              'ce partenaire propose', 'Nos coopératives'] as $honest) {
+        $r->assert(strpos($tpl, $honest) !== false,
+            'the page has wording for a partner that makes nothing: « ' . $honest . ' »');
+    }
+
+    $r->assert(substr_count($tpl, 'partner_makes_it') >= 6,
+        'and each of those sites chooses by what the partner IS, not by a literal');
+
+    /* SMARTY CANNOT NEST {if} IN AN ATTRIBUTE VALUE. The one-line
+       `{assign var=x value={if ...}}` returned HTTP 500 on every partner page,
+       found by fetching them rather than by reading the template. */
+    $r->assert(strpos($tpl, 'value={if ') === false,
+        'no {if} inside an attribute value — that shape 500s the whole page');
+
+    /* ── and the wording that is still wrong, recorded rather than hidden ──
+       « Toutes les coopératives » names the DIRECTORY, which holds 199 partners
+       of which 121 are production units. Renaming a list is an editorial
+       decision about what TWIZA calls its directory, and it is ⛔ with the
+       owner rather than decided here. The guard pins the count so that the day
+       it is renamed, this test says so. */
+    $r->assertSame(4, substr_count($tpl, 'Toutes les coopératives')
+        + substr_count($tpl, 'Voir toutes les coopératives'),
+        'the four navigation labels naming the directory are untouched, and ⛔ with the owner');
 });
 
 exit($r->summary());

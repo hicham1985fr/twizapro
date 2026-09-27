@@ -1083,6 +1083,10 @@
         <source>Badge switched off</source>
         <target>Vignette désactivée</target>
       </trans-unit>
+      <trans-unit id="4c64f9a4fd18b4e4ac05e46f027a352d64da2706" resname="Ce que TWIZA dit de ce partenaire">
+        <source>Ce que TWIZA dit de ce partenaire</source>
+        <target>Ce que TWIZA dit de ce partenaire</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

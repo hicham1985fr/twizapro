@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Badge;
 
+use Twiza\Solidarity\Application\Offer\ProducerDisclosureGate;
 use Twiza\Solidarity\Domain\Badge\BadgeEntityType;
 use Twiza\Solidarity\Domain\Badge\BadgeIcon;
 use Twiza\Solidarity\Domain\Badge\BadgePublication;
@@ -166,9 +167,27 @@ final class BadgeDisplayService
            a flat list — makes it stamp the groups instead of the rows. Every
            badge then failed the `published` test and four surfaces rendered
            nothing at all, silently. Caught by fetching the real pages. */
+        /* F6 — a badge that states WHO MADE the object is not drawn on a
+           product whose supplier has DECLARED it makes nothing and named
+           nobody in its place. One batched query for the page, never one per
+           card: that is the N+1 this method exists to prevent.
+
+           Measured 2026-09-27, it suppresses 5 of the 38 « من تعاونية شريكة »
+           assignments — the reseller's, « Eau de Parfum Sauvage » among them —
+           and leaves every other badge on every other product alone. */
+        $mayDrawMaker = $entityType === BadgeEntityType::PRODUCT
+            ? (new ProducerDisclosureGate())->mayDrawMakerBadge($wanted)
+            : [];
+
         foreach ($this->repository->forEntities($entityType, $wanted, $idLang) as $id => $rows) {
             foreach ($this->stamp($rows) as $row) {
                 if (empty($row['published'])) {
+                    continue;
+                }
+
+                /* The supplier contradicts what this badge says. */
+                if (!empty($row['asserts_maker'])
+                    && ($mayDrawMaker[(int) $id] ?? true) === false) {
                     continue;
                 }
 

@@ -69,11 +69,23 @@ class CooperativeDirectoryService
             'SELECT c.`id_ts_cooperative` AS id_cooperative, 0 AS id_territoire, c.`active`,
                     c.`partner_kind`,
                     COALESCE(NULLIF(TRIM(cl.`display_name`), \'\'), c.`legal_name`) AS name,
-                    cl.`short_description` AS description
+                    cl.`short_description` AS description,
+                    /* F6 — who actually made the goods, when this partner did
+                       not. The id wins over the free-text name: a directory row
+                       can be corrected, a copied string cannot. Resolved here
+                       rather than in the template, which has no business
+                       running a second query per card. */
+                    c.`actual_producer_name` AS producer_text,
+                    COALESCE(NULLIF(TRIM(pl.`display_name`), \'\'), p.`legal_name`, \'\') AS producer_partner_name
                FROM `' . _DB_PREFIX_ . 'ts_cooperative` c
                LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` cl
                       ON cl.`id_ts_cooperative` = c.`id_ts_cooperative`
                      AND cl.`id_lang` = ' . (int) $idLang . '
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative` p
+                      ON p.`id_ts_cooperative` = c.`actual_producer_partner_id`
+               LEFT JOIN `' . _DB_PREFIX_ . 'ts_cooperative_lang` pl
+                      ON pl.`id_ts_cooperative` = p.`id_ts_cooperative`
+                     AND pl.`id_lang` = ' . (int) $idLang . '
               WHERE c.`active` = 1
               ORDER BY c.`legal_name` ASC') ?: [];
 
@@ -519,6 +531,30 @@ class CooperativeDirectoryService
                 : PartnerKind::UNSPECIFIED;
             $row['partner_label'] = $this->t(PartnerKind::label($row['partner_kind']));
             $row['partner_makes_it'] = PartnerKind::makesWhatItSells($row['partner_kind']);
+
+            /* ── F6 — naming the maker, when this partner is not one ──
+
+               ONLY FOR A DECLARED INTERMEDIARY. A production unit has an empty
+               `actual_producer_name` too and owes nothing; printing « fabriqué
+               par » under a cooperative that made the thing itself would be
+               noise at best and, on a page about authenticity, a suggestion
+               that somebody else was involved.
+
+               The resolved partner name wins over the free-text one. Both
+               empty leaves this blank, and the template prints nothing —
+               which is the honest state for a reseller nobody has asked yet,
+               and the state ADR-291 stops from reaching `approved`. */
+            $producer = trim((string) ($row['producer_partner_name'] ?? ''));
+
+            if ($producer === '') {
+                $producer = trim((string) ($row['producer_text'] ?? ''));
+            }
+
+            $row['partner_producer_name'] = PartnerKind::suppliesWhatOthersMake($row['partner_kind'])
+                ? $producer
+                : '';
+
+            unset($row['producer_partner_name'], $row['producer_text']);
             $row['url'] = $this->getCooperativeUrl($row);
         }
         unset($row);

@@ -70,3 +70,14 @@ $_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_d81f2accbd7c8
 $_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_6e484e22dd3667dce638751c75aabf59'] = 'حرفي شريك';  // artisan
 $_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_428a8de9b6eedad7d08fe3769588f0fa'] = 'جمعية شريكة';  // association
 $_MODULE['<{twizasolidarity}prestashop>cooperativedirectoryservice_cf51872e4590fbd4d4b66d80600d4529'] = 'شريك موزِّع';  // reseller
+
+// F6 — wording for a partner that does NOT make what it supplies, and the
+// line that names the real producer. Same page, different truth.
+$_MODULE['<{twizasolidarity}prestashop>detail_f2e8699916227b8cff6b5f5b4c6f1e64'] = 'منتجات من صنع';
+$_MODULE['<{twizasolidarity}prestashop>detail_b21ef4b5a9c6f862304c24f0852a3b8c'] = 'منتج معروض للبيع';
+$_MODULE['<{twizasolidarity}prestashop>detail_8e1cf928fe0cdfbe34930d60a28ddc33'] = 'منتجات معروضة للبيع';
+$_MODULE['<{twizasolidarity}prestashop>detail_278cb6a84561a5278978daa725553257'] = 'اطّلع على منتجاته';
+$_MODULE['<{twizasolidarity}prestashop>detail_945aac6503b571dcc6b0babf34490ba2'] = 'منتجاته';
+$_MODULE['<{twizasolidarity}prestashop>detail_de43aeb7e4432aa3f67f297f183861b8'] = 'القطع التي يعرضها هذا الشريك اليوم على تويزا.';
+$_MODULE['<{twizasolidarity}prestashop>detail_6ace173210f03650f24c07760b4d294f'] = 'اكتشف تعاونياتنا';
+$_MODULE['<{twizasolidarity}prestashop>detail_843867d48f7c27f057894a8420d210e1'] = 'تعاونياتنا';
