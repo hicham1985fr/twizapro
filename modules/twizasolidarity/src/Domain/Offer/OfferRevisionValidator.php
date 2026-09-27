@@ -199,6 +199,34 @@ final class OfferRevisionValidator
      *
      * @param array<string, mixed> $offer
      */
+    /**
+     * Why this revision's price may not be promoted onto this offer — or ''.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  SEPARATE FROM `validate()`, AND ON PURPOSE.                        │
+     * │                                                                    │
+     * │  `validate()` judges a revision on its own terms, and has three     │
+     * │  callers — none of which holds the offer. The floor is a column on   │
+     * │  the OFFER: the figure the producer already accepted. So the check   │
+     * │  needs both sides, and is asked by the two paths that have them —    │
+     * │  the cooperative's submission and the employee's review.            │
+     * │                                                                    │
+     * │  Widening `validate()` to reach one column would have changed three  │
+     * │  call sites, to ask a question two of them cannot answer. The first  │
+     * │  draft of this did exactly that and referenced an `$offer` the       │
+     * │  method never receives — which `php -l` cannot see.                 │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @param array<string, mixed> $terms
+     * @param array<string, mixed> $offer
+     */
+    public static function refuseBelowFloor(array $terms, array $offer): string
+    {
+        return ProducerPriceFloor::refuse(
+            $terms['purchase_price'] ?? null,
+            $offer['minimum_accepted_price'] ?? null
+        );
+    }
     public static function offerAcceptsRevisions(array $offer): bool
     {
         return (string) ($offer['status'] ?? '') === OfferStatus::APPROVED;

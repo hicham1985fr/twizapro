@@ -291,6 +291,24 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative_product_offer` (
   `id_product` INT UNSIGNED NOT NULL,
   `id_product_attribute` INT UNSIGNED NOT NULL DEFAULT 0,
   `purchase_price` DECIMAL(20,6) NOT NULL DEFAULT 0.000000,
+
+  /* ── The figure this producer said it will not go below ──
+
+     `Profils Twiza.xlsx`, Unité de production artisanale: « Une tarification
+     par volume peut être prévue sans descendre sous le prix minimum accepté
+     par l'unité. » Volume pricing is allowed; this column is what makes it
+     allowed rather than a promise nobody can hold anyone to.
+
+     NULL, NOT 0, AND THE DIFFERENCE IS 875 OFFERS. Nobody having stated a
+     floor and a floor of zero are different facts, and 875 of the 915 offers
+     carry a purchase price of 0 because nobody has priced the catalogue yet.
+     A default of 0 would read as « this producer accepts nothing », which is
+     false and, once the catalogue is priced, would stop being noticeable.
+
+     It lives on the OFFER and never on a revision: a revision proposes a
+     price, and the floor is the figure already accepted. Compared with bcmath,
+     never a float — `ProducerPriceFloor`. */
+  `minimum_accepted_price` DECIMAL(20,6) NULL DEFAULT NULL,
   `currency_iso` CHAR(3) NOT NULL DEFAULT 'MAD',
   `minimum_quantity` INT UNSIGNED NOT NULL DEFAULT 1,
   `maximum_quantity` INT UNSIGNED NULL DEFAULT NULL,

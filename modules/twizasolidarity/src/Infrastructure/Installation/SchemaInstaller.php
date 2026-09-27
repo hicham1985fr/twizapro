@@ -605,6 +605,13 @@ class SchemaInstaller
         '40' => [
             'ts_partner_kind_rule',
         ],
+
+        /* EMPTY ON PURPOSE. Schema 41 adds `minimum_accepted_price` to an
+           existing table and creates none, so a rollback of 41 must drop
+           NOTHING. The entry exists rather than being absent because this map
+           is also read as the list of schema versions: a missing key reads as
+           a gap, and a gap is the defect this map is checked for. */
+        '41' => [],
     ];
 
     /** @var \Db */

@@ -12056,6 +12056,14 @@
         <source>Check mark</source>
         <target>علامة صحّ</target>
       </trans-unit>
+      <trans-unit id="a04a800a8b758909daf11c211b0eebaad8c0825a" resname="Minimum accepted price">
+        <source>Minimum accepted price</source>
+        <target>أدنى سعرٍ مقبول</target>
+      </trans-unit>
+      <trans-unit id="1fc76361bb9ef484a6f9fd5a07a7baa7bcb93a4f" resname="The figure this producer said it will not go below. Volume pricing is allowed down to it and no further. Leave empty if nobody has stated one.">
+        <source>The figure this producer said it will not go below. Volume pricing is allowed down to it and no further. Leave empty if nobody has stated one.</source>
+        <target>المبلغُ الذي قال هذا المنتِجُ إنّه لا ينزل تحته. والتسعيرُ بالحجم مسموحٌ إلى هذا الرقمِ لا أكثر. اتركه فارغًا إن لم يُصرِّح به أحد.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

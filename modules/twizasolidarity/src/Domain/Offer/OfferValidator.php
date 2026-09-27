@@ -150,6 +150,20 @@ final class OfferValidator
         }
 
         /* ── price ── */
+        /* `Profils Twiza.xlsx` — « une tarification par volume peut être prévue
+           sans descendre sous le prix minimum accepté par l'unité ». Compared
+           with bcmath, because `85.09 < 85.10` must answer the way an invoice
+           does; see `ProducerPriceFloor`. */
+        foreach (ProducerPriceFloor::validateFloor($data['minimum_accepted_price'] ?? null) as $error) {
+            $errors[] = $error;
+        }
+
+        $belowFloor = ProducerPriceFloor::refuse(
+            $data['purchase_price'] ?? null, $data['minimum_accepted_price'] ?? null);
+
+        if ($belowFloor !== '') {
+            $errors[] = $belowFloor;
+        }
         foreach (self::validatePrice($data['purchase_price'] ?? null) as $error) {
             $errors[] = $error;
         }

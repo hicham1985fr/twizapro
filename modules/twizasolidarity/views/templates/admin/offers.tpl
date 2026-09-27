@@ -375,6 +375,19 @@
         <p class="help-block">{l s='What TWIZA pays the cooperative. Never shown to a customer.' d='Modules.Twizasolidarity.Admin'}</p>
       </div>
       <div class="col-lg-3">
+        {* `Profils Twiza.xlsx` — « une tarification par volume peut être prévue
+           sans descendre sous le prix minimum accepté par l'unité ». Left BLANK
+           means nobody has stated one, which is every offer today: an empty
+           field and a floor of zero are different facts. *}
+        <label>{l s='Minimum accepted price' d='Modules.Twizasolidarity.Admin'}</label>
+        <div class="input-group">
+          <input type="text" class="form-control" name="minimum_accepted_price"
+                 value="{if $ts_edit && $ts_edit.minimum_accepted_price !== null}{$ts_edit.minimum_accepted_price|escape:'html':'UTF-8'}{/if}" />
+          <span class="input-group-addon">{$ts_currency|escape:'html':'UTF-8'}</span>
+        </div>
+        <p class="help-block">{l s='The figure this producer said it will not go below. Volume pricing is allowed down to it and no further. Leave empty if nobody has stated one.' d='Modules.Twizasolidarity.Admin'}</p>
+      </div>
+      <div class="col-lg-3">
         <label>{l s='Reason for a price change' d='Modules.Twizasolidarity.Admin'}</label>
         <input type="text" class="form-control" name="price_change_reason" value="" />
         <p class="help-block">{l s='Recorded in the price history. Every price change is journalled whether or not a reason is given.' d='Modules.Twizasolidarity.Admin'}</p>

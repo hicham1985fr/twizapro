@@ -12056,6 +12056,14 @@
         <source>Check mark</source>
         <target>Coche</target>
       </trans-unit>
+      <trans-unit id="a04a800a8b758909daf11c211b0eebaad8c0825a" resname="Minimum accepted price">
+        <source>Minimum accepted price</source>
+        <target>Prix minimum accepté</target>
+      </trans-unit>
+      <trans-unit id="1fc76361bb9ef484a6f9fd5a07a7baa7bcb93a4f" resname="The figure this producer said it will not go below. Volume pricing is allowed down to it and no further. Leave empty if nobody has stated one.">
+        <source>The figure this producer said it will not go below. Volume pricing is allowed down to it and no further. Leave empty if nobody has stated one.</source>
+        <target>Le montant sous lequel ce producteur a dit ne pas descendre. La tarification par volume est permise jusqu'à ce chiffre et pas au-delà. Laisser vide si personne ne l'a indiqué.</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

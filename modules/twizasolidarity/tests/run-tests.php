@@ -24063,9 +24063,33 @@ function (TestRunner $r) use ($moduleDir) {
     }
 
     sort($bc);
+    /* SIX SINCE 1.44.0, AND THE SIXTH IS ON THE RIGHT SIDE OF THIS BOUNDARY.
+
+       `ProducerPriceFloor` compares a PURCHASE price against the floor a
+       producer accepted. Both numbers are this module's — ADR-224 gives it the
+       purchase price and gives PrestaShop the customer price — so the file
+       belongs to the permitted side. It earns its place here for the usual
+       reason: `85.09 < 85.10` must answer the way an invoice does, and two
+       values that arrived through `round()` can answer it wrongly.
+
+       The list is still a CLOSED list, and that is the point: a seventh file
+       doing money arithmetic fails this assertion and has to argue its case
+       here, in writing. */
     $r->assertSame(['CounterDiscountPolicy.php', 'CounterQuotePolicy.php',
-                    'OfferSelectionPolicy.php', 'SettlementPolicy.php', 'TillPolicy.php'], $bc,
-        'money arithmetic lives in five named policies and nowhere else');
+                    'OfferSelectionPolicy.php', 'ProducerPriceFloor.php',
+                    'SettlementPolicy.php', 'TillPolicy.php'], $bc,
+        'money arithmetic lives in six named policies and nowhere else');
+
+    /* And the sixth touches only the purchase side. The customer price and VAT
+       stay PrestaShop's, which is what §637 is for. */
+    $priceFloor = strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Offer/ProducerPriceFloor.php'));
+
+    foreach (['getPriceStatic', 'TaxCalculator', 'wholesale_price', 'product_shop',
+              'price_display_method', 'addTaxes', 'removeTaxes'] as $customerSide) {
+        $r->assert(stripos($priceFloor, $customerSide) === false,
+            'ProducerPriceFloor never reaches the customer price: ' . $customerSide);
+    }
 
     /* And every newcomer obeys the same standard as the two it joined.
 
@@ -44340,6 +44364,142 @@ $r->test('980. The page tells the truth about who made the thing, or says nothin
     $r->assertSame(4, substr_count($tpl, 'Toutes les coopératives')
         + substr_count($tpl, 'Voir toutes les coopératives'),
         'the four navigation labels naming the directory are untouched, and ⛔ with the owner');
+});
+
+$r->test('981. A producer that stated a floor cannot be taken under it', function (TestRunner $r) use ($moduleDir) {
+    /* THE CPS AND THE PROFILE SHEET, ON THE SAME LINE.
+       `Profils Twiza.xlsx`, Unité de production artisanale: « Une tarification
+       par volume peut être prévue SANS DESCENDRE SOUS LE PRIX MINIMUM ACCEPTÉ
+       PAR L'UNITÉ. » Volume pricing was already possible — every offer carries
+       its own `purchase_price`. The second half of the sentence had nowhere to
+       live. */
+
+    $floor = \Twiza\Solidarity\Domain\Offer\ProducerPriceFloor::class;
+
+    /* ── bcmath, and this is the assertion that justifies the class ──
+       One millionth of a dirham under the floor is under the floor. `85.09`
+       versus `85.10` is the question a producer asks, and two values that
+       arrived through `round()` can answer it wrongly in binary float. */
+    $r->assert($floor::refuse('2099.999999', '2100.000000') !== '',
+        'one millionth under the floor is refused');
+    $r->assertSame('', $floor::refuse('2100.000000', '2100.000000'),
+        'AT the floor is allowed — « sans descendre SOUS », below and not at');
+    $r->assertSame('', $floor::refuse('2100.000001', '2100.000000'), 'and above it');
+    $r->assert($floor::refuse('1050', '2100') !== '', 'half the floor is refused');
+
+    /* ── THE ASSERTION THAT MAKES bccomp LOAD-BEARING RATHER THAN DECORATIVE ──
+
+       A mutation swapped `bccomp` for `>=` on two floats and SURVIVED the whole
+       suite. It survived because it was behaviourally identical: `normalise()`
+       read `number_format((float) $value, 6)`, so both operands passed through
+       a double BEFORE the exact comparison and every pair collapsed the same
+       way. The guard that checked the word `bccomp` appeared in the file could
+       not see that.
+
+       `12345678901234.999999` is inside DECIMAL(20,6) and outside a double. The
+       cast turned it into `12345678901235.000000` — six millionths ABOVE a
+       floor the price is below — so the float version ALLOWS a price the rule
+       exists to refuse. `normalise()` now re-scales with `bcadd($v, '0', 6)`,
+       which parses base ten and never converts.
+
+       If this assertion ever passes with a float comparison in place, the
+       comparison has stopped mattering again. */
+    $r->assertSame('12345678901234.999999', $floor::normalise('12345678901234.999999'),
+        'a decimal string keeps every digit it arrived with — no float in the way');
+    $r->assert((float) '12345678901234.999999' >= (float) '12345678901235.000000',
+        'while a double says that same price is AT OR ABOVE the floor');
+    $r->assert($floor::refuse('12345678901234.999999', '12345678901235.000000') !== '',
+        'and the rule refuses it anyway, which is what bccomp buys');
+
+    $r->assert(strpos(strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Offer/ProducerPriceFloor.php')), "bcadd(trim(\$value), '0', self::SCALE)") !== false,
+        'the re-scale is bcadd on the digits, never a cast');
+
+    /* The float trap, shown rather than described. */
+    $r->assert(0.1 + 0.2 !== 0.3, 'binary float cannot represent this comparison exactly');
+    $r->assert(strpos((string) file_get_contents(
+        $moduleDir . '/src/Domain/Offer/ProducerPriceFloor.php'), 'bccomp(') !== false,
+        'so the comparison is bccomp, never an operator on two floats');
+    /* COMMENTS STRIPPED FIRST. The first version of this guard searched the
+       whole file and caught the word `round()` inside this class own
+       docblock, which explains why it does not round — guard 575 lesson,
+       met again. */
+    $r->assert(strpos(strip_php_comments((string) file_get_contents(
+        $moduleDir . '/src/Domain/Offer/ProducerPriceFloor.php')), 'round(') === false,
+        'and nothing here rounds before comparing');
+
+    /* ── NO FLOOR IS NOT A FLOOR OF ZERO, and 875 offers ride on it ──
+       875 of the 915 offers carry a purchase price of 0 because nobody has
+       priced the catalogue (⛔ with the owner). A floor defaulting to 0 would
+       be « stated » on all 915 and refuse nothing: a rule that is on, applies
+       everywhere and bites nowhere. */
+    $r->assert(!$floor::isStated(null), 'null is nobody having stated a floor');
+    $r->assert(!$floor::isStated(''), 'and so is empty');
+    $r->assert($floor::isStated('0'), 'but a literal zero IS a statement');
+    $r->assertSame('', $floor::refuse('1.000000', null), 'so an unstated floor refuses nothing');
+    $r->assertSame('', $floor::refuse('0.000000', null), 'not even against a price of zero');
+
+    /* A non-numeric price is `validatePrice()`'s error, and reporting it twice
+       would put two messages on one field. */
+    $r->assertSame('', $floor::refuse('abc', '100'), 'a non-numeric price is not this rule to report');
+
+    $r->assertSame([], $floor::validateFloor(null), 'an unstated floor is not an error');
+    $r->assert($floor::validateFloor('-5') !== [], 'a negative floor is');
+
+    /* Message figures are trimmed for a human: 85.100000 reads as 85.10. */
+    $r->assertSame('85.1', $floor::trim('85.100000'), 'trailing zeros go');
+    $r->assertSame('85', $floor::trim('85.000000'), 'and so does a bare point');
+    $r->assertSame('85', $floor::trim('85'), 'an integer survives');
+
+    /* ── BOTH WRITE PATHS, because one of them promotes the price ── */
+    $validator = (string) file_get_contents($moduleDir . '/src/Domain/Offer/OfferValidator.php');
+    $r->assert(strpos($validator, 'ProducerPriceFloor::refuse(') !== false,
+        'the form path asks the rule');
+    $r->assert(strpos($validator, 'ProducerPriceFloor::validateFloor(') !== false,
+        'and validates the floor itself');
+
+    $revision = (string) file_get_contents($moduleDir . '/src/Domain/Offer/OfferRevisionValidator.php');
+    $r->assert(strpos($revision, 'public static function refuseBelowFloor(array $terms, array $offer)') !== false,
+        'the revision rule takes the OFFER, because the floor lives there');
+
+    /* It is a separate method rather than a widened `validate()`: that method
+       has three callers and two of them cannot answer this question. The first
+       draft put the check inside it and referenced an `$offer` it never
+       receives — which `php -l` accepts and a run would not. */
+    $r->assert(strpos($revision, 'public static function validate(array $data): array') !== false,
+        "and `validate()`'s signature was not widened to reach one column");
+
+    foreach (['src/Application/Offer/OfferRevisionReviewService.php',
+              'src/Application/Offer/CooperativeOfferRevisionService.php'] as $caller) {
+        $body = (string) file_get_contents($moduleDir . '/' . $caller);
+        $r->assert(strpos($body, 'refuseBelowFloor(') !== false,
+            basename($caller) . ' asks it — the review promotes the price, the submission spares a wait');
+    }
+
+    /* ── NULL reaches the column, not 0 ── */
+    $repo = (string) file_get_contents($moduleDir . '/src/Infrastructure/Persistence/OfferRepository.php');
+    $r->assert(strpos($repo, 'ProducerPriceFloor::isStated($data[\'minimum_accepted_price\'] ?? null)') !== false,
+        'the repository writes NULL when nobody stated a floor');
+    $r->assert(strpos($repo, 'ProducerPriceFloor::normalise($data[\'minimum_accepted_price\'])') !== false,
+        'and the column scale when somebody did');
+
+    /* ── the migration refuses the wrong column SHAPE, not merely its absence ──
+       A column that arrived NOT NULL DEFAULT 0 would pass an existence check
+       and turn the rule into one that never fires. */
+    $migration = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.44.0.php');
+    $r->assert(strpos($migration, "!== 'YES'") !== false
+        && strpos($migration, 'would refuse nothing') !== false,
+        'the migration checks the column is NULLABLE, not just present');
+    $r->assert(strpos($migration, 'DECIMAL(20,6) NULL DEFAULT NULL') !== false,
+        'and adds it nullable');
+    $r->assert(strpos($migration, 'did not write one') !== false,
+        'and says so if it finds a floor it did not write');
+
+    /* The floor is on the offer and nowhere else: a revision carrying its own
+       floor would be a proposal to lower the figure it is measured against. */
+    $sql = (string) file_get_contents($moduleDir . '/sql/install.sql');
+    $r->assertSame(1, substr_count($sql, '`minimum_accepted_price`'),
+        'exactly one table carries the floor, and it is the offer');
 });
 
 exit($r->summary());

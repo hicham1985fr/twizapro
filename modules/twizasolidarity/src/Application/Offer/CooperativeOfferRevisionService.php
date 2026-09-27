@@ -132,6 +132,15 @@ final class CooperativeOfferRevisionService
 
         $errors = OfferRevisionValidator::validate($terms);
 
+        /* Refused at submission as well as at review: a cooperative told now
+           is a cooperative that can correct the figure, rather than one that
+           waits for a rejection it could have been spared. */
+        $belowFloor = OfferRevisionValidator::refuseBelowFloor($terms, $offer);
+
+        if ($belowFloor !== '') {
+            $errors[] = $belowFloor;
+        }
+
         if ($errors !== []) {
             return $this->refuse($context, 0, self::REFUSED_INVALID, $errors);
         }

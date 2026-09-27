@@ -281,6 +281,7 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             'id_product' => (int) Tools::getValue('id_product'),
             'id_product_attribute' => (int) Tools::getValue('id_product_attribute'),
             'purchase_price' => Tools::getValue('purchase_price'),
+            'minimum_accepted_price' => Tools::getValue('minimum_accepted_price'),
             'currency_iso' => OfferValidator::CURRENCY,
             'minimum_quantity' => (int) Tools::getValue('minimum_quantity'),
             'maximum_quantity' => Tools::getValue('maximum_quantity'),

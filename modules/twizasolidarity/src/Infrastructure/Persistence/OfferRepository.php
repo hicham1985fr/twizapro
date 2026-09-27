@@ -24,6 +24,7 @@ use Twiza\Solidarity\Domain\Geography\DeletionOutcome;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\OfferSupplyEligibility;
+use Twiza\Solidarity\Domain\Offer\ProducerPriceFloor;
 use Twiza\Solidarity\Domain\Offer\OfferValidator;
 
 final class OfferRepository
@@ -366,6 +367,11 @@ final class OfferRepository
                 'id_product' => $idProduct,
                 'id_product_attribute' => $idAttribute,
                 'purchase_price' => $newPrice,
+                /* NULL, not 0: nobody having stated a floor and a floor of zero
+                   are different facts, and 875 offers are unpriced. */
+                'minimum_accepted_price' => ProducerPriceFloor::isStated($data['minimum_accepted_price'] ?? null)
+                    ? ProducerPriceFloor::normalise($data['minimum_accepted_price'])
+                    : null,
                 'currency_iso' => pSQL(strtoupper((string) ($data['currency_iso'] ?? OfferValidator::CURRENCY))),
                 'minimum_quantity' => max(1, (int) ($data['minimum_quantity'] ?? 1)),
                 'maximum_quantity' => ($data['maximum_quantity'] === null || $data['maximum_quantity'] === '')

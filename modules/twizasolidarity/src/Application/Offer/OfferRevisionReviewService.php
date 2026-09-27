@@ -137,6 +137,16 @@ final class OfferRevisionReviewService
 
             $errors = OfferRevisionValidator::validate($revision);
 
+            /* `Profils Twiza.xlsx` — volume pricing may not go below the figure
+               the producer accepted. Asked HERE because this is the path that
+               writes the price onto the offer; the submission path asks the
+               same question earlier so a cooperative is told before it waits. */
+            $belowFloor = OfferRevisionValidator::refuseBelowFloor($revision, $offer);
+
+            if ($belowFloor !== '') {
+                $errors[] = $belowFloor;
+            }
+
             if ($errors !== []) {
                 $this->promotion->rollback();
 
