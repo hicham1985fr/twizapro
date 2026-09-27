@@ -44819,4 +44819,37 @@ $r->test('983. A badge is a شارة in Arabic, because a وسم is a tag', func
         'renaming refuses a tab this module does not own');
 });
 
+$r->test('984. Every catalogue loads — the translator rejects a WHOLE file for one duplicate id', function (TestRunner $r) use ($moduleDir) {
+    /* 1.45.0 added « Why », « yes » and « no » a second time. The ids were
+       right (sha1 of the source), so every test that checked ids passed — and
+       Symfony's XliffFileLoader validates against the XLIFF schema, whose
+       K_unit_id constraint refuses a duplicate id and throws away the FILE.
+       All 1 900 admin strings then fell back to English, in Arabic and in
+       French alike. Found only by asking the translator for one string.
+
+       So validate the way the loader does: the same schema file, every
+       catalogue. */
+    $xsd = $moduleDir . '/../../vendor/symfony/symfony/src/Symfony/Component/Translation/Resources/schemas/xliff-core-1.2-strict.xsd';
+
+    if (!is_file($xsd)) {
+        $r->assert(true, 'no vendor schema here — skipped');
+
+        return;
+    }
+
+    $files = glob($moduleDir . '/translations/*/*.xlf') ?: [];
+    $r->assert(count($files) >= 4, 'the catalogues are found (' . count($files) . ')');
+
+    foreach ($files as $file) {
+        $document = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $valid = $document->load($file) && $document->schemaValidate($xsd);
+        $errors = array_map(static function ($e) { return trim($e->message); }, libxml_get_errors());
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $r->assert($valid, basename($file) . ' is valid XLIFF' . ($errors ? ' — ' . $errors[0] : ''));
+    }
+});
+
 exit($r->summary());

@@ -12084,10 +12084,6 @@
         <source>Answered by</source>
         <target>من يجيب عنه</target>
       </trans-unit>
-      <trans-unit id="21e2caea4476d26af34541ca7c909c7ff2fa4a7f" resname="Why">
-        <source>Why</source>
-        <target>لماذا</target>
-      </trans-unit>
       <trans-unit id="dc87f35f71156dd4ecabeb334ecec80a1a86deb3" resname="you, on this screen">
         <source>you, on this screen</source>
         <target>أنت، في هذه الشاشة</target>
@@ -12143,14 +12139,6 @@
       <trans-unit id="ef8c3be048c41bfc03688f0468ee421981a1a010" resname="Excluded on">
         <source>Excluded on</source>
         <target>مستثناةٌ في</target>
-      </trans-unit>
-      <trans-unit id="fb360f9c09ac8c5edb2f18be5de4e80ea4c430d0" resname="yes">
-        <source>yes</source>
-        <target>نعم</target>
-      </trans-unit>
-      <trans-unit id="fd1286353570c5703799ba76999323b7c7447b06" resname="no">
-        <source>no</source>
-        <target>لا</target>
       </trans-unit>
       <trans-unit id="c8283858bcc3b177526d6494d3473232c4198308" resname="(default)">
         <source>(default)</source>
