@@ -7060,6 +7060,122 @@ leaving them external, which P17-E4 already flagged as a durability risk.
   adds an availability row, so the refusal survives a re-run of the taxonomy
   scripts. Test 968 keeps the migration and this decision from drifting apart.
 
+### ADR-290 — Partner vocabulary follows what the module can operate, not the org chart
+
+- **Date.** 2026-09-27 (WAVE F / F1). **Status.** **accepted.**
+- **Context.** `Profils Twiza.xlsx` names seven partner roles. `PartnerKind`
+  knew five values and its own comment explained the gap: the other four —
+  référenceur, agrégateur, vendeur exposant, exploitant — are paid by
+  **commission**, which `SSP_BOUNDARIES.md` §3 excludes from the financial
+  model under a heading that reads **frozen**. The wave F brief asked for all
+  four to be added. The owner then deferred the commission model itself
+  (« ليس الآن », 2026-09-27), so §3 stands.
+- **Decision.** **One of the four was admitted: `aggregator`. The other three
+  were not.**
+- **Why, and the test is not financial.** The rule `PartnerKind` already stated
+  is « vocabulary for a role the module refuses to operate is a value that can
+  be stored and never honoured ». Applied honestly, that is a question about
+  OPERATION, not about payment:
+  - an **aggregator holds an offer, ships a batch and is settled on
+    `purchase_price`** like any supplier. Its commission is deferred; its
+    supplying is not. And it is the second kind after `reseller` that must name
+    a producer it is not — the whole subject of ADR-291;
+  - a **`referrer` holds no offer and has no public page.** Introducing
+    partners is its entire function and a fixed bonus its entire remuneration,
+    so the value would have no reader anywhere in the module;
+  - an **`exhibitor` and an `operator` attach to a sales point**, and
+    `ts_sales_point` has no operator column. They wait for F4.
+- **Alternatives rejected.** (a) Add all four as the brief asked — three would
+  be storable and unhonoured, which is the defect the rule exists to prevent,
+  and the brief wrote that line assuming F2…F4 would follow. (b) Add none and
+  keep five — an aggregator would then supply under `unspecified` or, worse,
+  under a producing kind, and the page would call a middleman the maker. That is
+  precisely what wave A was for.
+- **Consequences.** `all()` is six. `producing()` is unchanged at three.
+  `intermediary()` is new and holds two. A test asserts
+  `producing ∪ intermediary ∪ {unspecified} == all()`, so **a kind added next
+  year lands in neither list and the suite fails** — the classification cannot
+  be skipped. Test 901 was updated rather than deleted: it had pinned « five
+  kinds » and « no vocabulary for aggregator », and the reason for the change is
+  recorded in the test itself. The label « Partenaire agrégateur » shipped with
+  its FR and AR translations in the same commit.
+
+### ADR-291 — A partner that declares it does not make the goods must name who does
+
+- **Date.** 2026-09-27 (WAVE F / F1). **Status.** **accepted.**
+- **Context.** Three sentences from TWIZA's own partner text. The reseller
+  owes: « identifier le véritable producteur » and « ne pas présenter comme
+  artisanale une production qui ne l'est pas ». TWIZA owes, on the same row:
+  « ne pas attribuer au Revendeur la qualité de producteur lorsqu'il ne l'est
+  pas ». Wave A answered the third — a reseller's page no longer reads
+  « Coopérative partenaire » — and answered neither of the first two. **A
+  neutral label is not a producer's name.**
+- **Decision.** Two rules, both enforced, both stored in
+  `ts_partner_kind_rule` with an `enforcement` dial, both seeded at `block`:
+  1. **`requires_actual_producer`** — an offer from a kind in
+     `PartnerKind::intermediary()` cannot reach `status = approved` until
+     `actual_producer_name` or `actual_producer_partner_id` is set.
+  2. **`forbids_unbacked_maker_claim`** — a badge whose catalogue row carries
+     `asserts_maker = 1` cannot be **attested** for a product unless a maker is
+     on record. No attestation means no publication, so the claim never shows.
+- **Why the scope is `intermediary()` and not `!makesWhatItSells()`.** The
+  negation reads better and is **wrong by 297 offers.** `UNSPECIFIED` also
+  makes nothing as far as the table knows — because **nobody has asked**, and 74
+  partners holding 297 offers sit there (measured 2026-09-27). Demanding a
+  producer's name from them would answer an unknown with an accusation. A
+  reseller and an aggregator are different: each is a POSITIVE declaration that
+  somebody else made the goods, and that declaration is what creates the duty.
+- **Why only `approved`.** Draft, pending review, suspended and archived all
+  say « this is not on sale ». Gating an archive would trap the exact rows an
+  employee is trying to take down.
+- **Why it is a disclosure rule and not a detection rule.** Nothing inspects a
+  product, a photo or a price to guess whether something was really handmade. It
+  cannot, and code pretending to would be a worse lie than the one it replaces.
+  **An undeclared maker is not proof of fraud; it is a page TWIZA is not
+  entitled to put a maker's word on.**
+- **Why the declaration is governance-only.** Both columns are listed in
+  `ProfileFieldPolicy::governanceFields()` explicitly, not left to the
+  fail-closed default. A declaration its own declarer could write is a
+  self-certification, and the whole value of the column is that it backs a
+  sentence the SHOP prints.
+- **Why a table rather than constants.** Both rules ship at `block`, so
+  constants would behave identically today. What a constant cannot do is arrive
+  as `warn`: the next rule will land on data that already fails it, and easing
+  it in must be a decision somebody takes in a screen rather than a release
+  somebody ships. A **missing row answers `block`** — fail closed — so a seed
+  that failed refuses the first approval instead of quietly publishing an
+  unbacked claim.
+- **Measured before it was seeded, which is why `block` was safe.** One
+  reseller (Changuiti Market, CM-0123) with five approved offers; no aggregator
+  yet; « Fait main » is the only maker-asserting badge, it became a CLAIM in
+  1.39.0, it carries 40 assignments, and **both attestations in the table are
+  withdrawn** — so zero are published. Both rules therefore refuse only what
+  comes next, and nothing on the storefront changed.
+- **Consequences.** Schema 40: `ts_partner_kind_rule`,
+  `ts_cooperative.actual_producer_name`, `.actual_producer_partner_id`,
+  `ts_badge.asserts_maker`. One gate class, `ProducerDisclosureGate`, asked by
+  **both** offer write paths and by `BadgeAttestationService::refuseApproval()`
+  — a copy of the rule in each would be a copy somebody forgets, the lesson
+  `BadgePublication` records. **32 of the 40 « Fait main » assignments sit on
+  products with no active offer at all** (safran, dattes, cumin, henné,
+  couscous) and are refused attestation by the null branch; they overlap the 19
+  implausible rows already ⛔ with the owner from A5b. Fifteen mutations were
+  run against the guards.
+
+### ADR-292…299 — reserved for the deferred commission model
+
+- **Date.** 2026-09-27. **Status.** **proposed, not accepted.**
+- `docs/PARTNER_PROFILES_DESIGN.md` §10 proposes eight decisions for the
+  commission engine. The owner deferred that engine, so the numbers are
+  **reserved and unused** rather than renumbered: a design document already
+  circulated should not have its citations shift underneath it, and this
+  project has already been bitten once by a wrong ADR citation propagating into
+  a brief (see the correction note below).
+- Nothing in F1 depends on any of them. §3 of `SSP_BOUNDARIES.md` is unchanged
+  and still frozen: no commission column exists in any owned table, and test
+  979 asserts that F1's own files contain no commission, accrual, rate or
+  bcmath arithmetic at all.
+
 ### Correction — two ADR numbers this project has been citing wrongly
 
 - **Date.** 2026-09-26. **Status.** **correction of record, no decision changed.**

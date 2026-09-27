@@ -182,6 +182,11 @@ class SchemaInstaller
         'ts_badge_lang',
         'ts_badge_assignment',
         'ts_badge_attestation',
+        /* v40 — the truth rules: TWIZA decided that a partner declaring it
+           does not make what it supplies must name who does. Which rule, at
+           what strength, from when. An uninstall must not erase the record
+           that a refusal had a reason. */
+        'ts_partner_kind_rule',
     ];
 
     /**
@@ -337,6 +342,11 @@ class SchemaInstaller
         'ts_badge_lang',
         'ts_badge_assignment',
         'ts_badge_attestation',
+        /* v40 — the truth rules: TWIZA decided that a partner declaring it
+           does not make what it supplies must name who does. Which rule, at
+           what strength, from when. An uninstall must not erase the record
+           that a refusal had a reason. */
+        'ts_partner_kind_rule',
     ];
 
     /**
@@ -589,6 +599,11 @@ class SchemaInstaller
             'ts_badge_lang',
             'ts_badge_assignment',
             'ts_badge_attestation',
+        ],
+
+        /* The two truth rules and the dial that says how hard each bites. */
+        '40' => [
+            'ts_partner_kind_rule',
         ],
     ];
 

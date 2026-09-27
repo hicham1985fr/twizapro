@@ -115,6 +115,21 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_cooperative` (
   `legal_name` VARCHAR(255) NOT NULL,
   `partner_kind` VARCHAR(24) NOT NULL DEFAULT 'unspecified',
   `display_name_fallback` VARCHAR(255) NOT NULL DEFAULT '',
+
+  /* ── Who actually made the goods, when this partner did not ──
+
+     Written by TWIZA, never by the partner: `ProfileFieldPolicy` lists both
+     under `governanceFields()`, because a declaration that the declarer can
+     write itself is a self-certification, and the whole point of the column
+     is that it backs something the SHOP says on a page.
+
+     Either form answers the question. The id points at a partner already in
+     the directory; the name is for a workshop that is not, and demanding a
+     row for one would push an employee into inventing a partner. Both empty
+     means nobody has said — which is what blocks the offer and the claim
+     (ADR-291, `ProducerDisclosure`). */
+  `actual_producer_name` VARCHAR(255) NOT NULL DEFAULT '',
+  `actual_producer_partner_id` INT UNSIGNED NULL DEFAULT NULL,
   `registration_number` VARCHAR(64) NULL DEFAULT NULL,
   `tax_identifier` VARCHAR(64) NULL DEFAULT NULL,
   `ice` VARCHAR(32) NULL DEFAULT NULL,
@@ -3381,6 +3396,19 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge` (
      is a decision rather than a value. */
   `semantics` VARCHAR(16) NOT NULL DEFAULT 'descriptive',
 
+  /* ── Does this badge say WHO MADE the object? ──
+
+     `semantics` already says whether a badge is a description or a claim.
+     This says something narrower and independent: that the assertion is about
+     AUTHORSHIP. « Fait main » is one; « Certifié BIO » is a claim too, and is
+     not — a certificate says how something was produced, not by whom.
+
+     It is a column rather than a list of codes in PHP because the meaning of
+     a badge lives in this catalogue, beside its tone and its icon, and a rule
+     keyed on a hardcoded code would silently miss the second handmade badge
+     somebody creates. */
+  `asserts_maker` TINYINT(1) UNSIGNED NOT NULL DEFAULT 0,
+
   /* ── How it looks ──
      A palette KEY, not a colour: a hex in the database is a hex nobody can
      re-theme, and a contrast nobody can audit. The theme maps the key. */
@@ -3487,4 +3515,43 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ts_badge_attestation` (
   UNIQUE KEY `uq_ts_badge_attestation_live` (`live_assignment_key`),
   KEY `idx_ts_badge_attestation_assignment` (`id_ts_badge_assignment`),
   KEY `idx_ts_badge_attestation_expiry` (`expires_at`)
+) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;
+
+/* ── The truth rules, and how hard each one bites ──
+
+   Two rules ship here, both `block`, both about the same sentence: the shop
+   must not present a middleman as the maker. They live in a table and not in
+   a constant for one reason — the NEXT rule will land on data that already
+   fails it, and easing it in through `warn` has to be a decision somebody
+   takes in a screen rather than a release somebody ships.
+
+   `partner_kind = ''` means « whatever the partner is, or when there is none ».
+   The producer-disclosure rule is per kind; the maker-claim rule is global,
+   because a product with no supplier at all has no kind to key on and is
+   exactly the case that must be refused.
+
+   A MISSING ROW IS NOT PERMISSION. `PartnerKindRuleRepository` answers `block`
+   when it finds nothing, so a seed that failed refuses the first approval
+   instead of quietly publishing an unbacked claim. */
+CREATE TABLE IF NOT EXISTS `PREFIX_ts_partner_kind_rule` (
+  `id_ts_partner_kind_rule` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+  /* A value from `PartnerKind::all()`, or '' for « any ». */
+  `partner_kind` VARCHAR(24) NOT NULL DEFAULT '',
+
+  /* A value from `ProducerDisclosure::rules()`. */
+  `rule_code` VARCHAR(48) NOT NULL,
+
+  /* block · warn · record — `ProducerDisclosure::enforcements()`. */
+  `enforcement` VARCHAR(16) NOT NULL DEFAULT 'block',
+
+  `policy_version` VARCHAR(32) NOT NULL DEFAULT '',
+  `note_internal` VARCHAR(255) NOT NULL DEFAULT '',
+  `active` TINYINT(1) UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+
+  PRIMARY KEY (`id_ts_partner_kind_rule`),
+  UNIQUE KEY `uq_ts_partner_kind_rule` (`rule_code`, `partner_kind`),
+  KEY `idx_ts_partner_kind_rule_lookup` (`rule_code`, `active`)
 ) ENGINE=ENGINE_TYPE DEFAULT CHARSET=utf8mb4;

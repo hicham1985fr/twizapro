@@ -9389,6 +9389,10 @@
         <source>Association partenaire</source>
         <target>Association partenaire</target>
       </trans-unit>
+      <trans-unit id="54d784fcfac0edc527fbf5d19179fae78e52f29f" resname="Partenaire agrégateur">
+        <source>Partenaire agrégateur</source>
+        <target>Partenaire agrégateur</target>
+      </trans-unit>
       <trans-unit id="eba30adb29b514fa7657453206397a058c340a73" resname="Partenaire distributeur">
         <source>Partenaire distributeur</source>
         <target>Partenaire distributeur</target>

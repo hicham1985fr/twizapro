@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 namespace Twiza\Solidarity\Application\Badge;
 
+use Twiza\Solidarity\Application\Offer\ProducerDisclosureGate;
 use Twiza\Solidarity\Domain\Badge\BadgeSemantics;
 use Twiza\Solidarity\Infrastructure\Persistence\BadgeRepository;
 
@@ -83,6 +84,17 @@ final class BadgeAttestationService
 
         if ($this->repository->liveAttestationFor($idAssignment) !== null) {
             return 'This one is already verified. Withdraw that first.';
+        }
+
+        /* F1 — a badge that says WHO MADE the object needs a maker on
+           record. Placed here rather than in the screen because an
+           attestation is the only thing that makes a claim visible, so
+           this is the one door (ADR-291). */
+        $unbacked = (new ProducerDisclosureGate())->refuseMakerClaim(
+            $badge, (string) $assignment['entity_type'], (int) $assignment['entity_id']);
+
+        if ($unbacked !== '') {
+            return $unbacked;
         }
 
         if ($expiresAt !== null && $expiresAt !== ''

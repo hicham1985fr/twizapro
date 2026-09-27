@@ -35482,15 +35482,35 @@ function (TestRunner $r) {
     /* ── the vocabulary ── */
     $r->assertSame('unspecified', $kind::UNSPECIFIED, 'the honest starting value is named');
     $r->assert($kind::isValid($kind::UNSPECIFIED), 'and it is a declared value');
-    $r->assertSame(5, count($kind::all()), 'five kinds — not one per business role');
+    $r->assertSame(6, count($kind::all()), 'six kinds — not one per business role');
 
-    /* Vocabulary for a role the module refuses to operate would be a value
-       that can be stored and never honoured. §3 of SSP_BOUNDARIES excludes
-       commission; SSP-2 forbids facing the buyer. */
-    foreach (['referrer', 'aggregator', 'exhibitor', 'operator_partner'] as $absent) {
+    /* ── WHY SIX AND NOT SEVEN OR FOUR (wave F1, 2026-09-27) ──
+
+       This assertion read `5` and listed `aggregator` among the roles with NO
+       vocabulary, on the grounds that all four commission roles were excluded.
+       The owner deferred the commission model (« ليس الآن »), so §3 of
+       SSP_BOUNDARIES is still frozen and nothing is paid a commission — and
+       `aggregator` was still admitted, because the rule this test enforces is
+       not « is it paid a commission » but « can the module operate it ».
+
+       An aggregator holds an offer, ships a batch and is settled on
+       `purchase_price` like any supplier. Its commission is deferred; its
+       SUPPLYING is not, and it is the second kind after `reseller` that must
+       name a producer it is not (test 979).
+
+       THE OTHER THREE ARE STILL ABSENT, and for reasons of their own: a
+       `referrer` holds no offer and has no public page, so the value would
+       have no reader; an `exhibitor` and an `operator` attach to a SALES POINT
+       and `ts_sales_point` has no operator column yet. */
+    foreach (['referrer', 'exhibitor', 'operator_partner', 'operator'] as $absent) {
         $r->assert(!$kind::isValid($absent),
-            'no vocabulary for the commission role "' . $absent . '"');
+            'no vocabulary for the role "' . $absent . '", which nothing here can operate');
     }
+
+    $r->assert($kind::isValid('aggregator'),
+        'but the aggregator has vocabulary, because it supplies and that is operable today');
+    $r->assert(!$kind::makesWhatItSells('aggregator'),
+        'and it makes nothing — which is the only reason it needed a value of its own');
 
     /* ── the neutral label is the fallback for everything unknown ── */
     $r->assertSame('Partenaire TWIZA', $kind::label($kind::UNSPECIFIED),
@@ -43180,8 +43200,25 @@ $r->test('968. T09 is refused in writing, and the refusal is wired to the code t
         'the module declares a version');
     $r->assert(version_compare($v[1], '1.38.0', '>='),
         'and it is at least 1.38.0, the release that removed the filter');
-    $r->assert(strpos($main, "SCHEMA_VERSION = '39'") !== false,
-        'and the schema version did not move, because no structure changed');
+    /* ── THE SAME MISTAKE THE COMMENT ABOVE WARNS ABOUT (fixed wave F1) ──
+
+       This read `SCHEMA_VERSION = '39'` to say « 1.38.0 changed no structure ».
+       It pinned a GLOBAL value to make a statement about ONE migration, so
+       schema 40 — added by F1 for an unrelated reason — broke a guard over
+       correct code. Exactly the trap the French note four lines up describes
+       for the module version.
+
+       The claim is now asserted where it is actually true: in the migration
+       that makes it, and in the absence of any DDL there. */
+    $m38 = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.38.0.php');
+
+    $r->assert(strpos($m38, 'NO SCHEMA CHANGE') !== false,
+        'and 1.38.0 itself states that it changed no structure');
+
+    foreach (['CREATE TABLE', 'ALTER TABLE', 'DROP TABLE', 'ADD COLUMN'] as $ddl) {
+        $r->assert(stripos($m38, $ddl) === false,
+            'which the file backs up: no ' . $ddl . ' anywhere in it');
+    }
 });
 
 $r->test('969. A badge that guarantees something is a claim, and the migration can only tighten', function (TestRunner $r) use ($moduleDir) {
@@ -43902,4 +43939,211 @@ $r->test('978. A translation reaches the catalogue only when a human approved it
 
     $r->assertSame([], $promoters, 'no script writes « approved » — only a human does');
 });
+$r->test('979. A middleman is not a maker, and the shop now refuses to say otherwise', function (TestRunner $r) use ($moduleDir) {
+    /* WAVE F1. The owner deferred the commission model on 2026-09-27, so F2…F5
+       stay on paper and this is what F could still deliver: not money, but the
+       sentences the shop is entitled to print.
+
+       `Profils Twiza.xlsx` binds a reseller to « identifier le véritable
+       producteur » and to « ne pas présenter comme artisanale une production
+       qui ne l'est pas », and binds TWIZA to « ne pas attribuer au Revendeur la
+       qualité de producteur lorsqu'il ne l'est pas ». Wave A answered the third
+       — a reseller's page no longer says « Coopérative partenaire ». A neutral
+       label is not a producer's name, and these two rules are the other two. */
+
+    $kind = \Twiza\Solidarity\Domain\Cooperative\PartnerKind::class;
+    $rule = \Twiza\Solidarity\Domain\Cooperative\ProducerDisclosure::class;
+
+    /* ── the vocabulary gained exactly one value ── */
+    $r->assert(in_array('aggregator', $kind::all(), true), 'partner_kind knows the aggregator');
+    $r->assert(!$kind::makesWhatItSells('aggregator'),
+        'and an aggregator does not make what it supplies — the reason it is here');
+    $r->assert($kind::label('aggregator') !== $kind::label('unspecified'),
+        'it gets a label of its own rather than falling back to the neutral one');
+
+    /* The three roles that were NOT added. Adding vocabulary for a role the
+       module refuses to operate is a value that can be stored and never
+       honoured — `PartnerKind`'s own rule, applied to itself. */
+    foreach (['referrer', 'exhibitor', 'operator'] as $deferred) {
+        $r->assert(!in_array($deferred, $kind::all(), true),
+            $deferred . ' waits for the phase that gives it something to do');
+    }
+
+    /* ── THE PARTITION. This is the test that survives the next kind ──
+       A kind added next year lands in neither list and this fails, which is
+       the whole point: `ProducerDisclosure` derives its scope from
+       `intermediary()`, so an unclassified kind would silently owe nothing. */
+    $classified = array_merge($kind::producing(), $kind::intermediary(), [$kind::UNSPECIFIED]);
+    $r->assertSame([], array_values(array_diff($kind::all(), $classified)),
+        'every kind is either producing, an intermediary, or explicitly unspecified');
+    $r->assertSame([], array_values(array_intersect($kind::producing(), $kind::intermediary())),
+        'and none is both');
+
+    /* ── the scope: a declaration, never an unknown ──
+       `!makesWhatItSells()` reads better and is wrong by 297 offers: it sweeps
+       in UNSPECIFIED, where 74 partners sit because nobody asked them what they
+       are (measured 2026-09-27). */
+    $r->assertSame($kind::intermediary(), $rule::kindsRequiringDeclaration(),
+        'only a POSITIVE declaration of not-making creates the duty');
+    $r->assert(!$rule::requiresDeclaration($kind::UNSPECIFIED),
+        'an unspecified partner is never asked — 297 offers ride on this line');
+    $r->assert(!$rule::requiresDeclaration('production_unit'), 'nor is a production unit');
+    $r->assert($rule::requiresDeclaration('reseller'), 'a reseller is');
+    $r->assert($rule::requiresDeclaration('aggregator'), 'and so is an aggregator');
+
+    /* ── what counts as having said ── */
+    $r->assert(!$rule::hasDeclaration(['actual_producer_name' => '', 'actual_producer_partner_id' => 0]),
+        'both empty is nobody having said');
+    $r->assert(!$rule::hasDeclaration(['actual_producer_name' => '   ']),
+        'and whitespace is not an answer');
+    $r->assert($rule::hasDeclaration(['actual_producer_name' => 'Coopérative Tifawin']),
+        'a name in words counts — a workshop outside the directory is still an answer');
+    $r->assert($rule::hasDeclaration(['actual_producer_name' => '', 'actual_producer_partner_id' => 303]),
+        'and so does a partner id on its own');
+
+    /* ── rule 1: the offer ── */
+    $silent = ['partner_kind' => 'reseller', 'actual_producer_name' => '',
+        'actual_producer_partner_id' => null];
+    $spoken = ['partner_kind' => 'reseller', 'actual_producer_name' => 'Coopérative Tifawin'];
+
+    $r->assert($rule::offerConcern($silent) !== '', 'a silent reseller has a concern against it');
+    $r->assertSame('', $rule::offerConcern($spoken), 'and a declared one does not');
+    $r->assertSame('', $rule::offerConcern(['partner_kind' => 'production_unit']),
+        'a maker is never asked who made it');
+    $r->assertSame('', $rule::offerConcern(['partner_kind' => 'unspecified']),
+        'and neither is an unknown');
+
+    /* THE DIAL. Same facts, three strengths, and only `block` refuses. */
+    $r->assert($rule::refuseOfferApproval($silent, $rule::ENFORCEMENT_BLOCK) !== '',
+        'block refuses');
+    $r->assertSame('', $rule::refuseOfferApproval($silent, $rule::ENFORCEMENT_WARN),
+        'warn does not refuse — it is the ramp for the rule that lands on dirty data');
+    $r->assertSame('', $rule::refuseOfferApproval($silent, $rule::ENFORCEMENT_RECORD),
+        'and record is silent');
+    $r->assert($rule::offerConcern($silent) !== '',
+        'but the concern is still stateable under warn — one sentence, two readers');
+
+    /* ── rule 2: the maker claim ──
+       NULL is the common case and it is a refusal: 32 of the 40 « Fait main »
+       assignments sit on products with no active offer at all. */
+    $r->assert($rule::makerClaimConcern(null) !== '',
+        'a maker claim with no supplier anywhere has nobody standing behind it');
+    $r->assert($rule::makerClaimConcern([]) !== '', 'and an empty row is the same thing');
+    $r->assert($rule::makerClaimConcern($silent) !== '', 'a silent reseller cannot back it either');
+    $r->assertSame('', $rule::makerClaimConcern($spoken), 'a declared one can');
+    $r->assertSame('', $rule::makerClaimConcern(['partner_kind' => 'artisan']),
+        'and an artisan is the answer to the question');
+    $r->assertSame('', $rule::refuseMakerClaim(null, $rule::ENFORCEMENT_WARN),
+        'the dial governs this rule too');
+
+    /* ── the vocabularies are closed ── */
+    $r->assert(!$rule::isValidRule('no_such_rule'), 'an unknown rule code is not a rule');
+    $r->assert(!$rule::isValidEnforcement('maybe'), 'and an unknown strength is not a strength');
+    $r->assertSame(2, count($rule::rules()), 'two rules ship, and no more');
+
+    /* ── ONE GATE, TWO DOORS ──
+       An offer reaches `approved` down two paths in the offers screen: the form
+       save, which writes `status` among sixteen other fields, and the status
+       action. A copy of the rule in each is a copy somebody forgets. */
+    $controller = (string) file_get_contents(
+        $moduleDir . '/controllers/admin/AdminTsCooperativeOffersController.php');
+
+    $r->assertSame(2, substr_count($controller, 'refuseOfferStatus('),
+        'both write paths ask the gate — the save AND the status action');
+    $r->assert(strpos($controller, 'use Twiza\Solidarity\Application\Offer\ProducerDisclosureGate;') !== false,
+        'and they ask the one class, not a local copy of the rule');
+
+    $gate = (string) file_get_contents($moduleDir . '/src/Application/Offer/ProducerDisclosureGate.php');
+
+    /* Only `approved` is gated. Refusing to ARCHIVE an offer because its
+       producer is unnamed would trap the exact rows an employee is taking down. */
+    $r->assert(strpos($gate, "\$targetStatus !== OfferStatus::APPROVED") !== false,
+        'and only approval is gated — a takedown is never blocked by this rule');
+
+    /* The supplier ordering asks the rule's real question. « Undeclared first »
+       would sort a production_unit to the top, since its column is empty too,
+       and answer '' for a product a silent reseller also supplies. */
+    $r->assert(strpos($gate, 'PartnerKind::intermediary()') !== false,
+        'the multi-supplier ordering surfaces an intermediary that is silent, not merely an empty column');
+
+    $attestation = (string) file_get_contents(
+        $moduleDir . '/src/Application/Badge/BadgeAttestationService.php');
+    /* Mutation 8 survived the first version of this guard, which only asked
+       whether the CALL was present: `$unbacked = ''; $ignored = (new Gate)->...`
+       keeps the call and throws the answer away. The guard now follows the
+       value from the call to the refusal. */
+    $r->assert(preg_match(
+        '~\$unbacked = \(new ProducerDisclosureGate\(\)\)->refuseMakerClaim\(~', $attestation) === 1,
+        'and an attestation — the only thing that makes a claim visible — asks it too');
+    $r->assert(preg_match('~if \(\$unbacked[^)]*\)[^}]*return \$unbacked;~s', $attestation) === 1,
+        'and the answer is returned as the refusal, not merely computed');
+
+    /* ── the dial fails CLOSED, and closed here means block ── */
+    $repo = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Persistence/PartnerKindRuleRepository.php');
+    $r->assertSame(3, substr_count($repo, 'ENFORCEMENT_BLOCK'),
+        'a missing row, an unknown rule and an unrecognised value all answer block');
+    $r->assert(preg_match('~ORDER BY `partner_kind` = .{0,6} ASC~', $repo) === 1,
+        'the exact kind beats the wildcard, in one query rather than two');
+
+    /* ── the declaration is TWIZA's to make ──
+       A declaration its own declarer can write is a self-certification, and the
+       whole value of the column is that it backs what the SHOP prints. */
+    $policy = \Twiza\Solidarity\Domain\Capability\ProfileFieldPolicy::class;
+
+    /* Mutation 11 survived the first version of this guard, and the mutation
+       was not even a defect: `classOf()` FAILS CLOSED to governance, so
+       deleting the two names from the list leaves them governance anyway.
+       What is actually worth guarding is that they are listed EXPLICITLY —
+       so that moving them out of governance has to be a deliberate edit
+       rather than a deletion nobody notices. */
+    $policySource = (string) file_get_contents(
+        $moduleDir . '/src/Domain/Capability/ProfileFieldPolicy.php');
+
+    foreach (['actual_producer_name', 'actual_producer_partner_id'] as $column) {
+        $r->assertSame($policy::GOVERNANCE, $policy::classOf($column),
+            $column . ' is governance — never self-service, never even proposable');
+        $r->assert(!$policy::isSelfService($column), 'and no cooperative writer reaches it');
+        $r->assert(strpos($policySource, "'" . $column . "'") !== false,
+            $column . ' is NAMED in governanceFields(), not left to the fail-closed default');
+    }
+
+    /* ── the table is registered everywhere an uninstall looks ── */
+    $installer = (string) file_get_contents(
+        $moduleDir . '/src/Infrastructure/Installation/SchemaInstaller.php');
+    $r->assertSame(3, substr_count($installer, "'ts_partner_kind_rule'"),
+        'owned, business, and mapped to schema 40 — three lists, three entries');
+    $r->assert(strpos($installer, "'40' => [") !== false,
+        'so a failed upgrade rolls back exactly what 40 created');
+
+    /* ── the migration ── */
+    $migration = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.42.0.php');
+
+    $r->assert(strpos($migration, '], false);') !== false,
+        'the seed passes $null_values = false — `true` turns the empty KIND_ANY into NULL');
+    $r->assert(strpos($migration, 'SHOW TABLES LIKE') !== false
+        && strpos($migration, 'is absent after creation') !== false,
+        'and it looks, because CREATE TABLE IF NOT EXISTS returns true for a statement the engine declined');
+    $r->assert(strpos($migration, 'is absent after ALTER') !== false,
+        'the same for every column it adds');
+    $r->assert(preg_match('~UPDATE[^;]*asserts_maker. = 1[^;]*`semantics`~s', $migration) === 1,
+        'asserts_maker is only set on a CLAIM — a descriptive badge would publish with the rule never consulted');
+    $r->assert(strpos($migration, 'rule(s) present') !== false,
+        'and the seed is read back, because a missing rule answers block and would look exactly like success');
+
+    /* No commission table, no amount column, no rate. §3 of SSP_BOUNDARIES is
+       still frozen and this wave did not quietly thaw it. */
+    $paths = [$gate, $repo, $migration,
+        (string) file_get_contents($moduleDir . '/src/Domain/Cooperative/ProducerDisclosure.php')];
+
+    foreach ($paths as $body) {
+        $code = strip_php_comments($body);
+
+        foreach (['commission', 'accrual', 'rate_percent', 'bcmul', 'bcdiv'] as $money) {
+            $r->assert(stripos($code, $money) === false,
+                'F1 introduces no money: ' . $money);
+        }
+    }
+});
+
 exit($r->summary());

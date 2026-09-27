@@ -22,7 +22,7 @@
  * "not stated" and the honest page label is the neutral one. A kind is a
  * declaration, and a declaration has to come from somebody.
  *
- * WHY ONLY FOUR SUPPLYING KINDS
+ * WHY ONLY FIVE SUPPLYING KINDS
  *
  * The business model recognises seven partner roles. Four of them — référenceur,
  * agrégateur, vendeur exposant, exploitant — are paid by COMMISSION, which
@@ -31,6 +31,29 @@
  * the module refuses to operate would be a value that can be stored and never
  * honoured. Only kinds that can legitimately hold an offer, a batch and a
  * settlement statement are listed here.
+ *
+ * ONE OF THE FOUR WAS ADMITTED, AND THE RULE ABOVE IS WHY THE OTHER THREE WERE NOT
+ *
+ * The owner deferred the commission model on 2026-09-27 (« ليس الآن »), so §3
+ * stands and nothing here is paid a commission. `aggregator` was still added,
+ * because the paragraph above states a test and it passes: an aggregator holds
+ * an offer, ships a batch and is settled on `purchase_price` like any supplier.
+ * Its commission is deferred; its SUPPLYING is not, and a middleman supplying
+ * today under a label that calls it the maker is the defect wave A existed to
+ * remove.
+ *
+ * `referrer`, `exhibitor` and `operator` fail that same test, each for a reason
+ * of its own and none of them merely financial:
+ *
+ *   · a `referrer` holds no offer and has no public page — introducing partners
+ *     is its whole function, and a fixed bonus is its whole remuneration, so
+ *     the value would have no reader anywhere in the module;
+ *   · an `exhibitor` and an `operator` are attached to a SALES POINT rather than
+ *     to an offer, and `ts_sales_point` has no operator column yet.
+ *
+ * So they wait for the phase that gives them something to do, and the argument
+ * for their absence is the same one that kept all four out until today.
+ * See `docs/PARTNER_PROFILES_DESIGN.md` §5.
  *
  * @license Proprietary
  */
@@ -62,6 +85,23 @@ final class PartnerKind
      */
     public const RESELLER = 'reseller';
 
+    /**
+     * Agrégateur de production — supplies in the name of producers it does not
+     * own, and does not make anything itself.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  IT ANSWERS FALSE TO `makesWhatItSells()`, AND THAT IS THE POINT.   │
+     * │                                                                    │
+     * │  An aggregator is a middleman with a network. TWIZA's own partner   │
+     * │  text binds it to « confirmer l'identité du producteur retenu » and │
+     * │  to « ne pas… substituer un producteur sans validation » — two       │
+     * │  clauses that only mean something if the producer is NAMED. So it    │
+     * │  carries the same disclosure duty as a reseller, and for the same    │
+     * │  reason: the page must not call a middleman the maker.              │
+     * └────────────────────────────────────────────────────────────────────┘
+     */
+    public const AGGREGATOR = 'aggregator';
+
     /** @return string[] */
     public static function all(): array
     {
@@ -71,6 +111,7 @@ final class PartnerKind
             self::ARTISAN,
             self::ASSOCIATION,
             self::RESELLER,
+            self::AGGREGATOR,
         ];
     }
 
@@ -96,6 +137,38 @@ final class PartnerKind
     }
 
     /**
+     * The kinds that DECLARE they do not make what they supply.
+     *
+     * ┌────────────────────────────────────────────────────────────────────┐
+     * │  THIS IS NOT « NOT producing() », AND THE DIFFERENCE IS 297 OFFERS. │
+     * │                                                                    │
+     * │  `UNSPECIFIED` also makes nothing as far as this table knows — but  │
+     * │  it makes nothing because NOBODY HAS SAID, and 74 partners holding  │
+     * │  297 offers sit on it (measured 2026-09-27). Demanding a producer's │
+     * │  name from them would answer an unknown with an accusation.        │
+     * │                                                                    │
+     * │  A reseller and an aggregator are different: each is a POSITIVE     │
+     * │  declaration that somebody else made the goods, and that            │
+     * │  declaration is what creates the duty to say who.                   │
+     * │                                                                    │
+     * │  So `all()` is `producing()` + `intermediary()` + UNSPECIFIED, and  │
+     * │  a test asserts exactly that — a kind added next year lands in      │
+     * │  neither list and the test fails, which is the point.               │
+     * └────────────────────────────────────────────────────────────────────┘
+     *
+     * @return string[]
+     */
+    public static function intermediary(): array
+    {
+        return [self::RESELLER, self::AGGREGATOR];
+    }
+
+    public static function suppliesWhatOthersMake(?string $value): bool
+    {
+        return $value !== null && in_array($value, self::intermediary(), true);
+    }
+
+    /**
      * The eyebrow printed above the partner's name on its public page.
      *
      * French, because the front templates are French-sourced and Arabic comes
@@ -112,6 +185,7 @@ final class PartnerKind
             self::ARTISAN => 'Artisan partenaire',
             self::ASSOCIATION => 'Association partenaire',
             self::RESELLER => 'Partenaire distributeur',
+            self::AGGREGATOR => 'Partenaire agrégateur',
         ];
     }
 

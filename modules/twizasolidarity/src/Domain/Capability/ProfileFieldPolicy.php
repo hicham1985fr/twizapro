@@ -79,7 +79,13 @@ final class ProfileFieldPolicy
             /* No resolver exists and none is fabricated here (ADR-225's
                sibling): coordinates stay TWIZA's until something can fill
                them honestly. */
-            'latitude', 'longitude'];
+            'latitude', 'longitude',
+            /* A declaration the declarer could write itself would be a
+               self-certification, and the whole value of these two columns is
+               that they back a sentence the SHOP prints. Listed explicitly
+               rather than left to the fail-closed default, so that removing
+               them from governance has to be a deliberate edit (ADR-291). */
+            'actual_producer_name', 'actual_producer_partner_id'];
     }
 
     /** @return string[] */

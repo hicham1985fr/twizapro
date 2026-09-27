@@ -16,6 +16,7 @@ use Twiza\Solidarity\Application\Offer\CooperativeStateCascade;
 use Twiza\Solidarity\Domain\Fulfillment\FulfilmentExecutionMode;
 use Twiza\Solidarity\Domain\Offer\CapacityPeriod;
 use Twiza\Solidarity\Domain\Offer\OfferEligibility;
+use Twiza\Solidarity\Application\Offer\ProducerDisclosureGate;
 use Twiza\Solidarity\Domain\Offer\OfferStatus;
 use Twiza\Solidarity\Domain\Offer\OfferValidator;
 use Twiza\Solidarity\Domain\Offer\SupplyMode;
@@ -317,6 +318,18 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
             return;
         }
 
+        /* F1 — the same gate as the status action, because the form
+           writes `status` among sixteen other fields and would otherwise
+           be the way around it (ADR-291). */
+        $why = (new ProducerDisclosureGate())->refuseOfferStatus(
+            (int) $data['id_ts_cooperative'], (string) $data['status']);
+
+        if ($why !== '') {
+            $this->errors[] = $why;
+
+            return;
+        }
+
         $employeeId = (int) ($this->context->employee->id ?? 0);
         $reason = trim((string) Tools::getValue('price_change_reason'));
 
@@ -346,6 +359,18 @@ class AdminTsCooperativeOffersController extends ModuleAdminController
 
         if (!OfferStatus::canTransition((string) $offer['status'], $status)) {
             $this->errors[] = $this->module->t('This status change is not permitted from the current status.');
+
+            return;
+        }
+
+        /* F1 — a middleman is not a maker. Approving is the moment the
+           shop starts saying things about these goods, so it is the moment
+           somebody has to have said who made them (ADR-291). */
+        $why = (new ProducerDisclosureGate())->refuseOfferStatus(
+            (int) $offer['id_ts_cooperative'], $status);
+
+        if ($why !== '') {
+            $this->errors[] = $why;
 
             return;
         }
