@@ -117,7 +117,7 @@
     'stats'=>[
       ['n'=>'+30','l'=>'مناطق مثمَّنة','s'=>'في كل أنحاء المغرب','img'=>"`$img`hero-souk.jpg"],
       ['n'=>'+5 000','l'=>'حرفيّون مواكَبون','s'=>'بشغفٍ والتزام','img'=>"`$img`market-woman.jpg"],
-      ['n'=>'+800','l'=>'تعاونيات شريكة','s'=>'نساءٌ ورجالٌ ملتزمون','img'=>"`$img`zarbia-hall.jpg"],
+      ['n'=>'+800','l'=>'شركاء','s'=>'نساءٌ ورجالٌ ملتزمون','img'=>"`$img`zarbia-hall.jpg"],
       ['n'=>'+20 000','l'=>'منتجات مُدرَجة','s'=>'أصيلة وذات جودة','img'=>"`$img`ceramic.jpg"]
     ],
 
@@ -142,7 +142,7 @@
     'sol_change_h'=>'ما الذي يتغيّر',
     'sol_change'=>[
       ['ic'=>'users','t'=>'مزيد من الإنصاف','d'=>'لكلٍّ فرصته في البيع والتقدّم.'],
-      ['ic'=>'chart','t'=>'مزيد من الدخل','d'=>'مزيدٌ من الحرفيين والتعاونيات يعيشون من نشاطهم.'],
+      ['ic'=>'chart','t'=>'مزيد من الدخل','d'=>'مزيدٌ من الحرفيين ووحدات الإنتاج يعيشون من نشاطهم.'],
       ['ic'=>'pin','t'=>'مزيد من المناطق','d'=>'تبقى القيمة وتُخلق في الجهات الأكثر حاجةً إليها.'],
       ['ic'=>'heart','t'=>'مزيد من المعنى','d'=>'يصبح كل شراءٍ فعلًا تضامنيًا ومسؤولًا.'],
       ['ic'=>'shield','t'=>'مزيد من الثقة','d'=>'نظامٌ شفّاف وعادل ومسؤول.']
@@ -164,7 +164,7 @@
     'terr_stats'=>[
       ['ic'=>'pin','n'=>'+12','l'=>'جهات مغطّاة'],
       ['ic'=>'users','n'=>'+1 000','l'=>'مجتمعات مواكَبة'],
-      ['ic'=>'handshake','n'=>'+10 000','l'=>'حرفيّون وتعاونيات مُعبَّؤون'],
+      ['ic'=>'handshake','n'=>'+10 000','l'=>'حرفيّون ووحدات إنتاج مُعبَّؤون'],
       ['ic'=>'globe','n'=>'1','l'=>'هدفٌ واحد — تنمية المناطق عبر الاقتصاد المحلي']
     ],
     'terr_bridge'=>'«تويزا»، الجسر بين المناطق والعالم.',
@@ -172,7 +172,7 @@
 
     'loop_eyebrow'=>'نموذجنا',
     'loop_h2'=>'نموذجٌ متكامل<br>لخلق <em>قيمةٍ أكبر.</em>',
-    'loop_p1'=>'تربط «تويزا» الحرفيين والتعاونيات والمناطق والأسواق عبر نموذجٍ متكامل يحوّل كل حلقة من سلسلة القيمة.',
+    'loop_p1'=>'تربط «تويزا» الحرفيين ووحدات الإنتاج والمناطق والأسواق عبر نموذجٍ متكامل يحوّل كل حلقة من سلسلة القيمة.',
     'loop_p2'=>'من المواكبة إلى التسويق، نبني منظومةً فعّالة وشاملة ومستدامة.',
     'loop_hl'=>'<b>قوتنا: مقاربة 360°</b> تخلق القيمة في كل مرحلة.',
     'loop_dia_alt'=>'رسمٌ توضيحي: مراحل نموذج «تويزا» الست — المواكبة، والتثمين، والتسويق، والبيع التضامني، والتطوير، وتوليد الأثر — في دورةٍ متصلة.',
@@ -253,7 +253,7 @@
     'stats'=>[
       ['n'=>'30+','l'=>'Territoires valorisés','s'=>'Partout au Maroc','img'=>"`$img`hero-souk.jpg"],
       ['n'=>'5 000+','l'=>'Artisans accompagnés','s'=>'Avec passion et engagement','img'=>"`$img`market-woman.jpg"],
-      ['n'=>'800+','l'=>'Coopératives partenaires','s'=>'Des femmes et des hommes engagés','img'=>"`$img`zarbia-hall.jpg"],
+      ['n'=>'800+','l'=>'Partenaires','s'=>'Des femmes et des hommes engagés','img'=>"`$img`zarbia-hall.jpg"],
       ['n'=>'20 000+','l'=>'Produits référencés','s'=>'Authentiques et de qualité','img'=>"`$img`ceramic.jpg"]
     ],
 
@@ -278,7 +278,7 @@
     'sol_change_h'=>'Ce que cela change',
     'sol_change'=>[
       ['ic'=>'users','t'=>"Plus d’équité",'d'=>'Chacun a sa chance de vendre et de progresser.'],
-      ['ic'=>'chart','t'=>'Plus de revenus','d'=>"Plus d’artisans et de coopératives peuvent vivre de leur activité."],
+      ['ic'=>'chart','t'=>'Plus de revenus','d'=>"Plus d’artisans et d’unités de production peuvent vivre de leur activité."],
       ['ic'=>'pin','t'=>'Plus de territoires','d'=>'La valeur reste et se crée dans les régions qui en ont le plus besoin.'],
       ['ic'=>'heart','t'=>'Plus de sens','d'=>'Chaque achat devient un acte solidaire et responsable.'],
       ['ic'=>'shield','t'=>'Plus de confiance','d'=>'Un système transparent, juste et responsable.']
@@ -300,7 +300,7 @@
     'terr_stats'=>[
       ['ic'=>'pin','n'=>'12+','l'=>'régions couvertes'],
       ['ic'=>'users','n'=>'1 000+','l'=>'communautés accompagnées'],
-      ['ic'=>'handshake','n'=>'10 000+','l'=>'artisans et coopératives mobilisés'],
+      ['ic'=>'handshake','n'=>'10 000+','l'=>'artisans et unités de production mobilisés'],
       ['ic'=>'globe','n'=>'1','l'=>"objectif — développer les territoires par l’économie locale"]
     ],
     'terr_bridge'=>'<b>TWIZA</b>, le pont entre les territoires et le monde.',
@@ -308,7 +308,7 @@
 
     'loop_eyebrow'=>'Notre modèle',
     'loop_h2'=>'Un modèle intégré<br>pour créer<br><em>plus de valeur.</em>',
-    'loop_p1'=>'TWIZA connecte les artisans, les coopératives, les territoires et les marchés à travers un modèle intégré qui transforme chaque maillon de la chaîne de valeur.',
+    'loop_p1'=>'TWIZA connecte les artisans, les unités de production, les territoires et les marchés à travers un modèle intégré qui transforme chaque maillon de la chaîne de valeur.',
     'loop_p2'=>"De l’accompagnement à la commercialisation, nous construisons un écosystème performant, inclusif et durable.",
     'loop_hl'=>'<b>Notre force : une approche 360°</b> qui crée de la valeur à chaque étape.',
     'loop_dia_alt'=>"Schéma : les six étapes du modèle TWIZA — accompagner, valoriser, commercialiser, vendre solidaire, développer, générer l’impact — en boucle continue.",

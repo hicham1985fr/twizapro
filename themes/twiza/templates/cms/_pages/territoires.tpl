@@ -139,7 +139,7 @@
     'act_note2'=>'والهدف: أن تُشِعَّ المنطقة مع خلق <b>قيمةٍ أكبر</b> لمن يُحيون مهاراتها.',
     'steps'=>[
       ['t'=>'الهوية والسرد','g'=>'نكشفُ ونروي.','d'=>'نُحدّدُ المنتجات والمهارات الرمزية، ونبني الحكاية والهوية والمضامين التي تسمحُ للمنطقة بالتميّز والإشعاع.','c'=>['منطقة','حكاية','هوية']],
-      ['t'=>'تفعيلُ الشُّعَب','g'=>'نُحدّدُ ونجمع.','d'=>'نُعبّئُ الحرفيين والتعاونيات والفاعلين المحليين لبناء منظومةٍ حول شُعبٍ واعدة.','c'=>['شُعبة','حرفيون','منظومة']],
+      ['t'=>'تفعيلُ الشُّعَب','g'=>'نُحدّدُ ونجمع.','d'=>'نُعبّئُ الحرفيين ووحدات الإنتاج والفاعلين المحليين لبناء منظومةٍ حول شُعبٍ واعدة.','c'=>['شُعبة','حرفيون','منظومة']],
       ['t'=>'المواكبة والعلامة','g'=>'نُهيكلُ ونُطوّر.','d'=>'نواكبُ الحرفيين في تحسين منتجاتهم وتنظيمهم وقدرتهم التجارية، عبر مسارٍ تدريجي لمنح علامة «تويزا».','c'=>['مواكبة','تحسين','علامة']],
       ['t'=>'الرقمنة والسوق','g'=>'نجعلها مرئيةً ومتاحة.','d'=>'نُنتجُ المضامين، ونُرقمنُ الكتالوجات، وندمجُ الحرفيين وحكاياتهم ومنتجاتهم في المنظومة الرقمية لـ«تويزا».','c'=>['مضمون','كتالوج','سوق']],
       ['t'=>'التسويق المندمج','g'=>'نربطُ بالأسواق.','d'=>'سوقٌ إلكترونية وتظاهراتٌ ومعارضُ ونقاطُ بيعٍ قريبة وتوزيعٌ تربطُ منتجات المنطقة بزبناءَ وأسواقٍ جديدة.','c'=>['منتَج','سوق','فرصة']]
@@ -147,7 +147,7 @@
     'imp_title'=>'أثرٌ ترابيٌّ قابلٌ للقياس',
     'impacts'=>[
       ['t'=>'شُعبٌ مُفعَّلة','d'=>'هيكلةُ الإمكانات'],
-      ['t'=>'حرفيون وتعاونياتٌ مُواكَبة','d'=>'تقويةُ المنظومة'],
+      ['t'=>'حرفيون ووحداتُ إنتاجٍ مُواكَبة','d'=>'تقويةُ المنظومة'],
       ['t'=>'منتجاتٌ مُثمَّنة','d'=>'إبرازُ المهارة'],
       ['t'=>'فرصٌ تجاريةٌ مُحدَثة','d'=>'خلقُ منافذ'],
       ['t'=>'رقمُ معاملاتٍ للحرفيين','d'=>'خلقُ القيمة محليًّا']
@@ -156,7 +156,7 @@
 
     'tr_num'=>'04',
     'tr_h2'=>'مناطقُ <em>وثِقت بنا.</em>',
-    'tr_p1'=>'معًا، نكشفُ الحكايات ونُثمّنُ المهارات ونخلقُ فرصًا جديدة للحرفيين والتعاونيات.',
+    'tr_p1'=>'معًا، نكشفُ الحكايات ونُثمّنُ المهارات ونخلقُ فرصًا جديدة للحرفيين ووحدات الإنتاج.',
     'tr_p2'=>'اكتشف أولى المناطق التي اختارت «تويزا» لإشعاع هويتها عبر منتجاتها الرمزية.',
     'tr_quote'=>'اختَر منطقةً. واكتشف الحكايات التي تحملُها.',
     'tr_card_cta'=>'اكتشف', 'tr_soon_t'=>'المنطقةُ القادمة',
@@ -165,14 +165,14 @@
 
     'mk_num'=>'05', 'mk_eyebrow'=>'سوقُ المناطق',
     'mk_h2'=>'لكلِّ منطقةٍ <em>إبداعاتُها.</em>',
-    'mk_p'=>'تمتلكُ كلُّ منطقةٍ إبداعاتٍ رمزيةً تحملُ حكايتها ومهاراتها. اكتشف تشكيلتنا مباشرةً لدى الحرفيين والتعاونيات التي تُحييها.',
+    'mk_p'=>'تمتلكُ كلُّ منطقةٍ إبداعاتٍ رمزيةً تحملُ حكايتها ومهاراتها. اكتشف تشكيلتنا مباشرةً لدى الحرفيين ووحدات الإنتاج التي تُحييها.',
     'mk_all'=>'كل المناطق', 'mk_disc'=>'اكتشف', 'mk_see'=>'شاهد كل منتجات',
     'mk_by'=>'', 'mk_rail'=>'قائمة المنتجات، تمريرٌ أفقي',
     'mk_prev'=>'المنتجات السابقة', 'mk_next'=>'المنتجات التالية',
 
     'co_num'=>'06', 'co_h2'=>'وراء كلِّ إبداعٍ نساءٌ ورجالٌ <em>شغوفون.</em>',
-    'co_p'=>'تعرّف على التعاونيات والحرفيين الذين يُحيون مهارات مناطقنا.',
-    'co_cta'=>'شاهد كل التعاونيات', 'co_badge'=>'موثَّقٌ من تويزا', 'co_disc'=>'اكتشف حكايته',
+    'co_p'=>'تعرّف على الشركاء والحرفيين الذين يُحيون مهارات مناطقنا.',
+    'co_cta'=>'شاهد كل الشركاء', 'co_badge'=>'موثَّقٌ من تويزا', 'co_disc'=>'اكتشف حكايته',
 
     'fin_h2'=>'وماذا لو كانت الحكايةُ القادمة هي حكايةَ <em>منطقتِكم</em>؟',
     'fin_sub'=>'معًا، لنُحيِ هذه الحكاية ونجعلها تُشِعّ.',
@@ -181,7 +181,7 @@
     'fin_flag'=>'تويزا<br>المغرب، حكاياتُنا.',
     'fin_cards'=>[
       ['t'=>'إشعاعٌ ترابي','d'=>'تثمينُ هوية منطقتكم ومهاراتها والتعريفُ بها أبعد.'],
-      ['t'=>'فرصٌ اقتصادية','d'=>'خلقُ منافذَ جديدة للحرفيين والتعاونيات وتحفيزُ الاقتصاد المحلي.'],
+      ['t'=>'فرصٌ اقتصادية','d'=>'خلقُ منافذَ جديدة للحرفيين ووحدات الإنتاج وتحفيزُ الاقتصاد المحلي.'],
       ['t'=>'أثرٌ قابلٌ للقياس','d'=>'تتبّعُ القيمة الاقتصادية والاجتماعية المُحدَثة وقياسُ الأثر على منطقتكم.']
     ],
     'fin_cta1'=>'فعِّل منطقتي مع تويزا', 'fin_cta2'=>'تحدَّث مع فريقنا',
@@ -189,7 +189,7 @@
     'fin_inst_d'=>'تقترحُ «تويزا» <b>شراكاتٍ على المقاس</b> لتثمين مناطقكم وتعبئة المواهب المحلية وخلق أثرٍ مستدام.',
     'reassure'=>[
       ['t'=>'شراءٌ تضامني','d'=>'نموذجُنا يُوزّعُ الفرص بإنصافٍ بين الحرفيين.'],
-      ['t'=>'حرفيون بعلامة','d'=>'حرفيون وتعاونياتٌ مُقيَّمون وفق ثلاثة مستويات للجودة.'],
+      ['t'=>'حرفيون بعلامة','d'=>'حرفيون ووحداتُ إنتاجٍ مُقيَّمون وفق ثلاثة مستويات للجودة.'],
       ['t'=>'أداءٌ آمن','d'=>'معاملاتُكم مؤمَّنةٌ بنسبة 100%.'],
       ['t'=>'توصيلٌ بعناية','d'=>'في كل المغرب وإلى الخارج.'],
       ['t'=>'خدمةُ العملاء','d'=>'فريقٌ في خدمتكم قبل الشراء وبعده.']
@@ -232,7 +232,7 @@
     'act_note2'=>"L'objectif : faire rayonner le territoire tout en créant <b>davantage de valeur</b> pour celles et ceux qui font vivre ses savoir-faire.",
     'steps'=>[
       ['t'=>'Identité & storytelling','g'=>'Révéler et raconter.','d'=>"Nous identifions les produits et savoir-faire emblématiques et construisons l'histoire, l'identité et les contenus qui permettent au territoire de se différencier et de rayonner.",'c'=>['Territoire','Histoire','Identité']],
-      ['t'=>'Activation des filières','g'=>'Identifier et fédérer.','d'=>"Nous mobilisons les artisans, coopératives et acteurs locaux afin de structurer un écosystème autour des filières à potentiel.",'c'=>['Filière','Artisans','Écosystème']],
+      ['t'=>'Activation des filières','g'=>'Identifier et fédérer.','d'=>"Nous mobilisons les artisans, unités de production et acteurs locaux afin de structurer un écosystème autour des filières à potentiel.",'c'=>['Filière','Artisans','Écosystème']],
       ['t'=>'Accompagnement & labellisation','g'=>'Structurer et faire progresser.','d'=>"Nous accompagnons les artisans dans l'amélioration de leurs produits, de leur organisation et de leur capacité commerciale, avec un parcours progressif de labellisation TWIZA.",'c'=>['Accompagner','Améliorer','Labelliser']],
       ['t'=>'Digitalisation & marketplace','g'=>'Rendre visible et accessible.','d'=>"Nous créons les contenus, digitalisons les catalogues et intégrons les artisans, leurs histoires et leurs produits dans l'écosystème digital TWIZA.",'c'=>['Contenu','Catalogue','Marketplace']],
       ['t'=>'Commercialisation phygitale','g'=>'Connecter aux marchés.','d'=>"Marketplace, événements, expositions, points de vente de proximité et distribution permettent de connecter les produits du territoire à de nouveaux clients et marchés.",'c'=>['Produit','Marché','Opportunité']]
@@ -240,7 +240,7 @@
     'imp_title'=>'Un impact territorial mesurable',
     'impacts'=>[
       ['t'=>'Filières activées','d'=>'Structurer le potentiel'],
-      ['t'=>'Artisans & coopératives accompagnés','d'=>"Renforcer l'écosystème"],
+      ['t'=>'Artisans & unités de production accompagnés','d'=>"Renforcer l'écosystème"],
       ['t'=>'Produits valorisés','d'=>'Révéler les savoir-faire'],
       ['t'=>'Opportunités commerciales générées','d'=>'Créer des débouchés'],
       ['t'=>'CA généré pour les artisans','d'=>'Créer de la valeur locale']
@@ -249,7 +249,7 @@
 
     'tr_num'=>'04',
     'tr_h2'=>'Des territoires <em>qui nous font confiance.</em>',
-    'tr_p1'=>'Ensemble, nous révélons les histoires, valorisons les savoir-faire et créons de nouvelles opportunités pour les artisans et les coopératives.',
+    'tr_p1'=>'Ensemble, nous révélons les histoires, valorisons les savoir-faire et créons de nouvelles opportunités pour les artisans et les unités de production.',
     'tr_p2'=>"Découvrez les premiers territoires qui ont choisi TWIZA pour faire rayonner leur identité à travers leurs produits emblématiques.",
     'tr_quote'=>"Choisissez un territoire. Découvrez les histoires qu'il porte.",
     'tr_card_cta'=>'Découvrir', 'tr_soon_t'=>'Prochain territoire',
@@ -258,14 +258,14 @@
 
     'mk_num'=>'05', 'mk_eyebrow'=>'La marketplace des territoires',
     'mk_h2'=>'À chaque territoire, <em>ses créations.</em>',
-    'mk_p'=>"Chaque territoire possède des créations emblématiques façonnées par son histoire et ses savoir-faire. Découvrez notre sélection directement auprès des artisans et coopératives qui les font vivre.",
+    'mk_p'=>"Chaque territoire possède des créations emblématiques façonnées par son histoire et ses savoir-faire. Découvrez notre sélection directement auprès des artisans et unités de production qui les font vivre.",
     'mk_all'=>'Tous les territoires', 'mk_disc'=>'Découvrir', 'mk_see'=>'Voir tous les produits de',
     'mk_by'=>'Par', 'mk_rail'=>'Liste de produits, défilement horizontal',
     'mk_prev'=>'Produits précédents', 'mk_next'=>'Produits suivants',
 
     'co_num'=>'06', 'co_h2'=>'Derrière chaque création, des femmes et des hommes <em>passionnés.</em>',
-    'co_p'=>'Rencontrez les coopératives et les artisans qui perpétuent les savoir-faire de nos territoires.',
-    'co_cta'=>'Voir toutes les coopératives', 'co_badge'=>'TWIZA certifié', 'co_disc'=>'Découvrir son histoire',
+    'co_p'=>'Rencontrez les partenaires et les artisans qui perpétuent les savoir-faire de nos territoires.',
+    'co_cta'=>'Voir tous les partenaires', 'co_badge'=>'TWIZA certifié', 'co_disc'=>'Découvrir son histoire',
 
     'fin_h2'=>"Et si la prochaine histoire était celle de <em>votre territoire</em> ?",
     'fin_sub'=>'Ensemble, faisons vivre et rayonner cette histoire.',
@@ -274,7 +274,7 @@
     'fin_flag'=>'TWIZA<br>Le Maroc, nos histoires.',
     'fin_cards'=>[
       ['t'=>'Rayonnement territorial','d'=>"Valoriser l'identité et les savoir-faire de votre territoire et les faire connaître plus loin."],
-      ['t'=>'Opportunités économiques','d'=>"Créer de nouveaux débouchés pour les artisans et coopératives et stimuler l'économie locale."],
+      ['t'=>'Opportunités économiques','d'=>"Créer de nouveaux débouchés pour les artisans et unités de production et stimuler l'économie locale."],
       ['t'=>'Impact mesurable','d'=>"Suivre la valeur économique et sociale générée et mesurer l'impact sur votre territoire."]
     ],
     'fin_cta1'=>'Activer mon territoire avec TWIZA', 'fin_cta2'=>'Échanger avec notre équipe',
@@ -282,7 +282,7 @@
     'fin_inst_d'=>"TWIZA propose des <b>partenariats sur mesure</b> pour valoriser vos territoires, mobiliser les talents locaux et générer un impact durable.",
     'reassure'=>[
       ['t'=>'Achat solidaire','d'=>'Notre modèle favorise une répartition équitable des opportunités entre artisans.'],
-      ['t'=>'Artisans labellisés','d'=>'Des artisans et coopératives évalués selon trois niveaux de qualité.'],
+      ['t'=>'Artisans labellisés','d'=>'Des artisans et unités de production évalués selon trois niveaux de qualité.'],
       ['t'=>'Paiement sécurisé','d'=>'Vos transactions sont 100% sécurisées.'],
       ['t'=>'Livraison soignée','d'=>"Partout au Maroc et à l'international."],
       ['t'=>'Service client','d'=>'Une équipe à votre écoute avant et après votre achat.']
