@@ -235,10 +235,13 @@ class TabInstaller
             ],
             /* « Vignettes » rather than « Badges »: a badge in French is
                what a person wears, and the coopérative accounts tab already
-               carries that icon. These are labels on a shelf. */
+               carries that icon. These are labels on a shelf.
+               « شارات » rather than « أوسمة » (owner, 2026-09-27): a وسم is
+               a TAG — the commercial families a visitor browses and filters
+               by — and these pills are not that. */
             self::BADGES_TAB_CLASS => [
                 'fr' => 'Vignettes produits',
-                'ar' => 'أوسمة المنتجات',
+                'ar' => 'شارات المنتجات',
                 'en' => 'Product badges',
             ],
             /* « Mots-clés » rather than « Tags »: the screen is about the
@@ -417,6 +420,55 @@ class TabInstaller
         }
 
         return $ok;
+    }
+
+    /**
+     * Give EXISTING tabs the names `labelsByTab()` holds today.
+     *
+     * `installOne()` adopts a tab that already exists and deliberately leaves
+     * its name alone, so a label changed in this file never reaches a shop
+     * that installed the old one. A migration that renames something calls
+     * this with the classes it renames — named, never « all »: a tab this
+     * migration has no opinion about keeps the name it has.
+     *
+     * @param string[] $classes
+     *
+     * @return string[] the classes whose name actually changed
+     */
+    public function renameToCurrentLabels(array $classes): array
+    {
+        $changed = [];
+
+        foreach ($classes as $class) {
+            if (!in_array($class, self::tabClasses(), true)) {
+                $this->errors[] = sprintf('Refused to rename unmanaged tab "%s".', $class);
+
+                continue;
+            }
+
+            $id = (int) \Tab::getIdFromClassName($class);
+
+            if ($id <= 0) {
+                continue;
+            }
+
+            $tab = new \Tab($id);
+            $wanted = $this->buildNamePerLanguage($class);
+
+            if ((array) $tab->name == $wanted) {
+                continue;
+            }
+
+            $tab->name = $wanted;
+
+            if ($tab->update()) {
+                $changed[] = $class;
+            } else {
+                $this->errors[] = sprintf('Tab "%s" could not be renamed.', $class);
+            }
+        }
+
+        return $changed;
     }
 
     /**

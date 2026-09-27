@@ -44774,4 +44774,49 @@ $r->test('982. CPS §16-2 — one flag is a control, three are answers, and R8 f
         'and so is the exclusion — an uninstall must not erase why a word was refused');
 });
 
+$r->test('983. A badge is a شارة in Arabic, because a وسم is a tag', function (TestRunner $r) use ($moduleDir) {
+    /* Owner, 2026-09-27: « أوسمة » are the tags a visitor browses and filters
+       by (« هدايا » on the home page, in a rayon, a family, a univers). The
+       pills this module draws are not that. Read the catalogues rather than a
+       list: every Arabic target whose SOURCE speaks of a badge must say شارة,
+       and none of them may still say وسم. */
+    $units = 0;
+    $wrong = [];
+
+    foreach (['Admin', 'Shop'] as $domain) {
+        $xlf = (string) file_get_contents(
+            $moduleDir . '/translations/ar-SA/ModulesTwizasolidarity' . $domain . '.ar-SA.xlf');
+        preg_match_all('~<source>(.*?)</source>\s*<target>(.*?)</target>~s', $xlf, $m, PREG_SET_ORDER);
+
+        foreach ($m as [, $source, $target]) {
+            if (!preg_match('/\bbadges?\b/i', $source)) {
+                continue;
+            }
+
+            ++$units;
+
+            if (preg_match('/وسم|أوسمة|وسوم/u', $target)) {
+                $wrong[] = $source;
+            }
+        }
+    }
+
+    $r->assert($units >= 45, 'the badge vocabulary is found in the catalogues (' . $units . ' units)');
+    $r->assertSame([], $wrong, 'and none of it still calls a badge a وسم');
+
+    /* The tab name is not in a catalogue: it lives in tab_lang, written once. */
+    $labels = \Twiza\Solidarity\Infrastructure\Installation\TabInstaller::labelsByTab();
+    $r->assertSame('شارات المنتجات',
+        $labels[\Twiza\Solidarity\Infrastructure\Installation\TabInstaller::BADGES_TAB_CLASS]['ar'],
+        'the badges tab is شارات المنتجات');
+
+    $migration = (string) file_get_contents($moduleDir . '/upgrade/upgrade-1.46.0.php');
+    $r->assert(strpos($migration, 'renameToCurrentLabels([TabInstaller::BADGES_TAB_CLASS])') !== false,
+        'and the migration renames THAT tab on shops that installed the old name, and no other');
+
+    $tabs = (string) file_get_contents($moduleDir . '/src/Infrastructure/Installation/TabInstaller.php');
+    $r->assert(preg_match('~function renameToCurrentLabels.*?in_array\(\$class, self::tabClasses\(\), true\)~s', $tabs) === 1,
+        'renaming refuses a tab this module does not own');
+});
+
 exit($r->summary());

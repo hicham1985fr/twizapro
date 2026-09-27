@@ -11606,15 +11606,15 @@
       </trans-unit>
       <trans-unit id="f2c6cb5ff9ffe9aed46d65eeb906ec0c1a502549" resname="Badge switched off">
         <source>Badge switched off</source>
-        <target>الوسم مُعطَّل</target>
+        <target>الشارة مُعطَّلة</target>
       </trans-unit>
       <trans-unit id="2c578dc888bc9805915a1839502adddce2592af7" resname="Badges">
         <source>Badges</source>
-        <target>الأوسمة</target>
+        <target>الشارات</target>
       </trans-unit>
       <trans-unit id="dc2942be8f170e85bd667cd079e3c4873702dfbe" resname="A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.">
         <source>A badge is a short word shown to customers on a product, a cooperative or a category. It organises and explains; it never changes a price, a stock figure or who is paid.</source>
-        <target>الوسم كلمةٌ قصيرة تُعرض على الزبناء فوق منتجٍ أو تعاونيةٍ أو فئة. يُنظّم ويشرح، ولا يغيّر ثمنًا ولا مخزونًا ولا مَن يُدفع له.</target>
+        <target>الشارة كلمةٌ قصيرة تُعرض على الزبناء فوق منتجٍ أو تعاونيةٍ أو فئة. تُنظّم وتشرح، ولا تغيّر ثمنًا ولا مخزونًا ولا مَن يُدفع له.</target>
       </trans-unit>
       <trans-unit id="7ffe92219890f7f43f8b353b27951f26c2b09d57" resname="A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.">
         <source>A DESCRIPTION is published as soon as you assign it. A CLAIM is not: it is something TWIZA can be asked to prove, so it stays invisible until somebody verifies it here and records what that verification rests on.</source>
@@ -11622,11 +11622,11 @@
       </trans-unit>
       <trans-unit id="7c2a647eaa24da521c8c2cc9daf60eb9f66f510c" resname="Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.">
         <source>Nothing is inherited. A badge on a category says something about the category, and a badge on a cooperative says something about the cooperative — neither appears on a product. TWIZA is the seller; a cooperative is a supplier shown by name.</source>
-        <target>لا شيء يُورَّث. وسمُ الفئة يتحدّث عن الفئة، ووسمُ التعاونية يتحدّث عن التعاونية، ولا يظهر أيٌّ منهما على منتج. تويزا هي البائع، والتعاونية مورِّدٌ يُذكر باسمه.</target>
+        <target>لا شيء يُورَّث. شارةُ الفئة تتحدّث عن الفئة، وشارةُ التعاونية تتحدّث عن التعاونية، ولا تظهر أيٌّ منهما على منتج. تويزا هي البائع، والتعاونية مورِّدٌ يُذكر باسمه.</target>
       </trans-unit>
       <trans-unit id="1de078d5a807d7256eb7dea3ae746252d8dd1f06" resname="You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.">
         <source>You may create and assign badges. Making a claim appear to customers needs the verification permission, which you do not have here.</source>
-        <target>يمكنك إنشاء الأوسمة وإسنادها. أمّا إظهار ادّعاءٍ للزبناء فيتطلّب صلاحيةَ التحقّق، وهي ليست لك هنا.</target>
+        <target>يمكنك إنشاء الشارات وإسنادها. أمّا إظهار ادّعاءٍ للزبناء فيتطلّب صلاحيةَ التحقّق، وهي ليست لك هنا.</target>
       </trans-unit>
       <trans-unit id="03c3b2439ebe2281eafacbd0a01d5eeaaf78b586" resname="The catalogue">
         <source>The catalogue</source>
@@ -11670,19 +11670,19 @@
       </trans-unit>
       <trans-unit id="01668b149c370f583f3cb3a9df27c624804f3006" resname="No badge has been created. This module ships none: what TWIZA says about its own catalogue is a decision, not a default.">
         <source>No badge has been created. This module ships none: what TWIZA says about its own catalogue is a decision, not a default.</source>
-        <target>لم يُنشَأ أيُّ وسم. والوحدة لا تأتي بأيٍّ منها: ما تقوله تويزا عن كتالوجها قرارٌ لا إعدادٌ مسبق.</target>
+        <target>لم تُنشَأ أيُّ شارة. والوحدة لا تأتي بأيٍّ منها: ما تقوله تويزا عن كتالوجها قرارٌ لا إعدادٌ مسبق.</target>
       </trans-unit>
       <trans-unit id="94246fdebcf74c86b59dd033047590d61c29399b" resname="Edit this badge">
         <source>Edit this badge</source>
-        <target>تعديل هذا الوسم</target>
+        <target>تعديل هذه الشارة</target>
       </trans-unit>
       <trans-unit id="45c51bd2818d4b34c3aa94423f6e30b663a539b8" resname="Create a badge">
         <source>Create a badge</source>
-        <target>إنشاء وسم</target>
+        <target>إنشاء شارة</target>
       </trans-unit>
       <trans-unit id="051e82e065eef7fdca24789352d94f98639d1c4d" resname="Never shown to a customer. Templates and data name the badge by this, so it keeps working when the wording is improved.">
         <source>Never shown to a customer. Templates and data name the badge by this, so it keeps working when the wording is improved.</source>
-        <target>لا يُعرض على زبونٍ أبدًا. القوالبُ والبيانات تنادي الوسمَ به، فيبقى عاملًا حين تتحسّن الصياغة.</target>
+        <target>لا يُعرض على زبونٍ أبدًا. القوالبُ والبيانات تنادي الشارةَ به، فيبقى عاملًا حين تتحسّن الصياغة.</target>
       </trans-unit>
       <trans-unit id="1bfe40003ab54f66599fad73ba5121a40fc3924c" resname="A claim carried by something cannot be turned back into a description: every waiting assignment would publish at once, unverified.">
         <source>A claim carried by something cannot be turned back into a description: every waiting assignment would publish at once, unverified.</source>
@@ -11690,7 +11690,7 @@
       </trans-unit>
       <trans-unit id="5361a5f3cf2ca12c064455279737d0b90ae753cd" resname="Emphasis only. Every badge shows its name, so it still reads correctly in greyscale and to a screen reader.">
         <source>Emphasis only. Every badge shows its name, so it still reads correctly in greyscale and to a screen reader.</source>
-        <target>تشديدٌ لا أكثر. كلُّ وسمٍ يعرض اسمَه، فيُقرأ صحيحًا بالأبيض والأسود ولقارئ الشاشة.</target>
+        <target>تشديدٌ لا أكثر. كلُّ شارةٍ تعرض اسمَها، فتُقرأ صحيحةً بالأبيض والأسود ولقارئ الشاشة.</target>
       </trans-unit>
       <trans-unit id="716f63b96e0c263222949a3b8a00cdb4f46d3183" resname="Icon">
         <source>Icon</source>
@@ -11702,15 +11702,15 @@
       </trans-unit>
       <trans-unit id="6c641665db20e1d16b8cb5d8bf4ef2ebb140c645" resname="Save the badge">
         <source>Save the badge</source>
-        <target>حفظ الوسم</target>
+        <target>حفظ الشارة</target>
       </trans-unit>
       <trans-unit id="8b5ca959c0881ab0ff7a774d46bbb401c005c018" resname="Put a badge on something">
         <source>Put a badge on something</source>
-        <target>ضع وسمًا على شيء</target>
+        <target>ضع شارةً على شيء</target>
       </trans-unit>
       <trans-unit id="6d12c8adbefeaeacac0d48274df3a195ca9a1d17" resname="Badge">
         <source>Badge</source>
-        <target>الوسم</target>
+        <target>الشارة</target>
       </trans-unit>
       <trans-unit id="ffac6043c63ea7b264dd91f0ae18a853501f1623" resname="On a">
         <source>On a</source>
@@ -11726,7 +11726,7 @@
       </trans-unit>
       <trans-unit id="6dc09d6efc8c527a4732b9435a6a7803641fbd9a" resname="The badge is checked against what it is meant for, and against the thing actually existing. The name of what you chose appears in the list below, so a wrong id is visible immediately.">
         <source>The badge is checked against what it is meant for, and against the thing actually existing. The name of what you chose appears in the list below, so a wrong id is visible immediately.</source>
-        <target>يُفحص الوسمُ في ما وُضع له، وفي وجود الشيء فعلًا. واسمُ ما اخترته يظهر في القائمة أسفله، فيبين المعرّفُ الخاطئ في الحال.</target>
+        <target>تُفحص الشارةُ في ما وُضعت له، وفي وجود الشيء فعلًا. واسمُ ما اخترته يظهر في القائمة أسفله، فيبين المعرّفُ الخاطئ في الحال.</target>
       </trans-unit>
       <trans-unit id="3e244f8c863be595d955978bb1268d4055eca757" resname="What carries what">
         <source>What carries what</source>
@@ -11786,7 +11786,7 @@
       </trans-unit>
       <trans-unit id="70f3e75da24e19bfd313b28eff10f7c68977c1e5" resname="Nothing carries a badge yet.">
         <source>Nothing carries a badge yet.</source>
-        <target>لا شيء يحمل وسمًا بعد.</target>
+        <target>لا شيء يحمل شارةً بعد.</target>
       </trans-unit>
       <trans-unit id="3a04a2d2d263a24c60bf0ce32e9a9172ebb033f6" resname="This no longer exists">
         <source>This no longer exists</source>
@@ -11798,7 +11798,7 @@
       </trans-unit>
       <trans-unit id="4f712be2849e1250578d52f96dffcb807cd33015" resname="You may assign badges, but not verify what they claim.">
         <source>You may assign badges, but not verify what they claim.</source>
-        <target>يمكنك إسناد الأوسمة، لا التحقّق ممّا تدّعيه.</target>
+        <target>يمكنك إسناد الشارات، لا التحقّق ممّا تدّعيه.</target>
       </trans-unit>
       <trans-unit id="22f7f062a19a5b61deb1101cdcbd2574dd93a528" resname="You do not have permission to do that here.">
         <source>You do not have permission to do that here.</source>
@@ -11806,23 +11806,23 @@
       </trans-unit>
       <trans-unit id="82be70101da37e37e712110a808f1088fb8e97c7" resname="A badge either describes something or claims something.">
         <source>A badge either describes something or claims something.</source>
-        <target>الوسمُ إمّا يصف شيئًا وإمّا يدّعيه.</target>
+        <target>الشارةُ إمّا تصف شيئًا وإمّا تدّعيه.</target>
       </trans-unit>
       <trans-unit id="5c83c26c5d1e36781ade8779c02a3f31b8e0e906" resname="A badge goes on a product, a cooperative or a category.">
         <source>A badge goes on a product, a cooperative or a category.</source>
-        <target>الوسمُ يُوضع على منتجٍ أو تعاونيةٍ أو فئة.</target>
+        <target>الشارةُ تُوضع على منتجٍ أو تعاونيةٍ أو فئة.</target>
       </trans-unit>
       <trans-unit id="002ae36eebb3d208670946e3d23883d95516dbff" resname="A badge needs a name in at least one language.">
         <source>A badge needs a name in at least one language.</source>
-        <target>يحتاج الوسمُ اسمًا بلغةٍ واحدةٍ على الأقلّ.</target>
+        <target>تحتاج الشارةُ اسمًا بلغةٍ واحدةٍ على الأقلّ.</target>
       </trans-unit>
       <trans-unit id="e9f2b5d2a84dcbf7dc1a7603f6f0b5b286360c98" resname="A badge needs a code, so templates and data can name it.">
         <source>A badge needs a code, so templates and data can name it.</source>
-        <target>يحتاج الوسمُ رمزًا لتناديه القوالبُ والبيانات.</target>
+        <target>تحتاج الشارةُ رمزًا لتناديها به القوالبُ والبيانات.</target>
       </trans-unit>
       <trans-unit id="6b94fbbcf8698941f03a4aac336d7f1d71ebfe3e" resname="A badge code is A–Z, 0–9, - and _, starting with a letter.">
         <source>A badge code is A–Z, 0–9, - and _, starting with a letter.</source>
-        <target>رمزُ الوسم من A–Z و0–9 و- و_، ويبدأ بحرف.</target>
+        <target>رمزُ الشارة من A–Z و0–9 و- و_، ويبدأ بحرف.</target>
       </trans-unit>
       <trans-unit id="5abc18304e967db72aa6678bbd3b47ea08554d9a" resname="A verification records the employee who made it.">
         <source>A verification records the employee who made it.</source>
@@ -11838,7 +11838,7 @@
       </trans-unit>
       <trans-unit id="aeeaaf0874d5e7a6fa4adaf093a5b2299c6336a7" resname="Another badge already uses that code.">
         <source>Another badge already uses that code.</source>
-        <target>رمزٌ يستعمله وسمٌ آخر.</target>
+        <target>رمزٌ تستعمله شارةٌ أخرى.</target>
       </trans-unit>
       <trans-unit id="20660760d6372c537441853a7f698a378eb708ed" resname="Assigned, and visible to customers now.">
         <source>Assigned, and visible to customers now.</source>
@@ -11850,27 +11850,27 @@
       </trans-unit>
       <trans-unit id="798c996e88150e222f4f1134016210521640a0e9" resname="Badge created.">
         <source>Badge created.</source>
-        <target>أُنشئ الوسم.</target>
+        <target>أُنشئت الشارة.</target>
       </trans-unit>
       <trans-unit id="be0988b56196c4d2f402395245d23d8bb8764f04" resname="Badge saved.">
         <source>Badge saved.</source>
-        <target>حُفظ الوسم.</target>
+        <target>حُفظت الشارة.</target>
       </trans-unit>
       <trans-unit id="90f39ca94d79c021f370c125266851326db0c337" resname="Badge removed.">
         <source>Badge removed.</source>
-        <target>حُذف الوسم.</target>
+        <target>حُذفت الشارة.</target>
       </trans-unit>
       <trans-unit id="a41bb62219cac9fa079e8337d4c84053f1cfc137" resname="Badge removed from it.">
         <source>Badge removed from it.</source>
-        <target>نُزع الوسم عنه.</target>
+        <target>نُزعت الشارة عنه.</target>
       </trans-unit>
       <trans-unit id="b8387962ce2ef4ea45b3418957a56aadd3640c0d" resname="Badge switched off everywhere.">
         <source>Badge switched off everywhere.</source>
-        <target>عُطِّل الوسم في كلّ مكان.</target>
+        <target>عُطِّلت الشارة في كلّ مكان.</target>
       </trans-unit>
       <trans-unit id="9ea46f3b1d19869078dc3bcec9c5800233137d8e" resname="Badge switched on.">
         <source>Badge switched on.</source>
-        <target>فُعِّل الوسم.</target>
+        <target>فُعِّلت الشارة.</target>
       </trans-unit>
       <trans-unit id="51698c06c52f90b7f78d7d6f87fb99125d31e01e" resname="Nothing exists with that id.">
         <source>Nothing exists with that id.</source>
@@ -11886,7 +11886,7 @@
       </trans-unit>
       <trans-unit id="7661c0cd4737d6f5c6a81c8defc5f689cace13cc" resname="Something carries this badge. Switch it off to hide it; deleting it would erase what was said.">
         <source>Something carries this badge. Switch it off to hide it; deleting it would erase what was said.</source>
-        <target>ثمّة ما يحمل هذا الوسم. عطّله لإخفائه، فحذفُه يمحو ما قيل.</target>
+        <target>ثمّة ما يحمل هذه الشارة. عطّلها لإخفائها، فحذفُها يمحو ما قيل.</target>
       </trans-unit>
       <trans-unit id="b1c48bd65ee730618174b643a17b3bee9e72f2a8" resname="That assignment no longer exists.">
         <source>That assignment no longer exists.</source>
@@ -11894,23 +11894,23 @@
       </trans-unit>
       <trans-unit id="a131cfc948f6d7eaf1313ca65323504ff30cb231" resname="That badge describes something rather than claiming it, so there is nothing to verify.">
         <source>That badge describes something rather than claiming it, so there is nothing to verify.</source>
-        <target>هذا الوسم يصف شيئًا ولا يدّعيه، فلا شيء للتحقّق منه.</target>
+        <target>هذه الشارة تصف شيئًا ولا تدّعيه، فلا شيء للتحقّق منه.</target>
       </trans-unit>
       <trans-unit id="332f0a8c13c18926328c926c955638054c61013b" resname="That badge does not exist.">
         <source>That badge does not exist.</source>
-        <target>هذا الوسم غير موجود.</target>
+        <target>هذه الشارة غير موجودة.</target>
       </trans-unit>
       <trans-unit id="c4ebbf172e28fb83b77e0b76f2a87d5176f27bf7" resname="That badge is already on it.">
         <source>That badge is already on it.</source>
-        <target>هذا الوسم عليه سلفًا.</target>
+        <target>هذه الشارة عليه سلفًا.</target>
       </trans-unit>
       <trans-unit id="2735d9889a5e56acb1c715dec54f58ba2e459c07" resname="That badge is not meant for that kind of thing.">
         <source>That badge is not meant for that kind of thing.</source>
-        <target>هذا الوسم ليس موضوعًا لهذا النوع من الأشياء.</target>
+        <target>هذه الشارة ليست موضوعةً لهذا النوع من الأشياء.</target>
       </trans-unit>
       <trans-unit id="280b6fca1dad85fd00d8f22702dcf71cd53ce248" resname="That badge no longer exists.">
         <source>That badge no longer exists.</source>
-        <target>لم يعد هذا الوسم موجودًا.</target>
+        <target>لم تعد هذه الشارة موجودة.</target>
       </trans-unit>
       <trans-unit id="eb31d7345ccd24d23ff6b323e954a8907cd2c1a1" resname="That expiry date has already passed.">
         <source>That expiry date has already passed.</source>
@@ -11930,11 +11930,11 @@
       </trans-unit>
       <trans-unit id="8826c726e0e1375f837b29fa0dcc050e0c3f4909" resname="The badge could not be removed.">
         <source>The badge could not be removed.</source>
-        <target>تعذّر حذفُ الوسم.</target>
+        <target>تعذّر حذفُ الشارة.</target>
       </trans-unit>
       <trans-unit id="8eea8551cd5e45ee335d338c1d5a19073ceccd0a" resname="The badge could not be written.">
         <source>The badge could not be written.</source>
-        <target>تعذّرت كتابةُ الوسم.</target>
+        <target>تعذّرت كتابةُ الشارة.</target>
       </trans-unit>
       <trans-unit id="087108e846746ded17941df5af013a7ac201347f" resname="The verification could not be written.">
         <source>The verification could not be written.</source>
@@ -11954,7 +11954,7 @@
       </trans-unit>
       <trans-unit id="1e2de0400e9920227f98c6234d332d6a3c3e787d" resname="This badge is already on something of a kind you are removing, so it cannot stop applying to it.">
         <source>This badge is already on something of a kind you are removing, so it cannot stop applying to it.</source>
-        <target>هذا الوسم موضوعٌ على شيءٍ من نوعٍ تنزعه، فلا يمكن أن يكفّ عن الانطباق عليه.</target>
+        <target>هذه الشارة موضوعةٌ على شيءٍ من نوعٍ تنزعه، فلا يمكن أن تكفّ عن الانطباق عليه.</target>
       </trans-unit>
       <trans-unit id="ed2eb14422e56a3d574791d277274e1ab8010f19" resname="This claim has been verified at least once. Withdraw the verification to stop showing it; the record of who verified it, and who withdrew it, has to survive.">
         <source>This claim has been verified at least once. Withdraw the verification to stop showing it; the record of who verified it, and who withdrew it, has to survive.</source>
@@ -11970,39 +11970,39 @@
       </trans-unit>
       <trans-unit id="47c37ec7f31a4d466dbf23e2cb62c0dac032ea36" resname="Withdrawn. The badge has stopped showing and the record stays.">
         <source>Withdrawn. The badge has stopped showing and the record stays.</source>
-        <target>سُحب. توقّف الوسم عن الظهور وبقي السجلّ.</target>
+        <target>سُحب. توقّفت الشارة عن الظهور وبقي السجلّ.</target>
       </trans-unit>
       <trans-unit id="63d01b6a20f5f1188df6d88997f6b4b594c277ca" resname="A badge code is at most 48 characters.">
         <source>A badge code is at most 48 characters.</source>
-        <target>رمزُ الوسم ٤٨ محرفًا على الأكثر.</target>
+        <target>رمزُ الشارة ٤٨ محرفًا على الأكثر.</target>
       </trans-unit>
       <trans-unit id="3d5a8491c73c5fbe83247ea3d6e43c577ca287ce" resname="Badges assigned to a product that is no longer in the catalogue">
         <source>Badges assigned to a product that is no longer in the catalogue</source>
-        <target>أوسمة مُسنَدة إلى منتجٍ لم يعد في الكتالوج</target>
+        <target>شارات مُسنَدة إلى منتجٍ لم يعد في الكتالوج</target>
       </trans-unit>
       <trans-unit id="9d190ad39f06eb4608fa73fed17b333cf9a3e89a" resname="Badges assigned to a cooperative that no longer exists">
         <source>Badges assigned to a cooperative that no longer exists</source>
-        <target>أوسمة مُسنَدة إلى تعاونيةٍ لم تعد موجودة</target>
+        <target>شارات مُسنَدة إلى تعاونيةٍ لم تعد موجودة</target>
       </trans-unit>
       <trans-unit id="1f61bf37e359e03dba3f86e9b65d394ea245f2f5" resname="Badges assigned to a category that no longer exists">
         <source>Badges assigned to a category that no longer exists</source>
-        <target>أوسمة مُسنَدة إلى فئةٍ لم تعد موجودة</target>
+        <target>شارات مُسنَدة إلى فئةٍ لم تعد موجودة</target>
       </trans-unit>
       <trans-unit id="47a1e6a4ef16210adeff82bb54573b3555a51799" resname="Badge assignments naming a kind of thing this module does not define">
         <source>Badge assignments naming a kind of thing this module does not define</source>
-        <target>إسنادات أوسمة تسمّي نوعًا لا تعرّفه هذه الوحدة</target>
+        <target>إسنادات شارات تسمّي نوعًا لا تعرّفه هذه الوحدة</target>
       </trans-unit>
       <trans-unit id="457ee3f499062a22bd03d031925c2a7309b5a2de" resname="Badges sitting on a kind of thing their own scope excludes">
         <source>Badges sitting on a kind of thing their own scope excludes</source>
-        <target>أوسمة موضوعة على نوعٍ يستثنيه نطاقها نفسه</target>
+        <target>شارات موضوعة على نوعٍ يستثنيه نطاقها نفسه</target>
       </trans-unit>
       <trans-unit id="6817abccf493fd3d53f503cc539ceca8bcbdd9f5" resname="Active badges nobody has named in any language">
         <source>Active badges nobody has named in any language</source>
-        <target>أوسمة مفعَّلة لم يسمِّها أحدٌ بأيّ لغة</target>
+        <target>شارات مفعَّلة لم يسمِّها أحدٌ بأيّ لغة</target>
       </trans-unit>
       <trans-unit id="8eec77f88a6bcd80469424c27bac1ea4e0d84636" resname="Badge names whose badge is missing">
         <source>Badge names whose badge is missing</source>
-        <target>أسماء أوسمةٍ وسمُها غائب</target>
+        <target>أسماء شاراتٍ شارتُها غائبة</target>
       </trans-unit>
       <trans-unit id="53d1cb7e1dc989c9db77833cb99ded9cb3a5e09f" resname="Verifications whose assignment is gone">
         <source>Verifications whose assignment is gone</source>
@@ -12010,7 +12010,7 @@
       </trans-unit>
       <trans-unit id="75c46c647bba89fc223f816e798a7306c4d07628" resname="Verifications recorded against a descriptive badge">
         <source>Verifications recorded against a descriptive badge</source>
-        <target>تحقّقاتٌ سُجِّلت على وسمٍ وصفيّ</target>
+        <target>تحقّقاتٌ سُجِّلت على شارةٍ وصفيّة</target>
       </trans-unit>
       <trans-unit id="8f318ec2948d772771688279ae8b9088e8c3099c" resname="More than one live verification on one assignment">
         <source>More than one live verification on one assignment</source>
@@ -12018,7 +12018,7 @@
       </trans-unit>
       <trans-unit id="90344afc358c67ff267b5553059e8531508c53c6" resname="A kind of thing badges can sit on with no orphan check watching it">
         <source>A kind of thing badges can sit on with no orphan check watching it</source>
-        <target>نوعٌ يمكن أن يحمل أوسمةً ولا يراقبه فحصُ أيتام</target>
+        <target>نوعٌ يمكن أن يحمل شاراتٍ ولا يراقبه فحصُ أيتام</target>
       </trans-unit>
       <trans-unit id="95553ba8a4056a6f9817d2dbbf0be4c66d9eacd7" resname="No icon">
         <source>No icon</source>
@@ -12046,7 +12046,7 @@
       </trans-unit>
       <trans-unit id="e43912c47784bce787ac46208ef645cf2229123a" resname="A closed list. A shape must never say what the name does not, so it appears only once the badge is published.">
         <source>A closed list. A shape must never say what the name does not, so it appears only once the badge is published.</source>
-        <target>قائمةٌ مغلقة. والشكلُ لا يقول ما لا يقوله الاسم، فلا يظهر إلّا بعد نشر الوسم.</target>
+        <target>قائمةٌ مغلقة. والشكلُ لا يقول ما لا يقوله الاسم، فلا يظهر إلّا بعد نشر الشارة.</target>
       </trans-unit>
       <trans-unit id="26b846c22775632300a1c237f946288caa46f2ed" resname="That icon is not one the theme knows how to draw.">
         <source>That icon is not one the theme knows how to draw.</source>
